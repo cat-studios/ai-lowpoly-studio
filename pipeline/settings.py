@@ -180,8 +180,14 @@ LOOK_PRESETS = {
                  "white": [1.0, 1.0, 1.0], "grain": 0, "scanlines": False, "vignette": False, "color_bits": 8,
                  "dither": False, "bloom": 0.35, "tint": "none", "sharp_pixels": False,
                  "hd_res": [540, 960], "samples": 16},
+    # soft, glowing and pink (the user, 2026-12-04, from a cosy duo Reel): HD Anime with a strong glow, lifted
+    # rosy blacks and a pink grade. Picked per video like any look - Couch date doesn't force it.
+    "Dreamy Pink": {"blur": 0.6, "fringe": 0, "saturation": 1.04, "contrast": 0.94, "black": [0.07, 0.03, 0.06],
+                    "white": [1.0, 0.97, 1.0], "grain": 0, "scanlines": False, "vignette": False, "color_bits": 8,
+                    "dither": False, "bloom": 0.65, "tint": "pink", "sharp_pixels": False,
+                    "hd_res": [540, 960], "samples": 16},
 }
-TINTS = ["none", "warm", "cool", "purple", "sunset", "sepia", "noir", "gameboy"]
+TINTS = ["none", "warm", "cool", "purple", "sunset", "pink", "sepia", "noir", "gameboy"]
 CAPTION_EFFECTS = ["none", "pop", "bounce", "fade"]
 
 CHARACTER_DEFAULTS = {

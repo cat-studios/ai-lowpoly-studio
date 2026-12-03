@@ -41,6 +41,12 @@ ANIMS = {
     "sneeze": ("Sneeze: head back, then snap forward", False),
     "facepalm": ("Hand to the forehead, a sigh", False),
     "shiver": ("Shiver from the cold, arms hugged in", False),
+    # couch date (2026-12-04): with the one sitting beside her (alone: a kiss is blown to the camera)
+    "kiss": ("Kiss the one beside her", False),
+    "poke": ("Poke the one beside her on the cheek", False),
+    "cuddle": ("Snuggle up to the one beside her", False),
+    "arm_around": ("Put an arm round the one beside her", False),
+    "lap_sit": ("Sit on the lap of the one beside her", False),
 }
 MOVE_ANIMS = {k for k, (_, moves) in ANIMS.items() if moves}
 

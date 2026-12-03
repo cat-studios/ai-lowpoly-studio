@@ -442,8 +442,9 @@ FACE = {
     "wink":      {"Fcl_EYE_Close_R": 1.0, "Fcl_MTH_Fun": 0.8, "Fcl_BRW_Fun": 0.7},
     "blush":     {"Fcl_EYE_Joy": 0.45, "Fcl_BRW_Sorrow": 0.5, "Fcl_MTH_Small": 0.5},
     "eyeroll":   {"Fcl_EYE_Fun": 0.45, "Fcl_BRW_Angry": 0.3, "Fcl_MTH_Down": 0.4},
+    "kiss":      {"Fcl_EYE_Close": 1.0, "Fcl_BRW_Joy": 0.5, "Fcl_MTH_Small": 0.7},     # (+ the blush discs)
 }
-EYES_CLOSED_EXPR = {"happy", "wink"}   # don't blink over closed "^^" eyes (or the wink's shut eye)
+EYES_CLOSED_EXPR = {"happy", "wink", "kiss"}   # don't blink over closed "^^" eyes (or the wink's shut eye)
 
 
 def attach_to_bone(obj, arm, bone_name, world_loc):
@@ -1274,6 +1275,133 @@ def a_kneel_place(p, t, T, seg):
     p["armL"], p["elbowL"], p["raiseL"] = -0.3 * e, 0.5 * e, lerp(0.16, 0.12, e)
 
 
+# Couch date (2026-12-04, from a cosy duo Reel the user sent): everyone in the video sits side by side on the set's
+# sofa (shot "seat"), touches the other one (shot "touch": poke / pat / cuddle / arm_around / lap_sit) and kisses
+# (shot "kiss"). The seated legs and hips are put on top of whatever the shot's animation does (seated()); the
+# touches and the kiss are arm / head poses towards the one beside them (seg["a"]["_side"]: +1 = they sit on my
+# left, the +x side when I face the camera - head "turn" and chest "twist" > 0 also go that way).
+SEAT_HIP = 0.09          # the hip joint sits this far above the seat (the thighs' thickness)
+SEAT_ARMS = (-0.62, 0.1, 0.25, 0.95)           # hands resting in the lap (arm, raise, rot, elbow)
+SEAT_REST = {"idle", "turn", "nod", "shake_head", "look_around", "listen"}
+TOUCH_ARMS = {           # the near arm (towards the other one): (arm, raise, rot, elbow)
+    "pat":        (-0.45, 2.25, 0.0, 0.65),    # up and over onto their head
+    "poke":       (-0.45, 1.9, 0.0, 0.3),      # a finger to their cheek
+    "arm_around": (0.15, 1.5, 0.0, 1.0),       # round their shoulders
+    "cuddle":     (-0.45, 0.85, 0.0, 0.7),     # round their waist
+    "lap_sit":    (-0.7, 1.55, 0.3, 1.45),     # round their neck
+    "kiss":       (-0.25, 1.45, -0.5, 1.35),   # the near arm round the other one's shoulders
+    "held":       (-0.55, 0.75, 0.0, 0.55),    # the other one's arm round the one on their lap
+}
+TOUCH_TWIST = 0.35       # the chest turns this far towards the other one while touching
+KISS_TWIST, KISS_LEAN, KISS_TURN, KISS_TILT, KISS_SWAY = 0.6, 0.12, 0.75, 0.25, 0.03
+
+
+def _arm_to(p, side, pose, w):
+    for ch, v in zip(("arm", "raise", "rot", "elbow"), pose):
+        p[ch + side] = lerp(p.get(ch + side, 0.0), v, w)
+
+
+def _near_side(seg):
+    """The arm on the other one's side: L when they sit on my left (+x)."""
+    return "L" if seg["a"].get("_side", 1) > 0 else "R"
+
+
+def seated(p, t, T, seg, hip):
+    """Sitting on the seat (a sofa, a bed, a bench: seg["a"]["_seat"] = its height; 0 = on the floor), on top of
+    the shot's own animation: hips down onto it, thighs forward, shins hanging (on the floor: knees up). Calm
+    animations get the hands in the lap; the head turns to whoever is talking (seg["a"]["_look"])."""
+    a = seg["a"]
+    h = float(a.get("_seat") or 0.0)
+    p["no_ik"] = True
+    p["raw_legs"] = True                      # snapped, not sprung: a cut onto the sofa doesn't slide her down
+    if h > 0.15:
+        p["bob"] = -(hip - h - SEAT_HIP) + 0.25 * p["bob"]
+        p["legL"], p["legR"] = -1.48, -1.56
+        p["kneeL"], p["kneeR"] = 1.42, 1.58
+    else:
+        p["bob"] = -(hip - 0.12) + 0.25 * p["bob"]
+        p["legL"] = p["legR"] = -1.45
+        p["kneeL"] = p["kneeR"] = 1.7
+    p["shift"] = 0.0
+    p["lean"] -= 0.05
+    if seg["anim"] in SEAT_REST:
+        for side in "LR":
+            _arm_to(p, side, SEAT_ARMS, 1.0)
+    look = float(a.get("_look") or 0.0)
+    if look:
+        p["turn"] += look * smooth(min(1.0, t / 0.35))
+        p["twist"] += 0.25 * look * smooth(min(1.0, t / 0.35))
+    p["tail_lift"] = -0.6
+    p["calm"] = True
+
+
+def a_touch(p, t, T, seg):
+    """The one touching: the near arm reaches over to the other one (a head pat, a poke on the cheek, an arm round
+    the shoulders or the waist, or round the neck on their lap), chest and head turned to them."""
+    do = seg["a"].get("_do") or seg["anim"]
+    side = seg["a"].get("_side", 1)
+    near = _near_side(seg)
+    w = smooth(min(1.0, t / 0.45))
+    _arm_to(p, near, TOUCH_ARMS.get(do, TOUCH_ARMS["cuddle"]), w)
+    p["twist"] += side * TOUCH_TWIST * w
+    p["turn"] += side * 0.45 * w
+    if do == "pat":                            # the hand pats: down, up, down...
+        p["elbow" + near] += 0.28 * max(0.0, math.sin(t * 9.0)) * w
+        p["nod"] += 0.1 * w
+    elif do == "poke":                         # boop, boop
+        p["arm" + near] -= 0.1 * max(0.0, math.sin(t * 7.0)) ** 2 * w
+        p["tilt"] += side * 0.12 * w
+    elif do in ("cuddle", "arm_around"):       # leaning in, head on their shoulder
+        p["sway"] += side * 0.16 * w
+        p["tilt"] += side * 0.3 * w
+    elif do == "lap_sit":
+        p["tilt"] += side * 0.25 * w
+        _arm_to(p, "R" if near == "L" else "L", (-0.45, 0.35, 0.0, 1.2), w)   # the other hand on their chest
+    p["calm"] = True
+
+
+def a_touched(p, t, T, seg):
+    """The one being touched: leans into it - the head tips towards the other one, eyes on them (a pat nods the
+    head down a little; someone on the lap gets an arm round them)."""
+    do = seg["a"].get("_do") or ""
+    side = seg["a"].get("_side", 1)
+    w = smooth(min(1.0, max(0.0, t - 0.25) / 0.45))
+    p["turn"] += side * 0.35 * w
+    if do == "pat":
+        p["nod"] += 0.2 * w
+        p["tilt"] += side * 0.15 * w
+    elif do == "poke":
+        p["tilt"] -= side * 0.1 * w
+    elif do in ("cuddle", "arm_around"):
+        p["sway"] += side * 0.1 * w
+        p["tilt"] += side * 0.28 * w
+    elif do == "lap_sit":
+        _arm_to(p, _near_side(seg), TOUCH_ARMS["held"], w)
+        p["twist"] += side * 0.2 * w
+    p["calm"] = True
+
+
+def a_kiss(p, t, T, seg):
+    """A kiss with the one beside her: turned to each other (chest and head), leaning in, heads tilted opposite ways,
+    eyes closed, arms round each other. Alone (no one beside her): a kiss blown to the camera."""
+    side = seg["a"].get("_side")
+    if side is None:
+        a_blow_kiss(p, t, T, seg)
+        return
+    u = smooth(min(1.0, t / 0.6))
+    if seg["a"].get("_seat") is not None:     # side by side on the sofa: turn to each other (standing: the hug's
+        p["twist"] += side * KISS_TWIST * u   # spot already turned them)
+        p["turn"] += side * KISS_TURN * u
+    p["lean"] += KISS_LEAN * u
+    p["sway"] += side * KISS_SWAY * u
+    p["tilt"] += side * KISS_TILT * u          # mirrored: the two heads tip the same way on screen (noses pass)
+    _arm_to(p, _near_side(seg), TOUCH_ARMS["kiss"], u)
+    far = "R" if _near_side(seg) == "L" else "L"
+    _arm_to(p, far, SEAT_ARMS if seg["a"].get("_seat") is not None else TOUCH_ARMS["cuddle"], u)
+    p["nod"] += 0.04 * math.sin(t * 2.2) * u   # a little movement, not a statue
+    p["calm"] = True
+
+
 def a_look_around(p, t, T, seg):
     """Look left, pause, look right, pause - the head leads, the body follows."""
     e = env(t, T, seg, 0.3)
@@ -1484,6 +1612,8 @@ ANIMS = {
     "lie_down": a_lie_down, "kneel": a_kneel, "kneel_place": a_kneel_place,
     "look_around": a_look_around, "scared": a_scared, "fall": a_fall, "float": a_float,
     "float_up": a_float_up, "land": a_land,
+    "kiss": a_kiss, "pat_head": a_touch, "poke": a_touch, "arm_around": a_touch, "cuddle": a_touch,
+    "lap_sit": a_touch, "touched": a_touched,
 }
 
 # animations as data (pipeline/animlib.py: the pose vocabulary + assets/anims/*.json): played like the ones above
@@ -1509,7 +1639,8 @@ MOVE_ANIMS = {"walk_to", "run_to", "sneak_to"}
 ANIM_EXPR = {"surprised": "surprised", "sad": "sad", "angry": "angry", "laugh": "happy",
              "celebrate": "happy", "dance": "happy", "stretch": "happy", "scared": "surprised",
              "wave": "happy", "blow_kiss": "happy", "clap": "happy", "bow": "happy", "sneeze": "surprised",
-             "facepalm": "sad", "shiver": "sad"}
+             "facepalm": "sad", "shiver": "sad", "kiss": "kiss", "pat_head": "happy", "poke": "happy",
+             "arm_around": "happy", "cuddle": "happy", "lap_sit": "blush", "touched": "happy"}
 EXPRESSIONS = {
     "neutral":   dict(eye=[1.0, 1.0], brow=0.0, brow_up=0.0, mouth=[1.0, 1.0]),
     "happy":     dict(eye=[1.05, 0.3], brow=-0.1, brow_up=0.012, mouth=[1.6, 1.6]),
@@ -1521,6 +1652,7 @@ EXPRESSIONS = {
     "wink":      dict(eye=[1.0, 0.5], brow=-0.15, brow_up=0.015, mouth=[1.5, 1.0]),
     "blush":     dict(eye=[1.05, 0.5], brow=-0.3, brow_up=0.01, mouth=[0.9, 1.0]),
     "eyeroll":   dict(eye=[1.0, 0.55], brow=0.2, brow_up=0.0, mouth=[1.2, 0.8]),
+    "kiss":      dict(eye=[1.0, 0.1], brow=-0.1, brow_up=0.01, mouth=[0.6, 0.8]),
 }
 
 
@@ -1529,6 +1661,8 @@ def face_extras(p, t, name):
     (with a small head tilt) - both start with the shot."""
     if name == "blush":
         p["blush"] = smooth(min(1.0, t / 0.4))
+    elif name == "kiss":
+        p["blush"] = 0.85 * smooth(min(1.0, t / 0.7))
     elif name == "eyeroll":
         u = min(1.0, max(0.0, (t - 0.15) / 0.9))                  # 0.9 s up, across and back down
         p["eye_up"] = 0.42 * math.sin(math.pi * u)
@@ -1838,6 +1972,98 @@ def hug_spot(her_at):
     return Vector((*_clear_of((her_at.x + HUG_GAP, her_at.y + 0.08)), 0.0))
 
 
+# the seat of a couch shot (shot "seat"): the set's nearest sofa / couch / bed / bench..., else the floor where she is
+SEAT_H = {"sofa": 0.58, "couch": 0.58, "loveseat": 0.58, "settee": 0.58, "bed": 0.6, "futon": 0.3, "bench": 0.55,
+          "armchair": 0.5, "chair": 0.48, "stool": 0.6, "throne": 0.55, "swing": 0.55}
+BUILTIN_SEAT = {"sofa": 0.58, "bed": 0.6, "bench": 0.55}      # blender_sets' own props (x scale)
+SEAT_HALF = {"sofa": 0.9, "couch": 0.9, "loveseat": 0.7, "settee": 0.8, "bed": 0.9, "futon": 0.8, "bench": 0.9}
+SEAT_SLOT, KISS_SLOT = 0.31, 0.2                  # each one this far from the middle (side by side / kissing)
+CUDDLE_SLOT = 0.25                                # ... snuggled up (an arm round them, leaning on them)
+SEAT_FRONT = 0.05                                 # hips this far in front of the seat's middle
+LAP_UP, LAP_FWD, LAP_TURN, LAP_SIDE = 0.15, 0.2, 0.9, 0.17   # on someone's lap: higher, forward, sideways
+SEATS = {}                                        # shot index -> (centre, yaw, height, half width)
+SEAT_ORDER = [PRIMARY] + [c["id"] for c in CO_STARS]
+
+
+def seat_place(kind, near):
+    """(centre, yaw, seat height, half its width) of the seat nearest `near`: a set prop whose name has a seat
+    word ("sofa", "imp_pink_couch", "comfy_bed_pc"), the asked-for word first. None of them: the floor where she is."""
+    words = [w for w in [str(kind or "")] + list(SEAT_H) if w in SEAT_H]
+    best = None
+    for pr in (EP.get("set_recipe") or {}).get("props") or []:
+        k = str(pr.get("kind", ""))
+        parts = k.replace("imp_", "").replace("_pc", "").split("_")
+        w = next((w for w in words if w in parts), None)
+        if not w or not pr.get("pos"):
+            continue
+        c = Vector((float(pr["pos"][0]), float(pr["pos"][1]), 0.0))
+        rank = (words.index(w), (c - near).length)
+        if best is None or rank < best[0]:
+            sc = float(pr.get("scale", 1.0) or 1.0)
+            h = BUILTIN_SEAT[k] * sc if k in BUILTIN_SEAT else SEAT_H[w]
+            best = (rank, (c, float(pr.get("rot", 0.0) or 0.0), h + float(pr.get("z", 0.0) or 0.0),
+                           SEAT_HALF.get(w, 0.45) * (sc if k in BUILTIN_SEAT else 1.0)))
+    if best:
+        return best[1]
+    return (near.copy(), 0.0, 0.0, 1.0)
+
+
+def seat_act(who, si, shot, speaks, acts, pos):
+    """A couch shot (shot "seat"): where `who` sits and what they do there. Returns (act, spot) or None."""
+    if who not in SEAT_ORDER:
+        return None
+    if si not in SEATS:
+        prev = SEATS.get(si - 1)
+        SEATS[si] = prev if prev and SHOTS[si - 1].get("seat") == shot.get("seat") else seat_place(shot["seat"], pos)
+    c, yaw0, h, half = SEATS[si]
+    side_v = Vector((math.cos(yaw0), math.sin(yaw0), 0.0))      # her left when she faces out from the seat
+    front_v = Vector((math.sin(yaw0), -math.cos(yaw0), 0.0))
+    order = SEAT_ORDER
+    n, i = len(order), order.index(who)
+    kiss = shot.get("kiss")
+    touch = shot.get("touch") or {}
+    gap = (KISS_SLOT if kiss else CUDDLE_SLOT if touch.get("do") in ("cuddle", "arm_around", "lap_sit", "poke", "pat")
+           else min(SEAT_SLOT, half / max(1, n)))
+    slot = lambda j: c + side_v * ((j - (n - 1) / 2) * 2 * gap) + front_v * SEAT_FRONT
+    spot = slot(i)
+    talker = speaker_of(shot)
+    partner = (kiss if kiss and kiss != who else talker if kiss else
+               touch.get("to") if touch.get("by") == who else touch.get("by") if touch.get("to") == who else
+               shot.get("talk_to") if speaks and shot.get("talk_to") in order else None)
+    if partner not in order or partner == who:
+        partner = order[1] if i == 0 and n > 1 else order[0] if n > 1 else None
+    side = None if partner is None else (1 if order.index(partner) > i else -1)
+    look = 0.0
+    if not speaks and talker in order and talker != who:
+        look = 0.55 * (1 if order.index(talker) > i else -1)
+    elif speaks and shot.get("talk_to") in order and side is not None:
+        look = 0.3 * side
+    a = {"_seat": h, "_yaw": yaw0, "_side": side, "_look": look}
+    if kiss and who in (kiss, talker):
+        a.update(anim="kiss", expression="kiss", _look=0.0)
+    elif touch.get("by") == who and side is not None:
+        do = touch.get("do", "cuddle")
+        a.update(anim="pat_head" if do == "pat" else do, _do=do, _look=0.0)
+        if do == "lap_sit":
+            # on their near knee (straight in front of them hid them completely)
+            spot = slot(order.index(partner)) + front_v * LAP_FWD - side_v * (side * LAP_SIDE)
+            a["_seat"] = h + LAP_UP
+            a["_yaw"] = yaw0 - side * LAP_TURN    # sideways across their knees, legs off to the far side
+    elif touch.get("to") == who and side is not None:
+        a.update(anim="touched", _do=touch.get("do"), _look=0.0,
+                 expression={"poke": "blush", "lap_sit": "blush", "arm_around": "blush"}.get(touch.get("do"), "happy"))
+    else:
+        base = (acts[0].get("anim", "idle") if speaks and acts else shot.get("listen", "idle")) or "idle"
+        if base in MOVE_ANIMS or base in ("sit", "lie_down", "kneel", "kneel_place", "jump", "spin", "dance",
+                                          "fall", "float", "float_up", "land", "bow", "hug", "hug_you"):
+            base = "idle"
+        a["anim"] = base
+        for k in ("at", "times"):
+            if speaks and acts and k in acts[0]:
+                a[k] = acts[0][k]
+    return a, spot
+
+
 def build_track(who, start_pos):
     """One character's segments for every shot. The speaker plays the shot's actions (and talks); the others
     idle - or play the shot's "listen" anim - and are turned towards the speaker by fix_faces()."""
@@ -1864,14 +2090,21 @@ def build_track(who, start_pos):
                 if mine in STROLL_WALK and not shot.get("actions") and not close:
                     acts = [{"anim": "walk_to", "to": [pos.x, pos.y - STROLL_SPEED * want], "face": "camera"}]
         hug_with = shot.get("hug")
-        if who == PRIMARY and (hug_with or (speaks and shot.get("action") == "hug")):
-            acts = [{"anim": "hug", "_yaw": HUG_YAW} if hug_with else {"anim": "hug_you", "_yaw": 0.0}]
+        sat = seat_act(who, si, shot, speaks, acts, pos) if shot.get("seat") and not shot.get("cutaway") else None
+        if sat:
+            acts, pos, yaw = [sat[0]], sat[1], sat[0]["_yaw"]
+            hug_with = None
+        elif who == PRIMARY and (hug_with or (speaks and shot.get("action") == "hug")):
+            acts = [{"anim": "kiss" if shot.get("kiss") else "hug", "_yaw": HUG_YAW, "_side": 1,
+                     **({"expression": "kiss"} if shot.get("kiss") else {})}
+                    if hug_with else {"anim": "hug_you", "_yaw": 0.0}]
         elif hug_with == who:
             her_at = _primary_pos_at(si)
             to = hug_spot(her_at)
             dist = (to - pos).length
             acts = ([{"anim": "walk_to", "to": [to.x, to.y], "duration": min(want * 0.5, max(0.5, dist / 1.4))}]
-                    if dist > 0.25 else []) + [{"anim": "hug", "_yaw": -HUG_YAW}]
+                    if dist > 0.25 else []) + [{"anim": "kiss" if shot.get("kiss") else "hug", "_yaw": -HUG_YAW,
+                                                "_side": -1, **({"expression": "kiss"} if shot.get("kiss") else {})}]
         fixed = sum(a.get("duration", 0) for a in acts)
         free = [a for a in acts if "duration" not in a]
         each = max(0.4, (want - fixed) / len(free)) if free else 0.0
@@ -1932,8 +2165,12 @@ def fix_faces(segs, who=None):
     for s in segs:
         if prev is not None:
             s["y0"] = prev
+        if s["a"].get("_seat") is not None:
+            s["y0"] = s["y1"] = s["a"]["_yaw"]
+            prev = s["y1"]
+            continue
         to = SHOTS[s["shot"]].get("talk_to")
-        if SHOTS[s["shot"]].get("camera") == "face_off" and s["anim"] not in MOVE_ANIMS and s["anim"] != "hug":
+        if SHOTS[s["shot"]].get("camera") == "face_off" and s["anim"] not in MOVE_ANIMS and s["anim"] not in ("hug", "kiss"):
             # the profile two-shot: everyone turns all the way to the nearest other main character
             me_ = s["p0"]
             others = [q for w_, t_ in TRACKS.items() if w_ != (who or PRIMARY)
@@ -1948,8 +2185,8 @@ def fix_faces(segs, who=None):
             if tgt is not None and (tgt - s["p0"]).length > 1e-3:
                 full = yaw_for((tgt.x, tgt.y), s["p0"], s["y0"])
                 s["y1"] = lerp_angle(s["y1"], full, TALK_TURN)
-        if s["anim"] == "hug" or ("_yaw" in s["a"] and s["anim"] in MOVE_ANIMS):
-            s["y1"] = s["a"].get("_yaw", s["y1"]) if s["anim"] == "hug" else s["y1"]
+        if s["anim"] in ("hug", "kiss") or ("_yaw" in s["a"] and s["anim"] in MOVE_ANIMS):
+            s["y1"] = s["a"].get("_yaw", s["y1"]) if s["anim"] in ("hug", "kiss") else s["y1"]
         elif s["listener"] and s["anim"] in MOVE_ANIMS:
             s["y1"] = s["y0"] = 0.0 if SHOTS[s["shot"]].get("stroll") else s["y1"]   # strolling: eyes ahead
         elif s["listener"]:
@@ -2078,6 +2315,8 @@ for who, tr in TRACKS.items():
     tr["yaw"] = {}                   # frame -> which way they face (the camera finds a speaker's face with it)
     R = tr["rig"]
     SM = Smoother()
+    hip_r = float(getattr(R, "hip_h", HIP_Z))
+    was_seated = None
     for s in tr["segs"]:
         shot = SHOTS[s["shot"]]
         speaks = speaker_of(shot) == who
@@ -2091,6 +2330,12 @@ for who, tr in TRACKS.items():
             p["loc"] = s["p0"].copy()
             p["yaw"] = lerp_angle(s["y0"], s["y1"], smooth(t / 0.3)) if s["anim"] not in MOVE_ANIMS else s["y0"]
             ANIMS[s["anim"]](p, t, T, s)
+            seat_now = s["a"].get("_seat") is not None
+            if seat_now:
+                seated(p, t, T, s, hip_r)
+            elif was_seated and k == 0:
+                p["raw_legs"] = True             # up off the sofa at the cut, not rising through the next shot
+            was_seated = seat_now
             airborne(p, t, T, s)
             if who == PRIMARY:
                 holding_pose(p, t, s)
@@ -2330,6 +2575,11 @@ for si, shot in enumerate(SHOTS):
                 break
         off = best_off or Vector((off.x * math.cos(a0) - off.y * math.sin(a0),
                                   off.x * math.sin(a0) + off.y * math.cos(a0), off.z))
+    seat_ = SEATS.get(si)
+    if seat_ and seat_[1] and SP is TRACKS[PRIMARY]:
+        # on a sofa that faces another way than the usual camera side: the cameras turn with it
+        a0 = seat_[1]
+        off = Vector((off.x * math.cos(a0) - off.y * math.sin(a0), off.x * math.sin(a0) + off.y * math.cos(a0), off.z))
     if name == "lead":
         # the camera goes ahead of her along the walk and looks back, so a walk away from the usual camera shows
         # her face (the side/back cameras showed her three-quarters from behind)
@@ -2383,17 +2633,19 @@ for si, shot in enumerate(SHOTS):
         perp = Vector((-(a_ - b_).y, (a_ - b_).x, 0.0)).normalized() if span > 0.3 else Vector((0.0, -1.0, 0.0))
         if perp.y > 0:
             perp = -perp                      # stay on the camera side of them
-        dist = max(3.0, (span + 1.2) / 0.6) if CLOSE_PAIR else max(4.0, (span + 1.6) / 0.6)
-        off = Vector((perp.x * dist, perp.y * dist, 1.7))
+        dist = (max(2.3, (span + 0.9) / 0.6) if seat_ else max(3.0, (span + 1.2) / 0.6) if CLOSE_PAIR
+                else max(4.0, (span + 1.6) / 0.6))          # side by side on a sofa: a close two-shot
+        low = 0.3 if seat_ and seat_[2] > 0.15 else 0.6 if seat_ else 0.0     # sitting: heads lower
+        off = Vector((perp.x * dist, perp.y * dist, 1.7 - low))
         lens = 28                             # the distance above assumes a wide lens, whatever the shot's camera
-        aim_obj = empty(f"both{si}", None, (center.x, center.y, 1.0))
+        aim_obj = empty(f"both{si}", None, (center.x, center.y, 1.0 - low))
         if name == "face_off":
             # in profile, face to face (fix_faces turns them to each other): at head height, tight on the two heads
             # (a 9:16 frame at 35 mm is ~0.48 x the distance wide)
             dist = max(2.0, (span + 0.6) / 0.48)
-            off = Vector((perp.x * dist, perp.y * dist, 1.45))
+            off = Vector((perp.x * dist, perp.y * dist, 1.45 - low))
             lens = 35
-            aim_obj = empty(f"both{si}", None, (center.x, center.y, 1.32))
+            aim_obj = empty(f"both{si}", None, (center.x, center.y, 1.32 - low))
     focus = blender_cast.FOCUS.get(si) if EP.get("cast") else None
     if focus is not None and not both and name in ("wide", "medium", "high", "low") and shot.get("move") != "follow":
         her_p, new_p = Vector((center.x, center.y, 0.0)), Vector((focus.x, focus.y, 0.0))
@@ -2520,6 +2772,8 @@ import blender_opart   # a pattern set's moving pattern (keyed per frame, now th
 blender_opart.animate(_types.SimpleNamespace(**globals()))
 import blender_fire    # flames on things (shot "fire", fire-named cast things) - after the set and the cast exist
 blender_fire.build(_types.SimpleNamespace(**globals()))
+import blender_puff    # cartoon smoke puffs (shot "puff")
+blender_puff.build(_types.SimpleNamespace(**globals()))
 
 
 # --------------------------------------------------------------------------- time of day

@@ -341,6 +341,7 @@ def vices(shots, cast, text_of=lambda s: s.get("line", "")):
                 p = [p] if isinstance(p, str) else list(p or [])
                 if "smoke" not in p:
                     s["particles"] = p + ["smoke"]
+            line[-1]["puff"] = True                       # she breathes out a big cartoon cloud (blender_puff)
         if holding == kind:
             continue                                      # still in her hand from the line before
         if kind in cast and not cast[kind].get("held"):
@@ -713,6 +714,127 @@ VIBE_CAMS = [("medium", "orbit"), ("closeup", "static"), ("low", "push_in"), ("w
 FACE_OFF_EVERY = 2     # with a co-star: every other close shot is the profile two-shot
 MONTAGE_CAMS = ["closeup", "wide", "low", "high", "dramatic", "side", "medium", "tiny"]
 MONTAGE_ACTS = ["dance", "spin", "celebrate", "laugh", "jump", "clap", "wave", "blow_kiss"]
+
+
+# ------------------------------------------------------------------ couch date: side by side, touches, a kiss
+# From a cosy duo Reel the user sent (2026-12-04): two characters on a sofa trading short silly lines, a lot of small
+# touches (a poke on the cheek, a head pat, an arm round the other, leaning together), a kiss cut from several angles,
+# then a short tag scene somewhere else. Blender (blender_build seat_act / seated) does the sitting and the poses.
+TOUCHES = ("pat", "poke", "cuddle", "arm_around", "lap_sit")
+TOUCH_CUES = [
+    ("pat", re.compile(r"\b(good (?:girl|boy|kitty|pup\w*)|head ?pats?|pat pat|pats? (?:you|your head)|there,? there)\b", re.I)),
+    ("poke", re.compile(r"\b(boop\w*|poke\w*|nudge\w*)\b", re.I)),
+    ("lap_sit", re.compile(r"\b(on (?:my|your) lap|lap)\b", re.I)),
+    ("arm_around", re.compile(r"\b(hold me|hold you|arm around|arms around|protect you)\b", re.I)),
+    ("cuddle", re.compile(r"\b(come here|cuddl\w*|snuggl\w*|lean on|so cosy|so cozy|warm)\b", re.I)),
+]
+AUTO_TOUCHES = ["poke", "cuddle", "pat", "arm_around"]
+TOUCH_EVERY = 2          # a touch on every other line at most (the reference had one on most lines)
+MAX_TOUCHES = 6
+COUCH_CAMS = [("medium", "push_in"), ("closeup", "static"), ("medium", "static"), ("dramatic", "push_in"),
+              ("closeup", "push_in"), ("low", "static")]
+KISS_CAMS = [("face_off", "static"), ("closeup", "push_in"), ("dramatic", "static"), ("face_off", "pull_out"),
+             ("low", "orbit")]
+KISS_SHOT_S = 1.35       # each silent angle of the kiss
+KISS_RX_LINE = re.compile(r"\[[^\]]*\bkiss\b[^\]]*\]", re.I)
+
+
+def couch_date(shots, mains=()):
+    """Couch date (template couch_date): every shot in the first place is on the sofa (shot "seat"), walks become
+    sitting still, hugs and the script's touch words become touches between the two ("touch": {do, by, to}) with a
+    two-shot, and an asked-for kiss ([kiss]) is said and then cut from several silent angles (KISS_CAMS). Lines after
+    the first place change (the tag scene) are left to the usual direction. Alone (no co-star) she just sits there
+    talking to the viewer and a kiss is blown to the camera."""
+    import sfx as sfxlib
+    others = [m for m in mains if m != "main"]
+    duo = bool(others)
+    first_set = shots[0].get("set") if shots else None       # (no "set" = the episode's own set)
+    groups, order = {}, []
+    for k, s in enumerate(shots):
+        g = s.get("beat_group", f"s{k}")
+        if g not in groups:
+            order.append(g)
+        groups.setdefault(g, []).append(k)
+    out, touches, last_touch, n = [], 0, -9, 0
+    tag = False
+    for li, g in enumerate(order):
+        line = [shots[k] for k in groups[g]]
+        if any(s.get("set") and s.get("set") != first_set for s in line):
+            tag = True                              # the tag scene: from here on, normal direction
+        if tag:
+            out += line
+            continue
+        who = line[0].get("speaker") or "main"
+        other = (line[0].get("talk_to") if line[0].get("talk_to") in mains and line[0].get("talk_to") != who
+                 else next((m for m in (["main"] + others) if m != who), None))
+        text = " ".join(s.get("line") or "" for s in line)
+        asked = next((s.get("action") for s in line if s.get("action") in TOUCHES + ("kiss", "hug")), None)
+        if any(s.get("hug") for s in line):
+            asked = "cuddle"
+        do = {"hug": "cuddle"}.get(asked, asked)
+        if not do and duo and li and touches < MAX_TOUCHES:
+            do = next((d for d, rx in TOUCH_CUES if rx.search(text)), None)
+            if not do and li - last_touch > TOUCH_EVERY:
+                do = AUTO_TOUCHES[touches % len(AUTO_TOUCHES)]
+        for s in line:
+            if s.get("cutaway"):
+                continue
+            s["seat"] = "sofa"
+            s.pop("hug", None)
+            if s.get("particles") and not s.get("_set_fx"):
+                s.pop("particles")                  # no confetti over a poke on the sofa (story_weather's)
+            if s.get("action") in catalog.MOVE_ANIMS or s.get("action") in ("hug", "sit", "lie_down", "kneel",
+                                                                              "kneel_place") + TOUCHES:
+                s["action"] = "idle"
+                s.pop("to", None)
+            events = [e for e in s.get("events", []) if e.get("do") != "hug"]
+            if events != s.get("events", events):
+                s["events"] = events
+            if not s.get("_set_cam"):
+                s["camera"], s["move"] = COUCH_CAMS[n % len(COUCH_CAMS)]
+            if duo and s.get("camera") in ("medium", "wide"):
+                s["both"] = True
+            n += 1
+        if do == "kiss":
+            for s in line:
+                if s.get("action") == "kiss":
+                    s["action"] = "idle"
+            if not duo:
+                line[0]["action"] = "blow_kiss"
+                out += line
+                continue
+            for s in line:                          # said to each other first...
+                s["talk_to"] = other
+                if not s.get("_set_cam"):
+                    s["camera"], s["move"], s["both"] = "medium", "push_in", True
+            out += line
+            kisser = None if who == "main" else who
+            for j, (cam, move) in enumerate(KISS_CAMS):     # ...then the kiss, from one angle after another
+                k_ = {"line": "", "duration": KISS_SHOT_S, "camera": cam, "move": move, "seat": "sofa",
+                      "kiss": other, "action": "idle", "expression": "neutral", "sfx": "", "set": line[-1].get("set")}
+                if kisser:
+                    k_["speaker"] = kisser
+                if j:
+                    k_["flash"] = False
+                out.append({k2: v for k2, v in k_.items() if v is not None})
+            last_touch = li
+            continue
+        if do in TOUCHES and duo and other:
+            for s in line:
+                if s.get("cutaway"):
+                    continue
+                s["touch"] = {"do": do, "by": who, "to": other}
+                if not s.get("_set_cam"):
+                    s["camera"], s["both"] = "medium", True
+            if other == "main" and not line[0].get("emote"):
+                line[0]["emote"] = "heart"          # she's the one being petted
+            touches += 1
+            last_touch = li
+        out += line
+    shots[:] = out
+    for s in shots:
+        if s.get("seat") and "sfx" not in s:
+            s["sfx"] = sfxlib.trigger(s.get("line") or "") or ""     # no action sounds on every touch
 
 
 def vibe(shots, mains=()):

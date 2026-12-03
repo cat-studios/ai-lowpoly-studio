@@ -142,7 +142,7 @@ DAY_LIGHTS = ("day", "sunset", "night", "dawn")   # times of day; the mood light
 def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse", speakers=None, beat_words=0,
            beat_sets=None, walk_every=0, wipe_every=0, move_every=0, opening="hook", title="", story_fx=True,
            camera=None, weather=None, light=None, line_voice=None, loop_end=False, calm=False, topic=True,
-           stroll=False, vibe=False, montage_end=False, places=None, fisheye=False):
+           stroll=False, vibe=False, montage_end=False, places=None, fisheye=False, couch=False):
     """weather / light / line_voice / loop_end / calm: a template's mood ("Deep theory": rain, night, a slower calm
     voice on every line, the last line back in the opening's place and framing, no gasps or comic face close-ups).
     walk_every: every Nth beat she walks, with the camera following her (0 = never), never within WALK_GAP shots
@@ -572,6 +572,8 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
     direct_story.mood_light_fx(shots)
     if stroll:
         walk_and_talk(shots)
+    if couch:                              # Couch date: on the sofa, touches, a kiss from several angles
+        direct_story.couch_date(shots, ["main"] + [v for v in dict.fromkeys((speakers or {}).values()) if v != "main"])
     if vibe:                               # Duo vibe: movement over words
         direct_story.vibe(shots, {"main"} | set((speakers or {}).values()))
     if montage_end:                        # the last line as a burst of quick cuts

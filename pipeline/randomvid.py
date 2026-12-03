@@ -39,7 +39,7 @@ LIGHT = {"day": "day", "sunny": "day", "morning": "day", "sunset": "sunset", "go
          "night": "night", "starry": "night", "stormy": "night", "dawn": "sunset", "foggy": "sunset", "rainy": "sunset",
          "snowy": "day"}
 STYLES = ["base", "palette", "judged"]      # the set style is a random pick of the three, as in the browser
-NEEDS_CO_STAR = {"conversation", "duo_vibe"}            # kinds a random video can't be: it has no co-star to talk to
+NEEDS_CO_STAR = {"conversation", "duo_vibe", "couch_date"}            # kinds a random video can't be: it has no co-star to talk to
 
 
 def lines_for(length):

@@ -860,6 +860,36 @@ itself was left to the user; `tests/test_fake_lore.py`; dev storyboard `zz_check
   gained a neon tunnel, a swirling trippy pattern void, a psychedelic rainbow dreamscape (`wants_pattern` makes them
   pattern worlds). `tests/test_auto_co_star.py`.
 
+## Couch date (2026-12-04, from a cosy duo Reel the user sent: two on a sofa, touches, a kiss, a tea + smoke tag;
+`tests/test_couch_date.py`; dev storyboards `zz_check_couch*` on the hand-made set `zz_check_couch_room` at 540x960 via
+a scratch wrapper (the storyboard is 216x384); NOT yet run in production)
+- Template `couch_date` (MADE_UP, `NEEDS_CO_STAR`, gradient captions, `place` a pastel bedroom with a big sofa; pacing
+  `couch: True`, a MOOD_KEY): the writer gives short lines to each other, touch words, `[kiss]` before the line that
+  leads to it, a dazed reaction, then a 1-2 line tag scene `[@ another place]` (tea, a drink or a smoke).
+- Director `direct_story.couch_date` (end of `direct`, after hugs): every shot until the first place change gets
+  `seat: "sofa"`; walks / poses / hugs go (a hug = a `cuddle` touch); auto confetti dropped; cameras `COUCH_CAMS`
+  (two-shots `both`). Touches (`touch: {do, by, to}`, do = pat / poke / cuddle / arm_around / lap_sit): the script's
+  action ([pat], [poke], [cuddle]...), else `TOUCH_CUES` words (boop, good girl, come here, hold me, lap), else
+  `AUTO_TOUCHES` every `TOUCH_EVERY` lines, `MAX_TOUCHES` 6, by the speaker to the other; a heart emote when she's
+  the one touched. `[kiss]`: the line is said to the other (`talk_to`, two-shot), then `KISS_CAMS` silent shots
+  (`line ""`, `KISS_SHOT_S`, `kiss: <partner>`, `sfx ""`). Alone: no touches, `[kiss]` = blow_kiss. Catalog anims
+  kiss / poke / cuddle / arm_around / lap_sit.
+- Blender: `seat_act` (in `build_track`, before the hug code) puts every main character (`SEAT_ORDER`) on the seat
+  `seat_place` finds (a set prop whose name has a `SEAT_H` word, built-in sofa/bed/bench heights x scale, else the
+  floor), side by side (`SEAT_SLOT`; `CUDDLE_SLOT` for touches, `KISS_SLOT` for a kiss), the seat's yaw, and picks
+  the act: kiss (both), the touch (`a_touch` for the toucher, `a_touched` for the other), else the shot's own action
+  (standing-only ones -> idle). `seated()` runs after the animation in the frame loop (hips onto the seat, thighs
+  forward, `raw_legs` so a cut doesn't slide her; hands in the lap for calm anims; head `_look` to the talker).
+  `_side` +1 = the other one is on my left (+x): head `turn` / chest `twist` > 0 go that way. `TOUCH_ARMS` were
+  picked from rendered storyboards (pat over the head, poke at the cheek, arm round the shoulders, lap = on their
+  near knee, turned `LAP_TURN` away). `a_kiss`: twist + head turn to each other, a small lean, mirrored tilt, near
+  arm round them, eyes closed (expression `kiss`, blush). A standing `kiss` shot with `hug` uses the hug spot.
+  `fix_faces` leaves seated ones at the seat's yaw; cameras turn with a rotated sofa; seated two-shots are closer
+  (`dist` 2.3+) and aimed lower.
+- Smoke puff (`pipeline/blender_puff.py`, after blender_fire): shot `puff` (vices: the last beat of every smoking
+  line of hers) = a cluster of emissive lilac-white balls from her mouth, swelling and drifting sideways, fading.
+- Look preset "Dreamy Pink" (HD res, strong bloom, lifted rosy blacks, tint `pink`); never forced by the template.
+
 ## Job controls (2026-12-04, the user: "stop, pause... move the order of what is being rendered"; `tests/test_job_control.py`)
 - Lanes (`server.LANES`) are lists of waiting jobs (was `queue.Queue`) guarded by `LANE_LOCK` (a Condition the
   workers wait on); `queue_place(job)` = 1-based place, `move_job(job, first|up|down|last)`.
@@ -1742,6 +1772,7 @@ too. CLI `python pipeline/review.py episodes/<id>.json` (needs the build folder)
 | `pipeline/sprite_cut.py` | voice-venv (Pillow): cuts a Z-Image object drawn on flat magenta out to an RGBA sprite (edge flood fill, hole cleanup, fringe erosion, crop, ≤128 px). |
 | `pipeline/picture_colors.py` | voice-venv (Pillow): sky/middle/ground colours and palette of a picture (scene from a picture). |
 | `pipeline/blender_lights.py` | The mood lights' lights (stage spotlight, desk lamp, backstage, sun shafts for `rays`), following her, on while their light is current. |
+| `pipeline/blender_puff.py` | Cartoon smoke puffs (shot `puff`) blown from her mouth. |
 | `pipeline/blender_fire.py` | Fire: flames on cast things / set props / the ground (shot `fire`, fire-named cast things). |
 | `pipeline/blender_fx.py` | Particle effects `FX` (rain, snow, droplets, bubbles, dust, specks, sparkles, embers, petals, leaves, confetti, beams, stars, speed_lines, fireflies, hearts, music_notes, coins, candy, puffs, sprinkles, pixels, bolts, bats, paws). Shared mesh per shape, per-object colour, world-space motion wrapped in a box between each shot's camera (`CAM_POS`) and her. Shot `particles` or the set's default. Runs after the cameras. `effective()` applies `assets/fx_overrides.json`. |
 | `pipeline/fx_preview.py` | Looping preview clips of the effects → `assets/fx_previews/<fx>.mp4/.jpg` (stars/fireflies on a night set). |

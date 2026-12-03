@@ -345,6 +345,32 @@ TEMPLATES = {
                               ["a ruined stone hall with a broken roof", "rays"],
                               ["a neon psychedelic tunnel", "day"]]},
     },
+    # the user, 2026-12-04, from a cosy duo Reel: two on a sofa, silly sweet talk, touches, a kiss, a tag scene
+    "couch_date": {
+        "name": "Couch date",
+        "icon": "🛋️",
+        "about": "Two characters cuddled up on a sofa trading silly, sweet lines - cheek pokes, head pats, an arm "
+                 "round each other, a kiss from several angles - then a short tag scene somewhere else. Pick a "
+                 "co-star under 'Also in it'.",
+        "title_starts": ["When your", "Me and my", "POV: your", "Us after", "When she says"],
+        "title_hint": "a cute, absurd moment between two close friends or a couple on the sofa",
+        "script": ("This is a COUCH DATE: two characters sitting close together on a sofa, being silly and sweet "
+                   "with each other. They talk TO EACH OTHER (not to the viewer) with Name: lines, about half each. "
+                   "Very short lines (2-9 words): a whimsical idea one of them is obsessed with (a made-up theory, a "
+                   "game, 'magical thinking'), teasing, pet names, playful confusion. Touch words make them touch: "
+                   "'boop' = a poke on the cheek, 'good girl / head pat' = a head pat, 'come here / cuddle' = they "
+                   "snuggle, 'hold me' = an arm round the other. Around two thirds in, one says something absurd "
+                   "that builds up to a kiss: put [kiss] at the start of the line just before it (that line is said, "
+                   "then they kiss for a few seconds without words). After it: a dazed, happy reaction ('my brain is "
+                   "mush'). The LAST one or two lines are a short tag scene in another place: start the first of "
+                   "them with [@ <a cosy place: a tea room, a kitchen, a balcony at night>] - tea, a drink or a "
+                   "smoke fit there, and a callback to the joke. A kiss stays a kiss: nothing more. No camera words."),
+        "tone": "cute, silly and flirty",
+        "lines": (8, 12),
+        "caption_style": "gradient",
+        "place": "a cosy pastel bedroom with a big sofa, paw print posters and fairy lights",
+        "direct": {"beat_words": 4, "walk_every": 0, "move_every": 0, "wipe_every": 0, "couch": True},
+    },
 }
 DEFAULT = "what_if"
 # twist endings (the user, 2026-11-27, from game-HUD Reels): story kinds end on a line that flips the premise
@@ -357,7 +383,7 @@ for _k in ("what_if", "mini_story", "conversation"):
 # Made-up kinds: the writer doesn't look the title up on Wikipedia first (a Duo vibe title, "Remember how we got
 # here", found an album, and the video became its sales figures - production test, 2026-12-03)
 MADE_UP = {"mini_story", "talk_to_you", "pov", "talk_show", "walk_talk", "gadget_story", "desktop", "duo_vibe",
-           "fake_lore"}
+           "fake_lore", "couch_date"}
 
 
 def wants_facts(tid):
@@ -371,7 +397,7 @@ def get(tid):
 
 
 MOOD_KEYS = ("camera", "weather", "light", "line_voice", "loop_end", "calm", "stroll", "vibe", "montage_end",
-             "places", "fisheye")   # kept with beats off too
+             "places", "fisheye", "couch")   # kept with beats off too
 
 
 def pacing(tid, beats_on=True):
