@@ -311,6 +311,15 @@ finished videos stay). Finished videos and the voice cache are never touched. It
 Picking a **look preset** for one video (Create page, or ✏️ Edit on the Videos page) replaces that video's saved look
 with the preset; tick individual settings in the editor to change them on top of it.
 
+## Couch date videos
+**Couch date** (🛋️ in Custom Video's kinds; pick a co-star under "Also in it") makes the cosy two-on-a-sofa kind of
+video: the two sit side by side and trade short, silly lines; touch words make them touch ("boop" = a poke on the
+cheek, "good girl" = a head pat, "come here" = a cuddle, "hold me" = an arm round the other, "lap" = sitting on the
+other's lap); a `[kiss]` line is said and then they kiss for a few seconds, cut from several angles; the last line or
+two can be a tag scene somewhere else (`[@ a tea room]`), where a cigarette gets a big cartoon puff of smoke. You can
+write the touches yourself too: `[pat]`, `[poke]`, `[cuddle]`, `[arm_around]`, `[lap_sit]`, `[kiss]`. For the soft
+pink glow, pick the **Dreamy Pink** look.
+
 ## Adult videos
 The writer writes for adults (there's no switch): casual swearing, drinks and bars, smoking and vaping, dark humour
 and horror are fine, and so are flirting, teasing, innuendo and crude meme jokes ("No Nut November").

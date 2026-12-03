@@ -934,6 +934,7 @@ TINT_FILTERS = {
     "cool": "colorbalance=rs=-0.06:bs=0.1:rm=-0.04:bm=0.06",
     "purple": "colorbalance=rs=0.05:gs=-0.06:bs=0.1:rm=0.04:gm=-0.04:bm=0.06",
     "sunset": "colorbalance=rs=0.12:gs=-0.02:bs=0.06:rh=0.08:bh=-0.08",
+    "pink": "colorbalance=rs=0.07:gs=-0.04:bs=0.05:rm=0.07:gm=-0.04:bm=0.05:rh=0.03:bh=0.03",
     "sepia": "colorchannelmixer=.393:.769:.189:0:.349:.686:.168:0:.272:.534:.131",
     "noir": "hue=s=0,eq=contrast=1.2",
     # 4-shade green palette: grey -> 4 levels -> classic handheld greens
