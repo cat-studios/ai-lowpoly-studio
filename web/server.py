@@ -1,0 +1,1050 @@
+"""
+Local web app for making episodes.
+
+    python web/server.py            -> http://127.0.0.1:8765
+
+Standard library only. Long tasks (renders, model imports, voice tests) run one at a time in a
+background job queue; the page polls their logs.
+"""
+import importlib
+import json
+import mimetypes
+import os
+import re
+import shutil
+import subprocess
+import sys
+import threading
+import time
+import traceback
+import uuid
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import unquote, urlparse
+
+ROOT = Path(__file__).resolve().parent.parent
+WEB = ROOT / "web"
+mimetypes.add_type("application/manifest+json", ".webmanifest")
+mimetypes.add_type("image/svg+xml", ".svg")
+mimetypes.add_type("model/gltf-binary", ".glb")
+PIPE = ROOT / "pipeline"
+sys.path.insert(0, str(PIPE))
+import catalog  # noqa: E402
+import logs  # noqa: E402
+import settings as S  # noqa: E402
+import templates  # noqa: E402
+import sfx as sfxlib  # noqa: E402
+
+# the route modules (web/*_web.py) `import server`: the same module also when this file runs as a script
+sys.modules.setdefault("server", sys.modules[__name__])
+
+SETS_DIR = ROOT / "sets"
+MUSIC = ROOT / "assets" / "music"
+
+EPISODES = ROOT / "episodes"
+OUTPUT = ROOT / "output"
+FFMPEG = shutil.which("ffmpeg") or "ffmpeg"
+MAX_UPLOAD = 300 * 1024 * 1024
+ID_RE = re.compile(r"[a-z0-9][a-z0-9_-]{0,60}")
+
+
+def slug(s):
+    return re.sub(r"[^a-z0-9]+", "_", (s or "").lower()).strip("_")[:60] or "episode"
+
+
+def stamp():
+    return time.strftime("%Y%m%d-%H%M%S")
+
+
+# --------------------------------------------------------------------------- jobs
+class Job:
+    def __init__(self, kind, title, cmd, on_done=None, result=None):
+        self.id = uuid.uuid4().hex[:10]
+        self.kind, self.title, self.cmd = kind, title, cmd
+        self.status, self.log = "queued", []
+        self.created, self.started, self.ended = time.time(), None, None
+        self.on_done, self.result = on_done, result or {}
+        self.progress, self.stage = None, ""          # from "PROGRESS <0-1> <stage>" lines (pipeline/progress.py)
+        self.ip = logs.who()                          # who asked for it (the client IP of that request)
+        self.proc = None                              # the running process (stop / pause act on its whole tree)
+        self.stopped = False                          # stopped by you (it ends as "failed" so anything waiting moves on)
+        self.paused_at, self.paused_total = None, 0.0 # paused right now since / paused before (seconds, for the ETA)
+        logs.job_created(self)
+
+    def to_dict(self, log_from=0):
+        return {"id": self.id, "kind": self.kind, "title": self.title, "status": self.status,
+                "created": self.created, "started": self.started, "ended": self.ended,
+                "progress": self.progress, "stage": self.stage,
+                "lane": lane_of(self), "place": queue_place(self), "stopped": self.stopped,
+                "paused": self.paused_at is not None,
+                "paused_for": self.paused_total + (time.time() - self.paused_at if self.paused_at else 0),
+                "last": self.log[-1] if self.log else "",
+                "result": self.result, "log": self.log[log_from:], "log_len": len(self.log)}
+
+
+JOBS, JOB_ORDER = {}, []
+# Three lanes, each one job at a time. Videos queue behind each other; a scene build starts at once even while a
+# video renders; everything else (music, sounds, props, previews, Postiz...) has its own lane. Each lane is a list of
+# the jobs waiting, in order, so the job panel can move one up / to the front or take it out (LANE_LOCK guards them).
+LANES = {"render": [], "scene": [], "other": []}
+LANE_LOCK = threading.Condition()
+
+
+def lane_of(job):
+    return "render" if job.kind in ("render", "preview") else "scene" if job.kind == "set" else "other"
+
+
+def submit(job):
+    JOBS[job.id] = job
+    JOB_ORDER.append(job.id)
+    # keep the 50 newest jobs; older finished ones (and their logs) are dropped so memory doesn't grow forever
+    for old in JOB_ORDER[:-50]:
+        j = JOBS.get(old)
+        if j is None or j.status in ("done", "failed"):
+            JOBS.pop(old, None)
+            JOB_ORDER.remove(old)
+    with LANE_LOCK:
+        LANES[lane_of(job)].append(job)
+        LANE_LOCK.notify_all()
+    return job
+
+
+def worker(lane):
+    while True:
+        with LANE_LOCK:
+            while not LANES[lane]:
+                LANE_LOCK.wait()
+            job = LANES[lane].pop(0)
+        if job.status == "queued":                  # a job taken out of the line is already "failed" (stopped)
+            run_job(job)
+
+
+def queue_place(job):
+    """1 = next in its lane; None when it isn't waiting."""
+    lane = LANES.get(lane_of(job), [])
+    return lane.index(job) + 1 if job in lane else None
+
+
+def move_job(job, to):
+    """Change a waiting job's place in its lane: first / up / down / last."""
+    with LANE_LOCK:
+        lane = LANES[lane_of(job)]
+        if job not in lane:
+            raise ValueError("only a job that is waiting in line can be moved")
+        i = lane.index(job)
+        j = {"first": 0, "up": i - 1, "down": i + 1, "last": len(lane) - 1}.get(to)
+        if j is None:
+            raise ValueError("move it to first, up, down or last")
+        lane.insert(max(0, min(len(lane) - 1, j)), lane.pop(i))
+    logs.event(f"JOB MOVED {job.title} -> {to}")
+
+
+def stop_job(job):
+    """Stop a running job (its whole process tree: Blender, ffmpeg, voices) or take a waiting one out of line."""
+    import proctree
+    with LANE_LOCK:
+        lane = LANES[lane_of(job)]
+        if job in lane:                              # still waiting: it just never starts
+            lane.remove(job)
+            job.stopped, job.status, job.ended = True, "failed", time.time()
+            job.log.append("⏹ Taken out of the line - it never started.")
+            return
+    if job.status != "running":                    # it finished meanwhile (the ⏹ question was open): nothing to do
+        return
+    job.stopped = True
+    job.log.append("⏹ Stopped by you.")
+    logs.event(f"JOB STOPPED {job.title}")
+    if job.proc is not None:
+        proctree.kill(job.proc)
+
+
+def pause_job(job, on):
+    """Pause / resume a running job: every process of it stops where it is (Blender keeps its memory)."""
+    import proctree
+    if job.status != "running" or job.proc is None:
+        raise ValueError("only a running job can be paused")
+    if on and job.paused_at is None:
+        proctree.suspend(job.proc.pid)
+        job.paused_at = time.time()
+        job.log.append("⏸ Paused.")
+        logs.event(f"JOB PAUSED {job.title}")
+    elif not on and job.paused_at is not None:
+        proctree.resume(job.proc.pid)
+        job.paused_total += time.time() - job.paused_at
+        job.paused_at = None
+        job.log.append("▶ Carrying on.")
+        logs.event(f"JOB RESUMED {job.title}")
+
+
+# Windows: start child programs without a console window of their own (CREATE_NO_WINDOW; they share a hidden
+# console, so Blender / ffmpeg / Python under a job never flash up on the desktop).
+NO_WINDOW = 0x08000000 if os.name == "nt" else 0
+
+
+def run_job(job):
+    job.status, job.started = "running", time.time()
+    logs.job_started(job)
+    try:
+        env = {**os.environ, "PYTHONUNBUFFERED": "1", "PYTHONIOENCODING": "utf-8", "STUDIO_JOB_ID": job.id}
+        import studiotrace
+        try:
+            studiotrace.event("job", f"Started: {job.title}", job=job.id, job_kind=job.kind,
+                              command=" ".join(str(c) for c in job.cmd))
+        except Exception:
+            pass
+        proc = subprocess.Popen(job.cmd, cwd=ROOT, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT,
+                                text=True, encoding="utf-8", errors="replace", creationflags=NO_WINDOW)
+        job.proc = proc
+        for line in proc.stdout:
+            line = line.rstrip()
+            if line.startswith("PROGRESS "):           # progress bar update, not shown in the log
+                parts = line.split(" ", 2)
+                try:
+                    job.progress = max(0.0, min(1.0, float(parts[1])))
+                    job.stage = parts[2] if len(parts) > 2 else job.stage
+                except ValueError:
+                    pass
+                continue
+            if line:
+                job.log.append(line)
+                del job.log[:-3000]
+                logs.job_line(job, line)           # the whole output also goes to logs/jobs/<id>.log
+                # ... and into the 🔎 Logs timeline, between the AI calls / steps, with its time
+                low = line.lower()
+                kind = ("error" if "traceback" in low or low.startswith("error") or " failed" in low
+                        else "warn" if "warn" in low or line.lstrip().startswith("!!") or "skipped" in low
+                        else "log")
+                studiotrace.event(kind, line, job=job.id)
+        proc.stdout.close()
+        ok = proc.wait() == 0 and not job.stopped
+        if ok:
+            job.progress = 1.0
+        if ok and job.on_done:
+            job.on_done(job)
+        job.status = "done" if ok else "failed"
+    except Exception as exc:  # keep the worker alive
+        job.log.append(f"ERROR: {exc}")
+        job.log.extend(traceback.format_exc().splitlines())
+        job.status = "failed"
+    job.proc, job.paused_at = None, None
+    job.ended = time.time()
+    logs.job_finished(job)
+    try:
+        import studiotrace
+        studiotrace.event("job", f"{'Finished' if job.status == 'done' else 'FAILED'}: {job.title} "
+                                 f"({job.ended - job.started:.0f} s)", job=job.id, status=job.status)
+    except Exception:
+        pass
+
+
+for _lane in LANES:
+    threading.Thread(target=worker, args=(_lane,), daemon=True).start()
+
+
+# --------------------------------------------------------------------------- helpers
+def episode_path(eid):
+    if not ID_RE.fullmatch(eid or ""):
+        raise ValueError("bad episode id")
+    return EPISODES / f"{eid}.json"
+
+
+
+
+def run_weekly_plan(plan=None, label="WEEKLY PLAN", mark=True):
+    """Start a batch of fresh ideas now (the weekly plan's settings unless `plan` says otherwise; + Postiz drafts when
+    Postiz is set up and the plan wants them). mark=False: this batch doesn't count as this week's plan (idle
+    auto-make). None if there are no unused ideas."""
+    import ideas as IDB
+    import weekly
+    cfg = S.load_settings()
+    spec = weekly.spec_for(plan if plan is not None else (cfg.get("plan") or {}), IDB.load(),
+                           f"http://127.0.0.1:{SERVER_INFO.get('port', 8765)}",
+                           bool((cfg.get("postiz") or {}).get("url")))
+    if not spec["ideas"]:
+        logs.event(f"{label}: no unused ideas - nothing made")
+        if mark:
+            weekly.mark_ran()
+        return None
+    f = ROOT / "build" / "series" / f"{stamp()}-weekly.json"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(json.dumps(spec), encoding="utf-8")
+    job = submit(Job("batch", f"Weekly plan: {len(spec['ideas'])} videos" + (" + Postiz drafts" if spec["drafts"] else ""),
+                     [sys.executable, "-u", str(PIPE / "batch.py"), str(f)]))
+    if mark:
+        weekly.mark_ran(job=job.id)
+    logs.event(f"{label} started: {len(spec['ideas'])} ideas (job {job.id})")
+    return job
+
+
+def run_idle_batch(cfg):
+    """An idle batch: `count` videos, each a random video (the 🎲 cards, randomvid.py) with `random_chance` %, else one
+    of the fresh ideas (weekly.pick). Old trending ideas are refreshed first and waited for, as the weekly plan does.
+    Never reaches Postiz, and doesn't count as the week's plan."""
+    import random
+    import ideas as IDB
+    import randomvid
+    import templates
+    import weekly
+    db = IDB.load()
+    if time.time() - float(db.get("fetched") or 0) > 12 * 3600:
+        fetch = submit(Job("ideas", "Trending ideas (idle auto-make)",
+                           [sys.executable, "-u", str(PIPE / "ideas.py"), "fetch"]))
+        while fetch.status in ("queued", "running"):
+            time.sleep(15)
+        db = IDB.load()
+    count = max(1, min(3, int(cfg.get("count", 1))))
+    chance = max(0, min(100, int(cfg.get("random_chance", 50))))
+    import autopick
+    plan = {"count": count, "length": (S.load_settings().get("plan") or {}).get("length", "medium"), "drafts": False}
+    kinds, recent = list(templates.TEMPLATES), autopick.recent_kinds()
+    # the kinds least used lately first (76 of 158 auto-made videos were What if, 2026-12-03)
+    spec = weekly.spec_for(plan, db, f"http://127.0.0.1:{SERVER_INFO.get('port', 8765)}", False,
+                           rank=autopick.kind_order(kinds, recent))
+    ideas = list(spec["ideas"])
+    items = []
+    for _ in range(count):
+        if ideas and random.random() * 100 >= chance:
+            items.append(ideas.pop(0))
+        else:
+            items.append(randomvid.item(template_ids=kinds))
+    # a regular guest now and then (the one who fits the topic), a fitting set reused most of the time
+    autopick.plan_items(items, weekly.regulars(), cfg.get("guest_chance", 40), cfg.get("new_set_chance", 30),
+                        co_star_chance=cfg.get("co_star_chance", 25))
+    for it in items:
+        if it.get("random"):                       # a random video's kind: the least used lately (a chat needs a guest)
+            allowed = [k for k in kinds if k not in randomvid.NEEDS_CO_STAR or it.get("regulars") or it.get("co_stars")]
+            it["template"] = autopick.next_kind(allowed, recent)
+            recent.insert(0, it["template"])
+    spec["ideas"] = weekly.roll_brainrot(items, cfg.get("brainrot_chance", 0))   # 🧠 by chance (Settings)
+    f = ROOT / "build" / "series" / f"{stamp()}-idle.json"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(json.dumps(spec), encoding="utf-8")
+    n_random = sum(1 for i in items if i.get("random"))
+    job = submit(Job("batch", f"Idle auto-make: {len(items)} video(s)", [sys.executable, "-u", str(PIPE / "batch.py"), str(f)]))
+    guests = [r for i in items for r in i.get("regulars") or []]
+    logs.event(f"IDLE AUTO-MAKE started: {len(items)} video(s), {n_random} random"
+               + (f", guest {', '.join(guests)}" if guests else "") + f" (job {job.id})")
+    return job
+
+
+ACTIVITY = {"at": time.time()}                  # last time someone used the studio (see route())
+IDLE_MIN_FREE_GB = 15                           # idle auto-make pauses below this much free disk space
+
+
+def idle_ready(cfg, jobs, now, activity_at, free_gb):
+    """"" when idle auto-make should make a batch now, else why not: off / busy / not quiet / low disk.
+    Quiet = since the last time someone used the studio AND since the last job finished (after a batch and its
+    renders, the next one waits another quiet spell). No daily limit."""
+    return idle_state(cfg, jobs, now, activity_at, free_gb)["why"]
+
+
+def idle_state(cfg, jobs, now, activity_at, free_gb):
+    """What idle auto-make is doing, for the loop, the Settings switch and the top bar's 🌙:
+    {on, minutes, why ("" = make one now / off / busy / not quiet / low disk), wait (seconds of quiet still needed)}."""
+    minutes = float(cfg.get("minutes", 10))
+    out = {"on": bool(cfg.get("on")), "minutes": minutes, "why": "", "wait": 0, "free_gb": round(free_gb, 1)}
+    if not cfg.get("on"):
+        out["why"] = "off"
+    elif any(j.status in ("queued", "running") for j in jobs):
+        out["why"] = "busy"
+    else:
+        last_end = max([j.ended or 0 for j in jobs] + [0])
+        left = minutes * 60 - (now - max(activity_at, last_end))
+        if left > 0:
+            out.update(why="not quiet", wait=int(left))
+        elif free_gb < IDLE_MIN_FREE_GB:          # with no daily limit: never fill the disk
+            out["why"] = "low disk"
+    return out
+
+
+def idle_info():
+    """GET /api/idle: idle_state now + the idle batch that is making videos (if any) and when the last one started."""
+    jobs = list(JOBS.values())
+    st = idle_state(S.load_settings().get("idle") or {}, jobs, time.time(), ACTIVITY["at"],
+                    shutil.disk_usage(ROOT).free / 1e9)
+    mine = [j for j in jobs if j.kind == "batch" and (j.title or "").startswith("Idle auto-make")]
+    st["making"] = any(j.status in ("queued", "running") for j in mine)
+    st["last"] = max([j.started or 0 for j in mine] + [0]) or None
+    return st
+
+
+def counts_as_use(path, headers):
+    """Does this request mean someone is using the studio (idle auto-make waits)? Not polling, not the studio's own
+    jobs (X-Studio-Job), not programs that aren't a browser (a script on the PC asked /api/health every 15 min)."""
+    if path.startswith(IDLE_IGNORE) or headers.get("X-Studio-Job"):
+        return False
+    return "Mozilla" in (headers.get("User-Agent") or "")
+
+
+IDLE_IGNORE = ("/api/jobs", "/api/status", "/api/idle", "/api/health", "/api/comfy/status", "/static/", "/media/", "/propimg/", "/favicon",
+               "/apple-touch-icon", "/manifest", "/sfx/", "/music/", "/fxprev/", "/setimg/", "/animimg/", "/actorimg/")
+
+
+def idle_loop():
+    """Every minute: after `idle.minutes` with nobody using the studio and nothing queued, running or just finished,
+    make a batch (`idle.count` videos, Settings -> Idle auto-make) - no daily limit (the user, 2026-11-27: a cap of
+    3 a day stopped it at 3 overnight), so it keeps going while the studio is quiet; it pauses while the disk has
+    less than IDLE_MIN_FREE_GB free. Requests the studio makes itself (batch.py, series.py: X-Studio-Job) don't
+    count as use. Doesn't count as the week's plan."""
+    import weekly
+    low_disk = False
+    while True:
+        time.sleep(60)
+        try:
+            cfg = S.load_settings().get("idle") or {}
+            free_gb = shutil.disk_usage(ROOT).free / 1e9
+            why = idle_ready(cfg, list(JOBS.values()), time.time(), ACTIVITY["at"], free_gb)   # a copy of the jobs
+            if why == "low disk":
+                if not low_disk:
+                    logs.event(f"IDLE AUTO-MAKE paused: only {free_gb:.1f} GB free (needs {IDLE_MIN_FREE_GB} GB) - "
+                               "Settings -> Free up disk space")
+                low_disk = True
+            if why:
+                continue
+            low_disk = False
+            st = weekly.state()
+            today = time.strftime("%Y-%m-%d")
+            made = int(st.get("idle_count") or 0) if st.get("idle_day") == today else 0
+            st.update(idle_day=today, idle_count=made + 1)      # kept for information only - no limit
+            weekly.save_state(st)
+            run_idle_batch(cfg)
+        except Exception as exc:
+            logs.event(f"IDLE AUTO-MAKE error: {exc.__class__.__name__}: {str(exc)[:200]}")
+
+
+def plan_loop():
+    """Every 5 minutes: is it time for the weekly plan? (the ideas are refreshed first when they're old)"""
+    import ideas as IDB
+    import weekly
+    while True:
+        time.sleep(300)
+        try:
+            if not weekly.due(S.load_settings().get("plan") or {}, weekly.state()):
+                continue
+            db = IDB.load()
+            if time.time() - float(db.get("fetched") or 0) > 12 * 3600:      # old ideas: get today's first
+                fetch = submit(Job("ideas", "Trending ideas (weekly plan)",
+                                   [sys.executable, "-u", str(PIPE / "ideas.py"), "fetch"]))
+                while fetch.status in ("queued", "running"):
+                    time.sleep(15)
+            run_weekly_plan()
+        except Exception as exc:
+            logs.event(f"WEEKLY PLAN error: {exc.__class__.__name__}: {str(exc)[:200]}")
+
+
+def queue_render(p, fresh_voice=False, reuse_frames=False):
+    """The render job for an episode file (the render route, remixes)."""
+    remember_look(p)                            # the first render keeps the look this video is made with
+    cmd = [sys.executable, "-u", str(PIPE / "run_episode.py"), str(p)]
+    if fresh_voice:
+        cmd.append("--fresh-voice")
+    if reuse_frames:
+        cmd.append("--no-render")
+    name = slug(p.stem)
+    if not reuse_frames:                        # keep the video this render replaces (output/previous/)
+        when = stamp()                          # one stamp for both, so the sheet matches its video
+        for old in (OUTPUT / f"{name}.mp4", OUTPUT / f"{name}_shots.png", OUTPUT / f"{name}_cover.jpg"):
+            if old.exists():
+                (OUTPUT / "previous").mkdir(exist_ok=True)
+                shutil.copy2(old, OUTPUT / "previous" / f"{old.stem}-{when}{old.suffix}")
+    job = Job("render", f"Render {p.stem}" + (" (look only)" if reuse_frames else ""), cmd,
+              result={"video": f"/media/{name}.mp4", "sheet": f"/media/{name}_shots.png", "episode": p.stem})
+    return submit(job)
+
+
+def remember_look(path):
+    """Save the look, captions and watermark a video is made with, the first time it renders.
+    A video that already has them keeps them, so later changes to your global settings don't change it.
+    A video set to a look preset keeps using that preset (presets don't change)."""
+    try:
+        ep = json.loads(path.read_text(encoding="utf-8-sig"))
+    except Exception:
+        return
+    cfg = S.load_settings()
+    changed = False
+    if "look" not in ep and "look_preset" not in ep:
+        ep["look"] = json.loads(json.dumps(cfg["look"]))
+        changed = True
+    for key in ("captions", "branding"):
+        if key not in ep:
+            ep[key] = json.loads(json.dumps(cfg[key]))
+            if key == "captions":      # a kind of video can bring its own caption style (POV, talk show...)
+                style = templates.TEMPLATES.get(ep.get("template") or "", {}).get("caption_style")
+                if style:
+                    ep[key]["style"] = style
+            changed = True
+    if changed:
+        path.write_text(json.dumps(ep, indent=2), encoding="utf-8")
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# --------------------------------------------------------------------------- PIN (optional, for LAN use)
+import hashlib  # noqa: E402
+import hmac  # noqa: E402
+
+PUBLIC_PATHS = ("/login", "/manifest.webmanifest", "/favicon.ico", "/favicon.svg", "/apple-touch-icon.png",
+                "/static/style.css", "/static/icons/")
+
+
+def current_pin():
+    return os.environ.get("LOWPOLY_PIN") or (S.load_settings().get("server") or {}).get("pin", "")
+
+
+def pin_token(pin):
+    return hashlib.sha256(f"lowpoly:{pin}".encode()).hexdigest()[:32]
+
+
+LOGIN_PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#17141f">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest"><title>Low Poly Studio</title>
+<link rel="stylesheet" href="/static/style.css"></head><body>
+<main style="max-width:360px;margin:12vh auto;padding:20px"><div class="panel" style="text-align:center">
+<img src="/static/icons/icon-192.png" alt="" style="width:96px;border-radius:22px">
+<h2 style="margin-top:12px">Low Poly Studio</h2>
+<form method="post" action="/login"><label>PIN<input type="password" name="pin" inputmode="numeric" autofocus
+ style="text-align:center;font-size:22px;letter-spacing:6px"></label>
+<div class="btns" style="justify-content:center"><button class="primary" type="submit">Enter</button></div>
+{msg}</form></div></main></body></html>"""
+
+
+# --------------------------------------------------------------------------- HTTP
+# API areas served by their own modules: /api/<head> -> web/<module>.py handle(h, method, parts)
+AREAS = {
+    "make_web": ("ai", "series", "batch", "scenes", "autodirect", "variation", "remix", "factcheck", "castcards",
+                 "preview", "translate"),
+    "videos_web": ("episodes", "render", "videos", "stats", "zipline", "postiz"),
+    "sets_web": ("sets", "themes", "comfy", "home"),
+    "assets_web": ("assets", "props", "music", "sfx", "voices"),
+    "characters_web": ("characters",),
+    "settings_web": ("settings", "ollama", "fonts"),
+}
+ROUTES = {head: mod for mod, heads in AREAS.items() for head in heads}
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "LowPolyStudio/1.0"
+
+    def authorised(self, path):
+        pin = current_pin()
+        if not pin or self.client_address[0] in ("127.0.0.1", "::1"):
+            return True                       # no PIN set, or it's this PC itself
+        if path.startswith(PUBLIC_PATHS):
+            return True
+        cookies = dict(c.strip().split("=", 1) for c in (self.headers.get("Cookie") or "").split(";") if "=" in c)
+        return hmac.compare_digest(cookies.get("lp_auth", ""), pin_token(pin))
+
+    def login(self, method):
+        if method == "POST":
+            n = int(self.headers.get("Content-Length") or 0)
+            from urllib.parse import parse_qs
+            given = parse_qs(self.rfile.read(n).decode("utf-8", "ignore")).get("pin", [""])[0]
+            if given and hmac.compare_digest(given, current_pin()):
+                self.send_response(303)
+                self.send_header("Location", "/")
+                self.send_header("Set-Cookie", f"lp_auth={pin_token(given)}; Path=/; Max-Age=31536000; "
+                                               "HttpOnly; SameSite=Lax")
+                self.end_headers()
+                return
+            time.sleep(1.0)                   # slow down guessing
+            msg = '<p class="err">Wrong PIN</p>'
+        else:
+            msg = ""
+        body = LOGIN_PAGE.replace("{msg}", msg).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, fmt, *args):  # replaced by log_request (web/logs.py)
+        pass
+
+    def log_request(self, code="-", size="-"):
+        ms = int((time.time() - getattr(self, "_t0", time.time())) * 1000)
+        logs.request(self.client_address[0], self.command, self.path.split("?")[0], code, ms,
+                     self.headers.get("User-Agent", ""), getattr(self, "_logbody", ""))
+
+    # ---- responses
+    def send_json(self, data, status=200):
+        body = json.dumps(data).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def fail(self, msg, status=400):
+        self.send_json({"error": msg}, status)
+
+
+    def send_file(self, path, cache=False):
+        if not path.is_file():
+            return self.fail("not found", 404)
+        ctype = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+        size = path.stat().st_size
+        start, end = 0, size - 1
+        rng = self.headers.get("Range")
+        m = re.match(r"bytes=(\d*)-(\d*)", rng or "")
+        if m and (m.group(1) or m.group(2)):
+            if m.group(1):
+                start = int(m.group(1))
+                end = int(m.group(2)) if m.group(2) else size - 1
+            else:
+                start = max(0, size - int(m.group(2)))
+            end = min(end, size - 1)
+            if start > end:
+                self.send_response(HTTPStatus.REQUESTED_RANGE_NOT_SATISFIABLE)
+                self.send_header("Content-Range", f"bytes */{size}")
+                self.end_headers()
+                return
+            self.send_response(206)
+            self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+        else:
+            self.send_response(200)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Length", str(end - start + 1))
+        self.send_header("Cache-Control", "max-age=3600" if cache else "no-cache")
+        self.end_headers()
+        try:
+            with path.open("rb") as fh:
+                fh.seek(start)
+                left = end - start + 1
+                while left > 0:
+                    chunk = fh.read(min(1 << 16, left))
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    left -= len(chunk)
+        except (ConnectionResetError, BrokenPipeError, ConnectionAbortedError):
+            pass
+
+    def body_json(self):
+        raw = getattr(self, "_raw_body", None)           # already read for the log (small JSON bodies)
+        if raw is not None:
+            return json.loads(raw or b"{}") if raw else {}
+        n = int(self.headers.get("Content-Length") or 0)
+        return json.loads(self.rfile.read(n) or b"{}") if n else {}
+
+    def body_to_file(self, dest):
+        n = int(self.headers.get("Content-Length") or 0)
+        if n <= 0 or n > MAX_UPLOAD:
+            raise ValueError(f"upload must be 1 byte to {MAX_UPLOAD // 2**20} MB")
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        with dest.open("wb") as fh:
+            left = n
+            while left:
+                chunk = self.rfile.read(min(1 << 20, left))
+                if not chunk:
+                    break
+                fh.write(chunk)
+                left -= len(chunk)
+        return dest
+
+    # ---- routing
+    def route(self, method):
+        path = unquote(urlparse(self.path).path)
+        self._t0, self._logbody, self._raw_body = time.time(), "", None
+        logs.set_request(self.client_address[0], method, path)
+        if counts_as_use(path, self.headers):
+            ACTIVITY["at"] = time.time()                  # someone is using the studio (polling and its own jobs don't count)
+        if method != "GET" and "json" in (self.headers.get("Content-Type") or "") and path != "/login":
+            n = int(self.headers.get("Content-Length") or 0)
+            if 0 < n <= 256 * 1024:                      # small JSON changes: keep the body for the log
+                self._raw_body = self.rfile.read(n)
+                try:
+                    self._logbody = logs.summary(json.loads(self._raw_body or b"{}"))
+                except Exception:
+                    self._logbody = "(not JSON)"
+        try:
+            if path == "/login":
+                return self.login(method)
+            if not self.authorised(path):
+                if path.startswith("/api/"):
+                    return self.fail("PIN required - open the app page to log in", 401)
+                self.send_response(303)
+                self.send_header("Location", "/login")
+                self.end_headers()
+                return
+            # app icons / manifest at the root, where browsers and iOS look for them
+            roots = {"/manifest.webmanifest": "manifest.webmanifest", "/favicon.ico": "icons/favicon.ico",
+                     "/favicon.svg": "icons/favicon.svg", "/apple-touch-icon.png": "icons/apple-touch-icon.png"}
+            if method == "GET" and path in roots:
+                return self.send_file(WEB / roots[path], cache=True)
+            if method == "GET" and (path == "/" or path.startswith("/static/")):
+                name = "index.html" if path == "/" else path[len("/static/"):]
+                target = (WEB / name).resolve()
+                if WEB.resolve() not in target.parents:
+                    return self.fail("not found", 404)
+                return self.send_file(target)
+            if method == "GET" and path.startswith("/media/previews/"):   # quick previews (output/previews/)
+                name = path[len("/media/previews/"):]
+                if not re.fullmatch(r"([\w.-]+/)?[\w.-]+\.(mp4|png|json)", name) or ".." in name:
+                    return self.fail("not found", 404)
+                return self.send_file(OUTPUT / "previews" / name)
+            if method == "GET" and path.startswith("/media/previous/"):   # earlier versions (output/previous/)
+                name = path[len("/media/previous/"):]
+                if not re.fullmatch(r"[\w.-]+\.(mp4|png|jpg)", name):
+                    return self.fail("not found", 404)
+                return self.send_file(OUTPUT / "previous" / name)
+            if method == "GET" and path.startswith("/media/"):
+                name = path[len("/media/"):]
+                if not re.fullmatch(r"[\w.-]+\.(mp4|png|wav|jpg)", name):
+                    return self.fail("not found", 404)
+                return self.send_file(OUTPUT / name)
+            if method == "GET" and path.startswith("/propimg/"):
+                name = path[len("/propimg/"):]
+                if not re.fullmatch(r"[\w-]+(\.3d)?\.png", name):     # the drawing, or a 3D prop's check render
+                    return self.fail("not found", 404)
+                return self.send_file(ROOT / "assets" / "props" / name)
+            if method == "GET" and path.startswith("/animimg/"):         # animations' check pictures
+                import anims_web
+                return anims_web.picture(self, path[len("/animimg/"):], ROOT)
+            if method == "GET" and path.startswith("/fxprev/"):
+                name = path[len("/fxprev/"):]
+                if not re.fullmatch(r"[\w-]+\.(mp4|jpg)", name):
+                    return self.fail("not found", 404)
+                return self.send_file(ROOT / "assets" / "fx_previews" / name)
+            if method == "GET" and path.startswith("/impimg/"):          # pictures of imported models
+                name = path[len("/impimg/"):]
+                if not re.fullmatch(r"[\w.-]+\.png", name):
+                    return self.fail("not found", 404)
+                return self.send_file(ROOT / "assets" / "imported" / "previews" / name)
+            if method == "GET" and path.startswith("/charimg/"):
+                name = path[len("/charimg/"):]
+                if not re.fullmatch(r"[a-z0-9_-]+\.preview\.png", name):
+                    return self.fail("not found", 404)
+                return self.send_file(S.CHAR_DIR / name)
+            if method == "GET" and path.startswith("/actorimg/"):         # rigged actors' previews (VRoid uploads)
+                name = path[len("/actorimg/"):]
+                if not re.fullmatch(r"[a-z0-9_-]+\.preview\.png", name):
+                    return self.fail("not found", 404)
+                return self.send_file(ROOT / "assets" / "actors" / "rigs" / name)
+            if method == "GET" and path.startswith("/setimg/"):
+                name = path[len("/setimg/"):]
+                if not re.fullmatch(r"[\w.-]+\.png", name):
+                    return self.fail("not found", 404)
+                return self.send_file(SETS_DIR / name, cache=True)      # the URL has a version: safe to cache
+            if method == "GET" and path.startswith("/sfx/"):
+                m = re.fullmatch(r"/sfx/(builtin|custom)/([\w.-]+\.(wav|mp3|ogg|m4a|flac))", path, re.I)
+                if not m:
+                    return self.fail("not found", 404)
+                return self.send_file((sfxlib.BUILTIN if m.group(1) == "builtin" else sfxlib.CUSTOM) / m.group(2))
+            if method == "GET" and path.startswith("/music/"):
+                name = path[len("/music/"):]
+                if not re.fullmatch(r"[\w .()-]+\.(mp3|wav|ogg|m4a|flac)", name, re.I):
+                    return self.fail("not found", 404)
+                return self.send_file(MUSIC / name)
+            if method == "GET" and path.startswith("/traceimg/"):        # pictures an AI was shown (🔎 Logs page)
+                name = path[len("/traceimg/"):]
+                if not re.fullmatch(r"[0-9a-f]{20}\.(png|jpg|webp)", name):
+                    return self.fail("not found", 404)
+                return self.send_file(ROOT / "logs" / "trace" / "img" / name, cache=True)
+            if path.startswith("/api/"):
+                import studiotrace
+                with studiotrace.source(f"{method} {path}"):         # AI calls made right here are tagged with this
+                    return self.api(method, path[5:].strip("/").split("/"))
+            return self.fail("not found", 404)
+        except ValueError as exc:
+            return self.fail(str(exc))
+        except Exception as exc:
+            logs.error(f"{method} {path}", exc)
+            return self.fail(f"server error: {exc}", 500)
+
+    def do_GET(self):
+        self.route("GET")
+
+    def do_POST(self):
+        self.route("POST")
+
+    def do_PUT(self):
+        self.route("PUT")
+
+    def do_DELETE(self):
+        self.route("DELETE")
+
+    # ---- API
+    def api(self, method, parts):
+        head = parts[0]
+        arg = parts[1] if len(parts) > 1 else None
+        sub = parts[2] if len(parts) > 2 else None
+
+        route = ROUTES.get(head)      # most areas live in their own module (web/<area>_web.py)
+        if route:
+            return importlib.import_module(route).handle(self, method, parts)
+
+        if head == "meta" and method == "GET":
+            return self.send_json({"catalog": catalog.as_dict(), "characters": S.character_ids(),
+                                   "settings": S.public_settings(), "defaults": S.DEFAULTS,
+                                   "presets": S.LOOK_PRESETS, "tints": S.TINTS, "effects": S.CAPTION_EFFECTS,
+                                   "sfx": sfxlib.all_slots(),
+                                   "network": {"lan": SERVER_INFO["lan"], "port": SERVER_INFO["port"],
+                                               "urls": [f"http://{ip}:{SERVER_INFO['port']}" for ip in lan_addresses()]}})
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        if head == "plan":                            # the weekly plan: its state, or ▶ run it now
+            import weekly
+            if method == "GET":
+                st = weekly.state()
+                return self.send_json({**st, "plan": S.load_settings().get("plan") or {}})
+            if method == "POST" and arg == "run":
+                job = run_weekly_plan()
+                return self.send_json(job.to_dict() if job else {"error": "no fresh ideas to make"})
+
+        if head == "idle":                            # 🌙 idle auto-make: its state (top bar, Settings), the switch
+            if method == "PUT":                       # only idle.on changes - the rest of the settings stay as saved
+                cfg = S.load_settings()
+                cfg.setdefault("idle", {})["on"] = bool((self.body_json() or {}).get("on"))
+                S.save_settings(cfg)
+                logs.event(f"IDLE AUTO-MAKE switched {'on' if cfg['idle']['on'] else 'off'}")
+            return self.send_json(idle_info())
+
+
+
+
+
+        if head == "server" and arg == "restart" and method == "POST":   # Settings -> Restart the app
+            b = self.body_json()
+            running = [j for j in JOBS.values() if j.status in ("queued", "running")]
+            if running and not b.get("force"):
+                return self.fail(f"{len(running)} job(s) are still running - restarting stops them. Restart anyway?", 409)
+            logs.event(f"RESTART requested ({len(running)} job(s) stopped)")
+            self.send_json({"ok": True, "stopped_jobs": len(running)})
+            self.wfile.flush()
+            threading.Thread(target=restart_app, daemon=True).start()
+            return
+
+
+        if head == "storage":        # Settings -> Free up disk space (web/storage_web.py)
+            import storage_web
+            busy = [j for j in JOBS.values() if j.status in ("queued", "running")]
+            return storage_web.handle(self, method, parts[1:], root=ROOT, busy=busy)
+
+        if head == "gif":            # the GIF page: video -> high-quality GIF (web/gif_web.py, pipeline/gif.py)
+            import gif_web
+            return gif_web.handle(self, method, parts[1:], submit=submit, Job=Job, root=ROOT)
+
+        if head == "imported":       # imported real asset packs (web/imported_web.py, pipeline/imported.py)
+            import imported_web
+            return imported_web.handle(self, method, parts[1:], submit=submit, Job=Job, root=ROOT)
+
+        if head == "trace":            # the 🔎 Logs page: everything a job / the app did (web/trace_web.py)
+            import trace_web
+            return trace_web.handle(self, method, parts[1:], JOBS)
+        if head == "cloud":            # cloud AI (OpenRouter): model list + key check (web/cloud_web.py)
+            import cloud_web
+            return cloud_web.handle(self, method, parts[1:])
+
+        if head == "status":           # the status dot / panel in the top bar (web/status_web.py)
+            import status_web
+            return status_web.handle(self, method, parts[1:], root=ROOT, jobs=JOBS)
+        if head == "client-error" and method == "POST":   # the web page's own errors (web/js/core.js reportError)
+            b = self.body_json() or {}
+            msg = " ".join(str(b.get("message") or "?").split())[:300]
+            stack = "\n".join(str(b.get("stack") or "").splitlines()[:6])[:1200]
+            logs.event(f"PAGE ERROR on #{str(b.get('page') or '')[:30]}: {msg}"
+                       + (f" (after: {str(b.get('action') or '')[:80]})" if b.get("action") else "")
+                       + (f"\n{stack}" if stack else ""))
+            return self.send_json({"ok": True})
+        if head == "ideas":          # trending topics -> video ideas (web/ideas_web.py, pipeline/ideas.py)
+            import ideas_web
+            return ideas_web.handle(self, method, parts[1:], submit=submit, Job=Job, root=ROOT, jobs=JOBS)
+        if head == "anims":          # animations as data (web/anims_web.py, pipeline/animlib.py + animgen.py)
+            import anims_web
+            return anims_web.handle(self, method, parts[1:], submit=submit, Job=Job, root=ROOT)
+
+        if head == "actors":         # extra people for scenes (web/actors_web.py, pipeline/actors.py)
+            import actors_web
+            return actors_web.handle(self, method, parts[1:], submit=submit, Job=Job, root=ROOT)
+
+        if head == "jobs":
+            if not arg:
+                return self.send_json([JOBS[j].to_dict(log_from=10**9) for j in reversed(JOB_ORDER)][:20])
+            if method == "POST" and sub == "retry":        # run a failed job again, same command and settings
+                old = JOBS.get(arg)
+                if not old:
+                    return self.fail("no such job", 404)
+                if old.status != "failed":
+                    raise ValueError("only a failed job can be retried")
+                return self.send_json(submit(Job(old.kind, old.title, old.cmd, old.on_done, dict(old.result))).to_dict())
+            job = JOBS.get(arg)
+            if not job:
+                return self.fail("no such job", 404)
+            if method == "POST" and sub in ("stop", "pause", "resume", "move"):    # the job panel's controls
+                if sub == "stop":
+                    stop_job(job)
+                elif sub == "move":
+                    move_job(job, (self.body_json() or {}).get("to", ""))
+                else:
+                    pause_job(job, sub == "pause")
+                return self.send_json(job.to_dict(log_from=10**9))
+            q = urlparse(self.path).query
+            m = re.search(r"from=(\d+)", q)
+            return self.send_json(job.to_dict(int(m.group(1)) if m else 0))
+
+
+
+
+
+
+
+        return self.fail("unknown API call", 404)
+
+
+SERVER_INFO = {"lan": False, "port": 8765}
+
+
+class StudioServer(ThreadingHTTPServer):
+    """On Windows, SO_REUSEADDR lets a second copy bind a port that is already in use (two copies of the app would
+    both listen and split the requests). Ask for the port exclusively instead, so a second start waits or fails."""
+    if os.name == "nt":
+        allow_reuse_address = False
+
+        def server_bind(self):
+            import socket
+            if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+                self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+            super().server_bind()
+
+
+def lan_addresses():
+    import socket
+    ips = set()
+    try:     # the address used to reach the internet = the one other devices on the LAN can reach
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("10.255.255.255", 1))
+        ips.add(s.getsockname()[0])
+        s.close()
+    except OSError:
+        pass
+    try:
+        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            ips.add(info[4][0])
+    except OSError:
+        pass
+    return sorted(ip for ip in ips if not ip.startswith(("127.", "169.254.")))
+
+
+def restart_app():
+    """Start a fresh copy of this server (same arguments), then let this one exit. The new copy waits for the port."""
+    time.sleep(1.0)                                  # let the browser get its reply first
+    logs.event("RESTART: starting a new copy of the app")
+    # Windows: a hidden console + its own process group. NOT detached: a process with no console at all makes every
+    # console program it starts (job scripts, Blender, ffmpeg) open its own window on the desktop.
+    flags = (NO_WINDOW | 0x00000200) if os.name == "nt" else 0
+    subprocess.Popen([sys.executable, str(WEB / "server.py")] + sys.argv[1:], cwd=ROOT,
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                     creationflags=flags, close_fds=True)
+    time.sleep(0.5)
+    os._exit(0)
+
+
+def main():
+    import argparse
+    ap = argparse.ArgumentParser(description="Low Poly Studio web app")
+    ap.add_argument("--lan", action="store_true", help="also allow phones/tablets on your local network")
+    ap.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8765")))
+    args = ap.parse_args()
+    lan = args.lan or os.environ.get("LOWPOLY_LAN") == "1"
+    host = "0.0.0.0" if lan else "127.0.0.1"
+    SERVER_INFO.update(lan=lan, port=args.port)
+    logs.setup()
+    for attempt in range(60):                        # after a restart the old copy may still hold the port for a moment
+        try:
+            srv = StudioServer((host, args.port), Handler)
+            break
+        except OSError:
+            if attempt == 59:
+                raise
+            time.sleep(1)
+    logs.event(f"server started on {host}:{args.port} (logs in {logs.LOGS})")
+    if not (sfxlib.BUILTIN / "boom.wav").exists():    # a fresh install: synthesise the built-in sounds once
+        submit(Job("sfx", "Make the built-in sound effects (first start)", [sys.executable, "-u", str(PIPE / "sfx.py")]))
+    print(f"Low Poly Studio running at http://127.0.0.1:{args.port}  (Ctrl+C to stop)")
+    print(f"  logging to {logs.LOGS}  (requests, changes, jobs and job output)")
+    if lan:
+        for ip in lan_addresses():
+            print(f"  On your phone (same Wi-Fi):  http://{ip}:{args.port}")
+        print("  PIN: " + ("on" if current_pin() else "off - anyone on your network can use the app "
+                                                     "(set one in Settings -> Phone & network)"))
+    threading.Thread(target=plan_loop, daemon=True).start()      # the weekly plan (Settings -> Weekly plan)
+    threading.Thread(target=idle_loop, daemon=True).start()      # idle auto-make (Settings -> Idle auto-make)
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+
+
+if __name__ == "__main__":
+    main()

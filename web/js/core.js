@@ -1,0 +1,374 @@
+"use strict";
+/* Low Poly Studio - Shared helpers: api, toasts, errors, job queue bar, voice editor, dialogs (openModal / uiConfirm / uiPrompt). */
+
+const $ = (sel, el = document) => el.querySelector(sel);
+const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const app = $("#app");
+let META = null;
+const PAGES = {};          // page name -> function that draws it (each page file adds its own; web/js/boot.js routes)
+
+async function api(method, url, body, raw) {
+  const opt = { method, headers: {} };
+  if (raw) { opt.body = raw.body; opt.headers = raw.headers; }
+  else if (body !== undefined) { opt.body = JSON.stringify(body); opt.headers["Content-Type"] = "application/json"; }
+  const r = await fetch(url, opt);
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || r.statusText);
+  return data;
+}
+const refreshMeta = async () => { META = await api("GET", "/api/meta"); };
+
+function toast(msg, error = false) {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.className = "toast" + (error ? " error" : "");
+  t.hidden = false;
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => (t.hidden = true), error ? 6000 : 2500);
+}
+// the page's own errors go to the server log ("PAGE ERROR"), with the button pressed just before - so a bug like
+// "e.currentTarget is null" is seen in logs/server-*.log without anyone having to report it
+let LAST_ACTION = "";
+document.addEventListener("click", (e) => {
+  const b = e.target.closest && e.target.closest("button, a, [data-tab], .chip-btn, .mw-card");
+  if (b) LAST_ACTION = (b.textContent || b.title || b.id || "").replace(/\s+/g, " ").trim().slice(0, 60);
+}, true);
+function reportError(e) {
+  try {
+    fetch("/api/client-error", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: String((e && e.message) || e), stack: (e && e.stack) || "",
+        page: location.hash.slice(1), action: LAST_ACTION }) }).catch(() => {});
+  } catch { /* never let reporting break the page */ }
+}
+window.addEventListener("error", (ev) => reportError(ev.error || ev.message));
+window.addEventListener("unhandledrejection", (ev) => reportError(ev.reason));
+// a code bug (not a message from the server like "write the idea first") is also reported
+const isBug = (e) => e instanceof TypeError || e instanceof ReferenceError || e instanceof RangeError || e instanceof SyntaxError;
+const guard = (fn) => async (...a) => { try { await fn(...a); } catch (e) { if (isBug(e)) reportError(e); toast(e.message, true); } };
+async function busy(btn, label, fn) {
+  const old = btn.innerHTML; btn.disabled = true; btn.innerHTML = label;
+  try { return await fn(); } finally { btn.disabled = false; btn.innerHTML = old; }
+}
+
+function options(list, selected, labels = {}) {
+  return list.map((v) => `<option value="${esc(v)}" ${String(v) === String(selected) ? "selected" : ""}>${esc(labels[v] ?? v)}</option>`).join("");
+}
+const ago = (t) => { const s = Date.now() / 1000 - t; return s < 60 ? "just now" : s < 3600 ? `${Math.floor(s / 60)} min ago` : s < 86400 ? `${Math.floor(s / 3600)} h ago` : new Date(t * 1000).toLocaleDateString(); };
+const titleCase = (s) => s.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+
+const WHERE = { "": "🎲 Inside or outside", inside: "Inside", outside: "Outside", air: "In the air (sky, space, sea)" };
+const LIGHT = { "": "🎲 Any time", day: "Day", sunset: "Sunset", night: "Night" };
+const LIGHT_ICON = { day: "☀", sunset: "🌅", night: "🌙" };
+const COMFY_MODES = { required: "Required (always)", auto: "Only when needed", off: "Off" };
+
+/* ------------------------------------------------------------------ jobs */
+function watchJob(job, box, onDone) {
+  box = box || document.createElement("div");      // its page was left: keep following the job, show it nowhere
+  box.innerHTML = `<div><span class="status ${job.status}">${job.status}</span> · ${esc(job.title)}</div><pre class="log"></pre>`;
+  const pre = $("pre", box), st = $(".status", box);
+  let from = 0;
+  const tick = async () => {
+    let j;
+    try { j = await api("GET", `/api/jobs/${job.id}?from=${from}`); } catch { return setTimeout(tick, 2000); }
+    if (j.log.length) {
+      const stick = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 20;
+      pre.textContent += j.log.join("\n") + "\n";
+      if (stick) pre.scrollTop = pre.scrollHeight;
+    }
+    from = j.log_len;
+    st.textContent = j.status; st.className = `status ${j.status}`;
+    updateQueue();
+    if (j.status === "done" || j.status === "failed") { onDone && onDone(j); return; }
+    setTimeout(tick, 1000);
+  };
+  tick();
+}
+
+/* ------------------------------------------------------------------ job progress (top-right bar + panel) */
+const JOBUI = { jobs: [], open: false, openLog: null, logFrom: {}, logs: {}, timer: null, flash: null };
+const JOB_ICON = { render: "🎬", set: "🏞", music: "🎵", sfx: "🔊", props: "🎨", fx: "✨", postiz: "📤", voice: "🗣", preview: "👀" };
+const fmtDur = (s) => { s = Math.max(0, Math.round(s)); return s >= 3600 ? `${Math.floor(s / 3600)}h ${Math.floor(s % 3600 / 60)}m` : s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : `${s}s`; };
+
+function jobEta(j) {
+  if (j.status !== "running" || j.paused || !j.started || !(j.progress > 0.04) || j.progress >= 1) return null;
+  const elapsed = Date.now() / 1000 - j.started - (j.paused_for || 0);     // time spent paused doesn't count
+  return elapsed / j.progress * (1 - j.progress);
+}
+function jobPct(j) { return j.progress == null ? null : Math.round(j.progress * 100); }
+function jobLine(j) {
+  if (j.status === "queued") return j.place ? `Waiting in line · ${j.place === 1 ? "next" : "#" + j.place}` : "Waiting in line…";
+  if (j.stopped) return "Stopped";
+  if (j.paused) return `⏸ Paused${jobPct(j) != null ? ` at ${jobPct(j)}%` : ""} · press ▶ to carry on`;
+  if (j.status === "done") return `Done${j.ended && j.started ? ` in ${fmtDur(j.ended - j.started)}` : ""}`;
+  if (j.status === "failed") return "Failed - open the log";
+  const eta = jobEta(j);
+  return [j.stage || j.last || "Working…", jobPct(j) != null ? `${jobPct(j)}%` : "", eta != null ? `~${fmtDur(eta)} left` : ""].filter(Boolean).join(" · ");
+}
+function barHtml(j, cls = "") {
+  const p = jobPct(j);
+  const ind = j.status === "running" && p == null && !j.paused;
+  const state = j.stopped ? "wait" : j.status === "failed" ? "bad" : j.status === "done" ? "good" : j.status === "queued" || j.paused ? "wait" : "";
+  return `<span class="jb-track ${cls} ${state}"><span class="jb-fill ${ind ? "ind" : ""}" style="width:${ind ? 100 : j.status === "done" ? 100 : (p || 0)}%"></span></span>`;
+}
+
+async function updateQueue() {
+  let jobs;
+  try { jobs = await api("GET", "/api/jobs"); } catch { return scheduleQueue(5000); }
+  const prev = JOBUI.jobs;
+  JOBUI.jobs = jobs;
+  // a job that just finished stays visible a few seconds with its result
+  for (const j of jobs) {
+    const before = prev.find((p) => p.id === j.id);
+    if (before && (before.status === "running" || before.status === "queued") && (j.status === "done" || j.status === "failed")) {
+      JOBUI.flash = { id: j.id, until: Date.now() + 8000 };
+    }
+  }
+  drawQueue();
+  if (JOBUI.open) drawJobPanel();
+  scheduleQueue(jobs.some((j) => j.status === "running" || j.status === "queued") ? 1000 : 5000);
+}
+function scheduleQueue(ms) { clearTimeout(JOBUI.timer); JOBUI.timer = setTimeout(updateQueue, ms); }
+
+function drawQueue() {
+  const box = $("#queue");
+  if (!box) return;
+  const active = JOBUI.jobs.filter((j) => j.status === "running" || j.status === "queued");
+  const flash = JOBUI.flash && Date.now() < JOBUI.flash.until ? JOBUI.jobs.find((j) => j.id === JOBUI.flash.id) : null;
+  const j = active.find((x) => x.status === "running") || active[0] || flash;
+  if (!j) {
+    box.innerHTML = JOBUI.jobs.length ? `<button class="jobbar idle" aria-label="Recent jobs" title="Recent jobs"><span class="jb-idle">✓ Idle</span></button>` : "";
+  } else {
+    const more = active.length - (active.includes(j) ? 1 : 0);
+    box.innerHTML = `<button class="jobbar ${j.status}" aria-label="Background jobs - show details" title="Click for details and logs">
+      <span class="jb-ic">${JOB_ICON[j.kind] || "⚙"}</span>
+      <span class="jb-text"><span class="jb-title">${esc(j.title)}</span><span class="jb-stage">${esc(jobLine(j))}</span>${barHtml(j)}</span>
+      ${more > 0 ? `<span class="jb-badge" title="${more} more waiting">+${more}</span>` : ""}
+    </button>`;
+  }
+  const btn = $(".jobbar", box);
+  if (btn) btn.onclick = (e) => { e.stopPropagation(); toggleJobPanel(); };
+}
+
+function toggleJobPanel(force) {
+  JOBUI.open = force ?? !JOBUI.open;
+  let p = $("#jobpanel");
+  if (!JOBUI.open) { if (p) p.remove(); return; }
+  if (!p) {
+    p = document.createElement("div");
+    p.id = "jobpanel";
+    p.className = "jobpanel";
+    p.setAttribute("role", "dialog");
+    p.setAttribute("aria-label", "Background jobs");
+    document.body.appendChild(p);
+    p.addEventListener("click", (e) => e.stopPropagation());
+  }
+  if (!JOBUI.openLog) {
+    const run = JOBUI.jobs.find((j) => j.status === "running") || JOBUI.jobs[0];
+    JOBUI.openLog = run?.id || null;
+  }
+  drawJobPanel();
+}
+// a click outside closes it - not one in a popup it opened (⏹ Stop asks first)
+document.addEventListener("click", (e) => { if (JOBUI.open && !e.target.closest?.(".modal-wrap")) toggleJobPanel(false); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && JOBUI.open && !$(".modal-wrap")) toggleJobPanel(false); });
+
+async function drawJobPanel() {
+  const p = $("#jobpanel");
+  if (!p) return;
+  // running first, then the line in its real order (lane by lane), then finished ones (newest first)
+  const LANE_ORDER = { render: 0, scene: 1, other: 2 };
+  const rank = (j) => j.status === "running" ? 0 : j.status === "queued" ? 1 : 2;
+  const jobs = JOBUI.jobs.map((j, i) => [j, i]).sort(([a, ia], [b, ib]) => rank(a) - rank(b)
+    || (rank(a) === 1 ? (LANE_ORDER[a.lane] ?? 3) - (LANE_ORDER[b.lane] ?? 3) || (a.place || 0) - (b.place || 0) : ia - ib))
+    .map(([j]) => j).slice(0, 14);
+  const lineLen = (lane) => JOBUI.jobs.filter((x) => x.status === "queued" && x.lane === lane).length;
+  const controls = (j) => {
+    const id = esc(j.id);
+    if (j.status === "running") return `<div class="jp-ctl">
+        ${j.paused ? `<button data-jact="resume" data-id="${id}" class="primary" title="Carry on from where it stopped">▶ Resume</button>`
+          : `<button data-jact="pause" data-id="${id}" title="Freeze it where it is (frees the processor, keeps its place); ▶ carries on">⏸ Pause</button>`}
+        <button data-jact="stop" data-id="${id}" class="danger" title="Stop it for good (↻ Run it again starts it from the beginning)">⏹ Stop</button></div>`;
+    if (j.status === "queued") {
+      const n = lineLen(j.lane), first = (j.place || 1) <= 1, last = (j.place || 1) >= n;
+      return `<div class="jp-ctl">
+        <button data-jmove="first" data-id="${id}" ${first ? "disabled" : ""} title="Make it the next one to run">⏫ Next</button>
+        <button data-jmove="up" data-id="${id}" ${first ? "disabled" : ""} title="One place earlier" aria-label="Move up">▲</button>
+        <button data-jmove="down" data-id="${id}" ${last ? "disabled" : ""} title="One place later" aria-label="Move down">▼</button>
+        <button data-jact="stop" data-id="${id}" class="danger" title="Take it out of the line - it never runs">✕ Remove</button></div>`;
+    }
+    return "";
+  };
+  const keepScroll = {};
+  $$(".jp-log", p).forEach((pre) => { keepScroll[pre.dataset.id] = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 24 ? "end" : pre.scrollTop; });
+  p.innerHTML = `<div class="jp-head"><b>Background jobs</b><span class="muted small">${jobs.filter((j) => j.status === "running" || j.status === "queued").length} active</span>
+      <button class="jp-x" aria-label="Close">✕</button></div>
+    <div class="jp-list">${jobs.length ? jobs.map((j) => `
+      <div class="jp-job ${j.status} ${JOBUI.openLog === j.id ? "open" : ""}" data-id="${esc(j.id)}">
+        <button class="jp-row" data-toggle="${esc(j.id)}" aria-expanded="${JOBUI.openLog === j.id}">
+          <span class="jb-ic">${JOB_ICON[j.kind] || "⚙"}</span>
+          <span class="jp-main"><span class="jp-title">${esc(j.title)}</span><span class="jp-stage">${esc(jobLine(j))}</span>${barHtml(j, "thin")}</span>
+          <span class="jp-status ${j.paused ? "paused" : j.stopped ? "stopped" : j.status}">${j.paused ? "paused" : j.stopped ? "stopped" : j.status === "running" && jobPct(j) != null ? jobPct(j) + "%" : j.status === "queued" && j.place ? "#" + j.place : j.status}</span>
+          <span class="jp-chev">▾</span>
+        </button>
+        ${controls(j)}
+        ${JOBUI.openLog === j.id || j.status === "failed" ? `<div class="jp-acts">${j.status === "failed" ? `<button data-retry="${esc(j.id)}" class="primary">↻ ${j.stopped ? "Run it again" : "Retry"}</button>` : ""}
+          <a class="jp-every" href="#logs/job/${esc(j.id)}" data-everything>🔎 Everything (prompts, steps…)</a></div>` : ""}
+        ${JOBUI.openLog === j.id ? `<pre class="jp-log" data-id="${esc(j.id)}">${esc((JOBUI.logs[j.id] || []).join("\n")) || "…"}</pre>` : ""}
+      </div>`).join("") : `<p class="muted small" style="padding:14px">No jobs yet. Renders, new sets, music and uploads show up here.</p>`}</div>`;
+  $(".jp-x", p).onclick = () => toggleJobPanel(false);
+  $$("[data-everything]", p).forEach((a) => a.onclick = () => toggleJobPanel(false));
+  $$("[data-toggle]", p).forEach((b) => b.onclick = () => { JOBUI.openLog = JOBUI.openLog === b.dataset.toggle ? null : b.dataset.toggle; drawJobPanel(); });
+  $$("[data-jact]", p).forEach((b) => b.onclick = guard(async () => {
+    const j = JOBUI.jobs.find((x) => x.id === b.dataset.id);
+    if (b.dataset.jact === "stop" && j?.status === "running" && !(await uiConfirm(
+      `Stop “${j.title}” now? What it has done so far is thrown away - ↻ Run it again starts it from the beginning.`,
+      { title: "Stop this job?", ok: "⏹ Stop", danger: true }))) return;
+    b.disabled = true;
+    const r = await api("POST", `/api/jobs/${b.dataset.id}/${b.dataset.jact}`);
+    toast(b.dataset.jact === "stop" && !r.stopped ? "It had already finished"
+      : { stop: j?.status === "queued" ? "Taken out of the line" : "Stopped", pause: "Paused", resume: "Carrying on" }[b.dataset.jact]);
+    updateQueue();
+  }));
+  $$("[data-jmove]", p).forEach((b) => b.onclick = guard(async () => {
+    b.disabled = true;
+    await api("POST", `/api/jobs/${b.dataset.id}/move`, { to: b.dataset.jmove });
+    updateQueue();
+  }));
+  $$("[data-retry]", p).forEach((b) => b.onclick = guard(async () => {
+    const job = await api("POST", `/api/jobs/${b.dataset.retry}/retry`);
+    toast("Retrying…");
+    JOBUI.openLog = job.id;                      // show the new run's log straight away
+    updateQueue();
+  }));
+  const pre = $(".jp-log", p);
+  if (pre) {
+    const id = pre.dataset.id;
+    pre.scrollTop = keepScroll[id] === undefined || keepScroll[id] === "end" ? pre.scrollHeight : keepScroll[id];
+    // fetch new log lines for the open job
+    try {
+      const j = await api("GET", `/api/jobs/${id}?from=${JOBUI.logFrom[id] || 0}`);
+      if (j.log.length) {
+        JOBUI.logs[id] = (JOBUI.logs[id] || []).concat(j.log).slice(-1500);
+        JOBUI.logFrom[id] = j.log_len;
+        const cur = $(`#jobpanel .jp-log[data-id="${id}"]`);
+        if (cur) {
+          const stick = cur.scrollTop + cur.clientHeight >= cur.scrollHeight - 24;
+          cur.textContent = JOBUI.logs[id].join("\n");
+          if (stick) cur.scrollTop = cur.scrollHeight;
+        }
+      }
+    } catch { /* job gone */ }
+  }
+}
+
+/* ------------------------------------------------------------------ voice editor (shared) */
+const ENGINES = {
+  local: "Local clone (free, Chatterbox)",
+  edge: "Microsoft neural (free, online)",
+  elevenlabs: "ElevenLabs (paid API)",
+  windows: "Windows built-in (offline, robotic)",
+};
+async function voiceEditor(box, voice, onChange, { charId } = {}) {
+  const v = voice;
+  v.engine = v.engine || "edge";
+  const field = (k, label, type = "text", extra = "") =>
+    `<label>${label}<input type="${type}" data-k="${k}" value="${esc(v[k] ?? "")}" ${extra}></label>`;
+  let html = `<div class="row"><label>Engine<select data-k="engine">${options(Object.keys(ENGINES), v.engine, ENGINES)}</select></label>`;
+  if (v.engine === "local") {
+    html += field("exaggeration", "Default emotion (0.25–1)", "number", 'step="0.05" min="0.25" max="1" placeholder="0.5"') + "</div>";
+    html += `<div class="help-box" style="margin-top:8px">Reference voice: <code>${esc(v.ref || "none (built-in voice)")}</code>
+      ${charId ? `<br><label style="margin-top:6px">Upload a new reference (10–30 s of clean speech you have rights to; wav/mp3/m4a)
+      <input type="file" accept="audio/*" data-upload="voice"></label>` : ""}</div>`;
+  } else if (v.engine === "edge") {
+    html += `<label>Voice<input type="text" data-k="name" list="edge-voices" value="${esc(v.name ?? "en-US-AnaNeural")}"></label>`;
+    html += field("rate", "Rate", "text", 'placeholder="+8%"') + field("pitch", "Pitch", "text", 'placeholder="+15Hz"') + "</div>";
+    html += `<datalist id="edge-voices"></datalist>`;
+  } else if (v.engine === "elevenlabs") {
+    html += field("voice_id", "Voice ID") + field("model", "Model", "text", 'placeholder="eleven_multilingual_v2"') + "</div>";
+    html += `<p class="help-box">Needs the <code>ELEVENLABS_API_KEY</code> environment variable set before starting the server.</p>`;
+  } else html += "</div>";
+  html += `<div class="row" style="margin-top:8px">${field("shift", "Extra pitch shift (1 = none)", "number", 'step="0.01" min="0.7" max="1.6" placeholder="1.0"')}</div>`;
+  box.innerHTML = html;
+  $$("[data-k]", box).forEach((el) => el.addEventListener("change", () => {
+    const k = el.dataset.k;
+    let val = el.value;
+    if (el.type === "number") val = val === "" ? undefined : Number(val);
+    if (val === undefined || val === "") delete v[k]; else v[k] = val;
+    if (k === "engine") { for (const key of Object.keys(v)) if (key !== "engine" && key !== "shift" && !(val === "local" && key === "ref")) delete v[key]; voiceEditor(box, v, onChange, { charId }); }
+    onChange(v);
+  }));
+  const up = $("[data-upload=voice]", box);
+  if (up) up.addEventListener("change", guard(async () => {
+    const f = up.files[0]; if (!f) return;
+    toast("Uploading reference voice…");
+    const info = await api("POST", `/api/characters/${charId}/voice-ref`, undefined, { body: f, headers: { "X-Filename": encodeURIComponent(f.name) } });
+    Object.assign(v, info.profile.voice);
+    toast("Reference voice saved");
+    voiceEditor(box, v, onChange, { charId });
+    onChange(v);
+  }));
+  if (v.engine === "edge") {
+    api("GET", "/api/voices/edge").then((list) => {
+      const dl = $("#edge-voices", box);
+      if (dl) dl.innerHTML = list.map((x) => `<option value="${esc(x.name)}">${esc(x.gender)} · ${esc(x.locale)}</option>`).join("");
+    }).catch(() => {});
+  }
+}
+
+/* ------------------------------------------------------------------ dialogs (used site-wide instead of prompt/confirm) */
+function openModal({ title, body = "", wide = false, buttons = [], onOpen } = {}) {
+  return new Promise((resolve) => {
+    const wrap = document.createElement("div");
+    wrap.className = "modal-wrap";
+    wrap.innerHTML = `<div class="modal ${wide ? "wide" : ""}" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+      <div class="modal-head"><h3>${esc(title)}</h3><button class="modal-x" aria-label="Close" title="Close (Esc)">✕</button></div>
+      <div class="modal-body">${body}</div>
+      <div class="modal-foot">${["left", "right"].map((side) => `<div class="foot-${side}">${buttons.map((b, i) => ((side === "left") === !!b.left)
+        ? `<button data-mb="${i}" class="${b.primary ? "primary" : ""} ${b.danger ? "danger" : ""}">${b.label}</button>` : "").join("")}</div>`).join("")}</div></div>`;
+    document.body.appendChild(wrap);
+    document.body.classList.add("modal-open");
+    const m = $(".modal", wrap);
+    let done = false;
+    const onKey = (e) => {
+      if (e.key === "Escape") { e.preventDefault(); close(null); }
+      if (e.key === "Enter" && e.target.tagName === "INPUT" && e.target.type !== "range") {
+        const p = buttons.findIndex((b) => b.primary);
+        if (p >= 0) { e.preventDefault(); $(`[data-mb="${p}"]`, wrap).click(); }
+      }
+    };
+    function close(value) {
+      if (done) return;
+      done = true;
+      document.removeEventListener("keydown", onKey);
+      wrap.classList.add("closing");
+      setTimeout(() => { wrap.remove(); if (!$(".modal-wrap")) document.body.classList.remove("modal-open"); }, 140);
+      resolve(value);
+    }
+    document.addEventListener("keydown", onKey);
+    wrap.addEventListener("mousedown", (e) => { if (e.target === wrap) close(null); });
+    $(".modal-x", wrap).onclick = () => close(null);
+    buttons.forEach((b, i) => {
+      $(`[data-mb="${i}"]`, wrap).onclick = async (ev) => {
+        if (!b.onClick) return close(b.value === undefined ? i : b.value);
+        const btn = ev.currentTarget;
+        btn.disabled = true;
+        try {
+          const r = await b.onClick(m, close);
+          if (r !== false && !done && b.closes !== false) close(r === undefined ? (b.value === undefined ? i : b.value) : r);
+        } catch (err) { toast(err.message, true); } finally { btn.disabled = false; }
+      };
+    });
+    if (onOpen) onOpen(m, close);
+    setTimeout(() => (m.querySelector("[autofocus]") || m.querySelector(".modal-body input:not([type=range]):not([type=color]), .modal-body textarea") || m.querySelector(".primary"))?.focus(), 40);
+  });
+}
+const uiConfirm = (message, { title = "Are you sure?", ok = "OK", danger = false } = {}) =>
+  openModal({ title, body: `<p class="modal-msg">${esc(message).replace(/\n/g, "<br>")}</p>`,
+    buttons: [{ label: "Cancel", value: false }, { label: ok, primary: !danger, danger, value: true }] }).then((v) => v === true);
+const uiPrompt = (title, { label = "", value = "", placeholder = "", multiline = false, ok = "Save" } = {}) =>
+  openModal({ title,
+    body: `<label class="modal-field">${esc(label)}${multiline
+      ? `<textarea rows="3" data-pv placeholder="${esc(placeholder)}">${esc(value)}</textarea>`
+      : `<input type="text" data-pv value="${esc(value)}" placeholder="${esc(placeholder)}">`}</label>`,
+    buttons: [{ label: "Cancel", value: null }, { label: ok, primary: true, onClick: (m) => $("[data-pv]", m).value.trim() || null }] });

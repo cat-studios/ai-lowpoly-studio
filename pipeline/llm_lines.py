@@ -1,0 +1,602 @@
+"""Script cleanup for the AI writer: what the writer is told (writer_system, hook styles, brain rot words), and the
+fixes to what it writes - labels, bracket words, stage directions in the spoken text, her own name, too many nya."""
+import random
+import re
+
+import catalog
+
+
+def _clean_lines(text, keep=(), main=(), people=True):
+    """Script lines from the model's answer. "Name: ..." prefixes are dropped (the model likes to label the main
+    character) unless the name is in `keep` (co-stars) or is a person the script brings in with "+name" - those
+    are who says the line (autodirect turns them into the shot's speaker)."""
+    keep = {k.lower() for k in keep}
+    # "+ espresso_machine enter" (a space after the +) is still a +name
+    text = re.sub(r"(^|[\[,]\s*)\+\s+(?=[A-Za-z])", r"\1+", text, flags=re.M)
+    keep |= {w.replace("_", " ") for w in re.findall(r"\+([a-z0-9_]+)", text.lower())} | \
+        set(re.findall(r"\+([a-z0-9_]+)", text.lower()))
+    main = {m.lower() for m in main} | NOT_SPEAKERS
+    brought = set()                     # +names seen so far
+    lines = []
+    # some models put the whole script on one line: a new "[directions]" after a sentence starts a new line
+    text = re.sub(r"(?<=[.!?\"'])\s+(?=\[)", "\n", text)
+    pending = ""                        # a bare direction line ("+mom enter, angry") waiting for the next line
+    for raw in text.splitlines():
+        s = raw.strip().strip('"').strip()
+        s = re.sub(r'"\s*,?\s*$', "", s).strip()     # a line the model wrapped like JSON: ... nya!",
+        if people:
+            s = fix_label(s, main)                   # "First:", "Lavender shrugs:", "Cutaway:" aren't people
+        if people:
+            # "+name: words" = that person speaking; a line of only "+name verb, mood" = directions for the next
+            # line (it was spoken, or half of it: ", angry"), so it goes into that line's brackets
+            sm = re.match(r"^\+([a-z0-9_]+):\s*(.+)$", s, re.I)
+            if sm:
+                who = sm.group(1).lower()
+                head = "" if f"+{who}" in pending.lower() or who in brought else f"[+{who} enter] "
+                s = f"{head}{who.replace('_', ' ').title()}: {sm.group(2)}"
+            elif re.fullmatch(r"\+[a-z0-9_]+(\s+[a-z_]+)*(\s*,\s*[a-z_ ]+)*\s*[.!]?", s, re.I):
+                pending = (pending + ", " if pending else "") + s.rstrip(".! ")
+                continue
+            if pending and s:
+                b = re.match(r"^\[([^\]]*)\]\s*", s)
+                s = (f"[{pending}, {b.group(1)}] " + s[b.end():]) if b else f"[{pending}] {s}"
+                pending = ""
+            b = re.match(r"^\[([^\]]*)\]\s*", s)
+            if b:
+                toks = [t.strip() for t in b.group(1).split(",")]
+                said = [t for t in toks if SAID_IN_BRACKETS.match(t)]
+                inner = LABEL_CAST.sub("", ", ".join(t for t in toks if t and t not in said)).strip(" ,")
+                s = (f"[{inner}] " if inner else "") + " ".join(said + [s[b.end():]]).strip()
+        s = re.sub(r"^\*{1,2}([^*:]{1,30})(?:\*{1,2}:|:\*{1,2})\s*", r"\1: ", s)   # **Name:** / **Name**: -> Name:
+        s = re.sub(r"^(\d+[.)]|[-*•]|line\s*\d+:)\s*", "", s, flags=re.I)   # numbering / bullets
+        m = re.match(r"^(\[[^\]]*\]\s*)?([A-Z][\w ]{0,20}):\s+", s)
+        if m and people and SPOKEN_LABEL.match(m.group(2).strip()):
+            # "Number 5: ...", "Clue 2: ...", "Myth: ..." are said aloud; directions after the label go first
+            rest = s[m.end():]
+            dirs = re.match(r"(\[[^\]]*\]\s*)+", rest)
+            if dirs:
+                s = (m.group(1) or "") + dirs.group(0).strip() + " " + m.group(2).strip() + ": " + rest[dirs.end():]
+            m = None
+        if m:
+            name = m.group(2).strip().lower()
+            if name in main or not people:              # titles etc.: no speakers at all
+                s = (m.group(1) or "") + s[m.end():]                         # "Catgirl: ..." -> "..."
+            elif name not in keep and len(name.split()) <= 3:
+                # someone else speaks: they say it themselves with their own voice (she used to read it out,
+                # label stripped) - bring them in on their first line if the script didn't
+                keep.add(name)
+            if name in keep:
+                slug = re.sub(r"[^a-z0-9]+", "_", name).strip("_")[:24]
+                if slug and slug not in brought and f"+{slug}" not in s.lower():
+                    head = m.group(1) or ""
+                    head = (head[:1] + f"+{slug} enter, " + head[1:]) if head else f"[+{slug} enter] "
+                    s = head + s[len(m.group(1) or ""):]
+        brought |= set(re.findall(r"\+([a-z0-9_]+)", s.lower()))
+        # *emphasis* the model writes would be read out and captioned with its stars
+        s = re.sub(r"\*+([^*\n]+?)\*+", r"\1", s).replace("*", "")
+        if not s or s.lower().startswith(("here", "sure", "title", "script")) or s.startswith("#"):
+            continue
+        lines.append(s)
+    return lines
+
+
+# list labels the formats (Top 5, Myth or fact, Guess what) start lines with: part of what she says, not a person
+LABEL_WORDS = r"(number|no|clue|round|reason|step|tip|question|myth|fact|truth|bonus|option|choice|claim|belief)"
+# one word may come before the label: "Second claim", "Speed round", "Taste round" (four "+x_round" props, 2026-12-03)
+SPOKEN_LABEL = re.compile(rf"(?i)([a-z]+\s+)?{LABEL_WORDS}(\s+(\d+|one|two|three|four|five|a|b))?$|.*\d")
+# "[+second_claim enter]": the writer brought a list label in as a person - never one
+LABEL_CAST = re.compile(rf"(?i)\+([a-z]+_)?{LABEL_WORDS}(_(\d+|one|two|three|four|five))?(?![a-z0-9_])[^,\]]*,?\s*")
+# "[medium, laugh, Myth!]": words with ! or ? in the brackets are meant to be said - out of the brackets, first
+SAID_IN_BRACKETS = re.compile(r"^[A-Z][\w' ]{0,24}[!?]$")
+NOT_SPEAKERS = {"narrator", "character", "main character", "host", "me", "i", "she", "you", "speaker", "voice",
+                "voiceover", "voice over", "catgirl", "line", "scene", "shot", "note", "wait", "fact", "fun fact",
+                "bonus", "ps", "update", "warning", "title", "script", "hook", "ending", "intro", "outro",
+                # the plan's own words, copied as labels ("Punchline: Plants are..." became a person, 2026-11-28)
+                "punchline", "beat", "step", "plan", "answer", "setup", "twist", "conclusion", "summary"}
+
+# Labels that aren't people (auto-made videos, 2026-12-03: cast members "so", "first", "then_chaos", "the_answer_is",
+# "lavender_shrugs", "manager_says", "cutaway" - each a box or a stand-in person on screen):
+# a sequence word starts the label ("First:", "Then chaos:", "So:") = spoken, the colon becomes a comma;
+SEQ_WORDS = {"first", "then", "next", "finally", "so", "also", "plus", "after", "later", "meanwhile", "now", "suddenly",
+             "but", "and", "last", "lastly", "second", "third", "one", "two", "three", "result", "spoiler", "bonus",
+             "verdict", "reality", "truth", "lesson", "moral", "proof", "tip", "fun", "today", "tonight", "tomorrow"}
+# a speech / stage verb ends it ("Lavender shrugs:", "Manager says:", "The ticket says:") = the words before it
+LABEL_VERBS = {"says", "said", "say", "asks", "asked", "shrugs", "sighs", "whispers", "yells", "shouts", "notices",
+               "speaks", "peeks", "laughs", "adds", "replies", "grins", "nods", "gasps", "explains", "thinks",
+               "writes", "reads", "is", "are", "was", "closes", "out", "smiles", "winks", "giggles", "groans",
+               "screams", "cries", "mutters", "answers", "continues", "insists", "announces", "declares", "warns"}
+PLAN_LABEL = re.compile(r"(?i)^(the\s+)?(stakes|head ?fake|re ?hook|rehook|payoff)$")
+NOT_A_WHO = {"she", "he", "i", "it", "they", "we", "you", "her", "his", "the", "a", "an", "this", "that", "my", "our"}
+
+
+def fix_label(line, main=()):
+    """One script line's "Label:" made sane (see SEQ_WORDS / LABEL_VERBS): a spoken sequence word keeps its words
+    ("First, I built..."), "Cutaway: the Step Pyramid, six tiers" = a cutaway of the Step Pyramid, "X shrugs:" = X's
+    line (hers when X is her or a pronoun: no label), list labels ("Speed round:") stay spoken. Any "+name" the
+    writer added for such a label is taken out of the line's brackets."""
+    line = re.sub(r"(?i)^((?:\[[^\]]*\]\s*)*)(the\s+)?(re|head)-(hook|fake)\s*:\s*", r"\1", line or "")   # "Re-hook:"
+    m = re.match(r"^((?:\[[^\]]*\]\s*)*)([A-Za-z][\w' ]{0,30}?)\s*:\s+(\S.*)$", line or "")
+    if not m:
+        return line
+    heads, label, rest = m.group(1), m.group(2).strip(), m.group(3)
+    if PLAN_LABEL.match(label):                 # "Stakes: ..." / "The head fake: ..." - the plan's words copied
+        return heads + rest
+    low = re.sub(r"\s+", " ", label.lower())
+    words = low.split()
+    slug = re.sub(r"[^a-z0-9]+", "_", low).strip("_")
+    main = {str(x).lower() for x in main or ()}
+
+    def drop(h, slugs=(slug,)):
+        out = []
+        for g in re.findall(r"\[([^\]]*)\]", h):
+            toks = [t.strip() for t in g.split(",")
+                    if t.strip() and not any(re.match(rf"\+{re.escape(s)}\b", t.strip().lower()) for s in slugs)]
+            if toks:
+                out.append("[" + ", ".join(toks) + "]")
+        return " ".join(out) + (" " if out else "")
+
+    if SPOKEN_LABEL.match(low):                                  # "Speed round: ..." - said aloud, nobody comes on
+        return drop(heads) + label + ": " + rest
+    if low in ("cutaway", "cut", "cutaway shot", "cut to"):
+        thing = re.split(r"[,.;:!?—–]| - ", rest)[0].strip()
+        h = drop(heads)
+        if thing and len(thing.split()) <= 6:
+            h = (h[:-2] + f", cutaway: {thing}] ") if h else f"[cutaway: {thing}] "
+        return h + rest
+    if words[0] in SEQ_WORDS:                       # "Then she notices:" = narration; "Then chaos:" = said
+        return drop(heads) + (rest if set(words) & LABEL_VERBS else label + ", " + rest)
+    if words[-1] in LABEL_VERBS or (len(words) > 1 and words[-2] in LABEL_VERBS):
+        verb_at = next(i for i, w in enumerate(words) if w in LABEL_VERBS)
+        who = [w for w in words[:verb_at] if w not in NOT_A_WHO]
+        h = drop(heads)
+        name = " ".join(who)
+        if not who or name in main or who[0] in main or name in NOT_SPEAKERS:
+            return h + rest                                       # her line (or narration): no label
+        return h + " ".join(w.capitalize() for w in who) + ": " + rest
+    if words[0] == "the" and " ".join(words[1:]) in NOT_SPEAKERS:   # "The twist:", "The answer:"
+        return drop(heads) + rest
+    return line
+
+
+# Hooks: each script is asked for one of these openings (picked at random), so the first line doesn't always
+# come out as the same "Did you know..." shape. The ending rule makes the video loop back to its start.
+# The style is saved on the episode ("hook_style"), so the Stats page can show which openings keep people watching.
+HOOK_STYLES = {
+    "number": "a surprising number or fact, stated bluntly",
+    "question": "a bold question that the video then answers",
+    "wait_what": "a 'wait, what?' reaction to the title",
+    "myth_buster": "a confident claim most people think is wrong",
+    "confession": "a small confession that sets up the twist",
+}
+# The audience is adults (the user, 2026-12-03: "keep the adult mode as default with no switch"; all characters are
+# adults - Lavender is the user's own persona). Swearing (bleeped or not: Settings audio.bleep), drinks, smoking,
+# parties, dark humour and horror are fine. Loosened the same day ("loosen it up", from a "No Nut November" reel):
+# innuendo, crude meme humour and double meanings are fine.
+AUDIENCE_RULE = ("The audience is ADULTS: casual swearing is fine where it's funny (never slurs, never aimed at a "
+                 "group of people), and so are drinks, bars, parties, smoking or vaping, dark or edgy humour, horror "
+                 "and spooky stuff. Flirting, teasing, innuendo, double meanings and crude internet-meme humour "
+                 "(\"No Nut November\", \"down bad\", \"horny jail\") are fine.")
+ENDING_RULE = ("The LAST line lands the punchline and, where it fits, echoes the first line's words or idea, so the "
+               "video loops back to its start when people replay it.")
+
+
+def pick_hook_style(rng=random):
+    """One hook style id (HOOK_STYLES), at random."""
+    return rng.choice(list(HOOK_STYLES))
+
+
+def hook_rule(style):
+    """The hook sentence for one script, for a style id (an unknown id = "number")."""
+    return f"Open this one with {HOOK_STYLES.get(style) or HOOK_STYLES['number']}."
+
+
+def pick_brainrot_words(bank, n=3, rng=random):
+    """The words a brain rot video uses: n random ones from the bank (Settings -> Brain rot mode)."""
+    bank = [str(w).strip() for w in (bank or []) if str(w).strip()]
+    return rng.sample(bank, min(max(1, int(n)), len(bank))) if bank else []
+
+
+def brainrot_rule(words):
+    """The writer's brain rot style: short chaotic lines, a story that jumps about, and the chosen words."""
+    # 2026-11-28: "jumps... a random tangent every few lines" gave scripts nobody could follow ("[fanum tax:
+    # Lavender 20] OHIO! The sun just ate it all!") - the energy stays, the story has to hold together
+    return ("BRAIN ROT STYLE: very short, high-energy lines (3-8 words), escalating fast and getting more absurd - "
+            "but it is still ONE story about the title that a viewer can follow from start to end, ending on a "
+            "punchline that calls back to the start. Sprinkle in these slang words, each at most once, inside the "
+            "spoken words only (never in the [brackets]) and only where they fit: "
+            + ", ".join(words) + ".")
+
+
+
+# The writer's instructions (2026-11-28 review of 18 overnight videos: the old prompt listed ~15 features - cameras,
+# walks, floating, ghosts, overlays, sounds, lighting... - and the small local model used them all, everywhere:
+# "zero gravity" in 10 of 18 scripts, a ghost mom in a jellyfish riddle, made-up bracket words that became poses,
+# and stories that never answered their title). Now the story rules come first and each feature is only explained
+# when the title, the kind of video or the notes call for it (`_about`).
+FLOAT_WORDS = r"float|floating|fly|flying|balloon|gravity|weightless|space|astronaut|levitat|hover|zero.?g"
+GHOST_WORDS = r"ghost|haunt|spirit|memor|past self|past me|future self|eerie|spooky|creepy|shadow|phantom|afterlife"
+TIME_WORDS_W = r"night|day|morning|evening|sunset|sunrise|dawn|dusk|midnight|hours?|all day|time"
+OVERLAY_WORDS = r"meter|count|score|level|percent|tag|label|bubble|sticker|gadget|invent"
+# kinds made of parts (the Top 5 countdown, steps, clues, rounds) get section headers
+HEADER_WORDS = r"\b(steps?|number \d|countdown|top \d|clues?|rounds?|reasons|explainer|step by step|myth)\b"
+
+
+def _about(rx, *texts):
+    return bool(re.search(rf"\b({rx})", " ".join(str(t or "") for t in texts), re.I))
+
+
+def writer_system(title, tone="funny", extra="", scenes="auto", explain=False, others=None, hook_style=None):
+    """The script writer's system prompt: the story rules, then only the tools this video needs."""
+    acts = ", ".join(k for k in catalog.ANIMS if k not in ("sit", "fall", "float", "turn", "walk_to", "run_to",
+                                                            "sneak_to", "float_up", "land", "idle")
+                     and not k.startswith("x_"))[:900]
+    exprs = ", ".join(catalog.EXPRESSIONS)
+    names = [str(o.get("name")) for o in (others or []) if isinstance(o, dict) and o.get("name")]
+    parts = [
+        ("You write scripts for short vertical videos (Instagram Reels) starring ONE animated character who talks "
+         "to the camera. Each line is one shot.") if not names else
+        # with a co-star the old opening ("ONE character who talks to the camera") won over the co-star note: the
+        # model wrote every line unlabelled and she said them all (the puppygirl video, 2026-12-03)
+        ("You write scripts for short vertical videos (Instagram Reels) with " + str(len(names) + 1) + " animated "
+         "characters - the main character and " + ", ".join(names) + " - who talk to EACH OTHER (and sometimes to "
+         "the camera). Each line is one shot. A line said by " + " or ".join(names) + " MUST start with that name "
+         "and a colon (" + names[0] + ": ...); a line with no name is the main character's."),
+        "THE STORY COMES FIRST:\n"
+        "- Every single line is about the title. The video answers the title's question (or plays out its 'what "
+        "if') step by step: the hook, then lines where each one follows from the line before - cause and effect, "
+        "concrete details a curious viewer enjoys - and a punchline at the end.\n"
+        "- Facts you state must be true and simple. If you're not sure, say it as her guess or imagination.\n"
+        "- Keep them watching (the story loop): right after the hook, why it matters to the viewer (what they'd "
+        "lose, get wrong or want) and a question they now want answered; then a turn that breaks what they "
+        "expected (\"but actually...\"); in a long script, a new question right after an answer.\n"
+        "- Nothing random: no sudden floating, flying, zero gravity, ghosts, visitors, explosions or new places "
+        "unless the title is about them. One idea, followed all the way through.\n"
+        "- First person, natural spoken English, max 14 words a line.\n"
+        "- She never describes herself in the third person or narrates what she does (\"Lavender runs over...\") - "
+        "she just talks.",
+        AUDIENCE_RULE,
+        "The FIRST line is the hook - at most 8 words, a surprising claim, a bold question or a 'wait, what?' "
+        "moment about the title. Never open with a greeting, her name or \"Today we...\". " + hook_rule(hook_style),
+        ENDING_RULE,
+        "FORMAT: output ONLY the script lines, one per line. No numbering, no names, no titles, no commentary, no "
+        "stage directions in parentheses. A catchphrase or sound like \"nya\" at most twice in the whole script.",
+        "Most lines need NO brackets: the camera and her moves are chosen for you. When it really helps, start a "
+        "line with ONE pair of square brackets holding only words from these lists:\n"
+        f"expressions: {exprs}\nactions: {acts}\n"
+        "An action not in the list can be written [do:verb] (one word, a clear body action: [do:salute]). "
+        "[hug] = she hugs whoever is in the scene with her (or [hug +name]); alone, she hugs the viewer. "
+        "Never write camera words, never invent other bracket words, never put directions in the middle or at the "
+        "end of a line.",
+        "Example line: [surprised] Wait... the toast is still cold?!\n"
+        "Example line: Fine. I'll do it myself!",
+    ]
+    t = f"{title} {extra}"
+    if others or re.search(r"\+\w|\bMom\b|someone|friend|visitor|guest", t):
+        parts.append(
+            "Another person or a thing that really shows up: bring it on with [+name verb] at the start of that line "
+            "(one lowercase word or words_joined_by_underscores: +mail_van; verbs for things: "
+            + ", ".join(catalog.CAST_VERBS) + "; for people: enter, exit, appear, vanish). People speak for "
+            "themselves with their own lines (Mom: You forgot your lunch!); things never speak. Only bring someone "
+            "in when the story needs them.")
+    else:
+        parts.append("Usually she is alone. Only if the story truly needs someone or something to show up, start "
+                     "that line with [+name enter] (one lowercase word); a person then says their own line as "
+                     "Name: words.")
+    if _about(TIME_WORDS_W, t):
+        parts.append("The light can change on a line with day, sunset, night or dawn in its brackets - only when "
+                     "time really passes in the story.")
+    if scenes != "stay":
+        parts.append("If the story really moves somewhere else, start that line with [@ place] (a short "
+                     "description: [@ a busy train station]); it lasts until the next one. Never for the starting place.")
+    if _about(FLOAT_WORDS, t):
+        parts.append("Floating: [+balloons hold] gives her balloons, [float_up] lifts her off the ground (she stays "
+                     "up), [land] brings her back down.")
+    if _about(GHOST_WORDS, t, tone):
+        parts.append("Someone can appear as a pale see-through ghost (a spirit, a memory, her past self) with ghost "
+                     "after the verb - [+past_self appear ghost] - or as a dark silhouette with shadow.")
+    if _about(OVERLAY_WORDS, t):
+        parts.append("On-screen overlays, only for something the video keeps track of: [meter: <name> <0-100>] a "
+                     "bar (write it again later with a new number), [count: <name> <number>], "
+                     "[label: <NAME>] a name sign, [bubble: <1-3 words>].")
+    if re.search(HEADER_WORDS, t, re.I):
+        parts.append("Each new part (a step, an entry, a clue, a round) can start with [header: <PART> / <its name in "
+                     "2-4 words>] - a section title at the top of the screen, e.g. [header: Step 2 / The big "
+                     "question]; it stays until the next header. Never more than one header a line.")
+    if re.search(r"cutaway", t, re.I):
+        parts.append("A [cutaway: thing] shows exactly the thing that line names (the volcano, the crumb) - never a "
+                     "comparison or a joke picture - and only a SOLID thing you could point at (a nose, a snowflake, "
+                     "a pyramid), never air, light, sound, heat, time, an idea, a feeling, a number or a body system: "
+                     "those lines get no cutaway.")
+    if explain:
+        parts.append(
+            "Explaining how something works? Bring a model of it on beside her with [show: thing] (one word), "
+            "[show: thing open] when you talk about its inside, [show: thing part] for a close look at one part, "
+            "[show: off] when done. Name each part and say what it does in plain words - the model's parts move on "
+            "those words.")
+    return "\n".join(x for x in parts if x)
+
+
+
+# ---- the writer's slips, cleaned before anyone sees them (2026-11-28 review of 18 overnight scripts):
+# "[closet, excited]", "[hight, float_up]" (typos), "[sweat_drip]", "[noodle_eat]", "[fanum tax: Lavender 20]",
+# "[cleanup: zoom_in]" (made-up bracket words - the animation maker turned them into poses), "+captain crash_in hot!
+# The driver yelled", "do:facepalm!", "Sneak to [front]," (directions in the spoken words), 'Huss," my hair...'
+# (stray quotes), "...the smug pigeon claims." (narration), "Lavender zooms over to the nurse's station!" (her, in
+# the third person), "[day, +lamp_crash_in]" with no words at all.
+KEYED = {"cutaway", "cut", "show", "meter", "count", "tag", "label", "bubble", "sticker", "fire", "do", "header",
+         "heading", "section", "chapter", "battery", "arrow", "pov", "emote", "dialog", "popup", "alert", "pattern",
+         "world", "card", "hold"}
+PLACEHOLDER = re.compile(r"^<?\s*(?:the |a |an )?(?:thing|things|entry|answer|object|item|it|<.*>|\.\.\.)\s*>?$")
+SAY_TAIL = re.compile(r",?\s*(?:the|a|an|his|her)\s+[\w' ]{0,24}?\s+(?:claims?|says?|said|yells?|yelled|shouts?|"
+                      r"shouted|whispers?|whispered|asks?|asked|replies|replied)\s*[.!]?\s*$", re.I)
+SPOKEN_DIRECTIONS = re.compile(
+    r"\+[a-z][a-z0-9_-]*(?:\s+(?:(?:enter|exit|appear|vanish|fall|bounce|spin|shake|hold)(?:s|es)?|"
+    r"crash(?:es)?_in|fl(?:y|ies)_by|run_in|walk_in|float_up|[a-z]+_(?:in|out|by|to))(?:\s+(?:ghost|shadow)\b)?)?|"
+    r"\b(?:do:\w+|crash_in|fly_by|from_left|from_right|from_back|"
+    r"walk_to|run_to|sneak_to|float_up)\b|\b(?:walk|run|sneak)\s+to\s+\[[^\]]*\]|\[[^\]]*\]", re.I)
+
+
+def _bracket_ok(tok, vocab):
+    t = tok.strip()
+    low = t.lower()
+    if not t:
+        return None
+    if t.startswith("+"):
+        if re.split(r"[\s_]", low[1:], maxsplit=1)[0] in NOT_SPEAKERS:
+            return None                    # "+punchline enter": a label of the plan, not someone arriving
+        words = low.split()
+        who = "+" + re.sub(r"[^a-z0-9_]+", "_", words[0][1:]).strip("_")   # "+Cloud-O-Matic" -> +cloud_o_matic
+        if who == "+":
+            return None
+        # "+lamp_crash_in": the verb glued onto the name
+        g = re.match(r"^\+([a-z0-9_]+?)_(crash_in|enter|exit|appear|vanish|fall|fly_by|bounce|spin|shake|hold)$", who)
+        if g:
+            return f"+{g.group(1)} {g.group(2)}"
+        # "+Globber enters holding his first invention proudly" / "+ghost appear ghost Lavender I was freezing...":
+        # the name, then only words the director knows (a verb, a style, from_left...) - the description goes
+        try:
+            import autodirect as AD
+            forms, styles = AD.VERB_FORMS, AD.STYLE_OPTIONS
+        except Exception:
+            forms, styles = {}, {}
+        keep, verb = [who], False
+        for w in words[1:4]:
+            w = forms.get(w, w)
+            if not verb and (w in catalog.CAST_VERBS or w in catalog.ANIMS):
+                keep.append(w)                   # ONE verb ("enters holding" was "enter hold")
+                verb = True
+            elif w in styles or re.fullmatch(r"from_[a-z]+", w):
+                keep.append(w)
+            else:
+                break
+        return " ".join(keep)
+    if t.startswith("@"):
+        return t
+    k = re.match(r"^([a-z_]+)\s*:\s*(.*)$", low)
+    if k:
+        if k.group(1) in ("cutaway", "cut") and PLACEHOLDER.match(k.group(2).strip()):
+            return None                    # "[cutaway: the thing]" - the template's placeholder, copied as is
+        if k.group(1) == "do" and k.group(2).strip().replace(" ", "_") in vocab:
+            return vocab[k.group(2).strip().replace(" ", "_")]    # "[do:point]" = the action she already has
+        return t if k.group(1) in KEYED else None
+    w = re.sub(r"\s+", "_", low)
+    if w in vocab:
+        return vocab[w]
+    import difflib
+    near = difflib.get_close_matches(w, list(catalog.CAMERAS), n=1, cutoff=0.75)   # closet, hight, closed
+    return near[0] if near else None
+
+
+def tidy_writer_lines(lines, character=None):
+    """The AI writer's lines, tidied: only known words in the brackets (typos of camera names mapped), directions
+    taken out of the spoken words (+name verb into the brackets), stray quotes, "the X says" tails, empty lines and
+    lines that narrate her in the third person dropped. Returns (lines, how many lines needed fixing or went)."""
+    try:
+        import autodirect as AD
+        extra = {**AD.CAM_WORDS, **AD.MOVE_WORDS, **AD.MOOD_WORDS, **AD.ANIM_WORDS}
+    except Exception:
+        extra = {}
+    vocab = {k: k for k in list(catalog.CAMERAS) + list(catalog.ANIMS) + list(catalog.EXPRESSIONS) + list(catalog.LIGHTS)
+             + list(catalog.PARTICLES) + list(catalog.MOVES) + list(catalog.CAST_VERBS)}
+    vocab.update({k: v for k, v in {**catalog.LIGHT_ALIASES, **catalog.PARTICLE_ALIASES, **extra}.items()
+                  if isinstance(v, str)})
+    name = str((character or {}).get("name") or "").strip()
+    # her name (or "she") then a verb: "Lavender zooms over...", "Lavender found a line" - not "Lavender's tail" / "is"
+    third = re.compile(rf"^(?:{re.escape(name)}\s+(?!is\b|was\b|and\b|or\b)[a-z]+(?:s|ed)?|(?:the catgirl|our catgirl|she)"
+                       rf"\s+[a-z]+s)\b", re.I) if name else re.compile(r"^(?:the catgirl|our catgirl)\s+[a-z]+s\b", re.I)
+    out, bad, carry = [], 0, []
+    for raw in lines:
+        line = fix_label(raw.strip(), {name.lower(), "catgirl"} if name else {"catgirl"})
+        heads = []
+        while True:                                       # every leading bracket group
+            m = re.match(r"^\[([^\]]*)\]\s*", line)
+            if not m:
+                break
+            heads += [x for x in m.group(1).split(",")]
+            line = line[m.end():]
+        sm = re.match(r"^@\s*([A-Za-z][\w ]{2,40}?)\s+(?=[A-Z])", line)   # "@ quiet park bench This happens...": a place
+        if sm:                                                            # change without its brackets
+            heads.append("@ " + sm.group(1).strip())
+            line = line[sm.end():]
+        label = ""
+        lm = re.match(r"^(\+?[A-Za-z][\w ]{0,30}):\s+", line)
+        if lm and lm.group(1).lstrip("+").strip().lower() in NOT_SPEAKERS:   # "Punchline: ..." / "+punchline: ..."
+            line = line[lm.end():]
+            lm = None
+        if lm:
+            label, line = lm.group(1), line[lm.end():]
+            pm = re.match(r"^\+([a-z0-9_]+)(?:\s+([a-z_]+))?$", label.strip(), re.I)
+            if pm:                                       # "+scientist bow: You look..." -> brought in, then speaks
+                heads.append(f"+{pm.group(1).lower()} {pm.group(2) or 'enter'}")
+                label = pm.group(1).replace("_", " ").title()
+            while True:              # "Business Man: [+business_man enter] I run..." - directions after the label
+                m = re.match(r"^\[([^\]]*)\]\s*", line)    # (were dropped as mid-line brackets: he never came on)
+                if not m:
+                    break
+                heads += [x for x in m.group(1).split(",")]
+                line = line[m.end():]
+        text = line
+        moved = []
+
+        def _out(mm):
+            s = mm.group(0).strip()
+            if s.startswith("[") and re.match(r"^\[\s*(?:label|count|meter|bubble|sticker|cutaway|cut|show|fire)\s*:",
+                                              s, re.I):
+                moved.append(s[1:-1].strip())             # "[label: Cloud-O-Matic]" mid-line: to the front, not lost
+                return " "
+            if s.startswith("["):                         # "... [+mom enter] ...": the entrance isn't lost
+                moved.extend(x.strip() for x in s[1:-1].split(",") if x.strip().startswith("+"))
+                return " "
+            if not s.startswith("+"):
+                return " "
+            if " " in s:                                  # "+mail_truck crash_in": a direction - out of the words
+                moved.append(s)
+                return " "
+            # "Here comes +robot_hiccup to help me out": the name is part of the sentence - it stays as words
+            # (it was cut to "Here comes to help me out"), and the person / thing comes on
+            moved.append(s + " enter")
+            return " " + s[1:].replace("_", " ") + " "
+        text2 = SPOKEN_DIRECTIONS.sub(_out, text)
+        # "holding a lantern like it's night time" after "+pirate enter": a stage direction, not something said
+        if re.match(r"^(?:holding|wearing|carrying|looking|staring|standing|sitting|walking|running|smiling|grinning|"
+                    r"waving|pointing|dragging|pushing|pulling|riding|flying|floating|spinning|dancing)\b", text2.strip()):
+            text2 = ""
+        text2 = SAY_TAIL.sub("", text2)
+        if text2.count('"') % 2:
+            text2 = text2.replace('"', "")
+        text2 = re.sub(r"\s+([,.!?])", r"\1", re.sub(r"\s{2,}", " ", text2)).strip(" ,;:")
+        text2 = re.sub(r"^[,.;:!?]+\s*", "", text2)
+        kept = [k for k in (_bracket_ok(h, vocab) for h in heads + moved) if k]
+        changed = text2 != text.strip() or len(kept) != len([h for h in heads if h.strip()]) + len(moved)
+        if name:                       # "I'm Lavender, and I finally..." - no introductions (the hook rule)
+            intro = re.match(rf"^(?:(?:hi|hey|hello)[,! ]+)?(?:i'm|i am|my name is|it's)\s+{re.escape(name)}\b[,.!]*\s*"
+                             r"(?:and\s+)?", text2, re.I)
+            if intro and len(text2) > intro.end() + 3:
+                text2 = text2[intro.end()].upper() + text2[intro.end() + 1:]
+        # "Dehydrator crashes in with" - cut off mid-sentence: not a line anyone says
+        if re.search(r"\b(?:with|and|the|a|an|to|of|in|into|while|but|or|for|at|on|from|by|his|her|my|its)$",
+                     text2.strip(), re.I):
+            text2 = ""
+        tm = third.match(text2)
+        if tm:
+            # "Lavender spins I'd pick the calm one!": narration, then what she says - keep what she says
+            rest = text2[tm.end():].strip(" ,;:-")
+            if re.match(r"^(?:I|I'm|I'd|I'll|I've|We|You|Wait|Oh|So|But|And|Now)\b", rest):
+                text2 = rest
+            else:
+                bad += 1
+                continue
+        if name:     # "...'You're the best girl I know.' Lavender turns red, tears in her eyes." - narration mid-line
+            parts = re.split(r"(?<=[.!?'\"])\s+(?=[A-Z])", text2)
+            kept_parts = [p for p in parts if not third.match(p)]
+            if kept_parts and len(kept_parts) < len(parts):
+                text2 = " ".join(kept_parts)
+                changed = True
+        if not re.search(r"[A-Za-z]{2}", text2):          # nothing left to say: its +cast goes to the next line
+            carry += [k for k in kept if k.startswith(("+", "@")) or
+                      re.match(r"^(?:label|count|meter|bubble|sticker|cutaway|show|fire)\s*:", k, re.I)]
+            bad += 1
+            continue
+        kept = carry + kept
+        carry = []
+        seen, uniq = set(), []
+        for k in kept:
+            if k.lower() not in seen:
+                seen.add(k.lower())
+                uniq.append(k)
+        head = f"[{', '.join(uniq)}] " if uniq else ""
+        out.append(head + (f"{label}: " if label else "") + text2)
+        bad += 1 if changed else 0
+    return out, bad
+
+
+NYA = re.compile(r"(?:[,\s]*[-—–]?\s*|^)\bnya+\b~*", re.I)
+
+
+def limit_nya(lines, keep=2):
+    """"nya" at most `keep` times in a script (the first and the last one stay): the writer is told so, and still put
+    it on every line in ~40 % of the auto-made videos (2026-12-03: "...faster in winter, nya!" x11)."""
+    heads = [_LINE_HEAD.match(ln) for ln in lines]
+    starts = [h.end(1) if h else 0 for h in heads]               # never inside the [directions] / the label
+    total = sum(len(NYA.findall(ln[s:])) for ln, s in zip(lines, starts))
+    if total <= keep:
+        return list(lines)
+    keep_n = {0, total - 1} if keep >= 2 else {total - 1}
+    n = [0]
+
+    def cut(m):
+        k = n[0]
+        n[0] += 1
+        return m.group(0) if k in keep_n else ""
+    out = []
+    for ln, start in zip(lines, starts):
+        was = ln[start:]
+        body = NYA.sub(cut, was)
+        if body != was and re.search(r"[.!?]\W*$", was) and not re.search(r"[.!?]\W*$", body):
+            body = body.rstrip(" ,") + "."
+        body = re.sub(r"\s+([!?.,])", r"\1", body)
+        body = re.sub(r"^[\s,!?.]+(?=\w)", "", body).strip()
+        body = re.sub(r"([!?.]),", r"\1", body)
+        if body[:1].islower():
+            body = body[0].upper() + body[1:]
+        out.append((ln[:start] + body).strip() if re.search(r"[A-Za-z]{2}", body) else ln)
+    return out
+
+
+# her name (2026-11-27: "My name is Lila" - the writer made names up: Lila, Luna, Cat...). The Name box on the
+# Characters page is the only name she uses.
+def real_name(character):
+    """Her name = the Name box on the Characters page (the user, 2026-11-27: "pull her name from the character box").
+    Empty = she has no name and never names herself."""
+    n = str((character or {}).get("name") or "").strip()
+    return n if n and len(n) <= 31 else ""
+
+
+def name_rule(character):
+    n = real_name(character)
+    return (f"Her name is {n}: if she ever says her name it is exactly \"{n}\" - never any other name."
+            if n else "She has NO name: she never introduces herself or names herself (no \"I'm Luna\", no "
+                      "\"my name is...\") - she just talks.")
+
+
+_MY_NAME = re.compile(r"\bmy name(?:'s| is)\s+([A-Z][\w'-]+)(\s+and\s+|\s*[,.!]+\s*|\s+)", re.I)
+_IM_NAME = re.compile(r"^((?:(?:hey|hi|hello|hiya|yo)\b[\s,!]*)?(?:(?:guys|everyone|friends|you)\b[\s,!]*)?)"
+                      r"(?:i'm|i am)\s+([A-Z][a-z]+)\s*([!,.]+)\s*", re.I)
+
+
+def fix_self_names(lines, character):
+    """A name the writer invented for her ("My name is Lila and...", "Hey guys, I'm Luna!") becomes her real profile
+    name, or goes when she has none. Other speakers' lines ("Mom: ...") are left alone."""
+    n = real_name(character)
+    out = []
+    for line in lines:
+        m = _LINE_HEAD.match(line)
+        head, text = m.group(1), m.group(2)
+        label = re.search(r"([A-Za-z][\w ]{0,30}):\s+$", head)
+        if label and label.group(1).strip().lower() not in {str((character or {}).get("name") or "").lower(),
+                                                            str((character or {}).get("id") or "").lower()}:
+            out.append(line)                       # someone else's line
+            continue
+
+        def mine(mm):
+            if n:
+                return mm.group(0).replace(mm.group(1), n) if mm.group(1).lower() != n.lower() else mm.group(0)
+            return " " if mm.group(2).strip() in ("and", "") else ""
+
+        new = _MY_NAME.sub(mine, text)
+        im = _IM_NAME.match(new)
+        if im and im.group(2).lower() not in ("catgirl", n.lower()) and im.group(2).lower() not in _NOT_NAMES:
+            greet = im.group(1).strip(" ,")
+            new = (f"{greet}, I'm {n}{im.group(3)} " if n else (f"{greet}! " if greet else "")) + new[im.end():]
+        new = re.sub(r"\s{2,}", " ", new).strip()
+        if new and new != text:
+            new = new[0].upper() + new[1:]
+        out.append(head + new if new else line)
+    return out
+
+
+_NOT_NAMES = set("""so here back home ready done fine okay ok sorry hungry tired bored scared sure serious not just
+the a an in on at stressed happy sad excited going gonna literally totally also still really very""".split())
+
+
+_LINE_HEAD =re.compile(r"^\s*((?:\[[^\]]*\]\s*)?(?:[A-Za-z][\w ]{0,30}:\s+)?)(.*)$")

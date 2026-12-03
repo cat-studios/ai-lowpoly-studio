@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Low Poly Studio</title>
+  <meta name="theme-color" content="#17141f">
+  <meta name="description" content="Make N64-style catgirl Reels">
+  <!-- home-screen app (iOS + Android) -->
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Low Poly">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><img class="logo-img" src="/favicon.svg" alt=""> <span class="brand-text">Low Poly Studio</span></div>
+    <nav>
+      <a href="#create" data-page="create">Create</a>
+      <a href="#ideas" data-page="ideas">Ideas</a>
+      <a href="#sets" data-page="sets">Sets</a>
+      <a href="#assets" data-page="assets">Assets</a>
+      <a href="#videos" data-page="videos">Videos</a>
+      <a href="#stats" data-page="stats">Stats</a>
+      <a href="#logs" data-page="logs">Logs</a>
+      <a href="#characters" data-page="characters">Characters</a>
+      <a href="#gif" data-page="gif">GIF</a>
+      <a href="#settings" data-page="settings">Settings</a>
+    </nav>
+    <button id="idle-pill" class="idle-pill" hidden title="Auto-make when idle is on"><b>🌙</b><span>auto</span></button>
+    <button id="status-dot" class="status-dot" title="Studio status" aria-label="Studio status"><i></i></button>
+    <div id="queue" class="queue" title="Background jobs"></div>
+  </header>
+  <main id="app"><p class="muted">Loading…</p></main>
+  <div id="toast" class="toast" hidden></div>
+  <script src="/static/js/core.js"></script>
+  <script src="/static/js/editors.js"></script>
+  <script src="/static/js/create.js"></script>
+  <script src="/static/js/custom.js"></script>
+  <script src="/static/js/ideas.js"></script>
+  <script src="/static/js/stats.js"></script>
+  <script src="/static/js/sets.js"></script>
+  <script src="/static/js/assets.js"></script>
+  <script src="/static/js/imported.js"></script>
+  <script src="/static/js/videos.js"></script>
+  <script src="/static/js/characters.js"></script>
+  <script src="/static/js/settings.js"></script>
+  <script src="/static/js/gif.js"></script>
+  <script src="/static/js/actors.js"></script>
+  <script src="/static/js/logs.js"></script>
+  <script src="/static/js/mappick.js"></script>
+  <script src="/static/js/boot.js"></script>
+</body>
+</html>
