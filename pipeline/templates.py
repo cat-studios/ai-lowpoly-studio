@@ -1,0 +1,389 @@
+"""Video templates: the KIND of video and its pacing - never its look (the N64/VHS look is the same for all).
+
+A template steers three steps:
+- titles  (llm.generate_titles: which question starts fit, plus a hint)
+- script  (llm.generate_script: extra rules for the writer, a default tone and length)
+- shots   (autodirect.direct: how often it cuts, walks, moves the camera, wipes)
+Used by the Create page (Template picker), the random-video popup and series (pipeline/series.py).
+"""
+
+TEMPLATES = {
+    "what_if": {
+        "name": "What if…",
+        "icon": "💭",
+        "about": "A silly 'what if' story: she imagines it and acts it out (the classic).",
+        "title_starts": ["What if", "What would happen if"],
+        "title_hint": "an impossible or silly situation to imagine",
+        "script": "",                      # the writer's normal rules
+        "tone": "funny",
+        "lines": (6, 8),
+        "direct": {"beat_words": 4, "walk_every": 0, "move_every": 3, "wipe_every": 4},
+    },
+    "how_it_works": {
+        "name": "How it works",
+        "icon": "🔧",
+        "about": "She presents a model of one real thing, opens it up and shows how its parts work.",
+        "title_starts": ["How does", "How do", "What happens inside", "How can"],
+        "title_hint": "how one real machine, body part or natural thing works inside",
+        "script": ("This is an explainer: she shows how ONE real thing works, step by step, with a model of it beside "
+                   "her. Start with [show: thing] (one word), then [show: thing open] when you talk about the inside, "
+                   "and [show: thing part] for close-ups of the parts that matter. Say what each part DOES in plain "
+                   "words, in the order it happens (\"the chain lifts the flap\", \"the water drains\"). Keep the facts "
+                   "true and simple, add a joke or two, and end with a short fun wrap-up after [show: off]."),
+        "tone": "excited",
+        "lines": (6, 9),
+        "direct": {"beat_words": 4, "walk_every": 0, "move_every": 3, "wipe_every": 5},
+    },
+    "quick_facts": {
+        "name": "Quick facts",
+        "icon": "⚡",
+        "about": "Fast cuts: a few surprising true facts, each shown with a cutaway.",
+        "title_starts": ["Why do", "Why is", "How big is", "How much", "How long", "Is it possible"],
+        "title_hint": "a topic with surprising true facts",
+        "script": ("Give 3 to 5 surprising TRUE facts about the topic, one fact per line, building up to the most "
+                   "amazing one last. Show each fact with a cutaway at the start of its line - the cutaway shows "
+                   "the very thing that line names, about the video's topic, never a comparison or a joke picture "
+                   "(a line about the brain shows a brain, not a whale). Short, punchy lines; a one-line hook "
+                   "first."),
+        "tone": "excited",
+        "lines": (5, 7),
+        "direct": {"beat_words": 3, "walk_every": 0, "move_every": 2, "wipe_every": 3},
+    },
+    "mini_story": {
+        "name": "Mini story",
+        "icon": "📖",
+        "about": "A little story with a problem and a twist: two places and someone who drops in.",
+        "title_starts": ["What if", "What would happen if", "What happens if"],
+        "title_hint": "a small adventure with a problem to solve",
+        "script": ("Tell a tiny story with a beginning, a problem and a twist at the end. It moves to a second place "
+                   "halfway with [@ place], and someone drops in with +name (they may say a line). Every line moves "
+                   "the story on."),
+        "tone": "wholesome",
+        "lines": (7, 10),
+        "direct": {"beat_words": 4, "walk_every": 0, "move_every": 3, "wipe_every": 4},
+    },
+    "top_five": {
+        "name": "Top 5",
+        "icon": "🏆",
+        "about": "A countdown of five things, from number 5 to the most amazing number 1.",
+        "title_starts": ["What are the 5", "Which 5", "What are the five"],
+        "title_hint": "five real things of one kind to count down (animals, places, inventions, foods...)",
+        "script": ("This is a TOP 5 COUNTDOWN. First line: a one-line hook that says what is being counted. Then one "
+                   "line per entry, counting DOWN: each starts with a [cutaway: the thing] that shows exactly that "
+                   "entry, then the number (\"[cutaway: <the entry>] Number 5: <the entry>...\"), then one true, "
+                   "surprising reason it is on the list. Number 1 is the most amazing and gets a big reaction ([surprised] or [celebrate]). "
+                   "End with a short line asking which one the viewer would pick. Keep every fact true."),
+        "tone": "excited",
+        "lines": (7, 8),
+        "direct": {"beat_words": 3, "walk_every": 0, "move_every": 2, "wipe_every": 3},
+    },
+    "myth_or_fact": {
+        "name": "Myth or fact?",
+        "icon": "🤔",
+        "about": "She reads out things people believe, asks 'myth or fact?' and reveals the truth.",
+        "title_starts": ["Is it true that", "Do", "Can", "Does"],
+        "title_hint": "a common belief people are not sure about",
+        "script": ("This is MYTH OR FACT. First line: a hook. Then 3 claims about the topic, each in TWO lines. "
+                   "Line A says the claim as a plain sentence and ends with the words \"Myth or fact?\" - e.g. "
+                   "\"[think] <the claim>. Myth or fact?\". Line B is the answer and STARTS with the spoken word "
+                   "\"Myth!\" or \"Fact!\" (outside the brackets) followed by the real reason - e.g. \"[closeup, "
+                   "surprised] Myth! <what is really true>.\". One of the claims is the title's own question, and "
+                   "its answer is the true, well-known one. Only use claims you are SURE about; never invent a fact "
+                   "for a joke - the joke goes in how she reacts. No labels like \"Claim 1:\" and nobody else comes "
+                   "in. End with one short line asking the viewer which one fooled them."),
+        "tone": "silly",
+        "lines": (7, 8),
+        "direct": {"beat_words": 4, "walk_every": 0, "move_every": 2, "wipe_every": 4},
+    },
+    "this_or_that": {
+        "name": "This or that?",
+        "icon": "⚖️",
+        "about": "Two things side by side: she weighs them up and asks the viewer to pick.",
+        "title_starts": ["Which is better", "Would you rather", "Which would win"],
+        "title_hint": "two real things to compare (two animals, foods, places, superpowers...)",
+        "script": ("This is THIS OR THAT: two things compared. First line: the question, naming both. Then she "
+                   "takes turns: a line for the first thing with a [cutaway: first thing], a line for the second "
+                   "with a [cutaway: second thing], two or three rounds, each round a different point (speed, size, "
+                   "taste, how fun...). Use true facts and fair points. She ends by saying which she would pick and "
+                   "asking the viewer to say theirs."),
+        "tone": "silly",
+        "lines": (6, 8),
+        "direct": {"beat_words": 4, "walk_every": 0, "move_every": 2, "wipe_every": 4},
+    },
+    "guess_what": {
+        "name": "Guess what?",
+        "icon": "🔍",
+        "about": "Clues one at a time, from hard to easy - then the big reveal at the end.",
+        "title_starts": ["Can you guess", "What could", "Can you tell what"],
+        "title_hint": "one real thing (an animal, an object, a place) to guess from clues",
+        "script": ("This is GUESS WHAT: the viewer guesses a thing from clues. Never name the thing until the reveal. "
+                   "First line: a hook (\"I'm thinking of something...\"). Then 4 to 5 clues, one per line, from "
+                   "hardest to easiest, each a true fact ([think], [look_around], [closeup] on the trickiest). One "
+                   "line tells the viewer to guess now. The LAST line is the reveal: it starts with [cutaway: the "
+                   "thing] [surprised] and says what it is with one last amazing fact."),
+        "tone": "mysterious",
+        "lines": (6, 8),
+        "direct": {"beat_words": 4, "walk_every": 0, "move_every": 3, "wipe_every": 4},
+    },
+    "conversation": {
+        "name": "Conversation",
+        "icon": "💬",
+        "about": "She and a co-star talk WITH each other (pick one under 'Also in it'): a funny back-and-forth.",
+        "title_starts": ["What if", "Who would win", "Which is better", "Why do"],
+        "title_hint": "a question two friends would argue about or figure out together",
+        "script": ("This is a CONVERSATION: the main character and the other main character talk TO EACH OTHER, "
+                   "not to the camera - a quick back-and-forth where each line answers the one before (questions, "
+                   "disagreements, a joke at the other's expense, a twist). Every line of the other character starts "
+                   "with their name and a colon. Only the first line (the hook) and the last line speak to the "
+                   "viewer. About half the lines each."),
+        "tone": "funny",
+        "lines": (7, 9),
+        "direct": {"beat_words": 6, "walk_every": 0, "move_every": 0, "wipe_every": 5},
+    },
+    "talk_to_you": {
+        "name": "Talk to you",
+        "icon": "🤳",
+        "about": "She talks straight to you through her phone camera - comfort, a pep talk, a little challenge - "
+                 "with a meter on screen that changes as she helps.",
+        "title_starts": ["Are you", "Is your", "Do you", "How tired", "How stressed", "Feeling"],
+        "title_hint": "something the viewer feels right now (stressed, tired, bored, nervous, sad) that she helps with",
+        "script": ("She talks TO THE VIEWER (\"you\") the whole time, like a video call on her phone: warm, calm, "
+                   "kind and a little playful. Pick ONE feeling to track and show it with a meter on the first line, "
+                   "e.g. [meter: <feeling> <number>]; then change it on most lines as she helps "
+                   "([meter: <feeling> <lower number>] ... down to almost nothing at the end, or up for a good feeling). "
+                   "For a breathing or counting moment use a small bubble: [bubble: in...] then [bubble: ...out]. "
+                   "No walking, no cutaways, no other people, no scene changes, no camera words (her phone films "
+                   "it all), and she never gives herself a new name. The last line is a kind, warm goodbye to the "
+                   "viewer."),
+        "tone": "warm",
+        "lines": (8, 11),
+        "direct": {"beat_words": 4, "walk_every": 0, "move_every": 0, "wipe_every": 0, "camera": "selfie"},
+    },
+    # from the reference Reels the user sent (2026-12-03): "POV: you're a scared puppy in a storm", "POV: you had a
+    # long day" - the viewer IS someone in the story, she looks down at them, pats them, fixes their problem
+    "pov": {
+        "name": "POV",
+        "icon": "🎴",
+        "about": "\"POV: you're...\" - the viewer is someone in the story (a scared pet, a tired friend) and she "
+                 "looks after them: a POV card, a meter or battery that changes as she helps, head pats.",
+        "title_starts": ["POV:", "POV: you're", "POV: you are", "When you"],
+        "title_hint": "a cosy or funny situation the VIEWER is in (a scared puppy in a thunderstorm, a long day, "
+                      "first day at a new school) that she makes better",
+        "script": ("The viewer IS a character: the FIRST line's brackets start with the POV card, "
+                   "[pov: you are <who the viewer is> / <the situation>], e.g. [pov: you are a scared puppy / in a "
+                   "thunderstorm] - the part after the slash is highlighted. She talks TO the viewer (\"you\") the "
+                   "whole time, caring and a little playful: she comforts them, tries 2-3 small fixes that get "
+                   "bigger and sillier (name a gadget with [label: <NAME>-O-MATIC] if she builds one), and it ends "
+                   "happy. Track how the viewer feels on screen: [battery: you <low number>] at the start, higher "
+                   "numbers as she helps, 100 at the end - or [meter: fear <number>] that may go OVER 100 when things "
+                   "get scary, then falls. When she comforts them write [do:pat] (she pats their head). Use "
+                   "[emote: sweat] once when something goes wrong and [emote: heart] once when it's sweet. No "
+                   "walking, no other people, no scene changes, no camera words. The last line is warm and short."),
+        "tone": "warm and cute",
+        "lines": (8, 11),
+        "caption_style": "highlight",
+        "direct": {"beat_words": 5, "walk_every": 0, "move_every": 0, "wipe_every": 0, "camera": "pov"},
+    },
+    # from a reference Reel (2026-12-03): an AI talk show host plays a game with "the guests" - a pun, an awkward
+    # silence, a creepy-cute ending ("Nobody leave.") - on a dark stage with a spotlight
+    "talk_show": {
+        "name": "Talk show",
+        "icon": "🎙️",
+        "about": "She hosts a tiny late-night talk show with YOU as the guest: a game with silly stakes, jokes or "
+                 "riddles, awkward silences, and a creepy-cute last line. Dark stage, spotlight.",
+        "title_starts": ["Can you", "I bet you can't", "Let's play", "Would you rather", "Guess"],
+        "title_hint": "a little game she plays with the viewer (don't laugh, guess the sound, would you rather, "
+                      "finish my sentence)",
+        "script": ("She is the HOST of a tiny late-night talk show and the viewer is her guest. The FIRST line's "
+                   "brackets start with a POV card, [pov: your <cute host title> / wants to play a game] (the part "
+                   "after the slash is highlighted), and she greets \"guests\" and sets the game with silly, "
+                   "cute-creepy stakes (\"if you don't laugh, you stay here forever\"). Then two or three jokes, "
+                   "riddles or questions - clean puns are great - each answer on its own short line. After a joke "
+                   "that flops, an awkward short line with [emote: sweat] (\"...Okay, that was bad.\"); when she's "
+                   "proud of one, [emote: sparkle]. Talk TO the viewer. No walking, no other people, no scene "
+                   "changes, no camera words. The LAST line is a short creepy-cute twist (\"Nobody leave.\")."),
+        "tone": "playful and a little creepy-cute",
+        "lines": (5, 8),
+        "caption_style": "highlight",
+        "place": "a late-night talk show stage with a host desk, a guest couch and a city skyline backdrop",
+        "direct": {"beat_words": 5, "walk_every": 0, "move_every": 2, "wipe_every": 0, "light": "stage"},
+    },
+    # from a reference Reel (2026-12-03): two characters strolling towards the camera down a street, one telling
+    # funny "lore" about how humans used to live, the other reacting in a cute way
+    "walk_talk": {
+        "name": "Walk and talk",
+        "icon": "🚶",
+        "about": "A stroll towards the camera while she chats - best with a co-star walking beside her: one tells "
+                 "funny \"history\" of how humans used to live, the other reacts in a cute way. Subtitles in a box.",
+        "title_starts": ["Humans used to", "Did you know humans", "Back in the old days", "Remember when",
+                         "Why did humans"],
+        "title_hint": "something ordinary humans do or did, seen from the future as funny old history",
+        "script": ("They are WALKING and talking, like friends on a stroll. One of them tells funny made-up "
+                   "\"history\" about how humans used to live (from the far future, looking back at our ordinary "
+                   "habits - always clearly a joke, gentle, never mean, no real brands or people); the other asks "
+                   "short curious questions and reacts in a cute, over-the-top way (\"That's so fluff!\"). If a "
+                   "co-star is in the video, they take turns with Name: lines; alone, she tells it to the viewer. "
+                   "Short lines. No walking or camera words (they walk the whole time), no scene changes. The last "
+                   "line is a sweet little punchline between them."),
+        "tone": "cute and funny",
+        "lines": (7, 10),
+        "caption_style": "boxed",
+        "direct": {"beat_words": 6, "walk_every": 0, "move_every": 0, "wipe_every": 0, "stroll": True},
+    },
+    "gadget_story": {
+        "name": "Gadget story",
+        "icon": "🛠️",
+        "about": "A small problem, then one silly invention after another, each bigger - with name signs, "
+                 "a counter that climbs and a twist ending.",
+        "title_starts": ["What if", "What would happen if", "How do you", "What if you built"],
+        "title_hint": "a small everyday problem that silly inventions could solve",
+        "script": ("Tell it as an escalating GADGET story: the first line is the problem; then 3 or 4 inventions, "
+                   "each sillier and bigger than the last. When an invention appears, bring it in with +name (one "
+                   "word or words_joined) and show its name sign: [label: <NAME>-O-MATIC] or [label: <NAME> 3000] - "
+                   "names you invent, never a real brand. Keep score with a counter that climbs: "
+                   "[count: <what you count> 0] early, much bigger numbers later. The LAST line is a twist that flips "
+                   "the whole idea (the helper becomes the boss, the pet owns the house)."),
+        "tone": "funny",
+        "lines": (7, 9),
+        "direct": {"beat_words": 4, "walk_every": 0, "move_every": 3, "wipe_every": 4},
+    },
+    "deep_theory": {
+        "name": "Deep theory",
+        "icon": "🌧️",
+        "about": "A slow, serious explainer of a big idea (simulation theory, déjà vu, quantum immortality): calm "
+                 "voice, longer shots, rain and night, and an ending that loops back to the opening.",
+        "title_starts": ["What if", "Why do we", "Is it possible that", "What is", "Are we"],
+        "title_hint": "a famous mind-bending theory or mystery of the mind, time or reality",
+        "script": ("This is a slow, SERIOUS explainer of one big idea: calm, quiet, full of wonder, no jokes, no "
+                   "\"nya\", no exclamation marks. Explain it step by step in plain words: what the idea says, where "
+                   "it comes from (a scientist or thinker by name only if you are sure), the strongest reason people "
+                   "believe it, and what it would mean for the viewer. Say honestly that it is a theory, never a fact. "
+                   "Use one or two [cutaway: ...] to show what a line talks about, and you may move once with "
+                   "[@ place] to somewhere quiet. Lines are a little longer and slower than usual. The LAST line "
+                   "repeats the FIRST line's words (or nearly), so the video loops seamlessly."),
+        "tone": "calm and mysterious",
+        "lines": (8, 11),
+        "direct": {"beat_words": 7, "walk_every": 0, "move_every": 2, "wipe_every": 0,
+                   "weather": ["rain"], "light": "night", "loop_end": True, "calm": True,
+                   "line_voice": {"rate": "-12%", "exaggeration": 0.3, "cfg_weight": 0.3}},
+    },
+    # from a reference Reel (2026-12-03; the user: "use a made up desktop"): she lives in a window on a computer
+    # desktop of a made-up system (PurrOS, desktop.py); an alert pops up, someone drags her window, she steps out
+    "desktop": {
+        "name": "Desktop meme",
+        "icon": "🖥️",
+        "about": "She lives inside a window on a made-up computer desktop (PurrOS): alerts pop up, someone drags "
+                 "her window around, and in the end she steps out of the screen.",
+        "title_starts": ["When your computer", "POV: your", "Me when", "When the", "Nobody:"],
+        "title_hint": "a funny everyday computer or phone moment, seen by someone who lives inside the screen",
+        "script": ("She lives INSIDE a window on a computer desktop (a made-up system called PurrOS - never name a "
+                   "real one or a real app). Something happens to her window: a dialog pops up - write it as "
+                   "[dialog: <short title> / <one sentence>] in the line's brackets, like [dialog: Shut down? / All "
+                   "open windows will be closed.] - and she reacts to it; once in the video the viewer's cursor "
+                   "grabs her window: [drag] in that line's brackets, and she complains. Near the end she escapes: "
+                   "[step_out] in the brackets of that line, then a shy or smug last line ([blush] or [smug]). Talk "
+                   "TO the viewer (they are the one using the computer). No walking, no other people, no scene "
+                   "changes, no camera words."),
+        "tone": "funny and a little dramatic",
+        "lines": (5, 8),
+        "caption_style": "highlight",
+        "desktop": True,
+        "place": "a cozy pastel bedroom with a desk and a glowing computer",
+        "direct": {"beat_words": 5, "walk_every": 0, "move_every": 0, "wipe_every": 0},
+    },
+    # the user, 2026-12-03, from a polished duo Reel: two friends in a moving op-art world, more movement than words
+    "duo_vibe": {
+        "name": "Duo vibe",
+        "icon": "💞",
+        "about": "Two friends in a trippy moving pattern world - more dancing, hugging and teasing than talking, "
+                 "gradient subtitles and a fast montage at the end. Best with a co-star (pick one under 'Also in it').",
+        "title_starts": ["When your bestie", "POV: you and your", "Me and my", "Us when", "Nobody:"],
+        "title_hint": "a relatable moment between two close friends (a night out, a dare, a bad idea, a pep talk)",
+        "script": ("This is a DUO VIBE video: two close friends hanging out in a dreamy, trippy pattern world - "
+                   "more movement and mood than talking. Very short lines (2-7 words): teasing, flirty banter, "
+                   "inside jokes, little dares, sweet moments (a hug, a cheek kiss, leaning on each other). Drinks or "
+                   "a smoke are fine if they fit. If a co-star is in the video they say about half the lines with "
+                   "Name: lines; alone, she talks to the viewer like her best friend. No scene changes, no camera "
+                   "words. The last line calls back to the first."),
+        "tone": "flirty and chill",
+        "lines": (6, 9),
+        "caption_style": "gradient",
+        "place": "a trippy swirling op-art pattern void",
+        "direct": {"beat_words": 3, "walk_every": 0, "move_every": 0, "wipe_every": 0, "vibe": True,
+                   "montage_end": True},
+    },
+    # from a cinematic duo Reel (2026-12-03): dead-serious made-up "history" of something silly - a cold open with a
+    # labelled thing in her hand, a one-word title card, a new moody place every line, fisheye winks
+    "fake_lore": {
+        "name": "Fake lore",
+        "icon": "📜",
+        "about": "The dead-serious made-up history of something silly (\"Ancient scholars believed...\"): a cold "
+                 "open with a labelled thing in her hand, a big one-word title card, a new moody place every line "
+                 "(lamp-lit study, backstage, sunlit ruin, neon tunnel) and fisheye winks.",
+        "title_starts": ["The forbidden history of", "The ancient lore of", "Why ancient people feared",
+                         "The secret origin of", "The lost legend of"],
+        "title_hint": "an everyday thing, snack, meme or habit that gets a fake ancient history",
+        "script": ("This is FAKE LORE: the made-up 'ancient history' of an everyday thing, snack, meme or habit, told "
+                   "in a dead-serious documentary voice (\"Ancient scholars believed...\", \"In the year 1200, the "
+                   "elders...\") - the joke is the serious tone about something silly. It is clearly made up: never "
+                   "present it as real facts. Line 1 is a COLD OPEN: she finds the thing and holds it up, shocked - "
+                   "start it with [hold: bag of <the thing>] (a bag, box, can, jar or bottle of something; its "
+                   "contents get printed on the label). Once, on the line where the lore names its big word, add "
+                   "[card: WORD] (one or two words: the name of the legend) - it flashes up full screen. Each line "
+                   "is a new chapter of the lore. If a co-star is in the video they doubt it, gasp or add to the lore "
+                   "with Name: lines. The last line brings it back to today with a punchline. No scene changes "
+                   "(every line already gets a new place), no camera words."),
+        "tone": "deadpan and dramatic",
+        "lines": (8, 11),
+        "caption_style": "gradient",
+        "cold_open": True,
+        "place": "a dim antique study with a wooden desk and a desk lamp",
+        "direct": {"beat_words": 5, "walk_every": 0, "move_every": 2, "wipe_every": 0, "light": "lamp",
+                   "fisheye": True,
+                   "places": [["a dim antique study with a wooden desk and a desk lamp", "lamp"],
+                              ["a dark theatre backstage with red velvet curtains", "backstage"],
+                              ["a ruined stone hall with a broken roof", "rays"],
+                              ["a neon psychedelic tunnel", "day"]]},
+    },
+}
+DEFAULT = "what_if"
+# twist endings (the user, 2026-11-27, from game-HUD Reels): story kinds end on a line that flips the premise
+TWIST = ("End on a TWIST: the last line flips the whole idea around (who's in charge, who's the pet, what was "
+         "really going on) - set it up quietly earlier so it lands.")
+for _k in ("what_if", "mini_story", "conversation"):
+    TEMPLATES[_k]["script"] = (TEMPLATES[_k]["script"] + " " + TWIST).strip()
+
+
+# Made-up kinds: the writer doesn't look the title up on Wikipedia first (a Duo vibe title, "Remember how we got
+# here", found an album, and the video became its sales figures - production test, 2026-12-03)
+MADE_UP = {"mini_story", "talk_to_you", "pov", "talk_show", "walk_talk", "gadget_story", "desktop", "duo_vibe",
+           "fake_lore"}
+
+
+def wants_facts(tid):
+    """Should the writer research the title first?"""
+    return str(tid or DEFAULT) not in MADE_UP
+
+
+def get(tid):
+    """The template for an id (unknown / empty = the default)."""
+    return TEMPLATES.get(str(tid or ""), TEMPLATES[DEFAULT])
+
+
+MOOD_KEYS = ("camera", "weather", "light", "line_voice", "loop_end", "calm", "stroll", "vibe", "montage_end",
+             "places", "fisheye")   # kept with beats off too
+
+
+def pacing(tid, beats_on=True):
+    """autodirect.direct keyword arguments for a template (beats off = one shot per line, no walks/beats)."""
+    d = dict(get(tid)["direct"])
+    if not beats_on:
+        d = {"beat_words": 0, "walk_every": 0, "move_every": 0, "wipe_every": 0,
+             **{k: d[k] for k in MOOD_KEYS if d.get(k)}}
+    return d
+
+
+def as_list():
+    """For the web app's pickers."""
+    return [{"id": k, "name": t["name"], "icon": t["icon"], "about": t["about"], "tone": t["tone"],
+             "lines": list(t["lines"])} for k, t in TEMPLATES.items()]

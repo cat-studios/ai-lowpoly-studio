@@ -1,0 +1,49 @@
+"use strict";
+/* Low Poly Studio - Stats page. */
+
+// 📊 Stats (pipeline/stats.py): how posted videos did, next to their kind, length, cover and set
+async function pageStats() {
+  const s = await api("GET", "/api/stats");
+  const num = (x) => x == null ? "-" : Number(x).toLocaleString();
+  const dims = { kind: "Kind of video", hook: "Hook style (the first line)", length: "Length", cover: "Cover posted", set: "Set", brainrot: "🧠 Brain rot mode" };
+  const tplName = (id) => { const t = tplOf(id); return t.name ? `${t.icon} ${t.name}` : id; };
+  const HOOK_NAMES = { number: "🔢 A surprising number", question: "❓ A bold question", wait_what: "😳 Wait, what?",
+    myth_buster: "🙅 Most people are wrong", confession: "🤫 A confession", "?": "Not recorded (older videos)" };
+  const valueName = (d, v) => d === "kind" ? tplName(v) : d === "hook" ? (HOOK_NAMES[v] || v) : d === "set" ? (META.catalog.sets[v]?.name || v) : v;
+  const ytTable = (rows, head, name) => rows.length ? `<table class="st-table"><tr><th>${head}</th><th>Videos</th><th>Avg views</th><th>Avg % watched</th><th>Avg seconds watched</th><th>Subscribers gained</th></tr>
+    ${rows.map((e) => `<tr><td>${esc(name(e.value))}</td><td>${e.videos}</td><td>${num(e.avg_views)}</td><td>${e.avg_view_pct == null ? "-" : e.avg_view_pct + "%"}</td><td>${num(e.avg_view_secs)}</td><td>${num(e.subs)}</td></tr>`).join("")}</table>` : "";
+  app.innerHTML = `<div class="assets-head"><div><h2>📊 Stats</h2>
+      <p class="muted small">How your posted videos did, next to what they were - to see which kinds work. Numbers come from Postiz (the videos you
+        sent there, once posted - Instagram, Facebook, YouTube), Instagram and YouTube (Settings → Stats), or you type the views in. Which cover you posted is noted on 🖼 Cover.</p></div></div>
+    <div class="panel"><div class="row" style="align-items:center;gap:10px">
+      <button id="st-fetch" class="primary" ${s.connected ? "" : "disabled"}>🔄 Get the numbers</button>
+      <span class="muted small">${s.connected ? (s.fetched ? `Last fetched ${ago(s.fetched)}.` : "Not fetched yet.") : "Not connected - set up Postiz (Settings → 📤 Postiz), or Instagram / YouTube in Settings → Stats."}</span></div>
+      <div class="inline-job" id="st-job"></div></div>
+    ${s.youtube && s.youtube.channel ? `<div class="panel"><h4>▶ YouTube</h4>
+      <p><b>${s.youtube.subscribers == null ? "Subscribers hidden" : Number(s.youtube.subscribers).toLocaleString() + " subscribers"}</b>
+      ${(() => { const h = s.youtube.history || []; if (h.length < 2) return ""; const d = h[h.length - 1][1] - h[0][1]; return ` <span class="muted small">${d >= 0 ? "+" : ""}${d} since ${ago(h[0][0])}</span>`; })()}</p>
+      ${(s.yt_by || []).length ? ytTable(s.yt_by, "Kind of video", tplName) + ytTable(s.yt_by_hook || [], "Hook style", (v) => HOOK_NAMES[v] || v)
+        : '<p class="muted small">Matched uploads show here after a fetch.</p>'}
+    </div>` : ""}
+    ${s.rows.length ? `<div class="stats-by">${Object.entries(dims).map(([d, label]) => (s.by[d] || []).length ? `<div class="panel"><h4>${label}</h4>
+      ${(s.by[d] || []).map((e) => `<div class="st-bar"><span>${esc(valueName(d, e.value))}</span><b>${num(e.avg)}</b> <span class="muted small">avg · ${e.videos} video${e.videos > 1 ? "s" : ""}</span></div>`).join("")}</div>` : "").join("")}</div>`
+      : '<p class="muted">No numbers yet - fetch them, or type a video\'s views below.</p>'}
+    <div class="panel"><h4>Videos</h4><table class="st-table"><tr><th>Video</th><th>Instagram views</th><th>Likes</th><th>Saves</th><th>Instagram post</th><th>YouTube views</th><th>% watched</th><th>YouTube</th><th>Facebook views</th><th>Likes</th></tr>
+      ${s.videos.map((v) => { const r = s.rows.find((x) => x.key === v.key) || {};
+        return `<tr data-key="${esc(v.key)}"><td>${esc(v.title)}<div class="muted small">${esc(r.template ? tplName(r.template) : "")}${r.seconds ? ` · ${r.seconds} s` : ""}${s.covers[v.key] ? ` · cover ${s.covers[v.key].toUpperCase()}` : ""}</div></td>
+          <td><input type="number" min="0" data-f="views" value="${r.views ?? ""}" style="width:90px"></td><td>${num(r.likes)}</td><td>${num(r.saved)}</td>
+          <td><select data-f="ig_id"><option value="">-</option>${s.posts.map((p) => `<option value="${esc(p.id)}" ${r.ig_id === p.id ? "selected" : ""}>${esc((p.timestamp || "").slice(0, 10) + " " + (p.caption || "").slice(0, 40))}</option>`).join("")}</select>
+            ${r.permalink ? `<a href="${esc(r.permalink)}" target="_blank" rel="noopener">↗</a>` : ""}</td>
+          <td>${num((r.yt || {}).views)}</td><td>${(r.yt || {}).avg_view_pct == null ? "-" : r.yt.avg_view_pct + "%"}</td>
+          <td>${(r.yt || {}).id ? `<a href="https://youtu.be/${esc(r.yt.id)}" target="_blank" rel="noopener">↗</a>` : (r.yt || {}).url ? `<a href="${esc(r.yt.url)}" target="_blank" rel="noopener">↗</a>` : "-"}</td>
+          <td>${num((r.fb || {}).views)}${(r.fb || {}).url ? ` <a href="${esc(r.fb.url)}" target="_blank" rel="noopener">↗</a>` : ""}</td><td>${num((r.fb || {}).likes)}</td></tr>`; }).join("")}</table></div>`;
+  $("#st-fetch").onclick = guard(async (e) => {
+    const btn = e.currentTarget; btn.disabled = true;
+    const job = await api("POST", "/api/stats/fetch");
+    watchJob(job, $("#st-job"), (j) => { btn.disabled = false; toast(j.status === "done" ? "Numbers updated" : "Couldn't get them - see the log", j.status !== "done"); if (location.hash === "#stats") pageStats(); });
+  });
+  $$(".st-table [data-f]").forEach((inp) => inp.onchange = guard(async () => {
+    await api("PUT", `/api/stats/${encodeURIComponent(inp.closest("tr").dataset.key)}`, { [inp.dataset.f]: inp.value });
+    toast("Saved"); pageStats();
+  }));
+}

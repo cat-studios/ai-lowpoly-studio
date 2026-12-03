@@ -1,0 +1,918 @@
+"""Auto-director, part 3: the passes over the finished shot list. Story weather, poses, fire, mood, held things,
+showing the topic, gestures, eye contact, face close-ups, hugs, walk and talk, emotes, reactions, conversations,
+section headers."""
+import re
+
+import catalog
+from direct_lines import (  # noqa: F401
+    GROUP_WORDS, LIE_ON_WORDS, cast_kind)
+from direct_places import (  # noqa: F401
+    ABSTRACT_THINGS, BODY_PARTS, _indoor)
+
+
+LOW_POSES = {"lie_down", "kneel", "kneel_place"}
+
+
+# a whole day in one video: the light goes day -> sunset -> night over the lines
+# (not "all day" / "one day" / "my day": "I walked all day" turned a sky set orange, then night - 2026-11-27)
+DAY_ARC = re.compile(r"\b(day in the life|from morning|morning (?:till|to|until) night|(?:24|twenty-four) hours in|"
+                     r"sunrise to sunset|dawn (?:till|to|until) dusk|morning to night|day to night)\b", re.I)
+FESTIVE_FX = {"confetti", "hearts", "sparkles", "music_notes", "candy", "coins", "stars"}
+
+
+def story_weather(shots, text, set_name):
+    """Weather and time that follow the story, when the script didn't set them itself:
+    - sad lines outdoors: rain for that line (an indoor or unknown place gets none)
+    - a big celebration (celebrate / dance): confetti for that shot
+    - a whole day in one video ("a day in the life", "from morning to night"): the light goes day -> sunset ->
+      night over the lines (only when no shot sets a light)."""
+    sets = catalog.all_sets()
+    groups = {}
+    for k, s in enumerate(shots):
+        groups.setdefault(s.get("beat_group", f"s{k}"), []).append(k)
+    for idx in groups.values():
+        line = [shots[k] for k in idx]
+        sad = any(s.get("expression") == "sad" for s in line)
+        if sad:            # "Nobody came to my party": the word "party" gave a sad line confetti
+            for s in line:
+                if s.get("particles") and set(s["particles"]) <= FESTIVE_FX:
+                    s.pop("particles")
+        if any("particles" in s for s in line) or any(s.get("cutaway") for s in line):
+            continue
+        sid = line[0].get("set", set_name)
+        if sad and _indoor(sid, sets) is False:
+            for s in line:
+                s["particles"] = ["rain"]
+        for s in line:
+            if s.get("action") in ("celebrate", "dance") and "particles" not in s:
+                s["particles"] = ["confetti"]
+    if DAY_ARC.search(text or "") and not any(s.get("light") for s in shots):
+        order = list(groups.values())
+        n = len(order)
+        if n >= 3:
+            for j, idx in enumerate(order):
+                light = "day" if j < n * 0.45 else "sunset" if j < n * 0.8 else "night"
+                prev = shots[order[j - 1][0]].get("_arc") if j else "day"
+                shots[idx[0]]["_arc"] = light
+                if light != prev:
+                    shots[idx[0]]["light"] = light
+            for s in shots:
+                s.pop("_arc", None)
+
+
+def low_poses(shots):
+    """Lying down / kneeling: a close camera aimed at standing head height loses her - medium instead, and a lie
+    down on a line that names a bed / sofa lies ON it (Blender finds the set's nearest one)."""
+    # a pose holds for the whole script line: she lay down on its first beat and stood straight up at the next cut
+    # ("finally slept." celebrated with confetti in the middle of lying down; "I knelt" turned sad and stood up)
+    for k, s in enumerate(shots):
+        g = s.get("beat_group")
+        if s.get("action") in LOW_POSES and g is not None and (k == 0 or shots[k - 1].get("beat_group") != g
+                                                               or shots[k - 1].get("action") not in LOW_POSES):
+            line = [t for t in shots[k:] if t.get("beat_group") == g]
+            on = s.get("on") or next((m.group(1).lower() for t in line for m in [LIE_ON_WORDS.search(t.get("line") or "")]
+                                      if m), None) if s["action"] == "lie_down" else None
+            if on:
+                s["on"] = on
+            hold = "kneel" if s["action"] == "kneel_place" else s["action"]
+            for t in line[1:]:
+                if t.get("cutaway") or t.get("action") in catalog.MOVE_ANIMS:
+                    break
+                t["action"] = hold
+                if on:
+                    t["on"] = on
+                if t.get("particles") and set(t["particles"]) <= FESTIVE_FX:
+                    t.pop("particles")
+    for s in shots:
+        if s.get("action") not in LOW_POSES:
+            continue
+        if s.get("camera") in CLOSE_CAMS and s.get("camera") != "selfie":
+            s["camera"] = "medium"
+        if s.get("on") and s.get("camera") in ("low", "back", "tiny", "silhouette"):
+            # on a bed a floor-level camera sees the bed's side and not her (zz_test_fire_ghost shot 16)
+            s["camera"] = "high" if s.get("camera") == "low" else "medium"
+        if s.get("move") == "follow":
+            s["move"] = "static"
+        if s["action"] == "lie_down" and "on" not in s:
+            on = LIE_ON_WORDS.search(s.get("line") or "")
+            if on:
+                s["on"] = on.group(1).lower()
+# "the house is on fire", "my toast caught fire", "the burning car", "the tree burst into flames" -> what burns
+FIRE_PHRASE = re.compile(r"(?:\b([a-z]+)(?:'s| is| are| was| were| just)? (?:on fire|in flames|ablaze|caught fire|"
+                         r"catch(?:es|ing)? fire|burst(?:s|ing)? into flames|burning (?:up|down)|went up in flames)|"
+                         r"\b(?:a|the|my|our|your|her|his) burning ([a-z]+))", re.I)
+FIRE_NOT = {"it", "this", "that", "everything", "something", "world", "heart", "soul", "i", "we", "you", "she", "he",
+            "they", "mouth", "tongue", "desire", "passion", "question", "here", "there"}
+FIRE_HERE = re.compile(r"\b(fire!|on fire|in flames|ablaze|burst into flames)", re.I)
+
+
+def fire_of(text):
+    """What a line sets burning by its words: a thing's name, "here", or None ("you're fired" isn't a fire)."""
+    m = FIRE_PHRASE.search(text or "")
+    if m:
+        w = (m.group(1) or m.group(2) or "").lower()
+        if w in FIRE_NOT:
+            return None                   # "my heart is on fire": a feeling, not flames
+        if w and w not in FIRE_THINGS_NOT:
+            # "the windows are on fire" -> window (the set's props are named in the singular)
+            return w[:-1] if len(w) > 3 and w.endswith("s") and not w.endswith(("ss", "us", "is")) else w
+    return "here" if FIRE_HERE.search(text or "") else None
+
+
+FIRE_THINGS_NOT = {"is", "are", "was", "were", "just"}
+
+
+def fire_pass(shots):
+    """Embers rise wherever something burns (on top of any particles the shot already has)."""
+    for s in shots:
+        if s.get("fire") and not s.get("cutaway") and "embers" not in (s.get("particles") or []):
+            s["particles"] = list(s.get("particles") or []) + ["embers"]
+
+
+CALM_MOVES = {"shake": "static", "orbit": "push_in"}     # a calm video never shakes; orbits read as busy
+
+
+def set_mood(shots, set_name, weather=None, light=None, line_voice=None, loop_end=False, calm=False):
+    """A template's mood over the whole video (after the director's own choices; the script's brackets win):
+    weather = particles on every shot without any (blender_fx drops weather indoors at render);
+    light = the opening's light when the first shot sets none; line_voice = a shot voice on every spoken shot
+    (a calm, slower voice); calm = no shaky / orbiting cameras and no hops; loop_end = the last script line goes
+    back to the opening's place, light, weather and framing, so the replay starts where it ended."""
+    if not shots:
+        return
+    if light and not shots[0].get("light"):
+        shots[0]["light"] = light
+    for s in shots:
+        if weather and "particles" not in s and not s.get("cutaway"):
+            s["particles"] = list(weather)
+        if line_voice and s.get("line") and not s.get("voice"):
+            s["voice"] = dict(line_voice)
+        if calm:
+            if s.get("move") in CALM_MOVES:
+                s["move"] = CALM_MOVES[s["move"]]
+            if s.get("action") in ("jump", "celebrate", "dance", "spin", "clap"):
+                s["action"] = "idle"
+    if not loop_end or len(shots) < 3:
+        return
+    first = shots[0]
+    g = shots[-1].get("beat_group")
+    last = [s for s in shots if g is not None and s.get("beat_group") == g] or [shots[-1]]
+    if last[0] is first:
+        return
+    first_set = first.get("set", set_name)
+    lit = next((s.get("light") for s in reversed(shots[: shots.index(last[0])]) if s.get("light")), None)
+    for k, s in enumerate(last):
+        if s.get("cutaway") or s.get("show"):
+            continue
+        if any(x.get("set", set_name) != first_set for x in shots):
+            s["set"] = first_set               # back where it began
+        if k == len(last) - 1:                 # the very last frame matches the very first
+            s["camera"], s["move"] = first.get("camera", "medium"), "static"
+        if s.get("action") in catalog.MOVE_ANIMS:
+            s["action"] = "idle"
+            s.pop("to", None)
+        if "particles" in first:
+            s["particles"] = list(first["particles"])
+    want = first.get("light")
+    if want and lit and lit != want:
+        last[0]["light"] = want
+
+
+# small things she can pick up and show while she talks about them ("look at this cup", "my favourite book")
+HOLDABLE = set("""cup mug glass bottle book notebook phone letter card map key keys pencil pen crayon brush wand umbrella
+flower rose apple banana cookie cupcake donut sandwich candy lollipop sweet icecream cone plush plushie teddy toy
+ball balloon remote camera ticket coin gem crystal shell leaf feather egg potion jar box gift present spoon fork
+fish magnifier compass torch flashlight lantern clock watch hat sock shoe""".split())
+HOLD_CUES = {"this", "my", "holding", "hold", "grab", "grabbed", "picked", "brought", "here's", "heres", "look"}
+BIG_WORDS = {"giant", "huge", "big", "massive", "enormous", "gigantic", "colossal", "entire", "whole", "large",
+             "tall", "towering", "mega", "jumbo"}
+MAX_HOLDS = 3
+# packages with a printed label (2026-12-03, from a cinematic duo Reel: she finds a snack bag labelled "NUT" and holds
+# it up to the camera): "a bag of nuts", "[hold: jar of pickles]" -> a built package (run_episode.package_def) with
+# the contents written on it
+PACKAGES = {"bag": "bag", "bags": "bag", "box": "box", "boxes": "box", "can": "can", "cans": "can", "tin": "can",
+            "jar": "jar", "jars": "jar", "bottle": "bottle", "bottles": "bottle", "packet": "bag", "pack": "box",
+            "carton": "box", "pouch": "bag", "tube": "bottle", "packets": "bag"}
+LABEL_SKIP = {"the", "a", "an", "some", "my", "your", "our", "their", "this", "that", "of", "fresh", "old", "free"}
+
+
+def package_of(text):
+    """("nuts_bag", "NUTS") for "bag of nuts" / "nuts bag" / "a can of 'soup'"; None when it isn't a package."""
+    ws = [w for w in re.findall(r"[a-z0-9']+", str(text).lower()) if w]
+    for j, w in enumerate(ws):
+        if w not in PACKAGES:
+            continue
+        kind = PACKAGES[w]
+        after = [x.strip("'") for x in ws[j + 1:] if x.strip("'") not in LABEL_SKIP]
+        if j + 1 < len(ws) and ws[j + 1] == "of" and after:          # "bag of nuts"
+            what = after[:2] if len(after) > 1 and len(after[0]) + len(after[1]) < 11 else after[:1]
+        else:                                                         # "nuts bag", "[hold: NUT bag]"
+            what = [x.strip("'") for x in ws[:j] if x.strip("'") not in LABEL_SKIP][-2:]
+            if not what or (j + 1 < len(ws) and ws[j + 1] == "of"):
+                return None
+        if kind == "can" and w == "can" and not (j + 1 < len(ws) and ws[j + 1] == "of") and len(ws) > j + 1:
+            return None                                               # "I can see it": a verb
+        label = " ".join(what).upper()[:12]
+        return f"{'_'.join(what)}_{kind}"[:24], label
+    return None
+
+
+def package_kind(thing):
+    """The package shape of a package cast name ("nuts_bag" -> "bag")."""
+    last = str(thing).rsplit("_", 1)[-1]
+    return PACKAGES.get(last, "bag")
+
+
+def held_things(shots, cast, text_of=lambda s: s.get("line", "")):
+    """She picks up the small thing a line is about ("look at this cup") and holds it out for that line; it's put
+    away (vanishes) at the next line. At most MAX_HOLDS per video, never on a cutaway line, never a thing the script
+    already brings in itself."""
+    groups, order = {}, []
+    for k, s in enumerate(shots):
+        g = s.get("beat_group", f"s{k}")
+        if g not in groups:
+            order.append(g)
+        groups.setdefault(g, []).append(k)
+    made = 0
+    for gi, g in enumerate(order):
+        idx = groups[g]
+        if (made >= MAX_HOLDS and not any(shots[k].get("hold_thing") for k in idx)) \
+                or any(shots[k].get("cutaway") or shots[k].get("show") for k in idx):
+            continue
+        if any(shots[k].get("speaker") for k in idx):
+            continue                                     # someone else's line: it's their cup, not hers
+        if any(e.get("do") == "hold" for k in idx for e in shots[k].get("events") or []):
+            continue                                     # already holding something (a drink: vices)
+        asked = next((shots[k].get("hold_thing") for k in idx if shots[k].get("hold_thing")), None)
+        words = re.findall(r"[a-z']+", " ".join(text_of(shots[k]) for k in idx).lower())
+        thing, label = None, None
+        if asked:                                        # "[hold: bag of nuts]" - the script asked for it
+            thing, label = package_of(asked) or (re.sub(r"[^a-z0-9_]+", "", asked.lower().replace(" ", "_"))[:24],
+                                                 None)
+        for j, w in enumerate(words if not thing else []):   # a holdable noun with "this/my/holding..." before it
+            pk = package_of(" ".join(words[j:j + 4])) if w in PACKAGES else None
+            if pk and not BIG_WORDS & set(words[max(0, j - 2):j]):
+                thing, label = pk                        # "a bag of nuts": a labelled package, held up
+                break
+            noun = w if w in HOLDABLE else w[:-1] if w.endswith("s") and w[:-1] in HOLDABLE else None
+            if noun and BIG_WORDS & set(words[max(0, j - 2):j]):
+                continue                                 # "bounce on this giant shell": not in her hand
+            if noun and HOLD_CUES & set(words[max(0, j - 4):j]):
+                thing = noun
+                break
+        if not thing:
+            continue
+        if not asked and (thing in cast or any(e.get("who") == thing for s in shots for e in s.get("events") or [])):
+            continue
+        cast[thing] = {"type": "thing", "looks": f"a small hand-held {thing.replace('_', ' ')}", "held": True}
+        if label:
+            cast[thing]["label"] = label
+            cast[thing]["looks"] = f"a {package_kind(thing)} with '{label}' printed on it"
+            for k in idx:                                # shown off: knees-up and pushing in, the label in frame
+                if not shots[k].get("_set_cam") and shots[k].get("camera") not in ("medium", "wide"):
+                    shots[k]["camera"], shots[k]["move"] = "medium", "push_in"
+        shots[idx[0]].setdefault("events", []).append({"who": thing, "do": "hold"})
+        for k in idx:                                    # she shows it in her hand - no pointing at it with that hand
+            if shots[k].get("action") == "point":
+                shots[k]["action"] = "idle"
+                shots[k].pop("at", None)
+        if gi + 1 < len(order):
+            shots[groups[order[gi + 1]][0]].setdefault("events", []).append({"who": thing, "do": "vanish"})
+        made += 1
+    for s in shots:
+        s.pop("hold_thing", None)
+
+
+# ------------------------------------------------------------------ adult videos: smoking and drinks
+# The audience is adults (2026-12-03). A line of hers about smoking or a drink puts it in her hand
+# (run_episode.VICE_PARTS builds it - never the AI) and smoking lines get smoke puffs rising from it
+# (blender_fx "smoke"). Lines in a row about the same thing keep it in her hand.
+SMOKE_RX = re.compile(r"\b(cigarettes?|cigs?|ciggies?|ciggy|cigars?|smok(?:e|es|ing|ed)|vap(?:e|es|ing)|"
+                      r"light (?:me|one|it) up|lighter|drag of)\b", re.I)
+NOT_SMOKING = re.compile(r"\bsmoke (?:alarm|detector|signal|screen|bomb|machine|and mirrors)\b|\bholy smok|"
+                         r"\bsmoking hot\b|\bwhere there's smoke\b|\bsmok\w* (?:meat|salmon|ham|brisket)", re.I)
+DRINK_KINDS = [("beer", r"beers?|pints?|lager|ale"), ("wine", r"(?:red |white )?wine|ros[eé]"),
+               ("champagne", r"champagne|prosecco|bubbly"), ("whiskey", r"whiske?y|bourbon|scotch|rum"),
+               ("shot", r"tequila|vodka|shots? of|a shot\b|jager\w*"),
+               ("cocktail", r"cocktails?|martinis?|margaritas?|mojitos?|drinks?|cheers|sips?|sipping|tipsy|drunk|"
+                            r"hangover|bartender|happy hour")]
+DRINK_RX = re.compile(r"\b(" + "|".join(rx for _, rx in DRINK_KINDS) + r")", re.I)
+NOT_DRINKING = re.compile(r"\bdrink(?:s|ing)? (?:water|milk|juice|tea|coffee)\b|\bdrink up the\b", re.I)
+MAX_VICES = 4
+
+
+def vice_of(text):
+    """("cigarette" | "vape" | "cigar" | a DRINK_KINDS name, smokes?) for a line of hers, or (None, False)."""
+    if SMOKE_RX.search(text) and not NOT_SMOKING.search(text):
+        low = text.lower()
+        kind = "vape" if re.search(r"\bvap", low) else "cigar" if "cigar" in low and "cigarette" not in low else "cigarette"
+        return kind, kind != "lighter"
+    if DRINK_RX.search(text) and not NOT_DRINKING.search(text):
+        for kind, rx in DRINK_KINDS:
+            if re.search(r"\b(" + rx + ")", text, re.I):
+                return kind, False
+    return None, False
+
+
+def vices(shots, cast, text_of=lambda s: s.get("line", "")):
+    """Her lines about smoking / drinking: she holds the thing for the line (kept over the next lines while they're
+    about the same thing), smoke puffs on smoking lines. Never on someone else's line, a cutaway or a shown object;
+    at most MAX_VICES lines a video."""
+    groups, order = {}, []
+    for k, s in enumerate(shots):
+        g = s.get("beat_group", f"s{k}")
+        if g not in groups:
+            order.append(g)
+        groups.setdefault(g, []).append(k)
+    made, holding = 0, None
+    for gi, g in enumerate(order):
+        idx = groups[g]
+        line = [shots[k] for k in idx]
+        kind, smokes = vice_of(" ".join(text_of(s) for s in line))
+        mine = not any(s.get("speaker") or s.get("cutaway") or s.get("show") for s in line)
+        if holding and kind != holding:                   # put away what she held on the lines before
+            shots[idx[0]].setdefault("events", []).append({"who": holding, "do": "vanish"})
+            holding = None
+        if not kind or not mine or made >= MAX_VICES:
+            continue
+        if smokes:
+            for s in line:
+                p = s.get("particles")
+                p = [p] if isinstance(p, str) else list(p or [])
+                if "smoke" not in p:
+                    s["particles"] = p + ["smoke"]
+        if holding == kind:
+            continue                                      # still in her hand from the line before
+        if kind in cast and not cast[kind].get("held"):
+            continue                                      # the script brings it in its own way
+        cast.setdefault(kind, {"type": "thing", "looks": f"a {kind} in her hand", "held": True, "vice": True})
+        shots[idx[0]].setdefault("events", []).append({"who": kind, "do": "hold"})
+        for s in line:
+            if s.get("action") == "point":                # (the holding hand)
+                s["action"] = "idle"
+                s.pop("at", None)
+        holding, made = kind, made + 1
+
+
+# ------------------------------------------------------------------ show the topic, gestures, eye contact
+# A viewer (2026-12-03, on a Mars video): "demonstrate the topic with objects or movements, and look at the camera".
+# Three space videos had 40+ shots each with nothing about the topic on screen, ~60 % of them her standing still
+# and a third from the side or above. The AI scene step is asked for 2 cutaways at most and rarely gives any.
+SHOW_WORDS = set("""planet planets mars venus jupiter saturn mercury neptune uranus pluto earth moon moons comet comets
+asteroid asteroids meteor meteorite rover rovers rocket rockets spaceship telescope satellite satellites crater craters alien aliens
+ufo robot robots volcano volcanoes mountain mountains iceberg glacier cave tree trees forest flower flowers cactus
+mushroom mushrooms rock rocks crystal crystals diamond gem fossil fossils bone bones dinosaur dinosaurs egg eggs nest
+shell seashell pearl coral island lighthouse pyramid pyramids castle tower bridge windmill igloo tent house hut
+clock lamp lightbulb bulb battery magnet computer laptop phone television radio camera microscope telescope globe
+toilet bathtub fridge oven toaster bed chair sofa piano guitar drum trumpet violin ball kite balloon umbrella
+pizza cake cookie cookies apple apples banana bananas bread cheese donut sandwich burger carrot pumpkin strawberry
+honey chocolate candy icecream popcorn coffee teapot cup mug bottle jar book books map treasure chest coin coins
+sword shield crown wand potion cauldron hat boot shoe sock backpack suitcase key lock door window mirror
+virus bacteria germ germs cell atom molecule snowflake snowman sandcastle anchor boat ship submarine plane airplane
+helicopter train car truck bus bicycle bike tractor
+octopus squid jellyfish shark whale dolphin fish crab lobster starfish turtle frog snake lizard spider bee ant beetle
+butterfly snail worm bird owl penguin parrot duck chicken eagle bat cat kitten dog puppy fox wolf bear panda koala
+rabbit mouse hamster horse cow pig sheep goat lion tiger elephant giraffe zebra monkey gorilla camel kangaroo sloth
+hedgehog squirrel deer moose hippo rhino crocodile goldfish""".split())
+SHOW_STOP = set("""world place thing things stuff part side back front home life time way day night people water air
+light body mind head heart face self lot bit kind sort end start top bottom base set pack piece model version low poly
+free simple small large big new old one two three left right
+door doors window windows wall floor bed chair sofa couch table desk lamp shelf counter rug curtain stairs""".split())
+# (furniture is the set's own: "the windows are on fire" / "I lay down on the bed" mean the room's, not a model)
+DETS = set("""a an the this that these those my your our their its his her some every each any one two three four five
+six seven eight nine ten no another giant tiny huge little big old""".split())
+DEMO_EVERY = 2         # at most one line in this many shows its thing (the others are her, talking to you)
+MAX_TOPIC = 6          # things shown per video by show_topic
+_IMPORTED_WORDS = None
+
+
+def _imported_words():
+    """The last word of every usable imported model's name (the thing itself: "Old Wooden Chair" -> chair)."""
+    global _IMPORTED_WORDS
+    if _IMPORTED_WORDS is None:
+        out = set()
+        try:
+            import imported
+            for p in (imported.load_index() or {}).get("packs") or []:
+                for m in p.get("models") or []:
+                    if m.get("failed") or m.get("error"):
+                        continue
+                    w = re.findall(r"[a-z]+", str(m.get("name") or "").lower())
+                    if w and len(w[-1]) >= 4:
+                        out.add(w[-1])
+        except Exception:
+            pass
+        _IMPORTED_WORDS = out - SHOW_STOP
+    return _IMPORTED_WORDS
+
+
+def _singular(w):
+    for end, rep in (("ies", "y"), ("oes", "o"), ("ses", "s"), ("s", "")):
+        if w.endswith(end) and len(w) > len(end) + 2:
+            return w[:-len(end)] + rep
+    return w
+
+
+def topic_thing(text, title="", taken=()):
+    """The solid thing a line talks about that's worth showing ("the red planet" -> ("red planet", "red_planet")),
+    or None. A noun needs a determiner / number before it (with one word between at most), or to be plural, or to be
+    in the title - "you rock" is no rock. Things in the title win (they're the topic); a thing shown twice is done."""
+    words = re.findall(r"[a-z]+", re.sub(r"\[[^\]]*\]", " ", str(text or "").lower()))
+    tw = {x for w in re.findall(r"[a-z]+", str(title or "").lower()) for x in (w, _singular(w))} - SHOW_STOP - DETS
+    vocab = SHOW_WORDS | HOLDABLE | _imported_words()
+    best = None
+    for j, w in enumerate(words):
+        s = _singular(w) if _singular(w) in vocab else w     # volcanoes -> volcano; mars, venus stay whole
+        if len(s) < 3 or s in SHOW_STOP or w in SHOW_STOP or s in BODY_PARTS or s in GROUP_WORDS \
+                or s in ABSTRACT_THINGS or not (w in vocab or s in vocab):
+            continue
+        if cast_kind(s) == "person" or list(taken).count(s) >= 2:
+            continue
+        prev = words[j - 1] if j else ""
+        noun_like = prev in DETS or (j > 1 and words[j - 2] in DETS) or w != s or s in tw or w in tw
+        if not noun_like:
+            continue
+        adj = prev if prev and prev not in DETS and prev not in SHOW_STOP and j > 1 and words[j - 2] in DETS \
+            and len(prev) > 2 and not prev.endswith("ly") else ""
+        phrase = f"{adj} {s}".strip()
+        score = (2 if s in tw else 0) + (1 if s in SHOW_WORDS else 0) - list(taken).count(s)
+        if best is None or score > best[0]:
+            best = (score, phrase, re.sub(r"[^a-z0-9]+", "_", phrase).strip("_")[:24], s)
+    return (best[1], best[2], best[3]) if best else None
+
+
+def _groups(shots):
+    groups, order = {}, []
+    for k, s in enumerate(shots):
+        g = s.get("beat_group", f"s{k}")
+        if g not in groups:
+            order.append(g)
+        groups.setdefault(g, []).append(k)
+    return [groups[g] for g in order]
+
+
+def show_topic(shots, cast, title="", every=DEMO_EVERY, cap=MAX_TOPIC):
+    """The thing a line is about goes on screen every `every` lines: mostly a model of it standing beside her while
+    she points at it and keeps talking to you (cast `demo`: blender_cast sizes it DEMO_H and frames both), every
+    third one a cutaway instead. Never the hook, someone else's line, a line that already shows something (cutaway,
+    explainer, held thing, an arrival), a walk, a place change or a two-shot."""
+    lines = _groups(shots)
+    gap, made, taken = every, 0, []
+    for li, idx in enumerate(lines):
+        ss = [shots[k] for k in idx]
+        shows = any(s.get("cutaway") or s.get("show")
+                    or any(e.get("do") not in ("vanish", "exit") for e in s.get("events") or []) for s in ss)
+        busy = shows or any(s.get("speaker") or s.get("both") or s.get("talk_to") or s.get("want") or s.get("on")
+                            or s.get("fire") or s.get("at") or s.get("action") in catalog.MOVE_ANIMS
+                            or s.get("action") in ("lie_down", "kneel", "kneel_place", "sit") for s in ss)
+        if li > 0 and ss[0].get("set") != shots[lines[li - 1][0]].get("set"):
+            busy = True
+        if shows:
+            gap = 0                                   # it shows something already: count from here
+            continue
+        gap += 1
+        if li == 0 or busy or gap < every or made >= cap:
+            continue
+        found = topic_thing(" ".join(s.get("line", "") for s in ss), title, taken)
+        if not found:
+            continue
+        phrase, who, noun = found
+        if who in cast and not cast[who].get("demo"):
+            continue                                  # the script brings it in itself
+        taken.append(noun)
+        made += 1
+        gap = 0
+        if made % 3 == 0:                             # a cutaway now and then: the thing on its own, full frame
+            k = next((k for k in idx if noun in shots[k].get("line", "").lower()), idx[0])
+            shots[k]["cutaway"] = phrase
+            continue
+        me = ss[0].get("_xy") or [0.0, 0.0]
+        side = -1.0 if me[0] > 0.3 else 1.0
+        at = [round(me[0] + side * 1.15, 2), round(me[1] + 0.3, 2)]
+        cast[who] = {"type": "thing", "looks": phrase, "demo": True}
+        ss[0].setdefault("events", []).append({"who": who, "do": "appear", "to": at})
+        for n, s in enumerate(ss):
+            if not s.get("_set_cam"):
+                s.update(camera="medium", move="static")
+                s["_set_cam"] = True                  # face_closeups / eye_contact leave it
+            if n == 0:
+                s.update(action="point", at=at)       # she points at it, then talks with it beside her
+        if li + 1 < len(lines):
+            shots[lines[li + 1][0]].setdefault("events", []).append({"who": who, "do": "vanish"})
+
+
+# words -> a gesture on a beat where she'd only stand there (the "demonstrate with movements" half)
+GESTURE_CUES = [
+    ("show_big", re.compile(r"\b(huge|giant|gigantic|enormous|massive|colossal|so big|this big|bigger|biggest|as big as|"
+                            r"tall|taller|tallest|wide|everywhere|entire|whole planet|whole world)\b", re.I)),
+    ("show_small", re.compile(r"\b(tiny|teeny|microscopic|miniature|little bit|smaller|smallest|so small|this small|"
+                              r"a pinch|barely)\b", re.I)),
+    ("shake_head", re.compile(r"\b(no|nope|never|not true|wrong|myth|doesn't|don't|can't|won't|isn't)\b", re.I)),
+    ("nod", re.compile(r"\b(yes|yep|exactly|true|right|really does|it works|correct|totally)\b", re.I)),
+    ("think", re.compile(r"\b(imagine|maybe|wonder|what if|picture this|think about|guess|probably|could it)\b", re.I)),
+    ("count_off", re.compile(r"^\W*(first|second|third|next|finally)\b|\b(number|step|reason|clue|round) "
+                             r"(one|two|three|four|five|\d)\b", re.I)),
+]
+MAX_GESTURE_SHARE = 0.6      # at most this share of her standing beats get a gesture (some calm is fine)
+
+
+def gestures(shots):
+    """A gesture on a beat where she'd stand still, from its words ("huge" = arms wide, "tiny" = a small pinch,
+    "no" = head shake, "first" = counting on her fingers...); never the same gesture on two beats in a row."""
+    idle = [k for k, s in enumerate(shots) if s.get("action", "idle") == "idle" and not s.get("speaker")
+            and not s.get("cutaway") and not s.get("want") and not s.get("both")]
+    budget = max(3, round(len(idle) * MAX_GESTURE_SHARE))
+    prev = None
+    for k in idle:
+        if budget <= 0:
+            break
+        text = shots[k].get("line", "")
+        g = next((g for g, rx in GESTURE_CUES if rx.search(text) and g in catalog.ANIMS), None)
+        if g and g != prev:
+            shots[k]["action"] = g
+            if g == "show_big" and shots[k].get("camera") in CLOSE_CAMS:
+                shots[k]["camera"] = "medium"           # arms out wide: a close-up only sees her elbows
+            budget -= 1
+        prev = g or None
+
+
+AWAY_CAMS = {"side": "dramatic", "high": "medium", "tiny": "wide", "back": "medium", "silhouette": "closeup"}
+AWAY_EVERY = 6     # at most one of her talking shots in this many from a camera she isn't facing
+
+
+def eye_contact(shots):
+    """She talks TO you: the shots she speaks from a side / high / tiny / back camera are capped at one in
+    AWAY_EVERY (spaced out); the rest get a camera in front of her. Brackets, walks, pointing, arrivals and cutaways
+    keep theirs. (blender_build.look_at_lens turns her head to a side / high camera that stays.)"""
+    talk = [k for k, s in enumerate(shots) if not s.get("speaker") and not s.get("cutaway") and not s.get("both")
+            and s.get("action") not in catalog.MOVE_ANIMS and s.get("action") != "point"]
+    allowed = len(talk) // AWAY_EVERY
+    last = -99
+    for k in talk:
+        s = shots[k]
+        cam = s.get("camera")
+        if cam not in AWAY_CAMS or s.get("_set_cam") or s.get("events"):
+            continue
+        if allowed > 0 and k - last >= AWAY_EVERY:
+            allowed -= 1
+            last = k
+            continue
+        s["camera"] = AWAY_CAMS[cam]
+        if s.get("move") == "orbit" and s["camera"] == "closeup":
+            s["move"] = "push_in"
+
+
+FACE_CUES = [   # close-up reactions: the face shapes she has (blender_build FACE wink / blush / eyeroll)
+    ("wink", re.compile(r"\b(just kidding|kidding|jk|between (?:you and me|us)|(?:our|a) (?:little )?secret|"
+                        r"trust me|wink\w*|hehe+|you know what i mean)\b", re.I)),
+    ("blush", re.compile(r"\b(blush\w*|embarrass\w*|aww+|so cute|stop it|too kind|flatter\w*|crush|shy|"
+                         r"compliment\w*|oh my|you think so)\b", re.I)),
+    ("eyeroll", re.compile(r"\b(ugh+|seriously|whatever|obviously|as if|of course not|so boring|typical|"
+                           r"here we go again|eye ?roll\w*|yeah,? right)\b", re.I)),
+]
+MAX_FACES = 3
+
+
+def face_closeups(shots, text_of=lambda s: s.get("line", ""), cam="closeup"):
+    """A wink, a blush or an eye-roll in a close-up on lines that call for it ("just kidding", "aww, stop it",
+    "ugh, seriously?") - only when the script set neither the expression nor the camera; never the opening line
+    (the hook), someone else's line or a cutaway; at most MAX_FACES per video."""
+    groups, order = {}, []
+    for k, s in enumerate(shots):
+        g = s.get("beat_group", f"s{k}")
+        if g not in groups:
+            order.append(g)
+        groups.setdefault(g, []).append(k)
+    made = 0
+    for gi, g in enumerate(order):
+        idx = groups[g]
+        if gi == 0 or made >= MAX_FACES:
+            continue
+        line = [shots[k] for k in idx]
+        if any(s.get("speaker") or s.get("cutaway") or s.get("_set_expr") or s.get("_set_cam") for s in line):
+            continue
+        text = " ".join(text_of(s) for s in line)
+        face = next((f for f, rx in FACE_CUES if rx.search(text)), None)
+        if not face:
+            continue
+        # the beat with the cue word gets the close-up (the whole line keeps the face)
+        hit = next((s for s in line if dict(FACE_CUES)[face].search(text_of(s))), line[0])
+        for s in line:
+            s["expression"] = face
+        if hit.get("action") not in MOVE_ANIMS_SET:
+            hit["camera"], hit["move"] = cam, "static"          # (Fake lore: the fisheye)
+        made += 1
+
+
+MOVE_ANIMS_SET = set(catalog.MOVE_ANIMS)
+AWKWARD = re.compile(r"\b(uh[- ]?oh|oops|awkward|nervous|yikes|um+|that was bad|hehe)\b", re.I)
+LOVE = re.compile(r"\b(love|so cute|adorable|best (?:puppy|kitty|friend|boy|girl)|good (?:boy|girl)|aww+)\b", re.I)
+EMOTE_FOR = [   # (shot test, emote), first match wins
+    (lambda s: s.get("expression") == "scared" or s.get("action") in ("scared", "shiver"), "sweat"),
+    (lambda s: bool(AWKWARD.search(s.get("line") or "")), "sweat"),
+    (lambda s: s.get("expression") == "angry" or s.get("action") == "angry", "anger"),
+    (lambda s: s.get("expression") == "blush" or bool(LOVE.search(s.get("line") or "")), "heart"),
+    (lambda s: s.get("action") == "celebrate", "sparkle"),
+    (lambda s: s.get("action") == "think", "question"),
+    (lambda s: s.get("expression") == "surprised", "exclaim"),
+]
+MAX_EMOTES, EMOTE_GAP = 5, 1
+HUG_WORDS = re.compile(r"\b(hugs?|hugging|cuddles?|group hug|bear hug)\b", re.I)
+KISS_RX = re.compile(r"\b(kiss(?:es|ed|ing)?|smooch\w*|mwah+|peck on the cheek|snuggl\w*|lean on me)\b", re.I)
+
+
+def hugs(shots, cast, mains):
+    """A hug (the user, 2026-12-03): "[hug]" / "[hug mom]", or a line of hers that says "hug" - with the person named,
+    else whoever spoke the line before or after (a co-star or a cast person), else the last person who came on; with
+    nobody, she hugs the camera (the viewer). A co-star: shot "hug" (blender_build walks them over). A cast person:
+    shot "hug" + a "hug" event (blender_cast). The hug lasts the line (LINE_LONG); it's framed medium."""
+    people = [w for w, c in cast.items() if c.get("type") == "person"]
+    groups, order = {}, []
+    for k, s in enumerate(shots):
+        g = s.get("beat_group", f"s{k}")
+        if g not in groups:
+            order.append(g)
+        groups.setdefault(g, []).append(k)
+    seen = []
+    for gi, g in enumerate(order):
+        first = shots[groups[g][0]]
+        for k in groups[g]:
+            for e in shots[k].get("events") or []:
+                if e.get("who") in people and e.get("do") in ("enter", "appear", "walk_to", "run_to") and e["who"] not in seen:
+                    seen.append(e["who"])
+        asked = first.get("action") == "hug" or "hug" in first
+        said = not first.get("speaker") and not first.get("cutaway") and HUG_WORDS.search(first.get("line") or "")
+        # a cheek kiss (adult videos, 2026-12-03: flirty, never sexual): with someone there = a hug + blush + a heart;
+        # alone she blows the viewer a kiss (the blow_kiss action the line already has)
+        kissed = (not asked and not said and not first.get("speaker") and not first.get("cutaway")
+                  and KISS_RX.search(first.get("line") or "")
+                  and not re.search(r"\bblow\w*\s+(?:\w+\s+){0,2}kiss", first.get("line") or "", re.I))
+        if not (asked or said or kissed):
+            continue
+        who = first.get("hug") or ""
+        if not who:
+            near = [shots[groups[order[j]][0]].get("speaker") for j in (gi, gi - 1, gi + 1) if 0 <= j < len(order)]
+            who = next((x for x in near if x and (x in mains or x in people)), "") or (seen[-1] if seen else "")
+        if who and who not in mains and who not in people:
+            who = ""                                    # someone not in the video: she hugs the camera instead
+        if kissed:
+            if not who:
+                continue
+            for k in groups[g]:
+                if not shots[k].get("_set_expr"):
+                    shots[k]["expression"] = "blush"
+            first.setdefault("emote", "heart")
+        for k in groups[g]:
+            s = shots[k]
+            if s.get("cutaway"):
+                continue
+            s["action"] = "hug"
+            s.pop("to", None)
+            if who:
+                s["hug"] = who
+                if s.get("camera") in ("closeup", "macro", "dramatic", "side", "back", "high", "tiny", "silhouette")                         and not s.get("_set_cam"):
+                    s["camera"], s["move"] = "medium", "static"
+            else:
+                s.pop("hug", None)
+        if who in people:                    # (a cast person who speaks is in `mains` too)
+            ev = shots[groups[g][0]].setdefault("events", [])
+            if not any(e.get("who") == who and e.get("do") == "hug" for e in ev):
+                ev.append({"who": who, "do": "hug"})
+
+
+
+STROLL_CAMS = [("medium", "follow"), ("lead", "static"), ("medium", "follow"), ("wide", "follow"),
+               ("closeup", "static")]
+
+
+def walk_and_talk(shots):
+    """Walk and talk (a stroll towards the camera, with whoever else is in the video beside her): every shot of hers
+    is a "stroll" - Blender walks everyone towards the camera, starting each shot from the same spot. Her own walks
+    go (the stroll is the walk); the cameras follow it, unless the script chose one. Cutaways, explainer objects
+    and arrivals stay as they are. A close-up stops the walk for a moment (a reaction)."""
+    n = 0
+    for s in shots:
+        if s.get("cutaway") or s.get("show") or any(e.get("do") in ("enter", "crash_in", "appear") for e in s.get("events") or []):
+            continue
+        s["stroll"] = True
+        if s.get("action") in catalog.MOVE_ANIMS:
+            s["action"] = "idle"
+            s.pop("to", None)
+        if not s.get("_set_cam"):
+            cam, move = STROLL_CAMS[n % len(STROLL_CAMS)]
+            if cam == "closeup" and s.get("action") not in (None, "idle", "nod", "think", "shake_head", "laugh"):
+                cam, move = "medium", "static"       # a gesture: in frame
+            s["camera"], s["move"] = cam, move      # (on a close-up they stop for a beat: Blender)
+        n += 1
+
+
+# ------------------------------------------------------------------ duo vibe: movement over words, a montage ending
+VIBE_ACTS = ["dance", "spin", "laugh", "celebrate", "dance", "nod", "clap", "blow_kiss"]
+VIBE_CAMS = [("medium", "orbit"), ("closeup", "static"), ("low", "push_in"), ("wide", "orbit"),
+             ("dramatic", "static"), ("medium", "push_in"), ("fisheye", "static")]
+FACE_OFF_EVERY = 2     # with a co-star: every other close shot is the profile two-shot
+MONTAGE_CAMS = ["closeup", "wide", "low", "high", "dramatic", "side", "medium", "tiny"]
+MONTAGE_ACTS = ["dance", "spin", "celebrate", "laugh", "jump", "clap", "wave", "blow_kiss"]
+
+
+def vibe(shots, mains=()):
+    """Duo vibe (template duo_vibe): she keeps moving - standing beats become dance moves, the camera orbits and
+    pushes in through VIBE_CAMS, the others dance while she talks, and with a co-star the wide shots hold everyone
+    (`both`). The script's own actions, cameras, walks, hugs and poses stay. Sounds: only the script's own sound
+    words - the dance moves' action sounds put POP / TA-DA / WHOOSH on nearly every shot (production test)."""
+    import sfx as sfxlib
+    n = close_n = 0
+    duo = len(set(mains) - {"main"}) > 0
+    for s in shots:
+        if "sfx" not in s:
+            s["sfx"] = sfxlib.trigger(s.get("line") or "") or ""
+        if s.get("cutaway") or s.get("show"):
+            continue
+        if s.get("action") in (None, "idle", "nod", "look_around") and "want" not in s:
+            s["action"] = VIBE_ACTS[n % len(VIBE_ACTS)]
+        if not s.get("_set_cam") and s.get("action") not in catalog.MOVE_ANIMS and s.get("action") != "hug":
+            s["camera"], s["move"] = VIBE_CAMS[n % len(VIBE_CAMS)]
+        if duo:
+            s["pair"] = True                     # Blender: the co-star stands right beside her (CLOSE_PAIR)
+            s.setdefault("listen", "dance")
+            if s.get("camera") in ("medium", "wide") and s.get("action") != "hug":
+                s["both"] = True
+            elif s.get("camera") in ("closeup", "dramatic") and not s.get("_set_cam") and s.get("action") != "hug":
+                close_n += 1
+                if close_n % FACE_OFF_EVERY == 1:       # every other close shot: the two in profile, face to face
+                    s["camera"], s["move"] = "face_off", "static"
+        n += 1
+
+
+def montage_end(shots, words=1):
+    """A fast montage to finish (the reference Reel's last 4 s): the last script line is cut into one shot per
+    `words` words, each from a new camera with a new move (MONTAGE_CAMS / MONTAGE_ACTS). The voice still says the
+    line once (the pieces share its beat_group, so run_episode cuts on each word)."""
+    lines = [k for k, s in enumerate(shots) if s.get("line") and not s.get("cutaway")]
+    if not lines:
+        return
+    last = shots[lines[-1]]
+    g = last.get("beat_group")
+    idx = [k for k, s in enumerate(shots) if g is not None and s.get("beat_group") == g] or [lines[-1]]
+    if g is None:
+        g = max([s["beat_group"] for s in shots if isinstance(s.get("beat_group"), int)] or [-1]) + 1
+    pieces = []
+    for k in idx:
+        s = shots[k]
+        ws = (s.get("line") or "").split()
+        for j in range(0, max(1, len(ws)), max(1, words)):
+            p = {key: v for key, v in s.items() if key not in ("events", "hud", "sfx", "react", "emote") or j == 0}
+            p["line"] = " ".join(ws[j:j + words])
+            pieces.append(p)
+    if len(pieces) < 3:
+        return                                   # a one- or two-word ending: nothing to cut fast
+    for n, p in enumerate(pieces):
+        p["beat_group"] = g
+        p["camera"], p["move"] = MONTAGE_CAMS[n % len(MONTAGE_CAMS)], "static"
+        if p.get("action") not in catalog.MOVE_ANIMS and p.get("action") != "hug":
+            p["action"] = MONTAGE_ACTS[n % len(MONTAGE_ACTS)]
+        if p.get("action") not in catalog.MOVE_ANIMS:
+            p.pop("to", None)
+        p.pop("wipe", None)
+        if p.get("both") and p["camera"] not in ("medium", "wide"):
+            p.pop("both")                        # a two-shot only where everyone fits
+        if n:
+            p["flash"] = True                    # a quick dip between the pieces (look.line_flash)
+            p["sfx"] = ""                        # no action sound on every word
+    shots[idx[0]:idx[-1] + 1] = pieces
+
+
+def emotes(shots):
+    """Comic marks over her head on fitting lines: on the first beat of her own lines, at most MAX_EMOTES a video,
+    never on lines next to each other, never in a cutaway. A script's own [emote: x] (or [emote: off]) wins."""
+    groups, order = {}, []
+    for k, s in enumerate(shots):
+        g = s.get("beat_group", f"s{k}")
+        if g not in groups:
+            order.append(g)
+        groups.setdefault(g, []).append(k)
+    made, last = sum(1 for s in shots if s.get("emote")), -99
+    for gi, g in enumerate(order):
+        first = shots[groups[g][0]]
+        if any("emote" in shots[k] for k in groups[g]):
+            last = gi
+            continue
+        if made >= MAX_EMOTES or gi - last <= EMOTE_GAP or first.get("speaker") or first.get("cutaway"):
+            continue
+        e = next((e for test, e in EMOTE_FOR if test(first)), None)
+        if e:
+            first["emote"] = e
+            made, last = made + 1, gi
+
+
+REACTION_FOR = [   # (shot test, her reaction sound) - run_episode.REACT_TEXT says them in her own voice
+    (lambda s: s.get("expression") == "surprised", "gasp"),
+    (lambda s: s.get("action") == "laugh", "giggle"),
+    (lambda s: s.get("action") == "think", "hmm"),
+    (lambda s: s.get("action") == "celebrate", "yay"),
+    (lambda s: s.get("expression") == "blush", "aww"),
+    (lambda s: s.get("action") == "wave", "nya"),
+]
+MAX_REACTIONS, REACTION_GAP = 3, 2
+
+
+def reactions(shots):
+    """Her own little sounds before fitting lines (a gasp when surprised, a giggle when she laughs, "hmm" when she
+    thinks...): on the first beat of her own lines, at most MAX_REACTIONS per video, REACTION_GAP lines apart,
+    never on a cutaway (she isn't on screen) or someone else's line."""
+    groups, order = {}, []
+    for k, s in enumerate(shots):
+        g = s.get("beat_group", f"s{k}")
+        if g not in groups:
+            order.append(g)
+        groups.setdefault(g, []).append(k)
+    made, last = 0, -99
+    for gi, g in enumerate(order):
+        first = shots[groups[g][0]]
+        if made >= MAX_REACTIONS or gi - last <= REACTION_GAP or first.get("speaker") or first.get("cutaway") \
+                or "react" in first:
+            continue
+        r = next((r for test, r in REACTION_FOR if test(first)), None)
+        if r:
+            first["react"] = r
+            made, last = made + 1, gi
+
+
+TO_VIEWER = re.compile(r"\b(comment|let me know|follow|subscribe|what do you think|tell me|you guys|everyone watching|"
+                       r"which (?:one|side) are you|like and)\b", re.I)
+
+
+def conversations(shots, mains):
+    """Two main characters talking with each other: every line of a back-and-forth gets "talk_to" (who they're
+    answering, else who answers them) - Blender turns the speaker towards them - and every other line of the run
+    is a two-shot of both ("both"), unless the script chose the camera. Not with a single main character."""
+    if len(mains) < 2:
+        return
+    groups, order = {}, []
+    for k, s in enumerate(shots):
+        g = s.get("beat_group", f"s{k}")
+        if g not in groups:
+            order.append(g)
+        groups.setdefault(g, []).append(k)
+    who = [shots[groups[g][0]].get("speaker") or "main" for g in order]
+    run = 0
+    for gi, g in enumerate(order):
+        sp = who[gi]
+        prev = who[gi - 1] if gi else None
+        nxt = who[gi + 1] if gi + 1 < len(order) else None
+        to = prev if prev in mains and prev != sp else nxt if nxt in mains and nxt != sp else None
+        line_text = " ".join(shots[k].get("line", "") for k in groups[g])
+        if gi == 0 or sp not in mains or not to or TO_VIEWER.search(line_text):   # the hook / "comment below!"
+            run = 0
+            continue
+        for k in groups[g]:
+            shots[k]["talk_to"] = to
+        first = shots[groups[g][0]]
+        if run % 2 == 1 and gi and not first.get("_set_cam") and not first.get("cutaway"):
+            first["both"] = True
+            if first.get("camera") in ("closeup", "macro", "dramatic", "back", "tiny"):
+                first["camera"] = "medium"
+        run += 1
+CLOSE_CAMS = ("closeup", "macro", "dramatic", "selfie", "pov", "fisheye")   # too tight to follow a walk (the camera ends up in her hair)
+
+
+# "Number 5: the blue whale, ..." / "Step 2: the big question" / "Clue 3: ..." / "Myth: ..." -> a section header at
+# the top for that part ("NUMBER 5 / THE BLUE WHALE"), like the storytelling Reel's "STEP 2 / THE BIG QUESTION"
+# (2026-12-03). The label stays spoken; a line that already has a [header:] keeps its own.
+HEADER_LABEL = re.compile(r"(?i)^((?:\[[^\]]*\]\s*)*)((?:number|no\.|step|clue|round|reason|tip|part|chapter|fact|myth|"
+                          r"truth)(?:\s*#?\s*(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten))?)\s*:\s*(\S.*)$")
+
+
+def auto_header(line):
+    """A script line with a list label gets [header: LABEL / its subject] (the subject = the words before the first
+    punctuation when that's 1-4 words, else none)."""
+    m = HEADER_LABEL.match(line or "")
+    if not m or re.search(r"(?i)\b(header|heading|section|chapter)\s*:", m.group(1)):
+        return line
+    heads, label, rest = m.group(1), re.sub(r"\s+", " ", m.group(2)).strip(), m.group(3)
+    first = re.split(r"[,.;:!?—–/|()\[\]]| - ", rest)[0].strip()
+    sub = first if 1 <= len(first.split()) <= 4 and not re.match(r"(?i)(i|i'm|it|it's|this|that|you|we)\b", first) else ""
+    tag = f"header: {label}" + (f" / {sub}" if sub else "")
+    if heads.strip():
+        k = heads.index("[")
+        heads = heads[:k + 1] + tag + ", " + heads[k + 1:]
+    else:
+        heads = f"[{tag}] "
+    return heads + label + ": " + rest
+
+
+# ------------------------------------------------------------------ mood lights' own effects
+LIGHT_FX = {"rays": "dust"}     # sun shafts through a ruin come with floating dust (blender_lights draws the shafts)
+
+
+def mood_light_fx(shots):
+    """Shots lit by a mood light that has its own particles (rays -> dust) get them, while that light lasts."""
+    cur = None
+    for s in shots:
+        cur = s.get("light") or cur
+        fx = LIGHT_FX.get(cur)
+        if fx and not s.get("cutaway"):
+            got = s.get("particles") or []
+            got = [got] if isinstance(got, str) else list(got)
+            if fx not in got:
+                s["particles"] = got + [fx]

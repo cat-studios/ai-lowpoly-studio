@@ -1,0 +1,570 @@
+"use strict";
+/* Low Poly Studio - Settings page, which AI does what, idle auto-make. */
+
+/* ------------------------------------------------------------------ SETTINGS */
+const S_TABS = {
+  look: ["🎨 Look", [
+    ["Pixels", [
+      ["render.width", "Render width", "range", { min: 144, max: 432, step: 24 }, "Internal resolution. Lower = chunkier pixels (needs a full render)."],
+      ["render.height", "Render height", "range", { min: 256, max: 768, step: 32 }, "Keep 9:16 with the width (216×384, 288×512…)."],
+      ["look.sharp_pixels", "Razor-sharp pixels", "bool", {}, "Turns off the softness for crisp PS1-style pixels."],
+      ["look.line_flash", "Dark flash between lines", "bool", {}, "A quick dip to black where each new line starts (not between the beats of one line)."],
+      ["look.blur", "Pixel softness", "range", { min: 0, max: 4, step: 0.1 }, "Blur after the pixel upscale."],
+      ["look.color_bits", "Colour depth (bits)", "range", { min: 2, max: 8, step: 1 }, "5 = N64-style 15-bit colour, 8 = full colour."],
+      ["look.dither", "Dithering", "bool", {}, "Checkerboard dithering when reducing colours."],
+    ]],
+    ["Colour", [
+      ["look.tint", "Colour tint", "select", { options: () => META.tints }],
+      ["look.saturation", "Saturation", "range", { min: 0, max: 1.6, step: 0.02 }],
+      ["look.contrast", "Contrast", "range", { min: 0.5, max: 1.5, step: 0.02 }],
+      ["look.black", "Black level (R G B)", "triple", { min: 0, max: 0.5, step: 0.01 }, "Raises the darkest colour - washed-out VHS feel."],
+      ["look.white", "White level (R G B)", "triple", { min: 0.5, max: 1, step: 0.01 }],
+    ]],
+    ["Effects", [
+      ["look.fringe", "Colour fringing", "range", { min: 0, max: 12, step: 1 }, "Red/blue edge offset."],
+      ["look.bloom", "Glow / bloom", "range", { min: 0, max: 1, step: 0.05 }],
+      ["look.grain", "Film grain", "range", { min: 0, max: 30, step: 1 }],
+      ["look.scanlines", "Scanlines", "bool"],
+      ["look.vignette", "Vignette", "bool"],
+    ]],
+  ]],
+  brainrot: ["🧠 Brain rot mode", [
+    ["Word bank", [
+      ["brainrot.words", "Word bank", "list", {}, "One word or phrase per line. Each brain rot video uses a few of these at random (how many: below). Keep them family-friendly - they're spoken and shown."],
+      ["brainrot.words_per_video", "Words used per video", "range", { min: 1, max: 8, step: 1 }, "How many bank words each script is asked to use."],
+    ]],
+    ["Pace & captions", [
+      ["brainrot.beat_words", "Words per shot", "range", { min: 1, max: 6, step: 1 }, "Smaller = faster cuts (the reference video changes about every second)."],
+      ["brainrot.one_word_captions", "One word on screen at a time", "bool", {}, "The captions show a single word at a time, like the reference video."],
+      ["brainrot.highlight", "Bank words pop in their own colour", "bool", {}, "When a word or phrase from the bank is said, its caption shows in the colour below and a little bigger."],
+      ["brainrot.highlight_color", "Bank word colour", "color"],
+    ]],
+    ["How it's used", [
+      ["brainrot.note", "", "note", {}, "Turn it on with the 🧠 checkmark on the Create page. It applies to random videos, Custom Video, Series and Batches (made from the Create page or the Ideas page). Videos made without you (idle auto-make, the weekly plan) have their own brain rot chance in their settings. Scripts are written short and chaotic, with a story that jumps about, using the words above. The checkmark is remembered in this browser."],
+    ]],
+  ]],
+  text: ["🔤 Text & branding", [
+    ["Captions", [
+      ["captions.style", "Caption look", "select", { options: ["pixel", "boxed", "highlight", "gradient"], labels: { pixel: "Pixel - 2 UPPERCASE words, colour-cycled (classic)", boxed: "Boxed subtitles - sentences on a dark box", highlight: "Highlight - a few words, one key word yellow", gradient: "Gradient - small subtitles, letters cyan to pink to yellow" } }, "The kind of video can bring its own (POV and Talk show use their own). A video keeps the look it was first made with - change it per video in ✏️ Edit → Text."],
+      ["captions.mode", "Words at a time", "select", { options: ["words", "line", "off"] }, "words = a few words at a time mid-screen (how many: the Create page's caption style), line = the whole line."],
+      ["captions.font", "Font", "font", {}, "Any font installed in Windows."],
+      ["captions.effect", "Entrance effect", "select", { options: () => META.effects }],
+      ["captions.hud", "Game overlays (meters, counters, name signs, bubbles)", "bool", {}, "What the script asks for with [meter: stress 80], [count: cookies 12], [label: SNACK-O-MATIC], [bubble: in...] - drawn in the same pixel style as the captions. Each kind can be switched off below, and per video in ✏️ Edit → Text."],
+      ["captions.hud_kinds.meter", "  ↳ Meters (a bar with a %)", "bool"],
+      ["captions.hud_kinds.count", "  ↳ Counters (a number that ticks up)", "bool"],
+      ["captions.hud_kinds.label", "  ↳ Name signs (an orange sign when something new appears)", "bool"],
+      ["captions.hud_kinds.bubble", "  ↳ Speech bubbles", "bool"],
+      ["captions.hud_kinds.header", "  ↳ Section headers (\"STEP 2 / THE BIG QUESTION\" at the top)", "bool"],
+      ["captions.hud_kinds.arrow", "  ↳ Arrow labels (\"MIKA'S HOUSE ↓\" pointing at something)", "bool"],
+      ["captions.hud_kinds.pov", "  ↳ POV card at the start (\"POV: ...\" in a box, instead of the title)", "bool"],
+      ["captions.hud_kinds.dialog", "  ↳ Dialog boxes (\"Shut down? / All open windows will be closed.\" in desktop videos)", "bool"],
+      ["captions.hud_kinds.card", "  ↳ Title cards (a hard cut to one big red word on black, \"NOVEMBER\")", "bool"],
+      ["captions.hud_kinds.tag", "  ↳ Corner tag (\"BOSS: ME\")", "bool", {}, "Off by default - it didn't fit the videos."],
+      ["captions.stickers", "Sound words as comic stickers", "bool", {}, "Every sound effect shows its word on screen (BOOM!, WHOOSH!, NYA!), tilted, in its own colour, near the action."],
+      ["captions.clean_punct", "No commas or dashes in captions", "bool", {}, "Takes commas and long dashes (— –) out of the on-screen words. Hyphens inside a word stay, and the voice still pauses where they were."],
+      ["captions.hook_pop", "Hook word pops up big", "bool", {}, "In the first line (the hook), its key word shows twice the size with a bounce as she says it - the first seconds decide if people keep watching."],
+      ["captions.color", "Text colour", "color"],
+      ["captions.shadow_color", "Shadow / outline colour", "color"],
+      ["captions.outline", "Outline (0 = drop shadow)", "range", { min: 0, max: 3, step: 1 }],
+      ["captions.size", "Caption size", "range", { min: 0.03, max: 0.12, step: 0.005 }],
+      ["captions.position", "Caption height from bottom", "range", { min: 0.05, max: 0.7, step: 0.01 }],
+      ["captions.uppercase", "UPPERCASE text", "bool"],
+    ]],
+    ["Title", [
+      ["captions.title_color", "Title line 1 colour", "color"],
+      ["captions.title_color2", "Title line 2 colour", "color"],
+      ["captions.title_size", "Title size", "range", { min: 0.02, max: 0.08, step: 0.005 }],
+      ["captions.title_seconds", "Title shown for (s)", "range", { min: 1, max: 10, step: 0.5 }],
+    ]],
+    ["Branding", [
+      ["branding.watermark", "Watermark", "text", { placeholder: "@yourhandle" }, "Small text in a corner for the whole video."],
+      ["branding.watermark_corner", "Watermark corner", "select", { options: ["bottom-right", "bottom-left", "top-right", "top-left"] }],
+      ["branding.end_text", "End card text", "text", { placeholder: "FOLLOW FOR MORE" }, "Shown over the last seconds."],
+      ["branding.end_seconds", "End card length (s)", "range", { min: 1, max: 5, step: 0.5 }],
+    ]],
+  ]],
+  audio: ["🎵 Render & audio", [
+    ["Render", [["language", "Video language", "select", { options: () => Object.keys(META.catalog.languages || { en: 1 }), labels: () => META.catalog.languages || {} },
+        "The language of finished videos (voice, captions, title, end card). Scripts are still written in English. Each video can pick its own on the Create page."],
+      ["render.fps", "Frame rate", "select", { options: [12, 15, 20, 24, 30] }, "30 = smooth; 15 = choppy retro."],
+      ["render.crf", "Video file quality (CRF)", "range", { min: 16, max: 26, step: 1 }, "Lower = sharper but bigger files. 20 is a good balance for uploads; 18 was the old setting (about 1.5x bigger)."]]],
+    ["Start & end", [
+      ["audio.intro", "Intro before first line (s)", "range", { min: 0, max: 3, step: 0.1 }, "Calm moment at the start - she idles, the title shows."],
+      ["audio.bleep", "Bleep swear words", "bool", {}, "On = a beep over each swear word and “f***” in the captions. Off = said as written (the writer writes for adults)."],
+      ["audio.reactions", "Her own reaction sounds", "bool", {}, "A little gasp, giggle, “hmm” or “yay” in her own voice just before fitting lines (up to 3 per video). Off = none at all; or switch single ones off below."],
+      ["audio.reaction_sounds.gasp", "😮 Gasp (“Huh?!”) on surprised lines", "bool"],
+      ["audio.reaction_sounds.giggle", "😆 Giggle (“Hehehe!”) on laughing lines", "bool"],
+      ["audio.reaction_sounds.hmm", "🤔 “Hmmm...” on thinking lines", "bool"],
+      ["audio.reaction_sounds.yay", "🎉 “Yaaay!” on celebrating lines", "bool"],
+      ["audio.reaction_sounds.aww", "🥰 “Awww!” on blushing lines", "bool"],
+      ["audio.reaction_sounds.nya", "🐱 “Nya!” on waving lines", "bool"],
+      ["audio.outro", "Hold after last line (s)", "range", { min: 0, max: 4, step: 0.1 }, "Lets the last reaction land before the video ends."],
+      ["audio.fade", "Fade in/out (s)", "range", { min: 0, max: 1.5, step: 0.05 }, "Picture and sound fade at the very start and end."],
+    ]],
+    ["Audio", [
+      ["audio.lead", "Pause before each line (s)", "range", { min: 0, max: 1, step: 0.05 }],
+      ["audio.tail_pad", "Pause after each line (s)", "range", { min: 0, max: 2, step: 0.05 }],
+      ["audio.default_music", "Default music", "music", {}, "Used when an episode doesn't pick its own. Manage tracks on Assets → Music."],
+      ["audio.music_volume", "Music volume", "range", { min: 0, max: 0.5, step: 0.01 }, "0.05 = 5%."],
+      ["audio.music_fade", "Music fade in/out (s)", "range", { min: 0, max: 4, step: 0.1 }],
+      ["sfx.auto", "Automatic sound effects", "bool", {}, "Effects from trigger words and actions. Manage sounds on Assets → Sounds."],
+      ["sfx.volume", "Sound effects volume", "range", { min: 0, max: 1, step: 0.05 }],
+      ["sfx.ambience_volume", "Ambience volume", "range", { min: 0, max: 1, step: 0.05 }],
+    ]],
+  ]],
+  voice: ["🗣 Default voice", null],
+  phone: ["📱 Phone & network", [
+    ["Access", [
+      ["server.pin", "PIN for other devices", "text", { placeholder: "e.g. 2468 (empty = no PIN)" }, "Phones and tablets must enter this once. This PC never needs it."],
+    ]],
+  ]],
+  postiz: ["📤 Postiz", [
+    ["Your Postiz", [
+      ["postiz.url", "Postiz address", "text", { placeholder: "https://social.example.com" }, "Your self-hosted Postiz (or https://api.postiz.com for Postiz Cloud)."],
+      ["postiz.api_key", "API key", "password", {}, "Postiz → Settings → Developers. Stored only on this PC; never shown again here."],
+    ]],
+    ["Drafts", [
+      ["postiz.extra_hashtags", "Always add these hashtags", "text", { placeholder: "#catgirl #animation" }, "Added to the AI's topic hashtags (plus each platform's trending ones like #fyp / #shorts)."],
+      ["postiz.max_hashtags", "Hashtags per post (at most)", "range", { min: 0, max: 15, step: 1 }, "At the end of the post: yours first, then the AI's topic ones, then trending ones (#shorts always on YouTube)."],
+      ["postiz.cover", "Thumbnail", "select", { options: ["a", "b", "frame", "off"], labels: { a: "Cover A (the picture with the title)", b: "Cover B", frame: "Just its frame (no title)", off: "Let the platform pick" } }, "Instagram and YouTube get the cover picture; TikTok gets the cover's moment in the video."],
+      ["postiz.first_comment_on", "Add a first comment", "bool", {}, "Instagram, Facebook, LinkedIn, Threads, Bluesky: a comment posted right under the video (YouTube and TikTok can't)."],
+      ["postiz.first_comment", "First comment text", "text", { placeholder: "Empty = the AI asks the viewers a question about the video" }, "Your own text for every video; {title} = the video's title."],
+      ["postiz.youtube_privacy", "YouTube visibility", "select", { options: ["public", "unlisted", "private"] }],
+      ["postiz.made_with_ai", "Label as made with AI", "bool", {}, "Sets the platforms' AI-content label on the drafts."],
+    ]],
+    ["🔗 Zipline (links for Discord)", [
+      ["zipline.url", "Zipline address", "text", { placeholder: "https://eepy.zip" }, "Your Zipline file host. Discord drafts then get a link to the video (it plays right in Discord) instead of an attachment, and every video gets a 🔗 Link button."],
+      ["zipline.token", "Zipline token", "password", {}, "Zipline: your avatar (top right) → Copy token. Stored only on this PC; never shown again here."],
+      ["zipline.expires", "Delete the files after", "text", { placeholder: "empty = never, or e.g. 30d" }, "Zipline removes the upload after this long (its own time format: 1d, 30d...)."],
+      ["zipline.folder", "Zipline folder", "text", { placeholder: "optional - its name or id" }, "Put the videos in one of your Zipline folders (type its name as Zipline shows it)."],
+      ["zipline.check", "", "zipcheck"],
+    ]],
+  ]],
+  auto: ["🌙 Auto-make", [
+    ["🌙 Idle auto-make (the studio makes videos while nobody uses it)", [
+      ["idle.live", "", "idlelive"],
+      ["idle.on", "Auto-make when idle", "switch", {}, "When nobody has used the studio for the time below and nothing is rendering, it makes videos from fresh ideas. The switch works at once (no Save needed); while it's on, a 🌙 shows in the top bar. No daily limit: it keeps going while the studio is quiet (it pauses when the disk has under 15 GB free). Never reaches Postiz - these stay on your Videos page."],
+      ["idle.minutes", "Quiet minutes before it starts", "range", { min: 5, max: 120, step: 5 }, "Polling and the status dot don't count as using the studio."],
+      ["idle.count", "Videos each time", "range", { min: 1, max: 3, step: 1 }],
+      ["idle.random_chance", "Random videos, in %", "range", { min: 0, max: 100, step: 10 }, "Each video is a random one (a place, vibe, guest, time and length from the 🎲 cards) this often; the rest come from fresh ideas. 0 = ideas only, 100 = random only."],
+      ["idle.brainrot_chance", "🧠 Brain rot videos, in %", "range", { min: 0, max: 100, step: 10 }, "This often an idle video is made in brain rot mode (words and pacing: the Brain rot mode tab). 0 = never."],
+      ["idle.co_star_chance", "👯 Another main character joins, in %", "range", { min: 0, max: 100, step: 5 }, "This often one of your other main characters (the Characters page) is in the video with her and they talk to each other - Duo vibe and Conversation videos need one. 0 = never."],
+      ["idle.guest_chance", "⭐ A regular joins, in %", "range", { min: 0, max: 100, step: 10 }, "This often one of your ⭐ regulars (Assets → Actors) is in the video - the one whose role fits the topic (Business Man for money, Beach Dude for the ocean...), else any of them. 0 = just her."],
+      ["idle.new_set_chance", "New set, in %", "range", { min: 0, max: 100, step: 10 }, "This often a video gets a brand-new set; the rest use a set you have that fits the place. 100 = always new (slower, fills the Sets page)."],
+    ]],
+    ["📅 Weekly plan (fresh ideas → videos → Postiz drafts)", [
+      ["plan.on", "Make videos every week by themselves", "bool", {}, "On the day and hour below the studio picks fresh ideas (starred first, a mix of kinds), makes one video from each, and - with Postiz set up - leaves each as a DRAFT (never posted). ▶ Run it now: Ideas page."],
+      ["plan.day", "Day", "select", { options: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], labels: { mon: "Monday", tue: "Tuesday", wed: "Wednesday", thu: "Thursday", fri: "Friday", sat: "Saturday", sun: "Sunday" } }],
+      ["plan.hour", "Hour (24 h)", "range", { min: 0, max: 23, step: 1 }, "The PC and the studio must be on then - it runs the first time it's on after that hour that day."],
+      ["plan.count", "Videos", "range", { min: 1, max: 10, step: 1 }],
+      ["plan.length", "Length", "select", { options: ["short", "medium", "long"] }],
+      ["plan.drafts", "Make Postiz drafts", "bool", {}, "Drafts only - you post them yourself."],
+      ["plan.brainrot_chance", "🧠 Brain rot videos, in %", "range", { min: 0, max: 100, step: 10 }, "This often a weekly video is made in brain rot mode (words and pacing: the Brain rot mode tab). 0 = never."],
+      ["plan.co_star_chance", "👯 Another main character joins, in %", "range", { min: 0, max: 100, step: 5 }, "This often one of your other main characters is in a weekly video with her. 0 = never."],
+      ["plan.guest_chance", "⭐ A regular joins, in %", "range", { min: 0, max: 100, step: 10 }, "This often one of your ⭐ regulars is in a weekly video - the one whose role fits the topic, else any of them. 0 = just her."],
+      ["plan.new_set_chance", "New set, in %", "range", { min: 0, max: 100, step: 10 }, "This often a weekly video gets a brand-new set; the rest use a fitting set you have."],
+    ]],
+  ]],
+  ai: ["🤖 AI tools", [
+    ["🧠 Which AI to use", [
+      ["ai.local", "🖥 Local AI - Ollama on this PC (and the big model server)", "switch", {}, "Free and private: nothing leaves your network. Off = never used, not even when the cloud fails. Press 💾 Save settings to apply."],
+      ["ai.cloud", "☁️ Cloud AI - OpenRouter (Gemini, Claude, GPT…)", "switch", {}, "Online models - usually smarter, paid per use from your OpenRouter credit. What it works on (scripts, check pictures) is sent to OpenRouter and the model's company. With both on, the cloud does the jobs ticked below and local AI takes over whenever it fails (no credit, a limit, offline). Press 💾 Save settings to apply."],
+      ["ai.summary", "", "aisummary"],
+    ]],
+    ["☁️ Cloud AI (OpenRouter)", [
+      ["openrouter.key", "OpenRouter API key", "password", {}, "openrouter.ai → sign in → Keys → Create key, then add credit under Credits. You can give the key a spending limit there. One key covers Gemini, Claude, GPT and the rest - no separate Google key needed."],
+      ["openrouter.check", "", "orcheck"],
+      ["openrouter.daily_limit", "Most to spend a day ($)", "range", { min: 0, max: 20, step: 0.5 }, "Once the cloud has cost this much today, local AI does the work until midnight (with local AI off, AI steps are skipped). Counts every job, idle auto-make included. 0 = no limit. You can also give the key a limit on openrouter.ai."],
+      ["openrouter.text", "Writing - scripts, titles, ideas, sets, cast, translations, captions", "bool"],
+      ["openrouter.model", "Model for writing", "ormodel", {}, "Price = dollars per million tokens in / out (a script is a few thousand). 🆓 = free (daily limits)."],
+      ["openrouter.vision", "Picture checks - props, sets, covers, the check after each render", "bool", {}, "The biggest win: the local picture model is small and often misjudges props."],
+      ["openrouter.vision_model", "Model for pictures", "ormodel", { vision: true }, "Only models that can see pictures (👁) are listed."],
+      ["openrouter.design", "3D prop & explainer design", "bool"],
+      ["openrouter.design_model", "Model for 3D design", "ormodel", { first: "Same as the writing model" }],
+    ]],
+    ["🖥 Local AI (Ollama)", [
+      ["ollama.url", "Server URL", "text"],
+      ["ollama.model", "Default model", "ollamapick", { from: "ollama.url" }, "The models your Ollama has (🔄 after changing the address)."],
+      ["facts.check", "Check the facts in Quick facts & Myth or fact videos", "bool", {}, "Before rendering, each fact the video states is looked up on Wikipedia and checked by the local model. A wrong one shows as a warning on the video's ⚠️ check. Needs Ollama; skipped if it can't run."],
+      ["facts.contact", "Fact check: contact for Wikipedia (optional)", "text", { placeholder: "e.g. an email or website - empty = none" }, "Wikipedia asks tools to say who to contact and is more patient with those that do. Only sent to Wikipedia, and only if you fill it in."],
+      ["ollama.big_server", "Use the big model server", "bool", {},"Off = everything runs on this PC. The address below is kept, so you can switch it back on."],
+      ["ollama.design_url", "Big model server", "text", { placeholder: "empty = the server above" },"Another Ollama with bigger models (e.g. a stronger computer on your network). If it can't be reached, the server above is used."],
+      ["ollama.design_model", "Model on the big server", "ollamapick", { from: "ollama.design_url", big: true, first: "✨ Automatic - whatever it has right now" }, "Automatic = the model loaded on that server right now (else its newest), so it follows when the models there change. A picked model is used only while the server still has it. If the server doesn't answer, this PC's AI does the work. Nothing is ever downloaded there."],
+      ["ollama.design_scope", "Use the big server for", "select", { options: ["3d", "text"], labels: { "3d": "Only building 3D props & explainer models", text: "All the AI's writing too (scripts, titles, sets, cast, translations, captions)" } }, "Picture checks, drawings and voices always run on this PC."],
+      ["ollama.temperature", "Creativity", "range", { min: 0.1, max: 1.5, step: 0.05 }, "Higher = wilder ideas."],
+      ["sets.style", "How new sets are made", "select", { options: () => Object.keys(META.catalog.set_styles || {}), labels: () => META.catalog.set_styles || {} }, "The default for new places in videos and on the Sets page (you can pick another each time). Random videos pick one of the first three by chance; series always use hand-built bases."],
+      ["sets.use_ollama", "Ollama designs new sets & sounds", "bool", {}, "Off = sets and generated sounds are rolled purely at random."],
+      ["sets.look_check", "Check that new sets look like the place", "bool", {}, "The picture model looks at each new set and the AI fixes ones that read as another place (adds a few minutes)."],
+      ["sets.prop_check", "Check that new props look right", "bool", {}, "Each new prop is looked at; one that fails is rebuilt, then drawn as a picture (about a minute per new prop)."],
+      ["home.souvenirs", "Her room keeps a souvenir from every video", "bool", {}, "After each render one thing from the video (a cutaway, something she held) is placed in “My Room” (Sets → 🏠 Her room)."],
+    ]],
+    ["Ideas (trending topics for the Ideas page)", [
+      ["ideas.google_trends", "🔥 Google Trends (US, UK, Lithuania)", "bool", {}],
+      ["ideas.google_news", "📰 Google News: science, technology, health", "bool", {}],
+      ["ideas.wikipedia", "📖 Wikipedia most-read pages", "bool", {}],
+      ["ideas.did_you_know", "💡 Wikipedia: Did you know…", "bool", {}],
+      ["ideas.on_this_day", "📅 Wikipedia: featured article and On this day", "bool", {}],
+      ["ideas.nasa", "🔭 NASA image of the day", "bool", {}],
+      ["ideas.holidays", "🎉 Holidays and seasons", "bool", {}],
+      ["ideas.bluesky", "🦋 Bluesky trending topics", "bool", {}, "Busy and newsy - most of it gets filtered out."],
+      ["ideas.hackernews", "🧡 Hacker News front page", "bool", {}, "Tech and science links."],
+      ["ideas.youtube", "▶️ YouTube popular videos (needs the key below)", "bool", {}],
+      ["ideas.youtube_key", "YouTube API key", "password", {}, "Free: console.cloud.google.com → new project → enable “YouTube Data API v3” → Credentials → API key. Popular Science & Tech, Education, Pets & Animals and Gaming videos in each country."],
+      ["ideas.nasa_key", "NASA API key (optional)", "password", {}, "Empty = NASA's shared demo key, which is enough for one fetch a day. A free personal key: api.nasa.gov."],
+    ]],
+    ["📊 Stats (read only: nothing is posted)", [
+      ["instagram.user_id", "Instagram account id", "text", {}, "Your Instagram professional account's id (developers.facebook.com → your app → Instagram → API setup, or Graph API Explorer: me?fields=instagram_business_account)."],
+      ["instagram.token", "Instagram access token", "password", {}, "A long-lived token with instagram_basic + instagram_manage_insights. Only read: the studio never posts with it."],
+      ["youtube.channel_id", "YouTube channel id", "text", {}, "Starts with UC. YouTube Studio → Settings → Channel → Advanced settings. Uses the YouTube API key from Ideas above (public numbers: views, likes, comments, subscribers)."],
+      ["youtube.client_id", "YouTube Analytics: OAuth client id (optional)", "text", {}, "For retention numbers (average % watched, seconds watched, subscribers per video). Google Cloud → your project → Credentials → OAuth client ID (Desktop app), with YouTube Analytics API enabled."],
+      ["youtube.client_secret", "YouTube Analytics: OAuth client secret (optional)", "password", {}],
+      ["youtube.refresh_token", "YouTube Analytics: refresh token (optional)", "password", {}, "Made once with the OAuth Playground (developers.google.com/oauthplayground, scope youtube.readonly and yt-analytics.readonly, your own OAuth client). Read only."],
+    ]],
+    ["ComfyUI (set textures, prop pictures, music)", [
+      ["comfy.mode", "Use ComfyUI", "select", { options: ["required", "auto", "off"], labels: { required: "Required - always texture sets (floor, walls/sky, pictures)", auto: "Only when needed - just picture props", off: "Off - never" } }],
+      ["comfy.url", "Server URL", "text", {}, "ComfyUI's address (ComfyUI Desktop uses port 8666; 8188 and others are tried too)."],
+      ["comfy.checkpoint", "Checkpoint", "comfyckpt", {}, "Empty = first available."],
+      ["comfy.steps", "Steps", "range", { min: 8, max: 40, step: 1 }, "For classic checkpoints. Z-Image Turbo always uses 8 steps."],
+      ["comfy.cfg", "CFG", "range", { min: 2, max: 12, step: 0.5 }, "For classic checkpoints. Z-Image Turbo always uses CFG 1."],
+      ["comfy.texture_size", "Texture size (px)", "select", { options: [64, 128, 256] }, "Smaller = more N64."],
+      ["comfy.style", "Style words added to every prompt", "text"],
+      ["model3d.on", "🧊 Make real 3D models on this PC (TRELLIS 2)", "bool", {}, "A prop that isn't in your imported packs or the prop library is drawn, then turned into a real 3D model by TRELLIS 2 in ComfyUI (about 1-3 minutes each, on your graphics card). It's saved in Assets → Imported → Made 3D and reused in every later video. Off, or when ComfyUI / the TRELLIS 2 files aren't there = the AI builds it from simple shapes, as before."],
+      ["model3d.faces", "3D model detail (faces)", "range", { min: 500, max: 12000, step: 500 }, "Fewer = blockier, more N64; more = smoother. The studio's own props have a few hundred."],
+    ]],
+  ]],
+};
+let S_TAB = "look";
+const getPath = (o, p) => p.split(".").reduce((a, k) => (a == null ? a : a[k]), o);
+const setPath = (o, p, v) => { const ks = p.split("."); const last = ks.pop(); ks.reduce((a, k) => (a[k] ??= {}), o)[last] = v; };
+
+async function pageSettings() {
+  const st = await api("GET", "/api/settings");
+  const eps = (await api("GET", "/api/episodes")).filter((e) => e.video);
+  app.innerHTML = `<div class="grid2"><div>
+    <div class="tabs">${Object.entries(S_TABS).map(([k, [label]]) => `<button class="tab ${k === S_TAB ? "on" : ""}" data-stab="${k}">${label}</button>`).join("")}</div>
+    <div id="s-body"></div>
+    <div class="btns"><button class="primary" id="s-save">💾 Save settings</button><button id="s-reset">Reset to defaults</button></div>
+    </div><div class="side">
+    <div class="panel"><h3>Free up disk space</h3><div id="s-disk" class="small"><span class="muted">Measuring…</span></div></div>
+    <div class="panel"><h3>Restart the app</h3><p class="muted small">Starts the app again with the same settings and loads new code. Anything still running stops.</p>
+      <button id="s-restart">🔄 Restart the app</button><div id="s-restart-msg" class="muted small" style="margin-top:6px"></div></div>
+    <div class="panel"><h3>Preview the look</h3><p class="muted small">Saves settings, then re-applies the look, captions and branding to an already-rendered episode (fast - no 3D render). Render size and frame rate need a full render.</p>
+      <div class="row"><label>Episode<select id="s-ep">${eps.map((e) => `<option value="${esc(e.id)}">${esc(e.title || e.id)}</option>`).join("")}</select></label>
+      <button id="s-preview" ${eps.length ? "" : "disabled"}>▶ Preview</button></div>
+      <div id="s-job"></div><div id="s-result" style="margin-top:10px"></div></div></div></div>`;
+  $$("[data-stab]").forEach((b) => b.onclick = () => { S_TAB = b.dataset.stab; $$("[data-stab]").forEach((x) => x.classList.toggle("on", x === b)); drawSettingsTab(st); });
+  drawDisk();
+  drawSettingsTab(st);
+  const save = async () => {
+    // only the 🌙 switch turns auto-make on/off: a page opened earlier must not put back an old on/off
+    try { const cur = await api("GET", "/api/idle"); st.idle = { ...(st.idle || {}), on: cur.on }; } catch {}
+    META.settings = await api("PUT", "/api/settings", st);
+    document.dispatchEvent(new Event("settings-saved"));
+  };
+  $("#s-save").onclick = guard(async () => { await save(); toast("Settings saved"); });
+  $("#s-restart").onclick = guard(async () => {
+    const msg = $("#s-restart-msg");
+    try { await api("POST", "/api/server/restart", {}); }
+    catch (e) {                                    // jobs still running: ask before stopping them
+      if (!(await uiConfirm(`${e.message}`, { title: "Restart the app", ok: "Restart anyway", danger: true }))) return;
+      await api("POST", "/api/server/restart", { force: true });
+    }
+    msg.textContent = "Restarting… this page reloads when the app is back.";
+    await new Promise((res) => setTimeout(res, 3000));     // give the old copy time to stop
+    for (let i = 0; i < 60; i++) {
+      try { const m = await fetch("/api/meta", { cache: "no-store" }); if (m.ok) { location.reload(); return; } } catch { /* not back yet */ }
+      await new Promise((res) => setTimeout(res, 1000));
+    }
+    msg.textContent = "The app didn't come back - start it again by hand (start-studio.bat).";
+  });
+  $("#s-reset").onclick = guard(async () => {
+    if (!(await uiConfirm("Every setting goes back to its default. Your active character, the Postiz connection and the phone PIN are kept.", { title: "Reset ALL settings?", ok: "Reset everything", danger: true }))) return;
+    const d = { ...JSON.parse(JSON.stringify(META.defaults)), active_character: st.active_character,
+      postiz: st.postiz, zipline: st.zipline, server: st.server };
+    META.settings = await api("PUT", "/api/settings", d); toast("Defaults restored"); pageSettings();
+  });
+  $("#s-preview").onclick = guard(async () => {
+    await save();
+    const job = await api("POST", "/api/render", { id: $("#s-ep").value, reuse_frames: true });
+    watchJob(job, $("#s-job"), (j) => {
+      if (j.status === "done") $("#s-result").innerHTML = `<video class="preview" src="${esc(j.result.video)}?t=${Date.now()}" controls autoplay muted playsinline></video>`;
+    });
+  });
+}
+
+const fmtBytes = (b) => b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : b >= 1e6 ? `${Math.round(b / 1e6)} MB` : `${Math.round(b / 1e3)} KB`;
+const DISK_ACTION = { delete: ["🗑 Delete", "Delete these for good?"], trash: ["Move to trash", "Move these to the trash?"],
+  empty: ["🗑 Empty the trash", "Empty every trash folder for good?"] };
+async function drawDisk() {
+  const box = $("#s-disk");
+  if (!box) return;
+  let d;
+  try { d = await api("GET", "/api/storage"); } catch (e) { box.innerHTML = `<span class="err">${esc(e.message)}</span>`; return; }
+  box.innerHTML = d.groups.map((g) => `<div style="padding:6px 0;border-bottom:1px dashed var(--line)">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="flex:1">${esc(g.label)}</b>
+        <span class="mono">${fmtBytes(g.bytes)}</span>
+        ${g.action && g.bytes ? `<button data-clean="${g.key}" class="${g.action === "trash" ? "" : "danger"}">${DISK_ACTION[g.action][0]}</button>` : ""}</div>
+      <div class="muted">${esc(g.note)}${(g.parts || []).length ? "<br>" + g.parts.map((p) => `${esc(p.path)}: ${fmtBytes(p.bytes)}`).join(" · ") : ""}</div></div>`).join("")
+    + `<p class="muted" style="margin:6px 0 0">Total: ${fmtBytes(d.total)}</p>`;
+  $$("[data-clean]", box).forEach((b) => b.onclick = guard(async () => {
+    const g = d.groups.find((x) => x.key === b.dataset.clean);
+    if (!(await uiConfirm(`${g.label}: ${fmtBytes(g.bytes)} (${g.files} files).\n\n${g.note}`,
+      { title: DISK_ACTION[g.action][1], ok: DISK_ACTION[g.action][0], danger: g.action !== "trash" }))) return;
+    const r = await busy(b, "Working…", () => api("POST", "/api/storage/clean", { what: g.key }));
+    toast(g.action === "trash" ? "Moved to the trash" : `Freed ${fmtBytes(r.freed)}`);
+    drawDisk();
+  }));
+}
+
+function phoneHelp() {
+  const n = META.network || {};
+  const urls = (n.urls || []).map((u) => `<code style="font-size:15px">${esc(u)}</code>`).join("<br>");
+  return `<div class="panel"><h3>Use it on your phone</h3>
+    ${n.lan ? `<p>On your phone (same Wi-Fi), open:<br>${urls || "<span class='warn'>no network address found</span>"}</p>`
+            : `<p class="warn">The app is only open to this PC right now. Start it with <code>python web/server.py --lan</code> to reach it from your phone.</p>`}
+    <h3 style="margin-top:14px">Add it to your home screen (iPhone)</h3>
+    <ol class="small" style="padding-left:18px;margin:0;line-height:1.7">
+      <li>Open the address above in <b>Safari</b>.</li>
+      <li>Tap the <b>Share</b> button (square with an arrow).</li>
+      <li>Choose <b>Add to Home Screen</b> → <b>Add</b>.</li>
+      <li>It opens full screen with the Low Poly icon, like an app.</li></ol>
+    <p class="muted small" style="margin-top:10px">Android/Chrome: menu ⋮ → <b>Add to Home screen</b> / <b>Install app</b>.
+      If the phone can't connect, allow Python through the Windows firewall for this network (see the README).</p></div>`;
+}
+
+function drawSettingsTab(st) {
+  const body = $("#s-body");
+  if (S_TAB === "auto") refreshIdle().then(() => { if (IDLE) { st.idle = { ...(st.idle || {}), on: IDLE.on }; const sw = $('[data-key="idle.on"]', body); if (sw) { sw.checked = IDLE.on; sw.closest(".switch").querySelector(".sw-word").textContent = IDLE.on ? "ON" : "OFF"; } } });
+  const [, groups] = S_TABS[S_TAB];
+  if (!groups) {   // default voice
+    body.innerHTML = `<div class="panel"><h3>Default voice</h3><p class="muted small">Used by characters that don't set their own voice.</p><div id="s-voice"></div></div>`;
+    voiceEditor($("#s-voice"), st.voice, () => {});
+    return;
+  }
+  const row = ([key, label, type, o = {}, help]) => {
+    if (type === "note") return `<p class="muted small">${esc(help)}</p>`;
+    const v = getPath(st, key);
+    let input = "", val = "<span></span>";
+    const opts = typeof o.options === "function" ? o.options() : o.options;
+    if (type === "range") { input = `<input type="range" data-key="${key}" min="${o.min}" max="${o.max}" step="${o.step}" value="${v}">`; val = `<span class="val mono">${v}</span>`; }
+    else if (type === "bool") input = `<label class="check"><input type="checkbox" data-key="${key}" ${v ? "checked" : ""}> on</label>`;
+    else if (type === "switch") input = `<label class="switch"><input type="checkbox" data-key="${key}" data-now="1" ${v ? "checked" : ""}><span class="sw"></span><b class="sw-word">${v ? "ON" : "OFF"}</b></label>`;
+    else if (type === "aisummary") return `<div id="ai-summary" class="idle-live small">${aiSummary(st)}</div>`;
+    else if (type === "orcheck") return `<div class="row small" style="gap:8px;align-items:center;margin:-4px 0 8px"><span id="or-check" class="muted">…</span><button type="button" id="or-recheck" class="ghost small" title="Check the key again">🔄</button></div>`;
+    else if (type === "ormodel") input = `<div class="or-pick"><input type="search" class="or-q" placeholder="🔎 search, e.g. gemini, claude, free" style="margin-bottom:4px">
+        <select data-key="${key}" data-async="ormodel" ${o.vision ? 'data-vision="1"' : ""} data-first="${esc(o.first || "")}"><option value="${esc(v)}">${esc(v || o.first || "Pick a model")}</option></select>
+        <div class="or-info muted small" style="margin-top:4px"></div></div>`;
+    else if (type === "zipcheck") return `<div class="row small" style="gap:8px;align-items:center;margin:-4px 0 8px"><span id="zip-check" class="muted">…</span><button type="button" id="zip-recheck" class="ghost small" title="Check again">🔄</button></div>`;
+    else if (type === "idlelive") return `<div id="idle-live" class="idle-live small">${idleText(IDLE)}</div>`;
+    else if (type === "select") input = `<select data-key="${key}">${options(opts.map(String), String(v), (typeof o.labels === "function" ? o.labels() : o.labels) || {})}</select>`;
+    else if (type === "text") input = `<input type="text" data-key="${key}" value="${esc(v)}" placeholder="${esc(o.placeholder || "")}">`;
+    else if (type === "password") input = `<input type="password" data-key="${key}" value="${esc(v || "")}" autocomplete="off" placeholder="${v ? "" : "paste your key"}">${v === "__saved__" ? '<span class="pill ok">saved</span>' : ""}`;
+    else if (type === "color") { input = `<input type="color" data-key="${key}" value="${esc(v)}">`; val = `<span class="val mono">${esc(v)}</span>`; }
+    else if (type === "font") input = `<input type="text" data-key="${key}" list="font-list" value="${esc(v)}"><datalist id="font-list"></datalist>`;
+    else if (type === "music") input = `<select data-key="${key}" data-async="music"><option value="${esc(v)}">${esc(v || "None")}</option></select>`;
+    else if (type === "ollama") input = `<select data-key="${key}" data-async="ollama"><option>${esc(v)}</option></select>`;
+    else if (type === "ollamapick") input = `<div class="om-pick"><div class="row" style="gap:6px;align-items:center">
+        <select data-key="${key}" data-async="ollamapick" data-from="${esc(o.from)}" ${o.big ? 'data-big="1"' : ""} data-first="${esc(o.first || "")}" style="flex:1"><option value="${esc(v)}">${esc(v || o.first || "")}</option></select>
+        <button type="button" class="om-refresh" title="Look again at the server's models">🔄</button></div><div class="om-status small" style="margin-top:4px"></div></div>`;
+    else if (type === "comfyckpt") input = `<select data-key="${key}" data-async="ckpt"><option value="${esc(v)}">${esc(v || "First available")}</option></select>`;
+    else if (type === "list") input = `<textarea data-key="${key}" data-list="1" rows="8">${esc((v || []).join("\n"))}</textarea>`;
+    else if (type === "triple") input =`<div class="triple">${[0, 1, 2].map((i) => `<input type="number" data-key="${key}" data-idx="${i}" min="${o.min}" max="${o.max}" step="${o.step}" value="${v[i]}">`).join("")}</div>`;
+    return `<div class="setting"><label style="color:var(--text);font-size:13px">${esc(label)}</label>${input}${val}${help ? `<div class="help muted small">${esc(help)}</div>` : ""}</div>`;
+  };
+  body.innerHTML = (S_TAB === "look" ? `<div class="panel"><h3>Presets</h3><div class="presets">${Object.keys(META.presets).map((p) => `<button data-preset="${esc(p)}">${esc(p)}</button>`).join("")}</div>
+      <p class="muted small" style="margin:0">A preset fills in the values below - tweak anything, then Save. Episodes can also pick a preset on the Create page.</p></div>` : "")
+    + groups.map(([g, rows]) => `<div class="panel"><h3>${esc(g)}</h3>${rows.map(row).join("")}</div>`).join("")
+    + (S_TAB === "ai" ? `<div class="panel"><div class="btns" style="margin:0"><button id="t-ollama">Test Ollama</button><button id="t-comfy">Check ComfyUI</button></div><div id="t-out" class="small" style="margin-top:8px"></div></div>` : "")
+    + (S_TAB === "phone" ? phoneHelp() : "")
+    + (S_TAB === "postiz" ? `<div class="panel"><h3>Channels</h3><p class="muted small" style="margin-top:0">Tick where drafts should go. Save your address and key first, then load the channels.</p>
+        <div class="btns" style="margin:0"><button id="pz-load">🔄 Load channels from Postiz</button></div><div id="pz-chans" style="margin-top:8px"></div></div>` : "");
+
+  $$("[data-preset]", body).forEach((b) => b.onclick = () => { st.look = { ...st.look, ...JSON.parse(JSON.stringify(META.presets[b.dataset.preset])) }; drawSettingsTab(st); toast(`${b.dataset.preset} applied - Save to keep it`); });
+  $$("[data-key]", body).forEach((el) => el.addEventListener(el.tagName === "SELECT" || el.type === "checkbox" ? "change" : "input", () => {
+    const key = el.dataset.key;
+    let v = el.type === "checkbox" ? el.checked : el.value;
+    if (el.dataset.list) v = el.value.split("\n").map((s) => s.trim()).filter(Boolean);     // one per line
+    if (el.type === "range" || el.type === "number" || ["render.fps", "comfy.texture_size"].includes(key)) v = Number(v);
+    if (el.dataset.idx !== undefined) { const arr = [...getPath(st, key)]; arr[+el.dataset.idx] = v; v = arr; }
+    setPath(st, key, v);
+    const sww = el.closest(".switch")?.querySelector(".sw-word");
+    if (sww) sww.textContent = v ? "ON" : "OFF";
+    if (el.dataset.now && key === "idle.on") setIdle(v, el);       // the 🌙 switch: on/off right away, no Save
+    if (/^(ai|openrouter)\./.test(key) && $("#ai-summary")) $("#ai-summary").innerHTML = aiSummary(st);
+    const val = el.closest(".setting")?.querySelector(".val");
+    if (val) val.textContent = el.value;
+  }));
+  // Postiz channels
+  const pzl = $("#pz-load", body);
+  if (pzl) {
+    const draw = (r) => {
+      const box = $("#pz-chans", body);
+      if (!r.ok) { box.innerHTML = `<p class="small"><span class="pill err">not connected</span> ${esc(r.error || "")}</p>`; return; }
+      st.postiz.channels = st.postiz.channels || {};
+      box.innerHTML = r.channels.map((c) => {
+        const cur = st.postiz.channels[c.id] || {};
+        return `<div class="pz-chan"><label class="check"><input type="checkbox" data-pz="${esc(c.id)}" ${cur.enabled ? "checked" : ""} ${c.disabled ? "disabled" : ""}>
+          ${c.picture ? `<img src="${esc(c.picture)}" alt="">` : ""} <b>${esc(c.name)}</b> <span class="muted small">${esc(c.identifier)}${c.disabled ? " · disabled in Postiz" : ""}</span></label>
+          ${c.platform === "discord" ? `<input type="text" data-pzdc="${esc(c.id)}" placeholder="Discord channel ID (right-click the channel → Copy Channel ID)" value="${esc(cur.discord_channel || "")}">` : ""}</div>`;
+      }).join("") || '<p class="muted small">No channels connected in Postiz yet.</p>';
+      $$("[data-pz]", box).forEach((cb) => cb.onchange = () => { const k = cb.dataset.pz; st.postiz.channels[k] = { ...(st.postiz.channels[k] || {}), enabled: cb.checked }; });
+      $$("[data-pzdc]", box).forEach((inp) => inp.oninput = () => { const k = inp.dataset.pzdc; st.postiz.channels[k] = { ...(st.postiz.channels[k] || {}), discord_channel: inp.value.trim() }; });
+    };
+    pzl.onclick = guard(async (e) => busy(e.currentTarget, "Loading…", async () => {
+      await api("PUT", "/api/settings", st);           // the server needs the address/key to ask Postiz
+      draw(await api("GET", "/api/postiz/channels"));
+    }));
+    if (st.postiz?.url && st.postiz?.api_key) api("GET", "/api/postiz/channels").then(draw);
+  }
+  // async option lists
+  const fl = $("#font-list", body);
+  if (fl) api("GET", "/api/fonts").then((fs) => { fl.innerHTML = fs.map((f) => `<option value="${esc(f)}">`).join(""); });
+  const ms = $("[data-async=music]", body);
+  if (ms) api("GET", "/api/music").then((list) => { ms.innerHTML = `<option value="">None</option>` + options(list.map((m) => m.path), getPath(st, ms.dataset.key), Object.fromEntries(list.map((m) => [m.path, m.name]))); });
+  const oms = [...body.querySelectorAll("[data-async=ollama]")];
+  if (oms.length) api("GET", "/api/ollama/models").then((r) => {
+    if (!r.ok) return;
+    for (const om of oms) {
+      const first = om.dataset.key === "ollama.model" ? "" : `<option value="">Same as the default model</option>`;
+      om.innerHTML = first + options(r.models.map((m) => m.name), getPath(st, om.dataset.key));
+    }
+  });
+  // the models a server already has (the address typed in its box, saved or not), with a plain
+  // "connected" / "why not" line under them and 🔄 to look again - for this PC's Ollama and the big model server
+  for (const pk of $$("[data-async=ollamapick]", body)) {
+    const wrap = pk.closest(".om-pick"), stat = $(".om-status", wrap);
+    const load = async () => {
+      const cur = pk.value, url = ($(`[data-key="${pk.dataset.from}"]`, body)?.value || "").trim();
+      stat.innerHTML = url ? '<span class="muted">Looking…</span>' : '<span class="muted">Type the server&#39;s address above to see its models.</span>';
+      if (!url) return;
+      const r = await api("GET", `/api/ollama/models${pk.dataset.big ? "/big" : ""}?url=` + encodeURIComponent(url)).catch((e) => ({ ok: false, error: e.message }));
+      const names = r.ok ? r.models.map((m) => m.name) : [];
+      const extra = cur && !names.includes(cur) ? `<option value="${esc(cur)}" selected>⚠ ${esc(cur)}${r.ok ? " (not on that server)" : ""}</option>` : "";
+      pk.innerHTML = (pk.dataset.first ? `<option value="">${esc(pk.dataset.first)}</option>` : "") + extra
+        + options(names, cur, Object.fromEntries((r.models || []).map((m) => [m.name, `${m.name}  (${m.params || m.size_gb + " GB"})`])));
+      stat.innerHTML = r.ok ? `<span class="ok">✓ Connected - ${names.length} model${names.length === 1 ? "" : "s"}</span>`
+        + (extra && r.ok ? ' <span class="err">- pick one of its models</span>' : "")
+        : `<span class="err">✗ ${esc(r.error)}</span>`;
+    };
+    load();
+    $(".om-refresh", wrap).onclick = guard(load);
+    $(`[data-key="${pk.dataset.from}"]`, body)?.addEventListener("change", load);
+  }
+  // ☁️ cloud AI: the key's state, and a searchable model list per job (web/cloud_web.py)
+  const orCheck = async () => {
+    const box = $("#or-check", body);
+    if (!box) return;
+    box.innerHTML = '<span class="muted">Checking the key…</span>';
+    const r = await api("GET", "/api/cloud/check").catch((e) => ({ ok: false, error: e.message }));
+    const money = (x) => typeof x === "number" ? "$" + x.toFixed(2) : "";
+    const t = r.today || {};
+    const todayLine = t.calls || t.limit ? `<br><span class="${t.capped ? "err" : "muted"}">Today: ${money(t.spent || 0)}${t.limit ? ` of ${money(t.limit)}` : ""} · ${t.calls || 0} call${t.calls === 1 ? "" : "s"}${t.estimated ? ` (${t.estimated} estimated)` : ""}${t.capped ? " - limit reached: local AI until midnight" : ""}</span>` : "";
+    box.innerHTML = (r.ok ? `<span class="ok">✓ Key works</span> <span class="muted">${esc(r.label || "")} · ${money(r.used)} used in all${r.limit != null ? ` of ${money(r.limit)} limit` : ""}${r.left != null && r.left <= 0.05 ? ' · <b class="err">out of credit</b>' : ""}</span>`
+      : `<span class="err">✗ ${esc(r.error)}</span>`) + todayLine;
+  };
+  if ($("#or-check", body)) { orCheck(); $("#or-recheck", body).onclick = guard(orCheck); document.addEventListener("settings-saved", orCheck, { once: true }); }
+  // 🔗 Zipline: does the saved address + token work?
+  const zipCheck = async () => {
+    const box = $("#zip-check", body);
+    if (!box) return;
+    box.innerHTML = '<span class="muted">Checking…</span>';
+    const r = await api("GET", "/api/zipline/check").catch((e) => ({ ok: false, error: e.message }));
+    box.innerHTML = r.ok ? `<span class="ok">✓ Connected as ${esc(r.user)}</span>` : r.off ? '<span class="muted">Not set up - add the address and token, then 💾 Save</span>' : `<span class="err">✗ ${esc(r.error)}</span>`;
+  };
+  if ($("#zip-check", body)) { zipCheck(); $("#zip-recheck", body).onclick = guard(zipCheck); document.addEventListener("settings-saved", zipCheck, { once: true }); }
+  const orPicks = $$("[data-async=ormodel]", body);
+  if (orPicks.length) api("GET", "/api/cloud/models").catch((e) => ({ ok: false, error: e.message, models: [] })).then((r) => {
+    for (const sel of orPicks) {
+      const wrap = sel.closest(".or-pick"), info = $(".or-info", wrap), q = $(".or-q", wrap);
+      const list = (r.models || []).filter((m) => !sel.dataset.vision || m.vision);
+      const price = (m) => m.free ? "🆓 free" : m.in == null ? "" : `$${m.in} / $${m.out} per 1M`;
+      const label = (m) => `${m.id}  ·  ${price(m)}${m.vision ? "  · 👁" : ""}`;
+      const describe = () => {
+        const m = list.find((x) => x.id === sel.value);
+        info.innerHTML = !r.ok ? `<span class="err">✗ ${esc(r.error)}</span>` : m ? `${esc(m.name)} · ${price(m)}${m.vision ? " · 👁 sees pictures" : ""}${m.context ? ` · ${Math.round(m.context / 1000)}k context` : ""}`
+          : sel.value ? `<span class="err">⚠ ${esc(sel.value)} isn't on OpenRouter${sel.dataset.vision ? " (or can't see pictures)" : ""}</span>` : `<span class="muted">${list.length} models</span>`;
+      };
+      const fill = () => {
+        const cur = sel.value, words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
+        const hit = list.filter((m) => words.every((w) => (m.id + " " + m.name + (m.free ? " free" : "") + (m.vision ? " vision" : "")).toLowerCase().includes(w)));
+        if (cur && !hit.some((m) => m.id === cur)) hit.unshift(list.find((m) => m.id === cur) || { id: cur, name: cur });
+        sel.innerHTML = `<option value="">${esc(sel.dataset.first || "Pick a model")}</option>`
+          + hit.slice(0, 300).map((m) => `<option value="${esc(m.id)}" ${m.id === cur ? "selected" : ""}>${esc(m.in === undefined ? "⚠ " + m.id : label(m))}</option>`).join("");
+        describe();
+      };
+      fill();
+      q.oninput = fill;
+      sel.addEventListener("change", describe);
+    }
+  });
+  const ck = $("[data-async=ckpt]", body);
+  if (ck) api("GET", "/api/comfy/status").then((r) => { if (r.ok) ck.innerHTML = `<option value="">First available</option>` + options(r.checkpoints, getPath(st, "comfy.checkpoint")); });
+  if ($("#t-ollama")) {
+    $("#t-ollama").onclick = guard(async () => {
+      await api("PUT", "/api/settings", st);
+      const r = await api("GET", "/api/ollama/models");
+      $("#t-out").innerHTML = r.ok ? `<span class="ok">Ollama OK - ${r.models.length} chat models.</span>` : `<span class="err">${esc(r.error)}</span>`;
+    });
+    $("#t-comfy").onclick = guard(async () => {
+      await api("PUT", "/api/settings", st);
+      const r = await api("GET", "/api/comfy/status");
+      $("#t-out").innerHTML = r.ok ? `<span class="ok">ComfyUI OK - ${esc((r.devices || []).join(", "))}; ${r.checkpoints.length} checkpoints.</span>` : `<span class="err">${esc(r.error)}</span> <span class="muted">Start ComfyUI, then check again. Sets still generate fine without it.</span>`;
+    });
+  }
+}
+
+/* ---- 🧠 which AI does what (Settings -> AI tools; the routing itself is llm._chat) */
+function aiSummary(st) {
+  const a = st.ai || {}, o = st.openrouter || {};
+  const local = a.local !== false, cloud = !!a.cloud && !!o.key;
+  const jobs = [["text", "✍️ Writing", o.model], ["vision", "👁 Picture checks", o.vision_model], ["design", "🧊 3D design", o.design_model || o.model]];
+  if (!local && !a.cloud) return "⚠️ <b>Both are off</b> - no AI: scripts, titles, checks and designs are skipped or must be written by hand.";
+  if (a.cloud && !o.key) return "⚠️ Cloud AI is on but has no key yet - paste it below and Save." + (local ? " Until then local AI does everything." : "");
+  return jobs.map(([k, name, m]) => {
+    const c = cloud && o[k] && m;
+    const who = c ? `☁️ cloud (${esc(m)})${local ? ", local if it fails" : ""}` : local ? "🖥 local" : "⚠️ nothing (cloud not set for this, local off)";
+    return `${name}: ${who}`;
+  }).join("<br>") + '<br><span class="muted">Drawings and voices always run on this PC (ComfyUI, voices).</span>';
+}
+
+/* ---- 🌙 idle auto-make (web/server.py idle_info): the top bar's moon while it's on, the Settings switch */
+let IDLE = null;
+const fmtMin = (sec) => sec < 60 ? "under a minute" : `${Math.ceil(sec / 60)} min`;
+function idleText(i) {
+  if (!i) return "";
+  if (!i.on) return "⚪ <b>Off</b> - nothing is made by itself.";
+  if (i.making) return "🟢 <b>On</b> - making a video now (see the jobs at the top right).";
+  if (i.why === "busy") return "🟢 <b>On</b> - waiting: something is rendering or queued. It starts after that and a quiet spell.";
+  if (i.why === "not quiet") return `🟢 <b>On</b> - waiting for quiet: the next video starts in about ${fmtMin(i.wait)} if nobody uses the studio.`;
+  if (i.why === "low disk") return `🟡 <b>On but paused</b> - only ${i.free_gb} GB free on the disk (needs 15 GB). Free up disk space on the right.`;
+  return "🟢 <b>On</b> - starting a video within a minute.";
+}
+function drawIdle() {
+  const pill = document.getElementById("idle-pill");
+  if (pill) {
+    pill.hidden = !(IDLE && IDLE.on);
+    if (IDLE && IDLE.on) {
+      pill.className = "idle-pill " + (IDLE.making || IDLE.why === "" ? "making" : IDLE.why === "low disk" ? "paused" : "waiting");
+      pill.title = "Auto-make when idle is ON - " + idleText(IDLE).replace(/<[^>]+>/g, "").replace(/^\S+\s+On( but paused)? - /, "") + " (click for the switch)";
+      pill.querySelector("span").textContent = IDLE.making ? "making" : IDLE.why === "low disk" ? "paused" : "auto";
+    }
+  }
+  const live = document.getElementById("idle-live");
+  if (live) live.innerHTML = idleText(IDLE);
+}
+async function refreshIdle() {
+  try { IDLE = await api("GET", "/api/idle"); } catch { return; }
+  drawIdle();
+}
+async function setIdle(on, el) {
+  try { IDLE = await api("PUT", "/api/idle", { on }); }
+  catch (e) { if (el) el.checked = !on; return toast("Couldn't switch auto-make: " + e.message, true); }
+  if (META.settings) META.settings.idle = { ...(META.settings.idle || {}), on: IDLE.on };
+  const word = el?.closest(".switch")?.querySelector(".sw-word");
+  if (word) word.textContent = IDLE.on ? "ON" : "OFF";
+  drawIdle();
+  toast(IDLE.on ? `Auto-make is ON: a video after ${IDLE.minutes} quiet minutes` : "Auto-make is OFF");
+}
+document.getElementById("idle-pill")?.addEventListener("click", () => { S_TAB = "auto"; if (location.hash === "#settings") pageSettings(); else location.hash = "#settings"; });
+refreshIdle();
+setInterval(refreshIdle, 30000);

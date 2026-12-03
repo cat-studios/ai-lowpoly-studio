@@ -1,0 +1,25 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "studio-dev",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "web/server.py",
+        "--port",
+        "8766"
+      ],
+      "port": 8766
+    },
+    {
+      "name": "studio-check",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "web/server.py",
+        "--port",
+        "8767"
+      ],
+      "port": 8767
+    }
+  ]
+}

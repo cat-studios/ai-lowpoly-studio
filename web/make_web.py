@@ -1,0 +1,323 @@
+"""
+Making a video: the AI writer, directing, scene plans, previews, fact check, variations, remixes,
+series and batches, translations, the 'who and what appears' cards.
+
+Mounted by web/server.py under /api/ai, /api/series, /api/batch, /api/scenes, /api/autodirect, /api/variation,
+/api/remix, /api/factcheck, /api/castcards, /api/preview, /api/translate. `h` is the request handler
+(server.Handler); server names are read as SV.<name> when a request comes in.
+"""
+import json
+import re
+import sys
+
+import autodirect
+import catalog
+import llm
+import settings as S
+import templates
+
+import server as SV
+
+
+MAX_BRAINROT_SHOTS = 48                         # brain rot mode's fast cutting: at most this many shots a video
+
+
+def handle(h, method, parts):
+    head = parts[0]
+    arg = parts[1] if len(parts) > 1 else None
+    sub = parts[2] if len(parts) > 2 else None
+
+    if head == "ai" and method == "POST":
+        b, cfg = h.body_json(), S.load_settings()
+        o = cfg["ollama"]
+        model = b.get("model") or o["model"]
+        char = S.load_character(b.get("character") or cfg["active_character"])
+        if arg == "script":
+            sets = catalog.all_sets()
+            chosen = b.get("set") or ""
+            if chosen == "auto":           # pick (or plan) the set from the title first
+                chosen, place = autodirect.auto_set(b.get("title"), b.get("scene_policy", "reuse"), o,
+                                                   template=b.get("template"))
+            if str(chosen).startswith("new:"):
+                s = {"name": chosen[4:], "description": chosen[4:], "marks": autodirect.GENERIC_MARKS}
+            else:
+                s = sets.get(chosen) or next(iter(sets.values()))
+            others = []                    # co-stars: the script gives them lines ("Ethan: ...")
+            for cid in [str(c) for c in (b.get("co_stars") or []) if S.valid_id(str(c))]:
+                prof = S.load_character(cid)
+                others.append({"name": prof.get("name") or cid, "about": prof.get("about", ""),
+                               "aliases": S.speaker_names(prof)})
+            tpl = templates.get(b.get("template"))     # the kind of video: its own rules for the writer
+            import actors as AC                            # regulars picked in Custom Video: the writer knows them
+            regs = [str(r) for r in (b.get("regulars") or []) if re.fullmatch(r"[a-z0-9_]{1,48}", str(r))]
+            extra = " ".join(x for x in (tpl["script"], AC.writer_note(regs), b.get("extra", "")) if x)
+            br = S.load_settings().get("brainrot") or {}           # 🧠 brain rot mode: the words from its bank
+            hook_style = llm.pick_hook_style()                      # recorded on the episode (Stats: which hooks work)
+            lines = llm.generate_script(o["url"], model, b.get("title") or "an ordinary day", char,
+                                        {"name": s["name"], "description": s["description"],
+                                         "marks": list(s["marks"])},
+                                        lines=int(b.get("lines", 6)), tone=b.get("tone") or tpl["tone"],
+                                        extra=extra, temperature=o["temperature"], others=others,
+                                        scenes=str(b.get("scenes") or "auto"),
+                                        explain=b.get("template") == "how_it_works",   # [show:] models only there
+                                        brainrot=(llm.pick_brainrot_words(br.get("words"), br.get("words_per_video", 3))
+                                                  if b.get("brainrot") else None),
+                                        hook_style=hook_style,
+                                        facts_first=templates.wants_facts(b.get("template")))
+            return h.send_json({"lines": lines, "script": "\n".join(lines), "model": model, "set": chosen,
+                                   "hook_style": hook_style})
+        if arg == "titles":
+            tpl = templates.get(b.get("template")) if b.get("template") else None
+            titles = llm.generate_titles(o["url"], model, char, b.get("theme", ""), int(b.get("count", 8)),
+                                         starts=tpl and tpl["title_starts"], hint=tpl["title_hint"] if tpl else "")
+            return h.send_json({"titles": titles, "model": model})
+
+    if head == "series" and method == "POST":      # one idea -> 1-4 episodes, each queued to render
+        b = h.body_json()
+        idea = str(b.get("idea") or "").strip()[:200]
+        if not idea:
+            raise ValueError("give the series an idea")
+        spec = {"idea": idea, "count": max(1, min(4, int(b.get("count") or 3))),
+                "template": b.get("template") if b.get("template") in templates.TEMPLATES else templates.DEFAULT,
+                "character": str(b.get("character") or ""), "length": str(b.get("length") or "medium"),
+                "tone": str(b.get("tone") or ""), "note": str(b.get("note") or "")[:300],
+                "model": str(b.get("model") or ""), "idea_id": str(b.get("idea_id") or "")[:80],
+                "base": f"http://127.0.0.1:{SV.SERVER_INFO.get('port', 8765)}",
+                "brainrot": bool(b.get("brainrot"))}                  # 🧠 the Create page's checkmark
+        f = SV.ROOT / "build" / "series" / f"{SV.stamp()}-{SV.slug(idea)[:30]}.json"
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps(spec), encoding="utf-8")
+        cmd = [sys.executable, "-u", str(SV.PIPE / "series.py"), str(f)]
+        return h.send_json(SV.submit(SV.Job("series", f"Series: {idea[:40]} ({spec['count']} episodes)",
+                                         cmd)).to_dict())
+
+    if head == "batch" and method == "POST":       # Ideas page: several ideas -> one video each, queued to render
+        import ideas as IDB
+        b = h.body_json()
+        want = [str(x) for x in (b.get("ideas") or [])][:10]
+        have = {it["id"]: it for it in IDB.load().get("ideas", [])}
+        picked = [have[x] for x in want if x in have]
+        if not picked:
+            raise ValueError("pick at least one idea")
+        spec = {"ideas": [{k: it.get(k) for k in ("id", "topic", "angle", "template", "titles")} for it in picked],
+                "length": str(b.get("length") or "medium"), "character": str(b.get("character") or ""),
+                "note": str(b.get("note") or "")[:300], "model": str(b.get("model") or ""),
+                "regulars": [str(r) for r in (b.get("regulars") or []) if re.fullmatch(r"[a-z0-9_]{1,48}", str(r))],
+                "render": True, "base": f"http://127.0.0.1:{SV.SERVER_INFO.get('port', 8765)}",
+                "brainrot": bool(b.get("brainrot"))}                  # 🧠 the Create page's checkmark
+        f = SV.ROOT / "build" / "series" / f"{SV.stamp()}-batch.json"
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps(spec), encoding="utf-8")
+        cmd = [sys.executable, "-u", str(SV.PIPE / "batch.py"), str(f)]
+        return h.send_json(SV.submit(SV.Job("batch", f"{len(picked)} videos from ideas", cmd)).to_dict())
+
+    if head == "scenes" and arg == "plan" and method == "POST":    # the Create popup's Scenes step
+        b = h.body_json()
+        policy = "new" if b.get("scene_policy") == "new" else "reuse"
+        return h.send_json({"scenes": autodirect.plan_scenes(b.get("script", ""), b.get("set") or "auto",
+                                                                b.get("title", ""), policy,
+                                                                template=b.get("template"))})
+
+    if head == "autodirect" and method == "POST":
+        b = h.body_json()
+        policy = "new" if b.get("scene_policy") == "new" else "reuse"
+        if b.get("set") == "auto":                 # pick where it starts from the title
+            b["set"], _place = autodirect.auto_set(b.get("title"), policy, template=b.get("template"))
+        co = [str(c) for c in (b.get("co_stars") or []) if str(c)]
+        speakers = {}
+        for cid in co:                              # the names a line can start with: "Ethan: ..."
+            try:
+                for nm in S.speaker_names(S.load_character(cid)) + [cid]:
+                    speakers.setdefault(nm.lower(), cid)
+            except Exception:
+                pass
+        pace = templates.pacing(b.get("template"), beats_on=bool(int(b.get("beat_words", 4) or 0)))
+        if b.get("brainrot") and pace.get("beat_words"):    # 🧠 brain rot mode: its own (faster) cutting
+            br = S.load_settings().get("brainrot") or {}
+            pace["beat_words"] = max(1, int(br.get("beat_words", 2)))
+            pace["move_every"] = min(pace.get("move_every") or 2, 2)
+        def run_direct():
+            return autodirect.direct(b.get("script", ""), b.get("set", "cafe"), b.get("start"), b.get("cast"),
+                                     policy, speakers=speakers, title=b.get("title") or "",
+                                     beat_sets=[x for x in (b.get("beat_sets") or [])
+                                                if x in catalog.all_sets() or str(x).startswith("new:")] or None,
+                                     **pace)
+        res = run_direct()
+        # brain rot's 2-word cutting made 82 shots of a 50 s video, 71 of them her standing idle (2026-12-03):
+        # longer beats until it's at most MAX_BRAINROT_SHOTS
+        while b.get("brainrot") and len(res["shots"]) > MAX_BRAINROT_SHOTS and 0 < pace.get("beat_words", 0) < 4:
+            pace["beat_words"] += 1
+            res = run_direct()
+        res["set"] = b.get("set", "cafe")
+        res["co_stars"] = co
+        if b.get("scene_ai") and res["shots"]:      # let Ollama spot scene changes + weather/effects
+            try:
+                o = S.load_settings()["ollama"]
+                sets = catalog.all_sets()
+                start = sets.get(b.get("set", "cafe"), {"name": str(b.get("set", ""))[4:], "description": ""})
+                plan = llm.find_scenes(o["url"], o["model"], [s.get("line", "") for s in res["shots"]],
+                                       f"{start.get('name', '')} - {start.get('description', '')}", sets, policy)
+                autodirect.add_scene_plan(res, plan, b.get("set", "cafe"), policy)
+            except Exception as exc:
+                res["scene_note"] = f"AI scene check skipped ({exc.__class__.__name__})"
+        if b.get("cast_ai") and res["shots"]:       # let Ollama spot people/things the script brings in
+            cfg = S.load_settings()
+            try:
+                o = cfg["ollama"]
+                place = (catalog.all_sets().get(b.get("set", "cafe")) or {}).get("description", "")
+                cid = b.get("character") or cfg["active_character"]
+                prof = S.load_character(cid)
+                char = prof.get("name", "")
+                plan = llm.find_cast(o["url"], o["model"], [s.get("line", "") for s in res["shots"]],
+                                     char or "the main character", place)
+                skip = [cid, *S.speaker_names(prof)]          # never cast the main characters themselves
+                for c in co:
+                    try:
+                        skip += [c, *S.speaker_names(S.load_character(c))]
+                    except Exception:
+                        skip.append(c)
+                autodirect.add_cast_plan(res, plan, skip)
+            except Exception as exc:
+                res["cast_note"] = f"AI cast check skipped ({exc.__class__.__name__})"
+        return h.send_json(res)
+
+    if head == "variation" and method == "POST":   # Videos: 🔁 part 2, or the same idea as another kind of video
+        b = h.body_json()
+        p = SV.episode_path(b.get("episode"))
+        if not p.exists():
+            raise ValueError("no such video")
+        ep = json.loads(p.read_text(encoding="utf-8-sig"))
+        title = ep.get("title") or p.stem.replace("_", " ")
+        said = " / ".join(s.get("line", "") for s in ep.get("shots") or [] if s.get("line"))[:500]
+        part2 = b.get("mode") != "kind"
+        tpl = ep.get("template") if part2 else str(b.get("template") or "")
+        if tpl not in templates.TEMPLATES:
+            tpl = templates.DEFAULT
+        idea = {"id": None, "topic": title, "template": tpl, "titles": [],
+                "angle": ("a follow-up with NEW facts or a new twist on the same topic" if part2
+                          else f"the same topic told as a {templates.get(tpl)['name']} video")}
+        note = (f"This is PART 2 of the video \"{title}\". Part 1 said: {said}. Don't repeat it - new facts, a "
+                "new angle, and a quick nod to part 1 in the first line." if part2 else
+                f"This retells the idea of the video \"{title}\" (it said: {said}) in a new form.")
+        spec = {"ideas": [idea], "length": str(b.get("length") or "medium"), "note": note, "model": "",
+                "character": ep.get("character") if isinstance(ep.get("character"), str) else "",
+                "variation_of": {"id": p.stem, "title": title, "mode": "part2" if part2 else "kind"},
+                "render": True, "base": f"http://127.0.0.1:{SV.SERVER_INFO.get('port', 8765)}"}
+        f = SV.ROOT / "build" / "series" / f"{SV.stamp()}-variation.json"
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps(spec), encoding="utf-8")
+        label = "Part 2 of" if part2 else f"{templates.get(tpl)['name']} from"
+        return h.send_json(SV.submit(SV.Job("batch", f"{label} {title[:40]}",
+                                         [sys.executable, "-u", str(SV.PIPE / "batch.py"), str(f)])).to_dict())
+
+    if head == "remix" and arg == "pick" and method == "POST":   # ⚖️ Compare -> ⭐ keep this one
+        p = SV.episode_path((h.body_json() or {}).get("episode"))
+        ep = json.loads(p.read_text(encoding="utf-8-sig"))
+        group = (ep.get("remix") or {}).get("group")
+        if not group:
+            raise ValueError("not a remix")
+        for q in SV.EPISODES.glob("*.json"):
+            try:
+                e = json.loads(q.read_text(encoding="utf-8-sig"))
+            except Exception:
+                continue
+            if (e.get("remix") or {}).get("group") == group:
+                e["remix"]["picked"] = q == p
+                q.write_text(json.dumps(e, indent=2), encoding="utf-8")
+        return h.send_json({"ok": True})
+
+    if head == "remix" and method == "POST":       # Videos: 🎛 the same script in another set / look / language
+        b = h.body_json()
+        p = SV.episode_path(b.get("episode"))
+        if not p.exists():
+            raise ValueError("no such video")
+        src = json.loads(p.read_text(encoding="utf-8-sig"))
+        variants = [v for v in (b.get("variants") or []) if isinstance(v, dict) and any(v.values())][:3]
+        if not variants:
+            raise ValueError("pick at least one change")
+        group = (src.get("remix") or {}).get("group") or f"rmx{SV.stamp()}"
+        if not src.get("remix"):                   # the original joins the group, so Compare shows it too
+            src["remix"] = {"group": group, "of": p.stem, "what": "original"}
+            p.write_text(json.dumps(src, indent=2), encoding="utf-8")
+        jobs = []
+        for n, v in enumerate(variants, 1):
+            ep = json.loads(json.dumps(src))
+            what = []
+            if v.get("set") and v["set"] != ep.get("set"):
+                if v["set"] not in catalog.all_sets():
+                    raise ValueError(f"no such set: {v['set']}")
+                # walks and pointing use the new set's places: direct the same script again there
+                res = autodirect.direct(ep.get("script") or "\n".join(s.get("line", "") for s in ep["shots"]),
+                                        v["set"], None, ep.get("cast"), title=ep.get("title") or "",
+                                        **templates.pacing(ep.get("template")))
+                ep.update(set=v["set"], start=res["start"], shots=res["shots"])
+                ep["cast"] = {**(ep.get("cast") or {}), **(res.get("cast") or {})}
+                what.append(catalog.all_sets()[v["set"]].get("name", v["set"]))
+            if v.get("look_preset"):
+                ep["look_preset"] = v["look_preset"]
+                ep.pop("look", None)
+                what.append(v["look_preset"])
+            if v.get("language") and v["language"] in catalog.LANGUAGES:
+                ep["language"] = v["language"]
+                what.append(catalog.LANGUAGES[v["language"]].get("name", v["language"]) if isinstance(
+                    catalog.LANGUAGES[v["language"]], dict) else v["language"])
+            ep["remix"] = {"group": group, "of": src["remix"]["of"], "what": ", ".join(what) or "copy"}
+            ep.pop("translations", None) if v.get("language") else None
+            q = SV.EPISODES / f"{p.stem[:50]}_rmx{n}_{SV.stamp()[-6:]}.json"
+            q.write_text(json.dumps(ep, indent=2), encoding="utf-8")
+            jobs.append(SV.queue_render(q).to_dict())
+        return h.send_json({"jobs": jobs, "group": group})
+
+    if head == "factcheck" and method == "POST":  # Custom Video: 🔎 Check facts before the render (factcheck.py)
+        b = h.body_json()
+        p = SV.episode_path(str(b.get("id") or ""))
+        if not p.exists():
+            raise ValueError("save the video first")
+        import factcheck
+        out = factcheck.build_dir(p) / "facts.json"            # the render's own build folder: it reuses this
+
+        def facts_done(job):
+            try:
+                job.result = json.loads(out.read_text(encoding="utf-8"))
+            except Exception:
+                job.result = {"status": "error", "error": "no result was written", "claims": []}
+        cmd = [sys.executable, "-u", str(SV.PIPE / "factcheck.py"), str(p)]
+        return h.send_json(SV.submit(SV.Job("factcheck", "Fact check", cmd, facts_done)).to_dict())
+
+    if head == "castcards" and method == "POST":  # Custom Video: who and what appears, before the render
+        import castcards
+        ep = (h.body_json() or {}).get("episode") or {}
+        if not isinstance(ep.get("shots"), list):
+            raise ValueError("direct the shots first")
+        return h.send_json({"cards": castcards.cards(ep)})
+
+    if head == "preview" and method == "POST":   # a quick look before the full render (storyboard / rough)
+        b = h.body_json()
+        p = SV.episode_path(b.get("id"))
+        if not p.exists():
+            return h.fail("save the episode first", 404)
+        kind = "rough" if b.get("kind") == "rough" else "storyboard"
+        name = SV.slug(p.stem)
+        cmd = [sys.executable, "-u", str(SV.PIPE / "run_episode.py"), str(p), "--preview", kind]
+        result = ({"video": f"/media/previews/{name}_rough.mp4"} if kind == "rough" else
+                  {"storyboard": f"/media/previews/{name}/storyboard.json", "base": f"/media/previews/{name}/"})
+        job = SV.Job("preview", ("Rough preview " if kind == "rough" else "Storyboard ") + p.stem, cmd,
+                  result=dict(result, kind=kind, episode=p.stem))
+        return h.send_json(SV.submit(job).to_dict())
+
+    if head == "translate" and method == "POST":   # Create -> Check translation: every line, English + translated
+        import run_episode
+        b = h.body_json()
+        ep, lang = b.get("episode") or {}, str(b.get("language") or "")
+        if lang not in catalog.LANGUAGES or lang == "en":
+            raise ValueError("pick a language other than English")
+        if not isinstance(ep.get("shots"), list) or not ep["shots"]:
+            raise ValueError("direct the shots first")
+        cfg = S.load_settings()
+        texts = [t for t, _ in run_episode.translation_units(ep, cfg)]
+        try:
+            mem = run_episode.translations_for(ep, cfg, lang, texts, log=lambda m: None)
+        except Exception as exc:
+            return h.fail(f"Translating needs Ollama ({exc.__class__.__name__}: {str(exc)[:160]})", 503)
+        return h.send_json({"language": lang, "lines": [{"en": t, "out": mem[t]} for t in texts]})
+    return h.fail("unknown API call", 404)

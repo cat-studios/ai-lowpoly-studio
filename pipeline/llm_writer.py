@@ -1,0 +1,575 @@
+"""The AI script writer: research on Wikipedia, a plan, two drafts scored in code, a review of the weak lines; plus the
+old one-draft polish, translations, titles, series titles and social captions."""
+import json
+import re
+from pathlib import Path
+import urllib.error
+import urllib.request
+
+import llm
+from llm_lines import (  # noqa: F401
+    HOOK_STYLES, _LINE_HEAD, _clean_lines, brainrot_rule, fix_self_names, limit_nya,
+    name_rule, pick_hook_style, tidy_writer_lines, writer_system)
+
+
+# ---- the writer, in steps (2026-11-28, the user: "better writing with only local models or my brother's server").
+# A small model writes much better when it isn't asked to do everything at once: real facts are looked up first
+# (Wikipedia), the story is planned (one short note per line), two drafts are written from the plan and scored in
+# code, and only the lines a checking pass finds weak are rewritten.
+Q_STOP = set("""what why how when where who which whose is are was were be been being do does did done can could would
+will should shall if happen happens happened happening the a an of to in on at for from with by about into your you
+yours my me i it its it's this that these those there their they them be really ever every all any some so very most
+more much many make makes made like than then just still even also only one would've without""".split())
+RESEARCH_DIR = Path(__file__).resolve().parent.parent / "build" / "research"
+
+
+# an article about a work, not the thing: "What if the Sun stopped moving?" found the film "Moving Violations" and the
+# script became parking fines (2026-11-28 comparison)
+NOT_A_SUBJECT_PAGE = re.compile(r"\b(?:is|was) an? (?:\d{4} )?(?:[\w-]+ ){0,3}(?:film|movie|album|song|single|novel|"
+                                r"band|video game|television series|tv series|episode|musical|play|book|comic|manga|"
+                                r"anime|rapper|singer|actor|actress|company|brand)\b", re.I)
+
+
+def _article_text(name):
+    """(url, intro + text) of one exact Wikipedia article, or (None, "")."""
+    import urllib.parse
+    import factcheck
+    pages = factcheck._wiki({"prop": "extracts", "explaintext": 1, "exlimit": 1, "redirects": 1,
+                             "titles": name}).get("query", {}).get("pages") or [{}]
+    pg = pages[0]
+    if pg.get("missing") or not pg.get("extract"):
+        return None, ""
+    return "https://en.wikipedia.org/wiki/" + urllib.parse.quote(pg["title"].replace(" ", "_")), pg["extract"]
+
+
+def research(title, log=print, url=None, model=None):
+    """(url, text): true background facts for the title from Wikipedia (an intro + the paragraphs about the title's
+    words, ~1,500 characters), cached per title in build/research/. (None, "") offline or when nothing fits.
+    The model names the article that explains the real subject ("Sun", "Plant nutrition", "Deja vu") - a search on
+    the title's words found films and biogas plants; a film / album / company page is never used."""
+    import hashlib
+    words = [w for w in re.findall(r"[A-Za-z][A-Za-z'-]+", str(title or "")) if w.lower() not in Q_STOP]
+    if not words:
+        return None, ""
+    key = hashlib.sha1(" ".join(words).lower().encode("utf-8")).hexdigest()[:14]
+    cache = RESEARCH_DIR / f"{key}.json"
+    try:
+        got = json.loads(cache.read_text(encoding="utf-8"))
+        return got.get("url"), got.get("text", "")
+    except Exception:
+        pass
+    try:
+        import factcheck
+        names = []
+        if url and model:
+            try:
+                r = llm.chat_json(url, model, "You know Wikipedia well. Name the English Wikipedia articles that explain "
+                              "the real-world science or facts behind a video title - the subject itself, never a "
+                              "film, book, song or company. Reply with JSON only: {\"articles\": [\"best\", \"second\"]}",
+                              f"Title: {title}", 0.2)
+                names = [str(x).strip() for x in (r.get("articles") or [])[:2] if str(x).strip()] \
+                    if isinstance(r, dict) else []
+            except Exception:
+                names = []
+        tw = factcheck._keywords(str(title))
+        url_, text = None, ""
+        for name in names:
+            u, t = _article_text(name)
+            first = t.split("\n", 1)[0][:300]
+            if u and not NOT_A_SUBJECT_PAGE.search(first) and (tw & factcheck._keywords(name + " " + first)):
+                url_, text = u, factcheck.relevant(t, str(title), 1500)
+                break
+        if not url_:
+            u, t = factcheck.article(" ".join(words), str(title))
+            if u and not NOT_A_SUBJECT_PAGE.search(t.split("\n", 1)[0][:300]):
+                url_, text = u, t
+        url = url_
+    except Exception as exc:
+        log(f"  [writer] no facts looked up ({exc.__class__.__name__})")
+        return None, ""
+    text = re.sub(r"\s+\n", "\n", text or "")[:1500]
+    try:
+        RESEARCH_DIR.mkdir(parents=True, exist_ok=True)
+        cache.write_text(json.dumps({"title": title, "url": url, "text": text}), encoding="utf-8")
+    except OSError:
+        pass
+    if url:
+        log(f"  [writer] facts from {url}")
+    return url, text
+
+
+def plan_script(url, model, title, character, lines, tone, extra="", facts="", temperature=0.5, others=None):
+    """The story before the words: {"answer", "beats": [one note per line], "punchline"} or None.
+    others: co-stars ([{"name"}]) - each beat names who says it and they get about half the lines (the plan was one
+    character's, so a co-star never spoke: production Duo vibe test, 2026-12-03)."""
+    n = int(lines)
+    names = [str(o.get("name")) for o in (others or []) if isinstance(o, dict) and o.get("name")]
+    me = character.get("name") or "the character"
+    cast_rule = ("" if not names else
+                 f"This video has {len(names) + 1} characters: {me} and {', '.join(names)}. They talk to EACH OTHER "
+                 f"(and sometimes to the viewer). Start every beat with who says it ('{me}: ...' or "
+                 f"'{names[0]}: ...'); {', '.join(names)} {'says' if len(names) == 1 else 'say'} about half of the "
+                 "beats, taking turns. They are in it from the start - not 'new people'.\n")
+    system = ("You plan the story of a short vertical video (a Reel) where "
+              + ("animated characters talk" if names else "one animated character talks to the camera")
+              + ". Before anything is written, decide WHAT happens, line by line.\n" + cast_rule
+              + loop_rule(n) +
+              "Every beat follows from the one before (cause -> effect, or the next step of the answer) and stays on "
+              "the title's topic - nothing random, no new people or places unless the notes ask for them.\n"
+              "The answer to the title must be true; use the background facts when they're given (for a 'what if', "
+              "say the most interesting real consequence, then play it out). Reply with JSON only: "
+              '{"answer": "one sentence", "stakes": "why it matters to the viewer", "question": "the big question", '
+              '"head_fake": "what they expect -> what is really true", "beats": ["...", "..."], "punchline": "..."}')
+    user = (f"Title: {title}\nCharacter: {character.get('name') or 'the character'}. "
+            f"{str(character.get('about') or '')[:300]}\nTone: {tone}\n"
+            + (f"Notes for this kind of video: {extra[:900]}\n" if extra else "")
+            + (f"Background facts (true, from Wikipedia):\n{facts}\n" if facts else ""))
+    try:
+        r = llm.chat_json(url, model, system, user, temperature)
+    except Exception:
+        return None
+    beats = [re.sub(r"^\s*\d+[.)]\s*", "", str(x)).strip() for x in (r.get("beats") or []) if str(x).strip()] \
+        if isinstance(r, dict) else []
+    if len(beats) < max(3, n - 2):
+        return None
+    beats = [PLAN_NOTE_ROLE.sub("", b).strip() or b for b in beats]      # "Stakes: ..." - the role copied in
+    return {"answer": str(r.get("answer") or "")[:200], "beats": beats[:n + 1], "punchline": str(r.get("punchline") or "")[:160],
+            **{k: str(r.get(k) or "")[:160] for k in ("stakes", "question", "head_fake")}}
+
+
+# The story loop (from a storytelling Reel the user liked, 2026-12-03): hook -> stakes -> big question -> head fake ->
+# re-hook, repeated - what keeps people watching. The writer had a hook and an end twist; the middle went flat.
+PLAN_NOTE_ROLE = re.compile(r"(?i)^(the\s+)?(hook|stakes|big question|question|head[\s-]?fake|re[\s-]?hook|payoff|"
+                            r"punchline)\s*[:\-]\s*")
+TURN_WORDS = re.compile(r"(?i)\b(but|actually|except|turns out|instead|wrong|surprise|plot twist|nope)\b")
+
+
+def loop_rule(n):
+    """The plan's beat roles for an n-line video."""
+    n = int(n)
+    return (f"Return exactly {n} beats - short notes (max 12 words each), one per line of the video, in order. Build "
+            "them as a retention loop:\n"
+            "- beat 1 is the HOOK (a surprising claim or a bold question about the title)\n"
+            "- the STAKES come next: why this matters to the viewer personally - something they'd lose, get wrong or "
+            "want - with a little urgency where it fits (not life or death, just relevant to them)\n"
+            "- then the BIG QUESTION: one clear question the viewer now wants answered (that beat is a question)\n"
+            "- the HEAD FAKE: lead them to expect one answer, then turn ('but', 'actually', 'except') to the real, "
+            "surprising one\n"
+            + ("- after an answer lands, a RE-HOOK: a new, bigger question straight away, so the loop starts again "
+               "(one or two in a video this long)\n" if n >= 8 else "")
+            + "- the last beat is the punchline, and it echoes the hook\n"
+            + (f"(Only {n} lines: the stakes and the big question can share a beat.)\n" if n <= 5 else ""))
+
+
+def _stems(text):
+    return {w[:5] for w in re.findall(r"[a-z]{3,}", str(text or "").lower()) if w not in Q_STOP}
+
+
+def score_script(lines, bad, title, beats=(), want=6):
+    """A draft's score in code (higher = better): few slips, the right length, on the title's topic, the plan
+    followed, no line said twice."""
+    spoken = [_LINE_HEAD.match(l).group(2) if _LINE_HEAD.match(l) else l for l in lines]
+    sc = -3.0 * bad - 2.0 * abs(len(lines) - int(want))
+    tw = _stems(title)
+    sc += 1.5 * min(4, sum(1 for t in spoken if _stems(t) & tw))
+    sc += sum(1 for t, bt in zip(spoken, beats or []) if _stems(t) & _stems(bt))
+    norm = [re.sub(r"\W+", " ", t.lower()).strip() for t in spoken]
+    sc -= 3.0 * (len(norm) - len(set(norm)))
+    sc -= sum(1.0 for t in spoken if len(t.split()) > 16)
+    if len(spoken) >= 4:                         # the story loop: a question before the end, a turn in the middle
+        sc += 1.5 * any("?" in t for t in spoken[:-1])
+        sc += 1.5 * any(TURN_WORDS.search(t) for t in spoken[1:-1])
+    return sc
+
+
+def review_script(url, model, title, lines, tone="funny", facts="", beats=(), temperature=0.3):
+    """The checking pass: only the lines that are wrong (a false fact, off the topic, not following from the line
+    before, unclear, broken English, a joke used twice) get a better line; good lines stay exactly as they are.
+    (polish_script rewrote every line, and the small model made good lines worse as often as better.)"""
+    if not lines:
+        return lines, 0
+    heads, texts = [], []
+    for ln in lines:
+        m = _LINE_HEAD.match(ln)
+        heads.append(m.group(1) if m else "")
+        texts.append((m.group(2) if m else ln).strip())
+    system = ("You check the script of a short animated Reel for adults where a character answers a curious "
+              "question. Find ONLY the lines that are clearly wrong: a false or made-up fact, a line that is off the "
+              "title's topic, a line that doesn't follow from the one before, an unclear sentence, broken English, "
+              "the same joke twice, a line that contradicts an earlier one, a first line that is not a hook, or a "
+              "last line that doesn't land on the topic (it should be the punchline and echo the first line - not a "
+              "random new question). For each, write a better line that fits "
+              "between its neighbours (max 14 words, same speaker, first person). Leave every good line alone - "
+              "most lines are fine. Reply with JSON only: "
+              '{"fixes": [{"n": 3, "why": "...", "line": "..."}]} (an empty list when the script is good).')
+    user = (f"Title: {title}\nTone: {tone}\n"
+            + (f"True background facts:\n{facts[:1200]}\n" if facts else "")
+            + ("The plan it follows:\n" + "\n".join(f"{i + 1}. {b}" for i, b in enumerate(beats)) + "\n" if beats else "")
+            + "Lines:\n" + "\n".join(f"{i + 1}. {t}" for i, t in enumerate(texts)))
+    try:
+        r = llm.chat_json(url, model, system, user, temperature)
+    except Exception:
+        return lines, 0
+    fixes = r.get("fixes") if isinstance(r, dict) else None
+    out, n_fixed = list(lines), 0
+    for f in (fixes or [])[:5]:
+        if not isinstance(f, dict):
+            continue
+        try:
+            i = int(f.get("n")) - 1
+        except (TypeError, ValueError):
+            continue
+        nw = re.sub(r"^\s*\d+[.)]\s*", "", str(f.get("line") or "").strip().strip('"'))
+        m = _LINE_HEAD.match(nw)
+        if m and m.group(1).strip():
+            nw = m.group(2).strip()
+        if not (0 <= i < len(lines)) or not nw or len(nw.split()) > 18 or "[" in nw:
+            continue
+        lost = set(re.findall(r"\+[a-z0-9_]+", texts[i])) - set(re.findall(r"\+[a-z0-9_]+", nw))
+        if lost:
+            continue
+        out[i] = heads[i] + nw
+        n_fixed += 1
+    return out, n_fixed
+
+
+def carry_speakers(lines, beats, others):
+    """The plan names who says each beat ("puppygirl: ..."); a draft line with no name of its own takes its beat's
+    co-star name (the drafts dropped every label and she said all 13 lines - the puppygirl video, 2026-12-03).
+    Same count = line by line; else the beat sharing the most words (2+) with the line."""
+    if not (lines and beats and others):
+        return lines
+    names = {str(o.get("name")).lower(): str(o.get("name")) for o in others if o.get("name")}
+
+    def who(b):
+        m = re.match(r"^\s*([^:\[\]]{1,31}):\s*(.*)$", str(b))
+        return (names.get(m.group(1).strip().lower()), m.group(2)) if m else (None, str(b))
+
+    plan = [who(b) for b in beats]
+    if not any(n for n, _ in plan):
+        return lines
+    out = []
+    for i, ln in enumerate(lines):
+        m = _LINE_HEAD.match(ln)
+        head, text = (m.group(1), m.group(2)) if m else ("", ln)
+        if re.search(r"[A-Za-z][\w ]{0,30}:\s*$", head):        # it already says who
+            out.append(ln)
+            continue
+        if len(lines) == len(plan):
+            name = plan[i][0]
+        else:
+            st = _stems(text)
+            sc = [(len(st & _stems(t)), -abs(j - i), n) for j, (n, t) in enumerate(plan)]
+            best = max(sc, key=lambda x: x[:2])
+            name = best[2] if best[0] >= 2 else None
+        out.append(f"{head}{name}: {text}" if name else ln)
+    return out
+
+
+def _draft(url, model, system, user, temperature, lines, others, character):
+    """One draft: the model's answer -> cleaned lines (labels, co-star names) -> tidied. (lines, slips)."""
+    text = llm.chat(url, model, system, user, temperature)
+    alias = {a.lower(): o["name"] for o in others for a in (o.get("aliases") or []) + [o["name"]]}
+    out = []
+    main_names = [str(character.get("name") or ""), str(character.get("id") or "")]
+    for line in _clean_lines(text, keep=list(alias), main=[n for n in main_names if n]):
+        # "[cameras: macro, happy]", "[action: shrug]": the prompt's list labels copied into the brackets
+        line = re.sub(r"(?<=[\[,])\s*(?:cameras?|actions?|expressions?|moods?|emotions?)\s*:\s*", " ", line, flags=re.I)
+        m = re.match(r"^(\[[^\]]*\]\s*)?([^:\[\]]{1,31}):\s+", line)     # "Ethan: ..." -> the co-star's own name
+        if m and m.group(2).strip().lower() in alias:
+            line = (m.group(1) or "") + alias[m.group(2).strip().lower()] + ": " + line[m.end():]
+        out.append(line)
+    out = out[: int(lines) + 2 + len(others) * 2]
+    return tidy_writer_lines(out, character)
+
+
+def generate_script(url, model, title, character, set_info, lines=6, tone="funny", extra="", temperature=0.85,
+                    others=None, polish=True, scenes="auto", explain=False, brainrot=None, hook_style=None,
+                    steps=True, facts_first=True, log=print):
+    """others: the other main characters in the video, [{"name", "about"}] - they get some lines too.
+    scenes: "stay" (one place), "move" (the story travels: 1-3 [@ place] changes) or "auto" (only when it moves).
+    brainrot: the words to use (pick_brainrot_words) - the brain rot style is added to the writer's extra notes.
+    hook_style: a HOOK_STYLES id (the caller records it on the episode); None = one at random.
+    steps: facts -> plan -> two drafts (best kept) -> fix the weak lines (False = one draft + polish, the old way).
+    facts_first: look the title up on Wikipedia first (off for made-up kinds: templates.wants_facts)."""
+    if hook_style not in HOOK_STYLES:
+        hook_style = pick_hook_style()
+    if brainrot:
+        extra = (extra + " " + brainrot_rule(brainrot)).strip()
+    others = [o for o in (others or []) if isinstance(o, dict) and o.get("name")]
+    system = writer_system(title, tone, extra, scenes, explain, others, hook_style)
+    facts, plan = "", None
+    if steps:
+        if facts_first:
+            _, facts = research(title, log, url, model)
+        plan = plan_script(url, model, title, character, lines, tone, extra, facts, others=others)
+        if plan:
+            log(f"  [writer] plan: {plan['answer'][:90]}")
+    user = (
+        f"Video title: {title}\n"
+        f"Character: {character.get('name', 'the character')}. {character.get('about', '')}\n"
+        + name_rule(character) + "\n"
+        + ("Other main characters in this video (they talk too - give each of them a few lines, reacting to and "
+           "talking with the main character). Start each of their lines with EXACTLY the name shown here and a "
+           "colon, even if the description calls them something else:\n"
+           + "".join(f"- {o['name']} (write \"{o['name']}: ...\"): {str(o.get('about') or '')[:300]}\n"
+                     for o in others) if others else "")
+        + "Put every line on its own line.\n"
+        + f"Location: {set_info.get('name', '')} - {set_info.get('description', '')}\n"
+        f"Tone: {tone}. Number of lines: {int(lines)}.\n"
+        + {"stay": "Keep the whole video in this one location - no [@ ...] scene changes.\n",
+           "move": "The story travels: move to 1 to 3 other places along the way, each marked with [@ place].\n"}
+          .get(scenes, "Only use [@ place] if the story really goes somewhere else.\n")
+        + (f"Extra notes: {extra}\n" if extra else "")
+        + (f"True background facts you can use (say them simply):\n{facts[:1200]}\n" if facts else "")
+        + (("The story's spine (use it - never write these words as labels):"
+            + (f" what's at stake for the viewer: {plan['stakes']};" if plan.get("stakes") else "")
+            + (f" the big question: {plan['question']};" if plan.get("question") else "")
+            + (f" the head fake: {plan['head_fake']}." if plan.get("head_fake") else "") + "\n")
+           if plan and (plan.get("stakes") or plan.get("question") or plan.get("head_fake")) else "")
+        + ("THE PLAN - write exactly one line for each step, in this order:\n"
+           + "".join(f"{i + 1}. {b}\n" for i, b in enumerate(plan["beats"])) if plan else "")
+        + "Write the script now."
+    )
+    beats = plan["beats"] if plan else []
+    drafts = []
+    temps = (temperature, max(0.5, temperature - 0.25)) if steps else (temperature,)
+    for t in temps:
+        try:
+            got, bad = _draft(url, model, system, user, t, lines, others, character)
+            got = carry_speakers(got, beats, others)
+        except Exception as exc:
+            if not drafts and t == temps[-1]:
+                raise
+            log(f"  [writer] a draft failed ({exc.__class__.__name__})")
+            continue
+        if got:
+            drafts.append((score_script(got, bad, title, beats, lines), got, bad))
+    if not drafts:
+        raise RuntimeError("The model returned no usable lines - try again or pick another model.")
+    drafts.sort(key=lambda d: -d[0])
+    # too short for the video it's meant to be (auto-made videos of 3-5 lines, ~15 s, 2026-12-03): one more draft
+    if steps and len(drafts[0][1]) < max(4, int(lines * 0.6)):
+        log(f"  [writer] only {len(drafts[0][1])} of {lines} lines - writing it once more")
+        try:
+            got, bad = _draft(url, model, system, user + f"\nWrite ALL {int(lines)} lines.", temperature, lines,
+                              others, character)
+            got = carry_speakers(got, beats, others)
+            if got:
+                drafts.append((score_script(got, bad, title, beats, lines), got, bad))
+                drafts.sort(key=lambda d: (-(len(d[1]) >= max(4, int(lines * 0.6))), -d[0]))
+        except Exception as exc:
+            log(f"  [writer] the longer draft failed ({exc.__class__.__name__})")
+    best_score, out, bad = drafts[0]
+    if len(drafts) > 1:
+        log(f"  [writer] 2 drafts scored {drafts[0][0]:.0f} / {drafts[1][0]:.0f} - kept the better one")
+    if steps:
+        out, n_fixed = review_script(url, model, title, out, tone, facts, beats)
+        if n_fixed:
+            log(f"  [writer] the check rewrote {n_fixed} weak line(s)")
+        out, _ = tidy_writer_lines(out, character)
+        # the same words twice (the check's new line can repeat its neighbour - "He taps his paw..." x2)
+        seen, uniq = set(), []
+        for ln in out:
+            m = _LINE_HEAD.match(ln)
+            k = re.sub(r"\W+", " ", (m.group(2) if m else ln).lower()).strip()
+            if k and k in seen:
+                continue
+            seen.add(k)
+            uniq.append(ln)
+        out = uniq
+    elif polish:
+        out = polish_script(url, model, title, out, tone)
+        out, _ = tidy_writer_lines(out, character)
+    return limit_nya(fix_self_names(out, character))
+
+
+def polish_script(url, model, title, lines, tone="funny", temperature=0.4):
+    """An editor's second pass over a script: correct, natural English, each line following from the last, the
+    title's question really answered (a true fact, said simply), no joke used twice, a punchline that lands at the
+    end, max 14 words a line. Only the spoken words change: every line keeps its own [directions] and "Name:" (the
+    model is shown them but its copies are ignored), and the line count stays the same. Any problem -> the script
+    as it was."""
+    if not lines:
+        return lines
+    heads, texts = [], []
+    for ln in lines:
+        m = _LINE_HEAD.match(ln)
+        heads.append(m.group(1) if m else "")
+        texts.append((m.group(2) if m else ln).strip())
+    system = ("You are the script editor for short, funny animated Reels for adults where a character answers "
+              "a curious question. First list what is wrong with the script, then rewrite the spoken lines to fix "
+              "it. Check: wrong or made-up facts (the title's question must get a real, true answer, said simply - "
+              "a joke can exaggerate, but the answer itself is true); broken or unnatural English and made-up words; "
+              "lines that don't follow from the one before; a joke or idea used twice; a weak first line (it must be a "
+              "hook of at most 8 words - a surprising claim or bold question, never a greeting or \"Today we...\"); "
+              "an ending that doesn't land "
+              "(the last line is a punchline); more than 14 words in a line; slurs (swearing, innuendo and crude meme jokes are fine); the main character telling "
+              "what someone else says (\"Mom says...\") instead of letting them say it, or talking about someone "
+              "who never appears; \"nya\" (or any catchphrase) more than twice. Keep the same number of "
+              "lines in the same order, each line keeping its job (who speaks, names and +name words exactly). "
+              "Reply with JSON only: "
+              '{"problems": ["..."], "lines": ["...", "..."]}')
+    user = (f"Title: {title}\nTone: {tone}\nLines (the part in front of each line is the stage direction - "
+            "don't write it in your answer):\n" + "\n".join(f"{i + 1}. {h}{t}" for i, (h, t) in
+                                                           enumerate(zip(heads, texts))))
+    try:
+        r = llm.chat_json(url, model, system, user, temperature)
+        new = r.get("lines")
+    except Exception:
+        return lines
+    if not (isinstance(new, list) and len(new) == len(lines) and all(isinstance(x, str) and x.strip() for x in new)):
+        return lines
+    out = []
+    for h, old, nw in zip(heads, texts, new):
+        nw = re.sub(r"^\s*\d+[.)]\s*", "", nw.strip().strip('"'))
+        m = _LINE_HEAD.match(nw)                   # the editor copied the direction/name anyway: drop its copy
+        if m and m.group(1).strip():
+            nw = m.group(2).strip()
+        lost = set(re.findall(r"\+[a-z0-9_]+", old)) - set(re.findall(r"\+[a-z0-9_]+", nw))
+        if not nw or len(nw.split()) > 22 or lost or "[" in nw:
+            nw = old                               # too long, or it dropped someone's entrance: keep the original
+        out.append(h + nw)
+    return out
+
+
+def translate_lines(url, model, lines, language, temperature=0.2):
+    """English lines -> the same lines in `language`, in order. One request for all of them; if the model returns the
+    wrong number of lines, each line is translated on its own. Raises when Ollama can't be reached."""
+    system = (f"You translate the spoken lines and on-screen text of a short, funny animated video from English into "
+              f"{language}. Natural, everyday spoken {language} that sounds good read aloud, same meaning, tone and "
+              f"jokes, about the same length. Keep names of people and characters as they are. Write numbers the "
+              f"way a {language} speaker would say them. Reply with JSON only: "
+              '{"lines": ["...", "..."]} - exactly one translated line for each input line, in the same order.')
+    if not lines:
+        return []
+    user = "Lines:\n" + json.dumps(list(lines), ensure_ascii=False)
+    try:
+        out = llm.chat_json(url, model, system, user, temperature).get("lines")
+    except ValueError:
+        out = None
+    if isinstance(out, list) and len(out) == len(lines) and all(isinstance(x, str) and x.strip() for x in out):
+        return [x.strip() for x in out]
+    res = []                                   # one at a time when the batch came back wrong
+    for line in lines:
+        o = llm.chat_json(url, model, system, "Lines:\n" + json.dumps([line], ensure_ascii=False), temperature).get("lines")
+        if not (isinstance(o, list) and o and isinstance(o[0], str) and o[0].strip()):
+            raise ValueError(f"the model couldn't translate: {line[:60]}")
+        res.append(o[0].strip())
+    return res
+
+
+TITLE_STARTS = ["What if", "How does", "Why is", "Why do", "What does", "How can", "What happens if",
+                "How much", "How big", "Is it possible", "What would happen if", "How long"]
+TITLE_JUNK = re.compile(r"\b(nya+|nyan|meow+|uwu|owo)\b[!?.,~]*", re.I)     # interjections only ("purr" can be a topic)
+
+
+def clean_title(t):
+    t = TITLE_JUNK.sub("", t)
+    t = re.sub(r"[\U0001F300-\U0001FAFF\u2600-\u27BF]", "", t)          # no emoji
+    t = re.sub(r"\s{2,}", " ", t).strip(" -~,.!")
+    if t and not t.endswith("?") and re.match(r"(what|how|why|is|can|does|do|would|will|when|where|who)\b", t, re.I):
+        t += "?"
+    return t[:1].upper() + t[1:]
+
+
+def generate_titles(url, model, character, theme="", count=8, temperature=1.0, starts=None, hint=""):
+    """Curiosity titles like the reference channel: plain questions about the world ("What if every ant
+    vanished?", "How heavy is a cloud?"). The character presents them, so she isn't in the title, and there's no
+    "nya", cat words or emoji."""
+    system = ("You write titles for short educational-but-funny Reels that answer one curious question about the "
+              "world (science, nature, space, the body, history, everyday things). Each title is a simple, "
+              "plain-English question that makes people want to know the answer, for example:\n"
+              "What if every ant on Earth vanished?\nHow heavy is a cloud?\nWhy is the sky blue?\n"
+              "What does the inside of a volcano look like?\nHow can a plane stay in the air?\n"
+              f"Start each title with one of: {', '.join(starts or TITLE_STARTS)} (mix them"
+              + (", don't only use 'What if').\n" if not starts else ").\n")
+              + (f"Each title is about {hint}.\n" if hint else "")
+              + "Rules: under 10 words; no character names, no cat sounds or cat words (no 'nya', 'meow', 'purr', "
+              "'catgirl'), no emoji, no hashtags, no quotes, no numbering. Output ONLY the titles, one per line.")
+    user = ((f"Topic: {theme}\n" if theme else "Any topic - surprise me with things people wonder about.\n")
+            + f"Give {int(count)} different titles.")
+    out = []
+    for t in _clean_lines(llm.chat(url, model, system, user, temperature), people=False):
+        t = clean_title(t)
+        if 8 < len(t) < 90 and t.lower() not in (x.lower() for x in out):
+            out.append(t)
+    return rank_titles(url, model, out[: int(count)])
+
+
+def series_titles(url, model, idea, count=3, starts=None, hint="", temperature=0.9):
+    """Episode titles for a series about one idea: each a curious question of its own, together telling the idea
+    from different angles (no "Part 1" - each video must stand alone), in a good watching order."""
+    count = max(1, min(4, int(count)))
+    system = ("You plan a short series of educational-but-funny Reels about ONE idea. Each episode answers its own "
+              "curious question about the idea, from a different angle, so each video stands alone but together "
+              "they cover the idea; order them so the first one hooks people. "
+              f"Start each title with one of: {', '.join(starts or TITLE_STARTS)}. "
+              + (f"Each title is about {hint}. " if hint else "")
+              # "What if cats ruled the world?" became gravity / naps / silence: the titles must stay on the idea
+              + "Every title must clearly be about the idea itself - keep its main subject in the title. "
+              + "Rules: under 10 words; no character names, no emoji, no numbering, no 'Part 1'"
+              + ("" if re.search(r"\bcats?\b|\bkitt", str(idea), re.I) else ", no cat words") + ". "
+              'Reply with JSON only: {"titles": ["...", "..."]}')
+    # a few extra, then the best ones by rank_titles (it scores "a real question with a real answer" - the first
+    # try gave "How does your skin know when you're full?")
+    r = llm.chat_json(url, model, system, f"Idea: {idea}\nNumber of episodes: {count + 3}", temperature)
+    out = []
+    for t in (r.get("titles") or []):
+        t = clean_title(str(t))
+        if 8 < len(t) < 90 and t.lower() not in (x.lower() for x in out):
+            out.append(t)
+    if not out:
+        raise RuntimeError("The model returned no episode titles - try again")
+    return rank_titles(url, model, out)[:count]
+
+
+def rank_titles(url, model, titles):
+    """The titles best first: a second look scores each one (makes you curious, clear, correct English, a real
+    question with a real answer). A title with broken grammar is fixed when the fix is small. Any problem -> as
+    they were."""
+    if len(titles) < 2:
+        return titles
+    system = ("You judge titles for short educational-but-funny Reels. For each title give a score from 1 to 10: "
+              "how much it makes people curious, how clear and short it is, and whether it is a real question with "
+              "a real answer. Fix its English if it is wrong (keep the meaning). Reply with JSON only: "
+              '{"titles": [{"title": "the title (fixed if needed)", "score": 1-10}, ...]} - same order, same number.')
+    try:
+        r = llm.chat_json(url, model, system, "Titles:\n" + "\n".join(titles), 0.2).get("titles")
+        if not (isinstance(r, list) and len(r) == len(titles)):
+            return titles
+        scored = []
+        for i, (orig, x) in enumerate(zip(titles, r)):
+            t = clean_title(str(x.get("title") or orig)) if isinstance(x, dict) else orig
+            if not (8 < len(t) < 90) or abs(len(t) - len(orig)) > 25:
+                t = orig                           # a rewrite, not a fix: keep the original
+            sc = float(x.get("score") or 0) if isinstance(x, dict) else 0.0
+            scored.append((-sc, i, t))
+        return [t for _, _, t in sorted(scored)]
+    except Exception:
+        return titles
+
+
+
+def social_copy(url, model, title, lines, temperature=0.7):
+    """Caption + hashtags for a finished video. -> {"caption", "hashtags": [...], "youtube_title", "discord"}.
+    The trendy discovery tags (#fyp, #shorts...) are added per platform by postiz.py; this picks topic tags."""
+    script = "\n".join(lines[:16])
+    system = ("You write social media copy for short animated Reels/Shorts starring a cute low-poly catgirl who "
+              "answers curious questions. Reply with JSON only:\n"
+              '{"caption": "1-2 short punchy sentences that hook viewers and tease the answer, may end with a '
+              'question to drive comments, at most 2 emoji, no hashtags", '
+              '"hashtags": ["8-10 specific hashtags about the TOPIC people actually search, e.g. #science #ants '
+              '#funfacts #didyouknow #animation - lowercase, no spaces"], '
+              '"youtube_title": "catchy title under 70 characters, may end with #shorts", '
+              '"discord": "a friendly 1-2 sentence announcement for a Discord server, no hashtags", '
+              '"comment": "the first comment under the post: one short question about THIS video that viewers want '
+              'to answer (pick a side, guess, share theirs), at most 1 emoji, no hashtags"}\n'
+              "Don't use the words nya or meow. Don't invent facts that aren't in the script.")
+    user = f"Title: {title}\nScript:\n{script}"
+    r = llm.chat_json(url, model, system, user, temperature)
+    tags = [t for t in (r.get("hashtags") or []) if isinstance(t, str)]
+    return {"caption": TITLE_JUNK.sub("", str(r.get("caption") or "")).strip(), "hashtags": tags,
+            "youtube_title": TITLE_JUNK.sub("", str(r.get("youtube_title") or "")).strip(),
+            "discord": TITLE_JUNK.sub("", str(r.get("discord") or "")).strip(),
+            "comment": re.sub(r"#\w+", "", str(r.get("comment") or "")).strip()[:300]}

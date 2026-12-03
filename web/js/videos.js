@@ -1,0 +1,625 @@
+"use strict";
+/* Low Poly Studio - Videos page, its dialogs (variation, remix, compare, guests, cover) and the video editor. */
+
+// 🔁 a variation of a video: part 2 (new facts, it knows what part 1 said), or the same idea as another kind
+function openVariation(episode, title) {
+  const tpls = META.catalog.templates || [];
+  openModal({
+    title: `🔁 More like “${title}”`,
+    body: `<label class="check"><input type="radio" name="vm" value="part2" checked> 📺 <b>Part 2</b> - new facts, a new twist, a nod to this one</label>
+      <label class="check"><input type="radio" name="vm" value="kind"> 🔄 <b>The same idea as another kind of video</b></label>
+      <label class="modal-field">Kind<select id="vk">${tpls.map((t) => `<option value="${esc(t.id)}">${esc(t.icon + " " + t.name)}</option>`).join("")}</select></label>
+      <label class="modal-field">Length<select id="vl"><option value="short">Short</option><option value="medium" selected>Medium</option><option value="long">Long</option></select></label>
+      <p class="muted small">It's written, directed and rendered like a video from the Ideas page - follow it at the top right.</p>`,
+    buttons: [{ label: "Cancel", value: null }, { label: "🔁 Make it", primary: true, onClick: async (m) => {
+      await api("POST", "/api/variation", { episode, mode: $("input[name=vm]:checked", m).value, template: $("#vk", m).value, length: $("#vl", m).value });
+      toast("Making it - follow it at the top right ✓");
+    } }],
+  });
+}
+
+// 🎛 a remix: the same script in another set, look or language (up to 3), rendered for ⚖️ Compare
+function openRemix(episode, title) {
+  const sets = Object.entries(META.catalog.sets || {});
+  const looks = Object.keys(META.presets || {});
+  const langs = Object.entries(META.catalog.languages || {});
+  const row = (n) => `<div class="row" style="gap:6px;align-items:end;margin-bottom:8px"><b style="flex:0 0 18px">${n}</b>
+    <label style="flex:2">Set<select data-rs="${n}"><option value="">same</option>${sets.map(([id, s]) => `<option value="${esc(id)}">${esc(s.name || id)}</option>`).join("")}</select></label>
+    <label style="flex:1">Look<select data-rl="${n}"><option value="">same</option>${looks.map((l) => `<option>${esc(l)}</option>`).join("")}</select></label>
+    <label style="flex:1">Language<select data-rg="${n}"><option value="">same</option>${langs.map(([c, nm]) => `<option value="${esc(c)}">${esc(nm)}</option>`).join("")}</select></label></div>`;
+  openModal({
+    title: `🎛 Remix “${title}”`, wide: true,
+    body: `<p class="muted small">Same script, something different - each row is one more video. Then ⚖️ Compare them side by side and keep the best.</p>${[1, 2, 3].map(row).join("")}`,
+    buttons: [{ label: "Cancel", value: null }, { label: "🎛 Make the remixes", primary: true, onClick: async (m) => {
+      const variants = [1, 2, 3].map((n) => ({ set: $(`[data-rs="${n}"]`, m).value, look_preset: $(`[data-rl="${n}"]`, m).value, language: $(`[data-rg="${n}"]`, m).value }))
+        .filter((v) => v.set || v.look_preset || v.language);
+      if (!variants.length) { toast("Change something in at least one row", true); return false; }
+      const r = await api("POST", "/api/remix", { episode, variants });
+      toast(`${r.jobs.length} remix${r.jobs.length > 1 ? "es" : ""} rendering - ⚖️ Compare when they're done`);
+    } }],
+  });
+}
+
+// ⚖️ the videos of one remix group side by side; ⭐ Keep marks the one you'll post
+function openCompare(group, vids) {
+  const list = vids.filter((v) => v.remix && v.remix.group === group && !v.previous);
+  openModal({
+    title: "⚖️ Compare the remixes", wide: true,
+    body: `<div class="cmp-grid">${list.map((v) => `<div class="cmp-item"><video src="${esc(v.url)}" ${v.cover ? `poster="${esc(v.cover)}"` : ""} controls playsinline preload="none"></video>
+      <div class="small"><b>${esc(v.remix.what || "")}</b>${v.remix.picked ? " ⭐" : ""}</div>
+      <button class="small-btn" data-keep="${esc(v.episode)}">⭐ Keep this one</button></div>`).join("")}</div>
+      <p class="muted small">Still rendering ones appear here when they're done. ⭐ marks the one you'll post (the others stay - delete them on the Videos page if you like).</p>`,
+    buttons: [{ label: "Close" }],
+    onOpen: (m) => $$("[data-keep]", m).forEach((b) => b.onclick = guard(async () => {
+      await api("POST", "/api/remix/pick", { episode: b.dataset.keep });
+      toast("Kept ⭐"); pageVideos();
+    })),
+  });
+}
+
+// 🎭 Guests: the people in a rendered video - keep one as a regular (Assets → Actors), same look and voice next time
+async function openGuests(episode) {
+  const r = await api("POST", "/api/actors/guests", { episode });
+  if (!r.guests.length) { toast("Nobody else is in this video - only the main characters"); return; }
+  openModal({
+    title: "🎭 Keep a guest as a regular",
+    body: `<p class="muted small">A regular keeps the look, height and voice they had here. Pick them in Custom Video (💡 Idea → ⭐ Regulars) and the script brings them back; edit them in Assets → Actors.</p>
+      ${r.guests.map((g, k) => `<div class="row guest-row" style="align-items:flex-end;gap:8px;margin-bottom:8px">
+        <label style="flex:1">Name<input type="text" data-gname="${k}" value="${esc(g.name)}"></label>
+        <span class="muted small" style="flex:2">${esc(g.looks || "")}</span>
+        ${g.kept ? `<span class="pill">⭐ a regular</span>` : `<button data-gkeep="${k}">⭐ Keep</button>`}</div>`).join("")}`,
+    buttons: [{ label: "Close" }],
+    onOpen: (m) => $$("[data-gkeep]", m).forEach((b) => b.onclick = guard(async (e) => {
+      const btnEl = e.currentTarget, g = r.guests[Number(btnEl.dataset.gkeep)];
+      const name = $(`[data-gname="${btnEl.dataset.gkeep}"]`, m).value.trim();
+      btnEl.disabled = true;
+      try {
+        const a = await api("POST", "/api/actors/keep", { episode, who: g.who, name });
+        btnEl.outerHTML = `<span class="pill">⭐ ${esc(a.name)} is a regular</span>`;
+        toast(`${a.name} will come back ✓`);
+      } catch (err) { btnEl.disabled = false; throw err; }
+    })),
+  });
+}
+
+// 🖼 Cover: the video's cover picture (made with every render), downloaded for posting, or picked again
+function openCover(key, episode, img, title, imgB = "") {
+  const one = (src, ab) => `<div class="cover-ab"><img src="${esc(src)}" alt="Cover ${ab}" class="cover-big">
+    <button class="small-btn" data-posted="${ab}">📤 I posted ${ab.toUpperCase()}</button></div>`;
+  const draw = (src) => src ? `<div class="cover-pair">${one(src, "a")}${imgB ? one(imgB, "b") : ""}</div>`
+    : `<p class="muted">No cover yet - this video was made before covers existed.</p>`;
+  openModal({
+    title: `🖼 Cover - ${title}`, wide: !!imgB,
+    body: `<div class="cover-wrap">${draw(img)}</div>
+      <p class="muted small">The best frame of the video (the picture model picks it) with the title on top, in the video's look. Post it as the Reel's cover.</p>
+      <div class="btns" style="align-items:center">
+        ${img ? `<a class="btn" id="cv-dl" href="${esc(img.split("?")[0])}" download>⬇ Download</a>` : ""}
+        ${episode ? `<button id="cv-again">🔄 Let the AI pick again</button>
+        <label class="small" style="display:flex;gap:6px;align-items:center">or use shot <input id="cv-shot" type="number" min="1" style="width:64px"></label>
+        <button id="cv-use">Use it</button>` : ""}</div>
+      <div id="cv-job" class="inline-job"></div>`,
+    buttons: [{ label: "Close" }],
+    onOpen: (box) => {
+      const run = (shot) => guard(async (e) => {
+        const btnEl = e.currentTarget;
+        btnEl.disabled = true;
+        const job = await api("POST", `/api/videos/${encodeURIComponent(key)}/cover`, { episode, shot });
+        watchJob(job, $("#cv-job", box), (j) => {
+          btnEl.disabled = false;
+          if (j.status !== "done") { toast("Couldn't make the cover - see the log", true); return; }
+          toast("New cover ✓");
+          if (!box.isConnected) {                 // the popup was closed while it worked: refresh the Videos page
+            if (location.hash === "#videos") pageVideos();
+            return;
+          }
+          $(".cover-wrap", box).innerHTML = draw(j.result.cover + "?t=" + Date.now());
+          $("#cv-job", box).innerHTML = "";
+        });
+      });
+      if ($("#cv-again", box)) $("#cv-again", box).onclick = run(0);
+      const posted = () => $$("[data-posted]", box).forEach((b) => b.onclick = guard(async () => {     // A/B: which one went up
+        await api("PUT", `/api/stats/${encodeURIComponent(key)}`, { posted_cover: b.dataset.posted });
+        $$("[data-posted]", box).forEach((x) => x.classList.toggle("primary", x === b));
+        toast(`Cover ${b.dataset.posted.toUpperCase()} noted - 📊 Stats compares them`);
+      }));
+      posted();
+      api("GET", "/api/stats").then((s) => { const c = s.covers[key]; if (c) $(`[data-posted="${c}"]`, box)?.classList.add("primary"); }).catch(() => {});
+      if ($("#cv-use", box)) $("#cv-use", box).onclick = (e) => {
+        const n = Number($("#cv-shot", box).value);
+        if (!n) { toast("Type a shot number (🎞 Shots shows them in order)", true); return; }
+        run(n)(e);
+      };
+    },
+  });
+}
+
+// Videos page filters: where a video has gone (Postiz, Zipline) and what the check after the render said
+const VID_FILTERS = [
+  ["all", "All", () => true],
+  ["postiz", "📤 Sent to Postiz", (v) => !!v.postiz],
+  ["posted", "✅ Posted", (v) => !!v.postiz && Object.values(v.postiz).includes("PUBLISHED")],
+  ["unsent", "📭 Not sent yet", (v) => !v.postiz],
+  ["zipline", "🔗 On Zipline", (v) => !!v.zipline],
+  ["clean", "✓ Checked, all fine", (v) => Array.isArray(v.check) && !v.check.length],
+  ["issues", "⚠️ Has issues", (v) => Array.isArray(v.check) && v.check.length > 0],
+];
+let VID_FILTER = localStorage.getItem("lp_vidfilter") || "all";
+async function pageVideos() {
+  const all = await api("GET", "/api/videos");
+  if (!VID_FILTERS.some(([id]) => id === VID_FILTER)) VID_FILTER = "all";
+  const vids = all.filter(VID_FILTERS.find(([id]) => id === VID_FILTER)[2]);
+  const pzState = (v) => { const s = Object.values(v.postiz || {}); return s.includes("PUBLISHED") ? "posted" : s.includes("QUEUE") ? "scheduled" : "draft"; };
+  const filterRow = all.length ? `<div class="chips vid-filters">${VID_FILTERS.map(([id, label, f]) => { const n = all.filter(f).length;
+    return `<button class="chip-btn ${id === VID_FILTER ? "on" : ""}" data-vf="${id}" ${n || id === VID_FILTER ? "" : "disabled"}>${label} <span class="muted">${n}</span></button>`; }).join("")}</div>` : "";
+  app.innerHTML = `<h2>Videos</h2>${filterRow}${!vids.length && all.length ? '<p class="muted">No videos match this filter.</p>' : ""}${vids.length ? `<div class="cards">${vids.map((v) => `
+    <div class="card"><video src="${esc(v.url)}" ${v.cover ? `poster="${esc(v.cover)}"` : ""} controls preload="none" playsinline></video>
+      <div class="title">${v.previous ? '<span class="pill">Earlier version</span> ' : ""}${v.series ? `<span class="pill" title="Series: ${esc(v.series.idea || "")}">📺 ${esc(String(v.series.idea || "").slice(0, 24))} ${v.series.part}/${v.series.of}</span> ` : ""}${v.batch ? `<span class="pill" title="Made in a batch from the Ideas page">🎬 Batch ${v.batch.part}/${v.batch.of}</span> ` : ""}${v.variation ? `<span class="pill" title="Made from “${esc(v.variation.title || "")}”">🔁 ${v.variation.mode === "part2" ? "Part 2" : "Variation"}</span> ` : ""}${v.remix ? `<span class="pill" title="Remix group - 🎛 Compare">🎛 ${esc(v.remix.what || "")}${v.remix.picked ? " ⭐" : ""}</span> ` : ""}${esc(v.title || v.name)}</div>
+      <div class="muted small">${ago(v.updated)} · ${(v.size / 1048576).toFixed(1)} MB
+        ${v.check ? (v.check.length ? `<button class="check-chip ${v.check.some((i) => i.level === "warn") ? "warn" : ""}" data-check="${esc(v.key)}" title="What the check after the render found">⚠️ ${v.check.length} to look at</button>`
+          : '<span class="check-chip ok" title="The check after the render found nothing">✓ checked</span>') : ""}
+        ${v.postiz ? `<span class="check-chip ${pzState(v) === "posted" ? "ok" : ""}" title="Sent to Postiz: ${esc(Object.entries(v.postiz).map(([p, s]) => `${p} ${s.toLowerCase()}`).join(", "))}">📤 ${pzState(v)}</span>` : ""}
+        ${v.zipline ? `<a class="check-chip" href="${esc(v.zipline)}" target="_blank" rel="noopener" title="On your Zipline">🔗 Zipline</a>` : ""}</div>
+      <div class="btns"><a class="btn" href="${esc(v.url)}" download>⬇ Download</a>
+        ${v.episode ? `<button data-redit="${esc(v.episode)}" class="primary">✏️ Edit</button>` : ""}
+        ${META.settings.postiz?.url ? `<button data-pz="${esc(v.key)}">📤 Postiz</button>` : ""}
+        ${META.settings.zipline?.url ? `<button data-zip="${esc(v.key)}" title="Upload to your Zipline and copy the link">🔗 Link</button>` : ""}
+        ${v.sheet ? `<button data-sheet="${esc(v.sheet)}" title="One frame from every shot">🎞 Shots</button>` : ""}
+        ${!v.previous && v.episode ? `<button data-guests="${esc(v.episode)}" title="Keep someone from this video as a regular">🎭 Guests</button>` : ""}
+        ${!v.previous && v.episode ? `<button data-vary="${esc(v.episode)}" data-title="${esc(v.title || v.name)}" title="A part 2, or the same idea as another kind of video">🔁 Variation</button>` : ""}
+        ${!v.previous && v.episode ? `<button data-remix="${esc(v.episode)}" data-title="${esc(v.title || v.name)}" title="The same script in another set, look or language">🎛 Remix</button>` : ""}
+        ${v.remix ? `<button data-compare="${esc(v.remix.group)}" title="See the remixes side by side and pick one">⚖️ Compare</button>` : ""}
+        ${!v.previous && (v.cover || v.episode) ? `<button data-cover="${esc(v.key)}" data-ep="${esc(v.episode || "")}" data-img="${esc(v.cover || "")}" data-imgb="${esc(v.cover_b || "")}" data-title="${esc(v.title || v.name)}" title="The cover pictures for posting (A and B)">🖼 Cover</button>` : ""}
+        <button data-rename="${esc(v.key)}" data-title="${esc(v.title || v.name)}">✏️ Rename</button>
+        <button data-delete="${esc(v.key)}" data-title="${esc(v.title || v.name)}" class="danger">🗑 Delete</button></div>
+      <div class="pz-box" id="pz-${esc(v.key)}"></div></div>`).join("")}</div>`
+    : all.length ? "" : '<p class="muted">No videos yet. Make one on the Create page.</p>'}`;
+  $$("[data-vf]").forEach((b) => b.onclick = () => { VID_FILTER = b.dataset.vf; localStorage.setItem("lp_vidfilter", VID_FILTER); pageVideos(); });
+  $$("[data-cover]").forEach((b) => b.onclick = () => openCover(b.dataset.cover, b.dataset.ep, b.dataset.img, b.dataset.title, b.dataset.imgb));
+  $$("[data-check]").forEach((b) => b.onclick = () => {
+    const v = vids.find((x) => x.key === b.dataset.check);
+    openModal({
+      title: `⚠️ ${v.title || v.name}`,
+      body: `<p class="muted small">Checked automatically after the render - the things someone reviewing the video would look for. Shot numbers are in the order 🎞 Shots shows them.</p>
+        <div class="check-list">${v.check.map((i) => `<div class="check-item ${i.level}">
+          <div>${i.level === "warn" ? "⚠️" : "ℹ️"} ${esc(i.what)}${i.shots.length ? ` <span class="muted small">(shot${i.shots.length > 1 ? "s" : ""} ${esc(i.shots.join(", "))})</span>` : ""}</div>
+          ${i.fix ? `<div class="muted small">→ ${esc(i.fix)}</div>` : ""}</div>`).join("")}</div>`,
+      buttons: [...(v.sheet ? [{ label: "🎞 Show the shots", left: true, onClick: (m) => {
+        if (!$(".sheet-strip", m)) $(".modal-body", m).insertAdjacentHTML("beforeend", `<div class="sheet-strip" style="overflow-x:auto;margin-top:8px;border-radius:8px;background:#000">
+          <img src="${esc(v.sheet)}?v=${Date.now()}" alt="" style="height:220px;max-width:none;display:block;image-rendering:pixelated"></div>`);
+        return false;
+      } }] : []), { label: "Close" }],
+    });
+  });
+  $$("[data-guests]").forEach((b) => b.onclick = guard(() => openGuests(b.dataset.guests)));
+  $$("[data-vary]").forEach((b) => b.onclick = () => openVariation(b.dataset.vary, b.dataset.title));
+  $$("[data-remix]").forEach((b) => b.onclick = () => openRemix(b.dataset.remix, b.dataset.title));
+  $$("[data-compare]").forEach((b) => b.onclick = () => openCompare(b.dataset.compare, vids));
+  $$("[data-sheet]").forEach((b) => b.onclick = () => {
+    const card = b.closest(".card");
+    const open = $(".sheet-strip", card);
+    if (open) { open.remove(); return; }
+    card.insertAdjacentHTML("beforeend", `<div class="sheet-strip" style="overflow-x:auto;margin-top:8px;border-radius:8px;background:#000">
+      <img src="${esc(b.dataset.sheet)}?v=${Date.now()}" alt="One frame from every shot" style="height:220px;max-width:none;display:block;image-rendering:pixelated"></div>`);
+  });
+  $$("[data-zip]").forEach((b) => b.onclick = guard(async (e) => busy(e.currentTarget, "🔗 Uploading…", async () => {
+    const r = await api("POST", "/api/zipline/link", { video: b.dataset.zip });
+    if (!r.ok) throw new Error(r.error);
+    try { await navigator.clipboard.writeText(r.url); toast("Link copied ✓"); }
+    catch { await uiPrompt("Your link", { label: "Copy it from here", value: r.url, ok: "Done" }); }
+  })));
+  $$("[data-pz]").forEach((b) => b.onclick = guard(async (e) => busy(e.currentTarget, "✍ Writing captions…", async () => {
+    const video = b.dataset.pz, box = document.getElementById("pz-" + video);
+    const r = await api("POST", "/api/postiz/captions", { video });
+    if (!r.ok) throw new Error(r.error);
+    const caps = r.captions;
+    if (!Object.keys(caps).length) throw new Error("No channels ticked - choose them in Settings → 📤 Postiz");
+    const icon = { instagram: "📸", facebook: "📘", tiktok: "🎵", youtube: "▶", discord: "💬" };
+    box.innerHTML = `<div class="panel" style="margin-top:8px"><h4 style="margin:0 0 6px">📤 Drafts for Postiz <span class="muted small">— edit anything, then send</span></h4>
+      ${Object.entries(caps).map(([id, c]) => `<div class="pz-cap"><b>${icon[c.platform] || "•"} ${esc(c.name || c.platform)}</b>
+        ${"title" in c ? `<input type="text" data-pt="${esc(id)}" value="${esc(c.title)}" maxlength="${c.platform === "tiktok" ? 90 : 100}" placeholder="Title">` : ""}
+        <textarea rows="${c.platform === "discord" ? 2 : 4}" data-pc="${esc(id)}">${esc(c.content)}</textarea>
+        ${"comment" in c ? `<label class="muted small">💬 First comment (empty = none)</label><input type="text" data-pcm="${esc(id)}" value="${esc(c.comment)}" maxlength="300">` : ""}</div>`).join("")}
+      <div class="pz-cap"><b>🗓 When</b> <input type="datetime-local" data-pzwhen style="max-width:240px"> <span class="muted small" data-pzwhy>finding the next free time slot…</span></div>
+      <div class="btns"><button class="primary" data-pzgo>📤 Create drafts</button><button data-pzx>Cancel</button></div><div class="inline-job" data-pzjob></div>
+      <p class="muted small" style="margin:4px 0 0">They land in Postiz as drafts - nothing is posted until you schedule them there. Thumbnail: ${esc({ a: "cover A", b: "cover B", frame: "the cover's frame", off: "the platform picks" }[META.settings.postiz?.cover || "a"] || "cover A")} (Settings → 📤 Postiz).</p></div>`;
+    $("[data-pzx]", box).onclick = () => { box.innerHTML = ""; };
+    const whenIn = $("[data-pzwhen]", box), whenWhy = $("[data-pzwhy]", box);
+    const localValue = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    api("GET", "/api/postiz/slot").then((s) => {
+      if (!box.contains(whenIn)) return;
+      if (s.ok) { if (!whenIn.value) whenIn.value = localValue(new Date(s.date)); whenWhy.textContent = s.from === "slot" ? "the next free time slot - change it if you like" : "no time slots set in Postiz (a channel's ⋯ → Edit Time Slots) - tomorrow"; }
+      else whenWhy.textContent = "couldn't ask Postiz - pick a time, or leave it empty for the next free slot";
+    }).catch(() => { whenWhy.textContent = "leave it empty for the next free slot"; });
+    $("[data-pzgo]", box).onclick = guard(async () => {
+      $$("[data-pc]", box).forEach((t) => { caps[t.dataset.pc].content = t.value; });
+      $$("[data-pt]", box).forEach((t) => { caps[t.dataset.pt].title = t.value; });
+      $$("[data-pcm]", box).forEach((t) => { caps[t.dataset.pcm].comment = t.value; });
+      const when = whenIn.value ? new Date(whenIn.value) : null;
+      if (when && isNaN(when)) throw new Error("That date doesn't look right");
+      const job = await api("POST", "/api/postiz/draft", { video, captions: caps, date: when ? when.toISOString() : "" });
+      watchJob(job, $("[data-pzjob]", box), (j) => {
+        if (j.status === "done") { toast("Drafts created in Postiz ✓"); box.innerHTML = `<p class="small" style="margin-top:6px"><span class="pill ok">drafts created</span> ${when ? "for " + esc(when.toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })) : "at the next free time slot"} - schedule them in Postiz.</p>`; }
+        else toast("Postiz drafts failed - see the log", true);
+      });
+    });
+  })));
+}
+
+/* ------------------------------------------------------------------ VIDEO EDITOR (Videos page: ✏️ Edit & re-render)
+   One place to change a saved video: scenes, shots, look & filters, text, watermark, music & sound, things.
+   Saves the episode (web/episode_edit.py) and renders it again. The video being replaced is kept in output/previous/. */
+document.addEventListener("click", (e) => {
+  const b = e.target.closest && e.target.closest("[data-redit]");
+  if (!b || document.querySelector(".modal-wrap")) return;           // one editor at a time
+  openVideoEditor(b.dataset.redit).catch((err) => toast(err.message, true));
+});
+
+// Videos page: rename (the name in the list only) and delete (moves the file to output/.trash, keeps the script)
+document.addEventListener("click", async (e) => {
+  const rn = e.target.closest && e.target.closest("[data-rename]");
+  const del = e.target.closest && e.target.closest("[data-delete]");
+  if (rn) {
+    const title = await uiPrompt("Rename video", { label: "The name shown in the Videos list (the video itself is not changed)",
+      value: rn.dataset.title || "", ok: "Rename" });
+    if (!title || !title.trim()) return;
+    try { await api("PUT", `/api/videos/${rn.dataset.rename}`, { title: title.trim() }); }
+    catch (err) { return toast(err.message, true); }
+    toast("Renamed ✓");
+    pageVideos();
+  }
+  if (del) {
+    const name = del.dataset.title || del.dataset.delete;
+    if (!(await uiConfirm(`Delete "${name}"? The video file moves to output/.trash. Its script stays, so you can render it again.`,
+      { title: "Delete video", ok: "Delete", danger: true }))) return;
+    try { await api("DELETE", `/api/videos/${del.dataset.delete}`); }
+    catch (err) { return toast(err.message, true); }
+    toast("Video moved to the trash");
+    pageVideos();
+  }
+});
+
+const VE_TABS = [["scenes", "🎬 Scenes"], ["shots", "🎞 Shots"], ["look", "🎨 Look & filters"], ["text", "🔤 Text"],
+  ["brand", "🏷 Watermark & end"], ["sound", "🎵 Music & sound"], ["things", "👥 Who & what appears"]];
+const VE_CORNERS = ["top-left", "top-right", "bottom-left", "bottom-right"];
+const VE_MODES = ["words", "line"];
+const VE_HEX = (c) => "#" + c.map((v) => Math.round(v * 255).toString(16).padStart(2, "0")).join("");
+const VE_RGB = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+const VE_GRID = "display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px";
+
+async function openVideoEditor(id) {
+  // the episode is needed; the lists fall back to empty so one failing request can't stop the editor opening
+  const soft = (p, fallback) => p.catch(() => fallback);
+  const [ep, models, music, fonts] = await Promise.all([
+    api("GET", `/api/episodes/${id}`), soft(api("GET", "/api/imported/models"), []),
+    soft(api("GET", "/api/music"), []), soft(api("GET", "/api/fonts"), [])]);
+  const D = META.defaults;
+  const setsNow = () => META.catalog.sets;
+  const sfxKind = (kind) => Object.keys(META.sfx).filter((k) => META.sfx[k].kind === kind);
+  const fontNames = (fonts || []).map((f) => (typeof f === "string" ? f : f.name)).filter(Boolean);
+  const sceneOf = (s) => s.set || ep.set;
+  const marksOf = (sid) => setsNow()[sid]?.marks || ["center"];
+  const pairOpts = (pairs, cur) => pairs.map(([v, l]) => `<option value="${esc(v)}" ${String(v) === String(cur) ? "selected" : ""}>${esc(l)}</option>`).join("");
+  const sceneOpts = (cur, blank) => {
+    const sets = setsNow(), ids = Object.keys(sets);
+    if (cur && !sets[cur]) ids.unshift(cur);                  // e.g. a "new:..." scene that isn't in the list yet
+    return pairOpts([...(blank !== undefined ? [["", blank]] : []), ...ids.map((k) => [k, sets[k]?.name || k])], cur);
+  };
+  const castChoice = {};                                      // thing name -> "imp:<id>" | "generate"
+
+  // runs of shots in the same place = scenes
+  const runs = () => {
+    const out = [];
+    ep.shots.forEach((s, i) => {
+      const sid = sceneOf(s), last = out[out.length - 1];
+      if (last && last.sid === sid) last.idx.push(i); else out.push({ sid, idx: [i] });
+    });
+    return out;
+  };
+
+  // settings: a field per default; ticked = changed for this video only
+  const choicesFor = (obj, k) => {
+    if (obj === "look" && k === "tint") return META.tints;
+    if (obj === "captions" && k === "mode") return VE_MODES;
+    if (obj === "captions" && k === "style") return ["pixel", "boxed", "highlight", "gradient"];
+    if (obj === "captions" && k === "effect") return META.effects;
+    if (obj === "captions" && k === "font" && fontNames.length) return fontNames;
+    if (obj === "branding" && k === "watermark_corner") return VE_CORNERS;
+    return null;
+  };
+  const fieldRows = (obj, defs, cur) => Object.keys(defs).filter((k) => !(defs[k] && typeof defs[k] === "object"
+      && !Array.isArray(defs[k]))).map((k) => {     // nested groups (captions.hud_kinds) have their own controls
+    const has = k in cur, base = defs[k], val = has ? cur[k] : base, dis = has ? "" : "disabled";
+    const choices = choicesFor(obj, k);
+    let ctl;
+    if (choices) ctl = `<select data-act="val" data-obj="${obj}" data-k="${k}" ${dis}>${pairOpts(choices.map((c) => [c, c]), val)}</select>`;
+    else if (typeof base === "boolean") ctl = `<input type="checkbox" style="align-self:flex-start;width:auto" data-act="val" data-type="bool" data-obj="${obj}" data-k="${k}" ${val ? "checked" : ""} ${dis}>`;
+    else if (Array.isArray(base)) ctl = `<input type="color" data-act="val" data-type="color" data-obj="${obj}" data-k="${k}" value="${VE_HEX(val)}" ${dis}>`;
+    else if (typeof base === "number") ctl = `<input type="number" step="any" data-act="val" data-type="num" data-obj="${obj}" data-k="${k}" value="${esc(val)}" ${dis}>`;
+    else ctl = `<input type="text" data-act="val" data-obj="${obj}" data-k="${k}" value="${esc(val)}" ${dis}>`;
+    return `<label style="display:flex;flex-direction:column;gap:4px"><span><input type="checkbox" data-act="ovr" data-obj="${obj}" data-k="${k}" ${has ? "checked" : ""}> ${esc(titleCase(k))}</span>${ctl}</label>`;
+  }).join("");
+  const setObj = (obj, k, v) => { ep[obj] = ep[obj] || {}; ep[obj][k] = v; };
+  const toggleOvr = (obj, k, on) => {
+    if (on) return setObj(obj, k, JSON.parse(JSON.stringify(D[obj][k])));
+    if (ep[obj]) { delete ep[obj][k]; if (!Object.keys(ep[obj]).length) delete ep[obj]; }
+  };
+  const readVal = (el) => {
+    const t = el.dataset.type;
+    if (t === "bool") return el.checked;
+    if (t === "num") return el.value === "" ? 0 : Number(el.value);
+    if (t === "color") return VE_RGB(el.value);
+    return el.value;
+  };
+
+  const shotRow = (s, i) => {
+    const multi = Array.isArray(s.actions);
+    return `<div class="shot" data-i="${i}" style="border-top:1px solid var(--line);padding:8px 0">
+      <div style="display:flex;gap:6px;align-items:center">
+        <span class="num">${i + 1}</span>
+        <input type="text" data-act="shot" data-k="line" placeholder="What she says (empty = silent)" value="${esc(s.line || "")}" style="flex:1">
+        <button data-mv="up" title="Move up">↑</button><button data-mv="down" title="Move down">↓</button>
+        <button data-mv="del" class="danger" title="Remove this shot">✕</button></div>
+      <div class="row">
+        <label>Scene (place)<select data-act="shot" data-k="set">${sceneOpts(s.set || "", "same as the video")}</select></label>
+        <label>Camera<select data-act="shot" data-k="camera">${options(Object.keys(cat().cameras), s.camera || "medium")}</select></label>
+        ${multi ? `<label>Action<input type="text" disabled value="several actions (edit on the Create page)"></label>`
+          : `<label>Action<select data-act="shot" data-k="action">${options(Object.keys(cat().anims), s.action || "idle")}</select></label>`}
+        <label>Seconds<input type="number" data-act="shot" data-k="duration" min="0.5" step="0.5" placeholder="auto" value="${esc(s.duration ?? "")}"></label>
+        <label>Sound effect<select data-act="shot" data-k="sfx"><option value="__auto" ${"sfx" in s ? "" : "selected"}>auto</option>
+          <option value="" ${s.sfx === "" ? "selected" : ""}>none</option>${pairOpts(sfxKind("oneshot").map((k) => [k, META.sfx[k].label]), typeof s.sfx === "string" ? s.sfx : "")}</select></label>
+        <label>Light<select data-act="shot" data-k="light">${pairOpts([["", "no change"], ...Object.entries(cat().lights || {})], s.light || "")}</select></label>
+        ${speakersOf(ep).length > 1 ? `<label>Says it<select data-act="shot" data-k="speaker">${pairOpts(speakersOf(ep).map((c) => [c, titleCase(c)]), s.speaker || mainId(ep))}</select></label>` : ""}
+      </div>
+      ${(ep.co_stars || []).length ? `<div class="row">
+        <label>The others while this is said<select data-act="shot" data-k="listen">${pairOpts([["", "listen (idle, turned to the speaker)"],
+          ...Object.keys(cat().anims).filter((a) => !cat().anims[a].moves && !["float_up", "land", "fall", "float"].includes(a)).map((a) => [a, a])], s.listen || "")}</select></label>
+        <label class="check" style="align-self:flex-end"><input type="checkbox" data-act="shot" data-k="both" ${s.both ? "checked" : ""}> Everyone in the frame</label></div>` : ""}</div>`;
+  };
+  const cat = () => META.catalog;
+
+  const drawScenes = () => {
+    const rs = runs();
+    const cards = rs.map((r, n) => `<div class="panel" style="margin-bottom:10px">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <b>Scene ${n + 1}</b><span class="muted small">shots ${r.idx[0] + 1}${r.idx.length > 1 ? "–" + (r.idx[r.idx.length - 1] + 1) : ""} (${r.idx.length})</span>
+          <select data-act="run-scene" data-run="${n}" style="flex:1;min-width:170px">${sceneOpts(r.sid)}</select>
+          <button data-act="run-gen" data-run="${n}">✨ Make a new place for these shots</button></div>
+        <ul class="small" style="margin:8px 0 0;padding-left:18px">${r.idx.map((i) => `<li>${i + 1}. ${esc(ep.shots[i].line || "(no line)")}</li>`).join("")}</ul></div>`).join("");
+    return `<p class="muted small" style="margin-top:0">Each card is one scene: the shots in the same place. Change the place for a whole card, or make a new place
+        from a description (it's made now and shown here). Shots can also get their own place on the Shots tab.</p>
+      ${cards || '<p class="muted">No shots yet - add some on the Shots tab.</p>'}`;
+  };
+  const drawShots = () => `${ep.shots.map(shotRow).join("") || '<p class="muted">No shots.</p>'}
+    <div class="btns"><button data-act="add-shot">＋ Add shot</button></div>`;
+  const drawLook = () => `<label>Look preset<select data-act="look-preset">${pairOpts([["", "Global look (your settings)"],
+      ...Object.keys(META.presets).map((k) => [k, k])], ep.look_preset || "")}</select></label>
+    <p class="muted small">Tick a setting to change it for this video only. Everything else comes from the preset.</p>
+    <div style="${VE_GRID}">${fieldRows("look", D.look, ep.look || {})}</div>`;
+  const drawText = () => `<label>Video language<select data-act="lang">${pairOpts([["", `Settings default (${langName(META.settings.language)})`],
+      ...Object.entries(cat().languages || {})], ep.language || "")}</select></label>
+    ${(ep.language || META.settings.language || "en") !== "en" ? `<div class="btns"><button data-act="trans">🌐 Check translation</button></div>` : ""}
+    ${drawExtras()}
+    <p class="muted small" style="margin-top:0">Subtitles and the title card. Tick to change for this video.</p>
+    <div style="${VE_GRID}">${fieldRows("captions", D.captions, ep.captions || {})}</div>`;
+  // on-screen extras in THIS video (the user, 2026-11-28: switch off the ones that don't make sense, then re-render)
+  const EXTRAS = [["meter", "📊 Meters"], ["count", "🔢 Counters"], ["label", "🪧 Name signs"], ["bubble", "💬 Speech bubbles"],
+    ["header", "📑 Section headers"], ["arrow", "⬇️ Arrow labels"], ["pov", "🎴 POV card"], ["dialog", "🗔 Dialog boxes"], ["card", "🟥 Title cards (one big word)"], ["tag", "🏷 Corner tag (BOSS: ME)"]];
+  const drawExtras = () => {
+    const used = new Set(ep.shots.flatMap((s) => (s.hud || []).map((h) => h.kind)));
+    const kinds = { ...(D.captions.hud_kinds || {}), ...((ep.captions || {}).hud_kinds || {}) };
+    const stick = (ep.captions || {}).stickers ?? D.captions.stickers;
+    const rows = EXTRAS.filter(([k]) => used.has(k)).map(([k, l]) =>
+      `<label class="check"><input type="checkbox" data-act="extra" data-k="${k}" ${kinds[k] !== false ? "checked" : ""}> ${l}</label>`);
+    rows.push(`<label class="check"><input type="checkbox" data-act="extra" data-k="stickers" ${stick ? "checked" : ""}> 💥 Sound words (BOOM!, POP!)</label>`);
+    return `<div class="panel" style="margin:10px 0"><b>On-screen extras in this video</b>
+      <p class="muted small" style="margin:4px 0 6px">Untick what doesn't make sense, then 🎬 Save &amp; re-render - the 3D frames are reused, so it's quick.</p>
+      <div style="display:flex;flex-wrap:wrap;gap:6px 16px">${rows.join("")}</div></div>`;
+  };
+  const drawBrand = () => `<p class="muted small" style="margin-top:0">Watermark in a corner of every frame, and the end card (leave the text empty for none).</p>
+    <div style="${VE_GRID}">${fieldRows("branding", D.branding, ep.branding || {})}</div>`;
+  const drawSound = () => {
+    const musicCur = ep.music === undefined ? "__default" : ep.music;
+    const track = music.find((t) => t.path === ep.music);
+    const ambCur = ep.ambience === undefined ? "auto" : ep.ambience;
+    return `<h4 style="margin:0 0 4px">Background music</h4>
+      <select data-act="music">${pairOpts([["__default", "Default music (from your settings)"], ["", "No music"],
+        ...music.map((t) => [t.path, t.name])], musicCur)}</select>
+      ${track ? `<audio controls src="${esc(track.url)}" style="width:100%;margin-top:6px"></audio>` : ""}
+      <h4 style="margin:16px 0 4px">Background sound</h4>
+      <select data-act="ambience">${pairOpts([["auto", "Automatic (by place)"], ["", "No background sound"],
+        ...sfxKind("ambience").map((k) => [k, META.sfx[k].label])], ambCur)}</select>
+      <p class="muted small">Sound effects are chosen per shot on the Shots tab.</p>`;
+  };
+  // 👥 who and what appears (the user, 2026-11-28: "a bystander spawns in and I want to remove it, or change its
+  // model"): every person / thing with 🗑 remove, 📦 a model of yours, 🧍 an actor (people), ✨ its own (things);
+  // and the cutaways, each removable. Removed people's lines go to her.
+  const modelName = (mid) => (models.find((m) => m.id === mid) || {}).name || mid;
+  const castNow = (name, info) => {
+    if (castChoice[name] === "generate" || info.generated) return "✨ made by the AI for this video";
+    const imp = (castChoice[name] || "").startsWith("imp:") ? castChoice[name].slice(4) : (info.model_id || (info.def?.by === "imported" && info.def.model?.id));
+    if (imp) return `📦 ${modelName(imp)}`;
+    if (info.actor) return `🧍 actor: ${info.actor}`;
+    return info.type === "person" ? "🧍 picked at render (an actor of yours, or a generic person)" : "picked at render (your models first)";
+  };
+  const drawThings = () => {
+    const cast = Object.entries(ep.cast || {}).filter(([, info]) => info);
+    const cuts = ep.shots.map((s, i) => [s, i]).filter(([s]) => s.cutaway);
+    const rows = cast.map(([name, info]) => {
+      const lines = ep.shots.filter((s) => s.speaker === name && s.line).length;
+      const enters = ep.shots.filter((s) => (s.events || []).some((e) => e.who === name)).length;
+      return `<div class="panel" style="margin-bottom:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <div style="flex:1;min-width:180px"><b>${esc(titleCase(name))}</b> <span class="muted small">${info.type === "person" ? "person" : "thing"}${info.style ? " · " + esc(info.style) : ""}
+          · in ${enters} shot${enters === 1 ? "" : "s"}${lines ? ` · says ${lines} line${lines === 1 ? "" : "s"}` : ""}</span>
+          <div class="muted small">${esc(castNow(name, info))}${info.looks ? ` · “${esc(String(info.looks).slice(0, 60))}”` : ""}</div></div>
+        <button data-act="cast-model" data-name="${esc(name)}" title="One of your imported models plays it">📦 My model</button>
+        ${info.type === "person" ? `<button data-act="cast-actor" data-name="${esc(name)}" title="One of your actors plays them">🧍 Actor</button>`
+          : `<button data-act="cast-gen" data-name="${esc(name)}" title="The AI makes its own for this video">✨ Make its own</button>`}
+        <button data-act="cast-auto" data-name="${esc(name)}" title="Let the studio pick again at render">↩ Auto</button>
+        <button class="danger" data-act="cast-rm" data-name="${esc(name)}" title="Take it out of this video">🗑 Remove</button></div>`;
+    }).join("");
+    const cutRows = cuts.map(([s, i]) => `<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">
+        <span style="flex:1"><span class="muted small">shot ${i + 1} · “${esc((s.line || "").slice(0, 40))}”</span> → 📷 ${esc(s.cutaway)}</span>
+        <button class="danger" data-act="cut-rm" data-i="${i}" title="No cutaway on this shot (she says the line on camera)">🗑</button></div>`).join("");
+    return `<p class="muted small" style="margin-top:0">Everyone and everything that comes on in this video. Changes apply when you save and re-render.</p>
+      ${rows || '<p class="muted">Nobody else is in this video.</p>'}
+      ${cuts.length ? `<h3 style="margin:14px 0 6px">📷 Cutaways</h3>${cutRows}` : ""}`;
+  };
+  const castAct = async (act, name, m) => {
+    const info = (ep.cast || {})[name];
+    if (!info) return;
+    if (act === "cast-rm") {
+      const lines = ep.shots.filter((s) => s.speaker === name && s.line).length;
+      if (!(await uiConfirm(`Take ${titleCase(name)} out of this video?${lines ? ` Their ${lines} line${lines === 1 ? "" : "s"} will be said by her instead.` : ""}`, { title: "Remove", ok: "🗑 Remove", danger: true }))) return;
+      delete ep.cast[name];
+      delete castChoice[name];
+      for (const s of ep.shots) {
+        if (s.events) { s.events = s.events.filter((e) => e.who !== name); if (!s.events.length) delete s.events; }
+        if (s.speaker === name) delete s.speaker;
+        if (s.show?.who === name) delete s.show;
+      }
+    } else if (act === "cast-model") {
+      const mid = await pickImportedModel(info.type === "person" ? "People" : "", name.replace(/_/g, " "));
+      if (!mid) return;
+      if (info.type === "person") {
+        if (ep.shots.some((s) => s.speaker === name && s.line)) { toast("They speak, so one of your actors plays them - use 🧍 Actor", true); return; }
+        info.model_id = mid; delete info.actor; delete info.def;
+      } else { castChoice[name] = "imp:" + mid; delete info.generated; }
+    } else if (act === "cast-actor") {
+      const aid = await pickActor(info.actor || "");
+      if (!aid) return;
+      info.actor = aid; info.type = "person"; delete info.model_id; delete info.def;
+    } else if (act === "cast-gen") {
+      castChoice[name] = "generate";
+    } else if (act === "cast-auto") {
+      delete castChoice[name]; delete info.model_id; delete info.actor; delete info.generated;
+      if (info.def && (info.def.by === "imported" || info.def.source === "imported")) delete info.def;
+    }
+    draw(m);
+  };
+  const DRAW = { scenes: drawScenes, shots: drawShots, look: drawLook, text: drawText, brand: drawBrand, sound: drawSound, things: drawThings };
+
+  let tab = "scenes";
+  const draw = (m) => {
+    $$("#ve-tabs .tab", m).forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
+    $("#ve-body", m).innerHTML = DRAW[tab]();
+  };
+
+  const save = (m) => api("POST", `/api/episodes/${id}/apply`, { episode: ep, cast_models: { ...castChoice } });
+  const generateScene = async (m, idx, idea) => {
+    const job = await api("POST", "/api/sets/generate", { idea });
+    watchJob(job, $("#ve-job", m), async (j) => {
+      if (j.status !== "done" || !j.result?.set) return toast("The new place wasn't made - see the log", true);
+      for (const i of idx) ep.shots[i].set = j.result.set;
+      await refreshMeta();                                   // the new place is now in the scene lists
+      toast("New place ready ✓");
+      draw(m);
+    });
+  };
+
+  openModal({
+    title: "✏️ Edit video", wide: true,
+    body: `<label>Title<input type="text" id="ve-title" value="${esc(ep.title || "")}"></label>
+      <div class="tabs" id="ve-tabs" style="margin-top:10px">${VE_TABS.map(([k, l]) => `<button class="tab" data-tab="${k}">${l}</button>`).join("")}</div>
+      <div id="ve-body" style="min-height:240px;margin-top:10px"></div>
+      <div class="inline-job" id="ve-job"></div>
+      <p class="muted small" style="margin-top:10px">Rendering draws every frame again, so it takes as long as the first render.
+        The video being replaced is kept in output/previous/.</p>`,
+    buttons: [
+      { label: "Cancel", value: null },
+      { label: "🪄 Open in Custom Video", left: true, onClick: async () => {
+        CS.wiz = cwFromEpisode(await api("GET", `/api/episodes/${id}`), id); CS.openWiz = true;
+        if (location.hash === "#create") pageCreate(); else location.hash = "#create";
+      } },
+      { label: "💾 Save", onClick: async (m) => {
+        const r = await save(m);
+        toast(r.moved_marks?.length ? `Saved - shot ${r.moved_marks.join(", ")} moved to the scene's first place` : "Saved");
+      } },
+      { label: "🎬 Save & re-render", primary: true, closes: false, onClick: async (m) => {
+        const r = await save(m);
+        if (r.moved_marks?.length) toast(`Shot ${r.moved_marks.join(", ")} moved to the scene's first place`);
+        const job = await api("POST", "/api/render", { id, fresh_voice: false });
+        watchJob(job, $("#ve-job", m), (j) => {
+          toast(j.status === "done" ? "Video re-rendered ✓" : "Render failed - see the log", j.status !== "done");
+          if (location.hash === "#videos") pageVideos();
+        });
+        return false;
+      } },
+    ],
+    onOpen: (m) => {
+      $("#ve-title", m).oninput = (e) => { ep.title = e.target.value; };
+      $("#ve-tabs", m).onclick = (e) => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; draw(m); } };
+      const box = $("#ve-body", m);
+      box.addEventListener("click", async (e) => {
+        const b = e.target.closest("button");
+        if (!b) return;
+        if (b.dataset.act === "trans") { await checkTranslation(ep, b).catch((err) => toast(err.message, true)); return; }
+        if ((b.dataset.act || "").startsWith("cast-")) { await castAct(b.dataset.act, b.dataset.name, m).catch((err) => toast(err.message, true)); return; }
+        if (b.dataset.act === "cut-rm") { delete ep.shots[+b.dataset.i].cutaway; toast("Cutaway removed"); draw(m); return; }
+        if (b.dataset.act === "add-shot") {
+          const last = ep.shots[ep.shots.length - 1] || {};
+          ep.shots.push({ action: "idle", camera: "medium", move: "static", expression: "neutral", line: "", ...(last.set ? { set: last.set } : {}) });
+          return draw(m);
+        }
+        if (b.dataset.act === "run-gen") {
+          const r = runs()[+b.dataset.run];
+          const idea = await uiPrompt("✨ A new place for these shots", { label: "Describe the place - it's made now (it can take a few minutes)",
+            placeholder: "e.g. a rainy rooftop at night, a candy shop, the moon", ok: "Make it" });
+          if (idea) await generateScene(m, r.idx, idea);
+          return;
+        }
+        if (b.dataset.mv) {
+          const i = +b.closest(".shot").dataset.i, d = b.dataset.mv;
+          if (d === "del") ep.shots.splice(i, 1);
+          if (d === "up" && i > 0) [ep.shots[i - 1], ep.shots[i]] = [ep.shots[i], ep.shots[i - 1]];
+          if (d === "down" && i < ep.shots.length - 1) [ep.shots[i + 1], ep.shots[i]] = [ep.shots[i], ep.shots[i + 1]];
+          draw(m);
+        }
+      });
+      box.addEventListener("change", (e) => {
+        const el = e.target, act = el.dataset.act;
+        if (act === "shot") {
+          const i = +el.closest(".shot").dataset.i, s = ep.shots[i], k = el.dataset.k, v = el.value;
+          if (k === "duration") { if (v) s.duration = +v; else delete s.duration; }
+          else if (k === "set") { if (v) s.set = v; else delete s.set; }
+          else if (k === "sfx") { if (v === "__auto") delete s.sfx; else s.sfx = v; }
+          else if (k === "both") { if (el.checked) s.both = true; else delete s.both; }
+          else if (k === "speaker") { if (!v || v === mainId(ep)) delete s.speaker; else s.speaker = v; }
+          else if (v === "") delete s[k];
+          else s[k] = v;
+          if (k === "action") { if (cat().anims[v]?.moves) s.to = s.to || marksOf(sceneOf(s))[0]; else delete s.to; }
+          if (k === "set" && s.to && !marksOf(sceneOf(s)).includes(s.to)) s.to = marksOf(sceneOf(s))[0];
+          return draw(m);
+        }
+        if (act === "run-scene") {
+          const r = runs()[+el.dataset.run];
+          for (const i of r.idx) { if (el.value === ep.set) delete ep.shots[i].set; else ep.shots[i].set = el.value; }
+          return draw(m);
+        }
+        if (act === "ovr") { toggleOvr(el.dataset.obj, el.dataset.k, el.checked); return draw(m); }
+        if (act === "val") { if (!el.disabled) setObj(el.dataset.obj, el.dataset.k, readVal(el)); return; }
+        if (act === "lang") { if (el.value) ep.language = el.value; else delete ep.language; return draw(m); }
+        if (act === "extra") {               // on-screen extras for this video only (captions.hud_kinds / stickers)
+          ep.captions = ep.captions || {};
+          if (el.dataset.k === "stickers") ep.captions.stickers = el.checked;
+          else ep.captions.hud_kinds = { ...(D.captions.hud_kinds || {}), ...(ep.captions.hud_kinds || {}), [el.dataset.k]: el.checked };
+          return;
+        }
+        if (act === "look-preset") {          // the saved copy of the look would hide the preset completely
+          if (el.value) ep.look_preset = el.value; else delete ep.look_preset;
+          delete ep.look; return draw(m); }
+        if (act === "music") { if (el.value === "__default") delete ep.music; else ep.music = el.value; return draw(m); }
+        if (act === "ambience") { ep.ambience = el.value; return; }
+        if (act === "castm") { if (el.value) castChoice[el.dataset.name] = el.value; else delete castChoice[el.dataset.name]; }
+      });
+      box.addEventListener("input", (e) => {
+        const el = e.target;
+        if (el.dataset.act === "shot" && el.dataset.k === "line") {
+          const s = ep.shots[+el.closest(".shot").dataset.i];
+          if (el.value) s.line = el.value; else delete s.line;
+        }
+        if (el.dataset.act === "val" && el.type === "text" && !el.disabled) setObj(el.dataset.obj, el.dataset.k, el.value);
+      });
+      draw(m);
+    },
+  });
+}

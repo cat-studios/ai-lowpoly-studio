@@ -1,0 +1,310 @@
+"""
+Videos: episodes (save / load / the video editor), render, the Videos list, stats, Zipline links,
+Postiz drafts.
+
+Mounted by web/server.py under /api/episodes, /api/render, /api/videos, /api/stats, /api/zipline, /api/postiz. `h`
+is the request handler (server.Handler); server names are read as SV.<name> when a request comes in.
+"""
+import json
+import re
+import sys
+
+import settings as S
+
+import server as SV
+
+
+def list_episodes():
+    out = []
+    for p in sorted(SV.EPISODES.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True):
+        try:
+            ep = json.loads(p.read_text(encoding="utf-8-sig"))
+        except Exception:
+            continue
+        vid = SV.OUTPUT / f"{SV.slug(p.stem)}.mp4"
+        out.append({"id": p.stem, "title": ep.get("title", ""), "shots": len(ep.get("shots", [])),
+                    "updated": p.stat().st_mtime, "video": f"/media/{vid.name}" if vid.exists() else None})
+    return out
+
+
+def list_videos():
+    out = []
+    by_slug = {SV.slug(p.stem): p.stem for p in SV.EPISODES.glob("*.json")}     # one folder scan, not one per video
+    try:                                         # 📤 what went to Postiz (stats.remember_postiz) and its state there
+        import stats as ST
+        sent = {k: v.get("pz") or {} for k, v in ST.load().get("videos", {}).items()}
+    except Exception:
+        sent = {}
+    try:                                         # 🔗 the Zipline links (zipline.upload), by file name + size
+        zip_links = json.loads((SV.OUTPUT / "zipline.json").read_text(encoding="utf-8"))
+    except Exception:
+        zip_links = {}
+    for v in sorted(SV.OUTPUT.glob("*.mp4"), key=lambda p: p.stat().st_mtime, reverse=True):
+        sheet = v.with_name(v.stem + "_shots.png")
+        ep = by_slug.get(v.stem)
+        title, series, batch = "", None, None
+        variation = remix = None
+        if ep:
+            try:
+                e = json.loads((SV.EPISODES / f"{ep}.json").read_text(encoding="utf-8-sig"))
+                title, series, batch = e.get("title", ""), e.get("series"), e.get("batch")
+                variation, remix = e.get("variation_of"), e.get("remix")
+            except Exception:
+                pass
+        cover = v.with_name(v.stem + "_cover.jpg")
+        chk = v.with_name(v.stem + "_check.json")          # pipeline/review.py: what the check after the render found
+        try:
+            check = json.loads(chk.read_text(encoding="utf-8")) if chk.exists() else None
+        except Exception:
+            check = None
+        out.append({"key": v.stem, "name": v.stem, "title": title, "episode": ep, "url": f"/media/{v.name}",
+                    "series": series if isinstance(series, dict) else None,
+                    "batch": batch if isinstance(batch, dict) else None,
+                    "variation": variation if isinstance(variation, dict) else None,
+                    "remix": remix if isinstance(remix, dict) else None,
+                    "cover": f"/media/{cover.name}?v={int(cover.stat().st_mtime)}" if cover.exists() else None,
+                    "cover_b": (f"/media/{v.stem}_cover_b.jpg?v={int(v.with_name(v.stem + '_cover_b.jpg').stat().st_mtime)}"
+                                if v.with_name(v.stem + "_cover_b.jpg").exists() else None),
+                    "check": check.get("issues") if isinstance(check, dict) else None,
+                    "postiz": {p: (e.get("state") or "DRAFT") for p, e in sent.get(v.stem, {}).items()
+                               if isinstance(e, dict)} or None,
+                    "zipline": (zip_links.get(v.name) or {}).get("url")
+                    if (zip_links.get(v.name) or {}).get("size") == v.stat().st_size else None,
+                    "sheet": f"/media/{sheet.name}" if sheet.exists() else None,
+                    "size": v.stat().st_size, "updated": v.stat().st_mtime})
+    return out
+
+
+def video_file(key):
+    """The mp4 for a video key: "<name>" (output/) or "previous/<name>" (output/previous/)."""
+    if key.startswith("previous/"):
+        stem = key[len("previous/"):]
+        if not re.fullmatch(r"[\w.-]+", stem):
+            raise ValueError("bad video name")
+        return SV.OUTPUT / "previous" / f"{stem}.mp4"
+    if not re.fullmatch(r"[\w.-]+", key):
+        raise ValueError("bad video name")
+    return SV.OUTPUT / f"{key}.mp4"
+
+
+def postiz_base(key):
+    """The episode name behind a video key (an earlier version drops its "-<stamp>")."""
+    stem = key.split("/")[-1]
+    base = re.sub(r"-\d{8}-\d{6}$", "", stem) if key.startswith("previous/") else stem
+    if not SV.ID_RE.fullmatch(base):
+        raise ValueError("bad video name")
+    return base
+
+
+LABELS_FILE = SV.OUTPUT / "labels.json"        # names shown in the Videos list (never change the scripts or the files)
+
+
+def load_labels():
+    try:
+        return json.loads(LABELS_FILE.read_text(encoding="utf-8-sig"))
+    except Exception:
+        return {}
+
+
+def delete_video(key):
+    """Moves the video (and its shot sheet) to output/.trash. The script (episode) is kept."""
+    mp4 = video_file(key)
+    if not mp4.exists():
+        raise ValueError("no such video")
+    trash = SV.OUTPUT / ".trash"
+    trash.mkdir(exist_ok=True)
+    sheet = mp4.with_name(mp4.stem + "_shots.png")
+    cover = mp4.with_name(mp4.stem + "_cover.jpg")
+    m = re.fullmatch(r"(.+)-(\d{8}-\d{6})", mp4.stem)
+    if key.startswith("previous/") and m:        # earlier versions keep their sheet as "<name>_shots-<stamp>.png"
+        sheet = mp4.with_name(f"{m.group(1)}_shots-{m.group(2)}.png")
+        cover = mp4.with_name(f"{m.group(1)}_cover-{m.group(2)}.jpg")
+    for f in (mp4, sheet, cover, mp4.with_name(mp4.stem + "_check.json"), mp4.with_name(mp4.stem + "_cover_b.jpg")):
+        if f.exists():
+            f.replace(trash / f"{f.stem}-{SV.stamp()}{f.suffix}")
+    labels = load_labels()
+    if labels.pop(key, None) is not None:
+        LABELS_FILE.write_text(json.dumps(labels, indent=1), encoding="utf-8")
+
+
+def list_previous_videos():
+    """Earlier versions kept when a video was re-rendered (output/previous/), newest first."""
+    out = []
+    folder = SV.OUTPUT / "previous"
+    if not folder.is_dir():
+        return out
+    by_slug = {SV.slug(p.stem): p.stem for p in SV.EPISODES.glob("*.json")}
+    for v in sorted(folder.glob("*.mp4"), key=lambda p: p.stat().st_mtime, reverse=True):
+        base = re.sub(r"-\d{8}-\d{6}$", "", v.stem)          # "<name>-<stamp>" -> "<name>"
+        ep = by_slug.get(base)
+        title = ""
+        if ep:
+            try:
+                title = json.loads((SV.EPISODES / f"{ep}.json").read_text(encoding="utf-8-sig")).get("title", "")
+            except Exception:
+                pass
+        m = re.fullmatch(r"(.+)-(\d{8}-\d{6})", v.stem)       # its sheet was kept as "<name>_shots-<stamp>.png"
+        sheet = v.with_name(f"{m.group(1)}_shots-{m.group(2)}.png") if m else None
+        out.append({"key": f"previous/{v.stem}", "name": v.stem, "title": title or base, "episode": ep, "previous": True,
+                    "url": f"/media/previous/{v.name}",
+                    "sheet": f"/media/previous/{sheet.name}" if sheet and sheet.exists() else None,
+                    "size": v.stat().st_size, "updated": v.stat().st_mtime})
+    return out
+
+
+def handle(h, method, parts):
+    head = parts[0]
+    arg = parts[1] if len(parts) > 1 else None
+    sub = parts[2] if len(parts) > 2 else None
+
+    # episodes
+    if head == "episodes":
+        if method == "GET" and not arg:
+            return h.send_json(list_episodes())
+        p = SV.episode_path(arg)
+        if method == "POST" and sub == "apply":      # the video editor's save (web/episode_edit.py)
+            import episode_edit
+            return h.send_json(episode_edit.apply(p, h.body_json()))
+        if method == "GET":
+            if not p.exists():
+                return h.fail("no such episode", 404)
+            return h.send_json(json.loads(p.read_text(encoding="utf-8-sig")))
+        if method == "PUT":
+            ep = h.body_json()
+            if not isinstance(ep.get("shots"), list):
+                raise ValueError("episode needs a shots list")
+            SV.EPISODES.mkdir(exist_ok=True)
+            p.write_text(json.dumps(ep, indent=2), encoding="utf-8")
+            if ep.get("idea"):            # made from an idea (Ideas page): it's used now
+                import ideas
+                ideas.mark_used(str(ep["idea"]), arg)
+            return h.send_json({"ok": True, "id": arg})
+        if method == "DELETE":   # never destroys: moves to episodes/.trash
+            if p.exists():
+                trash = SV.EPISODES / ".trash"
+                trash.mkdir(exist_ok=True)
+                p.replace(trash / f"{arg}-{SV.stamp()}.json")
+            return h.send_json({"ok": True})
+
+    if head == "render" and method == "POST":
+        b = h.body_json()
+        p = SV.episode_path(b.get("id"))
+        if not p.exists():
+            return h.fail("save the episode first", 404)
+        return h.send_json(SV.queue_render(p, b.get("fresh_voice"), b.get("reuse_frames")).to_dict())
+
+    if head == "stats":                           # 📊 Stats: numbers per video, by kind / length / cover / set
+        import stats as ST
+        if method == "GET":
+            res = ST.summary()
+            res["videos"] = [{"key": v["key"], "title": v["title"] or v["name"].replace("_", " ")} for v in list_videos()]
+            res["connected"] = ST.connected()
+            return h.send_json(res)
+        if method == "POST" and arg == "fetch":
+            cmd = [sys.executable, "-u", str(SV.PIPE / "stats.py"), "fetch"]
+            return h.send_json(SV.submit(SV.Job("stats", "Numbers from Postiz / Instagram / YouTube", cmd)).to_dict())
+        if method == "PUT" and arg:
+            if not SV.ID_RE.fullmatch(arg):
+                raise ValueError("bad video")
+            return h.send_json(ST.update(arg, h.body_json() or {}))
+
+    if head == "videos" and method == "GET":
+        items = list_videos() + list_previous_videos()
+        labels = load_labels()
+        for it in items:                          # names you gave a video win over the script's title
+            if it["key"] in labels:
+                it["title"] = labels[it["key"]]
+        return h.send_json(items)
+
+    if head == "videos" and method == "POST" and len(parts) == 3 and parts[2] == "cover":
+        # 🖼 Cover -> 🔄 pick again (the AI) or a shot picked by hand: pipeline/cover.py on the render's frames
+        key, b = parts[1], h.body_json() or {}
+        p = SV.episode_path(b.get("episode"))
+        if not video_file(key).exists() or not p.exists() or SV.slug(p.stem) != key:
+            raise ValueError("no such video (or its script is gone)")
+        shot = int(b.get("shot") or 0)
+        cmd = [sys.executable, "-u", str(SV.PIPE / "cover.py"), str(p)] + (["--shot", str(shot)] if shot > 0 else [])
+        job = SV.Job("cover", f"Cover {key}", cmd, result={"cover": f"/media/{key}_cover.jpg", "video": key})
+        return h.send_json(SV.submit(job).to_dict())
+
+    if head == "videos" and method in ("PUT", "DELETE") and len(parts) > 1:
+        key = "/".join(parts[1:])
+        if method == "DELETE":
+            delete_video(key)
+            return h.send_json({"ok": True})
+        title = str((h.body_json() or {}).get("title") or "").strip()[:120]
+        if not title:
+            raise ValueError("give the video a name")
+        if not video_file(key).exists():          # the video must exist
+            raise ValueError("no such video")
+        labels = load_labels()
+        labels[key] = title
+        LABELS_FILE.write_text(json.dumps(labels, indent=1), encoding="utf-8")
+        return h.send_json({"ok": True, "title": title})
+
+    if head == "zipline":                    # the user's Zipline file host: links to videos (Discord)
+        import zipline
+        if arg == "check" and method == "GET":
+            if not zipline.configured():
+                return h.send_json({"ok": False, "off": True})
+            try:
+                user = zipline.check()
+                zipline._FOLDER.clear()
+                zipline.folder_id(zipline.cfg())           # a wrong folder shows here, not at the first upload
+                return h.send_json({"ok": True, "user": user})
+            except Exception as exc:
+                return h.send_json({"ok": False, "error": str(exc)})
+        if arg == "link" and method == "POST":   # 🔗 Link on a video: upload once, then the same link
+            mp4 = video_file(str((h.body_json() or {}).get("video") or ""))
+            if not mp4.exists():
+                raise ValueError("no such video")
+            try:
+                return h.send_json({"ok": True, "url": zipline.upload(mp4, log=lambda *a: None)})
+            except Exception as exc:
+                return h.send_json({"ok": False, "error": str(exc)})
+
+    if head == "postiz":                     # drafts on the user's Postiz (nothing is published from here)
+        import postiz
+        if arg == "channels" and method == "GET":
+            try:
+                chans = postiz.channels()
+                conf = (S.load_settings().get("postiz") or {}).get("channels") or {}
+                for c in chans:
+                    c["platform"] = postiz.platform_of(c["identifier"])
+                    c.update({k: conf.get(c["id"], {}).get(k) for k in ("enabled", "discord_channel")})
+                return h.send_json({"ok": True, "channels": chans})
+            except Exception as exc:
+                return h.send_json({"ok": False, "error": str(exc), "channels": []})
+        if arg == "captions" and method == "POST":
+            b = h.body_json()
+            video = postiz_base(str(b.get("video") or ""))
+            try:
+                return h.send_json({"ok": True, "captions": postiz.captions(video)})
+            except Exception as exc:
+                return h.send_json({"ok": False, "error": str(exc)})
+        if arg == "draft" and method == "POST":
+            b = h.body_json()
+            key = str(b.get("video") or "")
+            video = postiz_base(key)
+            mp4 = video_file(key)
+            if not mp4.exists():
+                raise ValueError("no such video")
+            cmd = [sys.executable, "-u", str(SV.PIPE / "postiz.py"), "draft", video, "--mp4", str(mp4)]
+            if isinstance(b.get("captions"), dict):
+                tmp = SV.ROOT / "build" / f"postiz_{video}.json"
+                tmp.parent.mkdir(exist_ok=True)
+                tmp.write_text(json.dumps(b["captions"]), encoding="utf-8")
+                cmd += ["--posts", str(tmp)]
+            if b.get("date"):                       # picked in the drafts box; none = the next free time slot
+                when = postiz.parse_date(b["date"])
+                if not when:
+                    raise ValueError("bad date")
+                cmd += ["--date", postiz.iso(when)]
+            return h.send_json(SV.submit(SV.Job("postiz", f"Postiz drafts: {key}", cmd)).to_dict())
+        if arg == "slot" and method == "GET":       # the drafts box's date: the channels' next free time slot
+            try:
+                when, how = postiz.next_slot(log=lambda *a: None)
+                return h.send_json({"ok": True, "date": postiz.iso(when), "from": how})
+            except Exception as exc:
+                return h.send_json({"ok": False, "error": str(exc)})
+    return h.fail("unknown API call", 404)

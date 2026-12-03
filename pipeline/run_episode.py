@@ -1,0 +1,2501 @@
+"""
+Turn an episode JSON into a finished vertical Reel.
+
+    python pipeline/run_episode.py episodes/test_coffee_shop.json
+
+Steps: resolve the character, co-stars, scenes, cutaways and cast -> voice lines (local Chatterbox clone / Edge /
+ElevenLabs / Windows, cached) -> shot timing -> Blender render (headless, one pass per scene)
+-> N64 post filter + captions + audio mix (ffmpeg) -> output/<name>.mp4 + <name>_shots.png
+"""
+import argparse
+import hashlib
+import json
+import os
+import random
+import re
+import shutil
+import subprocess
+import sys
+import time
+import wave
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import settings as S  # noqa: E402
+from progress import FrameWatcher, report, quiet  # noqa: E402
+import sfx as sfxlib  # noqa: E402
+import overlays  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+BLENDER_DEFAULT = r"C:\Program Files\Blender Foundation\Blender 5.3\blender.exe"
+AUDIO_LEAD = 0.15   # seconds from shot start until the line starts (mouth uses the same); from settings
+TAIL_PAD = 0.6      # seconds of breathing room after a line; from settings
+OUT_W, OUT_H = 1080, 1920
+FRESH = False       # --fresh-voice: ignore the voice cache
+
+
+def slug(s):
+    return re.sub(r"[^a-z0-9]+", "_", s.lower()).strip("_") or "episode"
+
+
+def tool(name, env_var, default=None):
+    path = os.environ.get(env_var) or shutil.which(name) or default
+    if not path or not Path(path).exists():
+        sys.exit(f"Can't find {name}. Install it or set {env_var}.")
+    return path
+
+
+def wav_seconds(path):
+    with wave.open(str(path), "rb") as w:
+        return w.getnframes() / float(w.getframerate())
+
+
+DEFAULT_VOICE = {"engine": "edge", "name": "en-US-AnaNeural", "rate": "+8%", "pitch": "+15Hz"}
+
+
+def _tts_windows(text, raw, voice):
+    """Offline fallback: Windows built-in speech (robotic)."""
+    txt = raw.with_suffix(".txt")
+    txt.write_text(text, encoding="utf-8")
+    q = lambda p: str(p).replace("'", "''")
+    ps = (
+        "Add-Type -AssemblyName System.Speech;"
+        "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer;"
+        "try { $s.SelectVoiceByHints([System.Speech.Synthesis.VoiceGender]::Female) } catch {};"
+        f"$s.Rate = {int(voice.get('rate', 1)) if str(voice.get('rate', 1)).lstrip('-').isdigit() else 1};"
+        f"$s.SetOutputToWaveFile('{q(raw)}');"
+        f"$s.Speak((Get-Content -Raw -Encoding UTF8 '{q(txt)}'));"
+        "$s.Dispose()"
+    )
+    subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps], check=True)
+    txt.unlink(missing_ok=True)
+
+
+def _tts_edge(text, raw, voice):
+    """Free Microsoft neural voices (needs internet). List voices: python -m edge_tts --list-voices"""
+    import asyncio
+    import edge_tts
+    kw = dict(rate=voice.get("rate", "+0%"), pitch=voice.get("pitch", "+0Hz"))
+    try:                                   # edge-tts 7 sends sentence boundaries unless asked for words
+        comm = edge_tts.Communicate(text, voice.get("name", DEFAULT_VOICE["name"]), boundary="WordBoundary", **kw)
+    except TypeError:                      # older edge-tts: words are the default
+        comm = edge_tts.Communicate(text, voice.get("name", DEFAULT_VOICE["name"]), **kw)
+    words = []
+
+    async def run():
+        with open(raw, "wb") as f:
+            async for ch in comm.stream():
+                if ch["type"] == "audio":
+                    f.write(ch["data"])
+                elif ch["type"] == "WordBoundary":      # offsets in 100 ns units
+                    words.append([ch["text"], ch["offset"] / 1e7, (ch["offset"] + ch["duration"]) / 1e7])
+    asyncio.run(run())
+    if words:                              # when each word is said: captions and beat cuts follow the voice
+        Path(str(raw) + ".words.json").write_text(json.dumps(words), encoding="utf-8")
+
+
+def _tts_elevenlabs(text, raw, voice):
+    """Paid, best quality. Set ELEVENLABS_API_KEY and give "voice_id" in the episode voice block."""
+    import urllib.request
+    key = os.environ.get("ELEVENLABS_API_KEY")
+    if not key:
+        sys.exit("ElevenLabs voice requested but ELEVENLABS_API_KEY is not set.")
+    body = json.dumps({"text": text, "model_id": voice.get("model", "eleven_multilingual_v2"),
+                       "voice_settings": voice.get("settings", {"stability": 0.4, "similarity_boost": 0.8})})
+    req = urllib.request.Request(
+        f"https://api.elevenlabs.io/v1/text-to-speech/{voice['voice_id']}?output_format=mp3_44100_128",
+        data=body.encode(), headers={"xi-api-key": key, "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=120) as resp:
+        raw.write_bytes(resp.read())
+
+
+VOICE_PY = ROOT / "tools" / "voice-venv" / "Scripts" / "python.exe"
+LOCAL_KEYS = ("ref", "exaggeration", "cfg_weight", "temperature", "seed")
+
+
+def _local_jobs(items):
+    """items: [(text, raw_path, voice)] -> one Chatterbox batch (model loads once)."""
+    if not VOICE_PY.exists():
+        sys.exit("Local voice engine not installed (tools/voice-venv). See README 'Voice'.")
+    jobs, seen = [], set()
+    items = [it for it in items if not (it[1] in seen or seen.add(it[1]))]     # one take per cache file
+    for text, raw, voice in items:
+        job = {"text": text, "out": str(raw.with_suffix(".src.wav"))}
+        job.update({k: voice[k] for k in LOCAL_KEYS if k in voice})
+        if job.get("ref"):
+            ref = (ROOT / job["ref"]).resolve()
+            if not ref.exists():
+                sys.exit(f"Reference voice not found: {ref}")
+            job["ref"] = str(ref)
+        jobs.append(job)
+    jf = items[0][1].parent / "local_jobs.json"
+    jf.write_text(json.dumps(jobs), encoding="utf-8")
+    env = {**os.environ, "TQDM_DISABLE": "1", "PYTHONWARNINGS": "ignore"}
+    proc = subprocess.Popen([str(VOICE_PY), str(ROOT / "pipeline" / "local_tts.py"), str(jf)], env=env,
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8",
+                            errors="replace")
+    tail = []
+    for line in proc.stdout:
+        tail = (tail + [line.rstrip()])[-40:]
+        if line.startswith("[voice]"):
+            print("  " + line.rstrip())
+    if proc.wait() != 0:
+        print("\n".join(tail))
+        sys.exit("Local voice generation failed.")
+    for (_, raw, _), job in zip(items, jobs):
+        Path(job["out"]).replace(raw)
+        w = Path(job["out"] + ".words.json")             # Whisper's word times for the take that was kept
+        if w.exists():
+            w.replace(str(raw) + ".words.json")
+
+
+def _tts_local(text, raw, voice):
+    """Free local voice (Chatterbox). "ref": a 10-30 s wav of the voice to clone (one you own)."""
+    _local_jobs([(text, raw, voice)])
+
+
+ENGINES = {"edge": _tts_edge, "elevenlabs": _tts_elevenlabs, "windows": _tts_windows, "local": _tts_local}
+
+
+_WARNED_NO_LOCAL = []
+
+
+def _normalize_voice(voice):
+    if voice.get("engine") == "local" and not VOICE_PY.exists():
+        # no Chatterbox on this PC (tools/voice-venv): use the free Edge voice instead of stopping the render
+        if not _WARNED_NO_LOCAL:
+            print("  (local voice engine not installed - tools/voice-venv; using the free Edge voice instead)")
+            _WARNED_NO_LOCAL.append(1)
+        voice = {"engine": "edge", **({"shift": voice["shift"]} if voice.get("shift") else {})}
+    return {**DEFAULT_VOICE, **voice} if voice.get("engine", "edge") == "edge" else dict(voice)
+
+
+def _cache_key(text, voice):
+    return hashlib.sha1(json.dumps([text, voice], sort_keys=True).encode()).hexdigest()[:16]
+
+
+def prefetch_local(lines, cache_dir):
+    """Generate every uncached 'local' line in one batch before the per-line loop."""
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    todo = []
+    for text, voice in lines:
+        voice = _normalize_voice(voice)
+        if voice.get("engine") != "local":
+            continue
+        text = speakable(text)                         # the same text tts() will ask for
+        key = _cache_key(text, voice)
+        raw = cache_dir / f"{key}.raw"
+        if any(r == raw for _, r, _ in todo):
+            continue        # the same line twice (Deep theory's last line repeats the first): one take, shared
+        if FRESH or (not (cache_dir / f"{key}.wav").exists() and not raw.exists()):
+            todo.append((text, raw, voice))
+    if todo:
+        print(f"  generating {len(todo)} line(s) with the local voice model...")
+        _local_jobs(todo)
+
+
+EMOTION = {"angry": 0.85, "surprised": 0.85, "scared": 0.8, "celebrate": 0.75, "happy": 0.65,
+           "laugh": 0.75, "smug": 0.55, "sad": 0.4, "think": 0.4}
+
+
+def line_voice(voice, shot):
+    """Episode voice + shot override; the local engine gets more intense on emotional shots."""
+    v = S.layered_voice(voice, shot.get("voice"))
+    if v.get("engine") == "local" and "exaggeration" not in (shot.get("voice") or {}):
+        mood = shot.get("expression") or shot.get("action")
+        if mood in EMOTION:
+            v["exaggeration"] = EMOTION[mood]
+    return v
+
+
+# her reaction sounds (shot "react", chosen by autodirect.reactions): said in her own voice just before the line
+REACT_TEXT = {"gasp": "Huh?!", "giggle": "Hehehe!", "hmm": "Hmmm...", "yay": "Yaaay!", "aww": "Awww!", "nya": "Nya!"}
+REACT_GAP = 0.08
+
+
+def sound_length(wav, ffmpeg, total):
+    """How long the sound in a clip lasts (to the first long silence): a "Huh?!" take was 0.26 s of voice and 1.4 s
+    of silence, which held the line back for no reason."""
+    try:
+        r = subprocess.run([ffmpeg, "-hide_banner", "-i", str(wav), "-af", "silencedetect=n=-40dB:d=0.15", "-f", "null",
+                            "-"], capture_output=True, text=True, timeout=60)
+        m = re.search(r"silence_start: ([\d.]+)", r.stderr)
+        while m and float(m.group(1)) < 0.05:           # silence at the very start doesn't count
+            m = re.search(r"silence_start: ([\d.]+)", r.stderr[m.end():])
+        return min(total, float(m.group(1))) if m else total
+    except Exception:
+        return total
+
+
+# Words written in capitals for emphasis ("going UP", "an EGG", "WHY?!") were read out letter by letter, like
+# abbreviations (the user, 2026-11-27). The voice gets them in lower case; the captions are unchanged. Real
+# abbreviations keep their capitals so they're still spelled out.
+SPELLED = set("""TV USA UK US EU UN NASA DNA RNA UFO UFOs AI PC CEO FBI CIA GPS CPU GPU USB WIFI LOL OMG BRB ASMR DIY
+FAQ ID IQ ATM ABC VIP RIP BBQ KO NPC HP XP RPG FPS MVP ETA PS OK OKAY ASAP IRL BTW TBH FYI LED LCD HD VR AR SOS SUV""".split())
+
+
+def speakable(text):
+    """The text the voice is given: words in capitals for emphasis -> lower case (kept: SPELLED abbreviations, "I")."""
+    def one(m):
+        w = m.group(0)
+        core = w.rstrip("'sS") if w.endswith(("'S", "'s")) else w
+        return w if core in SPELLED or w in SPELLED or len(w) < 2 else w.lower()
+    return re.sub(r"\b[A-Z][A-Z']*[A-Z]\b", one, str(text or ""))
+
+
+def _trace(kind, title, **data):
+    """One event for the web app's 🔎 Logs page (pipeline/studiotrace.py); never fails the render."""
+    try:
+        import studiotrace
+        studiotrace.event(kind, title, **data)
+    except Exception:
+        pass
+
+
+def tts(text, out_wav, voice, ffmpeg, cache_dir):
+    """Speak one line -> wav, with optional extra pitch shift ("shift": 1.2). Results are cached."""
+    text = speakable(text)
+    voice = _normalize_voice(voice)
+    engine = voice.get("engine", "edge")
+    if engine not in ENGINES:
+        sys.exit(f"Unknown voice engine '{engine}'. Use one of: {', '.join(ENGINES)}")
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    key = _cache_key(text, voice)
+    cached = cache_dir / f"{key}.wav"
+    stale = engine == "edge" and cached.exists() and not cached.with_suffix(".words.json").exists()
+    new_take = FRESH or not cached.exists() or stale
+    _trace("voice", f"{'New take' if new_take else 'From the cache'}: {text[:70]}", text=text, engine=engine,
+           voice={k: v for k, v in voice.items() if k not in ("ref",)}, ref=Path(str(voice.get("ref") or "")).name,
+           cached=not new_take, cache_file=cached.name)
+    if new_take:     # Edge lines cached before word times existed: quick to redo
+        raw = cache_dir / f"{key}.raw"
+        try:
+            if not raw.exists() or (FRESH and engine != "local"):   # local raws were just prefetched
+                ENGINES[engine](text, raw, voice)
+        except ImportError:
+            print("  (edge-tts not installed: pip install edge-tts; falling back to Windows voice)")
+            voice = {"engine": "windows", "shift": 1.25}
+            cached = cache_dir / f"{_cache_key(text, voice)}.wav"   # cached as the Windows voice, not as Edge
+            ENGINES["windows"](text, raw, voice)
+        shift = float(voice.get("shift", 1.0))
+        af = (f"aresample=44100,asetrate={int(44100 * shift)},aresample=44100,atempo={1 / shift:.5f}"
+              if abs(shift - 1.0) > 1e-3 else "aresample=44100")
+        part = cached.with_name(cached.stem + ".part.wav")       # a failed or cut-off encode never lands in the cache
+        subprocess.run([ffmpeg, "-y", "-hide_banner", "-loglevel", "error", "-i", str(raw),
+                        "-af", af + ",silenceremove=start_periods=1:start_threshold=-50dB,"
+                        "loudnorm=I=-14:TP=-1.5,aresample=44100",
+                        "-ac", "1", str(part)], check=True)
+        part.replace(cached)
+        words_raw = Path(str(raw) + ".words.json")
+        words_out = cached.with_suffix(".words.json")
+        words_out.unlink(missing_ok=True)
+        if words_raw.exists():
+            try:      # the start's silence was cut off: times count from the first word
+                ws = json.loads(words_raw.read_text(encoding="utf-8"))
+                t0 = min(w[1] for w in ws) if ws else 0.0
+                words_out.write_text(json.dumps([[w[0], round(max(0.0, w[1] - t0), 3), round(max(0.0, w[2] - t0), 3)]
+                                                 for w in ws]), encoding="utf-8")
+            except Exception:
+                pass
+            words_raw.unlink(missing_ok=True)
+        raw.unlink(missing_ok=True)
+    shutil.copyfile(cached, out_wav)
+    out_words = Path(out_wav).with_suffix(".words.json")
+    if cached.with_suffix(".words.json").exists():
+        shutil.copyfile(cached.with_suffix(".words.json"), out_words)
+    else:
+        out_words.unlink(missing_ok=True)
+    return wav_seconds(out_wav)
+
+
+def _norm_word(w):
+    return re.sub(r"[^a-z0-9]+", "", w.lower())
+
+
+def word_starts(text, wav, total):
+    """When each word of `text` starts in `wav` (seconds), from the voice engine's word times (Edge word
+    boundaries, Whisper for the local voice), or None. Words the engine heard differently are matched by
+    spelling; the rest are placed between their neighbours. Spreading the words by length over the whole take
+    ran ahead of / behind her speech wherever she paused or talked fast."""
+    f = Path(wav).with_suffix(".words.json")
+    words = text.split()
+    if not words or not f.exists():
+        return None
+    try:
+        timed = [w for w in json.loads(f.read_text(encoding="utf-8")) if _norm_word(str(w[0]))]
+    except Exception:
+        return None
+    if not timed:
+        return None
+    from difflib import SequenceMatcher
+    a, b = [_norm_word(w) for w in words], [_norm_word(str(w[0])) for w in timed]
+    starts = [None] * len(words)
+    for blk in SequenceMatcher(None, a, b, autojunk=False).get_matching_blocks():
+        for k in range(blk.size):
+            starts[blk.a + k] = float(timed[blk.b + k][1])
+    if sum(s is not None for s in starts) < max(1, len(words) // 2):
+        return None                        # too different to trust
+    starts[0] = 0.0 if starts[0] is None else starts[0]
+    known = [i for i, s in enumerate(starts) if s is not None]
+    end_t = max(total, max(s for s in starts if s is not None) + 0.2)
+    for i in range(len(words)):            # fill gaps between known words, by word length
+        if starts[i] is None:
+            lo = max(k for k in known if k < i)
+            hi = next((k for k in known if k > i), None)
+            t_hi, n_hi = (starts[hi], hi) if hi is not None else (end_t, len(words))
+            wsum = sum(len(words[k]) + 2 for k in range(lo, n_hi)) or 1
+            starts[i] = starts[lo] + (t_hi - starts[lo]) * sum(len(words[k]) + 2 for k in range(lo, i)) / wsum
+    for i in range(1, len(starts)):        # never backwards
+        starts[i] = max(starts[i], starts[i - 1])
+    return [round(s, 3) for s in starts]
+
+
+# Swearing (the writer is told the audience is adults, 2026-12-03): Settings audio.bleep (or the episode's own
+# "bleep") puts a beep over these words and stars them out in the captions; off = said as written.
+SWEAR = re.compile(r"^(?:mother)?f+u+c+k\w*$|^\w*shit\w*$|^bitch\w*$|^ass(?:hole)?s?$|^bastards?$|^dick(?:head)?s?$|"
+                   r"^piss\w*$|^cunts?$|^cocks?$|^wank\w*$|^twats?$|^bollocks$")
+BEEP_HZ, BEEP_VOLUME = 1000, 0.22
+
+
+def swear_at(text):
+    """Indexes of the swear words in text (split on spaces)."""
+    return [i for i, w in enumerate(text.split()) if SWEAR.match(_norm_word(w))]
+
+
+def censor(text):
+    """The caption of a bleeped line: each swear word keeps its first letter, the rest stars ("f***!")."""
+    out = []
+    for w in text.split():
+        if SWEAR.match(_norm_word(w)):
+            m = re.match(r"^(\W*)(\w)(\w*)(\W*)$", w)
+            w = m.group(1) + m.group(2) + "*" * len(m.group(3)) + m.group(4) if m else "*" * len(w)
+        out.append(w)
+    return " ".join(out)
+
+
+def bleep_spans(text, wav, total):
+    """(start, end) seconds in the take for each swear word: from its start to the next word's (word times from
+    the voice engine, else spread by word length), at least 0.15 s, at most 0.8 s."""
+    idx = swear_at(text)
+    if not idx:
+        return []
+    words = text.split()
+    marks = word_starts(text, wav, total)
+    if not marks:
+        w8 = [len(w) + 2 for w in words]
+        marks = [total * sum(w8[:k]) / sum(w8) for k in range(len(words))]
+    spans = []
+    for i in idx:
+        a = max(0.0, marks[i] - 0.03)
+        b = marks[i + 1] if i + 1 < len(marks) else min(total, a + 0.55)
+        b = min(a + 0.8, max(a + 0.15, b))
+        spans.append((round(a, 3), round(b, 3)))
+    return spans
+
+
+VOICE_POOL = ["en-US-GuyNeural", "en-US-ChristopherNeural", "en-GB-RyanNeural", "en-US-AndrewNeural",
+              "en-US-JennyNeural", "en-AU-WilliamNeural"]
+
+
+def unique_voice(cid, voice):
+    """A main character's own voice: the one they set, else a voice from the pool that is theirs by name
+    (the same character always gets the same voice, and two characters usually differ)."""
+    if voice.get("engine", "edge") == "edge" and not voice.get("name"):
+        idx = int(hashlib.md5(cid.encode()).hexdigest()[:8], 16) % len(VOICE_POOL)
+        return {**voice, "engine": "edge", "name": VOICE_POOL[idx]}
+    return voice
+
+
+def resolve_character(ep, cfg):
+    """
+    Episode "character" can be an id ("puppygirl"), a dict of overrides ({"tail": true}), a dict with an
+    "id", or missing (= the active character from settings). Returns the full profile; "model" becomes
+    an absolute path, or "placeholder".
+    """
+    ch = ep.get("character")
+    over = {}
+    if isinstance(ch, str):
+        cid = ch
+    elif isinstance(ch, dict):
+        over = dict(ch)
+        cid = over.pop("id", None) or cfg["active_character"]
+    else:
+        cid = cfg["active_character"]
+    prof = S.deep_merge(S.load_character(cid), over)
+    prof["id"] = cid
+    prof["voice"] = unique_voice(cid, prof.get("voice") or {})
+    model = prof.get("model") or ""
+    if model and model != "placeholder" and (ROOT / model).exists():
+        prof["model"] = str((ROOT / model).resolve())
+    else:
+        if model and model != "placeholder":
+            print(f"  (model {model} not found - using the placeholder character)")
+        prof["model"] = "placeholder"
+    return prof
+
+
+def resolve_co_stars(ep, cfg, log=print):
+    """Other main characters in this video: ep "co_stars" = ids, or {"id", "start": mark}. Each gets a full
+    profile (model, voice...). Shots name their speaker with "speaker" (a character id); no speaker = the
+    episode's character. A speaker nobody is listed for falls back to the episode's character."""
+    prim = ep["character"]["id"]
+    out, seen = [], {prim}
+    for item in ep.get("co_stars") or []:
+        over = {"id": item} if isinstance(item, str) else dict(item)
+        cid = str(over.get("id") or "")
+        if not cid or cid in seen:
+            continue
+        seen.add(cid)
+        prof = resolve_character({"character": over}, cfg)
+        prof["start"] = over.get("start")
+        out.append(prof)
+        log(f"  main character: {prof['name']} ({'placeholder' if prof['model'] == 'placeholder' else Path(prof['model']).name})")
+    ep["co_stars"] = out
+    ids = {c["id"] for c in out}
+    cast = ep.get("cast") or {}
+    for shot in ep["shots"]:
+        sp = shot.get("speaker")
+        if not sp or sp == prim or sp == "main":
+            shot.pop("speaker", None)
+        elif sp not in ids and not (sp in cast and ((cast[sp] or {}).get("type") != "thing"
+                                                    or ((cast[sp] or {}).get("def") or {}).get("person"))):
+            log(f"  (a line is spoken by '{sp}', who isn't in this video - {prim} says it)")
+            shot.pop("speaker", None)
+
+
+def speaker_voice(ep, cfg, shot):
+    """The voice for a shot's line: global < its speaker's character voice < episode voice (shot voice on top).
+    The episode's own "voice" is the main character's: cast people and co-stars keep theirs."""
+    sp = shot.get("speaker")
+    if sp and sp not in {c["id"] for c in ep.get("co_stars") or []} and sp in (ep.get("cast") or {}):
+        import actors as AC                       # a cast person speaks with their actor's voice
+        info = ep["cast"][sp] or {}
+        if info.get("self_of"):                   # her past / future self: her own voice
+            return S.layered_voice(cfg["voice"], ep["character"].get("voice"), ep.get("voice"))
+        act = AC.get(info.get("actor") or AC.GENERIC_ID) or AC.get(AC.GENERIC_ID)
+        own = AC.role_voice(sp, info.get("looks", ""), act.get("voice"))     # "mom" gets a woman's voice
+        return S.layered_voice(cfg["voice"], own)
+    prof = next((c for c in ep.get("co_stars") or [] if c["id"] == sp), None) if sp else None
+    if prof:
+        return S.layered_voice(cfg["voice"], prof.get("voice"))
+    return S.layered_voice(cfg["voice"], ep["character"].get("voice"), ep.get("voice"))
+
+
+def ass_time(t):
+    t = max(0.0, t)
+    h, m = int(t // 3600), int(t % 3600 // 60)
+    return f"{h}:{m:02d}:{t % 60:05.2f}"
+
+
+def ass_text(s):
+    return s.replace("\\", "").replace("{", "(").replace("}", ")").replace("\n", "\\N")
+
+
+DASHES = ("—", "–", "―", "--")      # em dash, en dash, bar, a typed double hyphen
+
+
+def cap_word(w, clean=True):
+    """One caption word without commas and dashes (the user: they cluttered the subtitles). The word stays in the
+    list (an empty one is skipped when drawn), so the voice's word times still line up. Hyphens inside a word stay
+    (BED-SHAKER-O-MATIC); a lone '-' used as a dash goes. Only the captions: the voice still hears the pauses."""
+    if not clean:
+        return w
+    w = re.sub(r"(?<!\d),|,(?!\d)", "", w)        # a comma between digits stays: 549,000 (was 549000)
+    for d in DASHES:
+        w = w.replace(d, " ")
+    w = " ".join(w.split())
+    return "" if not w.strip("-") else w
+
+
+def ass_color(hexs, default="#ffffff"):
+    """'#rrggbb' -> ASS '&H00BBGGRR'."""
+    h = (hexs or default).lstrip("#")
+    if not re.fullmatch(r"[0-9a-fA-F]{6}", h):
+        h = default.lstrip("#")
+    return f"&H00{h[4:6]}{h[2:4]}{h[0:2]}".upper()
+
+
+EFFECTS = {   # ASS override tags applied to each caption event (times in ms)
+    "none": "",
+    "pop": "{\\fscx60\\fscy60\\t(0,90,\\fscx112\\fscy112)\\t(90,160,\\fscx100\\fscy100)}",
+    "bounce": "{\\fscy130\\fscx85\\t(0,120,\\fscy100\\fscx100)}",
+    "fade": "{\\fad(90,60)}",
+}
+
+
+HOOK_SKIP = set("""a an the and or but if so of to in on at by for with from as is are was were be been am i
+you we they he she it its it's i'm you're my your our their this that these those what whats what's how why who when
+where which do does did can could would will should ever just really very there here than then not no yes
+""".split())
+
+
+def hook_word(words):
+    """The word of the hook (the first line) that pops up big: the longest word that says something, up to 8
+    letters ("What if the moon VANISHED?"; "GOLDFISH forget everything..."), the earlier one on a tie. A longer word
+    only when there's no other: a 10-letter word can only grow 1.25x inside the frame ("EVERYTHING" barely popped)
+    and was said late."""
+    best, k_best = -99, None
+    for k, w in enumerate(words):
+        core = re.sub(r"[^\w']", "", w).lower()
+        if not core or core in HOOK_SKIP:
+            continue
+        score = len(core) if len(core) <= 8 else 8 - (len(core) - 8) * 2
+        if score > best:
+            best, k_best = score, k
+    return k_best
+
+
+# Reusing the last render's frames when the PICTURE wouldn't change (only sound or text did: music, captions, look,
+# branding, sound effects...): a fingerprint of everything Blender is given. Anything unsure stays in it, so the
+# worst case is a full render, never a stale picture.
+PICTURE_SKIP = {"captions", "branding", "look", "look_preset", "music", "ambience", "translations", "hook_style",
+                "brainrot", "idea", "series", "batch", "remix", "variation_of", "script"}      # top-level, never in Blender
+SHOT_SKIP = {"sfx", "sfx_at", "sfx_volume", "hud"}                       # per shot, sound / overlays only
+PICTURE_CODE = ["blender_build.py", "blender_sets.py", "blender_opart.py", "blender_cast.py", "blender_fx.py", "blender_fire.py", "blender_lights.py", "blender_models.py",
+                "animlib.py", "catalog.py", "setgen.py"]
+FILE_EXTS = {".blend", ".vrm", ".glb", ".fbx", ".obj", ".mtl", ".png", ".jpg", ".jpeg", ".json"}
+
+
+def _file_refs(obj, out):
+    """Files an episode points to (models, textures, sprites): their dates and sizes go into the fingerprint."""
+    if isinstance(obj, dict):
+        for v in obj.values():
+            _file_refs(v, out)
+    elif isinstance(obj, list):
+        for v in obj:
+            _file_refs(v, out)
+    elif isinstance(obj, str) and len(obj) < 400 and Path(obj).suffix.lower() in FILE_EXTS:
+        for p in (Path(obj), ROOT / obj):
+            if p.is_file():
+                out.add(p.resolve())
+                break
+    return out
+
+
+def picture_key(ep):
+    """The fingerprint of the 3D render: the resolved episode minus sound/text-only fields, the Blender code, the
+    animation library + effect overrides, and every file the episode points to (path, date, size)."""
+    data = {k: v for k, v in ep.items() if k not in PICTURE_SKIP}
+    data["shots"] = [{k: v for k, v in s.items() if k not in SHOT_SKIP} for s in ep.get("shots") or []]
+    h = hashlib.sha1(json.dumps(data, sort_keys=True, default=str).encode("utf-8"))
+    for f in PICTURE_CODE:
+        p = ROOT / "pipeline" / f
+        if p.exists():
+            h.update(p.read_bytes())
+    files = _file_refs(data, set())
+    files.update(p.resolve() for p in (ROOT / "assets" / "anims").glob("*.json"))
+    if (ROOT / "assets" / "fx_overrides.json").exists():
+        files.add((ROOT / "assets" / "fx_overrides.json").resolve())
+    for p in sorted(files):
+        st = p.stat()
+        h.update(f"{p}|{st.st_mtime_ns}|{st.st_size}".encode("utf-8"))
+    return h.hexdigest()[:20]
+
+
+def flash_times(shots, tshots, fps):
+    """The quick dark flash between lines (look "line_flash", from the reference Reels): the cut where a new script
+    line starts - not the cuts between beats of one line, not the first shot, not a cut that already has a wipe."""
+    out = []
+    for k in range(1, min(len(shots), len(tshots))):
+        s, prev, tm = shots[k], shots[k - 1], tshots[k]
+        if not tm or s.get("wipe") or s.get("flash") is False:
+            continue
+        g = s.get("beat_group")
+        if g is not None and g == prev.get("beat_group") and not s.get("flash"):
+            continue
+        out.append((tm["f0"] - 1) / fps)
+    return out
+
+
+def flash_filters(times, fps):
+    """Two black boxes over the whole frame: half dark for two frames each side of the cut, nearly black on the
+    last frame of the old line and the first of the new one."""
+    if not times:
+        return []
+    d, e = 1.0 / fps, 0.25 / fps
+    outer = "+".join(f"between(t,{T - 2 * d - e:.3f},{T + d + e:.3f})" for T in times)
+    inner = "+".join(f"between(t,{T - d - e:.3f},{T + e:.3f})" for T in times)
+    box = "drawbox=x=0:y=0:w=iw:h=ih:t=fill:color=black@{}:enable='{}'"
+    return [box.format(0.55, outer), box.format(0.85, inner)]
+
+
+def frames_complete(build, frames_dir):
+    """The last render's frames are all there (as many as its timing.json says)."""
+    try:
+        timing = json.loads((build / "timing.json").read_text(encoding="utf-8-sig"))
+        return len(list(frames_dir.glob("f_*.png"))) == int(timing["total_frames"]) > 0
+    except Exception:
+        return False
+
+
+def highlight_marks(words, phrases):
+    """Brain rot mode: the indexes of the caption words that belong to a bank word or phrase ("FANUM TAX!" both
+    words), matched ignoring case and punctuation."""
+    clean = lambda w: re.sub(r"[^\w']", "", w.lower())      # noqa: E731
+    norm = [clean(w) for w in words]
+    marks = set()
+    for ph in phrases or []:
+        toks = [t for t in (clean(x) for x in str(ph).split()) if t]
+        for i in range(len(norm) - len(toks) + 1) if toks else ():
+            if norm[i:i + len(toks)] == toks:
+                marks.update(range(i, i + len(toks)))
+    return marks
+
+
+HUD_KINDS = {"meter": True, "count": True, "tag": False, "label": True, "bubble": True, "header": True,
+             "arrow": True, "pov": True, "dialog": True, "card": True}
+
+
+def hud_shots(shots, cap):
+    """The shots with only the overlay kinds that are switched on (captions.hud_kinds: Settings, or the video's own
+    captions from the editor's Text tab). Old videos with the "BOSS: ME" corner tag lose it on their next render."""
+    on = {**HUD_KINDS, **{k: bool(v) for k, v in (cap.get("hud_kinds") or {}).items()}}
+    return [dict(s, hud=[h for h in s.get("hud") or [] if on.get(h.get("kind"), True)]) if s.get("hud") else s
+            for s in shots]
+
+
+# Caption styles (captions.style; from the reference Reels the user sent on 2026-12-03):
+#   pixel     = the classic: 2 UPPERCASE words at a time, colour-cycled (the N64 reference)
+#   boxed     = subtitle sentences in sentence case on a dark see-through box, low on the screen (a talking-lore Reel)
+#   highlight = sentence case, a few words, white with an outline and ONE key word yellow (a talk-show Reel)
+CAPTION_STYLES = {
+    "pixel": {},
+    "boxed": {"uppercase": False, "group": 6, "cycle": [], "size": 0.038, "position": 0.2, "box": True,
+              "color": "#ffffff"},
+    "highlight": {"uppercase": False, "group": 4, "cycle": [], "size": 0.042, "outline": 1, "key": True,
+                  "color": "#ffffff", "shadow_color": "#101018"},
+    # small sentence-case subtitles low in the frame, each letter coloured along a cyan -> pink -> yellow gradient
+    # (the user, 2026-12-03, from a polished duo Reel)
+    "gradient": {"uppercase": False, "group": 5, "cycle": [], "size": 0.032, "position": 0.11, "outline": 1,
+                 "color": "#ffffff", "shadow_color": "#1a1020", "gradient": ["#7fe8ff", "#ff8fd0", "#ffe27a"]},
+}
+
+
+def gradient_text(text, stops):
+    """ASS text with each letter coloured along the gradient `stops` (hex colours), first letter to last."""
+    rgb = [tuple(int(c.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4)) for c in stops if c]
+    letters = [ch for ch in text if not ch.isspace()]
+    if len(rgb) < 2 or len(letters) < 2:
+        return text
+    out, n = [], 0
+    for ch in text:
+        if ch.isspace():
+            out.append(ch)
+            continue
+        u = n / (len(letters) - 1) * (len(rgb) - 1)
+        a, f = min(int(u), len(rgb) - 2), u - min(int(u), len(rgb) - 2)
+        r, g, b = (round(rgb[a][j] + (rgb[a + 1][j] - rgb[a][j]) * f) for j in range(3))
+        out.append(f"{{\\c&H{b:02X}{g:02X}{r:02X}&}}{ch}")
+        n += 1
+    return "".join(out)
+
+
+def caption_look(cap):
+    """The captions with their style's settings on top. A 1-word group (brain rot) stays 1 word."""
+    style = CAPTION_STYLES.get(cap.get("style") or "pixel") or {}
+    out = {**cap, **style}
+    if style and int(cap.get("group", 2) or 2) == 1:
+        out["group"] = 1
+    return out
+
+
+def key_word(words, chunk):
+    """The word of a caption group shown yellow in the highlight style: like the hook word (the longest word that
+    says something), None when the group is only small words."""
+    k = hook_word([words[i] for i in chunk])
+    if k is None:
+        return None
+    core = re.sub(r"[^\w']", "", words[chunk[k]]).lower()
+    return chunk[k] if len(core) >= 4 else None
+
+
+# the fisheye camera (2026-12-03, from a cinematic duo Reel): Blender films it with a very wide lens, then the
+# picture is bent into a bulge here (barrel distortion, cropped so the corners stay filled) - only on those shots
+FISHEYE = (0.3, 0.08, 1.3)          # k1, k2, crop zoom
+
+
+def fisheye_spans(shots, timing):
+    """[(t0, t1)] seconds of the shots filmed with the fisheye camera (touching ones joined)."""
+    fps, out = timing["fps"], []
+    for s, tm in zip(shots, timing["shots"]):
+        if s.get("camera") != "fisheye" or not tm:
+            continue
+        a, b = (tm["f0"] - 1) / fps, (tm["f0"] - 1 + tm["n"]) / fps
+        if out and abs(out[-1][1] - a) < 1e-3:
+            out[-1] = (out[-1][0], b)
+        else:
+            out.append((a, b))
+    return out
+
+
+def fisheye_filters(spans, w, h, src, out):
+    """filter_complex parts: src with the fisheye bulge on the given spans -> out."""
+    k1, k2, zoom = FISHEYE
+    on = "+".join(f"between(t,{a:.3f},{b - 0.001:.3f})" for a, b in spans)
+    return [f"{src}split=2[fe_a][fe_b]",
+            f"[fe_b]lenscorrection=k1={k1}:k2={k2}:i=bilinear,crop=iw/{zoom}:ih/{zoom},scale={w}:{h}:flags=bilinear"
+            f"[fe_c]",
+            f"[fe_a][fe_c]overlay=0:0:enable='{on}'{out}"]
+
+
+def desk_spans(ep, shots, timing):
+    """Desktop meme videos (desktop.py): the shots shown inside the window, [] for a normal video."""
+    import desktop
+    import templates
+    on = desktop.is_on(ep, templates.TEMPLATES.get(ep.get("template") or "") or {})
+    if not on and not any(s.get("desk") for s in shots):
+        return []
+    return desktop.spans(shots, timing["shots"], timing["fps"], on)
+
+
+def cold_open(ep):
+    """A cold open (from a cinematic duo Reel, 2026-12-03): the first line plays before the title shows. The
+    episode's own "cold_open" wins over its kind's (templates "cold_open")."""
+    import templates
+    if "cold_open" in ep:
+        return bool(ep["cold_open"])
+    return bool((templates.TEMPLATES.get(ep.get("template") or "") or {}).get("cold_open"))
+
+
+def cold_open_at(ep, shots, timing):
+    """Seconds when the first script line (its whole beat group) is over - the title comes in then."""
+    fps = timing["fps"]
+    if not shots or not timing["shots"]:
+        return 0.0
+    g = shots[0].get("beat_group")
+    k = 0
+    while k + 1 < len(shots) and g is not None and shots[k + 1].get("beat_group") == g:
+        k += 1
+    tm = timing["shots"][k]
+    if k + 1 >= len(shots):
+        return 0.0                                  # a one-line video: no room for a cold open
+    return (tm["f0"] - 1 + tm["n"]) / fps
+
+
+def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
+    """stickers: [(WORD, seconds)] comic sound words (overlays.sound_stickers); the shots' "hud" overlays too."""
+    cap = caption_look(cap)
+    fps = timing["fps"]
+    font = cap["font"].replace(",", " ")
+    up = (lambda s: s.upper()) if cap.get("uppercase", True) else (lambda s: s)
+    outline = max(0, int(cap.get("outline", 0)))
+    border = f"{outline},{0 if outline else 1}"              # Outline, Shadow
+    # the title sits over the sky/back wall, often pale: it always gets a thin dark outline (a shadow alone vanished)
+    tborder = f"{max(outline, int(cap.get('title_outline', 1)))},1"
+    fx = EFFECTS.get(cap.get("effect", "pop"), "")
+    col, shadow = ass_color(cap.get("color"), "#dcf5fa"), ass_color(cap.get("shadow_color"), "#302040")
+    tcol, tcol2 = ass_color(cap.get("title_color"), "#f0f0f0"), ass_color(cap.get("title_color2"), "#f0e060")
+    small = max(4, round(res[1] * 0.028))
+    lines = [
+        # Captions are drawn at the LOW render resolution, before the upscale, so the text gets the same
+        # chunky pixels, blur and colour fringing as the picture (like a game's on-screen text).
+        "[Script Info]", "ScriptType: v4.00+", f"PlayResX: {res[0]}", f"PlayResY: {res[1]}",
+        "WrapStyle: 0", "ScaledBorderAndShadow: yes", "",
+        "[V4+ Styles]",
+        "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, "
+        "Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, "
+        "Alignment, MarginL, MarginR, MarginV, Encoding",
+        (f"Style: Caption,{font},{max(4, round(res[1] * cap['size']))},{col},{col},&H60100C18,&H60100C18,"
+         f"-1,0,0,0,100,100,0,0,3,{max(1, round(res[1] * 0.006))},0,2,10,10,{round(res[1] * cap['position'])},1"
+         if cap.get("box") else       # boxed: BorderStyle 3 = a box behind the words (its colour = OutlineColour)
+         f"Style: Caption,{font},{max(4, round(res[1] * cap['size']))},{col},{col},{shadow},{shadow},"
+         f"-1,0,0,0,100,100,1,0,1,{border},2,6,6,{round(res[1] * cap['position'])},1"),
+        f"Style: Title,{font},{max(4, round(res[1] * cap['title_size']))},{tcol},{tcol},{shadow},{shadow},"
+        f"-1,0,0,0,100,100,1,0,1,{tborder},8,8,8,{round(res[1] * 0.06)},1",
+        f"Style: Mark,{font},{small},&H40FFFFFF,&H40FFFFFF,&H80000000,&H80000000,-1,0,0,0,100,100,0,0,1,0,1,"
+        f"{3 if brand.get('watermark_corner', 'bottom-right').endswith('right') else 1},5,5,{round(res[1] * 0.03)},1",
+        f"Style: End,{font},{max(4, round(res[1] * cap['size']))},{tcol2},{tcol2},{shadow},{shadow},"
+        f"-1,0,0,0,100,100,1,0,1,{border},5,8,8,0,1",
+        *overlays.styles(res, font, shadow),
+        "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
+    ]
+    import desktop
+    lines += desktop.ass_lines(desk_spans(ep, shots, timing), res[0], res[1], font)   # under everything else
+    total = timing["total_frames"] / fps
+    title_end = 0.0
+    pov = cap.get("hud", True) and any(h.get("kind") == "pov" for s in hud_shots(shots, cap) for h in s.get("hud") or [])
+    if pov:                                    # a POV card takes the title's place at the top
+        title_end = min(overlays.POV_SECONDS, timing["total_frames"] / fps)
+    elif ep.get("title"):
+        first = timing["shots"][0]
+        end = max(float(cap.get("title_seconds", 3.0)), 1.0) if cap.get("title_seconds") else max(3.0, first["n"] / fps)
+        start = cold_open_at(ep, shots, timing) if cold_open(ep) else 0.0
+        end = start + (max(float(cap.get("title_seconds", 3.0)), 1.0) if start else end)
+        title_end = min(end, total)
+        words = ass_text(up(ep["title"])).split()
+        half = (len(words) + 1) // 2           # second half of the title in the second colour
+        text = " ".join(words[:half]) + f"\\N{{\\c{tcol2}&}}" + " ".join(words[half:])
+        lines.append(f"Dialogue: 1,{ass_time(start)},{ass_time(min(end, total))},Title,,0,0,0,,{fx}{text}")
+    clean = cap.get("clean_punct", True)                # no commas / dashes in the captions
+    cw = lambda line: [cap_word(w, clean) for w in ass_text(up(line)).split()]
+    cyc = [ass_color(c) for c in (cap.get("cycle") or []) if c]   # word colours, in order through the video
+    color_i = 0
+    # the hook: in the first line, its key word pops up big (2x, a bounce) as it is said
+    first_line = next((i for i, s in enumerate(shots) if s.get("line")), None)
+    hook = None
+    if cap.get("hook_pop", True) and first_line is not None and cap["mode"] == "words":
+        g = shots[first_line].get("beat_group")
+        idx = [i for i, s in enumerate(shots) if s.get("line") and (i == first_line or (g is not None and s.get("beat_group") == g))]
+        flat = [(i, k) for i in idx for k in range(len(cw(shots[i]["line"])))]
+        words_all = [w for i in idx for w in cw(shots[i]["line"])]
+        k = hook_word(words_all)
+        hook = flat[k] if k is not None and k < len(flat) else None
+    for si, (shot, tm) in enumerate(zip(shots, timing["shots"])):
+        if not shot.get("line") or cap["mode"] == "off":
+            continue
+        start = (tm["f0"] - 1) / fps + float(shot.get("lead", AUDIO_LEAD))
+        shot_end = (tm["f0"] - 1 + tm["n"]) / fps
+        # close shots: her face fills the middle of the frame, so the words sit lower, over her shoulders
+        low = round(res[1] * 0.15) if shot.get("camera") in ("closeup", "dramatic", "macro", "selfie", "pov", "fisheye") else 0
+        if cap["mode"] == "line":
+            end = min(shot_end, start + shot["talk"] + 0.4)
+            lines.append(f"Dialogue: 0,{ass_time(start)},{ass_time(end)},Caption,,0,0,{low},,"
+                         f"{fx}{' '.join(w for w in cw(shot['line']) if w)}")
+            continue
+        # a few words at a time (cap "group"), each word in the next colour of cap "cycle", timed by word length
+        words = cw(shot["line"])
+        grp = max(1, int(cap.get("group", 1) or 1))
+        weights = [len(w) + 2 for w in words]
+        total_w = sum(weights) or 1
+        wt = shot.get("word_t")
+        if not isinstance(wt, list) or len(wt) != len(words):
+            wt = None                  # no word times from the voice: spread the words by length
+        t = start
+        marks = highlight_marks(words, cap.get("highlight_words"))       # 🧠 brain rot: the bank's words pop
+        hl = ass_color(cap.get("highlight_color"), "#ffe14d")
+        if cap.get("key"):             # highlight style: one key word per group in yellow (not a bigger pop)
+            keys = {key_word(words, list(range(g0, min(len(words), g0 + grp)))) for g0 in range(0, len(words), grp)}
+            keys.discard(None)
+        else:
+            keys = set()
+        for g0 in range(0, len(words), grp):
+            chunk = range(g0, min(len(words), g0 + grp))
+            dur = shot["talk"] * sum(weights[k] for k in chunk) / total_w
+            last = chunk[-1] == len(words) - 1
+            if wt:                     # shown as the first word is said, until the next group's first word
+                t = start + wt[g0]
+                dur = (wt[chunk[-1] + 1] if not last else shot["talk"]) - wt[g0]
+                dur = max(0.12, dur)
+            end = min(shot_end, t + dur + (0.35 if last else 0))
+            parts = []
+            big = hook and hook[0] == si and hook[1] in chunk
+            for k in chunk:
+                if not words[k]:       # a dash on its own: nothing to show
+                    continue
+                col = cyc[color_i % len(cyc)] if cyc else None
+                color_i += 1
+                tag = "{\\c" + col + "&}" if col else ""
+                if big and k == hook[1]:
+                    # twice the size, kept inside the frame's width (a long word at 2x ran off a 216 px frame)
+                    base = max(4, round(res[1] * cap["size"]))
+                    fs = max(base, min(base * 2, round(res[0] * 0.92 / (0.68 * max(1, len(words[k]))))))
+                    tag = "{\\fs" + str(fs) + "\\c" + (col or tcol2) + "&}"
+                    parts.append(f"{tag}{words[k]}{{\\fs{base}}}")
+                elif k in marks:       # a bank word: its own colour (and a bigger pop, below)
+                    parts.append("{\\c" + hl + "&}" + words[k])
+                elif k in keys:
+                    parts.append("{\\c" + hl + "&}" + words[k] + "{\\c" + ass_color(cap.get("color"), "#ffffff") + "&}")
+                else:
+                    parts.append(f"{tag}{words[k]}")
+            efx = ("{\\fscx40\\fscy40\\t(0,110,\\fscx125\\fscy125)\\t(110,240,\\fscx100\\fscy100)}" if big
+                   else "{\\fscx50\\fscy50\\t(0,100,\\fscx130\\fscy130)\\t(100,220,\\fscx115\\fscy115)}"
+                   if any(k in marks for k in chunk) else fx)
+            if not big and not cap.get("box") and not cap.get("key"):   # (sentence styles wrap instead)
+                # too wide for the frame ("BED-SHAKER-O-MATIC 3000!" was cut off on both sides): a smaller size
+                base = max(4, round(res[1] * cap["size"]))
+                wide = 0.68 * base * (sum(len(words[k]) for k in chunk) + len(chunk) - 1) * (1.15 if any(k in marks for k in chunk) else 1)
+                if wide > res[0] * 0.92:
+                    efx += "{\\fs" + str(max(4, int(base * res[0] * 0.92 / wide))) + "}"
+            if parts and cap.get("gradient") and not big:      # gradient style: the letters take the colours
+                parts = [gradient_text(" ".join(words[k] for k in chunk if words[k]), cap["gradient"])]
+            if parts:
+                lines.append(f"Dialogue: 0,{ass_time(t)},{ass_time(end)},Caption,,0,0,{low},,{efx}{' '.join(parts)}")
+            t += dur
+    if cap.get("hud", True) or stickers:            # game overlays: meters, counters, tags, signs, bubbles, stickers
+        stop = total - float(brand.get("end_seconds", 2.0)) if brand.get("end_text") else total
+        lines += overlays.events(hud_shots(shots, cap) if cap.get("hud", True) else [{} for _ in shots], timing, res,
+                                 total, stop,
+                                 stickers if cap.get("stickers", True) else (), AUDIO_LEAD,
+                                 seed=sum(map(ord, str(ep.get("title") or ""))), title_end=title_end,
+                                 header_colors=(cap.get("title_color") or "#f0f0f0", cap.get("title_color2") or "#f0e060"))
+    if brand.get("watermark"):
+        top = brand.get("watermark_corner", "bottom-right").startswith("top")
+        tag = "{\\an9}" if top and brand["watermark_corner"].endswith("right") else "{\\an7}" if top else ""
+        lines.append(f"Dialogue: 2,{ass_time(0)},{ass_time(total)},Mark,,0,0,0,,{tag}{ass_text(brand['watermark'])}")
+    if brand.get("end_text"):
+        s = max(0.0, total - float(brand.get("end_seconds", 2.0)))
+        lines.append(f"Dialogue: 3,{ass_time(s)},{ass_time(total)},End,,0,0,0,,{fx}{ass_text(up(brand['end_text']))}")
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+TINT_FILTERS = {
+    "none": "",
+    "warm": "colorbalance=rs=0.08:gs=0.02:bs=-0.08:rm=0.05:bm=-0.05",
+    "cool": "colorbalance=rs=-0.06:bs=0.1:rm=-0.04:bm=0.06",
+    "purple": "colorbalance=rs=0.05:gs=-0.06:bs=0.1:rm=0.04:gm=-0.04:bm=0.06",
+    "sunset": "colorbalance=rs=0.12:gs=-0.02:bs=0.06:rh=0.08:bh=-0.08",
+    "sepia": "colorchannelmixer=.393:.769:.189:0:.349:.686:.168:0:.272:.534:.131",
+    "noir": "hue=s=0,eq=contrast=1.2",
+    # 4-shade green palette: grey -> 4 levels -> classic handheld greens
+    "gameboy": "hue=s=0,lutrgb=r='if(lt(val,64),15,if(lt(val,128),48,if(lt(val,192),139,155)))'"
+               ":g='if(lt(val,64),56,if(lt(val,128),98,if(lt(val,192),172,188)))'"
+               ":b='if(lt(val,64),15,if(lt(val,128),48,if(lt(val,192),15,15)))'",
+}
+
+
+def low_res_chain(look):
+    """Filters applied at the low render resolution, before captions and the pixel upscale."""
+    bits = max(1, min(8, int(look.get("color_bits", 5))))
+    mask = 256 - 2 ** (8 - bits)
+    step = 2 ** (8 - bits)
+    chain = []
+    tint = TINT_FILTERS.get(look.get("tint", "none"), "")
+    if tint:
+        chain.append(tint)
+    if look.get("dither") and bits < 8:
+        # 2x2 ordered dither: nudge each pixel by a pattern before rounding the colour down
+        m = "(2*mod(X,2)*(1-mod(Y,2))+3*mod(Y,2)*(1-mod(X,2))+mod(X,2)*mod(Y,2))"
+        off = f"({m}/4-0.375)*{step}"
+        chain.append("format=rgb24,geq="
+                     f"r='bitand(clip(r(X,Y)+{off},0,255),{mask})':"
+                     f"g='bitand(clip(g(X,Y)+{off},0,255),{mask})':"
+                     f"b='bitand(clip(b(X,Y)+{off},0,255),{mask})'")
+    elif bits < 8:
+        chain.append(f"lutrgb=r='bitand(val,{mask})':g='bitand(val,{mask})':b='bitand(val,{mask})'")
+    return ",".join(chain)
+
+
+def scanline_png(path, ffmpeg):
+    """Multiply mask: every 4th output row ~13% darker (faint CRT/VHS lines)."""
+    if not path.exists():
+        subprocess.run([ffmpeg, "-y", "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i",
+                        f"color=c=white:s={OUT_W}x{OUT_H}", "-vf",
+                        "format=gray,geq=lum='if(lt(mod(Y\\,4)\\,3)\\,255\\,222)',format=rgb24",
+                        "-frames:v", "1", str(path)], check=True)
+    return path
+
+
+def sfx_events(ep, timing, sx):
+    """[(slot, seconds, volume)] for the episode. A shot's "sfx" (name or list) wins; "" means none;
+    otherwise (if auto) trigger words in the line or the action pick one. Effects triggered by a word
+    land roughly when that word is spoken."""
+    fps = timing["fps"]
+    out = []
+    for shot, tm in zip(ep["shots"], timing["shots"]):
+        t0 = (tm["f0"] - 1) / fps
+        lead = float(shot.get("lead", AUDIO_LEAD))
+        if "sfx" in shot:
+            names = shot["sfx"] if isinstance(shot["sfx"], list) else ([shot["sfx"]] if shot["sfx"] else [])
+        elif sx.get("auto", True):
+            s = sfxlib.suggest(shot.get("line"), shot.get("action"))
+            names = [s] if s else []
+        else:
+            names = []
+        for name in names:
+            if not sfxlib.path_for(name):
+                print(f"  (sound effect '{name}' has no file - skipped)")
+                continue
+            if "sfx_at" in shot:
+                at = t0 + float(shot["sfx_at"])
+            else:
+                at = t0 + 0.05
+                words = (shot.get("line_src") or shot.get("line") or "").lower().split()
+                trig = sfxlib.all_slots().get(name, {}).get("words", "").split()
+                hit = next((k for k, w in enumerate(words)
+                            if any(sfxlib.word_rx(t).fullmatch(re.sub(r"[^\w-]", "", w)) for t in trig)), None)
+                if hit is not None and shot.get("talk"):
+                    weights = [len(w) + 2 for w in words]
+                    at = t0 + lead + shot["talk"] * sum(weights[:hit]) / sum(weights)
+            out.append((name, at, float(shot.get("sfx_volume", sx.get("volume", 0.55)))))
+        for e in shot.get("events", []) or []:      # the rest of the cast makes noise too
+            import catalog
+            verb = e.get("do", "enter")
+            spec = catalog.CAST_VERBS.get(verb)
+            snd = e.get("sfx", spec[4] if spec else None)
+            if not snd or snd in names or not sfxlib.path_for(snd):      # none, or the line already plays it
+                continue
+            hit = spec[3] if spec and spec[3] is not None else 0.0
+            default_at = 0.1 if verb in ("crash_in", "fall", "fly_by") else 0.0
+            at = t0 + float(e.get("at", default_at)) + hit
+            # two sounds at once is noise ("boing" + "pop" on one reveal): the arrival's sound wins
+            out = [o for o in out if abs(o[1] - at) > 0.35]
+            out.append((snd, at, float(sx.get("volume", 0.55)) * 1.2))
+    return out
+
+
+def ambience_slot(ep, sx):
+    amb = ep.get("ambience", sx.get("ambience", "auto"))
+    if amb == "auto":
+        rec = ep.get("set_recipe") or {}
+        amb = rec.get("ambience") or sfxlib.ambience_for(rec.get("theme") or ep.get("set", ""))
+    if amb and not sfxlib.path_for(amb):
+        print(f"  (ambience '{amb}' has no file - skipped)")
+        return None
+    return amb or None
+
+
+HAIR = ["#3a2a22", "#7a4a2a", "#26232a", "#f2d89a", "#d0602a", "#8a8f99", "#5a3a6a", "#c96a3c"]
+SKIN = ["#ffdcc6", "#f2c4a0", "#d9a27a", "#a8704a", "#7a4a2f"]
+CLOTHES = ["#4a7fd9", "#d94a4a", "#4caf50", "#f2d14e", "#8a5ad9", "#2fb3a3", "#f0903a", "#26232a", "#e8e4da"]
+PANTS_WORDS = ("man", "boy", "dad", "father", "guy", "brother", "grandpa", "suit", "pants", "jeans", "trousers",
+               "police", "cop", "officer", "robot", "knight", "pirate", "ninja", "chef", "boss", "king", "prince",
+               "driver", "mailman", "postman", "alien", "zombie", "uncle")
+DRESS_WORDS = ("woman", "girl", "mom", "mum", "mother", "grandma", "granny", "dress", "skirt", "lady", "queen",
+               "princess", "witch", "sister", "aunt", "waitress", "nurse")
+
+
+def person_look(who, info):
+    """A simple outfit for a cast member, from their description ("tall man, red jacket, grey hair")."""
+    import catalog
+    rng = random.Random(int(hashlib.md5(who.encode()).hexdigest()[:8], 16))
+    words = f"{who} {info.get('looks', '')}".lower().replace("_", " ")
+    look = {"hair": rng.choice(HAIR), "skin": rng.choice(SKIN), "dress": rng.choice(CLOTHES),
+            "shoes": "#2a2226", "eyes": "#2a2a40", "mouth": "#7a2a3a"}
+    if any(re.search(rf"\b{w}\b", words) for w in PANTS_WORDS) and not any(re.search(rf"\b{w}\b", words) for w in DRESS_WORDS):
+        look["pants"] = rng.choice(["#2b3a73", "#3a3a40", "#5a4a3a", "#26232a"])
+    for col, part in re.findall(r"\b(" + "|".join(catalog.CAST_COLORS) + r")[\s-]+(\w+)", words):
+        hexc = catalog.CAST_COLORS[col]
+        if part in ("hair", "haired", "beard"):
+            look["hair"] = hexc
+        elif part in ("pants", "jeans", "trousers", "shorts"):
+            look["pants"] = hexc
+        elif part in ("skin", "skinned"):
+            look["skin"] = hexc
+        elif part in ("shoes", "boots"):
+            look["shoes"] = hexc
+        else:                              # dress, shirt, suit, jacket, uniform, hoodie...
+            look["dress"] = hexc
+    special = {"robot": {"skin": "#c0c4cc", "hair": "#8a8f99", "dress": "#7a8aa0", "pants": "#5a6070", "eyes": "#3ff0ff"},
+               "ghost": {"skin": "#f4f4ff", "hair": "#f4f4ff", "dress": "#e8ecff", "eyes": "#26232a"},
+               "alien": {"skin": "#7fd17f", "eyes": "#111111"}, "zombie": {"skin": "#8aa07a", "dress": "#5a5a4a"},
+               "police": {"dress": "#2b3a73", "pants": "#2b3a73"}, "chef": {"dress": "#f4f2ee", "pants": "#3a3a40"},
+               "doctor": {"dress": "#f4f2ee"}, "nurse": {"dress": "#f4f2ee"}, "grandma": {"hair": "#d8d8de"},
+               "grandpa": {"hair": "#d8d8de"}, "granny": {"hair": "#d8d8de"}}
+    for k, v in special.items():
+        if re.search(rf"\b{k}\b", words):
+            look.update(v)
+    hand = info.get("look") or {}
+    if "hair" not in hand and "hair" not in words and look["hair"] != look["skin"]:
+        # random brown hair on brown skin read as one solid block for a head (Mom, under the VHS filter): the
+        # hair takes the first colour that stands clearly apart from the skin
+        lum = lambda c: sum(int(c[i:i + 2], 16) * w for i, w in ((1, .299), (3, .587), (5, .114)))
+        if abs(lum(look["hair"]) - lum(look["skin"])) < 45:
+            look["hair"] = next((h for h in sorted(HAIR, key=lambda h: rng.random())
+                                 if abs(lum(h) - lum(look["skin"])) >= 45), look["hair"])
+    look.update(hand)                          # anything set by hand wins
+    height = 1.0
+    for ws, hh in ((("baby", "toddler"), 0.55), (("kid", "child", "boy", "girl", "little", "tiny", "small"), 0.75),
+                   (("grandma", "granny", "grandpa"), 0.92), (("dad", "father", "man", "boss", "police", "tall"), 1.15),
+                   (("giant", "huge", "massive"), 1.5)):
+        if any(re.search(rf"\b{w}\b", words) for w in ws):
+            height = hh
+            break
+    return look, float(info.get("height") or height)
+
+
+CUT_VERBS = [   # words in a cutaway description -> how the subject moves
+    (("flying", "flies", "fly", "soaring", "zooming", "passing", "past"), "fly_by"),
+    (("falling", "falls", "dropping", "drops", "raining down", "landing", "lands"), "fall"),
+    (("crashing", "crashes", "smashing", "slamming"), "crash_in"),
+    (("marching", "walking", "running", "crawling", "rolling", "driving", "coming", "arriving"), "enter"),
+    (("spinning", "rotating", "turning"), "spin"), (("bouncing", "jumping", "hopping"), "bounce"),
+    (("shaking", "trembling", "wobbling", "vibrating"), "shake"),
+]
+# -ing words that are things, not doing words ("a tall building" was "tall")
+ING_NOUNS = set("""building ring king wing swing string spring painting ceiling pudding dumpling earring wedding
+stocking icing frosting filling clothing sling sibling viking duckling seedling herring lightning""".split())
+CUT_SKIP = set("a an the of in on at to into with and its their his her some lots many tiny small big giant huge by past "
+               "little very slowly quickly just".split())
+
+
+def resolve_animations(ep, log=print):
+    """Shots whose script asked for an action she can't do yet ("want": "salute") get it made now (animgen: Ollama
+    writes it from checked poses, a quick render is checked by the vision model) - or reuse it when it exists. A
+    word that isn't a body action ("messy") keeps the shot's own action. Arms-out animations don't stay in close
+    shots (they'd be cropped)."""
+    import animlib
+    renamed = animlib.aliases()  # an animation renamed on the Assets page: old videos / scripts use its old word
+    for s in ep["shots"]:
+        if s.get("action") in renamed:
+            s["action"] = renamed[s["action"]]
+        if s.get("want") in renamed:
+            s["want"] = renamed[s["want"]]
+        for a in s.get("actions") or []:
+            if isinstance(a, dict) and a.get("anim") in renamed:
+                a["anim"] = renamed[a["anim"]]
+    for s in ep["shots"]:        # an older video's "nya" / "fast" pose (made from a non-action word): her plain idle
+        if s.get("action") in animlib.NOT_ACTIONS:
+            s["action"] = "idle"
+        for a in s.get("actions") or []:
+            if isinstance(a, dict) and a.get("anim") in animlib.NOT_ACTIONS:
+                a["anim"] = "idle"
+    wants = {s["want"] for s in ep["shots"] if s.get("want")}
+    if not wants:
+        return
+    import animgen
+    made = {}
+    for w in sorted(wants):
+        report(0.03, f"Making the animation '{w}'")
+        line = next((s.get("line", "") for s in ep["shots"] if s.get("want") == w), "")
+        made[w] = animgen.ensure(w, line, log=lambda m: log("  " + m))
+    lib = animlib.library()
+    import catalog
+    keep = set(catalog.MOVE_ANIMS) | {"float_up", "land", "fall", "float"}
+    for s in ep["shots"]:
+        name = made.get(s.get("want"))
+        if not name:
+            continue
+        if s.get("action") in keep:
+            continue                  # a landing / lift-off / walk the story needs wins ("whispering" kept her up)
+        s["action"] = name
+        if (lib.get(name) or {}).get("needs_room") and s.get("camera") in ("closeup", "macro", "dramatic"):
+            s["camera"] = "medium"
+        log(f"  shot '{s.get('line', '')[:30]}': {name}")
+
+
+def drop_weak_cutaways(ep, log=print):
+    """A cutaway only shows something you can recognise: an imported model, a built-in prop, a drawn picture, a person,
+    or a made prop that didn't clearly fail the look check. A shape that scored under propgen.SPRITE_BELOW (3/10, "not
+    the thing") and got no picture would fill the screen with boxes - "a feline army marching" - so she stays on screen
+    instead. A "bit off" one (3-4/10: "missing spots") is shown, as everywhere else (the user's choice, 2026-11-26:
+    a Top 5 lost 4 of its 5 animals to that rule once the check judged the props themselves)."""
+    import propgen
+    cast = ep.get("cast") or {}
+    for s in ep["shots"]:
+        for e in [e for e in s.get("events") or [] if e.get("cutaway")]:
+            info = cast.get(e.get("who")) or {}
+            d = info.get("def") or {}
+            if info.get("type") == "person" or info.get("prop") or d.get("model") or d.get("crowd") or d.get("sprite") \
+                    or d.get("checked") is not False or (d.get("look_score") or 0) >= propgen.SPRITE_BELOW:
+                continue
+            s["events"].remove(e)
+            s.pop("cutaway", None)
+            log(f"  cutaway '{e['who']}' skipped - its shape doesn't look like it at all "
+                f"({d.get('look_score')}/10, and it has no picture)")
+    used = {e["who"] for s in ep["shots"] for e in s.get("events") or []}
+    for who in [w for w in cast if w not in used]:
+        cast.pop(who)
+
+
+def resolve_cutaways(ep, log=print):
+    """Shots with "cutaway": "<what to show>" show that instead of her (her line plays as a voice-over). The
+    subject becomes a cast member (reused if the script already has it) with a matching move, flagged so Blender
+    frames it with its own camera and hides her."""
+    import autodirect
+    import catalog
+    cast = ep.setdefault("cast", {})
+    for i, shot in enumerate(ep["shots"]):
+        text = str(shot.get("cutaway") or "").strip()
+        if not text:
+            continue
+        low = text.lower()
+        words = [w for w in re.findall(r"[a-z]+", low)]
+        # the subject is the words before the first "-ing" ("an elephant | bouncing high"), and the thing is the
+        # last of them ("a stretched rubber band" -> rubber_band; it was "elephant_high" / "stretched_rubber")
+        # an "-ing" word before any noun is a describing word ("a SPEEDING car zooming by" was "car_by")
+        verbish = lambda w: w.endswith("ing") and len(w) > 4 and w not in ING_NOUNS     # noqa: E731
+        cut_at = next((k for k, w in enumerate(words) if verbish(w)
+                       and any(x not in CUT_SKIP and not verbish(x) for x in words[:k])), len(words))
+        subject = [w for w in words[:cut_at] if w not in CUT_SKIP] or \
+            [w for w in words if w not in CUT_SKIP and not w.endswith("ing")]
+        # "speeding car" -> car, "running cheetah" -> cheetah (but "a building" stays a building)
+        subject = [w for w in subject if not verbish(w)] or subject
+        # it must show what the line is about: "[cutaway: a blue whale swimming] Scientists say it swells up..."
+        # (a whale as a comparison, in a video about sleep) - no shared word with the line = no cutaway
+        group = shot.get("beat_group")
+        said = " ".join(str(s.get("line_src") or s.get("line") or "") for s in ep["shots"]
+                        if s is shot or (group is not None and s.get("beat_group") == group)).lower()
+        said_w = {w.rstrip("s") for w in re.findall(r"[a-z]+", said)}
+        if subject and not any(w.rstrip("s") in said_w for w in subject if len(w) > 2):
+            shot.pop("cutaway", None)
+            log(f"  cutaway (shot {i + 1}) '{text}' skipped - the line doesn't talk about it")
+            continue
+        if autodirect.is_abstract(subject or words):
+            shot.pop("cutaway", None)
+            log(f"  cutaway (shot {i + 1}) '{text}' skipped - nothing solid to show")
+            continue
+        key = re.sub(r"[^a-z0-9_]+", "", "_".join(subject[-2:]) or "thing")[:24] or "thing"
+        # a cast entry for it already (the script's own, or a swap picked on Custom Video's cards) is reused
+        who = key if key in cast else next((w for w in words if w in cast), None)
+        if not who:
+            who = key
+            n = 2
+            base = who
+            while who in cast and cast[who].get("looks") != text:
+                who, n = f"{base}{n}", n + 1
+            cast[who] = {"type": autodirect.cast_kind(who), "looks": text}
+        verb = next((v for ws, v in CUT_VERBS if any(re.search(rf"\b{w}\b", low) for w in ws)), "appear")
+        evs = [e for e in shot.get("events", []) or [] if e.get("who") != who]
+        ev = {"who": who, "do": verb if cast[who].get("type") != "person" or verb in ("enter",) else "appear",
+              "cutaway": True}
+        if cast[who].get("type") == "person":
+            act = next((a for a in catalog.ANIMS if a in low), None)
+            ev["do"] = act or "appear"
+        shot["events"] = evs + [ev]
+        log(f"  cutaway (shot {i + 1}): {text} -> {who} ({ev['do']})")
+
+
+FIRE_THINGS = {"fire": 1.0, "flames": 1.0, "flame": 0.8, "blaze": 1.4, "inferno": 2.4, "campfire": 0.8,
+               "bonfire": 1.6, "fireplace": 0.7}      # the same names as blender_fire.FLAME_THINGS (no bpy here)
+
+
+def fire_height(who):
+    return FIRE_THINGS.get(re.split(r"[_\s]+", str(who or "").lower())[-1])
+
+
+def fire_def(who, h):
+    """A fire as a cast thing: a dark ash patch (campfire / bonfire: crossed logs and a ring of stones) under
+    blender_fire's flames."""
+    import math
+    parts = [{"shape": "cylinder", "pos": [0, 0, 0.01], "size": [0.8 * h + 0.3, 0.8 * h + 0.3, 0.02],
+              "color": "#2a2420"}]
+    if "camp" in who or "bon" in who:
+        r = 0.35 + 0.25 * h
+        for k in range(3):
+            parts.append({"shape": "cylinder", "pos": [0, 0, 0.07], "size": [0.12, 0.12, 2 * r],
+                          "rot": [90, 0, 60 * k], "color": "#6b4426"})
+        for k in range(8):
+            a = math.tau * k / 8
+            parts.append({"shape": "rock", "pos": [round(1.25 * r * math.cos(a), 3), round(1.25 * r * math.sin(a), 3),
+                                                   0.06], "size": [0.16, 0.14, 0.12], "color": "#7d7a74"})
+    return {"kind": who, "name": who.replace("_", " "), "parts": parts, "fire": True, "flame_h": h,
+            "height": round(0.2 + h * 0.2, 2), "exact": True}
+
+
+# Things she holds in an adult video (direct_story.vices): built here from a few parts, never designed by the AI
+# (a cigarette is a thin white stick with an orange filter and a glowing tip). Held things are shown 15-35 cm tall
+# (blender_cast), so each is made ~0.16-0.22 m and upright in her hand.
+def _cyl(pos, d, h, color, glow=0.0):
+    p = {"shape": "cylinder", "pos": pos, "size": [d, d, h], "color": color}
+    if glow:
+        p["glow"] = glow
+    return p
+
+
+VICE_PARTS = {
+    "cigarette": lambda: [_cyl([0, 0, 0.0], 0.022, 0.045, "#d98a3a"), _cyl([0, 0, 0.045], 0.022, 0.12, "#f4f2ec"),
+                          _cyl([0, 0, 0.165], 0.023, 0.012, "#ff5a1a", 3.0)],
+    "cigar": lambda: [_cyl([0, 0, 0], 0.034, 0.17, "#6b3f22"), _cyl([0, 0, 0.06], 0.036, 0.025, "#c0392b"),
+                      _cyl([0, 0, 0.17], 0.035, 0.012, "#ff5a1a", 3.0)],
+    "vape": lambda: [{"shape": "box", "pos": [0, 0, 0], "size": [0.04, 0.022, 0.13], "color": "#2b2a33"},
+                     _cyl([0, 0, 0.13], 0.016, 0.035, "#9a9aa6"),
+                     {"shape": "box", "pos": [0, -0.012, 0.05], "size": [0.012, 0.004, 0.03], "color": "#7af0ff",
+                      "glow": 2.0}],
+    "lighter": lambda: [{"shape": "box", "pos": [0, 0, 0], "size": [0.05, 0.025, 0.09], "color": "#d23a5a"},
+                        {"shape": "box", "pos": [0, 0, 0.09], "size": [0.05, 0.025, 0.025], "color": "#bfc3c9"},
+                        {"shape": "cone", "pos": [0, 0, 0.118], "size": [0.025, 0.025, 0.05], "color": "#ffb03a",
+                         "glow": 3.0}],
+    "beer": lambda: [_cyl([0, 0, 0], 0.07, 0.13, "#7a3f12"), {"shape": "cone", "pos": [0, 0, 0.13],
+                     "size": [0.07, 0.07, 0.04], "color": "#7a3f12"}, _cyl([0, 0, 0.165], 0.028, 0.05, "#7a3f12"),
+                     _cyl([0, 0, 0.04], 0.072, 0.05, "#f2e6c8")],
+    "can": lambda: [_cyl([0, 0, 0], 0.07, 0.13, "#3a8de0"), _cyl([0, 0, 0.13], 0.06, 0.01, "#c9ccd2"),
+                    _cyl([0, 0, 0.05], 0.072, 0.03, "#ffffff")],
+    "wine": lambda: [_cyl([0, 0, 0], 0.07, 0.008, "#e8f0f6"), _cyl([0, 0, 0.008], 0.012, 0.09, "#e8f0f6"),
+                     _cyl([0, 0, 0.098], 0.075, 0.075, "#e8f0f6"), _cyl([0, 0, 0.1], 0.068, 0.04, "#7a1030")],
+    "cocktail": lambda: [_cyl([0, 0, 0], 0.07, 0.008, "#e8f0f6"), _cyl([0, 0, 0.008], 0.012, 0.09, "#e8f0f6"),
+                         {"shape": "cone", "pos": [0, 0, 0.098], "size": [0.11, 0.11, 0.07], "rot": [180, 0, 0],
+                          "color": "#ff6fa8"}, {"shape": "sphere", "pos": [0.03, 0, 0.17], "size": [0.025] * 3,
+                                                 "color": "#6fbf3a"}],
+    "shot": lambda: [_cyl([0, 0, 0], 0.06, 0.08, "#e8f0f6"), _cyl([0, 0, 0.012], 0.054, 0.055, "#d9a03a")],
+    "champagne": lambda: [_cyl([0, 0, 0], 0.06, 0.008, "#e8f0f6"), _cyl([0, 0, 0.008], 0.01, 0.08, "#e8f0f6"),
+                          _cyl([0, 0, 0.088], 0.045, 0.1, "#f6e7a6")],
+    "whiskey": lambda: [_cyl([0, 0, 0], 0.08, 0.09, "#e8f0f6"), _cyl([0, 0, 0.01], 0.074, 0.05, "#b5651d"),
+                        {"shape": "box", "pos": [0, 0, 0.05], "size": [0.035, 0.035, 0.035], "color": "#dff4ff"}],
+}
+VICE_ALIASES = {"cig": "cigarette", "cigs": "cigarette", "cigarettes": "cigarette", "smoke": "cigarette",
+                "ciggy": "cigarette", "ciggie": "cigarette", "vapes": "vape", "ecig": "vape", "beers": "beer",
+                "bottle": "beer", "pint": "beer", "lager": "beer", "soda": "can", "energy_drink": "can",
+                "red_wine": "wine", "wine_glass": "wine", "martini": "cocktail", "margarita": "cocktail",
+                "drink": "cocktail", "drinks": "cocktail", "cocktails": "cocktail", "shots": "shot",
+                "tequila": "shot", "vodka": "shot", "bubbly": "champagne", "prosecco": "champagne",
+                "whisky": "whiskey", "bourbon": "whiskey", "rum": "whiskey", "scotch": "whiskey", "cigars": "cigar"}
+
+
+def vice_kind(who):
+    """The VICE_PARTS kind for a cast name ("cigarette", "beer_bottle" -> beer, "a glass of red wine"), or None."""
+    words = re.findall(r"[a-z]+", str(who or "").lower())
+    for w in [" ".join(words).replace(" ", "_")] + words[::-1]:
+        k = VICE_ALIASES.get(w, w)
+        if k in VICE_PARTS:
+            return k
+    return None
+
+
+def vice_def(who, kind):
+    parts = VICE_PARTS[kind]()                  # written with each part's BOTTOM height; p_custom wants the middle
+    h = max(p["pos"][2] + p["size"][2] for p in parts)
+    for p in parts:
+        p["pos"] = [p["pos"][0], p["pos"][1], round(p["pos"][2] + p["size"][2] / 2, 4)]
+    return {"kind": who, "name": who.replace("_", " "), "parts": parts, "height": round(h, 3), "radius": 0.06,
+            "exact": True, "on": "floor"}
+
+
+# labelled packages she holds up (direct_story.package_of: "a bag of nuts" -> "NUTS" printed on a snack bag)
+PACKAGE_COLOURS = ["#e8433a", "#f2b632", "#3a8fe8", "#2fb36b", "#b44fe0", "#f06fa8", "#ff8a2a", "#20b8b8"]
+
+
+def package_def(who, kind, label):
+    """A package (bag / box / can / jar / bottle) with `label` written on its front - built, never designed."""
+    col = PACKAGE_COLOURS[sum(map(ord, label or who)) % len(PACKAGE_COLOURS)]
+    dark, light = "#2a2320", "#fff6e6"
+    if kind == "box":
+        parts = [{"shape": "box", "pos": [0, 0, 0], "size": [0.2, 0.07, 0.28], "color": col}]
+        face = (0.14, 0.16, 0.12, 0.035)                        # label centre z, width, height, front y
+    elif kind in ("can", "jar"):
+        lid = "#c8ccd4" if kind == "can" else "#d9b25a"
+        parts = [_cyl([0, 0, 0], 0.13, 0.2, col), _cyl([0, 0, 0.2], 0.12 if kind == "can" else 0.14, 0.02, lid)]
+        face = (0.1, 0.12, 0.1, 0.066)
+    elif kind == "bottle":
+        parts = [_cyl([0, 0, 0], 0.1, 0.2, col), _cyl([0, 0, 0.2], 0.04, 0.08, col),
+                 _cyl([0, 0, 0.28], 0.045, 0.025, dark)]
+        face = (0.1, 0.09, 0.09, 0.051)
+    else:                                                          # a snack bag: crimped top and bottom
+        parts = [{"shape": "box", "pos": [0, 0, 0.012], "size": [0.22, 0.06, 0.276], "color": col},
+                 {"shape": "box", "pos": [0, 0, 0], "size": [0.23, 0.035, 0.014], "color": dark},
+                 {"shape": "box", "pos": [0, 0, 0.286], "size": [0.23, 0.035, 0.014], "color": dark}]
+        face = (0.15, 0.19, 0.12, 0.031)
+    z, w, h, front = face
+    parts.append({"shape": "box", "pos": [0, -front, z - h / 2], "size": [w, 0.004, h], "color": light})  # label
+    hgt =max(p["pos"][2] + p["size"][2] for p in parts)
+    for p in parts:
+        p["pos"] = [p["pos"][0], p["pos"][1], round(p["pos"][2] + p["size"][2] / 2, 4)]
+    d = {"kind": who, "name": who.replace("_", " "), "parts": parts, "height": round(hgt, 3), "radius": 0.1,
+         "exact": True, "on": "floor",
+         "sign": {"text": label, "color": dark, "x": 0.0, "y": round(-front - 0.006, 3), "z": z,
+                  "w": round(w * 0.9, 3), "h": round(h * 0.8, 3)}}
+    return d
+
+
+def resolve_cast(ep, cfg, log=print):
+    """Fill in what Blender needs for the rest of the cast: a look for people, a 3D prop for things
+    (from the prop library, a built-in prop, or designed now by Ollama - a simple stand-in when it's offline)."""
+    cast = ep.get("cast") or {}
+    if not cast:
+        return
+    import autodirect
+    import propgen
+    import setgen
+    setting = (ep.get("set_recipe") or {}).get("description", "") or ep.get("set", "")
+    comfy_cfg = cfg["comfy"] if cfg["comfy"].get("mode", "auto") != "off" else None
+    import actors as AC
+    # the main characters are never cast members (the AI cast step once cast "catgirl": a blocky double of her)
+    flat = lambda s: re.sub(r"[^a-z0-9]+", "", str(s).lower())    # noqa: E731
+    mains = set()
+    for prof in [ep.get("character") or {}] + list(ep.get("co_stars") or []):
+        if isinstance(prof, dict):
+            mains |= {flat(n) for n in [prof.get("id"), prof.get("name"), *S.speaker_names(prof)] if n}
+    for who in [w for w in cast if flat(w) in mains]:
+        log(f"  cast: dropped '{who}' - that's a main character, not an extra")
+        cast.pop(who)
+        for s in ep["shots"]:
+            if s.get("events"):
+                s["events"] = [e for e in s["events"] if e.get("who") != who]
+    for who, info in list(cast.items()):
+        info = dict(info) if isinstance(info, dict) else {}
+        if info.get("label") and not info.get("def") and not info.get("model_id"):
+            import direct_story
+            pk = direct_story.package_kind(who)
+            info["type"], info["def"] = "thing", package_def(who, pk, str(info["label"]))
+            log(f"  cast: {who} (a {pk} labelled '{info['label']}' in her hand)")
+            cast[who] = info
+            continue
+        vk = vice_kind(who) if info.get("held") or info.get("vice") else None
+        if vk and not info.get("def") and not info.get("model_id"):
+            info["type"], info["def"] = "thing", vice_def(who, vk)      # a cigarette / drink: built, not designed
+            log(f"  cast: {who} (a {vk} in her hand)")
+            cast[who] = info
+            continue
+        fh = fire_height(who)
+        if fh and (not info.get("def") or info["def"].get("fire")) and info.get("type") != "person":
+            # "+campfire appear", "+fire enter": flames (blender_fire) on an ash patch / logs, not AI blocks
+            info["type"], info["def"] = "thing", fire_def(who, fh)
+            log(f"  cast: {who} (a fire, {fh} m flames)")
+            cast[who] = info
+            continue
+        if info.get("model_id") and info.get("type") == "person" and \
+                any(s.get("speaker") == who and s.get("line") for s in ep["shots"]):
+            log(f"  cast: {who} speaks - an imported model can't play them (actors only), so it's left out")
+            info.pop("model_id")
+        if info.get("model_id") and not info.get("def"):
+            # picked on Custom Video's "who and what appears" cards: that imported model plays it (people too -
+            # an imported person moves as a whole and speaks with their own voice, like imported.person_def)
+            import imported
+            md = imported.model_def(info["model_id"], kind=propgen.slug(who), looks=info.get("looks") or who)
+            if md:
+                info["type"], info["def"] = "thing", md
+                info.pop("look", None)
+                log(f"  cast: {who} (your pick: imported model '{md.get('name')}')")
+            else:
+                log(f"  cast: {who} - the imported model you picked ({info['model_id']}) is gone; choosing again")
+        if info.get("explainer") and not (info.get("def") or {}).get("explainer"):
+            # "[show: toilet]": a model with moving parts, designed for what the narration says about it
+            first = next((i for i, s in enumerate(ep["shots"]) if (s.get("show") or {}).get("who") == who), 0)
+            lines = [s.get("line_src") or s.get("line") or "" for s in ep["shots"][first:first + 14]]
+            info["type"] = "thing"
+            info["def"] = propgen.design_explainer(who, info.get("looks") or "", lines, cfg.get("ollama"),
+                                                   log=lambda m: log("  " + m), comfy_cfg=comfy_cfg)
+            cast[who] = info
+            continue
+        if not info.get("def") and not info.get("actor") and not info.get("generated"):
+            try:                                     # "crowd", "audience", "herd of cows": imported models in a group
+                import imported
+                crowd = imported.crowd_def(who, info.get("looks") or "", setting) if imported.is_group(who) else None
+            except Exception as exc:
+                crowd = None
+                log(f"  cast: no crowd for {who} ({exc.__class__.__name__})")
+            if crowd:
+                info["type"], info["def"] = "thing", crowd
+                log(f"  cast: {who} (a crowd of {len(crowd['crowd'])}: {', '.join(sorted({m['name'] for m in crowd['crowd']}))})")
+                cast[who] = info
+                continue
+        explicit = "type" in info                    # the video editor / script can force person or thing
+        info.setdefault("type", autodirect.cast_kind(who))
+        if info["type"] == "person" and who in autodirect.NOT_PEOPLE and not info.get("actor"):
+            info["type"] = "thing"                   # the AI cast "the sun" as a person: it got a human body
+        if info["type"] == "thing" and re.search(r"\bhumans?\b", str(info.get("looks") or ""), re.I):
+            info["type"] = "person"                  # "human" is a person: a thing has no mouth, so it can't talk
+            explicit = False
+            log(f"  cast: {who} is a human, so it's a person (things can't talk)")
+        act = AC.pick(who, info.get("actor"), person=info["type"] == "person")   # the actor who plays them
+        speaks = any(s.get("speaker") == who and s.get("line") for s in ep["shots"])
+        if info["type"] == "person" and speaks and not info.get("actor") and (not act or act.get("builtin")):
+            # speaking people come from your Actors (the user): one of them, not a random imported person - those
+            # are posed background figures with no animation, for people who don't speak
+            side = AC.side_character(who, info.get("looks") or "") or AC.get(AC.GENERIC_ID)
+            if side:
+                act = dict(side, look={})                # a generic body in new colours (from the name/looks)
+                log(f"  cast: {who} speaks, no actor's role fits - a generic actor ({side['name']}) in their own colours")
+        if act and act["kind"] == "imported":        # a real model: it moves as a whole, like a thing
+            info["type"] = "thing"
+            info["def"] = AC.imported_def(act) or info.get("def")
+            info["actor"] = act["id"]
+            log(f"  cast: {who} (actor '{act['name']}', imported model)")
+        elif act and not explicit:
+            info["type"] = "person"                  # an actor for this name is a person
+        if info["type"] == "person" and not speaks and not info.get("actor") and (
+                not act or act.get("id") == AC.GENERIC_ID or act.get("builtin")):
+            # someone who doesn't speak and has no actor of your own: one of your imported people (posed background
+            # figures - a woman for "mom"); a speaking one is never one of them (the user: actors only)
+            import imported
+            pd = imported.person_def(who, info.get("looks") or "", setting)
+            if pd:
+                info["type"], info["def"] = "thing", pd
+                info.pop("look", None)
+                log(f"  cast: {who} (imported person '{pd['name']}')")
+        if info["type"] == "person":
+            act = act if act and act["kind"] != "imported" else AC.get(AC.GENERIC_ID)
+            info["actor"] = act["id"]
+            had_height = "height" in info             # an explicit height wins over the actor's build
+            looks = " ".join(filter(None, [info.get("looks"), act.get("role")]))
+            info["look"], info["height"] = person_look(who, {**info, "looks": looks, "look": act.get("look") or {}})
+            if not had_height:
+                info["height"] = info["height"] * float(act.get("height") or 1.0)
+            if act["kind"] == "rigged":                # its own rigged .blend: animated like a character
+                info["actor_model"] = str((AC.ROOT / act["model"]).resolve())
+            her_model = (ep.get("character") or {}).get("model") or ""
+            if autodirect.is_self(who) and her_model not in ("", "placeholder") and Path(her_model).exists():
+                # "+past_self appear ghost": her own model (a ghost style makes it pale and see-through), her voice
+                info["actor_model"], info["self_of"], info["height"] = her_model, True, 1.0
+                info.pop("look", None)
+                log(f"  cast: {who} is her in another form - her own model")
+                cast[who] = info
+                continue
+            log(f"  cast: {who} (person, actor '{act['name']}' [{act['kind']}], height {info['height']:.2f})")
+        elif not info.get("def"):
+            kind = propgen.slug(info.get("prop") or who)
+            wants_generated = bool(info.get("generated"))     # the video editor's "generate its own"
+            real = None if wants_generated else propgen.imported_def(kind, info.get("looks") or "", setting,
+                                                                     log=lambda m: log("  " + m))
+            if real:                                  # a real imported model beats both built-in and generated
+                info["def"] = real
+                log(f"  cast: {who} (imported model '{real['name']}')")
+            elif kind in setgen.PROPS and kind not in ("hill", "water", "fence", "rug") and not wants_generated:
+                info["prop"] = kind
+                log(f"  cast: {who} (built-in prop '{kind}')")
+            else:
+                info["def"] = propgen.design(kind, info.get("looks") or who.replace("_", " "), setting,
+                                             cfg.get("ollama"), log=lambda m: log("  " + m), comfy_cfg=comfy_cfg,
+                                             use_imported=not wants_generated)
+        else:
+            lib_d = propgen.library().get(info["def"].get("kind") or info["def"].get("library_kind") or "")
+            md = propgen.made_def(lib_d) if info["def"].get("source") != "imported" or info["def"].get("made_3d") else None
+            if md:                                     # made real 3D since this video was directed
+                info["def"] = md
+            elif lib_d and info["def"].get("source") != "imported":    # 3D model or 2D sprite: the library decides
+                info["def"] = dict(info["def"], complex=bool(lib_d.get("complex")))
+            if (comfy_cfg and not info["def"].get("sprite") and info["def"].get("source") != "imported"
+                    and propgen.needs_picture(info["def"])):   # a 3D model stays 3D - only sprite-form props get drawn
+                info["def"] = propgen.add_sprite(dict(info["def"]), comfy_cfg, log=lambda m: log("  " + m))
+        if info.get("form") == "sprite" and info.get("def") and info["def"].get("source") != "imported":
+            # "Draw it" on the cards: a 2D picture in this video (the prop library's own form is left alone)
+            info["def"] = dict(info["def"], complex=True)
+            if comfy_cfg and not info["def"].get("sprite"):
+                info["def"] = propgen.add_sprite(info["def"], comfy_cfg, log=lambda m: log("  " + m))
+            log(f"  cast: {who} drawn as a picture" + ("" if info["def"].get("sprite") else " - no drawing (ComfyUI off)"))
+        cast[who] = info
+    ep["cast"] = cast
+    # people don't "crash in", "fall" or "fly by" (things' verbs the AI sometimes gives them): they run in - a
+    # crashing-in mailman stood at the frame's edge
+    for s in ep["shots"]:
+        for e in s.get("events") or []:
+            if (cast.get(e.get("who")) or {}).get("type") == "person" and e.get("do") in ("crash_in", "fall", "fly_by"):
+                e["do"], e["run"] = "enter", True
+
+
+def measure_lufs(cmd, audio_chains, mix, ffmpeg, cwd):
+    """The integrated loudness (LUFS) of the final sound mix, measured with ebur128 in an audio-only pass over the
+    same inputs. None when it can't be measured (the render then uses no gain)."""
+    try:
+        args = list(cmd) + ["-filter_complex", ";".join(list(audio_chains) + [f"{mix},ebur128[m]"]), "-map", "[m]",
+                            "-f", "null", "-"]
+        args = [ffmpeg if i == 0 else a for i, a in enumerate(args)]
+        args = [a for a in args if a not in ("-loglevel", "error")] if "-loglevel" in args else args
+        r = subprocess.run(args, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                           timeout=300)
+        m = re.findall(r"I:\s+(-?[\d.]+) LUFS", r.stderr)
+        return float(m[-1]) if m and float(m[-1]) > -70 else None
+    except Exception as exc:
+        print(f"  (loudness not measured: {exc})")
+        return None
+
+
+def silences(path, ffmpeg="ffmpeg", min_len=3.0, floor=-50):
+    """[(start, end)] stretches of near silence (below `floor` dB for min_len seconds or more) in a file's sound."""
+    try:
+        r = subprocess.run([ffmpeg, "-hide_banner", "-nostats", "-i", str(path), "-vn", "-af",
+                            f"silencedetect=n={floor}dB:d={min_len}", "-f", "null", "-"],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
+    except Exception:
+        return []
+    starts = [float(x) for x in re.findall(r"silence_start:\s*(-?[\d.]+)", r.stderr)]
+    ends = [float(x) for x in re.findall(r"silence_end:\s*(-?[\d.]+)", r.stderr)]
+    return [(s, ends[k] if k < len(ends) else None) for k, s in enumerate(starts)]
+
+
+def dead_air(path, last_voice, ffmpeg="ffmpeg"):
+    """A silence that starts before the last line is said = the sound died mid-video (None when fine)."""
+    for s, e in silences(path, ffmpeg):
+        if s < last_voice - 0.5:
+            return s, e
+    return None
+
+
+def render_mix(cmd, audio_chains, final, ffmpeg, cwd, out, last_voice):
+    """The whole sound mix, in its OWN audio-only pass, to a wav (the final encode then just copies it in).
+    Mixed inside the big encode, next to the slow video filters, the mix sometimes ended for good a few seconds
+    in (apad then filled the rest with silence): 'What if the world signed a secret cat treaty?' went silent at 4.5 s
+    in two renders out of four with the very same filters, and the same mix alone was fine every time (2026-12-02).
+    Checked for dead air and made again once. Returns the wav, or None (the encode then mixes as before)."""
+    args = [ffmpeg if i == 0 else a for i, a in enumerate(cmd)]
+    args += ["-filter_complex", ";".join(list(audio_chains) + [final]), "-map", "[a]", "-c:a", "pcm_s16le",
+             "-ar", "44100", str(out)]
+    for attempt in (1, 2):
+        try:
+            r = subprocess.run(args, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                               timeout=600)
+        except Exception as exc:
+            print(f"  (sound mix pass failed: {exc})")
+            return None
+        if r.returncode != 0 or not Path(out).exists():
+            print(f"  (sound mix pass failed: {r.stderr[-400:]})")
+            return None
+        gap = dead_air(out, last_voice, ffmpeg)
+        if not gap:
+            return out
+        print(f"  WARNING: the sound mix went silent at {gap[0]:.1f} s (try {attempt})")
+        _trace("warn", f"Sound mix silent from {gap[0]:.1f} s (try {attempt})")
+    return out
+
+
+def encode_with_progress(cmd, cwd, seconds, lo, hi):
+    """Run the final ffmpeg pass, turning its -progress output into the job's progress bar."""
+    cmd = cmd[:-1] + ["-progress", "pipe:1", "-nostats"] + cmd[-1:]
+    # ffmpeg's own messages go to a log file (the progress numbers go to stdout), so a failure is readable
+    log = Path(cwd) / "encode.log"
+    with log.open("w", encoding="utf-8", errors="replace") as errfh:
+        errfh.write("COMMAND:\n" + " ".join(f'"{c}"' if " " in c else c for c in cmd) + "\n\nFFMPEG:\n")
+        errfh.flush()
+        proc = subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=errfh, text=True,
+                                encoding="utf-8", errors="replace")
+        last = 0.0
+        for line in proc.stdout:
+            if line.startswith("out_time_ms=") or line.startswith("out_time_us="):
+                try:
+                    t = int(line.split("=", 1)[1]) / 1e6
+                except ValueError:
+                    continue
+                frac = min(1.0, t / max(0.1, seconds))
+                if frac - last >= 0.02:
+                    last = frac
+                    report(lo + (hi - lo) * frac, f"Encoding the video ({int(frac * 100)}%)")
+        rc = proc.wait()
+    fc = next((cmd[k + 1] for k, c in enumerate(cmd[:-1]) if c == "-filter_complex"), "")
+    _trace("ffmpeg", f"ffmpeg: the look, captions and sound {'done' if rc == 0 else 'FAILED'}",
+           command=" ".join(f'"{c}"' if " " in c else c for c in cmd), filters=fc.replace(";", ";\n"),
+           exit_code=rc, log=log.read_text(encoding="utf-8", errors="replace")[-6000:] if rc else "")
+    if rc != 0:
+        tail = log.read_text(encoding="utf-8", errors="replace")[-3000:]
+        print(f"ffmpeg failed (exit {rc}). Full log: {log}\n{tail}")
+        raise subprocess.CalledProcessError(rc, cmd[:3])
+
+
+def set_exists(sid):
+    import catalog
+    return sid in catalog.SETS or (ROOT / "sets" / f"{sid}.json").exists()
+
+
+PREVIEW = {"storyboard": {"res": [216, 384], "fps": 2}, "rough": {"res": [270, 480], "fps": 12}}
+
+
+def preview_sets(ep, log=print):
+    """A quick preview never makes a set: "auto", "new:<place>" and missing ids become the closest set you
+    already have (by name words, else Legacy Cafe). Nothing is written back to the episode file."""
+    import autodirect
+    import catalog
+    sets = catalog.all_sets()
+
+    def pick(sid):
+        sid = str(sid or "")
+        if sid and sid != "auto" and set_exists(sid):
+            return sid
+        if sid == "auto":
+            place = re.sub(r"^(what if|how does|how do|why is|why do|what does|how can|what happens if)\s+", "",
+                           str(ep.get("title") or "").strip(" ?!."), flags=re.I)
+        else:
+            place = sid[4:] if sid.startswith("new:") else sid.replace("_", " ")
+        got = autodirect.match_set(place or "cafe", sets, "reuse") if place else "cafe"
+        got = got if not got.startswith("new:") and set_exists(got) else "cafe"
+        log(f"  preview: '{sid}' isn't made yet - showing it in {got} (the real render makes it)")
+        return got
+
+    ep["set"] = pick(ep.get("set") or "cafe")
+    for shot in ep["shots"]:
+        if shot.get("set"):
+            shot["set"] = pick(shot["set"])
+        shot.pop("want", None)               # no new animations in a preview: the shot's own action plays
+
+
+def write_storyboard(ep, timing, frames_dir, out_dir):
+    """One still from the middle of every shot + storyboard.json (what each shot is) for the preview popup."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for old in out_dir.glob("shot_*.png"):
+        old.unlink()
+    shots = []
+    for i, (shot, tm) in enumerate(zip(ep["shots"], timing["shots"])):
+        if not tm:
+            continue
+        f = tm["f0"] + max(0, tm["n"] // 2)
+        src = frames_dir / f"f_{f:04d}.png"
+        if not src.exists():
+            have = sorted(frames_dir.glob("f_*.png"))
+            src = have[min(len(have) - 1, f - 1)] if have else None
+        img = f"shot_{i + 1:02d}.png"
+        if src:
+            shutil.copyfile(src, out_dir / img)
+        shots.append({"n": i + 1, "image": img if src else "", "line": shot.get("line", ""),
+                      "camera": shot.get("camera", ""), "move": shot.get("move", ""),
+                      "action": shot.get("action", ""), "expression": shot.get("expression", ""),
+                      "set": shot.get("set") or ep.get("set", ""), "speaker": shot.get("speaker", ""),
+                      "cutaway": shot.get("cutaway", ""), "seconds": round(float(shot.get("duration", 0)), 1)})
+    (out_dir / "storyboard.json").write_text(json.dumps({"title": ep.get("title", ""), "time": time.time(),
+                                                         "shots": shots}, indent=1), encoding="utf-8")
+    return out_dir / "storyboard.json"
+
+
+def resolve_scenes(ep, ep_path=None, log=print):
+    """Shots can move to another set ("set" on the shot). "new:<idea>" (or an id that doesn't exist yet) makes
+    that set now - once per idea - and the chosen ids are written back into the episode file, so the next
+    render reuses them instead of generating again."""
+    if ep.get("set") == "auto" or (str(ep.get("set", "")).startswith("new:")) or \
+            (ep.get("set") and not set_exists(str(ep["set"]))):        # the video's own set
+        import autodirect
+        import make_set
+        if ep.get("set") == "auto":
+            sid, place = autodirect.auto_set(ep.get("title"), "reuse", log=log, template=ep.get("template"))
+            log(f"  set from the title: {place} -> {sid}")
+        else:
+            sid = str(ep["set"])
+        if not set_exists(sid):
+            idea = sid[4:] if sid.startswith("new:") else sid.replace("_", " ")
+            log(f"  making the video's set: {idea}")
+            report(0.02, f"Making the set: {idea[:40]}")
+            quiet(True)
+            try:
+                sid = make_set.create_set(idea, log=lambda m: log("    " + m), style=ep.get("set_style"))["id"]
+            finally:
+                quiet(False)
+        ep["set"] = sid
+        if ep_path and Path(ep_path).exists():
+            try:
+                disk = json.loads(Path(ep_path).read_text(encoding="utf-8-sig"))
+                disk["set"] = sid
+                Path(ep_path).write_text(json.dumps(disk, indent=2), encoding="utf-8")
+            except Exception as exc:
+                log(f"  (couldn't save the set id into the episode: {exc})")
+    want = {}
+    for i, shot in enumerate(ep["shots"]):
+        sid = shot.get("set")
+        if not sid or set_exists(str(sid)):
+            continue
+        idea = str(sid)[4:] if str(sid).startswith("new:") else str(sid).replace("_", " ")
+        want.setdefault(idea.strip(), []).append(i)
+    if not want:
+        return
+    import make_set
+    made = {}
+    for idea, idxs in want.items():
+        log(f"  scene change: making a new set for '{idea}' (shots {', '.join(str(i + 1) for i in idxs)})")
+        report(0.03, f"Making a set: {idea[:40]}")
+        quiet(True)
+        try:
+            rec = make_set.create_set(idea, log=lambda m: log("    " + m), style=ep.get("set_style"))
+        finally:
+            quiet(False)
+        made[idea] = rec["id"]
+        for i in idxs:
+            ep["shots"][i]["set"] = rec["id"]
+        log(f"  -> new set '{rec['name']}' ({rec['id']}) - it's in your Sets now")
+    if ep_path and Path(ep_path).exists():          # remember the choice
+        try:
+            disk = json.loads(Path(ep_path).read_text(encoding="utf-8-sig"))
+            for i, shot in enumerate(disk.get("shots", [])):
+                if i < len(ep["shots"]) and shot.get("set") != ep["shots"][i].get("set") and ep["shots"][i].get("set"):
+                    shot["set"] = ep["shots"][i]["set"]
+            Path(ep_path).write_text(json.dumps(disk, indent=2), encoding="utf-8")
+        except Exception as exc:
+            log(f"  (couldn't save the new set ids into the episode: {exc})")
+
+
+def segments(ep):
+    """Consecutive shots that share a set -> one Blender pass each: [(set_id, [shot indexes])]."""
+    out = []
+    for i, shot in enumerate(ep["shots"]):
+        sid = shot.get("set") or ep.get("set", "cafe")
+        if out and out[-1][0] == sid:
+            out[-1][1].append(i)
+        else:
+            out.append((sid, [i]))
+    return out
+
+
+def segment_episode(ep, sid, idxs, first):
+    """A sub-episode for one set: its own set, start mark, and the shots that happen there."""
+    import catalog
+    sub = {k: v for k, v in ep.items() if k not in ("set_recipe", "shots")}
+    sub["set"] = sid
+    embed_set(sub)
+    marks = list((sub.get("set_recipe") or {}).get("marks") or catalog.SETS.get(sid, {}).get("marks") or {"center": 0})
+    start = ep["shots"][idxs[0]].get("start")
+    if not start:
+        start = ep.get("start") if first and sid == ep.get("set") else ("center" if "center" in marks else marks[0])
+    sub["start"] = start if start in marks else ("center" if "center" in marks else marks[0])
+    shots = []
+    air = (sub.get("set_recipe") or {}).get("air")
+    motion = (sub.get("set_recipe") or {}).get("motion", "float")
+    for i in idxs:
+        sh = dict(ep["shots"][i])
+        if sh.get("to") and sh["to"] not in marks:
+            sh.pop("to")
+            if sh.get("action") in ("walk_to", "run_to", "sneak_to"):
+                sh["action"] = "idle"
+        falling = air and motion == "fall"            # skydiving: every shot is the falling pose
+        if air and not sh.get("actions") and (falling or sh.get("action", "idle") in ("idle", "walk_to", "run_to", "sneak_to", "turn")):
+            sh["action"] = "fall" if motion == "fall" else "float"      # no ground: fall or float instead
+            sh.pop("to", None)
+        shots.append(sh)
+    sub["shots"] = shots
+    return sub
+
+
+def embed_set(ep):
+    """Generated sets (sets/<id>.json) travel inside the resolved episode so Blender can build them."""
+    import catalog
+    sid = ep.get("set", "cafe")
+    if sid in catalog.SETS:
+        return
+    path = ROOT / "sets" / f"{sid}.json"
+    if not path.exists():
+        sys.exit(f"Unknown set '{sid}' (no sets/{sid}.json)")
+    recipe = json.loads(path.read_text(encoding="utf-8-sig"))
+    recipe["textures"] = {k: str((ROOT / v).resolve()) for k, v in (recipe.get("textures") or {}).items()
+                          if (ROOT / v).exists()}
+    if recipe.get("custom_props"):            # AI props: use the library's drawn sprite when there is one
+        import propgen
+        lib = propgen.library()
+        cfg = S.load_settings()
+        comfy_cfg = cfg["comfy"] if cfg["comfy"].get("mode", "auto") != "off" else None
+        for k, d in list(recipe["custom_props"].items()):
+            md = propgen.made_def(lib.get(k))
+            if md:                                    # made real 3D on the Assets page: every set gets the model
+                recipe["custom_props"][k] = md
+                continue
+            if k in lib and lib[k].get("source") != "imported":   # Assets page edits reach every set using it,
+                # including 3D model <-> 2D sprite (complex)
+                recipe["custom_props"][k] = d = {**d, "complex": bool(lib[k].get("complex")),
+                                                 **{f: lib[k][f] for f in ("sprite", "sprite_aspect", "height", "width",
+                                                                           "on", "looks") if f in lib[k]}}
+            if comfy_cfg and not d.get("sprite") and d.get("source") != "imported" and propgen.needs_picture(d):
+                nd = propgen.add_sprite(dict(lib.get(k) or d), comfy_cfg)
+                if nd.get("sprite"):
+                    propgen._save(nd)
+                    recipe["custom_props"][k] = {**d, "sprite": nd["sprite"], "sprite_aspect": nd["sprite_aspect"]}
+    ep["set_recipe"] = recipe
+
+
+# --------------------------------------------------------------------------- output language
+MALE_VOICE_WORDS = ("Guy", "Christopher", "Ryan", "Andrew", "William", "Eric", "Davis", "Tony", "Jason", "Brian",
+                    "Roger", "Steffan", "Leonas", "Thomas", "Liam", "Connor", "Mitchell", "Prabhat")
+
+
+def out_language(ep, cfg):
+    import catalog
+    lang = str(ep.get("language") or cfg.get("language") or "en")
+    if lang not in catalog.LANGUAGES:
+        print(f"  (unknown language '{lang}' - the video stays in English)")
+        lang = "en"
+    return lang
+
+
+def language_voice(voice, lang, shot=None, ep=None):
+    """The voice that speaks `lang`. English: unchanged. Others: an Edge voice of that language, female or male like
+    the voice it replaces (the main character is female unless her profile says "gender": "male")."""
+    import catalog
+    if lang == "en":
+        return voice
+    L = catalog.LANGUAGES[lang]
+    name = str(voice.get("name") or "")
+    sp = (shot or {}).get("speaker")
+    main = not sp
+    prof = (ep or {}).get("character") if main else next((c for c in (ep or {}).get("co_stars") or [] if c["id"] == sp), None)
+    gender = str((prof or {}).get("gender") or "").lower()
+    if gender not in ("male", "female"):
+        male = voice.get("engine") == "edge" and any(w in name for w in MALE_VOICE_WORDS)
+        gender = "male" if male else "female"
+    out = {"engine": "edge", "name": L[gender], "rate": "+8%" if gender == "female" else "+0%",
+           "pitch": "+15Hz" if gender == "female" else "+0Hz"}
+    if voice.get("engine") == "edge":
+        out.update({k: voice[k] for k in ("rate", "pitch") if k in voice})
+    if voice.get("shift"):
+        out["shift"] = voice["shift"]
+    return out
+
+
+def voice_for(ep, cfg, shot):
+    """Global < speaker's character < episode < shot voice, then switched to the video's language."""
+    return language_voice(line_voice(speaker_voice(ep, cfg, shot), shot), ep.get("_language", "en"), shot, ep)
+
+
+def translation_units(ep, cfg):
+    """What gets translated: [(english text, [shot indexes])] for the spoken lines (a line split into beats is one
+    unit), plus the title and the end card text (no shots)."""
+    units, seen = [], set()
+    for i, s in enumerate(ep["shots"]):
+        if not s.get("line") or i in seen:
+            continue
+        g = s.get("beat_group")
+        idx = [j for j, t in enumerate(ep["shots"]) if g is not None and t.get("beat_group") == g and t.get("line")] \
+            if g is not None else [i]
+        seen.update(idx)
+        units.append((" ".join(ep["shots"][j]["line"] for j in idx), idx))
+    branding = S.deep_merge(cfg["branding"], ep.get("branding", {}))
+    units += [(t, []) for t in (ep.get("title"), branding.get("end_text")) if t]
+    return units
+
+
+def translations_for(ep, cfg, lang, texts, log=print):
+    """{english: translated} for `texts`: the episode's own (checked by hand on the Create page) first, then the
+    cache (build/translations.json), then Ollama for the rest (added to the cache)."""
+    import catalog
+    import llm
+    cache_file = ROOT / "build" / "translations.json"
+    try:
+        cache = json.loads(cache_file.read_text(encoding="utf-8-sig"))
+    except Exception:
+        cache = {}
+    mine = ((ep.get("translations") or {}).get(lang) or {})
+    mem = {**cache.get(lang, {}), **{k: v for k, v in mine.items() if isinstance(v, str) and v.strip()}}
+    todo = list(dict.fromkeys(t for t in texts if t not in mem))
+    if todo:
+        o = cfg["ollama"]
+        name = catalog.LANGUAGES[lang]["name"]
+        log(f"  translating {len(todo)} line(s) into {name} with {o['model']}...")
+        new = dict(zip(todo, llm.translate_lines(o["url"], o["model"], todo, name)))
+        mem.update(new)
+        cache.setdefault(lang, {}).update(new)
+        S.write_json(cache_file, cache)
+    return {t: mem[t] for t in texts}
+
+
+def translate_episode(ep, cfg, lang, log=print):
+    """Put the spoken lines, title and end card into `lang` (English stays in shot["line_src"] for sound-effect
+    triggers). A line split into beats is translated as one sentence, then shared out over its beats. Translations
+    are cached in build/translations.json, so a re-render says exactly the same words."""
+    import catalog
+    L = catalog.LANGUAGES[lang]
+    all_units = translation_units(ep, cfg)
+    try:
+        mem = translations_for(ep, cfg, lang, [t for t, _ in all_units], log)
+    except Exception as exc:
+        sys.exit(f"Can't make the video in {L['name']}: translating needs Ollama ({exc.__class__.__name__}: "
+                 f"{str(exc)[:160]}). Start Ollama, or set the language to English.")
+    branding = S.deep_merge(cfg["branding"], ep.get("branding", {}))
+    for text, idx in [u for u in all_units if u[1]]:
+        words = mem[text].split()
+        weights = [len(ep["shots"][j]["line"].split()) for j in idx]
+        total, at = sum(weights) or 1, 0
+        for k, j in enumerate(idx):               # beats get the translated words in proportion to the English ones
+            n = len(words) - at if k == len(idx) - 1 else max(1, round(len(words) * weights[k] / total))
+            n = min(n, len(words) - at - (len(idx) - 1 - k))       # leave at least a word for each later beat
+            ep["shots"][j]["line_src"] = ep["shots"][j]["line"]
+            ep["shots"][j]["line"] = " ".join(words[at:at + max(1, n)]) if at < len(words) else ""
+            at += max(1, n)
+    if ep.get("title"):
+        ep["title"] = mem[ep["title"]]
+    if branding.get("end_text"):
+        ep["branding"] = {**(ep.get("branding") or {}), "end_text": mem[branding["end_text"]]}
+    log(f"  language: {L['name']} - lines, title and end card translated")
+
+
+def say(text, char_id, out, ffmpeg):
+    """Voice test: speak one line in a character's voice -> out (wav)."""
+    cfg = S.load_settings()
+    prof = S.load_character(char_id or cfg["active_character"])
+    voice = S.layered_voice(cfg["voice"], prof.get("voice"))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    prefetch_local([(text, voice)], ROOT / "build" / "tts_cache")
+    secs = tts(text, out, voice, ffmpeg, ROOT / "build" / "tts_cache")
+    print(f"Done: {out} ({secs:.1f}s, {voice.get('engine')} voice)")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("episode", type=Path, nargs="?")
+    ap.add_argument("--no-tts", action="store_true", help="skip voice; estimate line timing instead")
+    ap.add_argument("--no-render", action="store_true", help="reuse frames from the last render")
+    ap.add_argument("--full-render", action="store_true",
+                    help="render the frames again even when the picture looks unchanged (normally they're reused)")
+    ap.add_argument("--fresh-voice", action="store_true", help="regenerate voice lines instead of using the cache")
+    ap.add_argument("--say", metavar="TEXT", help="voice test: speak TEXT in a character's voice")
+    ap.add_argument("--character", help="character id for --say (default: active character)")
+    ap.add_argument("--out", type=Path, help="output file for --say")
+    ap.add_argument("--preview", choices=sorted(PREVIEW), help="quick look before the full render: storyboard "
+                    "(one still per shot, no voice) or rough (small moving video with the voice, plain look); "
+                    "nothing new is made (sets, props, animations) - stand-ins are used")
+    args = ap.parse_args()
+    global FRESH, AUDIO_LEAD, TAIL_PAD
+    FRESH = args.fresh_voice
+    cfg = S.load_settings()
+    AUDIO_LEAD, TAIL_PAD = float(cfg["audio"]["lead"]), float(cfg["audio"]["tail_pad"])
+
+    ffmpeg = tool("ffmpeg", "FFMPEG")
+    if not (sfxlib.BUILTIN / "boom.wav").exists():      # first run: synthesise the built-in effects
+        sfxlib.generate_builtin(ffmpeg)
+    if args.say:
+        return say(args.say, args.character, args.out or ROOT / "output" / "voice_test.wav", ffmpeg)
+    if not args.episode:
+        ap.error("give an episode file (or --say TEXT)")
+    blender = tool("blender", "BLENDER", BLENDER_DEFAULT)
+    ep = json.loads(args.episode.read_text(encoding="utf-8-sig"))
+    name = slug(args.episode.stem)
+    if args.preview:
+        os.environ["STUDIO_PREVIEW"] = "1"        # propgen: stand-in props, no look checks or drawings
+        if args.preview == "storyboard":
+            args.no_tts = True
+        args.no_render = False
+        ep.pop("_no_render", None)
+    build = ROOT / "build" / (name + ("__preview" if args.preview else ""))
+    audio_dir, frames_dir = build / "audio", build / "frames"
+    audio_dir.mkdir(parents=True, exist_ok=True)
+    t0 = time.time()
+    report(0.01, "Getting ready")
+
+    prof = resolve_character(ep, cfg)
+    ep["character"] = prof
+    resolve_co_stars(ep, cfg)
+    look0 = S.deep_merge(S.deep_merge(cfg["look"], S.LOOK_PRESETS.get(ep.get("look_preset") or "", {})),
+                         ep.get("look", {}))
+    if look0.get("hd_res") and not ep.get("render_res"):       # a smooth look (HD Anime): bigger, anti-aliased
+        ep["render_res"] = list(look0["hd_res"])
+        ep["samples"] = int(look0.get("samples") or 8)
+    ep.setdefault("render_res", [cfg["render"]["width"], cfg["render"]["height"]])
+    ep.setdefault("fps", cfg["render"]["fps"])
+    if args.preview:
+        ep["render_res"], ep["fps"] = list(PREVIEW[args.preview]["res"]), PREVIEW[args.preview]["fps"]
+        preview_sets(ep)
+    resolve_scenes(ep, None if args.preview else args.episode)
+    embed_set(ep)
+    resolve_cutaways(ep)
+    resolve_animations(ep)
+    resolve_cast(ep, cfg)
+    drop_weak_cutaways(ep)
+    if not args.preview:                          # facts stated in the video, checked on Wikipedia (review.py reports them)
+        import factcheck as FC
+        if FC.applies(ep, cfg):
+            FC.check_episode(ep, build)
+    ep["_language"] = out_language(ep, cfg)
+    if args.preview == "storyboard":
+        ep["_language"] = "en"                    # no voice, so the English lines are enough
+    if ep["_language"] != "en":
+        report(0.05, "Translating")
+        translate_episode(ep, cfg, ep["_language"])
+    print(f"Character: {prof['name']}  ({'placeholder' if prof['model'] == 'placeholder' else Path(prof['model']).name})")
+
+    # 1. voice + timing: global default < character voice < episode voice < shot voice
+    wavs = []
+    n_lines = sum(1 for s in ep["shots"] if s.get("line"))
+    report(0.06, f"Recording the voice ({n_lines} lines)")
+    # beats of one script line (shot "beat_group") are voiced ONCE, as one take; each beat then takes the share
+    # of the recording its words take (by word length), so the picture cuts on the beats while the voice runs on
+    groups = {}
+    for i, s in enumerate(ep["shots"]):
+        if s.get("beat_group") is not None:
+            groups.setdefault(s["beat_group"], []).append(i)
+    grouped = {j for idx in groups.values() for j in idx}
+    def group_text(idx):
+        return " ".join(ep["shots"][j]["line"] for j in idx if ep["shots"][j].get("line"))
+    if not args.no_tts:
+        items = [(group_text(idx), voice_for(ep, cfg, ep["shots"][idx[0]]))
+                 for idx in groups.values()]
+        items += [(s["line"], voice_for(ep, cfg, s)) for i, s in enumerate(ep["shots"])
+                  if s.get("line") and i not in grouped]
+        prefetch_local(items, ROOT / "build" / "tts_cache")
+    shares, group_total = {}, {}
+    for g, idx in groups.items():                       # one recording per line, cut into shares for its beats
+        first = ep["shots"][idx[0]]
+        text = group_text(idx)
+        if args.no_tts:
+            total = 0.33 * len(text.split()) + 0.3
+        else:
+            wav = audio_dir / f"line_{idx[0]:02d}.wav"
+            total = tts(text, wav, voice_for(ep, cfg, first), ffmpeg,
+                        ROOT / "build" / "tts_cache")
+            wavs.append((idx[0], wav))
+        weights = [sum(len(w) + 2 for w in ep["shots"][j].get("line", "").split()) or 1 for j in idx]
+        marks = None if args.no_tts else word_starts(text, wav, total)
+        if marks:
+            # each beat starts when its first word is said, so the cut lands on the voice
+            k, firsts = 0, []
+            for j in idx:
+                firsts.append(k)
+                k += len(ep["shots"][j].get("line", "").split())
+            b0 = [0.0] + [marks[min(k, len(marks) - 1)] - 0.05 for k in firsts[1:]]
+            b1 = b0[1:] + [total]
+            for n_, j in enumerate(idx):
+                shares[j] = max(0.25, b1[n_] - b0[n_])
+                nw = len(ep["shots"][j].get("line", "").split())
+                ep["shots"][j]["word_t"] = [round(max(0.0, m - b0[n_]), 3) for m in marks[firsts[n_]:firsts[n_] + nw]]
+            scale = total / sum(shares[j] for j in idx)    # the 0.25 s floor can't make the line longer
+            for j in idx:
+                shares[j] *= scale
+        else:
+            for j, wt in zip(idx, weights):
+                shares[j] = total * wt / sum(weights)
+                ep["shots"][j].pop("word_t", None)
+        group_total[g] = total
+        print(f"  beats {idx[0]}-{idx[-1]}: one line, {total:.1f}s in {len(idx)} beats")
+    react = {}                    # shot -> (wav, seconds): her reaction sound, the line waits for it
+    if not args.no_tts and (cfg.get("audio") or {}).get("reactions", True):
+        for i, shot in enumerate(ep["shots"]):
+            r = shot.get("react")
+            if r not in REACT_TEXT or shot.get("speaker") not in (None, "", "main"):
+                continue
+            if ((cfg.get("audio") or {}).get("reaction_sounds") or {}).get(r, True) is False:
+                continue                      # this one is switched off (Settings -> Render & audio)
+            wav = audio_dir / f"react_{i:02d}.wav"
+            try:
+                secs = tts(REACT_TEXT[r], wav, voice_for(ep, cfg, shot), ffmpeg, ROOT / "build" / "tts_cache")
+                react[i] = (wav, min(1.3, sound_length(wav, ffmpeg, float(secs)) + 0.05))
+                print(f"  shot {i}: her reaction '{r}' ({react[i][1]:.2f}s)")
+            except Exception as exc:                 # a reaction never stops the video
+                print(f"  (no reaction sound for shot {i}: {exc.__class__.__name__})")
+    for i, shot in enumerate(ep["shots"]):
+        # breathing room: a calm intro before the first line and a hold after the last one
+        intro = float(cfg["audio"].get("intro", 0.7)) if i == 0 else 0.0
+        extra = react[i][1] + REACT_GAP if i in react else 0.0      # the reaction plays first, then the line
+        if i in react:
+            shot["react_at"] = round(AUDIO_LEAD + intro, 3)
+        outro = float(cfg["audio"].get("outro", 1.3)) if i == len(ep["shots"]) - 1 else 0.0
+        brand = S.deep_merge(cfg["branding"], ep.get("branding", {}))
+        if outro and brand.get("end_text"):
+            # the end card shows for the last end_seconds: hold long enough that it comes after her last word
+            # (it covered the last line's captions in every video of a series)
+            outro = max(outro, float(brand.get("end_seconds", 2.0)) + 0.3)
+        if i in grouped:
+            g = shot["beat_group"]
+            idx = groups[g]
+            talk = shares[i]
+            first, last = i == idx[0], i == idx[-1]
+            shot["talk"] = round(talk, 3)
+            shot["lead"] = round(AUDIO_LEAD + intro + extra, 3) if first else 0.0    # the line's voice starts once, here
+            dur = talk + (AUDIO_LEAD + intro + extra if first else 0.0) + (TAIL_PAD + outro if last else 0.0)
+            shot["duration"] = round(dur, 3)
+            if first:
+                print(f"  shot {i}: beat line {group_total[g]:.1f}s")
+            report(0.10 + 0.18 * (i + 1) / max(1, len(ep["shots"])), f"Voice line {i + 1}/{len(ep['shots'])}")
+            continue
+        talk = 0.0
+        if shot.get("line"):
+            if args.no_tts:
+                talk = 0.33 * len(shot["line"].split()) + 0.3
+            else:
+                wav = audio_dir / f"line_{i:02d}.wav"
+                talk = tts(shot["line"], wav, voice_for(ep, cfg, shot), ffmpeg,
+                           ROOT / "build" / "tts_cache")
+                wavs.append((i, wav))
+                marks = word_starts(shot["line"], wav, talk)
+                if marks:
+                    shot["word_t"] = marks
+                else:
+                    shot.pop("word_t", None)
+            print(f"  shot {i}: line {talk:.1f}s")
+            report(0.10 + 0.18 * (i + 1) / max(1, len(ep["shots"])), f"Voice line {i + 1}/{len(ep['shots'])}")
+        shot["talk"] = round(talk, 3)
+        shot["lead"] = round(AUDIO_LEAD + intro + extra, 3)
+        shot["duration"] = max(float(shot.get("duration", 2.0)), AUDIO_LEAD + talk + TAIL_PAD) + intro + outro + extra
+    ep["audio_lead"] = AUDIO_LEAD
+    wavs += [(f"r{i}", w) for i, (w, _) in sorted(react.items())]       # her reactions go into the voice mix
+    resolved = build / "resolved.json"
+    resolved.write_text(json.dumps(ep, indent=2), encoding="utf-8")
+
+    # 2. Blender
+    segs = segments(ep)
+    expected = sum(round(float(s.get("duration", 2.0)) * int(ep.get("fps", 24))) for s in ep["shots"])
+    # the picture unchanged since the last render (only sound / text changed): its frames are reused, no Blender
+    key_file, pkey = build / "picture.key", picture_key(ep)
+    if (not args.no_render and not args.full_render and not ep.get("_no_render") and key_file.exists()
+            and key_file.read_text(encoding="utf-8").strip() == pkey and frames_complete(build, frames_dir)):
+        print("The picture is the same as the last render (only sound or text changed) - reusing its frames, "
+              "Blender skipped (--full-render renders them again)")
+        report(0.88, "Reusing the last render's frames")
+        args.no_render = True
+    if not args.no_render:
+        key_file.unlink(missing_ok=True)          # a render that fails half-way never leaves a matching key
+        if frames_dir.exists():
+            shutil.rmtree(frames_dir)
+        multi = len(segs) > 1 or segs[0][0] != ep.get("set", "cafe")
+        print("Rendering in Blender..." + (f" ({len(segs)} scenes: {' -> '.join(s for s, _ in segs)})" if multi else ""))
+        merged, offset = {"fps": None, "total_frames": 0, "shots": [None] * len(ep["shots"])}, 0
+        for gi, (sid, idxs) in enumerate(segs):
+            seg_dir = build / f"scene{gi}" if multi else build
+            seg_dir.mkdir(parents=True, exist_ok=True)
+            seg_json = seg_dir / "resolved.json"
+            sub = segment_episode(ep, sid, idxs, gi == 0) if multi else ep
+            seg_json.write_text(json.dumps(sub, indent=2), encoding="utf-8")
+            seg_frames = seg_dir / "frames" if multi else frames_dir
+            if multi and seg_frames.exists():
+                shutil.rmtree(seg_frames)
+            log = seg_dir / "blender.log"
+            label = f"Rendering scene {gi + 1}/{len(segs)}" if multi else "Rendering frames"
+            _trace("plan", f"Shots sent to Blender{f' (scene {gi + 1}: {sid})' if multi else ''}",
+                   set=sid, shots=[{k: v for k, v in s.items() if k not in ("word_t",)} for s in sub["shots"]],
+                   cast=sub.get("cast"), render=f"{sub.get('render_res') or ''} @ {sub.get('fps') or ''} fps")
+            bt0 = time.time()
+            with log.open("w", encoding="utf-8", errors="replace") as fh, \
+                    FrameWatcher([frames_dir, seg_frames], expected, 0.30, 0.88, label):
+                res = subprocess.run([blender, "-b", "--factory-startup", "--python",
+                                      str(ROOT / "pipeline" / "blender_build.py"), "--",
+                                      str(seg_json), str(seg_frames), str(seg_dir / "scene.blend")],
+                                     stdout=fh, stderr=subprocess.STDOUT)
+            text = log.read_text(encoding="utf-8", errors="replace")
+            notes = [ln for ln in text.splitlines() if ln.startswith("[") or "warn" in ln.lower() or "Error" in ln]
+            _trace("blender", f"Blender {'built' if res.returncode == 0 else 'FAILED on'} "
+                              f"{'scene ' + str(gi + 1) + ': ' if multi else ''}{sid} "
+                              f"({len(list(seg_frames.glob('f_*.png')))} frames, {time.time() - bt0:.0f} s)",
+                   seconds=round(time.time() - bt0, 1), exit_code=res.returncode, log_file=str(log),
+                   notes="\n".join(notes), log=text[-20000:])
+            check_only = bool(ep.get("_no_render"))      # a build check: scene + timing.json, no frames
+            if res.returncode != 0 or "Traceback" in text or (not check_only and not any(seg_frames.glob("f_*.png"))):
+                print(text[-4000:])
+                sys.exit(f"Blender failed - full log: {log}")
+            if not multi:
+                break
+            tm = json.loads((seg_dir / "timing.json").read_text(encoding="utf-8-sig"))
+            frames_dir.mkdir(parents=True, exist_ok=True)
+            for f in sorted(seg_frames.glob("f_*.png")):         # renumber into one continuous sequence
+                n = int(f.stem[2:])
+                f.replace(frames_dir / f"f_{offset + n:04d}.png")
+            for k, i in enumerate(idxs):
+                merged["shots"][i] = {"f0": tm["shots"][k]["f0"] + offset, "n": tm["shots"][k]["n"], "set": sid}
+            merged["fps"] = tm["fps"]
+            offset += tm["total_frames"]
+            print(f"  scene {gi + 1}/{len(segs)}: {sid} ({tm['total_frames']} frames)")
+        if multi:
+            merged["total_frames"] = offset
+            (build / "timing.json").write_text(json.dumps(merged, indent=2), encoding="utf-8")
+        if ep.get("_no_render"):
+            print(f"Build check done (_no_render: no frames, no video) - {build / 'timing.json'}")
+            return
+        key_file.write_text(pkey, encoding="utf-8")   # these frames belong to this picture (reused next time)
+    if not (build / "timing.json").exists():
+        sys.exit("No earlier render to reuse (build/<episode>/timing.json is missing) - render it in full first.")
+    timing = json.loads((build / "timing.json").read_text(encoding="utf-8-sig"))
+    if args.no_render and len(timing["shots"]) != len(ep["shots"]):
+        sys.exit(f"The last render had {len(timing['shots'])} shots but the episode now has {len(ep['shots'])} - "
+                 "the shots changed, so it needs a full render (re-applying the look only works on the same shots).")
+    fps, total = timing["fps"], timing["total_frames"]
+    if args.preview == "storyboard":
+        sb = write_storyboard(ep, timing, frames_dir, ROOT / "output" / "previews" / name)
+        report(1.0, "Done")
+        print(f"Storyboard done in {time.time() - t0:.0f}s -> {sb}")
+        return
+
+    # 3. captions + ffmpeg
+    res = ep.get("render_res", [216, 384])
+    cap = S.deep_merge(cfg["captions"], ep.get("captions", {}))
+    br = cfg.get("brainrot") or {}
+    if ep.get("brainrot") and br.get("one_word_captions", True):
+        cap["group"] = 1                       # brain rot mode: one word at a time, like the reference video
+    if ep.get("brainrot") and br.get("highlight", True):
+        cap["highlight_words"] = br.get("words") or []          # the bank's words show in their own colour
+        cap["highlight_color"] = br.get("highlight_color") or "#ffe14d"
+    stickers = ()
+    if cap.get("stickers", True):                  # every sound effect shows its word ("BOOM!", "WHOOSH!")
+        try:
+            stickers = overlays.sound_stickers(ep, timing, S.deep_merge(cfg["sfx"], ep.get("sfx", {})), sfx_events,
+                                               sfxlib.all_slots, sfxlib.word_rx)
+        except Exception as exc:                   # never stops a render
+            print(f"  (sound stickers skipped: {exc})")
+    bleep = bool(ep.get("bleep", (cfg.get("audio") or {}).get("bleep", False)))
+    cap_shots = ([dict(s, line=censor(s["line"])) if s.get("line") else s for s in ep["shots"]] if bleep
+                 else ep["shots"])
+    write_captions(build / "captions.ass", ep, cap_shots, timing, res, cap,
+                   S.deep_merge(cfg["branding"], ep.get("branding", {})), stickers)
+    out_dir = ROOT / "output" / ("previews" if args.preview else "")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out = out_dir / (f"{name}_rough.mp4" if args.preview else f"{name}.mp4")
+    # look = global settings < episode preset < episode overrides
+    look = S.deep_merge(cfg["look"], S.LOOK_PRESETS.get(ep.get("look_preset") or "", {}))
+    look = S.deep_merge(look, ep.get("look", {}))
+    if args.preview:                              # a rough cut: colours kept, the slow filters left out
+        look.update(blur=0, fringe=0, bloom=0, scanlines=0, grain=0, vignette=0)
+    cmd = [ffmpeg, "-y", "-nostdin", "-hide_banner", "-loglevel", "error", "-framerate", str(fps), "-i", "frames/f_%04d.png"]
+    n_in = 1
+    pre = low_res_chain(look)
+    fc = []
+    src = "[0:v]"
+    fsp = fisheye_spans(ep["shots"], timing)
+    if fsp:                                    # fisheye shots: the picture bulges (before captions and the look)
+        fc += fisheye_filters(fsp, res[0], res[1], src, "[fe]")
+        src = "[fe]"
+    dsp = desk_spans(ep, ep["shots"], timing)
+    if dsp:                                    # a desktop video: the picture inside a window on a wallpaper
+        import desktop
+        wall = build / "desk_wall.png"
+        subprocess.run(desktop.wallpaper_cmd(ffmpeg, res[0], res[1], wall), check=True)
+        cmd += ["-loop", "1", "-t", f"{total / fps + 0.5:.3f}", "-i", str(wall)]
+        fc += desktop.filters(dsp, res[0], res[1], src, f"[{n_in}:v]", "[dk]")
+        src, n_in = "[dk]", n_in + 1
+    v = (src + (pre + "," if pre else "")                                  # tint, dither, colour depth
+         + "subtitles=captions.ass,"                                           # text at low res
+         + f"scale={OUT_W}:{OUT_H}:flags=neighbor")                            # chunky pixels
+    if look["blur"] and not look.get("sharp_pixels"):
+        v += f",gblur=sigma={look['blur']}"
+    if look["fringe"]:
+        v += f",rgbashift=rh={-look['fringe']}:bh={look['fringe']}:edge=smear"
+    b, w = look["black"], look["white"]
+    v += (f",eq=saturation={look['saturation']}:contrast={look['contrast']},"
+          f"colorlevels=romin={b[0]}:gomin={b[1]}:bomin={b[2]}:romax={w[0]}:gomax={w[1]}:bomax={w[2]},"
+          "format=gbrp")
+    bloom = float(look.get("bloom") or 0)
+    if bloom > 0:   # glow: blurred copy of the bright parts, screened on top
+        v += (f",split[base][glow];[glow]curves=all='0/0 0.6/0.1 1/1',gblur=sigma=28[glowb];"
+              f"[base][glowb]blend=all_mode=screen:all_opacity={min(1.0, bloom):.2f},format=gbrp")
+    v += "[graded]"
+    fc.append(v)
+    last = "[graded]"
+    if look["scanlines"]:
+        cmd += ["-loop", "1", "-t", f"{total / fps + 0.5:.3f}", "-i", str(scanline_png(ROOT / "build" / "scanlines.png", ffmpeg))]
+        # both inputs must be planar RGB, or multiply runs on YUV chroma and tints everything green
+        fc.append(f"[{n_in}:v]format=gbrp[mask]")
+        fc.append(f"{last}[mask]blend=all_mode=multiply:shortest=1[scan]")
+        last, n_in = "[scan]", n_in + 1
+    # blurred foreground wipes: a soft brown blob sweeps across the frame at each marked cut (no sound)
+    wipes = [(tm["f0"] - 1) / fps for s, tm in zip(ep["shots"], timing["shots"]) if s.get("wipe") and tm]
+    if wipes:
+        blob = build / "wipe_blob.png"
+        subprocess.run([ffmpeg, "-y", "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i",
+                        "color=c=black:s=1080x1920,format=rgba,geq=r='107':g='74':b='51':"
+                        "a='255*exp(-3*((X-540)*(X-540)/230400+(Y-960)*(Y-960)/490000))'",
+                        "-frames:v", "1", str(blob)], check=True)
+        cmd += ["-i", str(blob)]
+        bi, n_in = n_in, n_in + 1
+        fc.append(f"[{bi}:v]format=rgba,split={len(wipes)}" + "".join(f"[bw{k}]" for k in range(len(wipes))))
+        D = 0.5
+        for k, T in enumerate(wipes):
+            fc.append(f"{last}[bw{k}]overlay=x='W-(t-{T:.3f})*(W+w)/{D}':y=0:"
+                      f"enable='between(t,{T:.3f},{T + D:.3f})'[wp{k}]")
+            last = f"[wp{k}]"
+    tail = flash_filters(flash_times(ep["shots"], timing["shots"], fps), fps) if look.get("line_flash") else []
+    if look["grain"]:
+        tail.append(f"noise=alls={look['grain']}:allf=t")
+    if look["vignette"]:
+        tail.append("vignette=angle=PI/6")
+    dur = total / fps
+    fade = float(cfg["audio"].get("fade", 0.35))
+    if fade > 0:
+        tail += [f"fade=t=in:st=0:d={fade}", f"fade=t=out:st={max(0, dur - fade):.3f}:d={fade}"]
+    tail += ["fps=30", "format=yuv420p"]
+    fc.append(f"{last}{','.join(tail)}[v]")
+    labels, beeps = [], []
+    for k, (i, wav) in enumerate(wavs):
+        cmd += ["-i", str(wav)]
+        if isinstance(i, str):                    # ("r3", wav): her reaction before shot 3's line
+            j = int(i[1:])
+            delay = int(((timing["shots"][j]["f0"] - 1) / fps + float(ep["shots"][j].get("react_at", AUDIO_LEAD))) * 1000)
+        else:
+            delay = int(((timing["shots"][i]["f0"] - 1) / fps + float(ep["shots"][i].get("lead", AUDIO_LEAD))) * 1000)
+        mute = ""
+        if bleep and not isinstance(i, str):
+            s0 = ep["shots"][i]
+            text = (" ".join(ep["shots"][j]["line"] for j in groups[s0["beat_group"]] if ep["shots"][j].get("line"))
+                    if s0.get("beat_group") is not None and s0["beat_group"] in groups else s0.get("line", ""))
+            spans = bleep_spans(text, wav, wav_seconds(wav))
+            if spans:
+                mute = ("volume=0:enable='" + "+".join(f"between(t,{a:.3f},{b:.3f})" for a, b in spans) + "',")
+                beeps += [(delay / 1000 + a, b - a) for a, b in spans]
+                print(f"  shot {i}: {len(spans)} word(s) bleeped")
+        fc.append(f"[{n_in}:a]{mute}adelay={delay}:all=1[a{k}]")
+        labels.append(f"[a{k}]")
+        n_in += 1
+    for k, (at, ln) in enumerate(beeps):           # the beep over each muted swear word
+        cmd += ["-f", "lavfi", "-t", f"{ln:.3f}", "-i", f"sine=frequency={BEEP_HZ}:sample_rate=44100"]
+        fc.append(f"[{n_in}:a]volume={BEEP_VOLUME},afade=t=out:st={max(0.0, ln - 0.02):.3f}:d=0.02,"
+                  f"adelay={int(at * 1000)}:all=1[bp{k}]")
+        labels.append(f"[bp{k}]")
+        n_in += 1
+    # music: quiet bed (default 5%), fades in and out
+    music = ep.get("music", cfg["audio"].get("default_music")) or None
+    if music and not (ROOT / music).exists():
+        print(f"  (music file {music} not found - no music)")
+        music = None
+    if music:
+        mf = float(cfg["audio"].get("music_fade", 1.5))
+        cmd += ["-stream_loop", "-1", "-t", f"{dur + 0.5:.3f}", "-i", str((ROOT / music).resolve())]
+        fc.append(f"[{n_in}:a]atrim=0:{dur:.3f},volume={ep.get('music_volume', cfg['audio']['music_volume'])},"
+                  f"afade=t=in:d={mf},afade=t=out:st={max(0, dur - mf):.3f}:d={mf}[mus]")
+        labels.append("[mus]")
+        n_in += 1
+        print(f"  music: {Path(music).name}")
+    # sound effects (per shot) and a background ambience loop
+    sx = S.deep_merge(cfg["sfx"], ep.get("sfx", {}))
+    for k, (slot, at, vol) in enumerate(sfx_events(ep, timing, sx)):
+        cmd += ["-i", str(sfxlib.path_for(slot))]
+        fc.append(f"[{n_in}:a]volume={vol:.2f},adelay={int(at * 1000)}:all=1[s{k}]")
+        labels.append(f"[s{k}]")
+        n_in += 1
+        print(f"  sfx: {slot} at {at:.1f}s")
+    amb_parts = []                    # (slot, start s, end s): the ambience changes with the set
+    if (len(segs) > 1 or segs[0][0] != ep.get("set", "cafe")) and ep.get("ambience", sx.get("ambience", "auto")) == "auto":
+        for sid, idxs in segs:
+            a0 = (timing["shots"][idxs[0]]["f0"] - 1) / fps
+            a1 = (timing["shots"][idxs[-1]]["f0"] + timing["shots"][idxs[-1]]["n"] - 1) / fps
+            sub = {"set": sid, "ambience": "auto"}
+            embed_set(sub)
+            slot = ambience_slot(sub, sx)
+            if slot:
+                amb_parts.append((slot, a0, a1))
+    else:
+        slot = ambience_slot(ep, sx)
+        if slot:
+            amb_parts.append((slot, 0.0, dur))
+    for k, (amb, a0, a1) in enumerate(amb_parts):
+        ln = max(0.1, a1 - a0)
+        # finite input (-t before -i): an endless loop here made ffmpeg buffer GBs while a delayed track waited
+        cmd += ["-stream_loop", "-1", "-t", f"{ln + 0.5:.3f}", "-i", str(sfxlib.path_for(amb))]
+        fi, fo = (1.0 if a0 == 0 else 0.4), (1.2 if a1 >= dur - 0.05 else 0.4)
+        fc.append(f"[{n_in}:a]atrim=0:{ln:.3f},volume={float(sx['ambience_volume']):.2f},"
+                  f"afade=t=in:d={fi},afade=t=out:st={max(0, ln - fo):.3f}:d={fo},adelay={int(a0 * 1000)}:all=1[amb{k}]")
+        labels.append(f"[amb{k}]")
+        n_in += 1
+        print(f"  ambience: {amb}" + (f" ({a0:.1f}-{a1:.1f}s)" if len(amb_parts) > 1 else ""))
+    afades = (f",afade=t=in:d={fade},afade=t=out:st={max(0, dur - fade):.3f}:d={fade}" if fade > 0 else "")
+    if labels:
+        # apad to exactly the video's length (a bare apad never ends - one less way for the encode to hang)
+        # the whole mix to -14 LUFS (voice alone was -14, so the video came out ~-16 with music and quiet ends);
+        # before the fades (so it can't lift them back up), and back to 44.1 kHz (loudnorm works at 192 kHz: the AAC
+        # came out at 96 kHz)
+        # loudness in two passes: one-pass loudnorm (moving gain) went silent for good after the first line in 3 of
+        # 24 videos (2026-11-28: ambience + sound effects on a loud moment - the pigeon video had sound only for 3 s).
+        # Now: measure the finished mix (audio only, a few seconds), then ONE fixed gain + a peak limiter.
+        # every input padded to the whole video's length before the mix: amix ended for good when its FIRST input
+        # (her first line) ran out - the flu and cat treaty videos went silent exactly at the end of line 1
+        # (0.85 + 2.717 s, 0.85 + 3.618 s), in some renders and not others (2026-12-03)
+        fc = [re.sub(r"(\[[a-z]+\d*\])$", rf",apad=whole_dur={dur:.3f}\1", p) if re.match(r"\[\d+:a\]", p) else p
+              for p in fc]
+        mix = f"{''.join(labels)}amix=inputs={len(labels)}:normalize=0:duration=longest"
+        lufs = measure_lufs(cmd, [p for p in fc if re.match(r"\[\d+:a\]", p)], mix, ffmpeg, build)
+        gain = max(-20.0, min(20.0, -14.0 - lufs)) if lufs is not None else 0.0
+        print(f"  loudness: the mix is {lufs if lufs is None else round(lufs, 1)} LUFS -> {gain:+.1f} dB to reach -14")
+        final_mix = (f"{mix},volume={gain:.2f}dB,alimiter=limit=0.84:level=0:attack=5:release=60,"
+                     f"aresample=44100,apad=whole_dur={dur:.3f}{afades}[a]")
+        achains = [p for p in fc if re.match(r"\[\d+:a\]", p)]
+        last_voice = max([(t["f0"] - 1) / fps + float(s.get("lead", AUDIO_LEAD))
+                          for s, t in zip(ep["shots"], timing["shots"]) if s.get("line")] or [0.0])
+        wav = render_mix(cmd, achains, final_mix, ffmpeg, build, build / "audio" / "mix.wav", last_voice)
+        if wav:
+            fc = [p for p in fc if p not in achains]           # the final encode copies the finished mix in
+            cmd += ["-i", str(wav)]
+            fc.append(f"[{n_in}:a]anull[a]")
+        else:
+            fc.append(final_mix)
+    else:
+        cmd += ["-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono"]
+        fc.append(f"[{n_in}:a]anull[a]")
+    cmd += ["-filter_complex", ";".join(fc), "-map", "[v]", "-map", "[a]", "-t", f"{total / fps:.3f}",
+            "-c:v", "libx264", "-preset", "veryfast" if args.preview else "medium",
+            "-crf", str(max(14, min(30, int(cfg["render"].get("crf", 20))))), "-c:a", "aac", "-b:a", "192k",
+            "-movflags", "+faststart", str(out)]
+    report(0.89, "Adding the look, captions and sound")
+    encode_with_progress(cmd, build, total / fps, 0.89, 0.98)
+    if args.preview:
+        report(1.0, "Done")
+        print(f"Rough preview done in {time.time() - t0:.0f}s -> {out}  ({total / fps:.1f}s video)")
+        return
+
+    # 4. contact sheet: middle of every shot from the FINISHED video (filter + captions), for review
+    picks = "+".join(f"eq(n\\,{round(((s['f0'] - 1 + s['n'] / 2) / fps) * 30)})" for s in timing["shots"])
+    sheet = out_dir / f"{name}_shots.png"
+    subprocess.run([ffmpeg, "-y", "-hide_banner", "-loglevel", "error", "-i", str(out), "-vf",
+                    f"select='{picks}',scale=432:768,tile={len(timing['shots'])}x1",
+                    "-frames:v", "1", "-update", "1", str(sheet)], cwd=build, check=True)
+
+    # 5. cover picture: the best frame (the picture model picks) + the title, in the video's look
+    report(0.99, "Making the cover")
+    try:
+        import cover
+        cov, info = cover.make(ep, timing, build, name, look, S.deep_merge(cfg["captions"], ep.get("captions", {})),
+                               ffmpeg, cfg["ollama"])
+        if cov:
+            print(f"Cover -> {cov} (shot {info['shot'] + 1}: {info['why']})")
+    except Exception as exc:                       # a cover never fails the video
+        print(f"  (no cover: {exc.__class__.__name__}: {str(exc)[:160]})")
+
+    try:                                            # regulars remember what they said (callbacks next time)
+        import actors as AC
+        AC.remember(ep)
+    except Exception as exc:
+        print(f"  (regulars not updated: {exc.__class__.__name__})")
+    try:                                            # her room keeps one thing from this video
+        import home
+        home.collect(ep)
+    except Exception as exc:
+        print(f"  (no souvenir: {exc.__class__.__name__}: {str(exc)[:120]})")
+
+    # 6. the check: what a person reviewing the video would look for (shown as ⚠️ on the Videos page)
+    report(0.995, "Checking the video")
+    try:
+        import review
+        issues = review.check(ep, timing, build, out, cfg, review.requested_cutaways(args.episode), ffmpeg)
+        for i in issues:
+            print(f"  check [{i['level']}]: {i['what']}" + (f" (shots {', '.join(map(str, i['shots']))})" if i["shots"] else ""))
+        print(f"Check: {len(issues)} thing(s) to look at" if issues else "Check: nothing found")
+    except Exception as exc:
+        print(f"  (no check: {exc.__class__.__name__}: {str(exc)[:160]})")
+
+    report(1.0, "Done")
+    print(f"Done in {time.time() - t0:.0f}s -> {out}  ({total / fps:.1f}s video)")
+    print(f"Shot sheet -> {sheet}")
+
+
+if __name__ == "__main__":
+    main()
