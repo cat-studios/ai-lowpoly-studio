@@ -32,6 +32,7 @@ PIPE = ROOT / "pipeline"
 sys.path.insert(0, str(PIPE))
 import catalog  # noqa: E402
 import logs  # noqa: E402
+import watchdog  # noqa: E402
 import settings as S  # noqa: E402
 import templates  # noqa: E402
 import sfx as sfxlib  # noqa: E402
@@ -1025,6 +1026,7 @@ def main():
     host = "0.0.0.0" if lan else "127.0.0.1"
     SERVER_INFO.update(lan=lan, port=args.port)
     logs.setup()
+    watchdog.no_quick_edit()                         # a click in the console window must not freeze the app
     for attempt in range(60):                        # after a restart the old copy may still hold the port for a moment
         try:
             srv = StudioServer((host, args.port), Handler)
@@ -1045,6 +1047,7 @@ def main():
                                                      "(set one in Settings -> Phone & network)"))
     threading.Thread(target=plan_loop, daemon=True).start()      # the weekly plan (Settings -> Weekly plan)
     threading.Thread(target=idle_loop, daemon=True).start()      # idle auto-make (Settings -> Idle auto-make)
+    watchdog.start(args.port)                                     # logs/hang-*.txt if it ever stops answering
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
