@@ -279,6 +279,22 @@ input[type=password] { width: 100%; background: var(--panel2); border: 1px solid
 .seg-ic { font-size: 15px; }
 .seg-n { font-size: 11px; min-width: 20px; padding: 1px 7px; border-radius: 99px; background: rgba(201, 174, 216, .14);
   color: var(--accent); text-align: center; }
+/* Assets page tabs: three labelled groups that wrap - never cut off at any width */
+.atabs { display: flex; flex-wrap: wrap; gap: 10px 22px; padding: 10px 12px; margin-bottom: 16px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+.atab-group { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.atab-label { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding-left: 4px; }
+.atab-row { display: flex; flex-wrap: wrap; gap: 4px; }
+.atab { display: flex; align-items: center; gap: 7px; border: 0; background: none; color: var(--muted);
+  padding: 7px 12px; border-radius: 9px; white-space: nowrap; font-weight: 550; cursor: pointer; }
+.atab:hover { color: var(--text); background: rgba(255, 255, 255, .04); }
+.atab.on { background: var(--panel2); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
+.atab-ic { font-size: 15px; }
+@media (max-width: 760px) {
+  .atabs { gap: 10px; padding: 8px; }
+  .atab-group { flex: 1 1 100%; }
+  .atab { padding: 7px 10px; font-size: 13.5px; }
+}
 .asset-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
 .search { display: flex; align-items: center; gap: 6px; flex: 1 1 220px; max-width: 360px;
   background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 0 10px; }

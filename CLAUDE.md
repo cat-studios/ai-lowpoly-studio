@@ -1035,6 +1035,9 @@ a production render)
   `embed_set` (every custom prop) and `resolve_cast` (embedded cast defs) - stock rebuilt; a model whose file is
   missing (`model_gone`) -> the library prop's shapes (without `made`), else a stock prop, else `fallback`; crowds
   member by member. `blender_sets.p_model` draws a plain grey block for a missing file instead of crashing.
+- **Assets tabs** (the user: the tab strip was cut off at the end): `.atabs` = three labelled groups (Things /
+  People & motion / Sound & effects) that wrap at any width; Stock props is the first and default tab; Sprites only
+  shows while there are any.
 
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no
