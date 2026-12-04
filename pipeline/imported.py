@@ -1284,6 +1284,8 @@ def match(kind, looks="", setting=""):
     if not kw:
         return None
     head, lt = kw[-1], words(looks)
+    import propwords
+    core = set(propwords.core_words(kind)) | {kw[-1]}
     cats = category_map()
     want_cats, indoor = _setting_cats(setting)
     kcat = kind_category(kind)
@@ -1310,14 +1312,15 @@ def match(kind, looks="", setting=""):
             mcat = cats.get(m["id"])
             if indoor and mcat in OUTDOOR_ONLY and kcat != mcat:
                 continue
-            unmatched = [w for w in kw if _word_score(w, tags) <= 0]
+            unmatched = [w for w in kw if _word_score(w, tags) <= 0 and w in core]   # describing words
+            # (shiny, old, red, giant...) never reject: the writer piles them onto simple things
             expanded = set(kw) | {x for w in kw for x in SYNONYMS.get(w, ())} |                 {t for w in kw for t in NEAREST.get(w, [])}
             extra = [t for t in tags if t not in expanded and len(t) > 2]
             if unmatched and extra and not set(unmatched) & {x for t in extra for x in SYNONYMS.get(t, ())}:
                 continue                    # "plant pot" vs CookingPot: each has a word the other doesn't
             if PACK_LOCK and PACK_PREFER and pack["id"] != PACK_PREFER:
                 continue                    # set style B: every model from the set's one pack (styles don't clash)
-            score = sum(_word_score(w, tags) for w in kw) / len(kw)
+            score = sum(_word_score(w, tags) for w in kw if w in core) / max(1, sum(w in core for w in kw))
             key = (mcat in want_cats, kcat is not None and mcat == kcat, score, hs, len(lt & tags), -len(tags),
                    m["id"])
             if best_key is None or key > best_key:

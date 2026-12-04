@@ -991,6 +991,51 @@ logos; `tests/test_phone.py`; dev rough preview `zz_check_phone`; NOT yet run in
 - Writer: `PHONE_WORDS` in the title / notes (phone, texts, left on read, ghosted, green dot, pov...) -> the phone
   mode note in `writer_system`.
 
+## Stock props + the new prop order (2026-12-04, the user: "make a low poly prop library... consistency and quality";
+`tests/test_stock_props.py`; previews checked on contact sheets + the Assets tab in the dev browser; NOT yet run in
+a production render)
+- **Stock props** (`pipeline/stock_props.py`, the user's name, own tab): ~123 things built BY HAND in code (no AI, no
+  ComfyUI, never redesigned / look-checked / sprited / made real 3D - `can_make_real` False), one palette `PAL`,
+  helpers `box/cyl/sph/cone/pyr/rock` (pos = centre, real-ish units; `main=True` parts take a colour word from the
+  looks; `cut=True` = ignored when grounding), builders `b_<id>(variant)`, catalogue `STOCK` = `_e(name, words
+  (phrases), height m, build, category, place, on, variants, not_words)`. `match(kind, looks)`: the head noun must be
+  in a phrase and all the phrase's words in the name, NOT words exclude, longest phrase wins (+0.5 written exactly:
+  "coins" -> coin_stack). `stock_def(sid, kind, looks, variant)` builds, recolours, scales to `height` (size words:
+  tiny/mini/pocket/toy x0.25, small x0.55, giant/huge x1.8), grounds (`_measure` turns each part's corners like
+  Blender's XYZ Euler) and centres -> `by: "stock"`, `stock`, `variant`, `exact`. `pick_variant`: a variant name in
+  the looks, else an md5 of kind|looks for paintings (another painting = another design), else the first. `refresh(d)`
+  rebuilds an embedded copy from today's code. CLI `stock_props.py previews [ids] | art | match <name> [looks] | list`.
+- **Pictures on things**: `stock_art.py` draws 48x60 pixel-art paintings in code (8 designs ->
+  `assets/stock/art/painting_<v>.png`, in the repo); a part with `image` is `blender_sets.picture_part` (a plane facing
+  -y, Closest filtering). Blender builds every AI part >= 2 cm thick (half-size floor 0.01); stock parts use 1.5 mm
+  (`p_custom` `floor` for `by == "stock"`) - the 2 cm floor buried the picture and made a pizza slice a block.
+- **Previews**: `stock_preview.py` (inside Blender, a mini `Helpers` standing in for blender_build's H) ->
+  `assets/stock/previews/<id>.png` + `<id>__<variant>.png` (in the repo), 290 in ~40 s; served at `/stockimg/`.
+  `GET /api/assets/stock` (catalogue + picture URLs); Assets -> 🧱 Stock props (`assetsStock`, category chips,
+  search, `showStock` = the variants). Castcards say "Stock prop: X" (source `stock`) or "nothing is shown".
+- **Order** (the user: "1. imported / stock models 2. on demand props"): `propgen.design` = an imported model of the
+  thing (not a stand-in) > a stock prop (`stock_for`; never for a `setgen.PROPS` built-in kind; a ✅ verified library
+  prop of that exact name wins) > an imported stand-in > on demand: the library (`library_find`: exact, else
+  `propwords.simple_kind`, preferring verified / passed) > not-a-thing gate > Made 3D > AI shapes. `resolve_cast`
+  does the same (stock beats a stand-in). `use_imported=False` (generated: true, set bases, a set's "generate") skips
+  stock too.
+- **Looser matching** (the user: adjectives made brand new models): `pipeline/propwords.py` `core_words` / `head` /
+  `simple_kind` drop colours, sizes, looks, materials (`DESCRIBING`) but keep `COMPOUNDS` (ice cream, hot dog, fire
+  hydrant). `imported.match` no longer rejects a model for a describing word it lacks and scores over core words.
+- **Not one object** (the user: "a lot of these models have been nonsense" - Birds, Orion, Rain, Review Wall, Rivet
+  Strip, Steel Hull Panel): `propwords.not_a_thing` = `NOT_THINGS` (weather, light, sky, constellations, ideas),
+  `is_group` (birds, flock of..., bees, crowd), a `SURFACES` head (wall, strip, panel, hull, floor, backdrop...) unless
+  `SURFACE_OK` (control panel, wall clock, climbing wall), all `MATERIALS`, `direct_places.is_abstract` -> after the
+  library step `propgen.nothing_def` (no parts, `nothing: True`, look_score 0 so a cutaway is dropped); setgen /
+  set_bases skip it. Stock / imported still win first (a snowflake, lightning, a star are stock props).
+- **Sprites phased out**: `add_sprite` does nothing unless `force` (Assets -> 🖼 Make it a sprite / redraw); the look
+  check never makes a sprite (a < 3 score stays 3D, marked unchecked); no "draw missing" panel; the cards' 🖼 Draw it
+  is gone (an older video's existing picture still shows).
+- **Gone models** (the Made 3D pack cleared in production with the user's OK): `propgen.fix_def(kind, d, lib)` in
+  `embed_set` (every custom prop) and `resolve_cast` (embedded cast defs) - stock rebuilt; a model whose file is
+  missing (`model_gone`) -> the library prop's shapes (without `made`), else a stock prop, else `fallback`; crowds
+  member by member. `blender_sets.p_model` draws a plain grey block for a missing file instead of crashing.
+
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no
   procedural tail on actor rigs); speaking people are always Actors - role match, else a generic actor in new colours
@@ -1855,6 +1900,8 @@ too. CLI `python pipeline/review.py episodes/<id>.json` (needs the build folder)
 | `pipeline/set_export.py` | Exports a set to `sets/<id>.glb` (+ refreshes its preview) for the 3D view. |
 | `pipeline/starter_sets.py` | "Generate 3 Starter Sets": picks ideas from `STARTER_IDEAS` and builds them with make_set. |
 | `pipeline/propgen.py` | AI-made props: Ollama designs an object as primitive parts (box/cylinder/cone/pyramid/sphere/rock, pos/size/rot/color/glow) → `clean()` (ground, recentre, gravity `_settle`, size caps) → `assets/props/<kind>.json`, reused by later sets. Recipes embed the defs they use (`custom_props`). `needs_picture(d)` (complex or no parts) → `add_sprite()` (ComfyUI `object_sprite` + `sprite_cut`). `real_size()` asks the real height/width and floor/table/wall. `redraw` CLI for the Assets page. |
+| `pipeline/stock_props.py`, `stock_art.py`, `stock_preview.py` | Stock props: hand-built low-poly things with variants (catalogue, matching, defs), the paintings' pictures drawn in code, their Assets pictures (inside Blender). `assets/stock/` is in the repo. |
+| `pipeline/propwords.py` | What a prop name is about: `core_words` / `head` / `simple_kind` (describing words out), `not_a_thing` (weather, sky, surfaces, materials, groups, ideas). |
 | `pipeline/sprite_cut.py` | voice-venv (Pillow): cuts a Z-Image object drawn on flat magenta out to an RGBA sprite (edge flood fill, hole cleanup, fringe erosion, crop, ≤128 px). |
 | `pipeline/picture_colors.py` | voice-venv (Pillow): sky/middle/ground colours and palette of a picture (scene from a picture). |
 | `pipeline/blender_lights.py` | The mood lights' lights (stage spotlight, desk lamp, backstage, sun shafts for `rays`), following her, on while their light is current. |
@@ -1996,7 +2043,7 @@ too. CLI `python pipeline/review.py episodes/<id>.json` (needs the build folder)
 
 ## How the bigger systems fit together
 
-**Prop priority: imported model > generated 3D (primitive parts) > 2D picture.**
+**Prop priority (since 2026-12-04): imported model > stock prop > imported stand-in > on demand (library, Made 3D, AI shapes); no new sprites.** The notes below predate stock props.
 - `imported.match()` is checked first wherever a prop is needed (`propgen.design`, `setgen.generate_from_plan` -
   imported kinds get the key `imp_<kind>` so the built-in of the same name isn't used - and `resolve_cast`).
   Matching: at least half of the kind's words must be in the model's file or folder name. Imported props render

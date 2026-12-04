@@ -100,6 +100,21 @@ def assets_api(h, method, arg, rest):
     import propgen
     import blender_fx
     sub = rest[0] if rest else ""
+    if arg == "stock" and method == "GET":          # 🧱 Stock props: made by hand in code, never by AI / ComfyUI
+        import stock_props
+        prev = SV.ROOT / "assets" / "stock" / "previews"
+
+        def img(name):
+            f = prev / f"{name}.png"
+            return f"/stockimg/{name}.png?v={int(f.stat().st_mtime)}" if f.exists() else None
+        out = []
+        for e in stock_props.catalogue():
+            vs = e["variants"]
+            e["picture"] = img(e["id"])
+            e["variant_pictures"] = [{"name": v, "picture": img(e["id"] if i == 0 else f"{e['id']}__{v}")}
+                                     for i, v in enumerate(vs)]
+            out.append(e)
+        return h.send_json(out)
     if arg == "props":
         if method == "GET" and not sub:
             return h.send_json(list_props())

@@ -579,6 +579,10 @@ def p_model(r, p, d):
     from mathutils import Matrix
     import bpy as _bpy
     had = {a.name for a in _bpy.data.actions}
+    if not (PROJECT / d["model"]["file"]).exists():     # removed since (run_episode / propgen.fix_def swap these
+        print(f"[sets] model file gone: {d['model']['file']} - a plain block instead", flush=True)   # out first)
+        P("cube", f"{p['kind']}_missing", (0, 0, 0.4), (0.3, 0.3, 0.4), "#9aa0a8", r)
+        return r
     objs = BM.load_model(PROJECT / d["model"]["file"], d["model"]["format"])
     clips = [a.name for a in _bpy.data.actions if a.name not in had]      # this model's own animation clips
     if d.get("person"):                          # a person: facing the camera, and arms down from a T-pose
@@ -621,10 +625,16 @@ def p_custom(r, p, d):
         return p_sprite(r, p, d)
     if d.get("explainer"):
         return p_explainer(r, p, d)
-    f = 1.0 if d.get("exact") else RNG.uniform(0.9, 1.1)    # a base's hand-made pieces keep their exact colours
+    f = 1.0 if d.get("exact") else RNG.uniform(0.9, 1.1)    # a base's / a stock prop's pieces keep exact colours
+    # AI parts are at least 2 cm thick (its paper-thin slabs vanished); stock props are hand-made at real size, and
+    # a 2 cm floor turned a pizza slice's 2 mm layers into a red block
+    floor = 0.0015 if d.get("by") == "stock" else 0.01
     for i, part in enumerate(d.get("parts", [])):
+        if part.get("image") and (PROJECT / part["image"]).exists():
+            picture_part(r, f"{p['kind']}_{i}", part)          # a stock painting's picture (stock_art.py)
+            continue
         kind, kw = SHAPE_PRIM.get(part.get("shape"), SHAPE_PRIM["box"])
-        sx, sy, sz = (max(0.01, v / 2) for v in part.get("size", (0.5, 0.5, 0.5)))
+        sx, sy, sz = (max(floor, v / 2) for v in part.get("size", (0.5, 0.5, 0.5)))
         rx, ry, rz = (math.radians(v) for v in part.get("rot", (0, 0, 0)))
         glow = bool(part.get("glow"))
         col = part.get("color", "#9a9180")
@@ -632,6 +642,25 @@ def p_custom(r, p, d):
           r, unlit=glow, rot=(rx, ry, rz), **kw)
     if d.get("sign"):
         sign_text(r, p, d["sign"])
+
+
+def picture_part(r, name, part):
+    """A picture on a stock prop: a plane looking at the camera (-y) showing the image, sharp pixels, lit like the
+    set. The plane's own UVs fill it with the whole picture."""
+    w, _, h = (float(v) for v in part.get("size", (0.4, 0.004, 0.5)))
+    bpy.ops.mesh.primitive_plane_add(size=1.0)
+    o = bpy.context.active_object
+    o.name = name
+    o.parent = r
+    o.location = tuple(part.get("pos", (0, 0, h / 2)))
+    o.rotation_euler = (math.radians(90), 0.0, 0.0)          # the plane's face (+z) turned to the camera (-y)
+    o.scale = (max(0.001, w), max(0.001, h), 1.0)
+    m = image_mat(str(PROJECT / part["image"]), lit=True)
+    for n in m.node_tree.nodes:
+        if n.type == "TEX_IMAGE":
+            n.interpolation = "Closest"                      # pixel art stays pixel art
+    o.data.materials.append(m)
+    return o
 
 
 SIGN_FONTS = ("C:/Windows/Fonts/ariblk.ttf", "C:/Windows/Fonts/arialbd.ttf")     # the captions' chunky font

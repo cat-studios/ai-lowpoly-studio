@@ -227,14 +227,21 @@ pictures) and fails if ComfyUI is off · **Only when needed** only draws picture
 never.
 
 ### Assets
-- **🧊 Props (3D)** and **🖼 Sprites (2D)** - every object made for your sets and scripts is EITHER a 3D model built
-  from simple shapes OR a flat 2D picture drawn by ComfyUI, never both. Things are used in this order: one of your
-  imported models, then a made 3D model, then - rarely - a sprite: only when the made 3D model still clearly doesn't
-  look like the thing after a redesign (the picture model's look check). A 3D prop shows the look check's picture.
-  Click one to see it big, fix its description, size or where it sits (floor / table / wall), or 🗑 delete it
-  (moved to `assets/props/.trash`). A 3D prop can be turned into a sprite (🖼 **Make it a sprite**) and a sprite
-  back into its 3D model (🧊 **Use the 3D model**); sprites can be 🎨 **Redrawn**. Edits apply to every set and
-  video that uses it on its next render.
+- **🧱 Stock props** - about 120 low-poly things (alarm clock, mug, trophy, rocket, treasure chest, paintings...)
+  built by hand in code for this studio, in one palette and style. They come with the studio, and the AI and
+  ComfyUI never change them. Many have variants: paintings have eight designs, and a mug or a flag comes in several
+  colours. The video's words choose a variant ("a sunset painting"); otherwise the same name always gets the same one. A colour
+  word recolours a stock prop ("a blue mug"), and tiny / small / giant change its size. Click one to see its variants.
+- **🧊 Props (3D)** and **🖼 Sprites (2D)** - things made on demand when a set or script needs something your imported
+  models and the stock props don't have. Things are used in this order:
+  1. an imported model of that thing, then a stock prop, then an imported stand-in (an ambulance for a van);
+  2. on demand: a made prop from this library, a real 3D model (TRELLIS 2, when switched on), or the AI's shapes.
+
+  Describing words don't count when matching: "a shiny old red alarm clock" is the alarm clock. Names that aren't
+  one solid object get nothing rather than a made-up model: rain, Orion, a flock of birds, a hull panel, an idea.
+  Sprites are being phased out: nothing new is drawn unless you click 🖼 **Make it a sprite**. Click a prop to see it
+  big, fix its description, size or where it sits (floor / table / wall), or 🗑 delete it (moved to
+  `assets/props/.trash`). Edits apply to every set and video that uses it on its next render.
 - **📦 Imported** - asset packs you upload as a zip of OBJ, FBX, BLEND or MDL models (folders inside are fine).
   Click a model (or ✏️) to give it your own name, description and category - scenes and scripts find it by that
   name. Imported people are for people who **don't** speak (a pedestrian, a crowd, background) - anyone who talks
@@ -529,10 +536,12 @@ cards, ← Back goes back). Last comes an optional note you can type (the first 
 builds a new scene for your place, directs it and renders the video.
 
 ## Props the studio makes
-When nothing you imported fits, the studio builds the prop from simple shapes (animals, insects and vehicles start
-from a body template). Every new one is rendered and the picture model checks that it looks like what it should; if
-not, the AI rebuilds it once, and if that still fails it becomes a drawn picture instead. A cutaway is skipped
-rather than showing shapes that don't look like the thing.
+First your imported models and the stock props (Assets -> 🧱 Stock props). When nothing there fits, the studio makes
+the prop on demand from simple shapes (animals, insects and vehicles start from a body template), or as a real 3D
+model with TRELLIS 2 when that's switched on. Every new one is rendered and checked by the picture model, which
+judges whether it looks like what it should; if not, the AI rebuilds it once. A cutaway is skipped rather than
+showing shapes that don't look like the thing. If a model file is removed later, sets and videos that used it fall
+back to the library's shapes, else a stock prop, else a simple stand-in.
 
 ## Sets the studio makes
 New sets are filled so the wide shot isn't an empty room: after the layout, more of the set's own small things

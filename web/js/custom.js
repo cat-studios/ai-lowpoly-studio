@@ -541,8 +541,7 @@ async function openCustomWizard() {
                   <div class="btns small-btns">
                     ${c.speaks && c.type === "person" ? `<button class="small-btn" data-cact="actor" title="Speaking people are played by your actors">🧍 One of my actors</button>`
                       : `<button class="small-btn" data-cact="model">📦 One of my models</button>`}
-                    ${c.type !== "person" ? `<button class="small-btn" data-cact="sprite" title="A drawn 2D picture (ComfyUI)">🖼 Draw it</button>
-                    <button class="small-btn" data-cact="new" title="The studio designs its own 3D model">🧊 Make a new 3D one</button>` : ""}
+                    ${c.type !== "person" ? `<button class="small-btn" data-cact="new" title="The studio designs its own 3D model">🧊 Make a new 3D one</button>` : ""}
                     ${W.castPick[c.who] ? `<button class="small-btn ghost" data-cact="reset">↺ Let the studio choose</button>` : ""}</div></div></div>`;
             }).join("");
             $$(".cw-whocard", el).forEach((cardEl) => {

@@ -1616,7 +1616,13 @@ def resolve_cast(ep, cfg, log=print):
             wants_generated = bool(info.get("generated"))     # the video editor's "generate its own"
             real = None if wants_generated else propgen.imported_def(kind, info.get("looks") or "", setting,
                                                                      log=lambda m: log("  " + m))
-            if real:                                  # a real imported model beats both built-in and generated
+            stock = None
+            if (not real or real.get("stand_in")) and not wants_generated and kind not in setgen.PROPS:
+                stock = propgen.stock_for(kind, info.get("looks") or "", log=lambda m: log("  " + m))
+            if stock:                                 # a stock prop beats an imported stand-in
+                info["def"] = stock
+                log(f"  cast: {who} (stock prop '{stock['name']}')")
+            elif real:                                # a real imported model beats both built-in and generated
                 info["def"] = real
                 log(f"  cast: {who} (imported model '{real['name']}')")
             elif kind in setgen.PROPS and kind not in ("hill", "water", "fence", "rug") and not wants_generated:
@@ -1633,15 +1639,11 @@ def resolve_cast(ep, cfg, log=print):
                 info["def"] = md
             elif lib_d and info["def"].get("source") != "imported":    # 3D model or 2D sprite: the library decides
                 info["def"] = dict(info["def"], complex=bool(lib_d.get("complex")))
-            if (comfy_cfg and not info["def"].get("sprite") and info["def"].get("source") != "imported"
-                    and propgen.needs_picture(info["def"])):   # a 3D model stays 3D - only sprite-form props get drawn
-                info["def"] = propgen.add_sprite(dict(info["def"]), comfy_cfg, log=lambda m: log("  " + m))
-        if info.get("form") == "sprite" and info.get("def") and info["def"].get("source") != "imported":
-            # "Draw it" on the cards: a 2D picture in this video (the prop library's own form is left alone)
+            info["def"] = propgen.fix_def(propgen.slug(info.get("prop") or who), info["def"],
+                                          log=lambda m: log("  " + m))      # stock rebuilt / a gone model replaced
+        if info.get("form") == "sprite" and info.get("def") and info["def"].get("sprite")                 and info["def"].get("source") != "imported":
+            # "Draw it" on an older video's cards: its existing picture (no new drawings - sprites are phased out)
             info["def"] = dict(info["def"], complex=True)
-            if comfy_cfg and not info["def"].get("sprite"):
-                info["def"] = propgen.add_sprite(info["def"], comfy_cfg, log=lambda m: log("  " + m))
-            log(f"  cast: {who} drawn as a picture" + ("" if info["def"].get("sprite") else " - no drawing (ComfyUI off)"))
         cast[who] = info
     ep["cast"] = cast
     # people don't "crash in", "fall" or "fly by" (things' verbs the AI sometimes gives them): they run in - a
@@ -1929,11 +1931,9 @@ def embed_set(ep):
     recipe = json.loads(path.read_text(encoding="utf-8-sig"))
     recipe["textures"] = {k: str((ROOT / v).resolve()) for k, v in (recipe.get("textures") or {}).items()
                           if (ROOT / v).exists()}
-    if recipe.get("custom_props"):            # AI props: use the library's drawn sprite when there is one
+    if recipe.get("custom_props"):            # AI props: the library's latest form; stock props rebuilt
         import propgen
         lib = propgen.library()
-        cfg = S.load_settings()
-        comfy_cfg = cfg["comfy"] if cfg["comfy"].get("mode", "auto") != "off" else None
         for k, d in list(recipe["custom_props"].items()):
             md = propgen.made_def(lib.get(k))
             if md:                                    # made real 3D on the Assets page: every set gets the model
@@ -1944,11 +1944,8 @@ def embed_set(ep):
                 recipe["custom_props"][k] = d = {**d, "complex": bool(lib[k].get("complex")),
                                                  **{f: lib[k][f] for f in ("sprite", "sprite_aspect", "height", "width",
                                                                            "on", "looks") if f in lib[k]}}
-            if comfy_cfg and not d.get("sprite") and d.get("source") != "imported" and propgen.needs_picture(d):
-                nd = propgen.add_sprite(dict(lib.get(k) or d), comfy_cfg)
-                if nd.get("sprite"):
-                    propgen._save(nd)
-                    recipe["custom_props"][k] = {**d, "sprite": nd["sprite"], "sprite_aspect": nd["sprite_aspect"]}
+            recipe["custom_props"][k] = propgen.fix_def(k, recipe["custom_props"][k], lib,
+                                                        log=lambda m: print("  " + m))   # stock / gone models
     ep["set_recipe"] = recipe
 
 

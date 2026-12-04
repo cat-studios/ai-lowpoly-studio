@@ -37,6 +37,7 @@ class Rules(unittest.TestCase):
         d = dict(SHAPES, made={"id": "made_3d_lamp_1"})
         with mock.patch.object(propgen, "library", return_value={"lamp": d}), \
                 mock.patch.object(propgen, "imported_def", return_value=None), \
+                mock.patch.object(propgen, "stock_for", return_value=None), \
                 mock.patch.object(propgen, "made_def", return_value={"model": {"id": "made_3d_lamp_1"}, "made_3d": True}):
             self.assertTrue(propgen.design("lamp", "a tall lamp", log=lambda *a: None)["made_3d"])
 
