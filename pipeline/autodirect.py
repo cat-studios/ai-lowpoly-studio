@@ -592,6 +592,7 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
                     s["action"] = "idle"
                     s.pop("to", None)
     phone_screens(shots)                   # phone mode: the call screen frames her close
+    direct_story.place_objects(shots, cast)   # "+x appear object" (the visual plan): beside her, demo-sized
     if story_fx:                           # a recap line cuts back to each thing it names
         direct_story.recap_cutaways(shots, cast)
     for s in shots:

@@ -58,6 +58,7 @@ HEAPS = {"mess", "pile", "stack", "heap", "bunch", "tangle", "ball", "load", "lo
 ING_OK = {"building", "ring", "string", "spring", "painting", "ceiling", "pudding", "swing", "wing", "charging",
           "sleeping", "washing", "ironing", "fishing", "cutting", "baking", "drawing", "earring", "measuring"}
 # her own body is never a separate thing ("her giant paw blocking the inch")
+SPLIT = re.compile(r"\s*(?:,|;|/|\+|&|\bthen\b|\band\b|\bor\b|\bplus\b|\bnext to\b)\s*", re.I)
 BODY = {"paw", "paws", "tail", "tails", "whisker", "whiskers", "fur"}
 
 
@@ -75,6 +76,7 @@ def thing_name(show):
     'the cable stretched to its limit' -> 'cable', 'a tangled mess of wires' -> 'wires': articles, describing words
     (sizes, colours, looks) and the plan's description after the noun (a participle, a preposition) out, cut on a
     word boundary to the 24 characters the director keeps. It is also what the thing will look like."""
+    show = SPLIT.split(str(show or ""))[0]           # "candle, then bag" / "a mug and a spoon": the first thing
     ws = [w for w in _words(show) if (w not in STOP or w in CUT_AT) and w not in FILLER]
     while ws and ws[0] in CUT_AT:
         ws.pop(0)
@@ -190,7 +192,7 @@ def apply(lines, beats, visuals, log=print):
         has_cast = "+" in own or "cutaway" in own or "show:" in own or "hold:" in own
         show = (v.get("show") or "").strip()
         name = thing_name(show) if show else ""
-        held = False
+        held = arrived = False
         if name and _is_body(name):
             log(f"  [plan] line {li + 1}: '{show}' is part of her - not brought on")
             name = ""
@@ -215,13 +217,15 @@ def apply(lines, beats, visuals, log=print):
                 if len(stage) >= MAX_ON_STAGE:
                     add.append(f"+{stage.pop(0)} vanish")
                 add.append(f"+{name} appear object")
+                arrived = True
                 stage.append(name)
         elif name and PW.not_a_thing(name):
             log(f"  [plan] line {li + 1}: '{show}' isn't one object - not brought on")
         cam = SHOTS.get(v.get("shot") or "", "")
         if cam and not (own_toks & set(catalog.CAMERAS)):
-            if cam == "medium" and not (name and (name in stage or held)):
-                cam = ""                               # "thing" with nothing on screen: the director decides
+            if cam == "medium" and not (arrived or held):
+                cam = ""                               # only when it comes on: a thing still there = the director's
+                                                       # camera (every line was medium - production 2026-12-04)
             if cam:
                 add.append(cam)
         anim, is_new = _do_word(v.get("do"))

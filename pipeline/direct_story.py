@@ -1217,3 +1217,32 @@ def _split_lists(shots, cast):
             k += len(parts)
             continue
         k += 1
+
+
+def place_objects(shots, cast):
+    """Things the visual plan brings on ("+bag appear object"): a demo model beside her (blender_cast sizes it DEMO_H
+    and frames her with it) instead of an arrival's spot - production 2026-12-04, "Why did everyone love cheese on a
+    banana?": planned things landed small and far behind her. Two on stage at once go on her two sides."""
+    side_of = {}                                   # who -> the side it stands on while it's on stage
+    for s in shots:
+        for e in s.get("events") or []:
+            who = e.get("who")
+            info = cast.get(who) if isinstance(cast, dict) else None
+            if not isinstance(info, dict):
+                continue
+            if e.get("do") in ("vanish", "exit"):
+                side_of.pop(who, None)
+                continue
+            if e.get("kind") != "thing" or e.get("do") != "appear" or info.get("actor"):
+                continue
+            info["type"], info["demo"] = "thing", True
+            if e.get("to"):
+                continue
+            me = s.get("_xy") or [0.0, 0.0]
+            side = -1.0 if me[0] > 0.3 else 1.0
+            if side in side_of.values():
+                side = -side                       # the other one is there already
+            side_of[who] = side
+            e["to"] = [round(me[0] + side * 1.15, 2), round(me[1] + 0.3, 2)]
+            if s.get("action") == "point" and not s.get("at"):
+                s["at"] = e["to"]

@@ -1065,6 +1065,12 @@ a production render)
 - Live (local mimo 9B, "Why does your phone charger never reach your bed?"): 4/4 plans with visuals after the fixes,
   13 s for a whole script; it brought on the cable, chose top / pov shots and actions (tugs, reaches -> made by
   animgen). Before the fixes: "cable stretched to its limit" names and "her giant paw" brought on.
+- First production test ("Why did everyone suddenly love the forbidden taste of cheese on a banana?", fake lore with
+  puppygirl): things named `bag_with_candle` / `candle_then_bag` (`thing_name` now keeps only the first thing:
+  `SPLIT` on , ; / + & then / and / or / plus / next to), landed small and far behind her (`direct_story.place_objects`,
+  end of `direct` after `phone_screens`: an `appear` with `kind: thing` gets cast `demo` - DEMO_H + `demo_focus` in
+  blender_cast - and a `to` 1.15 m beside her `_xy`, the second thing on stage on her other side; a `point` there
+  aims at it), and nearly every line was medium (the plan's "thing" shot is now medium only on the line it arrives).
 
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no

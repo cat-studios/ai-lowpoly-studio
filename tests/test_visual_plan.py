@@ -118,6 +118,21 @@ class Recap(unittest.TestCase):
         self.assertIn("bed with wheels", cuts)
         self.assertEqual(r["cast"]["outlet_robot"]["type"], "thing")      # a robot gadget, not a person
 
+    def test_first_thing_only_and_medium_on_arrival(self):
+        self.assertEqual(V.thing_name("candle, then bag"), "candle")
+        self.assertEqual(V.thing_name("a mug and a spoon"), "mug")
+        vis = [{"show": "a fridge", "do": "", "shot": "thing"}, {"show": "the fridge", "do": "", "shot": "thing"}]
+        out = V.apply(["One here.", "Two here."], ["One here.", "Two here."], vis, **QUIET)
+        self.assertIn("medium", out[0])
+        self.assertEqual(out[1], "Two here.")
+
+    def test_planned_objects_stand_beside_her_demo_sized(self):
+        r = autodirect.direct("[+fridge appear object] One.\n[+sofa appear object] Two.", "cafe")
+        evs = {e["who"]: e for s in r["shots"] for e in s.get("events", []) if e.get("do") == "appear"}
+        self.assertTrue(r["cast"]["fridge"]["demo"] and r["cast"]["sofa"]["demo"])
+        self.assertEqual(len(evs["fridge"]["to"]), 2)
+        self.assertNotEqual(evs["fridge"]["to"][0] > 0, evs["sofa"]["to"][0] > 0)     # her two sides
+
     def test_object_word_keeps_a_thing(self):
         r = autodirect.direct("[+robot appear object] Meet my robot.", "cafe")
         self.assertEqual(r["cast"]["robot"]["type"], "thing")
