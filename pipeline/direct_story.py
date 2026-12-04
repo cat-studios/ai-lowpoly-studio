@@ -556,18 +556,42 @@ def place_signs(shots, cast, auto=True, cap=MAX_AUTO_SIGNS):
         up = (who, li)
 
 
+PHONE_CAMS = ("closeup", "medium")
+
+
+def phone_screens(shots):
+    """Phone mode (phone.py): on the call screen she talks to you face to face - a close or medium static camera
+    (unless the script chose one), no walking; the home screen hides her picture, so nothing to frame there."""
+    state = ""
+    for k, s in enumerate(shots):
+        if "phone" in s:
+            state = s["phone"]
+        if state != "call" or s.get("cutaway"):
+            continue
+        if s.get("action") in catalog.MOVE_ANIMS:
+            s["action"] = "idle"
+            s.pop("to", None)
+        if not s.get("_set_cam") and s.get("camera") not in PHONE_CAMS:
+            s["camera"] = PHONE_CAMS[k % 2]
+        if not s.get("_set_cam"):
+            s["move"] = "static" if s.get("move") in ("orbit", "follow", "shake", None) else s["move"]
+
+
 def show_topic(shots, cast, title="", every=DEMO_EVERY, cap=MAX_TOPIC):
     """The thing a line is about goes on screen every `every` lines: mostly a model of it standing beside her while
     she points at it and keeps talking to you (cast `demo`: blender_cast sizes it DEMO_H and frames both), every
     third one a cutaway instead. Never the hook, someone else's line, a line that already shows something (cutaway,
     explainer, held thing, an arrival), a walk, a place change or a two-shot."""
+    import phone
     lines = _groups(shots)
+    screen = phone.screen_of(shots)                   # phone mode: the screen is the picture, no demos
     gap, made, taken = every, 0, []
     for li, idx in enumerate(lines):
         ss = [shots[k] for k in idx]
         shows = any(s.get("cutaway") or s.get("show")
                     or any(e.get("do") not in ("vanish", "exit") for e in s.get("events") or []) for s in ss)
-        busy = shows or any(s.get("speaker") or s.get("both") or s.get("talk_to") or s.get("want") or s.get("on")
+        busy = shows or any(screen[k] or shots[k].get("texts") for k in idx) \
+            or any(s.get("speaker") or s.get("both") or s.get("talk_to") or s.get("want") or s.get("on")
                             or s.get("fire") or s.get("at") or s.get("action") in catalog.MOVE_ANIMS
                             or s.get("action") in ("lie_down", "kneel", "kneel_place", "sit") for s in ss)
         if li > 0 and ss[0].get("set") != shots[lines[li - 1][0]].get("set"):

@@ -469,6 +469,15 @@ the line says one - goes up by itself (a few a video; "a busy market" names no p
 `[hold: paper "ETIQUETTE"]` / `[show: permit "EIFFEL TOWER TEST"]` = she holds up a paper, letter, ticket, book,
 bag... with the words in quotes written on it, and the camera pushes in so they can be read.
 
+**Phone mode and texts from her** (any video): the picture becomes the viewer's phone (a made-up one: status bar with
+11:47, battery and signal, made-up apps). `[phone: lock]` = her picture dimmed behind a lock screen with the date and a
+big clock; `[phone: home]` = the home screen of apps (she isn't seen, her voice goes on); `[phone: call]` = she talks
+to you in a call app (her name, "<name> is speaking" with a running timer, an End call button; the camera stays close);
+`[phone: off]` = back to her. Each lasts until the next one. `[texts: hello?? / are u mad at me? / i saw the green
+dot]` = her messages pop up one by one while she says the line - stacked as notifications on the lock screen, a banner
+at the top anywhere else. Write `texts:` last in the brackets. The AI writer is told about it when the title is about
+phones, texts, calls, being left on read...
+
 ### Game overlays and sound stickers
 Write these in a line's brackets (the AI writer uses them too, sparingly); they're drawn in the same pixel style as
 the captions (Settings → Text & branding → *Game overlays* / *Sound words as comic stickers*):

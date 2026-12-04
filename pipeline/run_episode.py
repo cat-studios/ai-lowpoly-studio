@@ -577,7 +577,7 @@ def size_of(word, is_key):
 # worst case is a full render, never a stale picture.
 PICTURE_SKIP = {"captions", "branding", "look", "look_preset", "music", "ambience", "translations", "hook_style",
                 "brainrot", "idea", "series", "batch", "remix", "variation_of", "script"}      # top-level, never in Blender
-SHOT_SKIP = {"sfx", "sfx_at", "sfx_volume", "hud"}                       # per shot, sound / overlays only
+SHOT_SKIP = {"sfx", "sfx_at", "sfx_volume", "hud", "phone", "texts"}                       # per shot, sound / overlays only
 PICTURE_CODE = ["blender_build.py", "blender_sets.py", "blender_opart.py", "blender_cast.py", "blender_fx.py", "blender_fire.py", "blender_lights.py", "blender_models.py",
                 "animlib.py", "catalog.py", "setgen.py"]
 FILE_EXTS = {".blend", ".vrm", ".glb", ".fbx", ".obj", ".mtl", ".png", ".jpg", ".jpeg", ".json"}
@@ -799,6 +799,18 @@ def cold_open_at(ep, shots, timing):
     return (tm["f0"] - 1 + tm["n"]) / fps
 
 
+def phone_lines(ep, shots, timing, res, font):
+    """Phone mode (phone.py): the screens' drawings and her texts, [] when the video uses neither."""
+    import phone
+    texts = phone.text_times(shots, timing["shots"], timing["fps"])
+    sp = phone.spans(shots, timing["shots"], timing["fps"])
+    if not sp and not texts:
+        return []
+    prof = ep.get("character") if isinstance(ep.get("character"), dict) else {}
+    name = str(prof.get("name") or "").strip() or "Her"
+    return phone.ass_lines(sp, texts, res[0], res[1], font, name, prof.get("text_color") or "#ff8fb8")
+
+
 def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
     """stickers: [(WORD, seconds)] comic sound words (overlays.sound_stickers); the shots' "hud" overlays too."""
     cap = caption_look(cap)
@@ -838,6 +850,7 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
     ]
     import desktop
     lines += desktop.ass_lines(desk_spans(ep, shots, timing), res[0], res[1], font)   # under everything else
+    lines += phone_lines(ep, shots, timing, res, font)                                  # phone screens + her texts
     total = timing["total_frames"] / fps
     title_end = 0.0
     pov = cap.get("hud", True) and any(h.get("kind") == "pov" for s in hud_shots(shots, cap) for h in s.get("hud") or [])
@@ -884,13 +897,17 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
             k = line_key([w for j in idx for w in cw(shots[j]["line"])])
             if k is not None and k < len(flat):
                 line_keys.add(flat[k])
+    import phone
+    on_screen = phone.screen_of(shots)
     for si, (shot, tm) in enumerate(zip(shots, timing["shots"])):
         if not shot.get("line") or cap["mode"] == "off":
             continue
         start = (tm["f0"] - 1) / fps + float(shot.get("lead", AUDIO_LEAD))
         shot_end = (tm["f0"] - 1 + tm["n"]) / fps
         # close shots: her face fills the middle of the frame, so the words sit lower, over her shoulders
-        low = round(res[1] * 0.15) if shot.get("camera") in ("closeup", "dramatic", "macro", "selfie", "pov", "fisheye") else 0
+        # (not on the call screen: its "is speaking" line and End call button fill the bottom)
+        low = round(res[1] * 0.15) if shot.get("camera") in ("closeup", "dramatic", "macro", "selfie", "pov", "fisheye") \
+            and on_screen[si] != "call" else 0
         if cap["mode"] == "line":
             end = min(shot_end, start + shot["talk"] + 0.4)
             lines.append(f"Dialogue: 0,{ass_time(start)},{ass_time(end)},Caption,,0,0,{low},,"
@@ -2378,6 +2395,17 @@ def main():
         cmd += ["-loop", "1", "-t", f"{total / fps + 0.5:.3f}", "-i", str(wall)]
         fc += desktop.filters(dsp, res[0], res[1], src, f"[{n_in}:v]", "[dk]")
         src, n_in = "[dk]", n_in + 1
+    import phone
+    psp = phone.spans(ep["shots"], timing["shots"], fps)
+    if psp:                                    # phone mode: a dimmed lock screen, the home screen's wallpaper
+        wall_in = None
+        if any(s["screen"] == "home" for s in psp):
+            pwall = build / "phone_wall.png"
+            subprocess.run(phone.wallpaper_cmd(ffmpeg, res[0], res[1], pwall), check=True)
+            cmd += ["-loop", "1", "-t", f"{total / fps + 0.5:.3f}", "-i", str(pwall)]
+            wall_in, n_in = f"[{n_in}:v]", n_in + 1
+        fc += phone.filters(psp, res[0], res[1], src, wall_in, "[ph]")
+        src = "[ph]"
     v = (src + (pre + "," if pre else "")                                  # tint, dither, colour depth
          + "subtitles=captions.ass,"                                           # text at low res
          + f"scale={OUT_W}:{OUT_H}:flags=neighbor")                            # chunky pixels

@@ -109,7 +109,8 @@ QUOTED = re.compile(r"[\"“”]\s*([^\"“”]+?)\s*[\"“”]")       # the wr
 
 def parse_directions(line, marks):
     """'[closeup, angry] text' -> ({...}, 'text')."""
-    line = re.sub(r"^\s*\[([^\]\)]*)\)", r"[\1]", line)          # "[nod, confident) ..." typo from the AI
+    if "]" not in line:                      # (a ":)" smiley inside "[texts: ...]" is not that typo)
+        line = re.sub(r"^\s*\[([^\]\)]*)\)", r"[\1]", line)      # "[nod, confident) ..." typo from the AI
     m = re.match(r"\s*\[([^\]]*)\]\s*(.*)$", line)
     if not m:
         return {}, line.strip()
@@ -122,6 +123,18 @@ def parse_directions(line, marks):
         else:
             d["show"] = show.group(1).strip().lower()
         inner = inner[:show.start()] + inner[show.end():]
+    tx = re.search(r"\b(?:texts?|texting|messages?|dms?)\s*:\s*(.+)$", inner, re.I)
+    if tx:                                   # "[texts: hello?? / are u mad at me?]" (to the bracket's end: commas ok)
+        import phone
+        d["texts"] = phone.split_texts(tx.group(1))
+        inner = inner[:tx.start()]
+    ph = re.search(r"\bphone\s*:\s*([a-z_ ]+)", inner, re.I)
+    if ph:                                   # "[phone: lock]" / home / call / off - phone mode (phone.py)
+        import phone
+        scr = phone.screen_word(ph.group(1).strip())
+        if scr is not None:
+            d["phone"] = scr
+        inner = inner[:ph.start()] + inner[ph.end():]
     sg = re.search(r"\b(?:sign|place_sign|road_sign|signpost|town_sign)\s*:\s*([^,\]]+)", inner, re.I)
     if sg:                                   # "[sign: PRAGUE / 1601]": a real sign beside her (direct_story.place_signs)
         d["sign"] = re.sub(r"[\"“”']", "", sg.group(1)).strip()
@@ -521,7 +534,8 @@ def tidy_line(raw):
     "Enter +wizard, smug He just..." (a stage direction in the spoken words) -> "[+wizard enter] He just..."."""
     s = raw
     b = re.match(r"^\s*([\[(])([^\])\[(]{0,160})([\])])", s)
-    if b and b.group(1) + b.group(3) in ("[)", "(]"):           # opened one way, closed the other
+    if b and b.group(1) + b.group(3) in ("[)", "(]") \
+            and not (b.group(1) == "[" and "]" in s[b.end(3):]):   # (a ":)" smiley inside "[texts: ...]")
         s = s[:b.start(1)] + "[" + b.group(2) + "]" + s[b.end(3):]
     while True:     # "[wide, scared] [+past_self appear ghost] ..." - two groups; the second was spoken
         g = re.match(r"^(\s*)\[([^\]]*)\]\s*\[([^\]]*)\]", s)

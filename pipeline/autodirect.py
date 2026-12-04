@@ -591,6 +591,7 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
                 if s.get("action") in catalog.MOVE_ANIMS:
                     s["action"] = "idle"
                     s.pop("to", None)
+    phone_screens(shots)                   # phone mode: the call screen frames her close
     for s in shots:
         s.pop("_set_expr", None)
         s.pop("_set_cam", None)

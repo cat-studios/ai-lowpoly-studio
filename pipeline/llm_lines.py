@@ -6,6 +6,15 @@ import re
 import catalog
 
 
+def _bsplit(inner):
+    """A bracket's parts split at commas - except "texts: ..." (phone mode), which runs to the bracket's end and may
+    have commas in her messages ("[phone: lock, texts: hey, u there? / hello??]")."""
+    m = re.search(r"\b(?:texts?|texting|messages?|dms?)\s*:", inner, re.I)
+    if not m:
+        return inner.split(",")
+    return [x for x in inner[:m.start()].split(",") if x.strip()] + [inner[m.start():]]
+
+
 def _clean_lines(text, keep=(), main=(), people=True):
     """Script lines from the model's answer. "Name: ..." prefixes are dropped (the model likes to label the main
     character) unless the name is in `keep` (co-stars) or is a person the script brings in with "+name" - those
@@ -43,7 +52,7 @@ def _clean_lines(text, keep=(), main=(), people=True):
                 pending = ""
             b = re.match(r"^\[([^\]]*)\]\s*", s)
             if b:
-                toks = [t.strip() for t in b.group(1).split(",")]
+                toks = [t.strip() for t in _bsplit(b.group(1))]
                 said = [t for t in toks if SAID_IN_BRACKETS.match(t)]
                 inner = LABEL_CAST.sub("", ", ".join(t for t in toks if t and t not in said)).strip(" ,")
                 s = (f"[{inner}] " if inner else "") + " ".join(said + [s[b.end():]]).strip()
@@ -136,7 +145,7 @@ def fix_label(line, main=()):
     def drop(h, slugs=(slug,)):
         out = []
         for g in re.findall(r"\[([^\]]*)\]", h):
-            toks = [t.strip() for t in g.split(",")
+            toks = [t.strip() for t in _bsplit(g)
                     if t.strip() and not any(re.match(rf"\+{re.escape(s)}\b", t.strip().lower()) for s in slugs)]
             if toks:
                 out.append("[" + ", ".join(toks) + "]")
@@ -226,6 +235,8 @@ TIME_WORDS_W = r"night|day|morning|evening|sunset|sunrise|dawn|dusk|midnight|hou
 OVERLAY_WORDS = r"meter|count|score|level|percent|tag|label|bubble|sticker|gadget|invent"
 # kinds made of parts (the Top 5 countdown, steps, clues, rounds) get section headers
 HEADER_WORDS = r"\b(steps?|number \d|countdown|top \d|clues?|rounds?|reasons|explainer|step by step|myth)\b"
+PHONE_WORDS = (r"\b(phones?|texts?|texted|texting|txt|notifications?|calls?|calling|called|dms?|reply|replied|left on read|"
+               r"ghost(?:ed|ing)|green dot|online|lock ?screen|apps?|swipe|scroll\w*|pov)\b")
 
 
 def _about(rx, *texts):
@@ -299,6 +310,12 @@ def writer_system(title, tone="funny", extra="", scenes="auto", explain=False, o
                                                                 r"medieval|travel\w*|city|country)\b", t, re.I):
         parts.append("When where or when it happens matters, [sign: PLACE / YEAR] puts a real sign up beside her "
                      "(e.g. [sign: PRAGUE / 1601]) - at most two in a video.")
+    if re.search(PHONE_WORDS, t, re.I):
+        parts.append("Phone mode - the video becomes the viewer's phone: [phone: lock] (her picture behind a lock "
+                     "screen), [phone: home] (the home screen of apps; she isn't seen, her voice goes on), [phone: call] "
+                     "(she talks to you in a call app), [phone: off] (back to her). It lasts until the next one. Her "
+                     "texts pop up as notifications with [texts: hello?? / are u mad at me? / i saw the green dot] - "
+                     "short lowercase messages split by /, written LAST in the brackets.")
     parts.append("She can hold up a thing with words on it: [hold: paper \"ETIQUETTE\"] (a paper, letter, ticket, "
                  "book, bag...; 1-3 words in the quotes) - only when those words are the point of the line.")
     if _about(FLOAT_WORDS, t):
@@ -338,7 +355,7 @@ def writer_system(title, tone="funny", extra="", scenes="auto", explain=False, o
 # the third person), "[day, +lamp_crash_in]" with no words at all.
 KEYED = {"cutaway", "cut", "show", "meter", "count", "tag", "label", "bubble", "sticker", "fire", "do", "header",
          "heading", "section", "chapter", "battery", "arrow", "pov", "emote", "dialog", "popup", "alert", "pattern",
-         "world", "card", "hold", "sign"}
+         "world", "card", "hold", "sign", "phone", "texts", "text", "texting", "messages", "message"}
 PLACEHOLDER = re.compile(r"^<?\s*(?:the |a |an )?(?:thing|things|entry|answer|object|item|it|<.*>|\.\.\.)\s*>?$")
 SAY_TAIL = re.compile(r",?\s*(?:the|a|an|his|her)\s+[\w' ]{0,24}?\s+(?:claims?|says?|said|yells?|yelled|shouts?|"
                       r"shouted|whispers?|whispered|asks?|asked|replies|replied)\s*[.!]?\s*$", re.I)
@@ -425,7 +442,7 @@ def tidy_writer_lines(lines, character=None):
             m = re.match(r"^\[([^\]]*)\]\s*", line)
             if not m:
                 break
-            heads += [x for x in m.group(1).split(",")]
+            heads += [x for x in _bsplit(m.group(1))]
             line = line[m.end():]
         sm = re.match(r"^@\s*([A-Za-z][\w ]{2,40}?)\s+(?=[A-Z])", line)   # "@ quiet park bench This happens...": a place
         if sm:                                                            # change without its brackets
@@ -446,7 +463,7 @@ def tidy_writer_lines(lines, character=None):
                 m = re.match(r"^\[([^\]]*)\]\s*", line)    # (were dropped as mid-line brackets: he never came on)
                 if not m:
                     break
-                heads += [x for x in m.group(1).split(",")]
+                heads += [x for x in _bsplit(m.group(1))]
                 line = line[m.end():]
         text = line
         moved = []
