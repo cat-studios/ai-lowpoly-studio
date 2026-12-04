@@ -490,7 +490,9 @@ def generate_titles(url, model, character, theme="", count=8, temperature=1.0, s
     user = ((f"Topic: {theme}\n" if theme else "Any topic - surprise me with things people wonder about.\n")
             + f"Give {int(count)} different titles.")
     out = []
-    for t in _clean_lines(llm.chat(url, model, system, user, temperature), people=False):
+    # a list of short titles is ~20 tokens each: a cap well above that ends a run-on answer in seconds
+    for t in _clean_lines(llm.chat(url, model, system, user, temperature, max_tokens=60 * int(count) + 200),
+                          people=False):
         t = clean_title(t)
         if 8 < len(t) < 90 and t.lower() not in (x.lower() for x in out):
             out.append(t)
@@ -535,7 +537,8 @@ def rank_titles(url, model, titles):
               "a real answer. Fix its English if it is wrong (keep the meaning). Reply with JSON only: "
               '{"titles": [{"title": "the title (fixed if needed)", "score": 1-10}, ...]} - same order, same number.')
     try:
-        r = llm.chat_json(url, model, system, "Titles:\n" + "\n".join(titles), 0.2).get("titles")
+        r = llm.chat_json(url, model, system, "Titles:\n" + "\n".join(titles), 0.2,
+                           max_tokens=80 * len(titles) + 300).get("titles")
         if not (isinstance(r, list) and len(r) == len(titles)):
             return titles
         scored = []
