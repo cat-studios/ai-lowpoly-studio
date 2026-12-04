@@ -912,6 +912,17 @@ timeout, and Ollama answers one request at a time, so every other AI step queued
 `num_predict` = `max_tokens` or `llm.MAX_TOKENS` 4096 (~70 s; OpenRouter gets `max_tokens`); titles 60 x count + 200,
 `rank_titles` 80 x titles + 300. A cut-off JSON answer fails to parse like any bad answer. `tests/test_ai_cap.py`.
 
+## Long lists a page at a time + delete several videos (2026-12-04, the user: browser lag on some pages)
+Production had 345 videos (each card a video + a full-size cover), 3,462 imported models (all drawn on "All"),
+299 sets and 446 props, all drawn at once. The APIs themselves are quick (videos 0.3 s, sets 0.17 s warm; the first
+load after a reboot was 4-19 s - cold disk). `core.js` `pageSlice(key, list, size)` / `pagerHtml(key, pg, total,
+bottom)` / `bindPager(key, redraw, root)` (`PAGER` keeps each list's page; a filter / search sets it back to 1):
+Videos 24 (`drawVideos` redraws from `VID_ALL`, no refetch), Assets -> Imported 60 (grouped by category, headers for
+what's on the page; `assetsImported(box, cached)` reuses `IMP.data` for pages, search, chips and select taps), Sets
+36 (`pageSets(cached)`, `SETS_CACHE`), Props / Sprites 60. Videos -> ☑ Select (`VID_SEL`): tap cards, Pick this page,
+Pick all N shown, 🗑 Delete N picked -> `POST /api/videos/delete {keys}` (each `delete_video` -> output/.trash;
+answers `{deleted, failed: [{key, error}]}`). Imported's select gained Pick this page. Browser-checked in dev.
+
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no
   procedural tail on actor rigs); speaking people are always Actors - role match, else a generic actor in new colours

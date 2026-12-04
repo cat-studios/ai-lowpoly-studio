@@ -227,6 +227,20 @@ def handle(h, method, parts):
         job = SV.Job("cover", f"Cover {key}", cmd, result={"cover": f"/media/{key}_cover.jpg", "video": key})
         return h.send_json(SV.submit(job).to_dict())
 
+    if head == "videos" and method == "POST" and arg == "delete" and len(parts) == 2:
+        # ☑ Select on the Videos page: several at once, each to output/.trash like the 🗑 on one card
+        keys = (h.body_json() or {}).get("keys") or []
+        if not isinstance(keys, list) or not keys:
+            raise ValueError("pick the videos to delete")
+        done, failed = 0, []
+        for key in keys[:1000]:
+            try:
+                delete_video(str(key))
+                done += 1
+            except Exception as exc:
+                failed.append({"key": str(key), "error": str(exc)[:200]})
+        return h.send_json({"ok": not failed, "deleted": done, "failed": failed})
+
     if head == "videos" and method in ("PUT", "DELETE") and len(parts) > 1:
         key = "/".join(parts[1:])
         if method == "DELETE":

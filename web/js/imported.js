@@ -42,8 +42,11 @@ function impModelCard(m) {
       <div class="muted small">${esc(m.pack)}</div></div></div>`;
 }
 
-async function assetsImported(box) {
-  const data = await api("GET", "/api/imported/all");
+const IMP_PAGE = 60;            // model cards per page (production has thousands: all at once made the page lag)
+async function assetsImported(box, cached = false) {
+  // paging, searching and the category chips reuse the list already loaded (it's a few MB with thousands of models)
+  const data = cached && IMP.data ? IMP.data : await api("GET", "/api/imported/all");
+  IMP.data = data;
   const models = data.models;
   const cats = {};
   models.forEach((m) => { cats[m.category] = (cats[m.category] || 0) + 1; });
@@ -55,7 +58,11 @@ async function assetsImported(box) {
   const shown = models.filter((m) => (IMP.cat === "all" || (IMP.cat === "__failed" ? m.status !== "ok" : m.category === IMP.cat))
     && (!q || `${m.name} ${m.pack} ${m.category}`.toLowerCase().includes(q)));
   for (const id of [...IMP.picked]) if (!models.some((m) => m.id === id)) IMP.picked.delete(id);
-  const groups = catNames.filter((c) => shown.some((m) => m.category === c));
+  // grouped by category (biggest first), then a page of them; each page shows the headers of what's on it
+  const rank = Object.fromEntries(catNames.map((c, i) => [c, i]));
+  const ordered = [...shown].sort((a, b) => (rank[a.category] ?? 999) - (rank[b.category] ?? 999));
+  const pg = pageSlice("imported", ordered, IMP_PAGE);
+  const groups = catNames.filter((c) => pg.items.some((m) => m.category === c));
   // the failed ones, by reason: what it means and what to do
   const why = {};
   failed.forEach((m) => { const w = impWhy(m.note); (why[w[0]] = why[w[0]] || { fix: w[1], n: 0, packs: new Set() }).n++; why[w[0]].packs.add(m.pack); });
@@ -91,7 +98,7 @@ async function assetsImported(box) {
         <button id="imp-name" title="The picture model looks at each model and gives it a clear name and a description (a generic 'fence' becomes 'Wooden Farm Fence')">✏️ Name &amp; describe</button>
         <button id="imp-dupes" title="Models imported twice, or the same model saved in several formats: keep one">🧹 Remove duplicates</button>
         <button id="imp-sel">${IMP.select ? "Done" : "☑ Select"}</button>
-        ${IMP.select ? `<button id="imp-all">Pick all shown (${shown.length})</button><button id="imp-none">Clear</button>
+        ${IMP.select ? `<button id="imp-page">Pick this page (${pg.items.length})</button>${shown.length > pg.items.length ? `<button id="imp-all">Pick all ${shown.length} shown</button>` : ""}<button id="imp-none">Clear</button>
           <button class="danger" id="imp-del" ${IMP.picked.size ? "" : "disabled"}>🗑 Delete ${IMP.picked.size || ""} picked</button>` : ""}
       </div>
       <div class="chips-row" style="margin-top:10px">
@@ -101,9 +108,11 @@ async function assetsImported(box) {
       </div>
     </div>
     ${failedPanel}
+    ${pagerHtml("imported", pg, ordered.length)}
     ${groups.map((c) => `<h3 style="margin:18px 0 8px">${esc(c)} <span class="muted small">${shown.filter((m) => m.category === c).length}</span></h3>
-      <div class="asset-grid">${shown.filter((m) => m.category === c).map(impModelCard).join("")}</div>`).join("")
+      <div class="asset-grid">${pg.items.filter((m) => m.category === c).map(impModelCard).join("")}</div>`).join("")
       || '<p class="muted" style="margin-top:12px">No models match.</p>'}
+    ${pagerHtml("imported", pg, ordered.length, true)}
     <details class="panel" style="margin-top:18px"><summary><b>Packs</b> <span class="muted small">(${data.packs.length} - where the models came from)</span></summary>
       <p class="small" style="margin:8px 0">Models missing from this page although their pack is on disk?
         <button id="imp-rebuild">🛠 Rebuild the list from the pack folders</button>
@@ -114,6 +123,7 @@ async function assetsImported(box) {
     </details>` : '<p class="muted" style="margin-top:12px">No imported packs yet. Packs on disk but not listed? <button id="imp-rebuild">🛠 Rebuild the list from the pack folders</button></p>'}`;
 
   const redraw = () => assetsImported(box);
+  bindPager("imported", () => assetsImported(box, true), box);
   $("#ip-go").onclick = () => $("#ip-file").click();
   $("#ip-file").onchange = guard(async () => {
     const f = $("#ip-file").files[0];
@@ -136,9 +146,9 @@ async function assetsImported(box) {
   });
   if (!models.length) return;
   const qBox = $("#imp-q");
-  qBox.oninput = () => { IMP.q = qBox.value; clearTimeout(IMP.t); IMP.t = setTimeout(async () => {
-    await redraw(); const nq = $("#imp-q"); nq.focus(); nq.setSelectionRange(nq.value.length, nq.value.length); }, 250); };
-  $$("[data-imp-cat]").forEach((b) => b.onclick = () => { IMP.cat = b.dataset.impCat; redraw(); });
+  qBox.oninput = () => { IMP.q = qBox.value; PAGER.imported = 1; clearTimeout(IMP.t); IMP.t = setTimeout(async () => {
+    await assetsImported(box, true); const nq = $("#imp-q"); nq.focus(); nq.setSelectionRange(nq.value.length, nq.value.length); }, 250); };
+  $$("[data-imp-cat]").forEach((b) => b.onclick = () => { IMP.cat = b.dataset.impCat; PAGER.imported = 1; assetsImported(box, true); });
   if ($("#imp-convert")) $("#imp-convert").onclick = guard(async () => {
     const job = await api("POST", "/api/imported/convert", {});
     toast("Converting - the progress is in the jobs panel (top right)");
@@ -182,10 +192,11 @@ async function assetsImported(box) {
     toast(`${r.removed} duplicate${r.removed === 1 ? "" : "s"} removed`);
     await pageAssets("imported");
   });
-  $("#imp-sel").onclick = () => { IMP.select = !IMP.select; if (!IMP.select) IMP.picked.clear(); redraw(); };
+  $("#imp-sel").onclick = () => { IMP.select = !IMP.select; if (!IMP.select) IMP.picked.clear(); assetsImported(box, true); };
   if (IMP.select) {
-    $("#imp-all").onclick = () => { shown.forEach((m) => IMP.picked.add(m.id)); redraw(); };
-    $("#imp-none").onclick = () => { IMP.picked.clear(); redraw(); };
+    $("#imp-page").onclick = () => { pg.items.forEach((m) => IMP.picked.add(m.id)); assetsImported(box, true); };
+    if ($("#imp-all")) $("#imp-all").onclick = () => { shown.forEach((m) => IMP.picked.add(m.id)); assetsImported(box, true); };
+    $("#imp-none").onclick = () => { IMP.picked.clear(); assetsImported(box, true); };
     $("#imp-del").onclick = guard(async () => {
       const n = IMP.picked.size;
       if (!n || !(await uiConfirm(`Delete ${n} model${n > 1 ? "s" : ""}? Their files move to the imported trash folder - nothing is deleted for good.`,
@@ -198,7 +209,7 @@ async function assetsImported(box) {
     $$("[data-imp-card]").forEach((c) => c.onclick = () => {
       const id = c.dataset.impCard;
       if (IMP.picked.has(id)) IMP.picked.delete(id); else IMP.picked.add(id);
-      redraw();
+      assetsImported(box, true);
     });
   }
   // your own name, description and category (they win over the file name, the picture model and the AI)

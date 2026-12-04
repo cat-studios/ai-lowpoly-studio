@@ -343,14 +343,18 @@ function assetsProps(box, props, form) {
       <div class="chips-row">${Object.entries(filters).map(([k, v]) => `<button class="chip-btn ${k === AS_FILTER ? "on" : ""}" data-af="${k}">${v}</button>`).join("")}</div>
       <span class="muted small" id="as-count"></span>
     </div>
-    <div class="asset-grid" id="as-grid"></div>
+    <div id="as-pager"></div><div class="asset-grid" id="as-grid"></div><div id="as-pager2"></div>
     <p class="muted small asset-foot">${form === "3d"
       ? "3D props are built by the AI from simple shapes when a set or script needs one (your imported models are used first), then reused. Each is looked at by the picture model; one that doesn't look like the real thing becomes a 2D sprite."
       : "Sprites are flat 2D pictures drawn by ComfyUI - used only for things a 3D prop couldn't show well, or that you chose to draw."} Edits here apply to every set that uses it on its next render.</p>`;
   const draw = () => {
     const list = props.filter(keep);
+    const pg = pageSlice("props-" + form, list, 60);        // 60 cards a page (production has hundreds)
     $("#as-count").textContent = `${list.length} of ${props.length}`;
-    $("#as-grid").innerHTML = list.map(propCard).join("") || `<div class="empty"><div class="empty-ic">${form === "3d" ? "🧊" : "🖼"}</div><p>${props.length ? "Nothing matches."
+    $("#as-pager").innerHTML = pagerHtml("props-" + form, pg, list.length);
+    $("#as-pager2").innerHTML = pagerHtml("props-" + form, pg, list.length, true);
+    bindPager("props-" + form, draw, box);
+    $("#as-grid").innerHTML = pg.items.map(propCard).join("") || `<div class="empty"><div class="empty-ic">${form === "3d" ? "🧊" : "🖼"}</div><p>${props.length ? "Nothing matches."
       : form === "3d" ? "No 3D props yet - generate a set with an idea, or bring something into a script with +name." : "No sprites - every made prop is a 3D model so far."}</p></div>`;
     $$(".asset-card", $("#as-grid")).forEach((card) => {
       const p = props.find((x) => x.kind === card.dataset.prop);
@@ -372,8 +376,8 @@ function assetsProps(box, props, form) {
     if (!(await uiConfirm(`Make ${shapes} prop${shapes > 1 ? "s" : ""} real 3D? It runs in the background on your graphics card - about ${Math.max(1, Math.round(shapes * 1.3))} minute${shapes > 1 ? "s" : ""} in all. Each keeps its shapes, so you can switch one back.`, { title: "Make props real 3D", ok: "🧊 Make them" }))) return false;
     return makeReal(null);
   });
-  $("#as-q").oninput = (e) => { AS_Q = e.target.value; draw(); };
-  $$("[data-af]").forEach((b) => b.onclick = () => { AS_FILTER = b.dataset.af; $$("[data-af]").forEach((x) => x.classList.toggle("on", x === b)); draw(); });
+  $("#as-q").oninput = (e) => { AS_Q = e.target.value; PAGER["props-" + form] = 1; draw(); };
+  $$("[data-af]").forEach((b) => b.onclick = () => { AS_FILTER = b.dataset.af; PAGER["props-" + form] = 1; $$("[data-af]").forEach((x) => x.classList.toggle("on", x === b)); draw(); });
   draw();
 }
 
