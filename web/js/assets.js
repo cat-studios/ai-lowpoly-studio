@@ -168,12 +168,12 @@ const ON_ICON = { floor: "🧍 floor", table: "🍽 table", wall: "🖼 wall" };
 
 async function pageAssets(tab) {
   if (tab) AS_TAB = tab;
-  const [props, fx, music, imp, actors, anims] = await Promise.all([api("GET", "/api/assets/props"), api("GET", "/api/assets/fx"), api("GET", "/api/music"), api("GET", "/api/imported"), api("GET", "/api/actors"), api("GET", "/api/anims")]);
+  const [props, fx, music, imp, actors, anims, stock] = await Promise.all([api("GET", "/api/assets/props"), api("GET", "/api/assets/fx"), api("GET", "/api/music"), api("GET", "/api/imported"), api("GET", "/api/actors"), api("GET", "/api/anims"), api("GET", "/api/assets/stock")]);
   const nSfx = Object.keys(META.sfx || {}).length;
   const nImp = imp.packs.reduce((n, p) => n + p.models.length, 0);
   // a made prop is a 3D model OR a 2D sprite, never both (propgen.shown_as_sprite): two tabs
   const props3d = props.filter((p) => p.form === "3d"), sprites = props.filter((p) => p.form === "sprite");
-  const tabs = [["props", "🧊", "Props (3D)", props3d.length], ["sprites", "🖼", "Sprites (2D)", sprites.length], ["imported", "📦", "Imported", nImp], ["actors", "🧍", "Actors", actors.actors.length],
+  const tabs = [["stock", "🧱", "Stock props", stock.length], ["props", "🧊", "Props (3D)", props3d.length], ["sprites", "🖼", "Sprites (2D)", sprites.length], ["imported", "📦", "Imported", nImp], ["actors", "🧍", "Actors", actors.actors.length],
                 ["anims", "🕺", "Animations", anims.filter((a) => !a.builtin).length], ["fx", "✨", "Effects", fx.length], ["music", "🎵", "Music", music.length], ["sfx", "🔊", "Sounds", nSfx]];
   app.innerHTML = `
     <div class="assets-head">
@@ -183,6 +183,7 @@ async function pageAssets(tab) {
     <div id="as-body"></div>`;
   $$("[data-astab]").forEach((b) => b.onclick = () => { AS_TAB = b.dataset.astab; location.hash = "#assets"; pageAssets(); });
   const body = $("#as-body");
+  if (AS_TAB === "stock") return assetsStock(body, stock);
   if (AS_TAB === "props") return assetsProps(body, props3d, "3d");
   if (AS_TAB === "sprites") return assetsProps(body, sprites, "sprite");
   if (AS_TAB === "imported") return assetsImported(body);
@@ -324,12 +325,65 @@ function propCard(p) {
     </div></div>`;
 }
 
+/* ---- stock props (pipeline/stock_props.py): low-poly things built by hand in code for this studio - never made or
+   changed by the AI or ComfyUI. Used with your imported models, before anything is made on demand. */
+let ST_CAT = "all";
+function assetsStock(box, stock) {
+  const cats = ["all", ...[...new Set(stock.map((s) => s.category))].sort()];
+  if (!cats.includes(ST_CAT)) ST_CAT = "all";
+  const nVar = stock.reduce((n, s) => n + Math.max(1, s.variants.length), 0);
+  box.innerHTML = `
+    <div class="panel" style="margin-bottom:10px"><b>🧱 Stock props</b> are ${stock.length} low-poly things (${nVar} with their variants) built by hand in the studio's own style - one palette, chunky shapes. They come with the studio, rank with your imported models, and the AI and ComfyUI never touch them. A video's words pick one loosely ("a shiny old red alarm clock" is the alarm clock, in red), and the looks pick a variant ("a sunset painting").</div>
+    <div class="asset-toolbar">
+      <div class="search"><span>🔍</span><input type="text" id="st-q" placeholder="Search stock props…" value="${esc(AS_Q)}"></div>
+      <span class="muted small" id="st-count"></span>
+    </div>
+    <div class="chips-row" style="margin-bottom:10px">${cats.map((c) => `<button class="chip-btn ${c === ST_CAT ? "on" : ""}" data-stc="${esc(c)}">${c === "all" ? "All" : esc(c)}</button>`).join("")}</div>
+    <div class="asset-grid" id="st-grid"></div>`;
+  const keep = (s) => (ST_CAT === "all" || s.category === ST_CAT)
+    && (!AS_Q || `${s.name} ${s.words.join(" ")} ${s.category} ${s.variants.join(" ")}`.toLowerCase().includes(AS_Q.toLowerCase()));
+  const card = (s) => `<div class="asset-card" data-st="${esc(s.id)}" tabindex="0" title="${esc(s.words.join(", "))}">
+    <div class="asset-thumb checker">${s.picture ? `<img src="${esc(s.picture)}" alt="${esc(s.name)}" loading="lazy">` : `<div class="asset-noimg"><span>🧱</span></div>`}</div>
+    <div class="asset-info">
+      <div class="asset-name">${esc(s.name)}</div>
+      <div class="asset-meta">
+        <span class="chip">${esc(s.category)}</span>
+        <span class="chip">↕ ${(+s.height).toFixed(s.height < 1 ? 2 : 1)} m</span>
+        <span class="chip">${ON_ICON[s.on] || s.on}</span>
+        ${s.variants.length > 1 ? `<span class="chip good">${s.variants.length} variants</span>` : ""}
+      </div>
+    </div></div>`;
+  const draw = () => {
+    const list = stock.filter(keep);
+    $("#st-count").textContent = `${list.length} of ${stock.length}`;
+    $("#st-grid").innerHTML = list.map(card).join("") || `<div class="empty"><div class="empty-ic">🧱</div><p>Nothing matches.</p></div>`;
+    $$(".asset-card", $("#st-grid")).forEach((c) => {
+      const s = stock.find((x) => x.id === c.dataset.st);
+      c.onclick = () => showStock(s);
+      c.onkeydown = (e) => { if (e.key === "Enter") showStock(s); };
+    });
+  };
+  $("#st-q").oninput = (e) => { AS_Q = e.target.value; draw(); };
+  $$("[data-stc]").forEach((b) => b.onclick = () => { ST_CAT = b.dataset.stc; $$("[data-stc]").forEach((x) => x.classList.toggle("on", x === b)); draw(); });
+  draw();
+}
+
+function showStock(s) {
+  const vs = s.variant_pictures.length ? s.variant_pictures : [{ name: "", picture: s.picture }];
+  openModal({ title: `🧱 ${s.name}`, wide: vs.length > 3, buttons: [{ label: "Close", primary: true }],
+    body: `<p class="muted small">${esc(s.category)} · ${(+s.height).toFixed(s.height < 1 ? 2 : 1)} m tall · stands on the ${esc(s.on)}.
+      Called: ${s.words.map((w) => `<b>${esc(w)}</b>`).join(", ")}. A colour word in the looks recolours it ("a blue ${esc(s.words[0])}"); tiny / small / giant change its size.</p>
+      <div class="asset-grid" style="margin-top:10px">${vs.map((v) => `<div class="asset-card"><div class="asset-thumb checker">${v.picture ? `<img src="${esc(v.picture)}" alt="${esc(v.name)}" loading="lazy">` : ""}</div>
+        <div class="asset-info"><div class="asset-name">${esc(v.name ? v.name.replace(/_/g, " ") : s.name)}</div></div></div>`).join("")}</div>
+      ${vs.length > 1 ? `<p class="muted small">A variant is picked by the looks ("${esc(vs[1].name.replace(/_/g, " "))} ${esc(s.words[0])}"), else by the thing's name - the same name always gets the same one.</p>` : ""}` });
+}
+
 function assetsProps(box, props, form) {
   const filters = { all: "All", unused: "Not in a set" };
   if (!filters[AS_FILTER]) AS_FILTER = "all";
   const keep = (p) => (!AS_Q || `${p.kind} ${p.looks}`.toLowerCase().includes(AS_Q.toLowerCase()))
     && (AS_FILTER === "all" || (AS_FILTER === "unused" && !p.used_in.length));
-  const missing = form === "sprite" ? props.filter((p) => !p.sprite).length : 0;
+  const missing = 0;     // sprites are phased out (2026-12-04): no "draw the missing ones" any more
   const shapes = form === "3d" ? props.filter((p) => p.can_make_real).length : 0;
   box.innerHTML = `
     ${shapes ? `<div class="panel" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
@@ -345,8 +399,8 @@ function assetsProps(box, props, form) {
     </div>
     <div id="as-pager"></div><div class="asset-grid" id="as-grid"></div><div id="as-pager2"></div>
     <p class="muted small asset-foot">${form === "3d"
-      ? "3D props are built by the AI from simple shapes when a set or script needs one (your imported models are used first), then reused. Each is looked at by the picture model; one that doesn't look like the real thing becomes a 2D sprite."
-      : "Sprites are flat 2D pictures drawn by ComfyUI - used only for things a 3D prop couldn't show well, or that you chose to draw."} Edits here apply to every set that uses it on its next render.</p>`;
+      ? "These props were made on demand when a set or script needed something your imported models and the stock props don't have, then reused. Each is looked at by the picture model."
+      : "Sprites are flat 2D pictures drawn by ComfyUI. They're being phased out: nothing new is drawn unless you ask for it here."} Edits here apply to every set that uses it on its next render.</p>`;
   const draw = () => {
     const list = props.filter(keep);
     const pg = pageSlice("props-" + form, list, 60);        // 60 cards a page (production has hundreds)

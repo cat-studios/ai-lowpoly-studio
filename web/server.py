@@ -378,7 +378,7 @@ def counts_as_use(path, headers):
     return "Mozilla" in (headers.get("User-Agent") or "")
 
 
-IDLE_IGNORE = ("/api/jobs", "/api/status", "/api/idle", "/api/health", "/api/comfy/status", "/static/", "/media/", "/propimg/", "/favicon",
+IDLE_IGNORE = ("/api/jobs", "/api/status", "/api/idle", "/api/health", "/api/comfy/status", "/static/", "/media/", "/propimg/", "/stockimg/", "/favicon",
                "/apple-touch-icon", "/manifest", "/sfx/", "/music/", "/fxprev/", "/setimg/", "/animimg/", "/actorimg/")
 
 
@@ -751,6 +751,11 @@ class Handler(BaseHTTPRequestHandler):
                 if not re.fullmatch(r"[\w-]+(\.3d)?\.png", name):     # the drawing, or a 3D prop's check render
                     return self.fail("not found", 404)
                 return self.send_file(ROOT / "assets" / "props" / name)
+            if method == "GET" and path.startswith("/stockimg/"):         # stock props' pictures (in the repo)
+                name = path[len("/stockimg/"):]
+                if not re.fullmatch(r"[\w-]+\.png", name):
+                    return self.fail("not found", 404)
+                return self.send_file(ROOT / "assets" / "stock" / "previews" / name)
             if method == "GET" and path.startswith("/animimg/"):         # animations' check pictures
                 import anims_web
                 return anims_web.picture(self, path[len("/animimg/"):], ROOT)

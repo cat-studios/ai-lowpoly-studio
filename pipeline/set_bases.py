@@ -498,7 +498,7 @@ class _Picker:
                                        if self.pal.get(k)))
         d = propgen.design(kind, f"{looks or kind.replace('_', ' ')}; colours: {cols}", self.setting, self.ollama,
                            self.log, comfy_cfg=self.comfy, use_imported=False)
-        return (kind, d, float(d.get("width") or 2 * float(d.get("radius") or 0.5))) if d else (None, None, 0.0)
+        return (kind, d, float(d.get("width") or 2 * float(d.get("radius") or 0.5))) if d and not d.get("nothing") else (None, None, 0.0)
 
 
 def _mix(a, b, t):

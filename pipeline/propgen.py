@@ -702,8 +702,11 @@ def squeeze_to_width(d, log=print):
 
 def add_sprite(d, comfy_cfg, log=print, force=False):
     """Give a prop a picture: ComfyUI draws it and it's cut out (assets/props/<kind>.png). Blender shows the sprite
-    as a camera-facing cut-out (N64 style) - much more recognisable than shapes. The shapes stay as the fallback."""
-    if _preview():
+    as a camera-facing cut-out (N64 style) - much more recognisable than shapes. The shapes stay as the fallback.
+
+    Sprites are phased out (the user, 2026-12-04): nothing draws one by itself any more - only `force` (Assets ->
+    🖼 Make it a sprite, the user's own click). Pictures ON things (paintings) are stock props' textures instead."""
+    if _preview() or not force:
         return d
     if not comfy_cfg or (d.get("sprite") and (ROOT / d["sprite"]).exists() and not force):
         return d
@@ -806,29 +809,122 @@ def imported_def(kind, looks="", setting="", log=print):
     return d
 
 
+def stock_for(kind, looks="", log=print):
+    """A stock prop (stock_props.py: made by hand in code, never by AI / ComfyUI) for `kind`, or None. A built-in
+    set prop of exactly that name (setgen.PROPS: table, crate, tv...) keeps its own build."""
+    try:
+        import setgen
+        import stock_props
+        if slug(kind) in setgen.PROPS:
+            return None
+        d = stock_props.find(kind, looks)
+    except Exception as exc:
+        log(f"[props] stock props unavailable ({exc.__class__.__name__}: {str(exc)[:80]})")
+        return None
+    if d:
+        log(f"[props] using stock prop '{d['name']}'" + (f" ({d['variant']})" if d.get("variant") else "")
+            + f" for '{kind}'")
+    return d
+
+
+def nothing_def(kind, looks=""):
+    """An empty prop: the name isn't one solid object (rain, Orion, a hull panel, birds - propwords.not_a_thing), so
+    nothing is shown rather than a made-up model. No parts; a cutaway of it is dropped (look_score 0)."""
+    return {"kind": kind, "name": kind.replace("_", " "), "looks": looks, "parts": [], "nothing": True,
+            "height": 0.0, "width": 0.0, "radius": 0.0, "checked": False, "look_score": 0, "by": "none"}
+
+
+def model_gone(d):
+    """True when a def points at an imported / Made 3D model file that isn't there any more."""
+    m = (d or {}).get("model") or {}
+    return bool(m.get("file")) and not (ROOT / m["file"]).exists()
+
+
+def fix_def(kind, d, lib=None, log=print):
+    """A def embedded in a set or an older video, brought up to date: a stock prop is built again from today's code;
+    a model whose file is gone (the Made 3D pack was cleared, a pack removed) becomes the library prop's own shapes,
+    else a stock prop, else a simple stand-in - never a missing file for Blender. Crowds: each member the same."""
+    if not isinstance(d, dict):
+        return d
+    if d.get("crowd"):
+        members = [fix_def(m.get("kind") or kind, m, lib, log) for m in d["crowd"]]
+        return dict(d, crowd=members)
+    if d.get("by") == "stock" or d.get("stock"):
+        try:
+            import stock_props
+            return stock_props.refresh(d)
+        except Exception:
+            return d
+    if not model_gone(d):
+        return d
+    lib = library() if lib is None else lib
+    looks = d.get("looks") or str(kind).replace("_", " ")
+    have = lib.get(kind) or lib.get(d.get("library_kind") or "")
+    if have and have.get("parts"):
+        log(f"[props] '{kind}': its model file is gone - the library's shapes instead")
+        return {k: v for k, v in have.items() if k != "made"}
+    st = stock_for(kind, looks, log)
+    if st:
+        return dict(st, height=d.get("height") or st["height"]) if d.get("height_set") else st
+    log(f"[props] '{kind}': its model file is gone - a simple stand-in")
+    return dict(fallback(kind, looks), height=d.get("height") or 1.0)
+
+
+def library_find(kind, lib=None):
+    """The prop library's entry for `kind`, matched loosely: the exact name, else the same thing without its
+    describing words ("shiny_red_alarm_clock" -> alarm_clock, and any library prop that also comes down to that).
+    A verified / passed one is preferred. Matching was too strict: every new adjective designed a new model."""
+    import propwords as PW
+    lib = library() if lib is None else lib
+    if kind in lib:
+        return lib[kind]
+    simple = PW.simple_kind(kind)
+    if simple in lib:
+        return lib[simple]
+    same = [d for k, d in lib.items() if PW.simple_kind(k) == simple and not d.get("explainer")]
+    same.sort(key=lambda d: (not d.get("verified"), d.get("checked") is False, -(d.get("look_score") or 0)))
+    return same[0] if same else None
+
+
 def design(kind, looks, setting="", ollama=None, log=print, save=True, comfy_cfg=None, use_imported=True):
-    """Get the definition for `kind`: a real imported model if one matches, else the library, else designed now.
-    Ollama works out its size and a shape version; with comfy_cfg (ComfyUI on) it also gets a drawn sprite."""
+    """Get the definition for `kind`. The order (the user, 2026-12-04): 1. your imported models and the stock props
+    (an imported model named after the thing, then a stock prop, then an imported stand-in), 2. on demand: the prop
+    library (matched without describing words), a real 3D model made now, the AI's shapes. A name that isn't one
+    solid object (propwords.not_a_thing) gets nothing at the on-demand step. No sprites any more (add_sprite)."""
+    import propwords as PW
     kind = slug(kind)
     real = imported_def(kind, looks, setting, log) if use_imported else None
+    if real and not real.get("stand_in"):
+        return real
+    lib = library()
+    have = lib.get(kind)
+    if have and have.get("verified"):          # your own ✅ on a made prop wins over the stock one
+        real = None
+    else:
+        st = stock_for(kind, looks, log) if use_imported else None
+        if st:
+            return st
     if real:
         return real
-    have = library().get(kind)
+    have = have or library_find(kind, lib)
+    if have and have.get("kind") != kind:
+        log(f"[props] '{kind}' is the library's '{have['kind']}' (same thing, other describing words)")
     md = made_def(have) if have else None
     if md:                                     # made real 3D on the Assets page: the model, not the shapes
         log(f"[props] reusing '{kind}' from the prop library (its real 3D model)")
         return md
     if have:
-        log(f"[props] reusing '{kind}' from the prop library")
+        lk = have.get("kind") or kind            # a loose match keeps the library's own name
+        log(f"[props] reusing '{lk}' from the prop library")
         changed = False
-        tpl = template_for(kind, have.get("looks", ""))
+        tpl = template_for(lk, have.get("looks", ""))
         if tpl and not have.get(tpl[0]) and have.get("source") != "imported":
             # an animal/vehicle designed before the body templates (a few blocks): rebuilt once, the old file kept
             (LIB / ".trash").mkdir(parents=True, exist_ok=True)
-            (LIB / ".trash" / f"{kind}-blocks-{time.strftime('%Y%m%d-%H%M%S')}.json").write_text(
+            (LIB / ".trash" / f"{lk}-blocks-{time.strftime('%Y%m%d-%H%M%S')}.json").write_text(
                 json.dumps(have, indent=1), encoding="utf-8")
-            apply_template(have, kind, have.get("looks", ""), tpl)
-            log(f"[props] '{kind}' rebuilt as a {tpl[1]} (the old shape is in assets/props/.trash)")
+            apply_template(have, lk, have.get("looks", ""), tpl)
+            log(f"[props] '{lk}' rebuilt as a {tpl[1]} (the old shape is in assets/props/.trash)")
             changed = True
         if ollama and not _preview() and not have.get("size_checked"):        # older library props get a real size...
             real_size(have, ollama, log)
@@ -836,16 +932,17 @@ def design(kind, looks, setting="", ollama=None, log=print, save=True, comfy_cfg
         if not have.get("animal") and not have.get("vehicle") and not have.get("sign") and squeeze_to_width(have, log):
             changed = True                                   # ...the real width (older ones could be 8 m wide)...
         if ollama and _prop_check_on() and have.get("check_v", 1) < CHECK_V and have.get("parts") \
-                and have.get("form") != "sprite"                 and have.get("source") != "imported":       # ...a look check (once)...
-            have = look_checked(have, kind, have.get("looks", ""), setting, ollama, log)
+                and have.get("form") != "sprite" and have.get("source") != "imported":       # ...a look check (once)...
+            have = look_checked(have, lk, have.get("looks", ""), setting, ollama, log)
             changed = True
-        if comfy_cfg and not have.get("sprite") and needs_picture(have):   # ...and a picture if it needs one
-            add_sprite(have, comfy_cfg, log)
-            changed = changed or bool(have.get("sprite"))
         if changed and save:
             _save(have)
         return have
     d = None
+    if PW.not_a_thing(kind, looks) and (PW.is_group(kind) or not template_for(kind, looks)):
+        log(f"[props] '{kind}' isn't one solid object (weather, sky, a surface, a material, a group or an idea) - "
+            "nothing is made for it")
+        return nothing_def(kind, looks)
     if _preview():                            # a quick preview: a stand-in now, the real design at the render
         d = fallback(kind, looks)
         st = template_for(kind, looks)
@@ -882,8 +979,6 @@ def design(kind, looks, setting="", ollama=None, log=print, save=True, comfy_cfg
     if ollama and d.get("parts") and d.get("source") != "imported" and not d.get("complex") and _prop_check_on():
         # every made prop - AI shapes or a body template (duck, van, ant) - is looked at; fails twice -> sprite
         d = look_checked(d, kind, looks, setting, ollama, log)
-    if needs_picture(d):                       # 3D first: a picture only for complicated or shapeless objects
-        add_sprite(d, comfy_cfg, log)
     if save and (d.get("by") == "ollama" or d.get("sprite") or d.get("animal") or d.get("vehicle") or d.get("sign")):
         _save(d)
     return d
@@ -1035,10 +1130,10 @@ def look_checked(d, kind, looks, setting, ollama, log=print):
         nd.update({k: best[k] for k in ("height", "width", "on", "size_checked", "place") if k in best})
         nd["radius"] = round(min(4.0, float(nd["radius"]) * f), 2)
         d = nd
-    if (best.get("look_score") or 0) < SPRITE_BELOW:     # clearly not the thing, even redesigned: a 2D sprite
-        best = dict(best, checked=False, complex=True, check_v=CHECK_V)
-        log(f"[props] '{kind}' still doesn't look like it ({best.get('look_score')}/10) - it becomes a 2D sprite")
-    else:                                              # "a bit off" stays 3D: sprites are the rare exception
+    if (best.get("look_score") or 0) < SPRITE_BELOW:     # clearly not the thing, even redesigned (no sprites since
+        best = dict(best, checked=False, complex=False, check_v=CHECK_V)      # 2026-12-04: it stays 3D, and a weak
+        log(f"[props] '{kind}' still doesn't look like it ({best.get('look_score')}/10)")   # cutaway is dropped)
+    else:                                              # "a bit off" stays 3D
         best = dict(best, checked=False, complex=False, check_v=CHECK_V)
         log(f"[props] '{kind}' is a bit off ({best.get('look_score')}/10) but stays a 3D model")
     return best
@@ -1427,7 +1522,7 @@ def can_make_real(d):
     """Props the button can remake: 3D ones built from shapes (not signs - their text is the point - nor explainers,
     whose parts move, nor imported or already made ones)."""
     return bool(d.get("parts")) and not d.get("sign") and not d.get("explainer") and d.get("source") != "imported" \
-        and not (d.get("made") or {}).get("id")
+        and not (d.get("made") or {}).get("id") and d.get("by") != "stock"
 
 
 def make_real(kind, log=print):

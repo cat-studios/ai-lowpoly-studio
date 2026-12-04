@@ -84,19 +84,34 @@ def card_for(who, info, setting="", speaks=False):
             d = imported.crowd_def(kind, looks, setting) if imported.is_group(kind) else imported.match(kind, looks, setting)
         except Exception:
             d = None
+        st = None
+        if (not d or d.get("stand_in")) and kind not in setgen.PROPS:
+            try:
+                import stock_props
+                st = stock_props.find(kind, looks)
+            except Exception:
+                st = None
+        if st:                                # a stock prop beats an imported stand-in (resolve_cast's order)
+            pic = f"{st['stock']}__{st['variant']}" if st.get("variant") and st["variant"] !=                 (stock_props.STOCK[st["stock"]]["variants"] or [None])[0] else st["stock"]
+            f = ROOT / "assets" / "stock" / "previews" / f"{pic}.png"
+            return {"source": "stock", "label": f"Stock prop: {st['name']}", "picture":
+                    f"/stockimg/{pic}.png" if f.exists() else None}
         if d:
             mid, name = _model_of(d)
             return {"source": "imported", "label": f"Imported: {name}", "picture": _imported_pic(mid)}
         if kind in setgen.PROPS and kind not in ("hill", "water", "fence", "rug"):
             return {"source": "builtin", "label": f"Built-in prop: {kind.replace('_', ' ')}", "picture": None}
-    lib = propgen.library().get(kind)
+    import propwords
+    if propwords.not_a_thing(kind, looks):
+        return {"source": "nothing", "label": "Not one object (weather, sky, a group, an idea...) - nothing is shown",
+                "picture": None}
+    lib = propgen.library_find(kind)
     if lib:
         sprite = bool(lib.get("complex")) or info.get("form") == "sprite"
         score = lib.get("look_score")
         return {"source": "library", "label": ("Drawn picture" if sprite else "Made 3D model") + " from your props",
-                "picture": _prop_pic(kind, lib), "score": score, "form": "sprite" if sprite else "3d"}
-    return {"source": "new", "label": "Will be designed at render (about a minute)" + (
-        " as a drawn picture" if info.get("form") == "sprite" else ""), "picture": None,
+                "picture": _prop_pic(lib.get("kind") or kind, lib), "score": score, "form": "sprite" if sprite else "3d"}
+    return {"source": "new", "label": "Will be designed at render (about a minute)", "picture": None,
         "form": info.get("form") or "3d"}
 
 

@@ -845,6 +845,8 @@ def generate_from_plan(plan, seed=None, where=None, light=None, ollama=None, log
         for e in extra:                 # a plane in the sky, a satellite, fish... drawn like any AI prop
             k = propgen.slug(e["name"])
             d = propgen.design(k, str(e.get("looks") or k), rec["description"], ollama, log, comfy_cfg=comfy_cfg)
+            if d.get("nothing"):            # rain, birds, a constellation: not one object
+                continue
             rec["custom_props"][k] = d
             for i in range(rng.randint(1, 3)):
                 ang = rng.uniform(0, math.tau)
@@ -964,7 +966,7 @@ def generate_from_plan(plan, seed=None, where=None, light=None, ollama=None, log
             defs[k] = propgen.design(k, d.get("looks", ""), setting, ollama, log, comfy_cfg=comfy_cfg)
     use_custom(defs, indoor)
     wanted = [(k, n, pl or (defs[k].get("place") or "" if k in defs else "")) for k, n, pl in wanted
-              if k in PROPS or k in defs]
+              if k in PROPS or (k in defs and not defs[k].get("nothing"))]
     # liquid (lava pit, slime river, chocolate sea...)
     placed, liquid = [], None
     lq = plan.get("liquid")
