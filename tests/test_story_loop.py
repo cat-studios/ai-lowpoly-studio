@@ -45,6 +45,13 @@ class Writer(unittest.TestCase):
         self.assertEqual(llm.fix_label("[closeup] The head fake: it was the cat!", her), "[closeup] it was the cat!")
         self.assertEqual(llm.fix_label("Re-hook: but why?", her), "but why?")
         self.assertEqual(llm.fix_label("Step 2: the big question", her), "Step 2: the big question")   # said aloud
+        # after a speaker's name (production "What did a time traveler actually eat in Rome?", 2026-12-04)
+        self.assertEqual(llm.fix_label("[+adventure_man enter] Adventure Man: Re-hook: if you ate like a Roman?", her),
+                         "[+adventure_man enter] Adventure Man: if you ate like a Roman?")
+        self.assertEqual(llm.fix_label("puppygirl: The punchline: you'd be full!", her), "puppygirl: you'd be full!")
+        self.assertEqual(llm.fix_label("The hook: Rome had fast food.", her), "Rome had fast food.")
+        self.assertEqual(llm.fix_label("Captain Hook: ahoy", her), "Captain Hook: ahoy")
+        self.assertEqual(llm.fix_label("Lavender: Hook, line and sinker!", her), "Lavender: Hook, line and sinker!")
 
     def test_writer_told_about_headers_only_for_parts(self):
         import templates

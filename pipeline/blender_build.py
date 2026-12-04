@@ -621,7 +621,10 @@ class VRoidRig:
             bend = -0.25 - p.get("elbow" + side, 0.0)          # relaxed elbow, forward
             self._set("forearm" + side, down.inverted() @ E(bend, 0, 0) @ down, fr)
             roll = math.asin(clamp(sh / max(0.2, self.thigh + self.shin), -0.5, 0.5))   # feet stay put
-            self._set("leg" + side, E(p["leg" + side], roll, 0), fr)
+            # knees_in: both thighs turned in towards each other about the vertical (sitting: knees together, so a
+            # camera in front doesn't see up her skirt); legs_side: both turned the same way (legs angled aside)
+            yaw = sgn * KNEE_IN_SIGN * p.get("knees_in", 0.0) + p.get("legs_side", 0.0)
+            self._set("leg" + side, E(p["leg" + side], roll, yaw), fr)
             self._set("knee" + side, E(p.get("knee" + side, 0.0), 0, 0), fr)
             self._set("ear" + side, E(-p["ear" + side], (p["ear_spread"] - 0.25) * -sgn, 0), fr)
         tg = (fr - 1) / FPS
@@ -1180,6 +1183,14 @@ def a_stretch(p, t, T, seg):
     p["earL"] = p["earR"] = 0.3 * e
 
 
+# sitting modestly (the user, 2026-12-04: "you can see under her skirt" when she sat on the floor, knees up and
+# apart, filmed from in front at seat height): knees together and both legs angled a little to one side
+KNEE_IN_SIGN = 1.0
+SIT_KNEES_IN = 0.28
+SIT_LEGS_SIDE = 0.35
+SEAT_CAM_Z = 1.15       # m: the lowest a camera goes while she sits (x her camera scale)
+
+
 def a_sit(p, t, T, seg):
     """Sit down on the floor: hips all the way down, knees up, hands resting behind her."""
     e = env(t, T, seg, 0.45)
@@ -1187,6 +1198,8 @@ def a_sit(p, t, T, seg):
     p["bob"] -= (hip_height() - 0.12) * e
     p["legL"] = p["legR"] = -1.45 * e
     p["kneeL"] = p["kneeR"] = 1.7 * e
+    p["knees_in"] = SIT_KNEES_IN * e
+    p["legs_side"] = SIT_LEGS_SIDE * e
     p["lean"] -= 0.15 * e
     p["armL"] = p["armR"] = 0.45 * e
     p["raiseL"] = p["raiseR"] = lerp(0.16, 0.28, e)
@@ -1322,6 +1335,8 @@ def seated(p, t, T, seg, hip):
         p["bob"] = -(hip - 0.12) + 0.25 * p["bob"]
         p["legL"] = p["legR"] = -1.45
         p["kneeL"] = p["kneeR"] = 1.7
+        p["legs_side"] = SIT_LEGS_SIDE * -float(a.get("_side", 1))     # knees angled away from the other one
+    p["knees_in"] = SIT_KNEES_IN
     p["shift"] = 0.0
     p["lean"] -= 0.05
     if seg["anim"] in SEAT_REST:
@@ -2580,6 +2595,9 @@ for si, shot in enumerate(SHOTS):
         # on a sofa that faces another way than the usual camera side: the cameras turn with it
         a0 = seat_[1]
         off = Vector((off.x * math.cos(a0) - off.y * math.sin(a0), off.x * math.sin(a0) + off.y * math.cos(a0), off.z))
+    if (seat_ or shot.get("action") == "sit") and off.z < SEAT_CAM_Z * SP["cam_scale"]:
+        # she sits: a camera down at seat height looks up her skirt - never below SEAT_CAM_Z (low / pov go up)
+        off = Vector((off.x, off.y, SEAT_CAM_Z * SP["cam_scale"]))
     if name == "lead":
         # the camera goes ahead of her along the walk and looks back, so a walk away from the usual camera shows
         # her face (the side/back cameras showed her three-quarters from behind)
