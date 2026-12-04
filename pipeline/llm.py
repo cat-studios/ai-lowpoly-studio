@@ -294,6 +294,9 @@ def openrouter_payload(payload, model):
            "temperature": float((payload.get("options") or {}).get("temperature", 0.8))}
     if payload.get("format") == "json":
         out["response_format"] = {"type": "json_object"}
+    cap = (payload.get("options") or {}).get("num_predict")
+    if cap:
+        out["max_tokens"] = int(cap)
     return out
 
 
@@ -428,22 +431,33 @@ REMOTE_TIMEOUT = 120       # seconds a big-server answer may take before this PC
 REMOTE_SLOW_SKIP = 1800    # after a too-slow answer the big server is left alone this long
 
 
-def chat(url, model, system, user, temperature=0.8):
+# The longest answer the AI may write (tokens). Production 2026-12-04: the local model (mimo-v2.6:9b) sometimes
+# never stops - a title list ran to 15,900 tokens until the 300 s timeout, and Ollama answers one request at a time,
+# so every other AI step (titles, scripts, sets) waited behind it and timed out too. The longest real answers (a set
+# design, a prop) stay well under this; at ~57 tokens/s it ends a runaway after ~70 s.
+MAX_TOKENS = 4096
+
+
+def _options(temperature, max_tokens):
+    return {"temperature": float(temperature), "num_predict": int(max_tokens or MAX_TOKENS)}
+
+
+def chat(url, model, system, user, temperature=0.8, max_tokens=None):
     payload = {"model": model, "stream": False, "think": False,
-               "options": {"temperature": float(temperature)},
+               "options": _options(temperature, max_tokens),
                "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
     r = _chat(url, payload)
     text = r.get("message", {}).get("content", "")
     return re.sub(r"<think>.*?</think>", "", text, flags=re.S).strip()
 
 
-def chat_json(url, model, system, user, temperature=0.9, images=None):
+def chat_json(url, model, system, user, temperature=0.9, images=None, max_tokens=None):
     """Like chat() but asks Ollama for strict JSON and parses it. images: base64 pictures for a vision model."""
     msg = {"role": "user", "content": user}
     if images:
         msg["images"] = images
     payload = {"model": model, "stream": False, "think": False, "format": "json",
-               "options": {"temperature": float(temperature)},
+               "options": _options(temperature, max_tokens),
                "messages": [{"role": "system", "content": system}, msg]}
     r = _chat(url, payload, has_images=bool(images))
     text = re.sub(r"<think>.*?</think>", "", r.get("message", {}).get("content", ""), flags=re.S).strip()

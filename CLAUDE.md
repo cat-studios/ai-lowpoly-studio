@@ -905,6 +905,13 @@ a scratch wrapper (the storyboard is 216x384); NOT yet run in production)
   finished; ⏸ / ▶ / ⏹ (asks first) on running jobs, ⏫ Next / ▲ / ▼ / ✕ Remove on waiting ones. Dev-checked with
   storyboards (pause froze the progress, moves, remove, stop killed Blender), desktop and phone.
 
+## AI answer cap (2026-12-04, production: "generating ideas hangs")
+The local model (mimo-v2.6:9b) sometimes never stops writing: a title list ran to 15,900 tokens until the 300 s
+timeout, and Ollama answers one request at a time, so every other AI step queued behind it and timed out too
+(many `research` / `_draft` / `generate_titles` 300 s timeouts in the traces). `llm.chat` / `chat_json` now send
+`num_predict` = `max_tokens` or `llm.MAX_TOKENS` 4096 (~70 s; OpenRouter gets `max_tokens`); titles 60 x count + 200,
+`rank_titles` 80 x titles + 300. A cut-off JSON answer fails to parse like any bad answer. `tests/test_ai_cap.py`.
+
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no
   procedural tail on actor rigs); speaking people are always Actors - role match, else a generic actor in new colours
