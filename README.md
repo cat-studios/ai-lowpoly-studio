@@ -356,6 +356,19 @@ The AI script writer reads its own script back like an editor before you see it:
 English, lines that don't follow on and weak endings, and leaves your directions alone. Titles it suggests come
 best first.
 
+**The picture is planned with the story** (2026-12-04): when the writer plans a script, it also decides what you
+*see* on every line - one object that line is about (a phone charger, a binder clip, a bed with wheels), what she
+does with it, and the shot (her face, the object, from above, through your eyes, the whole room). The studio writes
+that into the script as ordinary directions, so you can see and change it before rendering:
+```
+[+bed_with_wheels appear object, wide, celebrate] So the bed gets wheels and drives to the wall!
+```
+Small things she holds (`[hold: mug]`); bigger ones come on beside her and stay while the story is about them (two
+at most - the oldest goes). Directions you wrote yourself always win. A line that lists earlier things ("a longer
+cable, a binder clip, an outlet robot...") cuts to each of them in turn, like a quick recap. Weather, feelings,
+and her own paws and tail are never brought on as objects. `object` after the verb (`[+robot appear object]`)
+keeps a thing a thing - otherwise a "robot" would be played by a person.
+
 The automatic director keeps her walking to a minimum (a walk now and then, never two close together) and moves
 the camera instead: every few shots a new angle that circles, pushes in or pulls back. When she walks away from
 the camera, a camera ahead of her films her face; when she points at something behind her, the shot is from the

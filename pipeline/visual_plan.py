@@ -1,0 +1,236 @@
+"""Visual-first planning (the user, 2026-12-04): the writer's plan says what is SEEN on each line - one solid object
+("show"), what she does ("do"), the shot ("her | thing | pov | top | wide") - and `apply` writes it into the script
+as the director's own bracket words, so the picture follows the story instead of being guessed afterwards.
+
+    "[+usb_cable appear, medium, point] First, buy a longer cable."
+
+Rules (all in code, the model only fills the plan):
+- a thing that isn't one solid object (propwords.not_a_thing: rain, feelings, a wall) is never brought on;
+- a small thing she holds ("holds it up", a phone, a mug) is `[hold: x]`; anything else comes on beside her
+  (`+x appear`) and stays while the story is about it - at most MAX_ON_STAGE at once (the oldest goes:
+  `+x vanish`); the same thing named again (same main word) is the one already there;
+- what the writer put in the line's own brackets wins (a camera, an action, a cast member, a cutaway);
+- `do` becomes a known animation (DO_WORDS / catalog.ANIMS), else `[do:verb]` (made by animgen) at most MAX_NEW_DO
+  times a video.
+The recap ("a driving bed, an outlet robot, a cooling tower...") is the director's: direct_story.recap_cutaways.
+"""
+import re
+
+import catalog
+import propwords as PW
+
+MAX_ON_STAGE = 2          # things standing beside her at once (more crowded the frame and blocked cameras)
+MAX_THINGS = 7            # new things a video (each is a prop to find or make)
+MAX_NEW_DO = 2            # made-up actions (animgen makes each - about a minute)
+HEAD = re.compile(r"^\s*((?:\[[^\]]*\]\s*)*)((?:[A-Za-z][\w ]{0,30}:\s+)?)(.*)$")
+SHOTS = {"her": "", "face": "closeup", "thing": "medium", "object": "medium", "pov": "pov", "top": "high",
+         "above": "high", "wide": "wide", "closeup": "closeup", "close": "closeup", "low": "low", "side": "side"}
+# what she does, in the plan's words -> the animation (first matching word wins)
+DO_WORDS = {"lie": "lie_down", "lies": "lie_down", "lying": "lie_down", "lay": "lie_down", "lays": "lie_down",
+            "sleep": "lie_down", "sleeps": "lie_down", "kneel": "kneel", "kneels": "kneel", "point": "point",
+            "points": "point", "pointing": "point", "jump": "jump", "jumps": "jump", "facepalm": "facepalm",
+            "facepalms": "facepalm", "shrug": "shrug", "shrugs": "shrug", "think": "think", "thinks": "think",
+            "wave": "wave", "waves": "wave", "clap": "clap", "claps": "clap", "dance": "dance", "dances": "dance",
+            "celebrate": "celebrate", "celebrates": "celebrate", "cheer": "celebrate", "cheers": "celebrate",
+            "sit": "sit", "sits": "sit", "spin": "spin", "spins": "spin", "nod": "nod", "nods": "nod",
+            "stretch": "stretch", "stretches": "stretch", "yawn": "yawn", "yawns": "yawn", "salute": "salute",
+            "salutes": "salute", "bow": "bow", "bows": "bow", "sneeze": "sneeze", "shiver": "shiver",
+            "gasp": "surprised", "gasps": "surprised", "panic": "scared", "panics": "scared", "laugh": "laugh",
+            "laughs": "laugh", "giggles": "laugh", "cry": "sad", "cries": "sad", "sighs": "sad", "hug": "hug",
+            "hugs": "hug", "pat": "pat", "pats": "pat", "look": "look_around", "looks": "look_around",
+            "show": "show_big", "shows": "show_big", "present": "show_big", "presents": "show_big",
+            "count": "count_off", "counts": "count_off"}
+HOLD_DO = re.compile(r"\b(hold|holds|holding|hands?|shows? off|lifts?|raises?|grabs?|picks? up|waves? (?:it|the))\b")
+SKIP_DO = {"talks", "talk", "says", "say", "explains", "explain", "speaks", "smiles", "smile", "looks at the camera",
+           "stands", "stand", "nothing", "none"}
+STOP = {"a", "an", "the", "her", "his", "your", "my", "their", "its", "some", "this", "that", "new", "now", "one"}
+
+
+def _words(text):
+    return re.findall(r"[a-z0-9']+", str(text or "").lower())
+
+
+FILLER = {"same", "again", "itself", "just", "simple", "whole", "still", "very", "really", "now"}
+# where the thing's name ends and the plan's description of it begins ("the cable stretched to its limit")
+CUT_AT = {"to", "over", "on", "in", "at", "from", "into", "onto", "against", "under", "behind", "full", "that",
+          "which", "for", "by", "near", "next", "inside", "around", "across", "through", "while", "and"}
+HEAPS = {"mess", "pile", "stack", "heap", "bunch", "tangle", "ball", "load", "lot", "lots", "set", "pair"}
+ING_OK = {"building", "ring", "string", "spring", "painting", "ceiling", "pudding", "swing", "wing", "charging",
+          "sleeping", "washing", "ironing", "fishing", "cutting", "baking", "drawing", "earring", "measuring"}
+# her own body is never a separate thing ("her giant paw blocking the inch")
+BODY = {"paw", "paws", "tail", "tails", "whisker", "whiskers", "fur"}
+
+
+def _is_body(name):
+    try:
+        import direct_places
+        parts = direct_places.BODY_PARTS
+    except Exception:
+        parts = set()
+    return PW.head(name) in (parts | BODY) or name.split("_")[-1] in (parts | BODY)
+
+
+def thing_name(show):
+    """'a giant wireless charging bed' -> 'wireless_charging_bed', 'a bed with wheels' -> 'bed_with_wheels',
+    'the cable stretched to its limit' -> 'cable', 'a tangled mess of wires' -> 'wires': articles, describing words
+    (sizes, colours, looks) and the plan's description after the noun (a participle, a preposition) out, cut on a
+    word boundary to the 24 characters the director keeps. It is also what the thing will look like."""
+    ws = [w for w in _words(show) if (w not in STOP or w in CUT_AT) and w not in FILLER]
+    while ws and ws[0] in CUT_AT:
+        ws.pop(0)
+    while len(ws) > 1 and ((ws[0].endswith("ed") and len(ws[0]) > 4) or
+                           (ws[0].endswith("ing") and ws[0] not in ING_OK)):
+        ws.pop(0)                                        # "a sinking pillow" -> pillow
+    if "of" in ws:
+        i = ws.index("of")
+        if i and ws[i - 1] in HEAPS and i + 1 < len(ws):
+            ws = ws[i + 1:]                              # "mess of wires" -> wires
+        else:
+            ws = ws[:i] or ws[i + 1:]                    # "clip full of junk" -> clip full (cut below)
+    cut = []
+    for i, w in enumerate(ws):
+        participle = i and ((w.endswith("ed") and len(w) > 4) or (w.endswith("ing") and w not in ING_OK))
+        if i and (w in CUT_AT or participle):
+            break
+        cut.append(w)
+    ws = cut or ws
+    keep = [w for i, w in enumerate(ws) if w not in PW.DESCRIBING or i == len(ws) - 1 or w == "with"] or ws
+    while keep and keep[0] == "with":
+        keep.pop(0)
+    name = ""
+    for w in keep:
+        if len(name) + len(w) + 1 > 24:
+            break
+        name = f"{name}_{w}" if name else w
+    return name or (keep[0][:24] if keep else "")
+
+
+BIG = {"bed", "sofa", "couch", "car", "van", "truck", "bus", "tower", "house", "fridge", "table", "desk", "wardrobe",
+       "door", "machine", "boat", "tree", "rocket", "statue", "robot", "piano", "bench", "tent", "train", "plane"}
+
+
+def _stock(name):
+    try:
+        import stock_props
+        sid = stock_props.match(name)
+        return stock_props.STOCK[sid] if sid else None
+    except Exception:
+        return None
+
+
+def _small(name):
+    """Hand-sized: a stock prop that stands on a table and is small, or a word the director already holds."""
+    e = _stock(name)
+    if e:
+        return e["on"] == "table" and e["height"] <= 0.45
+    try:
+        import direct_story
+        return PW.head(name) in direct_story.HOLDABLE
+    except Exception:
+        return False
+
+
+def _big(name):
+    """Too big to hold: a stock prop on the floor taller than 0.6 m, or a big thing's word."""
+    e = _stock(name)
+    if e:
+        return e["on"] == "floor" and e["height"] > 0.6
+    return bool(set(_words(name)) & BIG)
+
+
+def _beat_index(lines, beats):
+    """Which plan beat each line was written from: line by line when the counts match, else the beat sharing the
+    most word stems (2+), else none."""
+    if len(lines) == len(beats):
+        return list(range(len(lines)))
+    st = lambda t: {w[:5] for w in _words(t) if len(w) > 2}      # noqa: E731
+    out = []
+    for i, ln in enumerate(lines):
+        sc = [(len(st(ln) & st(b)), -abs(j - i), j) for j, b in enumerate(beats)]
+        best = max(sc) if sc else (0, 0, None)
+        out.append(best[2] if best[0] >= 2 else None)
+    return out
+
+
+def _do_word(do):
+    ws = _words(do)
+    if not ws or " ".join(ws) in SKIP_DO or ws[0] in SKIP_DO or HOLD_DO.search(" ".join(ws)):
+        return None, False                       # holding is the thing's hold, not an action
+    for w in ws:
+        if w in DO_WORDS:
+            anim = DO_WORDS[w]
+            if anim == "lie_down" and {"bed", "sofa", "couch", "bench"} & set(ws):
+                return f"lie_down {next(x for x in ws if x in ('bed', 'sofa', 'couch', 'bench'))}", False
+            return anim, False
+        if w in catalog.ANIMS:
+            return w, False
+    verb = ws[0]
+    if len(verb) >= 4 and verb.isalpha():
+        return f"do:{verb}", True
+    return None, False
+
+
+def apply(lines, beats, visuals, log=print):
+    """The script with each line's plan visuals written in as bracket words (see the module notes)."""
+    if not lines or not visuals:
+        return lines
+    idx = _beat_index(lines, beats)
+    stage, made, new_do, out = [], [], 0, []
+    n_things = 0
+    for li, ln in enumerate(lines):
+        j = idx[li]
+        v = visuals[j] if j is not None and j < len(visuals) else {}
+        m = HEAD.match(ln)
+        brackets, label, text = (m.group(1), m.group(2), m.group(3)) if m else ("", "", ln)
+        own = " ".join(re.findall(r"\[([^\]]*)\]", brackets)).lower()
+        own_toks = set(re.findall(r"[a-z_:+]+", own))
+        if "@" in own:                              # a new place: the things on stage stay behind
+            stage = []
+        add = []
+        has_cast = "+" in own or "cutaway" in own or "show:" in own or "hold:" in own
+        show = (v.get("show") or "").strip()
+        name = thing_name(show) if show else ""
+        held = False
+        if name and _is_body(name):
+            log(f"  [plan] line {li + 1}: '{show}' is part of her - not brought on")
+            name = ""
+        if name and not has_cast and not PW.not_a_thing(name):
+            same = next((t for t in made if PW.head(t) == PW.head(name)), None)
+            do_text = (v.get("do") or "").lower()
+            if same and same in stage:
+                name = same                            # still beside her
+            elif (_small(name) and (HOLD_DO.search(do_text) or not do_text)) or \
+                    (HOLD_DO.search(do_text) and not _big(name)):
+                add.append(f"hold: {name.replace('_', ' ')}")
+                held = True
+                if not same:
+                    n_things += 1
+                    made.append(name)
+            elif n_things < MAX_THINGS or same:
+                if not same:
+                    n_things += 1
+                    made.append(name)
+                else:
+                    name = same
+                if len(stage) >= MAX_ON_STAGE:
+                    add.append(f"+{stage.pop(0)} vanish")
+                add.append(f"+{name} appear object")
+                stage.append(name)
+        elif name and PW.not_a_thing(name):
+            log(f"  [plan] line {li + 1}: '{show}' isn't one object - not brought on")
+        cam = SHOTS.get(v.get("shot") or "", "")
+        if cam and not (own_toks & set(catalog.CAMERAS)):
+            if cam == "medium" and not (name and (name in stage or held)):
+                cam = ""                               # "thing" with nothing on screen: the director decides
+            if cam:
+                add.append(cam)
+        anim, is_new = _do_word(v.get("do"))
+        if anim and not held and not (own_toks & set(catalog.ANIMS)) and not (is_new and new_do >= MAX_NEW_DO):
+            add.append(anim)
+            new_do += is_new
+        if add:
+            ln = f"[{', '.join(add)}] {brackets}{label}{text}"
+        out.append(ln)
+    if made:
+        log(f"  [plan] on screen: {', '.join(t.replace('_', ' ') for t in made)}")
+    return out

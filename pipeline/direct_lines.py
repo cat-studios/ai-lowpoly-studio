@@ -391,9 +391,12 @@ def apply_styles(shots, cast):
     """Every cast member gets its "style" (cast_style); a ghost or shadow that's only a name ("+ghost", "+shadow")
     is a person - "shadow" is otherwise a thing word (NOT_PEOPLE). Changes `cast` in place."""
     evs = [e for s in shots for e in s.get("events") or []]
+    objects = {e.get("who") for e in evs if e.get("kind") == "thing"}
     for who, info in list((cast or {}).items()):
         if not isinstance(info, dict):
             continue
+        if who in objects and info.get("type") == "person" and not info.get("actor"):
+            info["type"] = "thing"
         st = cast_style(who, info, evs)
         if not st:
             continue
@@ -465,6 +468,8 @@ def _take_cast(tokens, marks, d):
                 ev["to"] = o[3:]
             elif o in STYLE_OPTIONS:          # "+mom enter ghost": she comes on as a ghost
                 ev["style"] = STYLE_OPTIONS[o]
+            elif o in ("object", "prop"):     # "+outlet_robot appear object": a thing, whatever its name says
+                ev["kind"] = "thing"              # (visual_plan: a robot gadget isn't played by a person)
             else:
                 break
             i += 1

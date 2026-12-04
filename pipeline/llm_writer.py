@@ -98,7 +98,8 @@ def research(title, log=print, url=None, model=None):
     return url, text
 
 
-def plan_script(url, model, title, character, lines, tone, extra="", facts="", temperature=0.5, others=None):
+def plan_script(url, model, title, character, lines, tone, extra="", facts="", temperature=0.5, others=None,
+                visual=True):
     """The story before the words: {"answer", "beats": [one note per line], "punchline"} or None.
     others: co-stars ([{"name"}]) - each beat names who says it and they get about half the lines (the plan was one
     character's, so a co-star never spoke: production Duo vibe test, 2026-12-03)."""
@@ -117,24 +118,68 @@ def plan_script(url, model, title, character, lines, tone, extra="", facts="", t
               "Every beat follows from the one before (cause -> effect, or the next step of the answer) and stays on "
               "the title's topic - nothing random, no new people or places unless the notes ask for them.\n"
               "The answer to the title must be true; use the background facts when they're given (for a 'what if', "
-              "say the most interesting real consequence, then play it out). Reply with JSON only: "
-              '{"answer": "one sentence", "stakes": "why it matters to the viewer", "question": "the big question", '
-              '"head_fake": "what they expect -> what is really true", "beats": ["...", "..."], "punchline": "..."}')
+              "say the most interesting real consequence, then play it out).\n"
+              + (SHOW_RULE if visual else "") + "Reply with JSON only: "
+              '{"answer": "one sentence", "beats": '
+              + (f'[{n} items like {{"say": "the beat", "show": "one solid object on screen, or \'\'", '
+                 '"do": "what she does, or \'\'", "shot": "her|thing|pov|top|wide"}}]' if visual else '["...", "..."]')
+              + ', "stakes": "why it matters to the viewer", "question": "the big question", '
+              '"head_fake": "what they expect -> what is really true", "punchline": "..."}. '
+              f'"beats" is required: {n} of them.')
     user = (f"Title: {title}\nCharacter: {character.get('name') or 'the character'}. "
             f"{str(character.get('about') or '')[:300]}\nTone: {tone}\n"
             + (f"Notes for this kind of video: {extra[:900]}\n" if extra else "")
             + (f"Background facts (true, from Wikipedia):\n{facts}\n" if facts else ""))
-    try:
-        r = llm.chat_json(url, model, system, user, temperature)
-    except Exception:
-        return None
-    beats = [re.sub(r"^\s*\d+[.)]\s*", "", str(x)).strip() for x in (r.get("beats") or []) if str(x).strip()] \
-        if isinstance(r, dict) else []
+    r = None
+    for t in range(2):          # the local model left "beats" out of the visual plan 2 times in 3 (2026-12-04)
+        try:
+            r = llm.chat_json(url, model, system, user, temperature - 0.15 * t)
+        except Exception:
+            return None
+        if isinstance(r, dict) and len([x for x in r.get("beats") or [] if str(x).strip()]) >= max(3, n - 2):
+            break
+    raw = [x for x in (r.get("beats") or []) if str(x).strip()] if isinstance(r, dict) else []
+    visuals = [visual_of(x) for x in raw]
+    beats = [re.sub(r"^\s*\d+[.)]\s*", "", str(x.get("say") or x.get("beat") or "") if isinstance(x, dict) else str(x)).strip()
+             for x in raw]
+    keep = [i for i, b in enumerate(beats) if b]
+    beats, visuals = [beats[i] for i in keep], [visuals[i] for i in keep]
     if len(beats) < max(3, n - 2):
-        return None
+        return (plan_script(url, model, title, character, lines, tone, extra, facts, temperature, others, visual=False)
+                if visual else None)                  # a plain plan still beats no plan
     beats = [PLAN_NOTE_ROLE.sub("", b).strip() or b for b in beats]      # "Stakes: ..." - the role copied in
-    return {"answer": str(r.get("answer") or "")[:200], "beats": beats[:n + 1], "punchline": str(r.get("punchline") or "")[:160],
+    return {"answer": str(r.get("answer") or "")[:200], "beats": beats[:n + 1], "visuals": visuals[:n + 1],
+            "punchline": str(r.get("punchline") or "")[:160],
             **{k: str(r.get(k) or "")[:160] for k in ("stakes", "question", "head_fake")}}
+
+
+# Visual-first planning (the user, 2026-12-04, from a Reel where every line put a new thing on screen - a longer
+# cable, a binder clip, an outlet robot, a bed on wheels - each fix causing the next problem, then a recap of them
+# all): the plan decides what is SEEN on each line, not only what is said. visual_plan.apply turns it into directions.
+SHOW_RULE = ("SHOW, DON'T JUST TELL: for every beat also decide what the viewer SEES.\n"
+             "- show: ONE solid, buildable object that line is about (a phone charger, a binder clip, a robot, a bed "
+             "with wheels) - a thing you could hold or put on a table or floor. Never weather, light, feelings, ideas, "
+             "groups, places or parts of a wall. '' when the line is about her.\n"
+             "- Things come back: reuse an earlier object (the same words) when the story returns to it, or change it "
+             "('the bed, now with wheels').\n"
+             "- do: what she physically does, in 1-3 words (lies in bed, points at it, holds it up, reaches behind the "
+             "bed, jumps, facepalms, shrugs) - or ''.\n"
+             "- shot: 'her' (her face, talking), 'thing' (the object fills the frame), 'pov' (seen through the "
+             "viewer's eyes), 'top' (from above), 'wide' (the whole place).\n"
+             "Best stories here are a chain: a problem, a fix you can see, the fix causes a new problem, a bigger "
+             "and sillier fix... Near the end one beat can list the things in order (a quick recap).\n")
+SHOTS = {"her": "", "face": "closeup", "thing": "medium", "object": "medium", "pov": "pov", "top": "high",
+         "above": "high", "wide": "wide", "closeup": "closeup", "close": "closeup", "low": "low", "side": "side"}
+
+
+def visual_of(x):
+    """A plan beat's {show, do, shot} (strings, cleaned) - a plain string beat has none."""
+    if not isinstance(x, dict):
+        return {"show": "", "do": "", "shot": ""}
+    clean = lambda v, k: re.sub(r"\s+", " ", re.sub(r"[^\w\s'-]", " ", str(v or ""))).strip()[:k]   # noqa: E731
+    shot = clean(x.get("shot"), 12).lower()
+    return {"show": clean(x.get("show") or x.get("object"), 40), "do": clean(x.get("do") or x.get("action"), 32),
+            "shot": shot if shot in SHOTS else ""}
 
 
 # The story loop (from a storytelling Reel the user liked, 2026-12-03): hook -> stakes -> big question -> head fake ->
@@ -285,13 +330,14 @@ def _draft(url, model, system, user, temperature, lines, others, character):
 
 def generate_script(url, model, title, character, set_info, lines=6, tone="funny", extra="", temperature=0.85,
                     others=None, polish=True, scenes="auto", explain=False, brainrot=None, hook_style=None,
-                    steps=True, facts_first=True, log=print):
+                    steps=True, facts_first=True, visual=True, log=print):
     """others: the other main characters in the video, [{"name", "about"}] - they get some lines too.
     scenes: "stay" (one place), "move" (the story travels: 1-3 [@ place] changes) or "auto" (only when it moves).
     brainrot: the words to use (pick_brainrot_words) - the brain rot style is added to the writer's extra notes.
     hook_style: a HOOK_STYLES id (the caller records it on the episode); None = one at random.
     steps: facts -> plan -> two drafts (best kept) -> fix the weak lines (False = one draft + polish, the old way).
-    facts_first: look the title up on Wikipedia first (off for made-up kinds: templates.wants_facts)."""
+    facts_first: look the title up on Wikipedia first (off for made-up kinds: templates.wants_facts).
+    visual: the plan also decides what's seen on each line, and visual_plan.apply writes it in as directions."""
     if hook_style not in HOOK_STYLES:
         hook_style = pick_hook_style()
     if brainrot:
@@ -302,7 +348,7 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
     if steps:
         if facts_first:
             _, facts = research(title, log, url, model)
-        plan = plan_script(url, model, title, character, lines, tone, extra, facts, others=others)
+        plan = plan_script(url, model, title, character, lines, tone, extra, facts, others=others, visual=visual)
         if plan:
             log(f"  [writer] plan: {plan['answer'][:90]}")
     user = (
@@ -328,7 +374,10 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
             + (f" the head fake: {plan['head_fake']}." if plan.get("head_fake") else "") + "\n")
            if plan and (plan.get("stakes") or plan.get("question") or plan.get("head_fake")) else "")
         + ("THE PLAN - write exactly one line for each step, in this order:\n"
-           + "".join(f"{i + 1}. {b}\n" for i, b in enumerate(plan["beats"])) if plan else "")
+           + "".join(f"{i + 1}. {b}" + (f" (on screen: {v['show']})" if v.get("show") else "") + "\n"
+                     for i, (b, v) in enumerate(zip(plan["beats"], plan.get("visuals") or [{}] * len(plan["beats"]))))
+           + ("Name the thing that's on screen in its line, so the viewer hears what they see.\n"
+              if any(v.get("show") for v in plan.get("visuals") or []) else "") if plan else "")
         + "Write the script now."
     )
     beats = plan["beats"] if plan else []
@@ -381,7 +430,11 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
     elif polish:
         out = polish_script(url, model, title, out, tone)
         out, _ = tidy_writer_lines(out, character)
-    return limit_nya(fix_self_names(out, character))
+    out = limit_nya(fix_self_names(out, character))
+    if plan and visual and plan.get("visuals"):
+        import visual_plan
+        out = visual_plan.apply(out, plan["beats"], plan["visuals"], log=log)
+    return out
 
 
 def polish_script(url, model, title, lines, tone="funny", temperature=0.4):
