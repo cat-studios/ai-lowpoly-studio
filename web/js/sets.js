@@ -6,8 +6,12 @@
 const themeOptions = (t, cur) => [...t.options, ...t.themes.map((x) => ({ id: x.id, name: x.name }))]
   .map((o) => `<option value="${esc(o.id)}" ${o.id === cur ? "selected" : ""}>${esc(o.name)}</option>`).join("");
 
-async function pageSets() {
-  const [allSets, props, themes] = await Promise.all([api("GET", "/api/sets"), api("GET", "/api/props"), api("GET", "/api/themes")]);
+const SETS_PAGE = 36;            // set cards per page
+let SETS_CACHE = null;           // the lists already loaded: turning a page doesn't fetch them again
+async function pageSets(cached = false) {
+  const [allSets, props, themes] = cached && SETS_CACHE ? SETS_CACHE
+    : await Promise.all([api("GET", "/api/sets"), api("GET", "/api/props"), api("GET", "/api/themes")]);
+  SETS_CACHE = [allSets, props, themes];
   // a map's spots side by side (where its newest one is), each card saying which spot of how many
   const byMap = {}, mapSpots = {};
   allSets.forEach((s) => { if (s.map) (byMap[s.map] = byMap[s.map] || []).push(s); });
@@ -19,6 +23,7 @@ async function pageSets() {
     byMap[s.map].forEach((x, k) => { mapSpots[x.id] = [k + 1, byMap[s.map].length]; sets.push(x); });
   }
   const mode = META.settings.comfy.mode;
+  const pg = pageSlice("sets", sets, SETS_PAGE);
   app.innerHTML = `
     <div class="panel" style="border-color:var(--accent)"><h3 style="margin-top:0">🖼 Scene from a picture</h3>
       <p class="muted small" style="margin-top:0">Upload a picture of a place and the studio rebuilds it as a low-poly set: the same kind of place, its colours and light, and the things it shows
@@ -64,8 +69,8 @@ async function pageSets() {
     <details class="panel" id="props-lib"><summary><b>🧱 ${props.length} AI-made props</b> <span class="muted small">— designed for earlier sets and reused by new ones</span></summary>
       ${props.length ? `<div class="chips">${props.map((p) => `<span class="chip" title="${esc(p.looks)} (${p.parts} parts, ${p.height} m tall)">${esc(p.kind.replace(/_/g, " "))}<button class="chip-x" data-pdel="${esc(p.kind)}" title="Remove from the library (sets that use it keep their copy)">✕</button></span>`).join("")}</div>`
         : `<p class="muted small">None yet - generate a set with Ollama and it will add props here.</p>`}</details>
-    <h2>${sets.length} sets</h2>
-    <div class="setgrid">${sets.map((s) => `
+    <h2 id="sets-top">${sets.length} sets</h2>${pagerHtml("sets", pg, sets.length)}
+    <div class="setgrid">${pg.items.map((s) => `
       <div class="setcard">
         ${s.preview ? `<img src="${esc(s.preview)}" alt="" loading="lazy" decoding="async">` : `<div class="noimg">no preview</div>`}
         <div class="title">${esc(s.name)}</div>
@@ -79,7 +84,8 @@ async function pageSets() {
           <button data-layout="${esc(s.id)}" title="Move the props around on a top-down map">🗺 Layout</button>`}
           <button data-view="${esc(s.id)}" title="Look around the scene in 3D">👁 3D view</button>`}
           <button data-del="${esc(s.id)}" title="Remove this set">🗑</button></div>
-      </div>`).join("")}</div>`;
+      </div>`).join("")}</div>${pagerHtml("sets", pg, sets.length, true)}`;
+  bindPager("sets", () => pageSets(true));
   api("GET", "/api/comfy/status").then((cs) => {
     const el = $("#g-comfy-st");
     if (el) el.innerHTML = cs.ok ? `<span class="pill ok">connected</span> ${esc((cs.checkpoints || []).join(", "))}` : `<span class="pill err">offline</span> ${esc(cs.error || "")}`;

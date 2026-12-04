@@ -764,3 +764,13 @@ a.check-chip { text-decoration: none; }
 .mp-spot input[type=number] { width: 64px; }
 .mp-note { flex-basis: 100%; }
 .mp-ok { color: #7be0a0; } .mp-warn { color: #ffcf6a; } .mp-bad { color: #ff7a7a; }
+
+/* long lists a page at a time (core.js pageSlice / pagerHtml) */
+.pager { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 12px 0; }
+.pager .chip-btn { min-width: 34px; }
+/* Videos page: ☑ Select several */
+.vid-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0 4px; }
+.card.pickable { cursor: pointer; position: relative; }
+.card.pickable video { pointer-events: none; }
+.card.picked { outline: 3px solid var(--accent); outline-offset: -1px; }
+.card .vid-pick { position: absolute; top: 16px; left: 16px; width: 26px; height: 26px; z-index: 2; accent-color: var(--accent); }

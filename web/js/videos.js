@@ -144,15 +144,31 @@ const VID_FILTERS = [
   ["issues", "⚠️ Has issues", (v) => Array.isArray(v.check) && v.check.length > 0],
 ];
 let VID_FILTER = localStorage.getItem("lp_vidfilter") || "all";
+const VID_PAGE = 24;                                   // cards per page (each has a video + a cover picture)
+let VID_ALL = [];
+const VID_SEL = { on: false, picked: new Set() };       // ☑ Select: videos picked to delete together
 async function pageVideos() {
-  const all = await api("GET", "/api/videos");
+  VID_ALL = await api("GET", "/api/videos");
+  drawVideos();
+}
+function drawVideos() {
+  const all = VID_ALL;
   if (!VID_FILTERS.some(([id]) => id === VID_FILTER)) VID_FILTER = "all";
   const vids = all.filter(VID_FILTERS.find(([id]) => id === VID_FILTER)[2]);
+  for (const k of [...VID_SEL.picked]) if (!all.some((v) => v.key === k)) VID_SEL.picked.delete(k);
+  const pg = pageSlice("videos", vids, VID_PAGE);
+  const sel = VID_SEL.on, picked = VID_SEL.picked;
+  const tools = vids.length ? `<div class="vid-tools"><button id="vid-sel">${sel ? "Done" : "☑ Select"}</button>
+    ${sel ? `<button id="vid-page">Pick this page (${pg.items.length})</button>
+      ${vids.length > pg.items.length ? `<button id="vid-all">Pick all ${vids.length} shown</button>` : ""}
+      <button id="vid-none" ${picked.size ? "" : "disabled"}>Clear</button>
+      <button class="danger" id="vid-del" ${picked.size ? "" : "disabled"}>🗑 Delete ${picked.size || ""} picked</button>
+      <span class="muted small">Tap videos to pick them.</span>` : ""}</div>` : "";
   const pzState = (v) => { const s = Object.values(v.postiz || {}); return s.includes("PUBLISHED") ? "posted" : s.includes("QUEUE") ? "scheduled" : "draft"; };
   const filterRow = all.length ? `<div class="chips vid-filters">${VID_FILTERS.map(([id, label, f]) => { const n = all.filter(f).length;
     return `<button class="chip-btn ${id === VID_FILTER ? "on" : ""}" data-vf="${id}" ${n || id === VID_FILTER ? "" : "disabled"}>${label} <span class="muted">${n}</span></button>`; }).join("")}</div>` : "";
-  app.innerHTML = `<h2>Videos</h2>${filterRow}${!vids.length && all.length ? '<p class="muted">No videos match this filter.</p>' : ""}${vids.length ? `<div class="cards">${vids.map((v) => `
-    <div class="card"><video src="${esc(v.url)}" ${v.cover ? `poster="${esc(v.cover)}"` : ""} controls preload="none" playsinline></video>
+  app.innerHTML = `<h2>Videos</h2>${filterRow}${tools}${!vids.length && all.length ? '<p class="muted">No videos match this filter.</p>' : ""}${vids.length ? `${pagerHtml("videos", pg, vids.length)}<div class="cards">${pg.items.map((v) => `
+    <div class="card ${sel ? "pickable" : ""} ${picked.has(v.key) ? "picked" : ""}" data-vkey="${esc(v.key)}">${sel ? `<input type="checkbox" class="vid-pick" tabindex="-1" ${picked.has(v.key) ? "checked" : ""}>` : ""}<video src="${esc(v.url)}" ${v.cover ? `poster="${esc(v.cover)}"` : ""} controls preload="none" playsinline></video>
       <div class="title">${v.previous ? '<span class="pill">Earlier version</span> ' : ""}${v.series ? `<span class="pill" title="Series: ${esc(v.series.idea || "")}">📺 ${esc(String(v.series.idea || "").slice(0, 24))} ${v.series.part}/${v.series.of}</span> ` : ""}${v.batch ? `<span class="pill" title="Made in a batch from the Ideas page">🎬 Batch ${v.batch.part}/${v.batch.of}</span> ` : ""}${v.variation ? `<span class="pill" title="Made from “${esc(v.variation.title || "")}”">🔁 ${v.variation.mode === "part2" ? "Part 2" : "Variation"}</span> ` : ""}${v.remix ? `<span class="pill" title="Remix group - 🎛 Compare">🎛 ${esc(v.remix.what || "")}${v.remix.picked ? " ⭐" : ""}</span> ` : ""}${esc(v.title || v.name)}</div>
       <div class="muted small">${ago(v.updated)} · ${(v.size / 1048576).toFixed(1)} MB
         ${v.check ? (v.check.length ? `<button class="check-chip ${v.check.some((i) => i.level === "warn") ? "warn" : ""}" data-check="${esc(v.key)}" title="What the check after the render found">⚠️ ${v.check.length} to look at</button>`
@@ -171,9 +187,37 @@ async function pageVideos() {
         ${!v.previous && (v.cover || v.episode) ? `<button data-cover="${esc(v.key)}" data-ep="${esc(v.episode || "")}" data-img="${esc(v.cover || "")}" data-imgb="${esc(v.cover_b || "")}" data-title="${esc(v.title || v.name)}" title="The cover pictures for posting (A and B)">🖼 Cover</button>` : ""}
         <button data-rename="${esc(v.key)}" data-title="${esc(v.title || v.name)}">✏️ Rename</button>
         <button data-delete="${esc(v.key)}" data-title="${esc(v.title || v.name)}" class="danger">🗑 Delete</button></div>
-      <div class="pz-box" id="pz-${esc(v.key)}"></div></div>`).join("")}</div>`
+      <div class="pz-box" id="pz-${esc(v.key)}"></div></div>`).join("")}</div>${pagerHtml("videos", pg, vids.length, true)}`
     : all.length ? "" : '<p class="muted">No videos yet. Make one on the Create page.</p>'}`;
-  $$("[data-vf]").forEach((b) => b.onclick = () => { VID_FILTER = b.dataset.vf; localStorage.setItem("lp_vidfilter", VID_FILTER); pageVideos(); });
+  bindPager("videos", drawVideos);
+  $$("[data-vf]").forEach((b) => b.onclick = () => { VID_FILTER = b.dataset.vf; localStorage.setItem("lp_vidfilter", VID_FILTER); PAGER.videos = 1; drawVideos(); });
+  if ($("#vid-sel")) $("#vid-sel").onclick = () => { VID_SEL.on = !VID_SEL.on; if (!VID_SEL.on) picked.clear(); drawVideos(); };
+  if (sel) {
+    $("#vid-page").onclick = () => { pg.items.forEach((v) => picked.add(v.key)); drawVideos(); };
+    if ($("#vid-all")) $("#vid-all").onclick = () => { vids.forEach((v) => picked.add(v.key)); drawVideos(); };
+    $("#vid-none").onclick = () => { picked.clear(); drawVideos(); };
+    $$(".card[data-vkey]").forEach((c) => c.addEventListener("click", (e) => {
+      if (e.target.closest("button, a, .pz-box")) return;
+      e.preventDefault();
+      const k = c.dataset.vkey;
+      if (picked.has(k)) picked.delete(k); else picked.add(k);
+      drawVideos();
+    }));
+    $("#vid-del").onclick = guard(async () => {
+      const keys = [...picked];
+      const names = keys.map((k) => { const v = all.find((x) => x.key === k); return v ? v.title || v.name : k; });
+      const list = names.slice(0, 8).map((n) => "• " + n).join("\n") + (names.length > 8 ? `\n… and ${names.length - 8} more` : "");
+      if (!(await uiConfirm(`Delete ${keys.length} video${keys.length > 1 ? "s" : ""}? The files move to output/.trash and their scripts stay, so you can render them again.\n\n${list}`,
+        { title: "Delete videos", ok: `🗑 Delete ${keys.length}`, danger: true }))) return;
+      const r = await api("POST", "/api/videos/delete", { keys });
+      picked.clear();
+      VID_SEL.on = false;
+      const bad = r.failed || [];
+      toast(bad.length ? `Moved ${r.deleted} to the trash - ${bad.length} couldn't be: ${bad[0].error}`
+        : `Moved ${r.deleted} video${r.deleted === 1 ? "" : "s"} to the trash`, !!bad.length);
+      await pageVideos();
+    });
+  }
   $$("[data-cover]").forEach((b) => b.onclick = () => openCover(b.dataset.cover, b.dataset.ep, b.dataset.img, b.dataset.title, b.dataset.imgb));
   $$("[data-check]").forEach((b) => b.onclick = () => {
     const v = vids.find((x) => x.key === b.dataset.check);

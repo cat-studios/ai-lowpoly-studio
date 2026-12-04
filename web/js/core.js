@@ -8,6 +8,37 @@ const app = $("#app");
 let META = null;
 const PAGES = {};          // page name -> function that draws it (each page file adds its own; web/js/boot.js routes)
 
+// Long lists a page at a time (2026-12-04: 345 videos / 3,462 imported models drawn at once made the browser lag).
+// pageSlice(key, list, size) -> {items, page, pages, from, to}; pagerHtml(key, pg, total) = the ◀ 1 2 … ▶ row;
+// bindPager(key, redraw, root) wires its buttons. The page number is kept per list while the app is open.
+const PAGER = {};
+function pageSlice(key, list, size) {
+  const pages = Math.max(1, Math.ceil(list.length / size));
+  const page = Math.min(Math.max(1, PAGER[key] || 1), pages);
+  PAGER[key] = page;
+  const from = (page - 1) * size;
+  return { items: list.slice(from, from + size), page, pages, from: from + 1, to: Math.min(list.length, from + size) };
+}
+function pagerHtml(key, pg, total, bottom = false) {
+  if (pg.pages <= 1) return "";
+  const nums = [...new Set([1, pg.page - 2, pg.page - 1, pg.page, pg.page + 1, pg.page + 2, pg.pages])]
+    .filter((n) => n >= 1 && n <= pg.pages).sort((a, b) => a - b);
+  const btn = (n, label, cls = "") => `<button class="chip-btn ${cls}" data-pager="${esc(key)}" data-pg="${n}">${label}</button>`;
+  let row = pg.page > 1 ? btn(pg.page - 1, "◀") : "";
+  nums.forEach((n, i) => { if (i && n - nums[i - 1] > 1) row += '<span class="muted">…</span>'; row += btn(n, n, n === pg.page ? "on" : ""); });
+  if (pg.page < pg.pages) row += btn(pg.page + 1, "▶");
+  return `<div class="pager"${bottom ? ' data-bottom="1"' : ""}>${row}<span class="muted small">${pg.from}-${pg.to} of ${total}</span></div>`;
+}
+function bindPager(key, redraw, root = document) {
+  $$(`[data-pager="${key}"]`, root).forEach((b) => b.onclick = () => {
+    PAGER[key] = +b.dataset.pg;
+    const top = b.closest(".pager");
+    const wasBottom = top && top.dataset.bottom;
+    redraw();
+    if (wasBottom) (document.querySelector(`[data-pager="${key}"]`) || app).scrollIntoView({ block: "start" });
+  });
+}
+
 async function api(method, url, body, raw) {
   const opt = { method, headers: {} };
   if (raw) { opt.body = raw.body; opt.headers = raw.headers; }

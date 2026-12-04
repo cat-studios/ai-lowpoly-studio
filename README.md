@@ -280,6 +280,7 @@ Every render, with download and:
 - 🎭 **Guests**, 🔁 **Variation** (a part 2, or the idea as another kind of video), 🎛 **Remix** + ⚖️ **Compare**
   (same script in another set, look or language) - see "More ways to make videos".
 - Pills show where a video came from: 📺 series, 🎬 batch, 🔁 variation, 🎛 remix.
+- **☑ Select** picks several videos (tap them, or Pick this page / Pick all shown) and 🗑 deletes them together - into `output/.trash`, like one at a time. Long lists (videos, sets, props, imported models) show a page at a time.
 - **Rename** (display name only) and **Delete** (moved to `output/.trash`).
 
 A video remembers the look it was made with, so changing your global look doesn't change old videos.
