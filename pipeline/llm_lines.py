@@ -295,6 +295,12 @@ def writer_system(title, tone="funny", extra="", scenes="auto", explain=False, o
     if scenes != "stay":
         parts.append("If the story really moves somewhere else, start that line with [@ place] (a short "
                      "description: [@ a busy train station]); it lasts until the next one. Never for the starting place.")
+    if scenes != "stay" or _about(TIME_WORDS_W, t) or re.search(r"\b(\d{3,4}|history|histor\w+|century|ancient|"
+                                                                r"medieval|travel\w*|city|country)\b", t, re.I):
+        parts.append("When where or when it happens matters, [sign: PLACE / YEAR] puts a real sign up beside her "
+                     "(e.g. [sign: PRAGUE / 1601]) - at most two in a video.")
+    parts.append("She can hold up a thing with words on it: [hold: paper \"ETIQUETTE\"] (a paper, letter, ticket, "
+                 "book, bag...; 1-3 words in the quotes) - only when those words are the point of the line.")
     if _about(FLOAT_WORDS, t):
         parts.append("Floating: [+balloons hold] gives her balloons, [float_up] lifts her off the ground (she stays "
                      "up), [land] brings her back down.")
@@ -332,7 +338,7 @@ def writer_system(title, tone="funny", extra="", scenes="auto", explain=False, o
 # the third person), "[day, +lamp_crash_in]" with no words at all.
 KEYED = {"cutaway", "cut", "show", "meter", "count", "tag", "label", "bubble", "sticker", "fire", "do", "header",
          "heading", "section", "chapter", "battery", "arrow", "pov", "emote", "dialog", "popup", "alert", "pattern",
-         "world", "card", "hold"}
+         "world", "card", "hold", "sign"}
 PLACEHOLDER = re.compile(r"^<?\s*(?:the |a |an )?(?:thing|things|entry|answer|object|item|it|<.*>|\.\.\.)\s*>?$")
 SAY_TAIL = re.compile(r",?\s*(?:the|a|an|his|her)\s+[\w' ]{0,24}?\s+(?:claims?|says?|said|yells?|yelled|shouts?|"
                       r"shouted|whispers?|whispered|asks?|asked|replies|replied)\s*[.!]?\s*$", re.I)

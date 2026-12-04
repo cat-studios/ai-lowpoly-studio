@@ -545,6 +545,33 @@ def hook_word(words):
     return k_best
 
 
+# captions sized by importance (2026-12-04, from a history Reel the user sent): small words smaller, each line's
+# key word bigger and in the highlight colour - the eye reads the important word first
+FILLER = HOOK_SKIP - {"not", "no", "yes", "never", "why", "how", "what", "who", "where", "when", "which"}
+KEY_SIZE, FILLER_SIZE = 1.3, 0.78
+
+
+def line_key(words):
+    """The key word of a script line's caption words (index), or None: a number/year first ("1601", "$9.99"),
+    else the word the hook would pick (the longest that says something), 4+ letters."""
+    for k, w in enumerate(words):
+        core = re.sub(r"[^\w$%]", "", w)
+        if len(core) >= 2 and re.search(r"\d", core):
+            return k
+    k = hook_word(words)
+    if k is None or len(re.sub(r"[^\w']", "", words[k])) < 4:
+        return None
+    return k
+
+
+def size_of(word, is_key):
+    """The size factor of one caption word: KEY_SIZE for the key word, FILLER_SIZE for small words, else 1."""
+    if is_key:
+        return KEY_SIZE
+    core = re.sub(r"[^\w']", "", word).lower()
+    return FILLER_SIZE if core in FILLER else 1.0
+
+
 # Reusing the last render's frames when the PICTURE wouldn't change (only sound or text did: music, captions, look,
 # branding, sound effects...): a fingerprint of everything Blender is given. Anything unsure stays in it, so the
 # worst case is a full render, never a stale picture.
@@ -840,6 +867,23 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
         words_all = [w for i in idx for w in cw(shots[i]["line"])]
         k = hook_word(words_all)
         hook = flat[k] if k is not None and k < len(flat) else None
+    # sizes by importance: one key word per script line (not the hook line - it has its pop), small words smaller
+    sized = cap.get("word_sizes", True) and cap["mode"] == "words" and max(1, int(cap.get("group", 1) or 1)) > 1 \
+        and not cap.get("box") and not cap.get("key") and not cap.get("gradient")
+    line_keys = set()
+    if sized:
+        seen = set()
+        for i, s in enumerate(shots):
+            g = s.get("beat_group")
+            if not s.get("line") or (g is not None and g in seen) or i == first_line \
+                    or (g is not None and first_line is not None and shots[first_line].get("beat_group") == g):
+                continue
+            seen.add(g)
+            idx = [j for j, x in enumerate(shots) if x.get("line") and (j == i or (g is not None and x.get("beat_group") == g))]
+            flat = [(j, k) for j in idx for k in range(len(cw(shots[j]["line"])))]
+            k = line_key([w for j in idx for w in cw(shots[j]["line"])])
+            if k is not None and k < len(flat):
+                line_keys.add(flat[k])
     for si, (shot, tm) in enumerate(zip(shots, timing["shots"])):
         if not shot.get("line") or cap["mode"] == "off":
             continue
@@ -879,6 +923,15 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
             end = min(shot_end, t + dur + (0.35 if last else 0))
             parts = []
             big = hook and hook[0] == si and hook[1] in chunk
+            base = max(4, round(res[1] * cap["size"]))
+            gbase = base               # this group's size (smaller when it's too wide for the frame)
+            factor = {k: (size_of(words[k], (si, k) in line_keys) if sized and k not in marks else 1.0) for k in chunk}
+            if not big and not cap.get("box") and not cap.get("key"):   # (sentence styles wrap instead)
+                # too wide for the frame ("BED-SHAKER-O-MATIC 3000!" was cut off on both sides): a smaller size
+                wide = 0.68 * base * (sum(len(words[k]) * factor[k] for k in chunk) + len(chunk) - 1) \
+                    * (1.15 if any(k in marks for k in chunk) else 1)
+                if wide > res[0] * 0.92:
+                    gbase = max(4, int(base * res[0] * 0.92 / wide))
             for k in chunk:
                 if not words[k]:       # a dash on its own: nothing to show
                     continue
@@ -895,17 +948,19 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
                     parts.append("{\\c" + hl + "&}" + words[k])
                 elif k in keys:
                     parts.append("{\\c" + hl + "&}" + words[k] + "{\\c" + ass_color(cap.get("color"), "#ffffff") + "&}")
+                elif factor[k] != 1.0:   # sized by importance: the key word bigger + highlighted, small words smaller
+                    fs = max(4, round(gbase * factor[k]))
+                    c = hl if factor[k] > 1 else col
+                    back = "" if cyc or factor[k] < 1 else "\\c" + ass_color(cap.get("color"), "#dcf5fa") + "&"
+                    parts.append("{\\fs" + str(fs) + ("\\c" + c + "&" if c else "") + "}" + words[k]
+                                 + "{\\fs" + str(gbase) + back + "}")
                 else:
                     parts.append(f"{tag}{words[k]}")
             efx = ("{\\fscx40\\fscy40\\t(0,110,\\fscx125\\fscy125)\\t(110,240,\\fscx100\\fscy100)}" if big
                    else "{\\fscx50\\fscy50\\t(0,100,\\fscx130\\fscy130)\\t(100,220,\\fscx115\\fscy115)}"
                    if any(k in marks for k in chunk) else fx)
-            if not big and not cap.get("box") and not cap.get("key"):   # (sentence styles wrap instead)
-                # too wide for the frame ("BED-SHAKER-O-MATIC 3000!" was cut off on both sides): a smaller size
-                base = max(4, round(res[1] * cap["size"]))
-                wide = 0.68 * base * (sum(len(words[k]) for k in chunk) + len(chunk) - 1) * (1.15 if any(k in marks for k in chunk) else 1)
-                if wide > res[0] * 0.92:
-                    efx += "{\\fs" + str(max(4, int(base * res[0] * 0.92 / wide))) + "}"
+            if gbase != base:
+                efx += "{\\fs" + str(gbase) + "}"
             if parts and cap.get("gradient") and not big:      # gradient style: the letters take the colours
                 parts = [gradient_text(" ".join(words[k] for k in chunk if words[k]), cap["gradient"])]
             if parts:
@@ -1339,7 +1394,16 @@ def package_def(who, kind, label):
     """A package (bag / box / can / jar / bottle) with `label` written on its front - built, never designed."""
     col = PACKAGE_COLOURS[sum(map(ord, label or who)) % len(PACKAGE_COLOURS)]
     dark, light = "#2a2320", "#fff6e6"
-    if kind == "box":
+    if kind == "sheet":                                          # a sheet of paper / a card, held up
+        parts = [{"shape": "box", "pos": [0, 0, 0], "size": [0.3, 0.008, 0.38], "color": "#efe3c4"},
+                 {"shape": "box", "pos": [0, -0.0075, 0.335], "size": [0.24, 0.002, 0.012], "color": "#b9a57e"}]  # a rule
+        face = (0.2, 0.28, 0.24, 0.0045)
+        light = "#efe3c4"
+    elif kind == "book":                                         # a hardback, cover to the camera
+        parts = [{"shape": "box", "pos": [0, 0, 0], "size": [0.21, 0.05, 0.28], "color": col},
+                 {"shape": "box", "pos": [0.004, 0.002, 0.008], "size": [0.2, 0.044, 0.264], "color": "#f4ecd8"}]
+        face = (0.17, 0.16, 0.12, 0.026)
+    elif kind == "box":
         parts = [{"shape": "box", "pos": [0, 0, 0], "size": [0.2, 0.07, 0.28], "color": col}]
         face = (0.14, 0.16, 0.12, 0.035)                        # label centre z, width, height, front y
     elif kind in ("can", "jar"):
@@ -1357,14 +1421,37 @@ def package_def(who, kind, label):
         face = (0.15, 0.19, 0.12, 0.031)
     z, w, h, front = face
     parts.append({"shape": "box", "pos": [0, -front, z - h / 2], "size": [w, 0.004, h], "color": light})  # label
+    # (Blender makes every part at least 2 cm thick: the label face reaches 1 cm in front of -front, so the text
+    # sits 1.5 cm out - at 0.6 cm it was buried inside it and no label was ever readable)
     hgt =max(p["pos"][2] + p["size"][2] for p in parts)
     for p in parts:
         p["pos"] = [p["pos"][0], p["pos"][1], round(p["pos"][2] + p["size"][2] / 2, 4)]
     d = {"kind": who, "name": who.replace("_", " "), "parts": parts, "height": round(hgt, 3), "radius": 0.1,
          "exact": True, "on": "floor",
-         "sign": {"text": label, "color": dark, "x": 0.0, "y": round(-front - 0.006, 3), "z": z,
+         "sign": {"text": label, "color": dark, "x": 0.0, "y": round(-front - 0.015, 3), "z": z,
                   "w": round(w * 0.9, 3), "h": round(h * 0.8, 3)}}
     return d
+
+
+# place and year signs (direct_story.place_signs: "[sign: PRAGUE / 1601]")
+SIGN_BOARD = ("#f1e6cf", "#6b4a2b", "#2a2320")     # face, wood, ink
+
+
+def place_sign_def(who, text):
+    """A wooden sign on two posts with `text` on its face ("PRAGUE / 1601" = two lines) - built, never designed."""
+    face_c, wood, ink = SIGN_BOARD
+    w, h, z = 1.3, 0.8, 1.45                            # the face: width, height, centre height
+    parts = [{"shape": "box", "pos": [0, 0, z], "size": [w, 0.06, h], "color": face_c},
+             {"shape": "box", "pos": [0, 0.03, z], "size": [w + 0.12, 0.04, h + 0.12], "color": wood},   # the frame
+             {"shape": "box", "pos": [-w / 2 + 0.12, 0.07, (z - h / 2) / 2 + 0.05], "size": [0.09, 0.09, z - h / 2 + 0.1],
+              "color": wood},
+             {"shape": "box", "pos": [w / 2 - 0.12, 0.07, (z - h / 2) / 2 + 0.05], "size": [0.09, 0.09, z - h / 2 + 0.1],
+              "color": wood},
+             {"shape": "box", "pos": [0, 0.0, z + h / 2 + 0.08], "size": [w + 0.2, 0.1, 0.06], "color": wood}]   # a lip
+    return {"kind": who, "name": who.replace("_", " "), "parts": parts, "height": round(z + h / 2 + 0.11, 3),
+            "radius": 0.7, "width": w + 0.2, "exact": True, "on": "floor", "complex": False, "size_checked": True,
+            "sign": {"text": str(text), "color": ink, "x": 0.0, "y": -0.035, "z": z, "w": round(w * 0.88, 3),
+                     "h": round(h * 0.8, 3)}}
 
 
 def resolve_cast(ep, cfg, log=print):
@@ -1393,6 +1480,11 @@ def resolve_cast(ep, cfg, log=print):
                 s["events"] = [e for e in s["events"] if e.get("who") != who]
     for who, info in list(cast.items()):
         info = dict(info) if isinstance(info, dict) else {}
+        if info.get("sign_text") and not info.get("def") and not info.get("model_id"):
+            info["type"], info["def"] = "thing", place_sign_def(who, info["sign_text"])
+            log(f"  cast: {who} (a sign saying '{info['sign_text']}')")
+            cast[who] = info
+            continue
         if info.get("label") and not info.get("def") and not info.get("model_id"):
             import direct_story
             pk = direct_story.package_kind(who)

@@ -104,6 +104,9 @@ def action_of(text):
     return None
 
 
+QUOTED = re.compile(r"[\"“”]\s*([^\"“”]+?)\s*[\"“”]")       # the writing on a thing: paper "ETIQUETTE"
+
+
 def parse_directions(line, marks):
     """'[closeup, angry] text' -> ({...}, 'text')."""
     line = re.sub(r"^\s*\[([^\]\)]*)\)", r"[\1]", line)          # "[nod, confident) ..." typo from the AI
@@ -114,8 +117,15 @@ def parse_directions(line, marks):
     inner = m.group(1)
     show = re.search(r"\bshow\s*:\s*([^,\]]+)", inner, re.I)          # "show: toilet open" (explainer object)
     if show:
-        d["show"] = show.group(1).strip().lower()
+        if QUOTED.search(show.group(1)):     # "show: permit "EIFFEL TOWER TEST"": a thing with writing, held up
+            d["hold_thing"] = show.group(1).strip()
+        else:
+            d["show"] = show.group(1).strip().lower()
         inner = inner[:show.start()] + inner[show.end():]
+    sg = re.search(r"\b(?:sign|place_sign|road_sign|signpost|town_sign)\s*:\s*([^,\]]+)", inner, re.I)
+    if sg:                                   # "[sign: PRAGUE / 1601]": a real sign beside her (direct_story.place_signs)
+        d["sign"] = re.sub(r"[\"“”']", "", sg.group(1)).strip()
+        inner = inner[:sg.start()] + inner[sg.end():]
     for fm in list(re.finditer(r"\bfire\s*:\s*([^,\]]+)", inner, re.I))[::-1]:
         d.setdefault("fire", []).insert(0, fm.group(1).strip().lower())     # "fire: window", "fire: off"
         inner = inner[:fm.start()] + inner[fm.end():]

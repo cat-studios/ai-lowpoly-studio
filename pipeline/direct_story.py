@@ -217,10 +217,40 @@ def package_of(text):
     return None
 
 
+# things with writing on them she holds up ("[hold: paper "ETIQUETTE"]", "[show: permit "EIFFEL TOWER TEST"]")
+SHEETS = set("""paper papers letter note notes permit document documents certificate contract scroll map newspaper
+menu poster ticket tickets card receipt license licence passport diploma invitation page flyer leaflet form petition
+list recipe memo report degree warrant bill invoice cheque check coupon voucher postcard photo photograph sign
+placard badge id""".split())
+BOOKS = {"book", "books", "diary", "journal", "notebook", "manual", "guidebook", "textbook", "novel", "album", "bible",
+         "dictionary", "atlas", "cookbook", "magazine", "comic"}
+
+
 def package_kind(thing):
-    """The package shape of a package cast name ("nuts_bag" -> "bag")."""
+    """The shape of a labelled thing's cast name: a package ("nuts_bag" -> "bag"), a sheet of paper ("permit"), a
+    book ("diary"); any other thing with writing is a sheet (a card held up)."""
     last = str(thing).rsplit("_", 1)[-1]
-    return PACKAGES.get(last, "bag")
+    if last in PACKAGES:
+        return PACKAGES[last]
+    if last in BOOKS:
+        return "book"
+    return "sheet"
+
+
+def labelled(asked):
+    """(cast name, label) for a hold/show with quoted writing ("paper "ETIQUETTE"" -> ("paper", "ETIQUETTE"),
+    "bag of "NUTS"" -> ("nuts_bag"... with the quoted label)), or None when nothing is quoted."""
+    q = re.search(r"[\"“”]\s*([^\"“”]+?)\s*[\"“”]", str(asked or ""))
+    if not q:
+        return None
+    label = re.sub(r"\s+", " ", q.group(1)).upper()[:28]
+    rest = (asked[:q.start()] + " " + asked[q.end():]).strip()
+    pk = package_of(rest) if rest else None
+    if pk:
+        return pk[0], label
+    ws = [w for w in re.findall(r"[a-z0-9]+", rest.lower()) if w not in LABEL_SKIP and w not in ("with", "saying", "says")]
+    noun = next((w for w in ws[::-1] if w in SHEETS or w in BOOKS), None) or (ws[-1] if ws else "paper")
+    return re.sub(r"[^a-z0-9_]+", "", noun)[:24] or "paper", label
 
 
 def held_things(shots, cast, text_of=lambda s: s.get("line", "")):
@@ -247,8 +277,8 @@ def held_things(shots, cast, text_of=lambda s: s.get("line", "")):
         words = re.findall(r"[a-z']+", " ".join(text_of(shots[k]) for k in idx).lower())
         thing, label = None, None
         if asked:                                        # "[hold: bag of nuts]" - the script asked for it
-            thing, label = package_of(asked) or (re.sub(r"[^a-z0-9_]+", "", asked.lower().replace(" ", "_"))[:24],
-                                                 None)
+            thing, label = labelled(asked) or package_of(asked) or (
+                re.sub(r"[^a-z0-9_]+", "", asked.lower().replace(" ", "_"))[:24], None)
         for j, w in enumerate(words if not thing else []):   # a holdable noun with "this/my/holding..." before it
             pk = package_of(" ".join(words[j:j + 4])) if w in PACKAGES else None
             if pk and not BIG_WORDS & set(words[max(0, j - 2):j]):
@@ -267,9 +297,11 @@ def held_things(shots, cast, text_of=lambda s: s.get("line", "")):
         cast[thing] = {"type": "thing", "looks": f"a small hand-held {thing.replace('_', ' ')}", "held": True}
         if label:
             cast[thing]["label"] = label
-            cast[thing]["looks"] = f"a {package_kind(thing)} with '{label}' printed on it"
+            kind = package_kind(thing)
+            cast[thing]["looks"] = (f"a {thing.replace('_', ' ')} with '{label}' written on it" if kind == "sheet"
+                                    else f"a {kind} with '{label}' printed on it")
             for k in idx:                                # shown off: knees-up and pushing in, the label in frame
-                if not shots[k].get("_set_cam") and shots[k].get("camera") not in ("medium", "wide"):
+                if not shots[k].get("_set_cam"):         # (a wide shot can't read the words on it)
                     shots[k]["camera"], shots[k]["move"] = "medium", "push_in"
         shots[idx[0]].setdefault("events", []).append({"who": thing, "do": "hold"})
         for k in idx:                                    # she shows it in her hand - no pointing at it with that hand
@@ -450,6 +482,78 @@ def _groups(shots):
             order.append(g)
         groups.setdefault(g, []).append(k)
     return [groups[g] for g in order]
+
+
+# ------------------------------------------------------------------ place and year signs
+# From a history Reel the user sent (2026-12-04): a sign in the world says where and when the story is
+# ("PRAGUE / 1601"). "[sign: PRAGUE / 1601]" puts one up beside her; a script line that moves to a new place
+# ("[@ Prague old town]") gets one by itself - the place's name, plus a year when the line says one.
+YEAR_RX = re.compile(r"\b(\d{1,4}\s*(?:BC|BCE|AD|CE)|1\d{3}s?|20\d{2}s?)\b")
+SIGN_STOP = {"the", "a", "an", "in", "at", "on", "of", "old", "new", "busy", "small", "big", "inside", "outside",
+             "near", "by", "with", "and", "her", "my", "room", "place", "street", "town", "square"}
+MAX_AUTO_SIGNS = 4
+SIGN_LINES = 2        # a sign stays this many script lines (or until the next place / sign)
+SIGN_OFF = ("off", "none", "hide", "away")
+
+
+def sign_name(place, plain_ok=False):
+    """The words for a place's sign: "new:Prague old town - a misty square" -> "PRAGUE"; "Ancient Rome" ->
+    "ANCIENT ROME"; a description with no name in it -> "" (a sign saying "A BUSY MARKET" reads wrong; with
+    plain_ok a one or two word place - "kitchen" - is used as it is)."""
+    p = re.split(r"\s+[-–—]\s+|[,(;:]", re.sub(r"^new:", "", str(place or "")).strip())[0].strip()
+    ws = re.findall(r"[A-Za-z][A-Za-z'.]*", p)
+    names = [w for k, w in enumerate(ws) if w[0].isupper() and (k or w.lower() not in SIGN_STOP)]
+    if names:
+        return " ".join(names[:3]).upper()
+    if plain_ok and 0 < len(ws) <= 2 and all(w.lower() not in SIGN_STOP for w in ws):
+        return " ".join(ws).upper()
+    return ""
+
+
+def place_signs(shots, cast, auto=True, cap=MAX_AUTO_SIGNS):
+    """Signs standing beside her: the script's "[sign: ...]" (any line) and, with `auto`, one where a line moves the
+    story to a new place (shot `_place`, the "[@ place]" words): its name + a year the line says. The sign appears
+    on the line's first shot, framed with her, and goes after SIGN_LINES lines, at the next place, or "[sign: off]"."""
+    lines = _groups(shots)
+    up, made = None, 0                     # (who, the line it went up on)
+    for li, idx in enumerate(lines):
+        ss = [shots[k] for k in idx]
+        asked = next((s.pop("sign") for s in ss if "sign" in s), None)
+        for s in ss:
+            s.pop("sign", None)
+        moved = li > 0 and ss[0].get("set") != shots[lines[li - 1][0]].get("set")
+        text = None
+        if asked is not None:
+            text = "" if asked.strip().lower() in SIGN_OFF else asked.strip()
+        elif auto and moved and made < cap and ss[0].get("_place") and not ss[0].get("cutaway") \
+                and not ss[0].get("speaker"):
+            words = " ".join(s.get("line", "") for s in ss)
+            year = YEAR_RX.search(f"{ss[0].get('_place')} {words}")
+            name = sign_name(ss[0]["_place"], plain_ok=bool(year))     # "KITCHEN" alone reads silly; "KITCHEN / 1950" not
+            text = " / ".join(x for x in (name, year.group(1).upper() if year else "") if x) or None
+            if text:
+                made += 1
+        if up and (text is not None or moved or li - up[1] >= SIGN_LINES):
+            ss[0].setdefault("events", []).append({"who": up[0], "do": "vanish"})
+            up = None
+        if not text:
+            continue
+        who = "sign_" + (re.sub(r"[^a-z0-9]+", "_", text.lower()).strip("_") or "place")[:19]
+        n = 2
+        while who in cast and not cast[who].get("place_sign"):
+            who, n = f"{who[:21]}_{n}", n + 1
+        me = ss[0].get("_xy") or [0.0, 0.0]
+        side = -1.0 if me[0] > 0.3 else 1.0
+        at = [round(me[0] + side * 1.25, 2), round(me[1] + 0.6, 2)]
+        cast[who] = {"type": "thing", "looks": f"a wooden sign that says {text.replace(' / ', ', ')}",
+                     "sign_text": text, "place_sign": True}
+        ss[0].setdefault("events", []).append({"who": who, "do": "appear", "to": at})
+        if not ss[0].get("_set_cam") and ss[0].get("camera") not in ("wide", "medium"):
+            ss[0].update(camera="medium", move="static")
+        ss[0]["_set_cam"] = True
+        if asked and not moved and ss[0].get("action", "idle") in ("idle", "nod") and not ss[0].get("speaker"):
+            ss[0].update(action="point", at=at)        # "look where we are"
+        up = (who, li)
 
 
 def show_topic(shots, cast, title="", every=DEMO_EVERY, cap=MAX_TOPIC):

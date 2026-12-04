@@ -935,6 +935,36 @@ answers `{deleted, failed: [{key, error}]}`). Imported's select gained Pick this
   eat in Rome?"): `fix_label` only looked at the first label. `ROLE_AFTER_NAME` drops a plan role (hook, re-hook,
   stakes, big question, head fake, payoff, punchline, setup, beat N) at the start or right after a `Name:`.
 
+## Signs, sized captions, writing on things (2026-12-04, from a history Reel the user sent; `tests/test_signs_and_sizes.py`;
+dev storyboard `zz_check_signs` at 540x960 + captions burned on a still; NOT yet run in production)
+- **Place and year signs**: `[sign: PRAGUE / 1601]` (also place_sign / road_sign / signpost / town_sign; `[sign: off]`)
+  -> `parse_directions` `d["sign"]` (quotes stripped, case kept). `sign:` is NOT the name-sign overlay any more
+  (overlays `KINDS` / `HUD_RX` lost it; `[label:]` is that). `direct_story.place_signs(shots, cast, auto=story_fx)`
+  (in `direct` after held_things, before show_topic): the asked sign, else - with `auto` - a line whose set changed
+  and that has `_place` (the "[@ place]" words as written, recorded by the peek in `direct`; not beat_sets / places /
+  the AI scene step) gets `sign_name(place)` (capitalised words, stop words out: "Prague old town" -> PRAGUE; a plain
+  1-2 word place only with a year) + `YEAR_RX` from the place/line, `MAX_AUTO_SIGNS` 4. Cast `sign_<text>` {thing,
+  `sign_text`, `place_sign`}, `appear` `to` 1.25 m beside her `_xy` (+0.6 back), medium unless wide/medium/set by the
+  script, she points at an asked one; vanish after `SIGN_LINES` 2 lines / at the next place / next sign.
+  `run_episode.place_sign_def` (a wooden board on two posts, cream face 1.3 x 0.8 at 1.45 m, `SIGN_BOARD`) in
+  `resolve_cast`; `blender_sets.sign_text` splits "/" or newlines into lines (else the old first-space split);
+  `blender_cast` frames place signs with her (`demo_focus`). Castcards: "A sign saying ...". The writer is told
+  (when the story moves, the title has a year / history / travel words).
+- **Captions sized by importance** `captions.word_sizes` (default on; Settings -> Text & branding "Important words
+  bigger"): `run_episode.line_key` (a word with a digit first, else `hook_word`, 4+ letters) = one key word per script
+  line (beat group), never the hook line; `size_of` -> `KEY_SIZE` 1.3 in the highlight colour, `FILLER` (= HOOK_SKIP
+  minus not/no/never/question words) `FILLER_SIZE` 0.78, as inline `\fs` around the word. Only words mode with
+  group >= 2, not box / key / gradient styles, not brain rot bank words. The too-wide shrink is computed first
+  (`gbase`, counting the sizes) and the inline tags return to it.
+- **Writing on held things**: `[hold: paper "ETIQUETTE"]`, `[show: permit "EIFFEL TOWER TEST"]` (a quoted show =
+  `hold_thing`, `direct_lines.QUOTED`) -> `direct_story.labelled` (noun + label, packages via `package_of`);
+  `package_kind`: PACKAGES, `BOOKS` -> book, anything else -> sheet (`SHEETS` lists the usual papers). `package_def`
+  gained sheet (0.3 x 0.38 cream paper) and book (a hardback). A labelled thing always gets medium + push_in unless the
+  script set the camera; `blender_cast` lets a held thing with writing be 42 cm (35 otherwise).
+- **Bug found on the way**: no package label was ever readable - Blender builds every part at least 2 cm thick
+  (`blender_sets` half-size floor 0.01), so the 4 mm label face reached 1 cm out and buried the text 0.6 cm out. The
+  text now sits `front + 0.015` out (bags, boxes, cans from Fake lore / "a bag of nuts" too).
+
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no
   procedural tail on actor rigs); speaking people are always Actors - role match, else a generic actor in new colours

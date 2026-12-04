@@ -63,6 +63,7 @@ const S_TABS = {
       ["captions.stickers", "Sound words as comic stickers", "bool", {}, "Every sound effect shows its word on screen (BOOM!, WHOOSH!, NYA!), tilted, in its own colour, near the action."],
       ["captions.clean_punct", "No commas or dashes in captions", "bool", {}, "Takes commas and long dashes (— –) out of the on-screen words. Hyphens inside a word stay, and the voice still pauses where they were."],
       ["captions.hook_pop", "Hook word pops up big", "bool", {}, "In the first line (the hook), its key word shows twice the size with a bounce as she says it - the first seconds decide if people keep watching."],
+      ["captions.word_sizes", "Important words bigger", "bool", {}, "Each line's key word (a number or year first, else its longest real word) shows bigger in the highlight colour, and small words (the, of, to, is...) a little smaller. Pixel captions with 2+ words at a time."],
       ["captions.color", "Text colour", "color"],
       ["captions.shadow_color", "Shadow / outline colour", "color"],
       ["captions.outline", "Outline (0 = drop shadow)", "range", { min: 0, max: 3, step: 1 }],

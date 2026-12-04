@@ -21,11 +21,11 @@ import re
 import desktop
 
 KINDS = {"meter": "meter", "bar": "meter", "battery": "meter", "count": "count", "counter": "count", "score": "count",
-         "tag": "tag", "label": "label", "sign": "label", "bubble": "bubble", "sticker": "sticker",
+         "tag": "tag", "label": "label", "bubble": "bubble", "sticker": "sticker",
          "header": "header", "heading": "header", "section": "header", "chapter": "header",
          "arrow": "arrow", "pov": "pov", "dialog": "dialog", "popup": "dialog", "alert": "dialog",
          "card": "card", "title_card": "card", "interstitial": "card"}
-HUD_RX = re.compile(r"\b(meter|bar|battery|count|counter|score|tag|label|sign|bubble|sticker|header|heading|section|"
+HUD_RX = re.compile(r"\b(meter|bar|battery|count|counter|score|tag|label|bubble|sticker|header|heading|section|"
                     r"chapter|arrow|pov|dialog|popup|alert|card|title_card|interstitial)\s*:\s*([^,\]]+)", re.I)
 METER_MAX = 999        # a meter can go past 100 % ("FEAR 140%", "200%"): the bar runs out past its track
 POV_SECONDS = 4.0      # the POV card at the start (it replaces the title card)

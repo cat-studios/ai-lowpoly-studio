@@ -59,6 +59,7 @@ DEFAULTS = {
         "hud_kinds": {"meter": True, "count": True, "tag": False, "label": True, "bubble": True, "header": True,
                       "arrow": True, "pov": True, "dialog": True, "card": True},
         "hook_pop": True,                # the first line's key word pops up big as it's said (the hook)
+        "word_sizes": True,              # small words smaller, each line's key word bigger + in the highlight colour
         "clean_punct": True,             # no commas or dashes (em/en dash) in the captions; the voice keeps its pauses
     },
     "branding": {

@@ -511,7 +511,7 @@ def animate_thing(who, info, side):
         size = 0.55 / max(height, 0.01)
     if info.get("held") and not info.get("scale"):
         # in her hand ("look at this cup"): hand-sized, 15-35 cm - the "show tiny things bigger" rule made it 5.5x
-        size = min(0.35, max(0.15, height)) / max(height, 0.01)
+        size = min(0.42 if (d or {}).get("sign") else 0.35, max(0.15, height)) / max(height, 0.01)   # (writing: up to 42 cm)
     if info.get("demo") and not info.get("scale"):
         # a model of the thing she's talking about, beside her (a planet, a volcano, a bee): DEMO_H tall, whatever
         # its real size - a 1:1 Mars would fill the set, a 1:1 bee would be a speck
@@ -662,7 +662,7 @@ def animate_thing(who, info, side):
                    "moving": verb in ("fly_by", "fall", "crash_in", "enter")}
     if d and d.get("explainer"):
         explain_moves(who, root, d, size, plan)
-    if info.get("demo"):
+    if info.get("demo") or info.get("place_sign"):      # a demo model / a place sign: framed with her
         demo_focus(plan)
     for f, n, verb, p0, p1 in plan:
         if verb == "crash_in":
