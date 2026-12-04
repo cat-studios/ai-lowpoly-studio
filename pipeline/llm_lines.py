@@ -106,6 +106,10 @@ LABEL_VERBS = {"says", "said", "say", "asks", "asked", "shrugs", "sighs", "whisp
                "writes", "reads", "is", "are", "was", "closes", "out", "smiles", "winks", "giggles", "groans",
                "screams", "cries", "mutters", "answers", "continues", "insists", "announces", "declares", "warns"}
 PLAN_LABEL = re.compile(r"(?i)^(the\s+)?(stakes|head ?fake|re ?hook|rehook|payoff)$")
+# brackets, then an optional "Name:" (1-3 words), then a plan role label
+ROLE_AFTER_NAME = re.compile(r"(?i)^((?:\[[^\]]*\]\s*)*(?:[A-Za-z][\w']*(?:\s+[A-Za-z][\w']*){0,2}\s*:\s*(?:\[[^\]]*\]\s*)*)?)"
+                             r"(?:the\s+)?(?:hook|re[\s-]?hook|rehook|stakes|big\s+question|head[\s-]?fake|payoff|"
+                             r"punchline|set[\s-]?up|beat\s+\d+)\s*[:\-–—]\s+")
 NOT_A_WHO = {"she", "he", "i", "it", "they", "we", "you", "her", "his", "the", "a", "an", "this", "that", "my", "our"}
 
 
@@ -115,6 +119,9 @@ def fix_label(line, main=()):
     line (hers when X is her or a pronoun: no label), list labels ("Speed round:") stay spoken. Any "+name" the
     writer added for such a label is taken out of the line's brackets."""
     line = re.sub(r"(?i)^((?:\[[^\]]*\]\s*)*)(the\s+)?(re|head)-(hook|fake)\s*:\s*", r"\1", line or "")   # "Re-hook:"
+    # the plan's role words after a speaker's name ("Adventure Man: Re-hook: if you...", "puppygirl: The punchline:
+    # you'd be..." - spoken aloud in production, 2026-12-04): the name stays, the role goes
+    line = ROLE_AFTER_NAME.sub(r"\1", line)
     m = re.match(r"^((?:\[[^\]]*\]\s*)*)([A-Za-z][\w' ]{0,30}?)\s*:\s+(\S.*)$", line or "")
     if not m:
         return line

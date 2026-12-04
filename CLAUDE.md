@@ -923,6 +923,18 @@ what's on the page; `assetsImported(box, cached)` reuses `IMP.data` for pages, s
 Pick all N shown, 🗑 Delete N picked -> `POST /api/videos/delete {keys}` (each `delete_video` -> output/.trash;
 answers `{deleted, failed: [{key, error}]}`). Imported's select gained Pick this page. Browser-checked in dev.
 
+## Sitting modestly + plan labels after a name (2026-12-04, production videos)
+- "You can see under her skirt" when she sat ("Your taste buds are doing their best impression of a concert", a
+  couch date on the floor: knees up and apart, filmed from the front at seat height). New leg channels in
+  `VRoidRig.write`: `knees_in` (both thighs turned in about the vertical, `KNEE_IN_SIGN` +1 = together) and `legs_side`
+  (both turned the same way). `a_sit` and `seated()` use `SIT_KNEES_IN` 0.28 (0.35 crossed them on the sofa); on the
+  floor the legs also angle aside (`SIT_LEGS_SIDE`, away from the other one). A seated / sit shot's camera never
+  goes below `SEAT_CAM_Z` 1.15 m (x camera scale): low / pov rise. Dev storyboards `zz_check_modest2/3` (sofa + park
+  floor; closeup, medium, low, dramatic). The Bolivia video the user named first has no sitting shot - nothing found.
+- "Adventure Man: Re-hook: ..." / "puppygirl: The punchline: ..." were spoken ("What did a time traveler actually
+  eat in Rome?"): `fix_label` only looked at the first label. `ROLE_AFTER_NAME` drops a plan role (hook, re-hook,
+  stakes, big question, head fake, payoff, punchline, setup, beat N) at the start or right after a `Name:`.
+
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no
   procedural tail on actor rigs); speaking people are always Actors - role match, else a generic actor in new colours
