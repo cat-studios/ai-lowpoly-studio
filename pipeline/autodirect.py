@@ -592,6 +592,8 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
                     s["action"] = "idle"
                     s.pop("to", None)
     phone_screens(shots)                   # phone mode: the call screen frames her close
+    if story_fx:                           # a recap line cuts back to each thing it names
+        direct_story.recap_cutaways(shots, cast)
     for s in shots:
         s.pop("_set_expr", None)
         s.pop("_set_cam", None)

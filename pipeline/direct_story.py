@@ -1166,3 +1166,54 @@ def mood_light_fx(shots):
             got = [got] if isinstance(got, str) else list(got)
             if fx not in got:
                 s["particles"] = got + [fx]
+
+
+def recap_cutaways(shots, cast):
+    """The recap (from the charger Reel the user sent, 2026-12-04: "a driving bed, an outlet robot, a cooling tower,
+    your own personal electrician" - a quick cut back to each): a script line whose beats name 2+ things that were
+    on screen earlier gets each of those beats as a cutaway to that thing. Her own lines only; a beat that already
+    shows something keeps it."""
+    seen, groups = [], {}
+    _split_lists(shots, cast)
+    for k, s in enumerate(shots):
+        g = s.get("beat_group")
+        groups.setdefault(g if g is not None else ("solo", k), []).append(k)
+    done = 0
+    order = sorted(groups.items(), key=lambda kv: kv[1][0])
+    for _, ks in order:
+        names = {}
+        for k in ks:
+            s = shots[k]
+            if s.get("speaker") or s.get("cutaway") or s.get("events"):
+                continue
+            ws = {re.sub(r"s$", "", w) for w in re.findall(r"[a-z]+", str(s.get("line_src") or s.get("line") or "").lower())}
+            hit = [t for t in seen if re.sub(r"s$", "", t.split("_")[-1]) in ws]
+            if len(hit) == 1:
+                names[k] = hit[0]
+        if len(set(names.values())) >= 2:
+            for k, t in names.items():
+                shots[k]["cutaway"] = t.replace("_", " ")
+                done += 1
+        for k in ks:                              # what's been on screen up to here
+            for e in shots[k].get("events") or []:
+                who = e.get("who")
+                if e.get("do") in ("appear", "enter", "hold", "crash_in", "fall", "fly_by") and \
+                        (cast.get(who) or {}).get("type") == "thing" and who not in seen:
+                    seen.append(who)
+    return done
+
+
+def _split_lists(shots, cast):
+    """A beat that lists two earlier things ("a binder clip, an outlet robot,") is cut at its commas, so each thing
+    gets its own quick cut (the same beat group: the voice is shared out by words as for any beat)."""
+    things = {re.sub(r"s$", "", w.split("_")[-1]) for w in cast}
+    k = 0
+    while k < len(shots):
+        s = shots[k]
+        text = str(s.get("line") or "")
+        parts = [p.strip() for p in re.split(r"(?<=,)\s+", text) if p.strip()]
+        if len(parts) >= 2 and not s.get("events") and not s.get("cutaway") and not s.get("speaker")                 and not s.get("line_src")                 and sum(any(re.sub(r"s$", "", w) in things for w in re.findall(r"[a-z]+", p.lower())) for p in parts) >= 2:
+            shots[k:k + 1] = [dict(s, line=p) for p in parts]
+            k += len(parts)
+            continue
+        k += 1

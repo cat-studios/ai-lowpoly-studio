@@ -1039,6 +1039,33 @@ a production render)
   People & motion / Sound & effects) that wrap at any width; Stock props is the first and default tab; Sprites only
   shows while there are any.
 
+## Visual-first planner (2026-12-04, the user's pick after a Reel where every line put a new thing on screen;
+`tests/test_visual_plan.py`; offline writer runs with the local model in dev; NOT yet rendered in production)
+- `llm_writer.plan_script(visual=True)` (default; `generate_script(visual=)`): `SHOW_RULE` in the system prompt and
+  beats as `{"say", "show", "do", "shot": her|thing|pov|top|wide}` (`visual_of`); `beats` comes right after
+  `answer` in the asked JSON and is "required: n of them" - the local model left it out 2 times in 3 when it came
+  last. Two asks (the second 0.15 cooler), then a plain plan (`visual=False`) rather than none. The drafts see
+  "(on screen: X)" per beat and are told to name that thing in its line.
+- `pipeline/visual_plan.py` `apply(lines, beats, visuals)` (end of `generate_script`, after tidy / limit_nya /
+  fix_self_names): plan visuals -> bracket words PREPENDED to each line (`_beat_index`: line by line, else the beat
+  sharing 2+ stems). `thing_name` = the noun phrase only (articles, `FILLER`, `DESCRIBING`, a leading participle,
+  everything from a `CUT_AT` preposition / participle out; "mess of wires" -> wires via `HEAPS`; <= 24 chars).
+  Never `not_a_thing` or her body (`_is_body`: `direct_places.BODY_PARTS` + paw/tail/fur). Hand-sized (`_small`:
+  stock on a table <= 0.45 m, or `direct_story.HOLDABLE`) with a hold-ish `do` (or none), or `HOLD_DO` and not
+  `_big` -> `[hold: x]`; else `+x appear object`, staying on stage (`MAX_ON_STAGE` 2: the oldest gets
+  `+x vanish`; `@` clears it; the same head word = the one already there), `MAX_THINGS` 7. Shot -> camera (`SHOTS`;
+  "thing" = medium only when something is on screen); `do` -> `DO_WORDS` / catalog anim / `do:verb`
+  (`MAX_NEW_DO` 2). The line's own camera / anim / cast / cutaway / show / hold always win.
+- `+name <verb> object` (or `prop`): `_take_cast` sets `ev["kind"] = "thing"` and `apply_styles` makes that cast
+  entry a thing even when `cast_kind` says person (robot is a PERSON_WORD) - unless an actor plays it.
+- Director `direct_story.recap_cutaways` (end of `direct` with `story_fx`, after `phone_screens`): a line whose beats
+  name 2+ things already brought on gets a `cutaway` per beat naming exactly one; `_split_lists` first splits a beat
+  at commas when 2+ parts name cast members. `run_episode.resolve_cutaways` reuses the cast entry whose slug is the
+  whole subject (`bed_with_wheels`), not only its last word.
+- Live (local mimo 9B, "Why does your phone charger never reach your bed?"): 4/4 plans with visuals after the fixes,
+  13 s for a whole script; it brought on the cable, chose top / pov shots and actions (tugs, reaches -> made by
+  animgen). Before the fixes: "cable stretched to its limit" names and "her giant paw" brought on.
+
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no
   procedural tail on actor rigs); speaking people are always Actors - role match, else a generic actor in new colours
@@ -1935,6 +1962,7 @@ too. CLI `python pipeline/review.py episodes/<id>.json` (needs the build folder)
 | `pipeline/llm_lines.py` | What the writer is told (`writer_system`, hook styles, brain rot) and the cleanup of what it writes (`_clean_lines`, `fix_label`, `tidy_writer_lines`, `limit_nya`, `fix_self_names`). |
 | `pipeline/llm_sets.py` | Set / scene plans: `design_set` (text or picture), `make_coherent`, `make_theme`, `find_cast`, `find_scenes`, `place_for_title`. |
 | `pipeline/llm_writer.py` | The script writer (`generate_script`: research, plan, drafts, score, review), `polish_script`, `translate_lines`, titles, series titles, `social_copy`. |
+| `pipeline/visual_plan.py` | Visual-first planning: the plan's show / do / shot per beat written into the script as director words (`apply`, `thing_name`). |
 | `pipeline/comfy.py` | ComfyUI client: status/models, `find_server`, Z-Image + checkpoint txt2img, `texture_set(mode=required|auto)`, `object_sprite`, `floor_prompt`, `colour_word`. |
 | `pipeline/postiz.py` | Postiz client: `channels()`, `upload()`, `captions()` (`llm.social_copy` + `TRENDY` tags), `draft()` (POST /posts type "draft", one per ticked channel, `settings_for()` per provider; discord needs a channel ID). Since 2026-11-30: `max_tags` (Settings `postiz.max_hashtags` 5: extra, topic, trendy), `first_comment` -> value[1] for `COMMENT_PLATFORMS` (text only; YouTube/TikTok/Pinterest take no extra parts), `cover_for` (Settings `postiz.cover` a/b/frame/off) -> the cover jpg uploaded, media `thumbnail` (Instagram cover_url, YouTube) + `thumbnailTimestamp` ms (TikTok), YouTube settings `thumbnail`; a 400 about thumbnails resends without them; records `stats` posted_cover. When: `next_slot` = `GET /find-slot/<integration>` per ticked channel (the latest of them; Postiz's per-channel Time Slots), stepped a day while `build/postiz_slots.json` (dates this studio already gave drafts - find-slot may not count drafts) has it; none -> tomorrow. `GET /api/postiz/slot` fills the drafts box's datetime-local (sent as UTC ISO `date` -> `--date`); empty = next slot. Facebook: `settings_for` `{post_type: post, title}`. Stats: `draft` -> `stats.remember_postiz` (POST /posts answers `[{postId, integration}]`; the id is kept when the draft is scheduled) -> `stats.fetch_postiz` (in `fetch_all` when Postiz is set up): `GET /posts?startDate&endDate` (state, releaseURL), then `GET /analytics/post/<id>?date=7|30|90` for PUBLISHED ones, at most `PZ_MAX_CALLS` 20 per fetch, oldest first, not within `PZ_FRESH` 6 h (Postiz's hourly limit); labels -> `PZ_LABELS` (`pz_numbers`); fills Instagram's top-level numbers / `yt` only when no token/key of the user's own did, Facebook -> `fb`; `{missing: true}` = Postiz has no releaseId. Discord: `pipeline/zipline.py` (Settings `zipline {url, token (secret), expires, folder}`; v4 `POST /api/upload` header `authorization`, multipart `file`, chunked `/api/upload/partial` over 90 MB; links kept in `output/zipline.json` by name/size/mtime); `folder` may be a NAME (`folder_id` looks it up in `GET /api/user/folders`; an unknown one lists yours - the user typed a name and got E4001 Folder not found); Zipline drops the connection when it refuses an upload, so Windows only says 10053/10054 (`CutOff`): `upload` checks the token first (`check`), retries a cut-off upload in 4 MB pieces, then `why_cut` sends the file's first 32 KB with the same options to get Zipline's own error (an accepted test piece is deleted again: `DELETE /api/user/files/<id>`) or concludes it's the size - `postiz.discord_link` puts the link in a Discord draft instead of attaching; `POST /api/zipline/link {video}` = the Videos page's 🔗 Link, `GET /api/zipline/check`. Videos page filters (`VID_FILTERS`, localStorage `lp_vidfilter`): `list_videos` gives `postiz` {platform: state} from stats' `pz` (DRAFT until a Stats fetch sees QUEUE/PUBLISHED) and `zipline` (the link when `output/zipline.json` has that file at the same size). Untested against a live Postiz (no key in dev): `tests/test_postiz.py` mocks it. Base `<url>/api/public/v1`, header `Authorization: <key>` (no Bearer). **Drafts only - never schedule/publish.** |
 | `pipeline/review.py` | The check after every render: missing/hidden her, short or lost cutaways, weak props, sounds, streams, the fact check's findings. |

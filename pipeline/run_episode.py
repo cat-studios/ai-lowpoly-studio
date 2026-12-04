@@ -1289,7 +1289,8 @@ def resolve_cutaways(ep, log=print):
             continue
         key = re.sub(r"[^a-z0-9_]+", "", "_".join(subject[-2:]) or "thing")[:24] or "thing"
         # a cast entry for it already (the script's own, or a swap picked on Custom Video's cards) is reused
-        who = key if key in cast else next((w for w in words if w in cast), None)
+        whole = re.sub(r"[^a-z0-9_]+", "", "_".join(words))[:24]      # "bed with wheels" = the cast's bed_with_wheels
+        who = whole if whole in cast else key if key in cast else next((w for w in words if w in cast), None)
         if not who:
             who = key
             n = 2
