@@ -965,6 +965,32 @@ dev storyboard `zz_check_signs` at 540x960 + captions burned on a still; NOT yet
   (`blender_sets` half-size floor 0.01), so the 4 mm label face reached 1 cm out and buried the text 0.6 cm out. The
   text now sits `front + 0.015` out (bags, boxes, cans from Fake lore / "a bag of nuts" too).
 
+## Phone mode + texts (2026-12-04, from a "you didn't text her back" Reel - techniques only, made-up apps, no real
+logos; `tests/test_phone.py`; dev rough preview `zz_check_phone`; NOT yet run in production)
+- `pipeline/phone.py`, built like desktop mode (ffmpeg for the picture, ASS drawings at render res written before the
+  captions, helpers `_c/_t/_rect/_circle/_esc` from desktop). Shot `phone` (`[phone: lock|home|call|off]`,
+  `SCREEN_WORDS` lockscreen/apps/facetime/none...; "" = off) carries on to later shots (`spans`, `screen_of`).
+  - lock: ffmpeg split -> boxblur + `eq` darker / less saturated, overlaid on lock spans; ASS date + big `CLOCK`.
+  - home: a gradient wallpaper (`wallpaper_cmd` -> `build/<name>/phone_wall.png`, a `-loop 1` input) covers her;
+    ASS 4-column grid of `APPS` (12 made-up apps, rounded icons with a letter mark and name) + a `DOCK`.
+  - call: no ffmpeg; dark top / bottom bands, her name, "<name> is speaking · 00:NN" ticking, red End call. Her
+    captions don't drop low on a call shot (`write_captions` checks `screen_of`), else they sat on the button.
+  - Every screen gets `status_bar` (time, signal, 5G, battery). `run_episode`: `phone_lines` in `write_captions`, the
+    filters after the desktop ones (before the low-res chain); `phone`/`texts` are in `SHOT_SKIP` (frames reused).
+- Texts: `[texts: a / b / c]` (also text/texting/messages/dms; `split_texts`: "/" or "|", quotes stripped, 12 max) ->
+  shot `texts`. `text_times` spreads a shot's texts over its whole script line (the beat group), >= `TEXT_GAP`.
+  On a lock span they stack as `card`s from `STACK_TOP` (newest fades in; past `STACK_MAX` the oldest scroll off),
+  elsewhere a banner at the top for `BANNER_S`. Card = rounded white box, round avatar in her `text_color` with her
+  initial, her profile name, "now", the message (`_fit`).
+- Parsing gotchas: the `[ ... )` typo fix (`parse_directions`, `tidy_line`) skips lines that do close with "]" (a
+  ":)" smiley in the texts); the writer cleanup splits bracket words with `llm_lines._bsplit` (everything from
+  `texts:` on stays one part - texts have commas); `KEYED` keeps phone/texts brackets.
+- Director `direct_story.phone_screens` (end of `direct`): call shots - walks become idle, cameras `PHONE_CAMS`
+  closeup / medium unless the script chose one, a moving camera goes static. `show_topic` makes no demo on a line
+  on a phone screen or with texts ("your little green dot" had become an imported pepper).
+- Writer: `PHONE_WORDS` in the title / notes (phone, texts, left on read, ghosted, green dot, pov...) -> the phone
+  mode note in `writer_system`.
+
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no
   procedural tail on actor rigs); speaking people are always Actors - role match, else a generic actor in new colours
@@ -1868,6 +1894,7 @@ too. CLI `python pipeline/review.py episodes/<id>.json` (needs the build folder)
 | `pipeline/castcards.py` | Custom Video's "who and what appears" cards: what plays each cast member / cutaway, no AI. |
 | `pipeline/batch.py` | Batch from Ideas: several ideas -> one video each through the studio's own API. |
 | `pipeline/desktop.py` | Desktop meme videos: her picture in a window on a made-up desktop (PurrOS), drags, dialog boxes. |
+| `pipeline/phone.py` | Phone mode: lock / home / call screens of a made-up phone round her picture, and her texts as notifications. |
 | `pipeline/cover.py` | The Reel's cover picture: best frame (vision pick from a grid) + title in the video's look. |
 | `pipeline/gif.py` | Video → GIF: palette from all frames, Sierra dithering; keeps under 10 MB by stepping down fps, then size, then colours. |
 | `pipeline/templates.py` | Kinds of video (`TEMPLATES`: what_if, how_it_works, quick_facts, mini_story, top_five, myth_or_fact, this_or_that, guess_what, conversation): title starts, writer rules, tone, line range, director `pacing()`. Never the look. |
