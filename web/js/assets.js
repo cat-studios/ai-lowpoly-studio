@@ -163,7 +163,7 @@ async function audioSfx(box) {
 }
 
 /* ------------------------------------------------------------------ ASSETS */
-let AS_TAB = "props", AS_Q = "", AS_FILTER = "all";
+let AS_TAB = "stock", AS_Q = "", AS_FILTER = "all";
 const ON_ICON = { floor: "🧍 floor", table: "🍽 table", wall: "🖼 wall" };
 
 async function pageAssets(tab) {
@@ -173,13 +173,19 @@ async function pageAssets(tab) {
   const nImp = imp.packs.reduce((n, p) => n + p.models.length, 0);
   // a made prop is a 3D model OR a 2D sprite, never both (propgen.shown_as_sprite): two tabs
   const props3d = props.filter((p) => p.form === "3d"), sprites = props.filter((p) => p.form === "sprite");
-  const tabs = [["stock", "🧱", "Stock props", stock.length], ["props", "🧊", "Props (3D)", props3d.length], ["sprites", "🖼", "Sprites (2D)", sprites.length], ["imported", "📦", "Imported", nImp], ["actors", "🧍", "Actors", actors.actors.length],
-                ["anims", "🕺", "Animations", anims.filter((a) => !a.builtin).length], ["fx", "✨", "Effects", fx.length], ["music", "🎵", "Music", music.length], ["sfx", "🔊", "Sounds", nSfx]];
+  // grouped and wrapping: nine tabs in one scrolling strip ran off the end (the last ones hidden past the edge)
+  const groups = [["Things", [["stock", "🧱", "Stock props", stock.length], ["props", "🧊", "Props (3D)", props3d.length],
+                              ["sprites", "🖼", "Sprites (2D)", sprites.length], ["imported", "📦", "Imported", nImp]]],
+                  ["People & motion", [["actors", "🧍", "Actors", actors.actors.length], ["anims", "🕺", "Animations", anims.filter((a) => !a.builtin).length]]],
+                  ["Sound & effects", [["fx", "✨", "Effects", fx.length], ["music", "🎵", "Music", music.length], ["sfx", "🔊", "Sounds", nSfx]]]]
+    .map(([g, ts]) => [g, ts.filter(([k, , , n]) => k !== "sprites" || n || AS_TAB === "sprites")]);   // sprites are phased out
   app.innerHTML = `
     <div class="assets-head">
-      <div><h2>Assets</h2><p class="muted small">Everything the studio made for you or you added - 3D props and 2D sprites for your sets and scripts, particle effects, music and sounds.</p></div>
+      <div><h2>Assets</h2><p class="muted small">The things, people, motion and sound your videos are made from - the stock props that come with the studio, what you imported, and what was made on demand.</p></div>
     </div>
-    <div class="seg" role="tablist">${tabs.map(([k, ic, label, n]) => `<button role="tab" class="seg-btn ${k === AS_TAB ? "on" : ""}" data-astab="${k}"><span class="seg-ic">${ic}</span>${label}<span class="seg-n">${n}</span></button>`).join("")}</div>
+    <nav class="atabs" role="tablist" aria-label="Asset kinds">${groups.map(([g, ts]) => `<div class="atab-group">
+      <div class="atab-label">${g}</div>
+      <div class="atab-row">${ts.map(([k, ic, label, n]) => `<button role="tab" aria-selected="${k === AS_TAB}" class="atab ${k === AS_TAB ? "on" : ""}" data-astab="${k}"><span class="atab-ic">${ic}</span><span class="atab-txt">${label}</span><span class="seg-n">${n}</span></button>`).join("")}</div></div>`).join("")}</nav>
     <div id="as-body"></div>`;
   $$("[data-astab]").forEach((b) => b.onclick = () => { AS_TAB = b.dataset.astab; location.hash = "#assets"; pageAssets(); });
   const body = $("#as-body");
