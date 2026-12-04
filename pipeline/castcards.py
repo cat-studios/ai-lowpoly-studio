@@ -73,6 +73,11 @@ def card_for(who, info, setting="", speaks=False):
             mid, _n = _model_of(pd)
             return {"source": "imported", "label": f"Imported person: {pd.get('name', '')}", "picture": _imported_pic(mid)}
         return {"source": "body", "label": "The studio's own body", "picture": None}
+    if info.get("sign_text"):
+        return {"source": "builtin", "label": f"A sign saying {info['sign_text']}", "picture": None}
+    if info.get("label"):
+        return {"source": "builtin", "label": f"{who.replace('_', ' ').capitalize()} with '{info['label']}' on it",
+                "picture": None}
     kind = propgen.slug(info.get("prop") or who)
     if not info.get("generated"):
         try:

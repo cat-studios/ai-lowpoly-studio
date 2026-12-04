@@ -26,7 +26,10 @@ she says it (no more walking in) in a close-up, and the hook's key word pops up 
 branding → "Hook word pops up big").
 
 **Captions** leave out commas and long dashes (— –); hyphens inside a word stay and the voice still pauses where
-they were (Settings → Text & branding → "No commas or dashes in captions").
+they were (Settings → Text & branding → "No commas or dashes in captions"). Each line's **key word** (a number or
+year first, else its longest real word) shows bigger in the highlight colour and small words (the, of, to, is...) a
+little smaller, so the eye reads the important word first (Settings → Text & branding → "Important words bigger";
+pixel captions with 2+ words at a time, not the one-word brain rot captions or the sentence styles).
 
 **Batch from Ideas**: on the 💡 Ideas page press **☑ Pick several**, tick up to 10 ideas and **🎬 Make the
 videos**: each idea becomes its own video (its own kind of video, its first title or a new one, script, scene and
@@ -458,6 +461,13 @@ about a second (Settings → Text & branding → Title cards); lights `[lamp]` (
 `[rays]` (a dim ruin, sun shafts and floating dust), `[backstage]` (dark red, a warm side spotlight); cameras
 `[fisheye]` (right at her face, the picture bulges) and `[profile]` / `face_off` (the two face to face side-on - with
 someone else in the shot). Sets page → Trippy pattern world: **Shape** Tunnel and **Colours** Neon rainbow.
+
+**Signs and writing on things** (any video): `[sign: PRAGUE / 1601]` puts a wooden sign up beside her with those
+words ("/" = a new line) for two lines, and she points at it (`[sign: off]` takes it away early). When a line moves the
+story to a named place (`[@ Prague old town]`, `[@ Ancient Rome]`) a sign with the place's name - and the year, when
+the line says one - goes up by itself (a few a video; "a busy market" names no place, so no sign).
+`[hold: paper "ETIQUETTE"]` / `[show: permit "EIFFEL TOWER TEST"]` = she holds up a paper, letter, ticket, book,
+bag... with the words in quotes written on it, and the camera pushes in so they can be read.
 
 ### Game overlays and sound stickers
 Write these in a line's brackets (the AI writer uses them too, sparingly); they're drawn in the same pixel style as

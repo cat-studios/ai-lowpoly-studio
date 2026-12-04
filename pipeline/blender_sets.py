@@ -5,6 +5,7 @@ Props face -Y (towards the camera) at rot 0; every prop is parented to an empty 
 """
 import math
 import random
+import re
 
 import bpy
 from mathutils import Vector
@@ -644,7 +645,10 @@ def sign_text(r, p, s):
     text = str(s.get("text") or "").strip()
     if not text:
         return None
-    lines = text.split(" ", 1) if len(text) > 7 and " " in text else [text]
+    if "/" in text or "\n" in text:                       # "PRAGUE / 1601": the writer chose the lines
+        lines = [x.strip() for x in re.split(r"\s*/\s*|\n", text) if x.strip()][:3] or [text]
+    else:
+        lines = text.split(" ", 1) if len(text) > 7 and " " in text else [text]
     cu = bpy.data.curves.new(f"{p['kind']}_text", "FONT")
     cu.body = "\n".join(lines)
     cu.align_x, cu.align_y = "CENTER", "CENTER"

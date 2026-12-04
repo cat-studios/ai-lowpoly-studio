@@ -234,10 +234,12 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
         if m and speakers and m.group(1).strip().lower() in speakers:
             speaker = speakers[m.group(1).strip().lower()]
             raw = head + raw[len(head) + m.end():]
+        place_raw = None
         if "@" in raw[: raw.find("]") + 1 if raw.lstrip().startswith("[") else 0]:
             # peek: a scene change switches the marks this line can use
             pd, _ = parse_directions(raw, [])
             if pd.get("scene"):
+                place_raw = pd["scene"]            # the words as written: its sign (direct_story.place_signs)
                 cur_set = match_set(pd["scene"], sets, scene_policy)
                 marks = list((sets.get(cur_set) or {}).get("marks") or ["center", "front", "left", "right", "back"])
                 if pos not in marks:
@@ -349,6 +351,8 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
             elif "_".join(words) not in burning:
                 burning.append("_".join(words))
         shot.update(d)
+        if place_raw:
+            shot["_place"] = place_raw
         if new_light and "light" not in d:
             shot["light"] = new_light              # each place its own mood light (places)
         if burning:
@@ -536,6 +540,8 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
         story_weather(shots, f"{title} {script}", set_name)
         vices(shots, cast)
         held_things(shots, cast)
+    place_signs(shots, cast, auto=story_fx)     # "[sign: PRAGUE / 1601]" and a sign where the story moves on
+    if story_fx:
         if not calm:
             face_closeups(shots, cam="fisheye" if fisheye else "closeup")
     if fisheye:              # a wink / blush / eye-roll the script asked for: straight into the fisheye too
@@ -589,6 +595,7 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
         s.pop("_set_expr", None)
         s.pop("_set_cam", None)
         s.pop("_xy", None)
+        s.pop("_place", None)
     _merge_cutaway_beats(shots)
     tidy_events(shots, cast)
     apply_styles(shots, cast)
