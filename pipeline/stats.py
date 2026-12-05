@@ -74,7 +74,8 @@ def update(key, data):
 
 def _get(path, token, **params):
     q = urllib.parse.urlencode({**params, "access_token": token})
-    req = urllib.request.Request(f"{GRAPH}/{path}?{q}", headers=UA)
+    base = GRAPH.replace("graph.facebook.com", "graph.instagram.com") if str(token).startswith("IG") else GRAPH
+    req = urllib.request.Request(f"{base}/{path}?{q}", headers=UA)   # an Instagram-login token ("IG...") asks Instagram itself
     with urllib.request.urlopen(req, timeout=30) as r:
         return json.load(r)
 
@@ -491,6 +492,18 @@ def _yt_by(rows, field):
                   key=lambda e: -(e["avg_views"] or 0))
 
 
+def keyword_counts():
+    """The comment-keyword auto-reply (igreply): people who commented a keyword and got a DM, per video."""
+    try:
+        import igreply
+        n = igreply.counts()
+    except Exception:
+        return {"asked": 0, "sent": 0, "top": []}
+    top = sorted(({"key": k, "title": facts(k).get("title") or k, **v} for k, v in n.items() if k != "?"),
+                 key=lambda e: -e["asked"])[:8]
+    return {"asked": sum(v["asked"] for v in n.values()), "sent": sum(v["sent"] for v in n.values()), "top": top}
+
+
 def summary():
     """Every video with numbers + the averages by kind, length, cover and set; and YouTube's by kind."""
     db = load()
@@ -510,7 +523,7 @@ def summary():
     avg = {dim: sorted(({"value": k, "videos": len(x), "avg": round(sum(x) / len(x))} for k, x in d.items()),
                        key=lambda e: -e["avg"]) for dim, d in groups.items()}
     yt = db.get("youtube") or {}
-    return {"rows": sorted(rows, key=lambda r: -(_score(r) or 0)), "by": avg,
+    return {"rows": sorted(rows, key=lambda r: -(_score(r) or 0)), "by": avg, "keyword": keyword_counts(),
             "yt_by": _yt_by(rows, "template"), "yt_by_hook": _yt_by(rows, "hook_style"),
             "youtube": {"channel": yt.get("channel"), "subscribers": yt.get("subscribers"),
                         "fetched": yt.get("fetched"), "history": (yt.get("history") or [])[-60:]},

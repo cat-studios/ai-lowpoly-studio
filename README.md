@@ -779,6 +779,28 @@ Filter by kind, search everything, copy any prompt. "The app itself" lists the A
 3. In Postiz the drafts show on the calendar as "Draft:" - set the times there. **Nothing is ever posted from the
    studio.**
 
+## 📸 Instagram: comment keywords and trial reels
+
+The "Comment WORD and I'll send you…" trick from growth Reels, built in. Settings → 📸 Instagram:
+
+1. **Your account**: the Instagram account id and a long-lived token from your own Meta app (Instagram API). For
+   the auto-reply the token needs comments + messages (`instagram_business_manage_comments`,
+   `instagram_business_manage_messages`); Stats only needs insights. 🔄 checks it.
+2. **Give a video a keyword**: Custom Video → Script step → 💬 Comment keyword (the word, what they get, your
+   message), or the video editor's Text tab, or switch on "Give every new video a keyword" for random videos,
+   batches, series and auto-make (one word from the title). The last line says it, the end card shows
+   "COMMENT WORD", and the Postiz Instagram caption says it too.
+3. **Answer keyword comments** (switch): while the studio runs it reads your recent posts' comments every few
+   minutes and DMs everyone who commented the word (Instagram allows one private reply per comment, within 7 days),
+   plus a short "Sent! Check your DMs 📩" under their comment (optional). What they get: your message, the video's
+   facts with sources, the cover as a phone wallpaper or the video as a GIF (the last two need Zipline for the link).
+   Nobody gets two DMs for one comment; your own comments are skipped. ▶ Check comments now runs it at once.
+4. **Trial reels**: "Instagram drafts as trial reels" makes the Postiz Instagram drafts trial reels (shown to
+   non-followers first); choose whether Instagram shares a winner with your followers by itself or you do.
+
+📊 Stats shows how many people commented a keyword and got their DM, per video. With an Instagram-login token
+("IG…") Stats reads graph.instagram.com, otherwise graph.facebook.com. Not tried against the live API yet.
+
 ## Command line
 
 ```powershell

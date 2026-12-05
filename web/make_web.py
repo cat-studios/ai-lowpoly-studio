@@ -67,8 +67,12 @@ def handle(h, method, parts):
                                                   if b.get("brainrot") else None),
                                         hook_style=hook_style,
                                         facts_first=templates.wants_facts(b.get("template")))
+            import igreply
+            cta = igreply.resolve_cta(b.get("cta"), b.get("title") or "")
+            if cta:                       # the keyword ending ("Comment VOLCANO and I'll send you the wallpaper!")
+                lines = lines + [igreply.cta_line(cta)]
             return h.send_json({"lines": lines, "script": "\n".join(lines), "model": model, "set": chosen,
-                                   "hook_style": hook_style})
+                                   "hook_style": hook_style, "cta": cta})
         if arg == "titles":
             tpl = templates.get(b.get("template")) if b.get("template") else None
             titles = llm.generate_titles(o["url"], model, char, b.get("theme", ""), int(b.get("count", 8)),

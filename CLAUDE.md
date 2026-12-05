@@ -1352,6 +1352,30 @@ in production)
   `episodes/zz_test_<name>.json` with `feature_test` = what to look for, and queued. Co-star tests use your first
   other character with a model (`{co}` in the script). Dev check: all 13 directed and saved against :8766.
 
+## Instagram keyword auto-reply + trial reels (2026-12-05, from the growth Reel the user sent; `tests/test_igreply.py`;
+browser-checked in dev; never run against the live API - no token in dev or production yet)
+- `pipeline/igreply.py`: episode `cta {word, gift, message}` (`cta_of`, `norm_word`; gifts `GIFTS` text / facts /
+  wallpaper (cover via Zipline) / gif (gif.py + Zipline)); `pick_word(title)` = the longest real word; `auto_cta` =
+  Settings `instagram.cta_auto/cta_gift/cta_message`; `resolve_cta(asked, title)` ("auto" or a dict); `cta_line`.
+  `run_once`: `GET <uid>/media` (posts within `POST_DAYS` 45) -> `video_for` (stats `ig_id`, else "COMMENT WORD" in
+  the caption, else `stats.match`) over `videos_with_cta()` (rendered episodes with a keyword) -> comments
+  (`_paged`) -> `says_word` (whole word, any case) -> private reply `POST me/messages {recipient: {comment_id}}`
+  (one per comment, `DM_DAYS` 7 - older ones are recorded as not sent) + optional public `POST <cid>/replies`
+  (`PUBLIC` texts), `MAX_PER_RUN` 40, `GAP` 1.2 s; every answered comment id in `assets/stats/replies.json`
+  (`replied`, `runs`) so it is never answered twice; own comments skipped. `graph(token)`: "IG..." tokens ->
+  graph.instagram.com (stats `_get` too), else graph.facebook.com. `counts()`, `check()`. CLI run [--dry] / check / words.
+- Wiring: `/api/ai/script {cta}` appends `cta_line` as the last line and answers `cta`; random (create.js), batch,
+  series send `"cta": "auto"` and store `ep.cta`; Custom Video Script step (`ctaWord`, `ctaDefault`, `#cw-cta-*`);
+  video editor Text tab (`drawCta`, acts `cta-on` / `cta`); `run_episode.cta_brand` adds "COMMENT WORD" under the end
+  card; `postiz.captions` puts the line in the Instagram text.
+- `web/autoreply_web.py`: `loop()` (a server thread; every `instagram.reply_every` min while `instagram.autoreply`
+  and a token), `run()` under `LOCK`, `GET /api/autoreply` (state, counts, last run), `/check`, `POST /run`.
+  Settings tab 📸 Instagram (account + 🔄 `igcheck`, auto-reply + `igstatus`, keyword defaults, trial reels moved here
+  from Postiz). `stats.summary()["keyword"]` -> a 💬 Comment keywords panel on Stats.
+- Trial reels: Settings `postiz.trial_reels` / `postiz.graduation` -> `postiz.settings_for` Instagram
+  `is_trial_reel` + `graduation_strategy` (MANUAL | SS_PERFORMANCE).
+- Meta's docs are unclear on which permission private replies need on Instagram login; the README asks for both.
+
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no
   procedural tail on actor rigs); speaking people are always Actors - role match, else a generic actor in new colours

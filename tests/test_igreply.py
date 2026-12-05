@@ -1,0 +1,101 @@
+"""Instagram comment-keyword auto-reply (pipeline/igreply.py), the end card's keyword and Postiz trial reels."""
+import sys
+import time
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
+import igreply  # noqa: E402
+import postiz  # noqa: E402
+import run_episode  # noqa: E402
+
+
+class Keywords(unittest.TestCase):
+    def test_pick_word(self):
+        self.assertEqual(igreply.pick_word("What is inside a volcano?"), "VOLCANO")
+        self.assertEqual(igreply.pick_word("Why?"), "CAT")
+
+    def test_says_word(self):
+        self.assertTrue(igreply.says_word("volcano 🔥🔥", "VOLCANO"))
+        self.assertTrue(igreply.says_word("Volcano!", "VOLCANO"))
+        self.assertFalse(igreply.says_word("volcanoes are cool", "VOLCANO"))
+        self.assertFalse(igreply.says_word("", "VOLCANO"))
+
+    def test_resolve_cta(self):
+        self.assertIsNone(igreply.resolve_cta(None, "x"))
+        with mock.patch.object(igreply, "cfg", return_value={"cta_auto": False}):
+            self.assertIsNone(igreply.resolve_cta("auto", "What is a volcano?"))
+        with mock.patch.object(igreply, "cfg", return_value={"cta_auto": True, "cta_gift": "facts"}):
+            self.assertEqual(igreply.resolve_cta("auto", "What is a volcano?"),
+                             {"word": "VOLCANO", "gift": "facts", "message": ""})
+        c = igreply.resolve_cta({"word": "lava!", "gift": "nope"}, "t")
+        self.assertEqual((c["word"], c["gift"]), ("LAVA", "text"))
+        self.assertEqual(igreply.resolve_cta({"word": ""}, "Giant squid")["word"], "GIANT")
+
+    def test_line(self):
+        self.assertEqual(igreply.cta_line({"word": "LAVA", "gift": "wallpaper"}),
+                         "Comment LAVA and I'll send you the wallpaper!")
+
+    def test_end_card(self):
+        b = run_episode.cta_brand({"end_text": "Follow!"}, {"cta": {"word": "lava"}})
+        self.assertEqual(b["end_text"], "Follow!\nCOMMENT LAVA")
+        self.assertEqual(run_episode.cta_brand({"end_text": ""}, {"cta": {"word": "lava"}})["end_text"], "COMMENT LAVA")
+        self.assertEqual(run_episode.cta_brand({"end_text": "Hi"}, {})["end_text"], "Hi")
+
+
+class TrialReels(unittest.TestCase):
+    def test_settings(self):
+        off = postiz.settings_for("instagram", "instagram", {}, {})
+        self.assertFalse(off["is_trial_reel"])
+        self.assertNotIn("graduation_strategy", off)
+        on = postiz.settings_for("instagram", "instagram", {}, {"trial_reels": True, "graduation": "manual"})
+        self.assertTrue(on["is_trial_reel"])
+        self.assertEqual(on["graduation_strategy"], "MANUAL")
+
+
+class RunOnce(unittest.TestCase):
+    def test_answers_keyword_comments_once(self):
+        now = time.time()
+        stamp = time.strftime("%Y-%m-%dT%H:%M:%S+0000", time.gmtime(now - 3600))
+        old = time.strftime("%Y-%m-%dT%H:%M:%S+0000", time.gmtime(now - 9 * 86400))
+        ep = {"title": "Volcano", "cta": {"word": "LAVA", "gift": "text", "message": "Here you go!"}}
+        calls, db = [], {"replied": {}, "runs": []}
+
+        def fake_call(method, path, token, **p):
+            calls.append((method, path))
+            if path.endswith("/media"):
+                return {"data": [{"id": "p1", "caption": "Comment LAVA and I'll DM you", "timestamp": stamp,
+                                  "username": "me"}]}
+            if path.endswith("/comments"):
+                return {"data": [{"id": "c1", "text": "lava pls", "timestamp": stamp, "username": "fan"},
+                                 {"id": "c2", "text": "nice", "timestamp": stamp, "username": "fan2"},
+                                 {"id": "c3", "text": "LAVA", "timestamp": old, "username": "late"},
+                                 {"id": "c4", "text": "LAVA", "timestamp": stamp, "username": "me"}]}
+            return {"id": "r"}
+
+        dms = []
+        with mock.patch.object(igreply, "cfg", return_value={"token": "t", "user_id": "u", "public_reply": True}), \
+                mock.patch.object(igreply, "videos_with_cta", return_value={"volcano": (ep, igreply.cta_of(ep))}), \
+                mock.patch.object(igreply, "_call", side_effect=fake_call), \
+                mock.patch.object(igreply, "_json_call", side_effect=lambda path, tok, body: dms.append(body) or {}), \
+                mock.patch.object(igreply, "load", return_value=db), mock.patch.object(igreply, "save"), \
+                mock.patch.object(igreply, "GAP", 0), mock.patch("stats.load", return_value={"videos": {}}):
+            r = igreply.run_once(log=lambda *_: None, now=now)
+            self.assertEqual(r["replied"], 1)
+            self.assertEqual(dms[0]["recipient"], {"comment_id": "c1"})
+            self.assertIn(("POST", "c1/replies"), calls)
+            self.assertNotIn("c2", db["replied"])
+            self.assertFalse(db["replied"]["c3"]["ok"])           # too old for a DM: remembered, not sent
+            self.assertNotIn("c4", db["replied"])                 # my own comment
+            r2 = igreply.run_once(log=lambda *_: None, now=now)   # the next run doesn't answer c1 again
+            self.assertEqual(r2["replied"], 0)
+            self.assertEqual(len(dms), 1)
+
+    def test_no_token(self):
+        with mock.patch.object(igreply, "cfg", return_value={}):
+            self.assertTrue(igreply.run_once(log=lambda *_: None)["errors"])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -487,6 +487,16 @@ def ass_time(t):
     return f"{h}:{m:02d}:{t % 60:05.2f}"
 
 
+def cta_brand(brand, ep):
+    """The end card with the video's comment keyword under it ("COMMENT VOLCANO"), when it has one (igreply)."""
+    import igreply
+    c = igreply.cta_of(ep)
+    if not c:
+        return brand
+    end = str(brand.get("end_text") or "").strip()
+    return dict(brand, end_text=(end + "\n" if end else "") + f"COMMENT {c['word']}")
+
+
 def ass_text(s):
     return s.replace("\\", "").replace("{", "(").replace("}", ")").replace("\n", "\\N")
 
@@ -2388,7 +2398,7 @@ def main():
         if i in react:
             shot["react_at"] = round(AUDIO_LEAD + intro, 3)
         outro = float(cfg["audio"].get("outro", 1.3)) if i == len(ep["shots"]) - 1 else 0.0
-        brand = S.deep_merge(cfg["branding"], ep.get("branding", {}))
+        brand = cta_brand(S.deep_merge(cfg["branding"], ep.get("branding", {})), ep)
         if outro and brand.get("end_text"):
             # the end card shows for the last end_seconds: hold long enough that it comes after her last word
             # (it covered the last line's captions in every video of a series)
@@ -2534,7 +2544,7 @@ def main():
     cap_shots = ([dict(s, line=censor(s["line"])) if s.get("line") else s for s in ep["shots"]] if bleep
                  else ep["shots"])
     write_captions(build / "captions.ass", ep, cap_shots, timing, res, cap,
-                   S.deep_merge(cfg["branding"], ep.get("branding", {})), stickers)
+                   cta_brand(S.deep_merge(cfg["branding"], ep.get("branding", {})), ep), stickers)
     out_dir = ROOT / "output" / ("previews" if args.preview else "")
     out_dir.mkdir(parents=True, exist_ok=True)
     out = out_dir / (f"{name}_rough.mp4" if args.preview else f"{name}.mp4")

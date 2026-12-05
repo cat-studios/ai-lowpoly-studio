@@ -139,8 +139,10 @@ async function pageCreate() {
     // the script is written for the picked place (the set is made after it) - not for whatever set was selected
     CS.ep.brainrot = brainrotOn();
     const r = await api("POST", "/api/ai/script", { title: CS.ep.title, set: "new:" + picks.scene, scene_policy: "reuse", character: "",
-      model: CS.model, lines, tone: picks.tone, extra, co_stars: [], template: CS.ep.template, brainrot: brainrotOn() });
-    if (r.hook_style) CS.ep.hook_style = r.hook_style;        // the opening the writer was asked for (📊 Stats)
+      model: CS.model, lines, tone: picks.tone, extra, co_stars: [], template: CS.ep.template, brainrot: brainrotOn(),
+      cta: "auto" });                                         // a comment keyword when Settings -> 📸 Instagram says so
+    if (r.hook_style) CS.ep.hook_style = r.hook_style;
+    if (r.cta) CS.ep.cta = r.cta; else delete CS.ep.cta;        // the opening the writer was asked for (📊 Stats)
     if (r.set && !String(r.set).startsWith("new:")) {
       // a ready-made place (or a game map) fits the picked place: no new set (the server matched it)
       status("3/5 Using a ready-made place…");

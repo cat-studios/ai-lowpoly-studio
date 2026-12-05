@@ -211,6 +211,9 @@ def captions(video, chans=None, log=print):
     discord = str(ai.get("discord") or f"New video: **{title}**").strip()
     n = max_tags(c)
     comment = first_comment(c, ai, title)
+    import igreply
+    cta = igreply.cta_of(ep)                      # the comment keyword the Instagram auto-reply answers
+    cta_text = igreply.cta_line(cta).replace("I'll send you", "I'll DM you") if cta else ""
     out = {}
     for ch in (chans if chans is not None else channels()):
         conf = (c.get("channels") or {}).get(ch["id"], {})
@@ -219,7 +222,8 @@ def captions(video, chans=None, log=print):
         p = platform_of(ch["identifier"])
         if p == "instagram":
             tags = _tags(extra, topic, TRENDY["instagram"], limit=n)
-            out[ch["id"]] = {"platform": p, "content": f"{hook}\n.\n.\n{' '.join(tags)}" if tags else hook}
+            ig_hook = f"{hook}\n\n💬 {cta_text}" if cta_text else hook
+            out[ch["id"]] = {"platform": p, "content": f"{ig_hook}\n.\n.\n{' '.join(tags)}" if tags else ig_hook}
         elif p == "tiktok":
             tags = _tags(TRENDY["tiktok"][:1], extra, topic, TRENDY["tiktok"][1:], limit=n)
             tt_title = re.sub(r"\s{2,}", " ", re.sub(r"#\w+", "", yt_title)).strip() or title   # no "#shorts" on TikTok
@@ -244,9 +248,13 @@ def captions(video, chans=None, log=print):
 # --------------------------------------------------------------------------- drafts
 def settings_for(platform, identifier, text, c):
     if platform == "instagram":
-        return {"__type": "instagram-standalone" if "standalone" in identifier else "instagram",
-                "post_type": "post", "is_trial_reel": False, "collaborators": [],
-                "made_with_ai": bool(c.get("made_with_ai"))}
+        out = {"__type": "instagram-standalone" if "standalone" in identifier else "instagram",
+               "post_type": "post", "is_trial_reel": bool(c.get("trial_reels")), "collaborators": [],
+               "made_with_ai": bool(c.get("made_with_ai"))}
+        if out["is_trial_reel"]:           # Postiz passes it on as Instagram's trial_params
+            g = str(c.get("graduation") or "SS_PERFORMANCE").upper()
+            out["graduation_strategy"] = g if g in ("MANUAL", "SS_PERFORMANCE") else "SS_PERFORMANCE"
+        return out
     if platform == "youtube":
         return {"__type": "youtube", "title": text.get("title") or "New video", "type": c.get("youtube_privacy", "public"),
                 "selfDeclaredMadeForKids": "no", "tags": [{"value": t, "label": t} for t in text.get("tags", [])],

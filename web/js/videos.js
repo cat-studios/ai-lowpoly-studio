@@ -445,6 +445,7 @@ async function openVideoEditor(id) {
     <label>A shot in her room (🏠 My Room)<select data-act="bookend">${pairOpts([["__default", `Settings default (${({ "": "no", end: "end", start: "start", both: "start and end" })[(META.settings.home || {}).bookend || ""]})`],
       ["", "No"], ["end", "At the end - she waves bye"], ["start", "At the start"], ["both", "Start and end"]], ep.home_bookend === undefined ? "__default" : ep.home_bookend)}</select></label>
     ${drawExtras()}
+    ${drawCta()}
     <p class="muted small" style="margin-top:0">Subtitles and the title card. Tick to change for this video.</p>
     <div style="${VE_GRID}">${fieldRows("captions", D.captions, ep.captions || {})}</div>`;
   // on-screen extras in THIS video (the user, 2026-11-28: switch off the ones that don't make sense, then re-render)
@@ -464,6 +465,18 @@ async function openVideoEditor(id) {
     return `<div class="panel" style="margin:10px 0"><b>On-screen extras in this video</b>
       <p class="muted small" style="margin:4px 0 6px">Untick what doesn't make sense, then 🎬 Save &amp; re-render - the 3D frames are reused, so it's quick.</p>
       <div style="display:flex;flex-wrap:wrap;gap:6px 16px">${rows.join("")}</div></div>`;
+  };
+  // the Instagram comment keyword (igreply answers "Comment WORD" with a DM); shown on the end card
+  const drawCta = () => {
+    const c = ep.cta || {};
+    const gifts = Object.entries(CTA_GIFTS).map(([k, l]) => [k, l]);
+    return `<div class="panel" style="margin:10px 0"><b>💬 Comment keyword (Instagram auto-reply)</b>
+      <p class="muted small" style="margin:4px 0 6px">People who comment this word get a DM. It goes on the end card - 🎬 Save &amp; re-render reuses the frames.</p>
+      <label class="check"><input type="checkbox" data-act="cta-on" ${c.word ? "checked" : ""}> Use a keyword in this video</label>
+      ${c.word ? `<div style="${VE_GRID}">
+        <label>Keyword<input data-act="cta" data-k="word" value="${esc(c.word)}" maxlength="16"></label>
+        <label>They get<select data-act="cta" data-k="gift">${pairOpts(gifts, c.gift || "text")}</select></label>
+        <label>The DM's message<input data-act="cta" data-k="message" value="${esc(c.message || "")}" placeholder="(the default message)"></label></div>` : ""}</div>`;
   };
   const drawBrand = () => `<p class="muted small" style="margin-top:0">Watermark in a corner of every frame, and the end card (leave the text empty for none).</p>
     <div style="${VE_GRID}">${fieldRows("branding", D.branding, ep.branding || {})}</div>`;
@@ -649,6 +662,19 @@ async function openVideoEditor(id) {
         if (act === "val") { if (!el.disabled) setObj(el.dataset.obj, el.dataset.k, readVal(el)); return; }
         if (act === "lang") { if (el.value) ep.language = el.value; else delete ep.language; return draw(m); }
         if (act === "bookend") { if (el.value === "__default") delete ep.home_bookend; else ep.home_bookend = el.value; return; }
+        if (act === "cta-on") {
+          if (el.checked) { const d = ctaDefault(); ep.cta = { word: ctaWord(ep.title), gift: d.gift, message: d.message }; }
+          else delete ep.cta;
+          return draw(m);
+        }
+        if (act === "cta") {
+          ep.cta = ep.cta || {};
+          const v = el.dataset.k === "word" ? el.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 16) : el.value.trim();
+          if (el.dataset.k === "word" && !v) { delete ep.cta; return draw(m); }
+          ep.cta[el.dataset.k] = v;
+          if (el.dataset.k === "word") el.value = v;
+          return;
+        }
         if (act === "extra") {               // on-screen extras for this video only (captions.hud_kinds / stickers)
           ep.captions = ep.captions || {};
           if (el.dataset.k === "stickers") ep.captions.stickers = el.checked;
