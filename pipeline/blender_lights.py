@@ -110,3 +110,83 @@ def build(B):
             o.location = (p.x + off.x, p.y + off.y, max(0.0, p.z * 0.85) + off.z)
             o.keyframe_insert("location", frame=f)
     print(f"[build] mood lights: {', '.join(used)}")
+
+
+# --------------------------------------------------------------------------- a place's own light setup
+# Ready places (2026-12-05) carry recipe "lights": {"fill": [colour, strength], "rim": [colour, watts]}: the set's sun
+# is the key, a soft second sun from the other side fills the shadow side, and a spot behind her and above lights her
+# outline so she stands out from the background. The rim lights only the characters (light linking) - otherwise it
+# left a bright pool on the floor at her feet. Both go dark while a mood light (stage, lamp...) is in force.
+FILL_ROT = (1.05, -0.15, 0.6 + math.pi * 0.85)     # the key sun is (0.8, 0.25, 0.6): this comes from the other side
+RIM_OFF = (0.7, 2.1, 2.5)                          # behind her (the camera is on -y), a little to the side, up high
+RIM_CONE = 32
+DAYLIKE = (None, "day", "sunset", "dawn", "night")
+
+
+def _receivers(B):
+    """Every mesh of the main characters (rim light only lands on them)."""
+    out = []
+    for t in getattr(B, "TRACKS", {}).values():
+        root = getattr(t.get("rig"), "root", None)
+        if root is not None:
+            out += [o for o in root.children_recursive if o.type == "MESH"]
+    return out
+
+
+def place_rig(B, rig):
+    if not rig:
+        return
+    bpy, Vector = B.bpy, B.Vector
+    shots, info = B.SHOTS, B.shot_info
+    cur = current_lights(shots, B.LIGHT_KEYS)
+    on = [c in DAYLIKE for c in cur]
+    made = []
+    fill = rig.get("fill")
+    if fill:
+        ld = bpy.data.lights.new("place_fill", "SUN")
+        ld.color = B.hexcol(fill[0])
+        try:
+            ld.use_shadow = False
+        except Exception:
+            pass
+        o = bpy.data.objects.new("place_fill", ld)
+        B.scene.collection.objects.link(o)
+        o.rotation_euler = FILL_ROT
+        for si, inf in enumerate(info):
+            for fr in (inf["f0"], inf["f0"] + inf["n"] - 1):
+                ld.energy = float(fill[1]) if on[si] else 0.0
+                ld.keyframe_insert("energy", frame=fr)
+        made.append("fill")
+    rim = rig.get("rim")
+    aim = getattr(B.RIG, "aim_body", None) or getattr(B.RIG, "root", None)
+    if rim and aim is not None:
+        ld = bpy.data.lights.new("place_rim", "SPOT")
+        ld.color = B.hexcol(rim[0])
+        ld.spot_size, ld.spot_blend = math.radians(RIM_CONE), 0.5
+        try:
+            ld.use_shadow = False
+        except Exception:
+            pass
+        o = bpy.data.objects.new("place_rim", ld)
+        B.scene.collection.objects.link(o)
+        tc = o.constraints.new("TRACK_TO")
+        tc.target, tc.track_axis, tc.up_axis = aim, "TRACK_NEGATIVE_Z", "UP_Y"
+        watts = float(rim[1])
+        try:                                       # only the characters receive it
+            coll = bpy.data.collections.new("rim_receivers")
+            for m in _receivers(B):
+                coll.objects.link(m)
+            o.light_linking.receiver_collection = coll
+            made.append("rim")
+        except Exception as e:                     # no light linking: a weaker rim (the floor pool is fainter)
+            watts *= 0.4
+            made.append(f"rim (no light linking: {e})")
+        for si, inf in enumerate(info):
+            for fr in (inf["f0"], inf["f0"] + inf["n"] - 1):
+                ld.energy = watts if on[si] else 0.0
+                ld.keyframe_insert("energy", frame=fr)
+        off = Vector(RIM_OFF)
+        for fr, p in sorted(B.char_loc.items()):
+            o.location = (p.x + off.x, p.y + off.y, max(0.0, p.z * 0.85) + off.z)
+            o.keyframe_insert("location", frame=fr)
+    print(f"[build] place lights: {', '.join(made) or 'none'}")

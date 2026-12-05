@@ -2075,6 +2075,17 @@
   "particles": [],
   "created": 0,
   "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#5a64c0",
+      0.3
+    ],
+    "rim": [
+      "#ffe9a8",
+      1500.0
+    ]
+  },
+  "contact_shadows": true,
   "shot_light": "stage",
   "room": [
     10.0,
