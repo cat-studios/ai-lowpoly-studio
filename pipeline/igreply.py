@@ -12,7 +12,8 @@ page token to graph.facebook.com.
 
 Gifts (what the DM gives): "text" (your message only), "facts" (the video's checked facts with their Wikipedia
 links), "wallpaper" (the cover picture, as a Zipline link), "gif" (the video as a GIF, a Zipline link).
-CLI: python pipeline/igreply.py [run | check | words]
+CLI: python pipeline/igreply.py [run | check | words | forget <username>]
+Records are forgotten after KEEP_DAYS (90) - docs/privacy.html promises that.
 """
 import json
 import random
@@ -163,9 +164,29 @@ def load():
         return {"replied": {}, "runs": []}
 
 
-def save(db):
+KEEP_DAYS = 90               # answered-comment records are forgotten after this (privacy policy: 90 days). Safe:
+                             # posts older than POST_DAYS (45) aren't read, so an old comment is never seen again
+
+
+def save(db, now=None):
+    now = now or time.time()
     db["runs"] = db.get("runs", [])[-50:]
+    db["replied"] = {cid: r for cid, r in (db.get("replied") or {}).items()
+                     if now - float(r.get("at") or now) <= KEEP_DAYS * 86400}
     S.write_json(STORE, db)
+
+
+def forget(username):
+    """A person asked to be deleted (privacy policy): every record with their username goes. -> how many."""
+    who = str(username or "").strip().lstrip("@").lower()
+    if not who:
+        return 0
+    db = load()
+    keep = {cid: r for cid, r in (db.get("replied") or {}).items() if str(r.get("user") or "").lower() != who}
+    gone = len(db.get("replied") or {}) - len(keep)
+    db["replied"] = keep
+    save(db)
+    return gone
 
 
 # ----------------------------------------------------------------------------- videos with keywords
@@ -472,6 +493,8 @@ if __name__ == "__main__":
     arg = sys.argv[1] if len(sys.argv) > 1 else "run"
     if arg == "check":
         print(check())
+    elif arg == "forget":                     # igreply.py forget <instagram username>
+        print(f"{forget(sys.argv[2] if len(sys.argv) > 2 else '')} record(s) deleted")
     elif arg == "words":
         for k, (e, c) in videos_with_cta().items():
             print(f"{c['word']:12} {c['gift']:9} {k}")
