@@ -475,7 +475,8 @@ async function openCustomWizard() {
             if (res.status !== "done") return `<p class="muted small">The check couldn't run: ${esc(res.error || res.status)}</p>`;
             if (!res.claims.length) return '<p class="muted small">No checkable facts in this script.</p>';
             const bad = res.claims.filter((c) => c.verdict === "contradicted").length;
-            return `<p class="small"><b>${bad ? `❌ ${bad} may be wrong` : "✅ Nothing contradicted"}</b> - ${res.claims.length} fact${res.claims.length > 1 ? "s" : ""} checked. Fix a line in the Script step and check again.</p>
+            const fixBtn = res.fixed ? `<div class="btns" style="justify-content:center"><button id="cw-facts-fix" class="small-btn primary">✏ Use the fixed lines (${res.fixed})</button></div>` : "";
+            return `<p class="small"><b>${bad ? `❌ ${bad} may be wrong` : "✅ Nothing contradicted"}</b> - ${res.claims.length} fact${res.claims.length > 1 ? "s" : ""} checked.${bad ? (res.fixed ? " The AI rewrote the wrong lines from Wikipedia - use them, or fix them yourself in the Script step." : " Fix a line in the Script step and check again.") : ""}</p>${fixBtn}
               <ul class="small" style="text-align:left;margin:4px 0;padding-left:18px">${res.claims.map((c) => `<li>${FACT_ICON[c.verdict] || "❔"} ${c.shot ? `<span class="muted">shot ${c.shot}:</span> ` : ""}${esc(c.claim)}
                 ${c.note ? `<div class="muted">${esc(c.note)}</div>` : ""}${c.source ? `<a href="${esc(c.source)}" target="_blank" rel="noopener">source ↗</a>` : ""}</li>`).join("")}</ul>`;
           };
@@ -484,7 +485,7 @@ async function openCustomWizard() {
             btnEl.disabled = true;
             try {
               const id = await saveForCheck();
-              const job = await api("POST", "/api/factcheck", { id });
+              const job = await api("POST", "/api/factcheck", { id, fix: true });
               $("#cw-facts", box).innerHTML = "";
               watchJob(job, $("#cw-facts-job", box), (j) => {
                 btnEl.disabled = false;
@@ -492,6 +493,12 @@ async function openCustomWizard() {
                 if (!out) return;                        // the popup moved on
                 $("#cw-facts-job", box).innerHTML = "";
                 out.innerHTML = factsHtml(j.status === "done" ? j.result : { status: "error", error: "see the log", claims: [] });
+                const fb = $("#cw-facts-fix", box);
+                if (fb) fb.onclick = () => {             // the fixed script; the shots are directed again from it
+                  W.script = j.result.fixed_script;
+                  toast("Fixed lines in - check the script, then go on as before");
+                  go(CW_STEPS.findIndex((s) => s.name === "Script"));
+                };
               });
             } catch (err) { btnEl.disabled = false; throw err; }
           });

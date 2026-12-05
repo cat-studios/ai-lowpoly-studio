@@ -26,6 +26,7 @@ const TONES = ["funny", "wholesome", "chaotic", "sarcastic", "dramatic", "spooky
 const episodeId = (title) => ((title || "episode").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 40) || "episode")
   + "_" + Date.now().toString(36).slice(-5);
 
+const FACT_KINDS = new Set(["quick_facts", "myth_or_fact", "how_it_works", "deep_theory"]);   // factcheck.TEMPLATES
 async function saveEpisode() {
   if (!CS.ep.shots.length) throw new Error("Add at least one shot (write a script and direct it)");
   if (!CS.id) CS.id = episodeId(CS.ep.title);
@@ -160,6 +161,16 @@ async function pageCreate() {
     }
     status("4/5 Directing the shots…");
     await directEpisode(r.script);
+    if (FACT_KINDS.has(CS.ep.template || "")) {
+      // nobody reads the check before a random video renders: wrong facts are rewritten first (as in batches)
+      status("4/5 Checking the facts on Wikipedia…");
+      const id = await saveEpisode();
+      const fj = await waitJob(await api("POST", "/api/factcheck", { id, fix: true }), $("#make-job")).catch(() => null);
+      if (fj && fj.result && fj.result.fixed) {
+        status(`4/5 ${fj.result.fixed} wrong fact${fj.result.fixed > 1 ? "s" : ""} fixed - directing again…`);
+        await directEpisode(fj.result.fixed_script);
+      }
+    }
     status("5/5 Rendering the video (a few minutes)…");
     await renderEpisode();
     status("Done - the video is ready below.");

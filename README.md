@@ -961,6 +961,11 @@ Every request (with IP and browser) goes to the terminal and to `logs/server-YYY
 in `logs/jobs/`.
 
 ## Not tested yet
+To try the newer features in one go, run this in the studio folder while the studio is running - it queues one short
+test video per feature (`zz_test_<name>` on the Videos page; `list` shows what each one should show):
+```powershell
+python pipeline/feature_tests.py
+```
 - Her room's souvenirs in a real video, the weekly plan running by itself (and its Postiz drafts), and getting numbers from
   Instagram (📊 Stats) haven't been run for real yet.
 - The ElevenLabs voice, MDL converters with real game files, and the app on a real phone (only checked at phone

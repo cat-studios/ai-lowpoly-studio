@@ -252,6 +252,9 @@ def apply(lines, beats, visuals, log=print):
         elif name and PW.not_a_thing(name):
             log(f"  [plan] line {li + 1}: '{show}' isn't one object - not brought on")
         cam = SHOTS.get(v.get("shot") or "", "")
+        if label.strip() and cam in ("pov", "high"):
+            cam = ""                    # someone else's line: the viewer's-eye / top-down shots are hers (a POV on
+                                        # ratboy's line filmed him dark, from under a thing - 2026-12-05)
         if cam and not (own_toks & set(catalog.CAMERAS)):
             if cam == "medium" and not (arrived or held):
                 cam = ""                               # only when it comes on: a thing still there = the director's

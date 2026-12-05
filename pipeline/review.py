@@ -120,6 +120,13 @@ def dead_air_issues(ep, timing, mp4, ffmpeg, out):
                + " while she should still be talking", fix="Render it again (the sound is mixed again).")
 
 
+def shows_her(shot, ep):
+    """Should this shot show her? Not when someone else speaks it on their own camera (a two-shot still does)."""
+    sp = shot.get("speaker")
+    main = {"main", "", None, str((ep.get("character") or {}).get("id") or "")}
+    return sp in main or bool(shot.get("both") or shot.get("pair"))
+
+
 def picture_issues(ep, timing, build, ffmpeg, ollama, out, log=print):
     """The picture model looks at the middle frame of every shot that should show her, 8 at a time."""
     if not ollama:
@@ -131,6 +138,8 @@ def picture_issues(ep, timing, build, ffmpeg, ollama, out, log=print):
     for k, (s, t) in enumerate(zip(ep["shots"], timing["shots"])):
         if not t or s.get("cutaway") or any(e.get("cutaway") for e in s.get("events") or []):
             continue
+        if not shows_her(s, ep):
+            continue                   # someone else's line, filmed on them (5 of 60 checks flagged those, 2026-12-05)
         f = frames / f"f_{t['f0'] + max(0, t['n'] // 2):04d}.png"
         if f.exists() and t["n"] / fps >= 0.4:
             todo.append((k, f))

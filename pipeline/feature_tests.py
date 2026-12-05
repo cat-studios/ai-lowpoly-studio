@@ -1,0 +1,213 @@
+"""One short test video per feature that has only been checked on dev storyboards (2026-12-05: the user said "do all
+of those" to "a test batch of one video per feature would show which ones need work").
+
+Run it in the PRODUCTION folder while the studio is running (it uses the studio's own API, like a batch):
+    python pipeline/feature_tests.py                 # every test
+    python pipeline/feature_tests.py list            # what there is
+    python pipeline/feature_tests.py hug phone       # just those
+    (--save-only: direct and save, don't render; --port N: another studio than :8765)
+Each test is a hand-written script (no AI writer: the point is the feature, not the story), directed by the studio
+(/api/autodirect), saved as episodes/zz_test_<name>.json and queued for rendering. Look at them on the Videos page;
+each one's `feature_test` says what to look for.
+"""
+import json
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import settings as S  # noqa: E402
+from series import call  # noqa: E402
+
+CO = "{co}"        # replaced by one of your other characters (tests that need a co-star are skipped without one)
+
+TESTS = {
+    "show_it": {
+        "title": "What is inside a volcano?", "template": "what_if", "set": "park",
+        "look": "she points at things that appear beside her (a volcano, a rock), shows big / small with her arms, "
+                "counts on her fingers, and looks at you - no side / high shots on her lines",
+        "script": "Ever wondered what is inside a volcano?\n"
+                  "A volcano is a mountain with a hot heart of melted rock.\n"
+                  "First, the magma sits deep down in a huge chamber.\n"
+                  "Second, the pressure builds and builds like a shaken soda.\n"
+                  "The rock that comes out is so tiny you could hold it.\n"
+                  "But the cloud it makes is enormous, bigger than a city!\n"
+                  "So yes, a volcano is a mountain with a hot heart."},
+    "headers": {
+        "title": "Top 3 weirdest animals", "template": "top_five", "set": "park",
+        "look": "a 'NUMBER 3 / the axolotl' style header at the top for each entry, the big question / head fake",
+        "script": "These three animals should not exist.\n"
+                  "Number 3: the axolotl, a salamander that never grows up.\n"
+                  "Number 2: the platypus, a mammal that lays eggs.\n"
+                  "Number 1: the mantis shrimp, it punches like a bullet.\n"
+                  "Which one would you keep as a pet?"},
+    "pov": {
+        "title": "POV: you had a long day", "template": "pov", "set": "home",
+        "look": "the viewer's low camera, a POV card at the top, a battery that fills up, head pats, emotes",
+        "script": "[pov: you had a long day / and she noticed] Hey, you look exhausted.\n"
+                  "[battery: you 12] Your battery is almost empty, huh?\n"
+                  "[pat] Come here, let me fix that.\n"
+                  "[battery: you 60] See? Already better.\n"
+                  "[battery: you 100] All charged. Go get some sleep, okay?"},
+    "talk_show": {
+        "title": "Late night with a catgirl", "template": "talk_show", "set": "r_talk_show",
+        "look": "the stage spotlight in a dark room, puns, a sweat / sparkle emote",
+        "script": "Good evening and welcome to the show!\n"
+                  "[emote: sweat] Tonight's guest cancelled, so it's just me.\n"
+                  "[emote: sparkle] Which means I get all the snacks.\n"
+                  "Stay tuned, I might even sing."},
+    "walk_talk": {
+        "title": "What will people say about 2025 in 100 years?", "template": "walk_talk", "set": "park",
+        "co_star": True,
+        "look": "both walking towards the camera side by side, cameras cycling, boxed sentence captions",
+        "script": "In a hundred years, people will study us.\n"
+                  f"{CO}: They'll say we talked to our fridges.\n"
+                  "And we paid to watch other people play games.\n"
+                  f"{CO}: Honestly? Fair.\n"
+                  "History is going to roast us."},
+    "hug": {
+        "title": "When your friend comes back from a trip", "template": "what_if", "set": "home",
+        "co_star": True,
+        "look": "the co-star walks over and the two hug, arms behind each other's backs, then a solo hug to the camera",
+        "script": "My best friend is finally back!\n"
+                  f"{CO}: I missed you so much.\n"
+                  "[hug] Come here, you!\n"
+                  "[hug] And you too, watching this. Group hug."},
+    "couch_date": {
+        "title": "Movie night on the sofa", "template": "couch_date", "set": "r_living_room",
+        "co_star": True,
+        "look": "both sitting on the sofa, a pat / poke / cuddle, a kiss with silent close shots, then a tag scene",
+        "script": "Okay, movie night. You pick.\n"
+                  f"{CO}: [poke] The scary one.\n"
+                  "[cuddle] Fine, but I'm hiding behind you.\n"
+                  f"{CO}: [pat] Good girl.\n"
+                  "[kiss] Thank you for tonight.\n"
+                  "[@ kitchen] Tea afterwards, obviously."},
+    "phone": {
+        "title": "When he doesn't text back", "template": "what_if", "set": "home",
+        "look": "the lock screen with her texts stacking, the home screen of made-up apps, then a call screen",
+        "script": "[phone: lock, texts: hey / u up? / hellooo??] He still hasn't answered.\n"
+                  "[phone: home] Maybe I check every app. Again.\n"
+                  "[phone: call] Fine, I'm calling him.\n"
+                  "[phone: off] Voicemail. Typical."},
+    "desktop": {
+        "title": "When your computer has feelings", "template": "desktop", "set": "home",
+        "look": "her picture in a window on a made-up desktop, dragged around, an alert box with OK / Cancel",
+        "script": "Hi, I live in your computer now.\n"
+                  "[drag] Hey! Don't move my window!\n"
+                  "[dialog: Warning / Catgirl is feeling ignored] See? Even the computer agrees.\n"
+                  "[step_out] Okay, I'm coming out."},
+    "signs": {
+        "title": "I time travelled to Prague", "template": "what_if", "set": "park",
+        "look": "a wooden PRAGUE / 1601 signpost beside her, a paper with 'ETIQUETTE' written on it in her hand",
+        "script": "Time travel is real and I tried it.\n"
+                  "[sign: PRAGUE / 1601] It is 1601 and the streets smell of soup.\n"
+                  "[hold: paper \"ETIQUETTE\"] Rule one, bow to everyone.\n"
+                  "So I bowed to a horse. It bowed back."},
+    "her_room": {
+        "title": "Welcome to my room", "template": "what_if", "set": "home", "home_bookend": "end",
+        "look": "the hand-built room (souvenir shelf, desk, cat tree), this season's decorations, a wave at the end",
+        "script": "Welcome to my room!\n"
+                  "That's my desk where the magic happens.\n"
+                  "And that shelf? Souvenirs from every video.\n"
+                  "Okay, that's the tour. Bye!"},
+    "cosy_game": {
+        "title": "How dangerous are germs on your phone?", "template": "cosy_explainer", "set": "r_kitchen",
+        "look": "yellow one-word game captions, an HP bar over her head that drops and refills, a risk dial, the "
+                "magnifying glass full of germs, a propeller hat, pickup rings under things",
+        "script": "[hat: propeller, hp: 100] Your phone is dirtier than you think.\n"
+                  "[magnify: germs] Look at all these germs on the screen!\n"
+                  "[risk: high, hp: 40] Touching your face after? Risky.\n"
+                  "[hp: 100] Wipe it once a day and you're fine."},
+    "things_beside": {
+        "title": "What I keep on my desk", "template": "what_if", "set": "r_talk_show",
+        "look": "things that appear beside her stand on free spots - never on her, on the desk or on each other",
+        "script": "[+globe appear object] This globe reminds me to travel.\n"
+                  "[+lamp appear object] This lamp keeps me awake.\n"
+                  "[+cactus appear object, +globe vanish] And this cactus judges me.\n"
+                  "[+trophy appear object, +lamp vanish] And this is my trophy for best catgirl."},
+}
+
+
+def co_star(active):
+    """One of your other characters that has a model (for the tests with two characters)."""
+    for cid in S.character_ids():
+        if cid == active:
+            continue
+        prof = S.load_character(cid)
+        if prof.get("model") and (S.ROOT / prof["model"]).exists():
+            return cid, prof.get("name") or cid
+    return None, None
+
+
+def make(name, t, base, active, co, render=True):
+    script = t["script"]
+    co_stars = []
+    if t.get("co_star"):
+        if not co[0]:
+            print(f"  {name}: skipped - it needs a second character (Characters page)")
+            return None
+        script = script.replace(CO, co[1])
+        co_stars = [co[0]]
+    d = call(base, "POST", "/api/autodirect", {
+        "script": script, "set": t["set"], "start": "front", "cast": {}, "co_stars": co_stars, "beat_words": 4,
+        "beat_sets": [], "cast_ai": False, "scene_ai": False, "character": "", "title": t["title"],
+        "scene_policy": "reuse", "template": t["template"]})
+    eid = f"zz_test_{name}"
+    ep = {"title": t["title"], "set": d["set"], "start": d["start"], "shots": d["shots"], "script": script,
+          "template": t["template"], "feature_test": t["look"]}
+    if co_stars:
+        ep["co_stars"] = co_stars
+    if d.get("cast"):
+        ep["cast"] = d["cast"]
+    if t.get("home_bookend"):
+        ep["home_bookend"] = t["home_bookend"]
+    call(base, "PUT", f"/api/episodes/{eid}", ep)
+    if not render:
+        print(f"  {eid}: saved ({len(ep['shots'])} shots)")
+        return eid
+    job = call(base, "POST", "/api/render", {"id": eid, "fresh_voice": False, "reuse_frames": False})
+    print(f"  {eid}: queued (render job {job.get('id')}) - look for: {t['look']}")
+    return eid
+
+
+def main(args):
+    if args[:1] == ["list"]:
+        for k, t in TESTS.items():
+            print(f"{k:14} {t['title']} - {t['look']}")
+        return
+    render = "--save-only" not in args
+    port = 8765
+    if "--port" in args:
+        port = int(args[args.index("--port") + 1])
+        args = [a for i, a in enumerate(args) if a != "--port" and (i == 0 or args[i - 1] != "--port")]
+    args = [a for a in args if a != "--save-only"]
+    pick = [a for a in args if a in TESTS] or list(TESTS)
+    unknown = [a for a in args if a not in TESTS]
+    if unknown:
+        sys.exit(f"unknown test(s): {', '.join(unknown)} - `python pipeline/feature_tests.py list` shows them")
+    cfg = S.load_settings()
+    base = f"http://127.0.0.1:{port}"
+    try:
+        call(base, "GET", "/api/jobs", timeout=10)
+    except Exception as exc:
+        sys.exit(f"The studio isn't answering at {base} ({exc.__class__.__name__}) - start it first")
+    active = cfg.get("active_character")
+    co = co_star(active)
+    print(f"{len(pick)} feature test(s)" + (f", co-star {co[1]}" if co[0] else ", no co-star available"))
+    made = []
+    for name in pick:
+        try:
+            eid = make(name, TESTS[name], base, active, co, render)
+            if eid:
+                made.append(eid)
+        except Exception as exc:
+            print(f"  {name}: failed ({exc})")
+        time.sleep(0.5)
+    print(f"{len(made)} queued - they render one after another; see the Videos page." if render
+          else f"{len(made)} saved (not rendered).")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
