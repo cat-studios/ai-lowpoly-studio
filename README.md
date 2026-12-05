@@ -169,10 +169,10 @@ its file.
 ### Ideas
 What's trending today - Google Trends and Google News (science, tech, health) in the US, UK and Lithuania,
 Wikipedia (most-read, Did you know, On this day), NASA's picture of the day, holidays, Bluesky, Hacker News,
-YouTube's popular videos (with a free API key) and the day's top posts from subreddits you choose (👽 Reddit: with a
-free Reddit app key - sign in on reddit.com, go to reddit.com/prefs/apps, “create another app”, pick “script”,
-redirect URL http://localhost, then paste the client id and secret into Settings → AI tools → Ideas, where every
-source can be switched off and the subreddit list edited; adult posts are included) - turned into video ideas for an adult audience by your AI (no real people, brands or film/game franchises),
+YouTube's popular videos (with a free API key) and the day's top posts from subreddits you choose (👽 Reddit: read through your own Redlib - put its
+address in Settings → AI tools → Ideas, where every source can be switched off and the subreddit list
+edited; when Redlib doesn't answer, the free Arctic Shift archive stands in with posts a few days old;
+adult posts are included) - turned into video ideas for an adult audience by your AI (no real people, brands or film/game franchises),
 plus your own ideas. The list refreshes by itself every 12 hours (or press 🔄). Per idea: ✨ Titles (tap a title to
 make it as a Custom Video), 🪄 Custom Video, 📺 Series, ☆ star, 🙈 hide. Ideas used for a video are marked used, so
 you don't repeat yourself. Trending ideas also show up in Custom Video's first step, among the random video's topic
