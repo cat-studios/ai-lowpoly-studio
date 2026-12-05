@@ -37,6 +37,16 @@ YT_TOKEN = "https://oauth2.googleapis.com/token"
 YT_MAX = 200                      # newest uploads looked at per fetch
 YT_HISTORY = 200                  # subscriber counts kept per channel
 UA = {"User-Agent": "LowPolyStudio/1.0"}
+def _why(exc, token=""):
+    """An HTTPError's own message from Meta (never the token)."""
+    try:
+        body = exc.read().decode("utf-8", "replace")[:400]
+        body = json.loads(body).get("error", {}).get("message") or body
+    except Exception:
+        body = str(exc)
+    return str(body).replace(token, "***") if token else str(body)
+
+
 METRICS = ["views", "likes", "comments", "shares", "saved", "reach"]
 NUMBERS = ("views", "likes", "comments", "shares", "saved", "reach")
 
@@ -108,22 +118,37 @@ def fetch(log=print):
     if not token or not uid:
         raise SystemExit("Add your Instagram token and account id in Settings -> Stats first.")
     try:
-        media = _get(f"{uid}/media", token, fields="id,caption,permalink,timestamp,media_product_type", limit=50)
+        media = _get(f"{uid}/media", token, limit=50,
+                     fields="id,caption,permalink,timestamp,media_product_type,like_count,comments_count")
     except urllib.error.HTTPError as exc:
         body = exc.read().decode("utf-8", "replace")[:300].replace(token, "***")
         raise SystemExit(f"Instagram said no ({exc.code}): {body}")
-    posts = []
+    posts, no_insights = [], ""
     for m in media.get("data") or []:
         if m.get("media_product_type") not in ("REELS", "FEED", None):
             continue
         p = {k: m.get(k) for k in ("id", "caption", "permalink", "timestamp")}
+        if m.get("like_count") is not None:          # without the insights permission these still come
+            p["likes"] = m.get("like_count")
+        if m.get("comments_count") is not None:
+            p["comments"] = m.get("comments_count")
+        if no_insights:
+            posts.append(p)
+            continue
         try:
             ins = _get(f"{m['id']}/insights", token, metric=",".join(METRICS))
             for item in ins.get("data") or []:
                 vals = item.get("values") or [{}]
                 p[item["name"]] = vals[0].get("value") if vals else item.get("total_value", {}).get("value")
         except Exception as exc:
-            log(f"  no numbers for {m.get('permalink')}: {exc.__class__.__name__}")
+            why = _why(exc, token)
+            if "permission" in why.lower():          # the same for every post: say it once, in plain words
+                no_insights = why
+                log("  Instagram won't give views / reach: the token has no insights permission "
+                    "(instagram_manage_insights with Facebook login, instagram_business_manage_insights with "
+                    "Instagram login). Make a new token with it ticked - likes and comments still come.")
+            else:
+                log(f"  no numbers for {m.get('permalink')}: {why}")
         posts.append(p)
     db = load()
     db["posts"], db["fetched"] = posts, time.time()

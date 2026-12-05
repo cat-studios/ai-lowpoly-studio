@@ -218,11 +218,15 @@ def post(key, spec, log=print, sleep=time.sleep):
                             "(Settings -> Postiz & Zipline). Add your Zipline address and token, then post again.")
         report(0.15, "Uploading to Zipline")
         video_url = zipline.upload(reel, log=log)
-        if pic:
+    if pic:                                          # cover A / B (with the title) for every kind of token: Instagram
+        import zipline                               # fetches it from a link (a Facebook-login post used only the
+        if zipline.configured():                     # frame before, production 2026-12-05)
             try:
                 spec["cover_url"] = zipline.upload(pic, log=log)
             except Exception as exc:                 # the frame's moment still works
                 log(f"[instagram] cover not linked ({exc}) - using its frame instead")
+        else:
+            log("[instagram] cover: Zipline isn't set up, so Instagram gets the cover's frame (no title on it)")
     report(0.35, "Sending it to Instagram")
     created = igreply._json_call(f"{uid}/media", token, container_body(spec, video_url))
     cid = created.get("id")
