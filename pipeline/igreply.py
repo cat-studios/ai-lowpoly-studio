@@ -370,6 +370,90 @@ def counts():
     return out
 
 
+# ----------------------------------------------------------------------------- keeping the token alive
+# A token from the App Dashboard lasts 60 days. An Instagram-login token ("IG...") can be renewed for another 60 days
+# once it is 24 hours old and not yet expired (GET graph.instagram.com/refresh_access_token); one that ran out has to
+# be made again by hand. The studio renews it every RENEW_DAYS while it runs (autoreply_web.loop).
+TOKEN_STATE = ROOT / "assets" / "stats" / "token.json"
+RENEW_DAYS = 7
+RETRY_HOURS = 6                     # after a failed try
+LIFE_DAYS = 60
+
+
+def _fp(token):
+    import hashlib
+    return hashlib.sha1(token.encode()).hexdigest()[:12]
+
+
+def token_state(token=None, now=None):
+    """{fp, since (when we first saw / last renewed it), expires (estimate), last_try, error, renewed}. A token that
+    differs from the remembered one (pasted again in Settings) starts a fresh state: counted from now."""
+    now = now or time.time()
+    token = creds()[0] if token is None else token
+    try:
+        st = json.loads(TOKEN_STATE.read_text(encoding="utf-8"))
+    except Exception:
+        st = {}
+    if not token:
+        return {}
+    if st.get("fp") != _fp(token):
+        st = {"fp": _fp(token), "since": now, "expires": now + LIFE_DAYS * 86400, "renewed": 0}
+        S.write_json(TOKEN_STATE, st)
+    return st
+
+
+def _store_token(token):
+    """Only instagram.token changes in config/settings.json (the rest of the user's file stays as it is)."""
+    raw = {}
+    if S.SETTINGS_FILE.exists():
+        raw = json.loads(S.SETTINGS_FILE.read_text(encoding="utf-8-sig"))
+    raw.setdefault("instagram", {})["token"] = token
+    S.write_json(S.SETTINGS_FILE, raw)
+
+
+def renew_due(st, token, now=None):
+    now = now or time.time()
+    if not token.startswith("IG") or not st:
+        return False                          # Facebook-login tokens are renewed another way (an app secret)
+    if now - float(st.get("last_try") or 0) < RETRY_HOURS * 3600 and st.get("error"):
+        return False
+    return now - float(st.get("since") or now) >= RENEW_DAYS * 86400
+
+
+def renew_token(force=False, log=print, now=None):
+    """Renew the Instagram-login token when it's due (or `force`). Returns the state (with `error` on a failure)."""
+    now = now or time.time()
+    token = creds()[0]
+    st = token_state(token, now)
+    if not token or not (force or renew_due(st, token, now)):
+        return st
+    if not token.startswith("IG"):
+        st["error"] = "only Instagram-login tokens (they start with IG) can be renewed here - make a new one in Meta"
+        return st
+    st["last_try"] = now
+    try:
+        url = ("https://graph.instagram.com/refresh_access_token?" +
+               urllib.parse.urlencode({"grant_type": "ig_refresh_token", "access_token": token}))
+        with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:
+            d = json.load(r)
+        new = str(d.get("access_token") or "")
+        if not new:
+            raise IgError(f"no token in Instagram's answer: {str(d)[:200]}")
+        _store_token(new)
+        st = {"fp": _fp(new), "since": now, "renewed": now,
+              "expires": now + float(d.get("expires_in") or LIFE_DAYS * 86400)}
+        log("[instagram] token renewed - good until " + time.strftime("%Y-%m-%d", time.localtime(st["expires"])))
+    except urllib.error.HTTPError as exc:
+        body = exc.read().decode("utf-8", "replace")[:300].replace(token, "***")
+        st["error"] = f"Instagram said no ({exc.code}): {body}"
+    except Exception as exc:
+        st["error"] = f"{exc.__class__.__name__}: {str(exc)[:200].replace(token, '***')}"
+    if st.get("error"):
+        log(f"[instagram] token not renewed: {st['error']}")
+    S.write_json(TOKEN_STATE, st)
+    return st
+
+
 def check():
     """Is the token good? -> {ok, user, error}."""
     token, uid = creds()
@@ -377,7 +461,9 @@ def check():
         return {"ok": False, "error": "Add your Instagram token and account id first."}
     try:
         me = _call("GET", uid, token, fields="username")
-        return {"ok": True, "user": me.get("username") or uid}
+        st = token_state(token)
+        return {"ok": True, "user": me.get("username") or uid, "expires": st.get("expires"),
+                "renewed": st.get("renewed"), "renewable": token.startswith("IG"), "error": st.get("error")}
     except IgError as exc:
         return {"ok": False, "error": str(exc)}
 

@@ -1391,6 +1391,13 @@ browser-checked in dev; never run against the live API - no token in dev or prod
   share_to_feed, first_comment, cover}` (the old `postiz.trial_reels` rows are gone from the UI). Graph API version
   `igreply.VERSION` / `stats.GRAPH` = v27.0. Checked: the dev volcano video passes the spec; its Reel copy has moov
   before mdat, no elst, 48 kHz.
+- **Token renewal** (`tests/test_token_renew.py`): `igreply.token_state` (`assets/stats/token.json`: `fp` = sha1 of the
+  token, `since`, `expires` estimate, `renewed`, `last_try`, `error`; a different token = a fresh state from now),
+  `renew_due` (IG tokens only, `RENEW_DAYS` 7 after `since`, `RETRY_HOURS` 6 after a failure), `renew_token(force)` ->
+  `GET graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token` -> `_store_token` writes ONLY
+  `instagram.token` into the raw `config/settings.json` (Settings' 💾 Save sends MASK, so it keeps the file's newest).
+  `autoreply_web.loop` calls it every minute (cheap; also when the auto-reply is off); `POST /api/autoreply/renew`;
+  `check()` returns `expires` / `renewed` / `renewable` -> the igcheck line + 🔁 Renew now.
 
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no

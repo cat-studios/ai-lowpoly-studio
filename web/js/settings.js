@@ -688,7 +688,20 @@ function drawSettingsTab(st) {
     if (!box) return;
     box.innerHTML = '<span class="muted">Checking…</span>';
     const r = await api("GET", "/api/autoreply/check").catch((e) => ({ ok: false, error: e.message }));
-    box.innerHTML = r.ok ? `<span class="ok">✓ Connected as @${esc(r.user)}</span>` : `<span class="err">✗ ${esc(r.error)}</span>`;
+    const day = (t) => new Date(t * 1000).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" });
+    const life = !r.ok || !r.expires ? "" : r.renewable
+      ? ` · good until about ${day(r.expires)}, renewed automatically every week while the studio runs${r.renewed ? ` (last ${day(r.renewed)})` : ""}`
+      : ` · this kind of token isn't renewed here - make a new one in Meta before ${day(r.expires)}`;
+    box.innerHTML = (r.ok ? `<span class="ok">✓ Connected as @${esc(r.user)}</span><span class="muted">${life}</span>`
+      : `<span class="err">✗ ${esc(r.error)}</span>`)
+      + (r.ok && r.error ? `<br><span class="err">Last renewal failed: ${esc(r.error)}</span>` : "")
+      + (r.ok && r.renewable ? ` <button type="button" id="ig-renew" class="ghost small" title="Renew the token now (it must be a day old)">🔁 Renew now</button>` : "");
+    const rn = $("#ig-renew", body);
+    if (rn) rn.onclick = guard(async () => {
+      const x = await api("POST", "/api/autoreply/renew");
+      toast(x.ok ? `Token renewed - good until ${day(x.expires)}` : `Not renewed: ${x.error}`, !x.ok);
+      igCheck();
+    });
   };
   const igStatus = async () => {
     const box = $("#ig-status", body);

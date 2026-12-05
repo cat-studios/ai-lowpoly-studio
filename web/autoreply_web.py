@@ -40,6 +40,8 @@ def loop():
     while True:
         time.sleep(60)
         try:
+            if igreply.creds()[0]:
+                igreply.renew_token(log=lambda m: logs.event(f"INSTAGRAM {m}"))   # every RENEW_DAYS, quietly
             c = S.load_settings().get("instagram") or {}
             every = max(1, int(c.get("reply_every") or 3)) * 60
             if c.get("autoreply") and igreply.creds(c)[0] and time.time() - last >= every:
@@ -67,6 +69,9 @@ def handle(h, method, parts):
         return h.send_json(state())
     if method == "GET" and arg == "check":
         return h.send_json(igreply.check())
+    if method == "POST" and arg == "renew":            # Settings: 🔁 Renew the token now
+        st = igreply.renew_token(force=True, log=lambda m: logs.event(f"INSTAGRAM {m}"))
+        return h.send_json({"ok": not st.get("error"), "error": st.get("error"), "expires": st.get("expires")})
     if method == "POST" and arg == "run":
         run("by hand")
         return h.send_json(state())
