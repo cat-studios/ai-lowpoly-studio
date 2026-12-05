@@ -48,4 +48,4 @@ Before you record:
   with the free gift the video promised. Nobody else is messaged; one message per comment."
 - **manage_insights:** "The owner sees the views and reach of their own posts next to each video, to learn what works."
 
-Meta asks for the privacy policy URL on the app's Basic settings page before review: https://computingcat.com/lowpoly-studio/privacy.html (the site is in `site/lowpoly-studio/`, see its README).
+Meta asks for the privacy policy URL on the app's Basic settings page before review: https://computingcat.com/lowpoly-studio/privacy.html.
