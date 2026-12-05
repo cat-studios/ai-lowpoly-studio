@@ -1251,19 +1251,23 @@ dev storyboards `zz_check_hud`, `zz_check_magnify`, `zz_check_pickup`, `zz_check
 - **Look preset "Cosy Game"**: sharp pixels, `hd_res` [360, 640] (samples 4), saturation 1.14, contrast 1.06, bloom
   0.15, grain 2, no scanlines / vignette / tint. Never forced by the template; N64 Haze stays the default.
 
-## Reddit ideas (2026-12-05, the user: "look at subreddits and pull ideas"; `tests/test_reddit_ideas.py`; never run
-against the live API - no app key in dev)
+## Reddit ideas (2026-12-05, the user: "look at subreddits and pull ideas"; `tests/test_reddit_ideas.py`; live-checked
+from dev against the user's Redlib and Arctic Shift, not yet run from production)
 - `ideas.SOURCES["reddit"]` (switch `ideas.reddit`, "👽 Reddit"). Reddit's public .json / RSS answer 403 without an
-  account, so it uses the official API: a free "script" app's `ideas.reddit_id` + `ideas.reddit_secret` (a SECRET),
-  `reddit_token` = client_credentials grant (app-only, read-only, cached till a minute before `expires_in`),
-  `reddit_top(sub)` = `oauth.reddit.com/r/<sub>/top?t=day&limit=REDDIT_PER_SUB 12`, `REDDIT_UA` (generic, no user name).
+  account and Reddit no longer gives out API keys (the user couldn't make one - the official-API code was removed), so:
+  `reddit_sub(sub, base)` = the user's own **Redlib** (`ideas.redlib_url`, kept out of the repo: empty default) -
+  `redlib_top` reads `<base>/r/<sub>/top?t=day` (cookie `show_nsfw=on`), `redlib_items` parses its HTML (`div.post`,
+  "stickied" skipped, the last `/r/.../comments/` link in `h2.post_title`, `div.post_score` title = exact score, an
+  `nsfw` class) - else, when Redlib fails or has nothing, **Arctic Shift** (`ARCTIC`, a free public archive, no key):
+  scores stay 0/1 for ~36 h, so `arctic_top` reads posts `ARCTIC_AFTER` 5d .. `ARCTIC_BEFORE` 2d old (limit 100) and
+  `arctic_items` keeps the most upvoted (removed / stickied out). Logged "Redlib r/x: ... - using Arctic Shift".
 - `reddit_subs(cfg)`: Settings `ideas.reddit_subs` (a `list` row; "r/x" or a URL cleaned, duplicates out), empty =
   `REDDIT_SUBS` (hypotheticalsituation, whatif, todayilearned, interestingasfuck, explainlikeimfive, askscience,
-  NoStupidQuestions, Showerthoughts, AskReddit). `reddit_items`: stickied out, "TIL that / ELI5:" stripped,
-  `REDDIT_ONLY` AskReddit = what-if / would-you-rather titles only; NSFW (over_18) posts are KEPT (the user's
-  choice) - `BLOCK` words still apply to every source. Items carry `where` "r/<sub>" -> the idea (`pick_ideas`,
-  `add`) -> the Ideas card's source line. `PER_SOURCE_OF` reddit 45 (others 30). Without a key: logged as skipped;
-  a failing sub is skipped and the id / secret are blanked from the log.
+  NoStupidQuestions, Showerthoughts, AskReddit). `_reddit_post`: "TIL that / about / ELI5:" stripped, `REDDIT_ONLY`
+  AskReddit = what-if / would-you-rather titles only (its top of the day often has none -> Arctic Shift), at most
+  `REDDIT_PER_SUB` 12. NSFW posts are KEPT (the user's choice) - `BLOCK` words still apply to every source. Items carry
+  `where` "r/<sub>" -> the idea (`pick_ideas`, `add`) -> the Ideas card's source line; links go to the user's Redlib.
+  `PER_SOURCE_OF` reddit 45 (others 30).
 
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no
@@ -1682,7 +1686,7 @@ camera.
 - `pipeline/ideas.py`: `gather()` = Google Trends daily RSS for `REGIONS` US/GB/LT (the user chose all three),
   Wikipedia most-read (en + lt) and featured/"on this day" (Wikimedia feed API), and `CALENDAR` (holidays and
   seasons in the next 45 days, offline). Reddit refuses requests without an account (403 on JSON and RSS) - since
-  2026-12-05 it's read through the official API with an app key (see Reddit ideas). Generic User-Agent, nothing about the user is sent. `BLOCK` words (tragedies, politics, crime, weapons,
+  2026-12-05 it's read through the user's own Redlib, Arctic Shift as the backup (see Reddit ideas). Generic User-Agent, nothing about the user is sent. `BLOCK` words (tragedies, politics, crime, weapons,
   betting...) drop items before the AI; `pick_ideas` (Ollama, `PICK`) keeps family-friendly ones as {topic, angle,
   template}, in English, never a named person/brand/film/game franchise (original content), and a topic that's just
   the trending proper name ("Grand Theft Auto VI") is dropped. DB `assets/ideas/ideas.json` (gitignored): ideas are

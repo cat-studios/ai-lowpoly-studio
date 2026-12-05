@@ -7,7 +7,7 @@ Sources (free, no accounts, nothing about the user is sent - a generic User-Agen
   - Wikipedia's most-read articles of the day (English; Lithuanian for LT),
   - Wikipedia's featured article and "on this day" events,
   - a built-in calendar of upcoming holidays and seasons (no internet needed).
-  (Reddit refuses requests without an account - tried 2026-11-25, 403 on the JSON and the RSS.)
+  Reddit: through the user's own Redlib (a front-end), Arctic Shift as the backup - see reddit_sub.
 Raw items pass a word filter (no tragedies, politics, crime, gossip), then the AI keeps the ones that make a good
 adult-audience "What if / How does" video and writes each as {topic, angle, template}. Stored in
 assets/ideas/ideas.json (gitignored, the user's data): ideas are never deleted - hidden, starred or marked used
@@ -230,17 +230,19 @@ def youtube_popular(key):
     return out
 
 
-# --------------------------------------------------------------------------- Reddit (official API, app-only login)
-# Reddit refuses its public .json / RSS without an account (403), so this uses a free "script" app's client id +
-# secret (reddit.com/prefs/apps) with the client_credentials grant: read-only, public posts, never as the user.
+# --------------------------------------------------------------------------- Reddit (your Redlib, Arctic Shift backup)
+# Reddit refuses its public .json / RSS without an account and no longer hands out API keys, so the posts come from
+# the user's own Redlib (a Reddit front-end: Settings ideas.redlib_url) - the live "top of the day" with real scores,
+# read from its HTML - and, when that fails or is empty, from Arctic Shift (a free public Reddit archive, no key;
+# its scores stay 0/1 for ~36 h, so it reads posts 2-5 days old and keeps the most upvoted).
 REDDIT_SUBS = ["hypotheticalsituation", "whatif", "todayilearned", "interestingasfuck", "explainlikeimfive",
                "askscience", "NoStupidQuestions", "Showerthoughts", "AskReddit"]
-REDDIT_UA = "windows:lowpolystudio:1.0 (video ideas, read-only)"
-REDDIT_PER_SUB = 12                   # top posts of the day asked per subreddit
+REDDIT_PER_SUB = 12                   # posts kept per subreddit
 # AskReddit is mostly opinion threads: only the hypothetical ones become videos
 REDDIT_ONLY = {"askreddit": re.compile(r"\b(what if|what would happen|would you rather|hypothetical\w*|if you could|"
                                        r"imagine)\b", re.I)}
-_REDDIT_TOKEN = {}
+ARCTIC = "https://arctic-shift.photon-reddit.com/api/posts/search"
+ARCTIC_AFTER, ARCTIC_BEFORE = "5d", "2d"   # old enough for real scores
 
 
 def reddit_subs(cfg):
@@ -249,53 +251,90 @@ def reddit_subs(cfg):
         subs = subs.splitlines()
     out = []
     for s in subs if subs else REDDIT_SUBS:
-        s = re.sub(r"^(https?://)?(www\.|old\.)?(reddit\.com)?/?(r/)?", "", str(s).strip(), flags=re.I).strip("/ ")
+        s = re.sub(r"^(https?://)?[\w.-]*/?(r/)?", "", str(s).strip(), flags=re.I) if "/" in str(s) else str(s).strip()
+        s = s.strip("/ ").split("/")[0]
         if re.fullmatch(r"\w{2,30}", s) and s.lower() not in (o.lower() for o in out):
             out.append(s)
     return out
 
 
-def reddit_token(cid, secret, now=None):
-    """An app-only token (kept until a minute before it runs out)."""
-    import base64
-    import urllib.parse
-    now = now or time.time()
-    tok = _REDDIT_TOKEN.get(cid)
-    if tok and tok[1] > now + 60:
-        return tok[0]
-    req = urllib.request.Request("https://www.reddit.com/api/v1/access_token",
-                                 data=urllib.parse.urlencode({"grant_type": "client_credentials"}).encode(),
-                                 headers={"User-Agent": REDDIT_UA, "Authorization": "Basic " +
-                                          base64.b64encode(f"{cid}:{secret}".encode()).decode()})
-    with urllib.request.urlopen(req, timeout=12) as r:
-        d = json.loads(r.read())
-    if not d.get("access_token"):
-        raise RuntimeError(f"Reddit refused the app key ({d.get('error') or 'no token'})")
-    _REDDIT_TOKEN[cid] = (d["access_token"], now + float(d.get("expires_in") or 3600))
-    return d["access_token"]
+def _reddit_post(sub, title, score, nsfw, link):
+    """One post -> a trending item (None when it isn't wanted). NSFW posts are kept (adult audience)."""
+    import html
+    title = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", str(title or "")))).strip()
+    only = REDDIT_ONLY.get(sub.lower())
+    if not title or (only and not only.search(title)):
+        return None
+    title = re.sub(r"^(TIL|ELI5|TIFU|PSA|CMV)\s*[:\-–]?\s*((that|about|of)\s+)?", "", title, flags=re.I).strip()
+    return {"text": title[:200], "context": f"r/{sub}, {int(score or 0)} upvotes" + (", NSFW" if nsfw else ""),
+            "source": "reddit", "region": "WW", "where": f"r/{sub}", "score": int(score or 0), "url": link}
 
 
-def reddit_items(sub, listing):
-    """Posts of one subreddit's listing -> trending items. NSFW posts are kept (adult audience)."""
-    out, only = [], REDDIT_ONLY.get(sub.lower())
-    for ch in ((listing or {}).get("data") or {}).get("children") or []:
-        p = ch.get("data") or {}
-        title = re.sub(r"\s+", " ", str(p.get("title") or "")).strip()
-        if not title or p.get("stickied") or p.get("pinned") or (only and not only.search(title)):
+def redlib_items(sub, page, base):
+    """Posts on a Redlib listing page (its HTML: div.post > h2.post_title > the post's own link, div.post_score's
+    title = the exact score; class "stickied" = pinned, an "nsfw" tag = adult)."""
+    out = []
+    for block in re.split(r'<div class="post[ "]', page)[1:]:
+        head = block[:block.find(">")]
+        if "stickied" in head:
             continue
-        title = re.sub(r"^(TIL|ELI5|TIFU|PSA|CMV)\s*[:\-–]?\s*(that\s+)?", "", title, flags=re.I).strip()
-        out.append({"text": title[:200], "context": f"r/{sub}, {int(p.get('score') or 0)} upvotes",
-                    "source": "reddit", "region": "WW", "where": f"r/{sub}",
-                    "url": "https://www.reddit.com" + p["permalink"] if p.get("permalink") else None})
+        m = re.search(r'<h2 class="post_title">(.*?)</h2>', block, re.S)
+        if not m:
+            continue
+        links = re.findall(r'<a href="(/r/[^"]+/comments/[^"]+)"[^>]*>(.*?)</a>', m.group(1), re.S)
+        if not links:
+            continue
+        path, title = links[-1]
+        sc = re.search(r'class="post_score" title="(-?\d+)"', block)
+        nsfw = bool(re.search(r'class="[^"]*\bnsfw\b', block))
+        it = _reddit_post(sub, title, sc.group(1) if sc else 0, nsfw, base.rstrip("/") + path)
+        if it:
+            out.append(it)
+    return out[:REDDIT_PER_SUB]
+
+
+def redlib_top(sub, base):
+    req = urllib.request.Request(f"{base.rstrip('/')}/r/{sub}/top?t=day",
+                                 headers={"User-Agent": UA, "Accept": "text/html",
+                                          "Cookie": "show_nsfw=on; blur_nsfw=off"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        return redlib_items(sub, r.read().decode("utf-8", "replace"), base)
+
+
+def arctic_items(sub, d):
+    posts = [p for p in (d or {}).get("data") or [] if isinstance(p, dict)
+             and not p.get("stickied") and not p.get("removed_by_category")
+             and str(p.get("selftext") or "") not in ("[removed]", "[deleted]")]
+    posts.sort(key=lambda p: -int(p.get("score") or 0))
+    out = []
+    for p in posts:
+        link = f"https://www.reddit.com/r/{sub}/comments/{p['id']}/" if p.get("id") else None
+        it = _reddit_post(sub, p.get("title"), p.get("score"), p.get("over_18"), link)
+        if it:
+            out.append(it)
+        if len(out) >= REDDIT_PER_SUB:
+            break
     return out
 
 
-def reddit_top(sub, cid, secret):
-    token = reddit_token(cid, secret)
-    req = urllib.request.Request(f"https://oauth.reddit.com/r/{sub}/top?t=day&limit={REDDIT_PER_SUB}&raw_json=1",
-                                 headers={"User-Agent": REDDIT_UA, "Authorization": f"bearer {token}"})
-    with urllib.request.urlopen(req, timeout=12) as r:
-        return reddit_items(sub, json.loads(r.read()))
+def arctic_top(sub):
+    import urllib.parse
+    q = urllib.parse.urlencode({"subreddit": sub, "after": ARCTIC_AFTER, "before": ARCTIC_BEFORE, "limit": 100})
+    return arctic_items(sub, json.loads(_get(f"{ARCTIC}?{q}", timeout=25)))
+
+
+def reddit_sub(sub, base, log=print):
+    """Your Redlib first, then Arctic Shift (logged when it stands in)."""
+    if base:
+        try:
+            got = redlib_top(sub, base)
+            if got:
+                return got
+            why = "nothing on the page"
+        except Exception as exc:
+            why = f"{exc.__class__.__name__}: {str(exc)[:60]}"
+        log(f"[ideas] Redlib r/{sub}: {why} - using Arctic Shift")
+    return arctic_top(sub)
 
 
 def calendar_items(today=None):
@@ -344,11 +383,9 @@ def gather(log=print, cfg=None):
         jobs += [("YouTube popular", lambda: youtube_popular(cfg["youtube_key"]))]
     elif on("youtube"):
         log("[ideas] YouTube popular: skipped (add a YouTube API key in Settings -> AI tools)")
-    if on("reddit") and cfg.get("reddit_id") and cfg.get("reddit_secret"):
-        jobs += [(f"Reddit r/{s}", lambda s=s: reddit_top(s, cfg["reddit_id"], cfg["reddit_secret"]))
-                 for s in reddit_subs(cfg)]
-    elif on("reddit"):
-        log("[ideas] Reddit: skipped (add a Reddit app's client id and secret in Settings -> AI tools)")
+    if on("reddit"):
+        base = str(cfg.get("redlib_url") or "").strip()
+        jobs += [(f"Reddit r/{s}", lambda s=s: reddit_sub(s, base, log)) for s in reddit_subs(cfg)]
     for name, fn in jobs:
         try:
             got = fn()
@@ -356,9 +393,6 @@ def gather(log=print, cfg=None):
             log(f"[ideas] {name}: {len(got)}")
         except Exception as exc:
             msg = re.sub(r"key=[\w-]+", "key=...", str(exc))[:80]       # never print an API key
-            for secret in (cfg.get("reddit_secret"), cfg.get("reddit_id")):
-                if secret:
-                    msg = msg.replace(secret, "...")
             log(f"[ideas] {name}: skipped ({exc.__class__.__name__}: {msg})")
     keep = [it for it in items if not BLOCK.search(f"{it['text']} {it.get('context', '')}")]
     # at most PER_SOURCE items from one source (news alone gave 118): every source gets a say, and the AI pass
