@@ -94,7 +94,8 @@ class RunOnce(unittest.TestCase):
 
     def test_dm_goes_to_the_account_id_and_a_failed_one_is_retried(self):
         self.assertEqual(igreply.dm_path("IGabc", "178"), "178")       # Instagram login: never "me"
-        self.assertEqual(igreply.dm_path("EAAB", "178"), "me")         # a Facebook page token
+        self.assertEqual(igreply.dm_path("EAAB", "178"), "178")        # a Facebook-login token too (production)
+        self.assertEqual(igreply.dm_path("EAAB", ""), "me")
         now = time.time()
         stamp = time.strftime("%Y-%m-%dT%H:%M:%S+0000", time.gmtime(now - 60))
         ep = {"title": "Cats", "cta": {"word": "GRAVITY", "gift": "text", "message": "hi"}}
@@ -121,6 +122,14 @@ class RunOnce(unittest.TestCase):
         self.assertEqual(publics, [])                                   # its public reply was already there
         self.assertTrue(db["replied"]["c1"]["ok"])
         self.assertEqual(db["replied"]["c1"]["tries"], 2)
+
+    def test_retry_failed_gives_tries_back(self):
+        now = time.time()
+        db = {"replied": {"a": {"at": now, "ok": False, "tries": 3}, "b": {"at": now, "ok": True},
+                          "c": {"at": now, "ok": False, "why": "older than 7 days"}}, "runs": []}
+        with mock.patch.object(igreply, "load", return_value=db), mock.patch.object(igreply, "save"):
+            self.assertEqual(igreply.retry_failed(now=now), 1)
+        self.assertEqual(db["replied"]["a"]["tries"], 0)
 
     def test_no_token(self):
         with mock.patch.object(igreply, "cfg", return_value={}):
