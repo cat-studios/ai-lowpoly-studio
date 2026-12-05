@@ -13,6 +13,7 @@ import math
 import os
 import random
 import sys
+import types
 from pathlib import Path
 from mathutils import Euler, Matrix, Quaternion, Vector
 
