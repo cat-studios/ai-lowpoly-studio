@@ -231,8 +231,12 @@ ENDING_RULE = ("The LAST line lands the punchline and, where it fits, echoes the
 
 
 def pick_hook_style(rng=random):
-    """One hook style id (HOOK_STYLES), at random."""
-    return rng.choice(list(HOOK_STYLES))
+    """One hook style id (HOOK_STYLES): the ones your numbers favour more often (learn.py), else at random."""
+    try:
+        import learn
+        return learn.choose("hook_style", list(HOOK_STYLES), rng=rng) or rng.choice(list(HOOK_STYLES))
+    except Exception:
+        return rng.choice(list(HOOK_STYLES))
 
 
 def hook_rule(style):

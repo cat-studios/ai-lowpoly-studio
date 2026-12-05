@@ -213,6 +213,11 @@ def handle(h, method, parts):
             res = ST.summary()
             res["videos"] = [{"key": v["key"], "title": v["title"] or v["name"].replace("_", " ")} for v in list_videos()]
             res["connected"] = ST.connected()
+            try:
+                import learn
+                res["learned"] = learn.report(res["rows"])
+            except Exception as exc:
+                res["learned"] = {"error": str(exc)}
             return h.send_json(res)
         if method == "POST" and arg == "fetch":
             cmd = [sys.executable, "-u", str(SV.PIPE / "stats.py"), "fetch"]

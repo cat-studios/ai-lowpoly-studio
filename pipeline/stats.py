@@ -479,6 +479,9 @@ def facts(key):
             "set": ep.get("set") or "", "hook": next((s.get("line") for s in shots if s.get("line")), ""),
             "hook_style": ep.get("hook_style") or "?",                 # llm.HOOK_STYLES id ("?" = made before 2026-11-27)
             "brainrot": bool(ep.get("brainrot")),
+            "keyword": bool(ep.get("cta")),                            # a "Comment WORD" keyword (igreply)
+            "guest": bool(ep.get("co_stars") or any(isinstance(c, dict) and c.get("actor")
+                                                     for c in (ep.get("cast") or {}).values())),
             "shots": len(shots), "language": ep.get("language") or "en"}
 
 

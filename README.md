@@ -815,12 +815,38 @@ The "Comment WORD and I'll send you…" trick from growth Reels, built in. Setti
    when the studio posts to them itself (Postiz drafts keep their own calendar in Postiz).
 
 **The token stays alive by itself**: a token from Meta's dashboard lasts 60 days. While the studio runs it renews an
-Instagram-login token ("IG…") every week (Settings → 📸 Instagram shows "good until …" and 🔁 Renew now). If the
-studio is off for the whole 60 days, the token runs out and you make a new one in Meta. Facebook-login tokens aren't
-renewed here.
+Instagram-login token ("IG…") every week (Settings → 📸 Instagram shows "good until …" and 🔁 Renew now). A
+Facebook-login token ("EAA…") is renewed too once you fill in your Meta app's **App ID** and **App secret** (Meta →
+your app → App settings → Basic) in Settings → 📸 Instagram: once a day the studio asks Meta when the token really
+runs out, and with under 45 days left it swaps it for a fresh 60-day one. Tokens that never run out are left alone.
+Under 10 days left, Settings and the status dot warn you. If the studio is off for the whole 60 days, make a new
+token in Meta.
+
+**Cover**: the Reel's cover is your cover A/B picture (with the title) for every kind of token, sent through Zipline;
+without Zipline Instagram gets the cover's frame instead (no title on it). The first comment is posted right after.
+
+**Music**: Instagram's own music library can't be added through the API (only the app can). The studio's music is
+already mixed into the video.
 
 📊 Stats shows how many people commented a keyword and got their DM, per video. With an Instagram-login token
-("IG…") Stats reads graph.instagram.com, otherwise graph.facebook.com. Not tried against the live API yet.
+("IG…") Stats reads graph.instagram.com, otherwise graph.facebook.com. **Views and reach need the insights
+permission** (`instagram_manage_insights` with Facebook login, `instagram_business_manage_insights` with Instagram
+login): tick it, make a NEW token (a token keeps the permissions it was made with) and paste it in. Without it
+Stats says so once and still takes likes and comments.
+
+**Auto-made videos onto the calendar**: Settings → 🌙 Auto-make → "📅 Put finished videos on the post calendar"
+(for idle auto-make and the weekly plan, each its own switch): every finished video gets an Instagram post at the
+next free time slot, with the AI's caption and your posting defaults. With "Not when the check found a problem" a
+video whose check warns stays off it, for you to look at first. Change or cancel any of them on 📅 Calendar.
+
+### 🧠 Learning from the numbers
+📊 Stats → **🧠 What works on your account** scores each video with numbers by how its views rank among yours
+(70 %) and its likes / comments / shares / saves per view (30 %), and shows how each kind of video, hook style,
+length, brain rot, comment keyword and guest does compared to your average ("+35 %"). A trait with only a few
+videos stays near 0 % until there's more to go on. Once 6 videos have numbers (Settings → 🌙 Auto-make → 🧠 Learning
+from your numbers), the videos made without you - idle auto-make, the weekly plan, random videos - pick the kinds and
+hook styles that do better more often; 30 % of picks still try anything, so new kinds keep getting a chance. Your
+own videos are never changed.
 
 ## Command line
 

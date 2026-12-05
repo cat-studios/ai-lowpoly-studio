@@ -886,3 +886,10 @@ a.check-chip { text-decoration: none; }
   .cal-day { min-height: 54px; padding: 2px; }
   .cal-item { font-size: 9px; padding: 1px 3px; }
 }
+
+/* 🧠 What works (Stats, web/js/stats.js learnedPanel) */
+.st-bar.learn { display: grid; grid-template-columns: minmax(0, 14em) 1fr auto auto; gap: 8px; align-items: center; }
+.st-bar.learn i { display: block; height: 8px; border-radius: 4px; background: var(--muted, #888); opacity: .6; }
+.st-bar.learn i.up { background: #3fb871; opacity: 1; }
+.st-bar.learn i.down { background: #d9534f; opacity: .9; }
+@media (max-width: 760px) { .st-bar.learn { grid-template-columns: minmax(0, 9em) 1fr auto; } .st-bar.learn .muted { display: none; } }

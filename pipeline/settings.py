@@ -110,6 +110,8 @@ DEFAULTS = {
                   # the Videos page's 📸 Instagram button (igpost.py): the Post box starts with these
                   "trial_reels": True, "graduation": "SS_PERFORMANCE", "share_to_feed": True, "first_comment": True,
                   "cover": "a"},
+    # 🧠 learning from the numbers (learn.py): auto-made videos lean towards what does well on your account
+    "learn": {"on": True, "explore": 30, "min_videos": 6},
     # 📅 the post calendar (schedule.py): the time slots "next free slot" picks from, local time; days 0 = Monday
     "schedule": {"times": ["12:00", "18:00"], "days": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]},
     # Stats: YouTube numbers. The API key is ideas.youtube_key. client/refresh = optional OAuth for retention numbers

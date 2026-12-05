@@ -46,6 +46,10 @@ def due(plan, st, now=None):
 def kind_rank():
     """Kinds of video, best first by average views on the Stats page (kinds with 2+ numbers only)."""
     try:
+        import learn
+        import templates
+        if learn.model()[2]:                 # enough numbers: every kind, best lift first (learn.py)
+            return learn.rank("kind", list(templates.TEMPLATES))
         import stats
         return [e["value"] for e in stats.summary()["by"].get("kind", []) if e["videos"] >= 2]
     except Exception:              # no numbers (or Stats broken): the plan keeps its plain order
