@@ -623,13 +623,26 @@ def _singular(w):
     return w
 
 
+RELATIVE = {"that", "which", "who", "it", "they", "this"}
+
+
+def _animal_words():
+    """Animals propgen has a body for (a horse, a platypus...) - showable even with no imported model of them."""
+    try:
+        import propgen
+        return {w for ws in propgen.ANIMAL_FAMILIES.values() for w in ws if " " not in w}
+    except Exception:
+        return set()
+
+
 def topic_thing(text, title="", taken=()):
     """The solid thing a line talks about that's worth showing ("the red planet" -> ("red planet", "red_planet")),
     or None. A noun needs a determiner / number before it (with one word between at most), or to be plural, or to be
     in the title - "you rock" is no rock. Things in the title win (they're the topic); a thing shown twice is done."""
     words = re.findall(r"[a-z]+", re.sub(r"\[[^\]]*\]", " ", str(text or "").lower()))
     tw = {x for w in re.findall(r"[a-z]+", str(title or "").lower()) for x in (w, _singular(w))} - SHOW_STOP - DETS
-    vocab = SHOW_WORDS | HOLDABLE | _imported_words()
+    animals = _animal_words()
+    vocab = SHOW_WORDS | HOLDABLE | _imported_words() | animals
     best = None
     for j, w in enumerate(words):
         s = _singular(w) if _singular(w) in vocab else w     # volcanoes -> volcano; mars, venus stay whole
@@ -638,14 +651,18 @@ def topic_thing(text, title="", taken=()):
             continue
         if cast_kind(s) == "person" or list(taken).count(s) >= 2:
             continue
+        nxt = words[j + 1] if j + 1 < len(words) else ""
+        if nxt and (nxt in vocab or _singular(nxt) in vocab) and nxt not in SHOW_STOP:
+            continue                                  # "mantis shrimp": the last noun is the thing, this one describes it
         prev = words[j - 1] if j else ""
         noun_like = prev in DETS or (j > 1 and words[j - 2] in DETS) or w != s or s in tw or w in tw
         if not noun_like:
             continue
         adj = prev if prev and prev not in DETS and prev not in SHOW_STOP and j > 1 and words[j - 2] in DETS \
-            and len(prev) > 2 and not prev.endswith("ly") else ""
+            and words[j - 2] not in RELATIVE and len(prev) > 2 and not prev.endswith("ly") \
+            and (not prev.endswith("s") or prev.endswith("ous") or prev in vocab) else ""      # "that lays eggs": lays is no adjective
         phrase = f"{adj} {s}".strip()
-        score = (2 if s in tw else 0) + (1 if s in SHOW_WORDS else 0) - list(taken).count(s)
+        score = (2 if s in tw else 0) + (1 if s in SHOW_WORDS else 0) + (1.5 if s in animals else 0)             - list(taken).count(s)                    # an animal is the subject ("the platypus ... lays eggs")
         if best is None or score > best[0]:
             best = (score, phrase, re.sub(r"[^a-z0-9]+", "_", phrase).strip("_")[:24], s)
     return (best[1], best[2], best[3]) if best else None
@@ -774,10 +791,11 @@ def show_topic(shots, cast, title="", every=DEMO_EVERY, cap=MAX_TOPIC):
         if li > 0 and ss[0].get("set") != shots[lines[li - 1][0]].get("set"):
             busy = True
         if shows:
-            gap = 0                                   # it shows something already: count from here
+            gap = every - 1                           # the script's own thing: the next line may still show one
             continue
         gap += 1
-        if li == 0 or busy or gap < every or made >= cap:
+        entry = bool(HEADER_LABEL.match(" ".join(x.get("line", "") for x in ss).strip()))   # "Number 2: the platypus..."
+        if li == 0 or busy or (gap < every and not entry) or made >= cap:
             continue
         found = topic_thing(" ".join(s.get("line", "") for s in ss), title, taken)
         if not found:
@@ -1326,6 +1344,25 @@ def auto_header(line):
     else:
         heads = f"[{tag}] "
     return heads + label + ": " + rest
+
+
+def end_headers(lines):
+    """After the last header, the first line that turns to the viewer (a question, "comment...", "follow...")
+    takes the header off - "Which one would you keep?" isn't part of Number 1 any more."""
+    last = max((i for i, l in enumerate(lines) if re.search(r"(?i)\[[^\]]*\b(header|heading|section|chapter)\s*:", l)),
+               default=None)
+    if last is None:
+        return lines
+    for i in range(last + 1, len(lines)):
+        spoken = re.sub(r"\[[^\]]*\]", " ", lines[i]).strip()
+        if re.search(r"(?i)\b(header|heading|section|chapter)\s*:", lines[i]) or HEADER_LABEL.match(lines[i]):
+            return lines
+        if spoken.endswith("?") or TO_VIEWER.search(spoken):
+            out = list(lines)
+            m = re.match(r"^\s*\[", out[i])
+            out[i] = ("[header: off, " + out[i].lstrip()[1:]) if m else "[header: off] " + out[i]
+            return out
+    return lines
 
 
 # ------------------------------------------------------------------ mood lights' own effects

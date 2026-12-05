@@ -1454,6 +1454,23 @@ browser-checked in dev; never run against the live API - no token in dev or prod
   `GET /api/stats` `learned` -> Stats panel `learnedPanel`. Never touches videos the user makes by hand.
 - Instagram music: the Graph API can't add library music (only `audio_name` renames the original audio) - not done.
 
+## Feature-test review fixes (2026-12-05, the 4 production renders show_it / headers / signs / walk_talk;
+`tests/test_review_fixes_1205.py`; dev storyboards `zz_check_walk_end`, `zz_check_signs_paper`; NOT yet re-rendered)
+- Hearts: `catalog.PARTICLE_WORDS["hearts"]` lost a bare "heart" ("a hot heart of melted rock" rained hearts).
+- `show_topic`: a line where the script shows something itself sets `gap = every - 1` (it pushed the next demo two
+  lines back - the horse never came); a list entry (`HEADER_LABEL` on the line's text, "Number 2: ...") ignores the gap.
+  `topic_thing`: `propgen.ANIMAL_FAMILIES` words are showable (+1.5: the topic), a noun followed by another vocabulary
+  noun is a modifier ("mantis shrimp"), no adjective after `RELATIVE` words or from an -s word ("that lays eggs" was a
+  "lays egg" pebble). Families gained axolotl, shrimp / prawn / eel, crab / lobster / scorpion.
+- `direct_story.end_headers` (in `direct` after `auto_header`): after the last header, the first line that asks
+  ("?") or turns to the viewer (`TO_VIEWER`) gets `[header: off]`.
+- `imported.MIN_REAL_H` 0.05: smaller stored / asked real heights are ignored (the AI said a cloud is 0.02 m - a
+  flat ribbon in a cutaway); `TYPICAL_HEIGHT` cloud 2.5, rainbow 3.
+- `blender_build`: a two-shot (`both`) with move `follow` aims at the pair's middle per frame (the aim stayed where
+  the pair would be mid-shot, 2.5 m ahead - an empty first second), and its clear-view check runs along that path.
+- `blender_cast.written_in_hand()`: shots where she holds a thing with writing (cast `label` / def `sign`) aren't
+  pulled back by `demo_focus` to keep a place sign in frame (ETIQUETTE was unreadable).
+
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no
   procedural tail on actor rigs); speaking people are always Actors - role match, else a generic actor in new colours

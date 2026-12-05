@@ -216,12 +216,12 @@ hyena jaguar panther lynx cougar puma badger beaver skunk mole sloth armadillo a
 gorilla orangutan lemur gibbon baboon mammoth wombat platypus mongoose weasel tapir okapi caribou ibex chinchilla
 guinea lizard gecko iguana chameleon crocodile alligator turtle tortoise frog toad newt salamander trex pronghorn
 greyhound poodle beagle husky labrador retriever terrier dachshund bulldog corgi chihuahua pug hare jackrabbit
-tamarin marmoset capuchin macaque mandrill""".split()),
+tamarin marmoset capuchin macaque mandrill axolotl""".split()),
     "fish": set("fish goldfish shark whale dolphin salmon tuna koi trout piranha orca clownfish pufferfish catfish "
-                "swordfish carp guppy stingray seahorse cod".split()),
+                "swordfish carp guppy stingray seahorse cod shrimp prawn eel".split()),
     "bug": set("ant ants beetle ladybug ladybird bug bugs insect fly housefly cockroach cricket grasshopper "
                "firefly mosquito termite weevil butterfly moth bee bees wasp hornet spider dragonfly "
-               "cicada mantis flea".split()),
+               "cicada mantis flea crab lobster scorpion".split()),
 }
 ANIMAL_COLORS = {   # body, wing/back, beak/snout - when the description names no colour
     "pigeon": ("#8d93a3", "#6c7282", "#3a3c44"), "dove": ("#eceef2", "#c9ccd4", "#e8a050"),

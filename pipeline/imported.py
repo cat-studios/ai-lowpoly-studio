@@ -1347,7 +1347,9 @@ def model_def(model_id, kind="", looks=""):
 # Real-world heights (m). Model files use any units - a Pug measured 2.65, a Cow 5.1, a Bicycle 3.1 - so a
 # model is scaled to how tall the real thing is: this table by name, else Ollama's answer (cached in the index
 # as "real_height"), else its own height if that's believable.
+MIN_REAL_H = 0.05     # the AI once said a cloud is 0.02 m tall - a flat ribbon in a cutaway (2026-12-05)
 TYPICAL_HEIGHT = [
+    ({"cloud"}, 2.5), ({"rainbow"}, 3.0),
     ({"traffic", "light"}, 3.0), ({"traffic", "sign"}, 2.2), ({"traffic", "cone"}, 0.7),
     ({"ambulance"}, 2.6), ({"school", "bus"}, 3.0), ({"bus"}, 3.1), ({"train"}, 3.8), ({"tram"}, 3.4),
     ({"truck"}, 3.0), ({"van"}, 2.1), ({"suv"}, 1.8), ({"sport"}, 1.2), ({"taxi"}, 1.5), ({"cop"}, 1.5),
@@ -1369,7 +1371,7 @@ TYPICAL_HEIGHT = [
 
 def real_height(m):
     """How tall the real thing is (m), or None when only Ollama can say (see ask_height)."""
-    if m.get("real_height"):
+    if m.get("real_height") and float(m["real_height"]) >= MIN_REAL_H:   # older answers like a 2 cm cloud: ignored
         return float(m["real_height"])
     ws = words(m.get("name", "")) | set(m.get("tags") or [])
     for need, h in TYPICAL_HEIGHT:
@@ -1389,7 +1391,7 @@ def ask_height(m, ollama, log=print):
                           "typical real one is, in metres.", f"Object: {' '.join(sorted(words(m['name'])))}",
                           temperature=0.2)
         h = float(r.get("height_m"))
-        if not 0.02 <= h <= 60:
+        if not MIN_REAL_H <= h <= 60:
             return None
     except Exception as exc:
         log(f"[imported] couldn't ask how big '{m['name']}' is ({exc.__class__.__name__})")
