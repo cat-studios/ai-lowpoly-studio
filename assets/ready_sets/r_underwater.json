@@ -2387,6 +2387,17 @@
   ],
   "created": 0,
   "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#b8ccff",
+      0.55
+    ],
+    "rim": [
+      "#fff2d6",
+      1200.0
+    ]
+  },
+  "contact_shadows": true,
   "marks": {
     "center": [
       0.0,

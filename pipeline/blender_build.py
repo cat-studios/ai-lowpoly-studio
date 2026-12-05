@@ -2845,6 +2845,8 @@ if _sun is not None and _lk and "WORLD_NODES" in globals():
 # the lights of the mood lights (stage spotlight, desk lamp, sun shafts, backstage): blender_lights
 import blender_lights
 blender_lights.build(_types.SimpleNamespace(**globals()))
+# a ready place's own fill + rim lights (recipe "lights")
+blender_lights.place_rig(_types.SimpleNamespace(**globals()), (EP.get("set_recipe") or {}).get("lights"))
 
 # --------------------------------------------------------------------------- render settings
 r = scene.render

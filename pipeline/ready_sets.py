@@ -492,6 +492,13 @@ def _add(recipe, kind, pos, rot_deg=0.0, v=None, s=1.0, z=0.0):
     return d
 
 
+# light -> (fill [colour, sun strength], outdoor rim colour, rim watts)
+RIG_LIGHT = {"day": (["#b8ccff", 0.55], "#fff2d6", 1200.0),
+             "sunset": (["#8f9cff", 0.5], "#ffa060", 1400.0),
+             "night": (["#5a64c0", 0.3], "#9fb8ff", 1500.0),
+             "stage": (["#5a64c0", 0.3], "#ffe9a8", 1500.0)}
+
+
 def recipe(pid):
     """The recipe of ready place `pid` (not saved)."""
     import setgen
@@ -508,6 +515,12 @@ def recipe(pid):
            "floor": p["floor"], "fog": p.get("fog") or ([12.0, 30.0] if indoor else [16.0, 48.0]),
            "props": [], "custom_props": {}, "ambience": p["ambience"], "textures": {},
            "particles": list(p.get("particles") or []), "created": 0, "designed_by": "ready"}
+    # the light setup (blender_lights.place_rig): the sun is the key, a cool fill from the other side, a rim behind her
+    # in the room's lamp colour (outside: the sun's), and soft contact shadows under the furniture
+    fill, rim_col, rim_w = RIG_LIGHT.get(light, RIG_LIGHT["day"])
+    rec["lights"] = {"fill": list(p.get("fill") or fill),
+                     "rim": list(p.get("rim") or [pal["light"] if indoor else rim_col, rim_w])}
+    rec["contact_shadows"] = True
     if light == "stage":       # the talk show: dark, a spotlight on her (blender_build reads shot_light)
         rec["light"], rec["shot_light"] = "night", "stage"
     marks = {"center": [0.0, 0.0], "front": [0.0, -2.5], "left": [-2.6, -0.5], "right": [2.6, -0.5],

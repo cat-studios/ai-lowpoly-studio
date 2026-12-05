@@ -22,6 +22,7 @@ class Places(unittest.TestCase):
             self.assertTrue(r.get("ready"), pid)
             self.assertTrue(r["props"], pid)
             self.assertTrue(r["marks"], pid)
+            self.assertTrue(r["lights"]["fill"] and r["lights"]["rim"] and r["contact_shadows"], pid)
 
     def test_checked_in_files(self):
         for pid in RS.PLACES:

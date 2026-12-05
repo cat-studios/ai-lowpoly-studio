@@ -1793,6 +1793,17 @@
   "particles": [],
   "created": 0,
   "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#8f9cff",
+      0.5
+    ],
+    "rim": [
+      "#ffa060",
+      1400.0
+    ]
+  },
+  "contact_shadows": true,
   "marks": {
     "center": [
       0.0,

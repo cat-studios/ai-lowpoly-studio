@@ -3269,6 +3269,17 @@
   "particles": [],
   "created": 0,
   "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#5a64c0",
+      0.3
+    ],
+    "rim": [
+      "#ffb070",
+      1500.0
+    ]
+  },
+  "contact_shadows": true,
   "room": [
     10.0,
     8.0

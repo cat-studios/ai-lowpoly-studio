@@ -1029,6 +1029,81 @@ def make_thing(name, kind, d, helpers):
 
 
 # --------------------------------------------------------------------------- entry point
+# soft contact shadows under floor things (ready places, 2026-12-05): a see-through dark disc, darkest in the middle
+CONTACT_ALPHA = 0.45          # how dark it is
+CONTACT_MIN_H = 0.25          # flat things (rugs, mats) get none
+CONTACT_MAX = 4.5             # nor huge ones (a building's footprint is its own floor)
+
+
+def contact_material():
+    m = bpy.data.materials.get("contact_shadow")
+    if m:
+        return m
+    m = bpy.data.materials.new("contact_shadow")
+    if m.node_tree is None:
+        m.use_nodes = True
+    N, L = m.node_tree.nodes, m.node_tree.links
+    N.clear()
+    out = N.new("ShaderNodeOutputMaterial")
+    tc = N.new("ShaderNodeTexCoord")
+    # generated coords 0..1 over the disc -> -1..1 -> a spherical gradient (1 in the middle, 0 at the rim)
+    mp = N.new("ShaderNodeMapping")
+    mp.inputs["Location"].default_value = (-1.0, -1.0, 0.0)    # z flat: the top face is at z = 1
+    mp.inputs["Scale"].default_value = (2.0, 2.0, 0.0)
+    grad = N.new("ShaderNodeTexGradient")
+    grad.gradient_type = "SPHERICAL"
+    edge = N.new("ShaderNodeMath")          # dark to 2/3 of the radius, then fading out to the rim
+    edge.operation, edge.inputs[1].default_value, edge.use_clamp = "MULTIPLY", 3.0, True
+    pw = N.new("ShaderNodeMath")
+    pw.operation, pw.inputs[1].default_value = "MULTIPLY", CONTACT_ALPHA
+    tr = N.new("ShaderNodeBsdfTransparent")
+    dark = N.new("ShaderNodeEmission")
+    dark.inputs["Color"].default_value = (0.0, 0.0, 0.0, 1.0)
+    mix = N.new("ShaderNodeMixShader")
+    L.new(tc.outputs["Generated"], mp.inputs["Vector"])
+    L.new(mp.outputs["Vector"], grad.inputs["Vector"])
+    L.new(grad.outputs["Fac"], edge.inputs[0])
+    L.new(edge.outputs[0], pw.inputs[0])
+    L.new(pw.outputs[0], mix.inputs[0])
+    L.new(tr.outputs[0], mix.inputs[1])
+    L.new(dark.outputs[0], mix.inputs[2])
+    L.new(mix.outputs[0], out.inputs["Surface"])
+    for attr, val in (("surface_render_method", "BLENDED"), ("blend_method", "BLEND"), ("shadow_method", "NONE")):
+        try:
+            setattr(m, attr, val)
+        except Exception:
+            pass
+    return m
+
+
+def contact_shadows(roots):
+    """A soft shadow under every thing that stands on the floor (its footprint, a bit bigger)."""
+    bpy.context.view_layer.update()
+    mt, n = contact_material(), 0
+    for root in roots:
+        pts = [o.matrix_world @ Vector(c) for o in root.children_recursive if o.type == "MESH"
+               for c in o.bound_box]
+        if not pts:
+            continue
+        x0, x1 = min(p.x for p in pts), max(p.x for p in pts)
+        y0, y1 = min(p.y for p in pts), max(p.y for p in pts)
+        z0, z1 = min(p.z for p in pts), max(p.z for p in pts)
+        w, d = x1 - x0, y1 - y0
+        if z0 > 0.08 or z1 - z0 < CONTACT_MIN_H or max(w, d) > CONTACT_MAX:
+            continue
+        rx, ry = w * 0.5 + 0.22, d * 0.5 + 0.22     # 22 cm past its edges
+        o = H.prim("cyl", f"contact_{root.name}", ((x0 + x1) / 2, (y0 + y1) / 2, 0.009), (rx, ry, 0.001), (0, 0, 0),
+                   color="#000000", vertices=16)
+        o.data.materials.clear()
+        o.data.materials.append(mt)
+        try:
+            o.visible_shadow = False
+        except Exception:
+            pass
+        n += 1
+    print(f"[sets] contact shadows: {n}")
+
+
 def build(recipe, helpers):
     global H, R, RNG, ACC
     H, R = helpers, recipe
@@ -1060,6 +1135,7 @@ def build(recipe, helpers):
     else:
         ground_outdoor(recipe.get("floor", "grass"), pal)
     custom = recipe.get("custom_props") or {}
+    roots = []
     for i, p in enumerate(recipe.get("props", [])):
         fn = PROP_BUILDERS.get(p["kind"])
         if not fn and p["kind"] in custom:
@@ -1072,7 +1148,10 @@ def build(recipe, helpers):
         s = p.get("scale", 1.0)
         root.scale = (s, s, s)
         fn(root, p)
+        roots.append(root)
         if recipe.get("air"):
             root["drift"] = True       # everything floats; falling sets stream it upward (blender_build)
+    if recipe.get("contact_shadows") and not recipe.get("air"):
+        contact_shadows(roots)
     print(f"[sets] built '{recipe.get('name')}' ({recipe.get('theme')}) with {len(recipe.get('props', []))} props")
     return {k: tuple(v) for k, v in recipe["marks"].items()}

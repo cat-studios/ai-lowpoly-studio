@@ -1100,8 +1100,19 @@ production)
   panel), 🌀 Pattern worlds (the pattern panel), 🎲 Made sets (newest first; picture / generate panels and
   🧹 `POST /api/sets/trash_made` = every kind "made" set (not home) -> `sets/.trash/cleared-made-<stamp>/`, refused
   while a set / render / preview job is queued or running). `list_sets` gives `kind`, `ready`, `edited`.
-- Not done yet from the same plan: a light setup per place (key / fill / rim), DOF + a gliding camera option,
-  code-made materials (wood, tiles, brick, fabric, grass).
+- **Light setup per place** (ready places only; storyboard `zz_check_place_light` at 540x960 against the same place
+  without it): recipe `lights {fill: [colour, sun strength], rim: [colour, watts]}` (`ready_sets.RIG_LIGHT` by the
+  place's light; a place's own `fill` / `rim` win; the indoor rim takes the room's lamp colour) ->
+  `blender_lights.place_rig` (after the mood lights): the set's sun is the key, a shadowless fill sun from the other
+  side (`FILL_ROT`), a SPOT rim `RIM_OFF` behind / above her tracking `aim_body`, lighting ONLY the main characters
+  (light linking: `receiver_collection` of every TRACKS rig mesh - else a bright pool on the floor), both keyed to 0
+  while a mood light (stage, lamp...) is in force. Her materials are emission 0.55 + diffuse and near white, so the
+  rim needs ~1200-1500 W to show (hair edges, the shirt's shoulders). `contact_shadows: True` ->
+  `blender_sets.contact_shadows`: under every floor thing (bottom < 8 cm, >= 25 cm tall, footprint <= 4.5 m) a
+  BLENDED black disc 22 cm past its edges, dark to 2/3 of the radius then fading (`CONTACT_ALPHA` 0.45; the
+  gradient's mapping is flat in z - the disc's top face is generated z = 1, which made it fully clear).
+- Not done yet from the same plan: DOF + a gliding camera option, code-made materials (wood, tiles, brick, fabric,
+  grass).
 
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no

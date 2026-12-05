@@ -2360,6 +2360,17 @@
   "particles": [],
   "created": 0,
   "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#8f9cff",
+      0.5
+    ],
+    "rim": [
+      "#ffb347",
+      1400.0
+    ]
+  },
+  "contact_shadows": true,
   "room": [
     10.0,
     8.0
