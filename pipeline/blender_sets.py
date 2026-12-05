@@ -877,6 +877,16 @@ def _room():
     return w / 2, d / 2
 
 
+def detail(o, part, slot):
+    """Code-made material (blender_detail) on a floor / wall / ground when the recipe asks for one ("materials":
+    {"floor": kind, "wall": kind}) and ComfyUI gave it no texture."""
+    kind = (R.get("materials") or {}).get(part)
+    if not kind or (R.get("textures") or {}).get(slot):
+        return
+    import blender_detail
+    blender_detail.apply(o, kind, H.add_fog)
+
+
 def floor_indoor(kind, pal):
     c1, c2 = (pal["floor"] + pal["floor"])[:2]
     hw, hd = _room()
@@ -884,13 +894,14 @@ def floor_indoor(kind, pal):
     # cameras stand outside it, and the bottom of the frame showed a white band of nothing (2026-11-27)
     x0, x1, y0, y1 = -hw, hw, -hd - FRONT_APRON, hd
     if kind == "planks":
-        tiles(x0, x1, y0, y1, 2 * hw, 0.5, c1, c2, lambda i, j: j % 2)
+        o = tiles(x0, x1, y0, y1, 2 * hw, 0.5, c1, c2, lambda i, j: j % 2)
     elif kind == "checker_small":
-        tiles(x0, x1, y0, y1, 0.5, 0.5, c1, c2, lambda i, j: (i + j) % 2)
+        o = tiles(x0, x1, y0, y1, 0.5, 0.5, c1, c2, lambda i, j: (i + j) % 2)
     elif kind == "metal":
-        tiles(x0, x1, y0, y1, 1.0, 1.0, c1, c2, lambda i, j: (i + j) % 2)
+        o = tiles(x0, x1, y0, y1, 1.0, 1.0, c1, c2, lambda i, j: (i + j) % 2)
     else:
-        tiles(x0, x1, y0, y1, 1.0, 1.0, c1, c2, lambda i, j: (i + j) % 2)
+        o = tiles(x0, x1, y0, y1, 1.0, 1.0, c1, c2, lambda i, j: (i + j) % 2)
+    detail(o, "floor", "floor")
 
 
 def tiles(x0, x1, y0, y1, sx, sy, c1, c2, pattern):
@@ -912,6 +923,7 @@ def tiles(x0, x1, y0, y1, sx, sy, c1, c2, pattern):
     o = bpy.data.objects.new("floor", me)
     H.scene.collection.objects.link(o)
     texture_world_uv(o, "floor", size=2.0)
+    return o
 
 
 def walls(pal):
@@ -923,6 +935,7 @@ def walls(pal):
     P("cube", "trim_left", (-hw, 0, 0.6), (0.05, hd + 0.2, 0.6), trim, None)
     for w in (wb, wl):
         texture_world_uv(w, "walls", size=2.5)
+        detail(w, "wall", "walls")
     dollhouse_walls(hw, hd, shade(wall, 0.9))
 
 
@@ -956,6 +969,7 @@ def dollhouse_walls(hw, hd, colour):
 def ground_outdoor(kind, pal):
     base = pal["floor"][0]
     g = P("cyl", "ground", (0, 0, -0.05), (60, 60, 0.05), base, None, vertices=24)
+    detail(g, "floor", "floor")
     if texture_world_uv(g, "floor", size=3.0):
         kind = "textured"       # skip the colour patches; the texture carries the detail
     sky_backdrop()

@@ -1414,6 +1414,10 @@
     ]
   },
   "contact_shadows": true,
+  "materials": {
+    "floor": "sand",
+    "wall": "plaster"
+  },
   "marks": {
     "center": [
       0.0,

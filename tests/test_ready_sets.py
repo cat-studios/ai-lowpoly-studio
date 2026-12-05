@@ -13,6 +13,11 @@ import ready_sets as RS  # noqa: E402
 import setgen  # noqa: E402
 
 
+# blender_detail.SIZES (that module needs Blender)
+DETAIL_KINDS = {"wood", "tile", "tile_small", "metal", "plaster", "brick", "stone", "grass", "sand", "snow", "asphalt",
+                "fabric", "sugar"}
+
+
 class Places(unittest.TestCase):
     def test_thirty_places_build(self):
         self.assertGreaterEqual(len(RS.PLACES), 30)
@@ -23,6 +28,8 @@ class Places(unittest.TestCase):
             self.assertTrue(r["props"], pid)
             self.assertTrue(r["marks"], pid)
             self.assertTrue(r["lights"]["fill"] and r["lights"]["rim"] and r["contact_shadows"], pid)
+            self.assertIn(r["materials"]["floor"], DETAIL_KINDS, pid)
+            self.assertIn(r["materials"]["wall"], DETAIL_KINDS, pid)
 
     def test_checked_in_files(self):
         for pid in RS.PLACES:

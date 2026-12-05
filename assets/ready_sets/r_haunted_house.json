@@ -3280,6 +3280,10 @@
     ]
   },
   "contact_shadows": true,
+  "materials": {
+    "floor": "wood",
+    "wall": "wood"
+  },
   "room": [
     10.0,
     8.0

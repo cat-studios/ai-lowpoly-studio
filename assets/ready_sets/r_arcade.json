@@ -1643,6 +1643,10 @@
     ]
   },
   "contact_shadows": true,
+  "materials": {
+    "floor": "tile",
+    "wall": "plaster"
+  },
   "room": [
     10.0,
     8.0

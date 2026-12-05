@@ -2086,6 +2086,10 @@
     ]
   },
   "contact_shadows": true,
+  "materials": {
+    "floor": "wood",
+    "wall": "plaster"
+  },
   "shot_light": "stage",
   "room": [
     10.0,

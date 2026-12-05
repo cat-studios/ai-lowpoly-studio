@@ -2371,6 +2371,10 @@
     ]
   },
   "contact_shadows": true,
+  "materials": {
+    "floor": "tile",
+    "wall": "stone"
+  },
   "room": [
     10.0,
     8.0
