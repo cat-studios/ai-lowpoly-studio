@@ -181,7 +181,7 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
         lines = [llm.fix_label(l, her) for l in lines]
     except ImportError:
         pass
-    lines = [auto_header(l) for l in lines]
+    lines = end_headers([auto_header(l) for l in lines])
     lines = bring_labelled(lines, speakers, cast)
     brought = [ev["who"] for l in lines for ev in parse_directions(l, marks)[0].get("events", [])]
     for who in brought:

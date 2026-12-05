@@ -2710,6 +2710,14 @@ for si, shot in enumerate(SHOTS):
         off = Vector((perp.x * dist, perp.y * dist, 1.7 - low))
         lens = 28                             # the distance above assumes a wide lens, whatever the shot's camera
         aim_obj = empty(f"both{si}", None, (center.x, center.y, 1.0 - low))
+        if shot.get("move") == "follow":
+            # walking together (a stroll's two-shot): camera AND aim travel with the pair - an aim fixed at the
+            # shot's middle looked at an empty path for the first second of a long last shot (2026-12-05)
+            loc_of = {fr: sum((t_["loc"][fr] for t_ in TRACKS.values()), Vector()) / len(TRACKS)
+                      for fr in range(f0, f1 + 1)}
+            for fr in range(f0, f1 + 1):
+                aim_obj.location = Vector((loc_of[fr].x, loc_of[fr].y, 1.0 - low))
+                aim_obj.keyframe_insert("location", frame=fr)
         if name == "face_off":
             # in profile, face to face (fix_faces turns them to each other): at head height, tight on the two heads
             # (a 9:16 frame at 35 mm is ~0.48 x the distance wide)
@@ -2757,7 +2765,7 @@ for si, shot in enumerate(SHOTS):
         # furniture between the camera and the speaker (the post office counter filled half a side shot): swing the
         # camera round her to the nearest clear angle
         fm = (f0 + f1) // 2
-        if both:                                         # a two-shot: the pair's middle (a park tree filled one, 2026-12-03)
+        if both and shot.get("move") != "follow":        # a two-shot: the pair's middle (a park tree filled one, 2026-12-03)
             views = [(center, center, fr) for fr in (f0, fm, f1)]
         elif shot.get("move") == "follow":               # the camera travels with her: check along the way
             views = [(loc_of[fr], loc_of[fr], fr) for fr in (f0, fm, f1)]

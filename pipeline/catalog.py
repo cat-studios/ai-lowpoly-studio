@@ -147,7 +147,7 @@ PARTICLE_WORDS = {   # words in a spoken line that switch an effect on (when the
     "embers": ("fire", "burning", "flames", "lava", "embers"), "petals": ("petals", "blossom", "blossoms"),
     "leaves": ("leaves", "autumn", "fall leaves"), "dust": ("dusty", "sandstorm"),
     "fireflies": ("fireflies", "firefly"), "droplets": ("droplets", "raindrops on"),
-    "hearts": ("hearts", "heart", "crush"), "music_notes": ("music notes", "singing", "song"),
+    "hearts": ("hearts", "crush", "in love", "love you", "heart eyes"),   # not a bare "heart": "the heart of a volcano" "music_notes": ("music notes", "singing", "song"),
     "coins": ("coins", "coin", "jackpot"), "candy": ("candy", "sweets", "candies"), "puffs": ("clouds", "cloud"),
     "sprinkles": ("sprinkles", "sprinkle"), "pixels": ("pixels", "pixel", "8-bit"),
     "bolts": ("lightning", "thunder"), "bats": ("bats", "bat"), "paws": ("paws", "paw prints"),

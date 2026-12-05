@@ -1061,11 +1061,31 @@ def demo_focus(plan):
     shot it stands in frames her and it together, not just the shot it appears in."""
     stay = [(f, p1) for f, n, verb, p0, p1 in plan if verb == "appear"]
     gone = [f for f, n, verb, p0, p1 in plan if verb in ("vanish", "exit")]
+    reading = written_in_hand()
     for t_on, where in stay:
         t_off = min([f for f in gone if f > t_on] + [B.TOTAL + 1])
         for si, info in enumerate(B.shot_info):
-            if info["f0"] + info["n"] > t_on and info["f0"] < t_off and not B._is_cutaway(B.SHOTS[si]):
+            if info["f0"] + info["n"] > t_on and info["f0"] < t_off and not B._is_cutaway(B.SHOTS[si]) \
+                    and si not in reading:
                 FOCUS.setdefault(si, where.copy())
+
+
+def written_in_hand():
+    """Shots where she holds something with writing on it ("[hold: paper "ETIQUETTE"]"): the camera stays on her
+    and it - a sign beside her pulled the frame back until the word was unreadable (2026-12-05)."""
+    cast = B.EP.get("cast") or {}
+    out, active = set(), set()
+    for k, s in enumerate(B.SHOTS):
+        for e in s.get("events") or []:
+            info = cast.get(e.get("who")) or {}
+            written = info.get("label") or (info.get("def") or {}).get("sign")
+            if e.get("do") == "hold" and written:
+                active.add(e.get("who"))
+            elif e.get("who") in active:
+                active.discard(e.get("who"))
+        if active:
+            out.add(k)
+    return out
 
 
 def note_focus(f, where):
