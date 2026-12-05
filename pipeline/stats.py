@@ -30,7 +30,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import settings as S  # noqa: E402
 
 STORE = ROOT / "assets" / "stats" / "stats.json"
-GRAPH = "https://graph.facebook.com/v21.0"
+GRAPH = "https://graph.facebook.com/v27.0"
 YT_DATA = "https://www.googleapis.com/youtube/v3"
 YT_ANALYTICS = "https://youtubeanalytics.googleapis.com/v2/reports"
 YT_TOKEN = "https://oauth2.googleapis.com/token"

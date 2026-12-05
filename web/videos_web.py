@@ -2,7 +2,7 @@
 Videos: episodes (save / load / the video editor), render, the Videos list, stats, Zipline links,
 Postiz drafts.
 
-Mounted by web/server.py under /api/episodes, /api/render, /api/videos, /api/stats, /api/zipline, /api/postiz. `h`
+Mounted by web/server.py under /api/episodes, /api/render, /api/videos, /api/stats, /api/zipline, /api/instagram, /api/postiz. `h`
 is the request handler (server.Handler); server names are read as SV.<name> when a request comes in.
 """
 import json
@@ -39,6 +39,10 @@ def list_videos():
         zip_links = json.loads((SV.OUTPUT / "zipline.json").read_text(encoding="utf-8"))
     except Exception:
         zip_links = {}
+    try:                                         # 📸 posted to Instagram from the studio (pipeline/igpost.py)
+        ig_posts = json.loads((SV.OUTPUT / "instagram.json").read_text(encoding="utf-8"))
+    except Exception:
+        ig_posts = {}
     for v in sorted(SV.OUTPUT.glob("*.mp4"), key=lambda p: p.stat().st_mtime, reverse=True):
         sheet = v.with_name(v.stem + "_shots.png")
         ep = by_slug.get(v.stem)
@@ -68,6 +72,7 @@ def list_videos():
                     "check": check.get("issues") if isinstance(check, dict) else None,
                     "postiz": {p: (e.get("state") or "DRAFT") for p, e in sent.get(v.stem, {}).items()
                                if isinstance(e, dict)} or None,
+                    "instagram": (ig_posts.get(v.stem) or [None])[-1],
                     "zipline": (zip_links.get(v.name) or {}).get("url")
                     if (zip_links.get(v.name) or {}).get("size") == v.stat().st_size else None,
                     "sheet": f"/media/{sheet.name}" if sheet.exists() else None,
@@ -276,6 +281,45 @@ def handle(h, method, parts):
                 return h.send_json({"ok": True, "url": zipline.upload(mp4, log=lambda *a: None)})
             except Exception as exc:
                 return h.send_json({"ok": False, "error": str(exc)})
+
+    if head == "instagram":                  # 📸 posting a video to Instagram as a Reel / trial reel (pipeline/igpost.py)
+        import igpost
+        if arg == "prepare" and method == "POST":       # the Post box: AI caption, first comment, defaults, checks
+            b = h.body_json()
+            key = str(b.get("video") or "")
+            mp4 = SV.OUTPUT / f"{key}.mp4"
+            if "/" in key or not mp4.exists():
+                raise ValueError("no such video")
+            out = {"ok": True, "defaults": igpost.defaults(), "posted": igpost.posted(key)}
+            try:
+                info = igpost.probe(mp4)
+                out["problems"] = igpost.spec_problems(info, mp4.stat().st_size)
+                out["seconds"] = round(info["seconds"], 1)
+            except Exception as exc:
+                out["problems"] = [f"couldn't read the video ({exc})"]
+            import igreply
+            import zipline
+            token = igreply.creds()[0]
+            out["ready"] = bool(token and igreply.creds()[1])
+            out["needs_zipline"] = token.startswith("IG") and not zipline.configured()
+            try:
+                out.update(igpost.caption(key, log=lambda *a: None))
+            except Exception as exc:
+                out.update(caption="", comment="", caption_error=str(exc))
+            return h.send_json(out)
+        if arg == "post" and method == "POST":           # the user pressed 📸 Post in that box: publish (a job)
+            b = h.body_json()
+            key = str(b.get("video") or "")
+            if "/" in key or not (SV.OUTPUT / f"{key}.mp4").exists():
+                raise ValueError("no such video")
+            spec = {k: b.get(k) for k in ("caption", "trial", "graduation", "share_to_feed", "comment", "cover")}
+            tmp = SV.ROOT / "build" / f"igpost_{key}.json"
+            tmp.parent.mkdir(exist_ok=True)
+            tmp.write_text(json.dumps(spec), encoding="utf-8")
+            cmd = [sys.executable, "-u", str(SV.PIPE / "igpost.py"), key, "--spec", str(tmp)]
+            title = f"Instagram {'trial reel' if spec.get('trial') else 'Reel'}: {key}"
+            return h.send_json(SV.submit(SV.Job("instagram", title, cmd)).to_dict())
+        return h.send_json({"error": "unknown"}, 404)
 
     if head == "postiz":                     # drafts on the user's Postiz (nothing is published from here)
         import postiz
