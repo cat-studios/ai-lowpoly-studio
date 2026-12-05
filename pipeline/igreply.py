@@ -29,7 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import settings as S  # noqa: E402
 
 STORE = ROOT / "assets" / "stats" / "replies.json"
-VERSION = "v21.0"
+VERSION = "v27.0"
 UA = {"User-Agent": "LowPolyStudio/1.0"}
 DM_DAYS = 7                 # Instagram: a private reply within 7 days of the comment
 POST_DAYS = 45              # posts older than this aren't read any more

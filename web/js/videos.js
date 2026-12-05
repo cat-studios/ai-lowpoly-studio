@@ -139,6 +139,7 @@ const VID_FILTERS = [
   ["postiz", "📤 Sent to Postiz", (v) => !!v.postiz],
   ["posted", "✅ Posted", (v) => !!v.postiz && Object.values(v.postiz).includes("PUBLISHED")],
   ["unsent", "📭 Not sent yet", (v) => !v.postiz],
+  ["instagram", "📸 On Instagram", (v) => !!v.instagram],
   ["zipline", "🔗 On Zipline", (v) => !!v.zipline],
   ["clean", "✓ Checked, all fine", (v) => Array.isArray(v.check) && !v.check.length],
   ["issues", "⚠️ Has issues", (v) => Array.isArray(v.check) && v.check.length > 0],
@@ -174,9 +175,11 @@ function drawVideos() {
         ${v.check ? (v.check.length ? `<button class="check-chip ${v.check.some((i) => i.level === "warn") ? "warn" : ""}" data-check="${esc(v.key)}" title="What the check after the render found">⚠️ ${v.check.length} to look at</button>`
           : '<span class="check-chip ok" title="The check after the render found nothing">✓ checked</span>') : ""}
         ${v.postiz ? `<span class="check-chip ${pzState(v) === "posted" ? "ok" : ""}" title="Sent to Postiz: ${esc(Object.entries(v.postiz).map(([p, s]) => `${p} ${s.toLowerCase()}`).join(", "))}">📤 ${pzState(v)}</span>` : ""}
+        ${v.instagram ? `<a class="check-chip ok" href="${esc(v.instagram.permalink || "#")}" target="_blank" rel="noopener" title="Posted to Instagram ${esc(new Date(v.instagram.at * 1000).toLocaleString())}">📸 ${v.instagram.trial ? "trial reel" : "posted"}</a>` : ""}
         ${v.zipline ? `<a class="check-chip" href="${esc(v.zipline)}" target="_blank" rel="noopener" title="On your Zipline">🔗 Zipline</a>` : ""}</div>
       <div class="btns"><a class="btn" href="${esc(v.url)}" download>⬇ Download</a>
         ${v.episode ? `<button data-redit="${esc(v.episode)}" class="primary">✏️ Edit</button>` : ""}
+        ${!v.previous ? `<button data-igpost="${esc(v.key)}" title="Post it to Instagram as a Reel or trial reel">📸 Post</button>` : ""}
         ${META.settings.postiz?.url ? `<button data-pz="${esc(v.key)}">📤 Postiz</button>` : ""}
         ${META.settings.zipline?.url ? `<button data-zip="${esc(v.key)}" title="Upload to your Zipline and copy the link">🔗 Link</button>` : ""}
         ${v.sheet ? `<button data-sheet="${esc(v.sheet)}" title="One frame from every shot">🎞 Shots</button>` : ""}
@@ -251,12 +254,51 @@ function drawVideos() {
     try { await navigator.clipboard.writeText(r.url); toast("Link copied ✓"); }
     catch { await uiPrompt("Your link", { label: "Copy it from here", value: r.url, ok: "Done" }); }
   })));
+  $$("[data-igpost]").forEach((b) => b.onclick = guard(async (e) => busy(e.currentTarget, "✍ Getting ready…", async () => {
+    const video = b.dataset.igpost, box = document.getElementById("pz-" + video);
+    const r = await api("POST", "/api/instagram/prepare", { video });
+    const d = r.defaults || {};
+    const warn = [];
+    if (!r.ready) warn.push('Add your Instagram token and account id first: <a href="#settings" data-igset>Settings → 📸 Instagram</a>.');
+    if (r.needs_zipline) warn.push("Instagram fetches the video from a public link - set up Zipline in Settings → Postiz &amp; Zipline first.");
+    for (const p of r.problems || []) warn.push(`Instagram won't take it as a Reel: ${esc(p)}.`);
+    const prev = r.posted;
+    box.innerHTML = `<div class="panel" style="margin-top:8px"><h4 style="margin:0 0 6px">📸 Post to Instagram <span class="muted small">— ${r.seconds ? r.seconds + " s · " : ""}edit anything, then post</span></h4>
+      ${warn.map((w) => `<p class="small err" style="margin:0 0 6px">⚠ ${w}</p>`).join("")}
+      ${prev ? `<p class="small" style="margin:0 0 6px">Already posted ${esc(new Date(prev.at * 1000).toLocaleString())}${prev.permalink ? ` - <a href="${esc(prev.permalink)}" target="_blank" rel="noopener">open it</a>` : ""}. Posting again makes a second post.</p>` : ""}
+      ${r.caption_error ? `<p class="muted small">The AI caption didn't work (${esc(r.caption_error)}) - write your own.</p>` : ""}
+      <div class="pz-cap"><b>Caption</b><textarea rows="5" data-igcap maxlength="2200">${esc(r.caption || "")}</textarea>
+        <label class="muted small">💬 First comment (empty = none)</label><input type="text" data-igcom value="${esc(d.first_comment ? (r.comment || "") : "")}" maxlength="300"></div>
+      <div class="pz-cap"><label class="check"><input type="checkbox" data-igtrial ${d.trial ? "checked" : ""}> 🧪 Trial reel - shown to people who don't follow you first</label>
+        <label class="small" data-iggrad ${d.trial ? "" : "hidden"}>When it does well <select data-iggradv>
+          <option value="SS_PERFORMANCE" ${d.graduation !== "MANUAL" ? "selected" : ""}>Instagram shares it with my followers by itself</option>
+          <option value="MANUAL" ${d.graduation === "MANUAL" ? "selected" : ""}>I'll share it myself in the Instagram app</option></select></label>
+        <label class="check"><input type="checkbox" data-igfeed ${d.share_to_feed ? "checked" : ""}> Also show it on my profile grid</label>
+        <label class="small">Cover <select data-igcover>${[["a", "Cover A (with the title)"], ["b", "Cover B"], ["frame", "Just its frame"], ["off", "The first frame"]].map(([k, l]) => `<option value="${k}" ${d.cover === k ? "selected" : ""}>${l}</option>`).join("")}</select></label></div>
+      <div class="btns"><button class="primary" data-iggo ${r.ready && !r.needs_zipline && !(r.problems || []).length ? "" : "disabled"}>📸 Post now</button><button data-igx>Cancel</button></div><div class="inline-job" data-igjob></div>
+      <p class="muted small" style="margin:4px 0 0">This publishes on Instagram straight away (Instagram allows 50 posts a day from apps). Trial reels can be shared with your followers later in the Instagram app.</p></div>`;
+    $("[data-igx]", box).onclick = () => { box.innerHTML = ""; };
+    if ($("[data-igset]", box)) $("[data-igset]", box).onclick = () => { localStorage.setItem("lp_stab", "instagram"); };
+    $("[data-igtrial]", box).onchange = (ev) => { $("[data-iggrad]", box).hidden = !ev.target.checked; };
+    $("[data-iggo]", box).onclick = guard(async () => {
+      const trial = $("[data-igtrial]", box).checked;
+      if (!await uiConfirm(`Post this to Instagram now as a ${trial ? "trial reel" : "Reel"}? It goes live straight away.`, { title: "Post to Instagram", ok: "📸 Post now" })) return;
+      const job = await api("POST", "/api/instagram/post", { video, caption: $("[data-igcap]", box).value, comment: $("[data-igcom]", box).value.trim(),
+        trial, graduation: $("[data-iggradv]", box).value, share_to_feed: $("[data-igfeed]", box).checked, cover: $("[data-igcover]", box).value });
+      $("[data-iggo]", box).disabled = true;
+      watchJob(job, $("[data-igjob]", box), (j) => {
+        if (j.status === "done") { toast("Posted to Instagram ✓"); api("GET", "/api/videos").then((v) => { VID_ALL = v; drawVideos(); }); }
+        else toast("Posting to Instagram failed - see the log", true);
+      });
+    });
+  })));
   $$("[data-pz]").forEach((b) => b.onclick = guard(async (e) => busy(e.currentTarget, "✍ Writing captions…", async () => {
     const video = b.dataset.pz, box = document.getElementById("pz-" + video);
     const r = await api("POST", "/api/postiz/captions", { video });
     if (!r.ok) throw new Error(r.error);
     const caps = r.captions;
-    if (!Object.keys(caps).length) throw new Error("No channels ticked - choose them in Settings → 📤 Postiz");
+    for (const [id, c] of Object.entries(caps)) if (c.platform === "instagram") delete caps[id];   // Instagram: 📸 Post (the studio posts it itself)
+    if (!Object.keys(caps).length) throw new Error("No channels ticked besides Instagram - Instagram is posted with 📸 Post; choose others in Settings → 📤 Postiz");
     const icon = { instagram: "📸", facebook: "📘", tiktok: "🎵", youtube: "▶", discord: "💬" };
     box.innerHTML = `<div class="panel" style="margin-top:8px"><h4 style="margin:0 0 6px">📤 Drafts for Postiz <span class="muted small">— edit anything, then send</span></h4>
       ${Object.entries(caps).map(([id, c]) => `<div class="pz-cap"><b>${icon[c.platform] || "•"} ${esc(c.name || c.platform)}</b>

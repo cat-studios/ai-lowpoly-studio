@@ -1372,9 +1372,25 @@ browser-checked in dev; never run against the live API - no token in dev or prod
   and a token), `run()` under `LOCK`, `GET /api/autoreply` (state, counts, last run), `/check`, `POST /run`.
   Settings tab 📸 Instagram (account + 🔄 `igcheck`, auto-reply + `igstatus`, keyword defaults, trial reels moved here
   from Postiz). `stats.summary()["keyword"]` -> a 💬 Comment keywords panel on Stats.
-- Trial reels: Settings `postiz.trial_reels` / `postiz.graduation` -> `postiz.settings_for` Instagram
-  `is_trial_reel` + `graduation_strategy` (MANUAL | SS_PERFORMANCE).
+- Trial reels through Postiz: `postiz.settings_for` Instagram `is_trial_reel` + `graduation_strategy` from
+  `postiz.trial_reels` / `graduation` (no UI rows any more - Instagram is posted with 📸 Post).
 - Meta's docs are unclear on which permission private replies need on Instagram login; the README asks for both.
+- **📸 Post to Instagram from the studio** (the user, 2026-12-05: "I will not post instagram reels to postiz now...
+  all the posting for instagram now is done inside low poly studio"; `tests/test_igpost.py`; never run live):
+  `pipeline/igpost.py` - `probe` / `spec_problems` (Meta's Reel spec: 3 s-15 min, <= 300 MB, 23-60 fps, H.264/HEVC,
+  <= 1920 wide, 4:2:0), `reels_copy` -> `build/igpost/<key>.mp4` (video copied, or re-encoded <= 20M when over
+  `MAX_MBPS` 24; AAC 128k 48 kHz, `-use_editlist 0`, faststart), `caption` = `postiz.captions` for one fake Instagram
+  channel, `container_body` (REELS, `trial_params {graduation_strategy}`, `share_to_feed`, `cover_url` else
+  `thumb_offset` ms from `postiz.cover_for`), `post`: an "IG..." token needs a PUBLIC `video_url` = `zipline.upload`
+  (Meta documents resumable upload for Facebook Login only; a non-IG token uses `upload_type: resumable` +
+  rupload.facebook.com `_rupload`), `wait_ready` (status_code FINISHED / ERROR / EXPIRED, `POLL` 10 s), `media_publish`,
+  permalink, `<media>/comments` first comment, `output/instagram.json` (`remember` / `posted`), `stats.update(ig_id,
+  posted_cover)`. Job kind `instagram` via `POST /api/instagram/post`; `POST /api/instagram/prepare` = the box's caption,
+  defaults, spec problems, `ready` / `needs_zipline`. Videos page `data-igpost` box (confirm before posting), chip,
+  filter; the Postiz drafts box drops Instagram channels. Settings `instagram {trial_reels (True), graduation,
+  share_to_feed, first_comment, cover}` (the old `postiz.trial_reels` rows are gone from the UI). Graph API version
+  `igreply.VERSION` / `stats.GRAPH` = v27.0. Checked: the dev volcano video passes the spec; its Reel copy has moov
+  before mdat, no elst, 48 kHz.
 
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no

@@ -795,8 +795,17 @@ The "Comment WORD and I'll send you…" trick from growth Reels, built in. Setti
    plus a short "Sent! Check your DMs 📩" under their comment (optional). What they get: your message, the video's
    facts with sources, the cover as a phone wallpaper or the video as a GIF (the last two need Zipline for the link).
    Nobody gets two DMs for one comment; your own comments are skipped. ▶ Check comments now runs it at once.
-4. **Trial reels**: "Instagram drafts as trial reels" makes the Postiz Instagram drafts trial reels (shown to
-   non-followers first); choose whether Instagram shares a winner with your followers by itself or you do.
+4. **📸 Post** (Videos page, every video): Instagram is posted from the studio itself, not through Postiz (the Postiz
+   drafts box leaves Instagram out). The box shows the AI's caption (with the keyword line and hashtags) and first
+   comment to edit, 🧪 Trial reel (ticked by default: shown to people who don't follow you first; Instagram shares a
+   winner with your followers by itself, or you do it in the app), "Also show it on my profile grid" and the cover.
+   📸 Post now asks once more, then a job: a Reel-ready copy (moov atom first, no edit lists, AAC 48 kHz; the picture
+   is only encoded again if it's over 24 Mbps; 3 s - 15 min, 23-60 fps, <= 300 MB checked first), uploaded to your
+   **Zipline** (Instagram fetches the video from a public link - an Instagram-login token can't send the file
+   itself) with cover A/B as the cover, published, the first comment added, and the post linked in Stats so the
+   numbers and the keyword auto-reply find it. Cards show "📸 trial reel" / "📸 posted" (opens the post) and a
+   "📸 On Instagram" filter. Defaults in Settings → 📸 Instagram → Posting. The token needs
+   `instagram_business_content_publish` too. Instagram allows about 50 API posts a day.
 
 📊 Stats shows how many people commented a keyword and got their DM, per video. With an Instagram-login token
 ("IG…") Stats reads graph.instagram.com, otherwise graph.facebook.com. Not tried against the live API yet.
