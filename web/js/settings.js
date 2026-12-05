@@ -284,6 +284,8 @@ const S_TABS = {
     ["Your account", [
       ["instagram.user_id", "Instagram account id", "text", {}, "Your Instagram professional account's id (developers.facebook.com → your app → Instagram → API setup; with Instagram login it's the id \"me\" answers)."],
       ["instagram.token", "Instagram access token", "password", {}, "A long-lived token from your own Meta app. Stats needs insights; the auto-reply needs comments + messages (instagram_business_manage_comments, instagram_business_manage_messages); the 📸 Instagram button (posting) needs instagram_business_content_publish. Stored only on this PC."],
+      ["instagram.app_id", "Meta app id", "text", {}, "Only for a token that starts with EAA (Facebook login): developers.facebook.com → your app → App settings → Basic → App ID. With the secret below the studio sees when the token runs out and renews it before then."],
+      ["instagram.app_secret", "Meta app secret", "password", {}, "Same page → App secret (Show). Stored only on this PC, never shown again."],
       ["instagram.check", "", "igcheck"],
     ]],
     ["💬 Comment keyword auto-reply", [
@@ -696,13 +698,16 @@ function drawSettingsTab(st) {
     box.innerHTML = '<span class="muted">Checking…</span>';
     const r = await api("GET", "/api/autoreply/check").catch((e) => ({ ok: false, error: e.message }));
     const day = (t) => new Date(t * 1000).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" });
-    const life = !r.ok || !r.expires ? "" : r.renewable
-      ? ` · good until about ${day(r.expires)}, renewed automatically every week while the studio runs${r.renewed ? ` (last ${day(r.renewed)})` : ""}`
-      : ` · this kind of token isn't renewed here - make a new one in Meta before ${day(r.expires)}`;
+    const until = r.never ? "never runs out" : r.expires ? `good until ${r.real ? "" : "about "}${day(r.expires)}` : "";
+    const life = !r.ok || !until ? "" : r.never ? ` · ${until}${r.data_expires ? ` (Meta asks you to log in again for data access by ${day(r.data_expires)})` : ""}`
+      : r.renewable
+      ? ` · ${until}, renewed automatically while the studio runs${r.renewed ? ` (last ${day(r.renewed)})` : ""}`
+      : ` · ${until} - add your Meta app id + secret above so the studio can renew it, or make a new one in Meta before then`;
     box.innerHTML = (r.ok ? `<span class="ok">✓ Connected as @${esc(r.user)}</span><span class="muted">${life}</span>`
       : `<span class="err">✗ ${esc(r.error)}</span>`)
-      + (r.ok && r.error ? `<br><span class="err">Last renewal failed: ${esc(r.error)}</span>` : "")
-      + (r.ok && r.renewable ? ` <button type="button" id="ig-renew" class="ghost small" title="Renew the token now (it must be a day old)">🔁 Renew now</button>` : "");
+      + (r.ok && r.warning ? `<br><span class="err">⚠ ${esc(r.warning)}</span>` : "")
+      + (r.ok && r.error ? `<br><span class="err">${esc(r.error)}</span>` : "")
+      + (r.ok && r.renewable ? ` <button type="button" id="ig-renew" class="ghost small" title="Renew the token now (an Instagram-login one must be a day old)">🔁 Renew now</button>` : "");
     const rn = $("#ig-renew", body);
     if (rn) rn.onclick = guard(async () => {
       const x = await api("POST", "/api/autoreply/renew");

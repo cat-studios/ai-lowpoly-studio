@@ -422,7 +422,7 @@ def counts():
 
 
 # ----------------------------------------------------------------------------- keeping the token alive
-# A token from the App Dashboard lasts 60 days. An Instagram-login token ("IG...") can be renewed for another 60 days
+# (Facebook-login tokens: see fb_token_info below.) A token from the App Dashboard lasts 60 days. An Instagram-login token ("IG...") can be renewed for another 60 days
 # once it is 24 hours old and not yet expired (GET graph.instagram.com/refresh_access_token); one that ran out has to
 # be made again by hand. The studio renews it every RENEW_DAYS while it runs (autoreply_web.loop).
 TOKEN_STATE = ROOT / "assets" / "stats" / "token.json"
@@ -462,38 +462,134 @@ def _store_token(token):
     S.write_json(S.SETTINGS_FILE, raw)
 
 
+# Facebook-login tokens ("EAA...", the user's production token, 2026-12-05): Meta tells their real expiry only to the
+# app (debug_token with the app id + app secret, Settings -> 📸 Instagram), and a long-lived one is swapped for a fresh
+# long-lived one with fb_exchange_token. Facebook Login for Business tokens can be "never expires" (expires_at 0).
+FB_INFO_HOURS = 24                   # ask Meta for the real expiry this often
+FB_RENEW_LEFT = 45                   # swap the token once it has fewer days left than this (it lasts ~60)
+WARN_DAYS = 10                       # Settings / status warn when it runs out within this many days
+
+
+def fb_app(c=None):
+    c = c or cfg()
+    return str(c.get("app_id") or "").strip(), str(c.get("app_secret") or "").strip()
+
+
+def _fb_get(path, params, hide=()):
+    url = f"https://graph.facebook.com/{VERSION}/{path}?" + urllib.parse.urlencode(params)
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as exc:
+        body = exc.read().decode("utf-8", "replace")[:300]
+        for h in hide:
+            body = body.replace(h, "***") if h else body
+        try:
+            body = json.loads(body).get("error", {}).get("message") or body
+        except Exception:
+            pass
+        raise IgError(f"Meta said no ({exc.code}): {body}") from None
+
+
+def fb_token_info(token, app=None):
+    """Meta's own word on a Facebook-login token: {valid, expires (unix, 0 = never), data_expires, scopes}."""
+    aid, sec = app or fb_app()
+    if not (aid and sec):
+        raise IgError("add your Meta app id and app secret (Settings -> 📸 Instagram) so the studio can see when the "
+                      "token runs out and renew it")
+    d = _fb_get("debug_token", {"input_token": token, "access_token": f"{aid}|{sec}"}, hide=(token, sec)).get("data") or {}
+    return {"valid": bool(d.get("is_valid")), "expires": float(d.get("expires_at") or 0),
+            "data_expires": float(d.get("data_access_expires_at") or 0), "scopes": d.get("scopes") or [],
+            "type": d.get("type") or ""}
+
+
+def _fb_refresh_info(st, token, now, force=False):
+    """Keep the state's real expiry fresh (once a day). Never raises: a failure lands in st["info_error"]."""
+    if not force and now - float(st.get("info_at") or 0) < FB_INFO_HOURS * 3600:
+        return st
+    try:
+        info = fb_token_info(token)
+        st.update(expires=info["expires"], data_expires=info["data_expires"], never=info["expires"] == 0,
+                  valid=info["valid"], info_at=now, real=True)
+        st.pop("info_error", None)
+    except Exception as exc:
+        st.update(info_error=str(exc)[:300], info_at=now)
+    return st
+
+
 def renew_due(st, token, now=None):
     now = now or time.time()
-    if not token.startswith("IG") or not st:
-        return False                          # Facebook-login tokens are renewed another way (an app secret)
+    if not st or not token:
+        return False
     if now - float(st.get("last_try") or 0) < RETRY_HOURS * 3600 and st.get("error"):
         return False
-    return now - float(st.get("since") or now) >= RENEW_DAYS * 86400
+    if token.startswith("IG"):
+        return now - float(st.get("since") or now) >= RENEW_DAYS * 86400
+    if not st.get("real") or st.get("never") or not all(fb_app()):
+        return False                          # unknown expiry (no app secret) or a token that never runs out
+    return float(st.get("expires") or 0) - now < FB_RENEW_LEFT * 86400
+
+
+def _renew_fb(token, st, now, log):
+    aid, sec = fb_app()
+    if not (aid and sec):
+        raise IgError("add your Meta app id and app secret (Settings -> 📸 Instagram) to renew a Facebook-login token")
+    d = _fb_get("oauth/access_token", {"grant_type": "fb_exchange_token", "client_id": aid, "client_secret": sec,
+                                        "fb_exchange_token": token}, hide=(token, sec))
+    new = str(d.get("access_token") or "")
+    if not new:
+        raise IgError("no token in Meta's answer")
+    old_expires = float(st.get("expires") or 0)
+    info = fb_token_info(new)
+    if not info["valid"]:
+        raise IgError("Meta's new token isn't valid - keep the old one and make a new token in Meta")
+    if new != token:
+        _store_token(new)
+    st = {"fp": _fp(new), "since": now, "renewed": now, "expires": info["expires"], "never": info["expires"] == 0,
+          "data_expires": info["data_expires"], "valid": True, "info_at": now, "real": True}
+    if info["expires"] and old_expires and info["expires"] <= old_expires + 86400:
+        st["error"] = ("Meta didn't give it more time (still runs out " +
+                       time.strftime("%Y-%m-%d", time.localtime(info["expires"])) +
+                       ") - make a new token in Meta before then")
+    else:
+        log("[instagram] token renewed - " + ("never runs out" if not info["expires"] else "good until " +
+                                              time.strftime("%Y-%m-%d", time.localtime(info["expires"]))))
+    return st
 
 
 def renew_token(force=False, log=print, now=None):
-    """Renew the Instagram-login token when it's due (or `force`). Returns the state (with `error` on a failure)."""
+    """Renew the token when it's due (or `force`): Instagram-login tokens by refresh_access_token, Facebook-login ones
+    by fb_exchange_token with the app secret. Returns the state (with `error` on a failure)."""
     now = now or time.time()
     token = creds()[0]
     st = token_state(token, now)
-    if not token or not (force or renew_due(st, token, now)):
+    if not token:
         return st
     if not token.startswith("IG"):
-        st["error"] = "only Instagram-login tokens (they start with IG) can be renewed here - make a new one in Meta"
+        old = dict(st)
+        st = _fb_refresh_info(st, token, now, force=force)
+        if st != old:
+            S.write_json(TOKEN_STATE, st)
+    if not (force or renew_due(st, token, now)):
         return st
     st["last_try"] = now
+    st.pop("error", None)
     try:
-        url = ("https://graph.instagram.com/refresh_access_token?" +
-               urllib.parse.urlencode({"grant_type": "ig_refresh_token", "access_token": token}))
-        with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:
-            d = json.load(r)
-        new = str(d.get("access_token") or "")
-        if not new:
-            raise IgError(f"no token in Instagram's answer: {str(d)[:200]}")
-        _store_token(new)
-        st = {"fp": _fp(new), "since": now, "renewed": now,
-              "expires": now + float(d.get("expires_in") or LIFE_DAYS * 86400)}
-        log("[instagram] token renewed - good until " + time.strftime("%Y-%m-%d", time.localtime(st["expires"])))
+        if token.startswith("IG"):
+            url = ("https://graph.instagram.com/refresh_access_token?" +
+                   urllib.parse.urlencode({"grant_type": "ig_refresh_token", "access_token": token}))
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:
+                d = json.load(r)
+            new = str(d.get("access_token") or "")
+            if not new:
+                raise IgError(f"no token in Instagram's answer: {str(d)[:200]}")
+            _store_token(new)
+            st = {"fp": _fp(new), "since": now, "renewed": now,
+                  "expires": now + float(d.get("expires_in") or LIFE_DAYS * 86400)}
+            log("[instagram] token renewed - good until " + time.strftime("%Y-%m-%d", time.localtime(st["expires"])))
+        else:
+            st = _renew_fb(token, st, now, log)
+            st["last_try"] = now
     except urllib.error.HTTPError as exc:
         body = exc.read().decode("utf-8", "replace")[:300].replace(token, "***")
         st["error"] = f"Instagram said no ({exc.code}): {body}"
@@ -505,6 +601,25 @@ def renew_token(force=False, log=print, now=None):
     return st
 
 
+def token_warning(st=None, now=None):
+    """A line for Settings / the status dot when the token is close to running out or can't be renewed, else ""."""
+    now = now or time.time()
+    token = creds()[0]
+    if not token:
+        return ""
+    st = st if st is not None else token_state(token, now)
+    if st.get("never"):
+        return ""
+    left = (float(st.get("expires") or 0) - now) / 86400
+    if st.get("valid") is False or left <= 0:
+        return "The Instagram token has run out - make a new one in Meta and paste it in Settings -> 📸 Instagram."
+    if left < WARN_DAYS:
+        return (f"The Instagram token runs out in {max(1, int(left))} day(s)" +
+                ("" if token.startswith("IG") or all(fb_app()) else " - add your Meta app id + secret so the studio "
+                 "can renew it, or make a new one in Meta") + ".")
+    return ""
+
+
 def check():
     """Is the token good? -> {ok, user, error}."""
     token, uid = creds()
@@ -513,8 +628,14 @@ def check():
     try:
         me = _call("GET", uid, token, fields="username")
         st = token_state(token)
-        return {"ok": True, "user": me.get("username") or uid, "expires": st.get("expires"),
-                "renewed": st.get("renewed"), "renewable": token.startswith("IG"), "error": st.get("error")}
+        if not token.startswith("IG"):
+            st = _fb_refresh_info(st, token, time.time())
+            S.write_json(TOKEN_STATE, st)
+        return {"ok": True, "user": me.get("username") or uid, "expires": st.get("expires"), "real": bool(st.get("real")),
+                "never": bool(st.get("never")), "data_expires": st.get("data_expires"),
+                "renewed": st.get("renewed"), "renewable": token.startswith("IG") or all(fb_app()),
+                "kind": "instagram" if token.startswith("IG") else "facebook",
+                "error": st.get("error") or st.get("info_error"), "warning": token_warning(st)}
     except IgError as exc:
         return {"ok": False, "error": str(exc)}
 
