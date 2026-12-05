@@ -1931,7 +1931,11 @@ def embed_set(ep):
     path = setgen.recipe_path(sid)            # sets/<id>.json, or a ready-made place (assets/ready_sets)
     if not path:
         sys.exit(f"Unknown set '{sid}' (no sets/{sid}.json)")
-    recipe = json.loads(path.read_text(encoding="utf-8-sig"))
+    if sid == "home":                         # her room: the hand-built room (fresh) + her souvenirs
+        import home
+        recipe = home.load()
+    else:
+        recipe = json.loads(path.read_text(encoding="utf-8-sig"))
     recipe["textures"] = {k: str((ROOT / v).resolve()) for k, v in (recipe.get("textures") or {}).items()
                           if (ROOT / v).exists()}
     if recipe.get("custom_props"):            # AI props: the library's latest form; stock props rebuilt

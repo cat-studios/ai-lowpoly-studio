@@ -399,9 +399,12 @@ side so you see the arm and the thing.
 - **💬 Conversation** (a new kind of video): she and a co-star (pick one under "Also in it") talk *with each
   other* - each turns to the other while talking, with two-shots of both - and only the opening and the last line
   go to the viewer. Any script where two main characters go back and forth gets this too.
-- **🏠 Her room** (Sets → 🏠 Her room): make it once and "My Room" becomes her home set - any script that says
-  "her room", "home" or "bedroom" goes there. After every video she keeps one thing from it (a cutaway, something
-  she held) as a souvenir along the walls - the newest 10. Remove one there; switch collecting off in Settings.
+- **🏠 Her room** ("My Room", on the Ready places tab): her own hand-built room - a pink bed, her desk and computer,
+  a cat tree, a bean bag and a souvenir shelf. Any script that says "her room", "my room" or "at home" goes there.
+  After every video she keeps one thing from it (a cutaway, something she held) as a souvenir: the newest on her
+  shelf, then on the floor along the walls - 10 at most. Sets → Ready places → 🏠 Her room & souvenirs lists them
+  (✕ takes one out); switch collecting off in Settings. If you had the old AI-made room, that popup offers
+  "Use the hand-built room" (the old one goes to the trash, the souvenirs come along).
 - **Her own reaction sounds**: a little gasp when she's surprised, a giggle when she laughs, "hmm" when she
   thinks, "yay", "aww" or "nya" - in her own voice, just before the line (up to 3 per video; Settings → Render &
   audio → "Her own reaction sounds" switches them all off; the six switches under it turn off single ones, e.g.
@@ -909,7 +912,7 @@ Every request (with IP and browser) goes to the terminal and to `logs/server-YYY
 in `logs/jobs/`.
 
 ## Not tested yet
-- Her room and its souvenirs, the weekly plan running by itself (and its Postiz drafts), and getting numbers from
+- Her room's souvenirs in a real video, the weekly plan running by itself (and its Postiz drafts), and getting numbers from
   Instagram (📊 Stats) haven't been run for real yet.
 - The ElevenLabs voice, MDL converters with real game files, and the app on a real phone (only checked at phone
   size in a browser).

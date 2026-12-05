@@ -36,7 +36,8 @@ async function pageSets(cached = false) {
       <p class="muted small" style="margin-top:0">Places built by hand for the vertical wide shot - the same every time, no AI. When a video needs a place,
         a ready place (or a game map) that fits is always used first; a new set is only made when none fits. ✏️ Edit and 🗺 Layout save your own copy
         (the original stays for updates); 🗑 hides a place.</p>
-      <button id="rs-unhide" title="Show every hidden ready place, Cafe and Park again">👁 Show hidden places again</button></div>`, map: `<div class="panel"><h3 style="margin-top:0">🗺 Set from a game map</h3>
+      <button id="rs-unhide" title="Show every hidden ready place, Cafe and Park again">👁 Show hidden places again</button>
+      <button id="g-home" title="Her room (My Room): her home set that keeps a souvenir from every video">🏠 Her room &amp; souvenirs</button></div>`, map: `<div class="panel"><h3 style="margin-top:0">🗺 Set from a game map</h3>
       <p class="muted small" style="margin-top:0">Upload a Garry's Mod / Source engine map (<b>.bsp</b>) and pick a spot in it: a region round that spot becomes a set
         she can walk around in. Every surface gets one flat colour (the map's textures are never copied). <b>Only use maps you made yourself, or whose license allows reuse.</b></p>
       <button class="primary" id="mp-go">🗺 Choose a .bsp map…</button><input type="file" id="mp-file" accept=".bsp" hidden>
@@ -69,7 +70,7 @@ async function pageSets(cached = false) {
       <label>ComfyUI textures<select id="g-comfy">${options(["required", "auto", "off"], mode, COMFY_MODES)}</select></label>
       <button id="g-go" class="primary">🎲 Generate new set</button>
       <button id="g-starter">Generate 3 Starter Sets</button>
-      <button id="g-home" title="Her room: the home set that keeps a souvenir from every video">🏠 Her room</button></div>
+</div>
       <div class="inline-job" id="g-starter-job"></div>
       <p class="muted small" style="margin:8px 0 0">ComfyUI: <span id="g-comfy-st"><span class="pill">checking…</span></span>
         — <b>Required</b>: always textures the floor, walls or sky and every picture (fails if ComfyUI is off) ·
@@ -172,20 +173,22 @@ function editSet(s) {
       } }] });
 }
 
-// 🏠 her room (pipeline/home.py): make it once, then see / remove the souvenirs it keeps from the videos
+// 🏠 her room (pipeline/home.py): a hand-built ready place ("My Room") - see / remove the souvenirs it keeps from the videos
 async function openHome() {
   const h = await api("GET", "/api/home");
+  const souv = h.souvenirs.length
+    ? `<div class="chips">${h.souvenirs.slice().reverse().map((s) => `<span class="chip" title="From: ${esc(s.from || "")}">${esc(s.kind.replace(/_/g, " "))}<button class="chip-x" data-souv="${esc(s.kind)}" title="Take it out of her room">✕</button></span>`).join("")}</div>`
+    : '<p class="muted">No souvenirs yet - they arrive with your next videos.</p>';
   openModal({
     title: "🏠 Her room",
-    body: h.exists ? `<p class="muted small">“My Room” is her home set - pick it like any set. After every video she keeps one thing from it here (a cutaway, something she held), the newest ${10} along the walls.${h.on ? "" : " <b>Collecting is off</b> (Settings → Sets)."}</p>
-        ${h.souvenirs.length ? `<div class="chips">${h.souvenirs.slice().reverse().map((s) => `<span class="chip" title="From: ${esc(s.from || "")}">${esc(s.kind.replace(/_/g, " "))}<button class="chip-x" data-souv="${esc(s.kind)}" title="Take it out of her room">✕</button></span>`).join("")}</div>`
-          : '<p class="muted">No souvenirs yet - they arrive with your next videos.</p>'}`
-      : `<p>She doesn't have a room yet. Make it once (a hand-built bedroom, a few minutes) and it becomes her home set - and it starts collecting a souvenir from every video you make.</p>`,
-    buttons: [...(h.exists ? [] : [{ label: "🏠 Make her room", primary: true, onClick: async () => {
-      const job = await api("POST", "/api/home/make");
-      toast("Making her room - follow it at the top right");
-      watchJob(job, null, (j) => { toast(j.status === "done" ? "Her room is ready ✓" : "Couldn't make her room - see the log", j.status !== "done"); if (location.hash === "#sets") pageSets(); });
-    } }]), { label: "Close" }],
+    body: `<p class="muted small">“My Room” is her home set, built by hand (on the Ready places tab) - a script saying “my room” or “at home” goes there. After every video she keeps one thing from it (a cutaway, something she held): the newest on her shelf, then along the walls, ${10} at most.${h.on ? "" : " <b>Collecting is off</b> (Settings → Sets)."}${h.hidden ? " <b>It's hidden</b> - show it again on the Ready places tab." : ""}</p>
+      ${h.old ? `<p><b>You still have the room the AI made earlier.</b> Switch to the hand-built one? The old room goes to sets/.trash and its souvenirs move over.</p>` : ""}
+      ${souv}`,
+    buttons: [...(h.old ? [{ label: "🏠 Use the hand-built room", primary: true, onClick: guard(async () => {
+      const r = await api("POST", "/api/home/ready");
+      toast(`Her room is the hand-built one now ✓ (${r.souvenirs} souvenir${r.souvenirs === 1 ? "" : "s"} kept)`);
+      if (location.hash === "#sets") pageSets();
+    }) }] : []), { label: "Close" }],
     onOpen: (m, close) => $$("[data-souv]", m).forEach((b) => b.onclick = guard(async () => {
       await api("DELETE", `/api/home/souvenir/${encodeURIComponent(b.dataset.souv)}`);
       b.closest(".chip").remove();

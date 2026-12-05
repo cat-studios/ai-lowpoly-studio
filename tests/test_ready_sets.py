@@ -23,7 +23,7 @@ class Places(unittest.TestCase):
         self.assertGreaterEqual(len(RS.PLACES), 30)
         for pid in RS.PLACES:
             r = RS.recipe(pid)
-            self.assertTrue(r["id"].startswith("r_"), pid)
+            self.assertTrue(r["id"].startswith("r_") or r.get("home"), pid)
             self.assertTrue(r.get("ready"), pid)
             self.assertTrue(r["props"], pid)
             self.assertTrue(r["marks"], pid)

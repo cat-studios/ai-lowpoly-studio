@@ -47,9 +47,30 @@ def on(kind, base, x, y, v=None, s=1.0, rot=0, dz=0.0):
 # palette: floor [two colours], wall, trim, accent, fog (+ light = the lamps' colour, water, buildings...)
 PLACES = {
     # ---------------------------------------------------------------- home
+    # her own room (id "home", home.py): the channel's home base. The middle of the back wall is two low shelves - her
+    # souvenirs from the videos stand on them first (home.SPOTS), then on the free floor along the walls.
+    "home": dict(
+        name="My Room", indoor=True, floor="planks", light="day", ambience="amb_room", lamps="globe", home=True,
+        words="her room my room her bedroom my bedroom at home home base",
+        description="Her own cosy room: a pink bed, her desk with a computer and headphones, a cat tree, a bean bag, "
+                    "plushies and the shelf where she keeps souvenirs from her videos.",
+        palette=dict(floor=["#b98f6a", "#a97f5a"], wall="#e6d8f6", trim="#9a7ab8", accent="#ff8fc8",
+                     fog="#f2eafc", light="#ffe2c4"),
+        walls=[("pictures", -2.9), ("window", 2.9)],
+        things=[T("bookshelf_low", -0.63, 3.72, v="white", mark="shelf"), T("bookshelf_low", 0.63, 3.72, v="white"),
+                T("double_bed", 2.9, 2.85, v="pink", mark="bed"), T("nightstand", 4.25, 3.55),
+                on("table_lamp", "nightstand", 4.25, 3.55, v="pink"),
+                T("desk", -2.9, 3.5, v="white", mark="desk"), T("office_chair", -2.9, 2.75, rot=180, v="pink"),
+                on("monitor", "desk", -2.9, 3.62), on("keyboard", "desk", -2.9, 3.3),
+                on("headphones", "desk", -2.25, 3.4, v="pink"), T("cat_tree", -4.3, 1.6),
+                T("houseplant", -4.35, 3.5, v="white"), T("bean_bag", -2.4, 0.8, rot=25, v="purple"),
+                T("rug_round", 0.3, 1.0, v="purple"), T("plush_pile", 4.2, 1.2), T("cat_bed", 1.5, 1.7, v="pink"),
+                T("guitar", 4.3, 0.0, rot=-20, v="red"),
+                W("string_lights", 0.0, 3.6, v="warm"), W("poster", -1.75, 1.85, v="cat")],
+    ),
     "r_bedroom": dict(
         name="Bedroom", indoor=True, floor="planks", light="day", ambience="amb_room", lamps="globe",
-        words="bedroom bed room sleep sleeping nap pajamas morning alarm wake dream home my room",
+        words="bedroom bed room sleep sleeping nap pajamas morning alarm wake dream",
         description="A cosy bedroom: a big bed, a wardrobe, a desk, plushies and a cat bed.",
         palette=dict(floor=["#c89a6a", "#b88a5a"], wall="#f4d9e4", trim="#b07a8a", accent="#ff8fb8",
                      fog="#ffe8f0", light="#ffe9c8"),
@@ -523,6 +544,8 @@ def recipe(pid):
     rec["lights"] = {"fill": list(p.get("fill") or fill),
                      "rim": list(p.get("rim") or [pal["light"] if indoor else rim_col, rim_w])}
     rec["contact_shadows"] = True
+    if p.get("home"):          # her room: souvenirs from the videos are added by home.py (into sets/home.json)
+        rec.update(home=True, souvenirs=[])
     # code-made materials (blender_detail): the floor's kind from its pattern, the walls plaster unless the place says
     rec["materials"] = {"floor": p.get("floor_mat") or FLOOR_DETAIL.get(p["floor"], "plaster"),
                         "wall": p.get("wall_mat") or "plaster"}
