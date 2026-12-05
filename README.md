@@ -807,6 +807,11 @@ The "Comment WORD and I'll send you…" trick from growth Reels, built in. Setti
    "📸 On Instagram" filter. Defaults in Settings → 📸 Instagram → Posting. The token needs
    `instagram_business_content_publish` too. Instagram allows about 50 API posts a day.
 
+**The token stays alive by itself**: a token from Meta's dashboard lasts 60 days. While the studio runs it renews an
+Instagram-login token ("IG…") every week (Settings → 📸 Instagram shows "good until …" and 🔁 Renew now). If the
+studio is off for the whole 60 days, the token runs out and you make a new one in Meta. Facebook-login tokens aren't
+renewed here.
+
 📊 Stats shows how many people commented a keyword and got their DM, per video. With an Instagram-login token
 ("IG…") Stats reads graph.instagram.com, otherwise graph.facebook.com. Not tried against the live API yet.
 
