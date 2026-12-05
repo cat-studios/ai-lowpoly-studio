@@ -8,9 +8,6 @@ const S_TABS = {
       ["render.width", "Render width", "range", { min: 144, max: 432, step: 24 }, "Internal resolution. Lower = chunkier pixels (needs a full render)."],
       ["render.height", "Render height", "range", { min: 256, max: 768, step: 32 }, "Keep 9:16 with the width (216×384, 288×512…)."],
       ["look.sharp_pixels", "Razor-sharp pixels", "bool", {}, "Turns off the softness for crisp PS1-style pixels."],
-      ["look.line_flash", "Dark flash between lines", "bool", {}, "A quick dip to black where each new line starts (not between the beats of one line)."],
-      ["look.dof", "Background blur", "bool", {}, "The camera focuses on her and the background goes soft - most in close-ups, hardly in wide shots."],
-      ["look.glide", "Gliding camera", "bool", {}, "Shots where the camera would stand still slowly slide sideways instead."],
       ["look.blur", "Pixel softness", "range", { min: 0, max: 4, step: 0.1 }, "Blur after the pixel upscale."],
       ["look.color_bits", "Colour depth (bits)", "range", { min: 2, max: 8, step: 1 }, "5 = N64-style 15-bit colour, 8 = full colour."],
       ["look.dither", "Dithering", "bool", {}, "Checkerboard dithering when reducing colours."],
@@ -29,6 +26,105 @@ const S_TABS = {
       ["look.scanlines", "Scanlines", "bool"],
       ["look.vignette", "Vignette", "bool"],
     ]],
+    ["Camera", [
+      ["look.dof", "Background blur", "bool", {}, "The camera focuses on her and the background goes soft - most in close-ups, hardly in wide shots."],
+      ["look.glide", "Gliding camera", "bool", {}, "Shots where the camera would stand still slowly slide sideways instead."],
+      ["look.line_flash", "Dark flash between lines", "bool", {}, "A quick dip to black where each new line starts (not between the beats of one line)."],
+    ]],
+  ]],
+  captions: ["💬 Captions & title", [
+    ["Caption style", [
+      ["captions.style", "Caption look", "select", { options: ["pixel", "boxed", "highlight", "gradient", "game"], labels: { game: "Game - one small word, yellow to orange, watermark under it", pixel: "Pixel - 2 UPPERCASE words, colour-cycled (classic)", boxed: "Boxed subtitles - sentences on a dark box", highlight: "Highlight - a few words, one key word yellow", gradient: "Gradient - small subtitles, letters cyan to pink to yellow" } }, "The kind of video can bring its own (POV and Talk show use their own). A video keeps the look it was first made with - change it per video in ✏️ Edit → Text."],
+      ["captions.mode", "Words at a time", "select", { options: ["words", "line", "off"] }, "words = a few words at a time mid-screen (how many: the Create page's caption style), line = the whole line."],
+      ["captions.font", "Font", "font", {}, "Any font installed in Windows."],
+      ["captions.effect", "Entrance effect", "select", { options: () => META.effects }],
+      ["captions.size", "Caption size", "range", { min: 0.03, max: 0.12, step: 0.005 }],
+      ["captions.position", "Caption height from bottom", "range", { min: 0.05, max: 0.7, step: 0.01 }],
+      ["captions.uppercase", "UPPERCASE text", "bool"],
+    ]],
+    ["Caption colours", [
+      ["captions.color", "Text colour", "color"],
+      ["captions.shadow_color", "Shadow / outline colour", "color"],
+      ["captions.outline", "Outline (0 = drop shadow)", "range", { min: 0, max: 3, step: 1 }],
+    ]],
+    ["Word tricks", [
+      ["captions.hook_pop", "Hook word pops up big", "bool", {}, "In the first line (the hook), its key word shows twice the size with a bounce as she says it - the first seconds decide if people keep watching."],
+      ["captions.word_sizes", "Important words bigger", "bool", {}, "Each line's key word (a number or year first, else its longest real word) shows bigger in the highlight colour, and small words (the, of, to, is...) a little smaller. Pixel captions with 2+ words at a time."],
+      ["captions.clean_punct", "No commas or dashes in captions", "bool", {}, "Takes commas and long dashes (— –) out of the on-screen words. Hyphens inside a word stay, and the voice still pauses where they were."],
+    ]],
+    ["Title card", [
+      ["captions.title_color", "Title line 1 colour", "color"],
+      ["captions.title_color2", "Title line 2 colour", "color"],
+      ["captions.title_size", "Title size", "range", { min: 0.02, max: 0.08, step: 0.005 }],
+      ["captions.title_seconds", "Title shown for (s)", "range", { min: 1, max: 10, step: 0.5 }],
+    ]],
+  ]],
+  overlays: ["🎮 On-screen extras", [
+    ["Game overlays", [
+      ["captions.hud", "Game overlays (meters, counters, name signs, bubbles)", "bool", {}, "What the script asks for with [meter: stress 80], [count: cookies 12], [label: SNACK-O-MATIC], [bubble: in...] - drawn in the same pixel style as the captions. Each kind can be switched off below, and per video in ✏️ Edit → Text."],
+      ["captions.hud_kinds.meter", "  ↳ Meters (a bar with a %)", "bool"],
+      ["captions.hud_kinds.count", "  ↳ Counters (a number that ticks up)", "bool"],
+      ["captions.hud_kinds.label", "  ↳ Name signs (an orange sign when something new appears)", "bool"],
+      ["captions.hud_kinds.bubble", "  ↳ Speech bubbles", "bool"],
+      ["captions.hud_kinds.header", "  ↳ Section headers (\"STEP 2 / THE BIG QUESTION\" at the top)", "bool"],
+      ["captions.hud_kinds.arrow", "  ↳ Arrow labels (\"MIKA'S HOUSE ↓\" pointing at something)", "bool"],
+      ["captions.hud_kinds.pov", "  ↳ POV card at the start (\"POV: ...\" in a box, instead of the title)", "bool"],
+      ["captions.hud_kinds.dialog", "  ↳ Dialog boxes (\"Shut down? / All open windows will be closed.\" in desktop videos)", "bool"],
+      ["captions.hud_kinds.card", "  ↳ Title cards (a hard cut to one big red word on black, \"NOVEMBER\")", "bool"],
+      ["captions.hud_kinds.hp", "  ↳ HP bars over a head (\"HP : 100\" with a green bar - [hp: 100])", "bool"],
+      ["captions.hud_kinds.gauge", "  ↳ Risk dials over a head (a half-circle dial with a needle - [risk: high])", "bool"],
+      ["captions.hud_kinds.pickup", "  ↳ Pickup rings (a glowing game ring + name tag under things shown beside her)", "bool", {}, "Drawn in the 3D frames, so switching it re-renders them."],
+      ["captions.hud_kinds.tag", "  ↳ Corner tag (\"BOSS: ME\")", "bool", {}, "Off by default - it didn't fit the videos."],
+    ]],
+    ["Sound words", [
+      ["captions.stickers", "Sound words as comic stickers", "bool", {}, "Every sound effect shows its word on screen (BOOM!, WHOOSH!, NYA!), tilted, in its own colour, near the action."],
+    ]],
+  ]],
+  sound: ["🔊 Sound & timing", [
+    ["Timing", [
+      ["audio.intro", "Intro before first line (s)", "range", { min: 0, max: 3, step: 0.1 }, "Calm moment at the start - she idles, the title shows."],
+      ["audio.outro", "Hold after last line (s)", "range", { min: 0, max: 4, step: 0.1 }, "Lets the last reaction land before the video ends."],
+      ["audio.fade", "Fade in/out (s)", "range", { min: 0, max: 1.5, step: 0.05 }, "Picture and sound fade at the very start and end."],
+      ["audio.lead", "Pause before each line (s)", "range", { min: 0, max: 1, step: 0.05 }],
+      ["audio.tail_pad", "Pause after each line (s)", "range", { min: 0, max: 2, step: 0.05 }],
+    ]],
+    ["Music", [
+      ["audio.default_music", "Default music", "music", {}, "Used when an episode doesn't pick its own. Manage tracks on Assets → Music."],
+      ["audio.music_volume", "Music volume", "range", { min: 0, max: 0.5, step: 0.01 }, "0.05 = 5%."],
+      ["audio.music_fade", "Music fade in/out (s)", "range", { min: 0, max: 4, step: 0.1 }],
+    ]],
+    ["Sound effects & ambience", [
+      ["sfx.auto", "Automatic sound effects", "bool", {}, "Effects from trigger words and actions. Manage sounds on Assets → Sounds."],
+      ["sfx.volume", "Sound effects volume", "range", { min: 0, max: 1, step: 0.05 }],
+      ["sfx.ambience_volume", "Ambience volume", "range", { min: 0, max: 1, step: 0.05 }],
+    ]],
+    ["Her reaction sounds", [
+      ["audio.reactions", "Her own reaction sounds", "bool", {}, "A little gasp, giggle, “hmm” or “yay” in her own voice just before fitting lines (up to 3 per video). Off = none at all; or switch single ones off below."],
+      ["audio.reaction_sounds.gasp", "😮 Gasp (“Huh?!”) on surprised lines", "bool"],
+      ["audio.reaction_sounds.giggle", "😆 Giggle (“Hehehe!”) on laughing lines", "bool"],
+      ["audio.reaction_sounds.hmm", "🤔 “Hmmm...” on thinking lines", "bool"],
+      ["audio.reaction_sounds.yay", "🎉 “Yaaay!” on celebrating lines", "bool"],
+      ["audio.reaction_sounds.aww", "🥰 “Awww!” on blushing lines", "bool"],
+      ["audio.reaction_sounds.nya", "🐱 “Nya!” on waving lines", "bool"],
+    ]],
+    ["Swearing", [
+      ["audio.bleep", "Bleep swear words", "bool", {}, "On = a beep over each swear word and “f***” in the captions. Off = said as written (the writer writes for adults)."],
+    ]],
+  ]],
+  voice: ["🗣 Default voice", null],
+  output: ["📼 Video file & branding", [
+    ["Video file", [
+      ["language", "Video language", "select", { options: () => Object.keys(META.catalog.languages || { en: 1 }), labels: () => META.catalog.languages || {} },
+        "The language of finished videos (voice, captions, title, end card). Scripts are still written in English. Each video can pick its own on the Create page."],
+      ["render.fps", "Frame rate", "select", { options: [12, 15, 20, 24, 30] }, "30 = smooth; 15 = choppy retro."],
+      ["render.crf", "Video file quality (CRF)", "range", { min: 16, max: 26, step: 1 }, "Lower = sharper but bigger files. 20 is a good balance for uploads; 18 was the old setting (about 1.5x bigger)."],
+    ]],
+    ["Branding", [
+      ["branding.watermark", "Watermark", "text", { placeholder: "@yourhandle" }, "Small text in a corner for the whole video."],
+      ["branding.watermark_corner", "Watermark corner", "select", { options: ["bottom-right", "bottom-left", "top-right", "top-left", "under-captions"] }],
+      ["branding.end_text", "End card text", "text", { placeholder: "FOLLOW FOR MORE" }, "Shown over the last seconds."],
+      ["branding.end_seconds", "End card length (s)", "range", { min: 1, max: 5, step: 0.5 }],
+    ]],
   ]],
   brainrot: ["🧠 Brain rot mode", [
     ["Word bank", [
@@ -45,105 +141,50 @@ const S_TABS = {
       ["brainrot.note", "", "note", {}, "Turn it on with the 🧠 checkmark on the Create page. It applies to random videos, Custom Video, Series and Batches (made from the Create page or the Ideas page). Videos made without you (idle auto-make, the weekly plan) have their own brain rot chance in their settings. Scripts are written short and chaotic, with a story that jumps about, using the words above. The checkmark is remembered in this browser."],
     ]],
   ]],
-  text: ["🔤 Text & branding", [
-    ["Captions", [
-      ["captions.style", "Caption look", "select", { options: ["pixel", "boxed", "highlight", "gradient", "game"], labels: { game: "Game - one small word, yellow to orange, watermark under it", pixel: "Pixel - 2 UPPERCASE words, colour-cycled (classic)", boxed: "Boxed subtitles - sentences on a dark box", highlight: "Highlight - a few words, one key word yellow", gradient: "Gradient - small subtitles, letters cyan to pink to yellow" } }, "The kind of video can bring its own (POV and Talk show use their own). A video keeps the look it was first made with - change it per video in ✏️ Edit → Text."],
-      ["captions.mode", "Words at a time", "select", { options: ["words", "line", "off"] }, "words = a few words at a time mid-screen (how many: the Create page's caption style), line = the whole line."],
-      ["captions.font", "Font", "font", {}, "Any font installed in Windows."],
-      ["captions.effect", "Entrance effect", "select", { options: () => META.effects }],
-      ["captions.hud", "Game overlays (meters, counters, name signs, bubbles)", "bool", {}, "What the script asks for with [meter: stress 80], [count: cookies 12], [label: SNACK-O-MATIC], [bubble: in...] - drawn in the same pixel style as the captions. Each kind can be switched off below, and per video in ✏️ Edit → Text."],
-      ["captions.hud_kinds.meter", "  ↳ Meters (a bar with a %)", "bool"],
-      ["captions.hud_kinds.count", "  ↳ Counters (a number that ticks up)", "bool"],
-      ["captions.hud_kinds.label", "  ↳ Name signs (an orange sign when something new appears)", "bool"],
-      ["captions.hud_kinds.bubble", "  ↳ Speech bubbles", "bool"],
-      ["captions.hud_kinds.header", "  ↳ Section headers (\"STEP 2 / THE BIG QUESTION\" at the top)", "bool"],
-      ["captions.hud_kinds.arrow", "  ↳ Arrow labels (\"MIKA'S HOUSE ↓\" pointing at something)", "bool"],
-      ["captions.hud_kinds.pov", "  ↳ POV card at the start (\"POV: ...\" in a box, instead of the title)", "bool"],
-      ["captions.hud_kinds.dialog", "  ↳ Dialog boxes (\"Shut down? / All open windows will be closed.\" in desktop videos)", "bool"],
-      ["captions.hud_kinds.card", "  ↳ Title cards (a hard cut to one big red word on black, \"NOVEMBER\")", "bool"],
-      ["captions.hud_kinds.hp", "  ↳ HP bars over a head (\"HP : 100\" with a green bar - [hp: 100])", "bool"],
-      ["captions.hud_kinds.gauge", "  ↳ Risk dials over a head (a half-circle dial with a needle - [risk: high])", "bool"],
-      ["captions.hud_kinds.pickup", "  ↳ Pickup rings (a glowing game ring + name tag under things shown beside her)", "bool", {}, "Drawn in the 3D frames, so switching it re-renders them."],
-      ["captions.hud_kinds.tag", "  ↳ Corner tag (\"BOSS: ME\")", "bool", {}, "Off by default - it didn't fit the videos."],
-      ["captions.stickers", "Sound words as comic stickers", "bool", {}, "Every sound effect shows its word on screen (BOOM!, WHOOSH!, NYA!), tilted, in its own colour, near the action."],
-      ["captions.clean_punct", "No commas or dashes in captions", "bool", {}, "Takes commas and long dashes (— –) out of the on-screen words. Hyphens inside a word stay, and the voice still pauses where they were."],
-      ["captions.hook_pop", "Hook word pops up big", "bool", {}, "In the first line (the hook), its key word shows twice the size with a bounce as she says it - the first seconds decide if people keep watching."],
-      ["captions.word_sizes", "Important words bigger", "bool", {}, "Each line's key word (a number or year first, else its longest real word) shows bigger in the highlight colour, and small words (the, of, to, is...) a little smaller. Pixel captions with 2+ words at a time."],
-      ["captions.color", "Text colour", "color"],
-      ["captions.shadow_color", "Shadow / outline colour", "color"],
-      ["captions.outline", "Outline (0 = drop shadow)", "range", { min: 0, max: 3, step: 1 }],
-      ["captions.size", "Caption size", "range", { min: 0.03, max: 0.12, step: 0.005 }],
-      ["captions.position", "Caption height from bottom", "range", { min: 0.05, max: 0.7, step: 0.01 }],
-      ["captions.uppercase", "UPPERCASE text", "bool"],
+  sets: ["🏠 Sets, props & her room", [
+    ["New sets", [
+      ["sets.style", "How new sets are made", "select", { options: () => Object.keys(META.catalog.set_styles || {}), labels: () => META.catalog.set_styles || {} }, "The default for new places in videos and on the Sets page (you can pick another each time). Random videos pick one of the first three by chance; series always use hand-built bases."],
+      ["sets.use_ollama", "Ollama designs new sets & sounds", "bool", {}, "Off = sets and generated sounds are rolled purely at random."],
+      ["sets.look_check", "Check that new sets look like the place", "bool", {}, "The picture model looks at each new set and the AI fixes ones that read as another place (adds a few minutes)."],
+      ["sets.ready_variants", "Vary the ready places from video to video", "bool", {}, "Each video gets one of four versions of a ready place: as built, mirrored with other furniture colours, other wall colours, or both - so the same place doesn't look identical every time. A re-render keeps its version."],
+      ["sets.made_look", "Ready-place finish for made sets and maps", "bool", {}, "Sets the studio made (and game maps) get the same light setup as the ready places - a soft fill and a rim light behind her - plus soft shadows under the furniture and textured floors and walls where ComfyUI made none."],
     ]],
-    ["Title", [
-      ["captions.title_color", "Title line 1 colour", "color"],
-      ["captions.title_color2", "Title line 2 colour", "color"],
-      ["captions.title_size", "Title size", "range", { min: 0.02, max: 0.08, step: 0.005 }],
-      ["captions.title_seconds", "Title shown for (s)", "range", { min: 1, max: 10, step: 0.5 }],
+    ["New props", [
+      ["sets.prop_check", "Check that new props look right", "bool", {}, "Each new prop is looked at; one that fails is rebuilt, then drawn as a picture (about a minute per new prop)."],
+      ["model3d.on", "🧊 Make real 3D models on this PC (TRELLIS 2)", "bool", {}, "A prop that isn't in your imported packs or the prop library is drawn, then turned into a real 3D model by TRELLIS 2 in ComfyUI (about 1-3 minutes each, on your graphics card). It's saved in Assets → Imported → Made 3D and reused in every later video. Off, or when ComfyUI / the TRELLIS 2 files aren't there = the AI builds it from simple shapes, as before."],
+      ["model3d.faces", "3D model detail (faces)", "range", { min: 500, max: 12000, step: 500 }, "Fewer = blockier, more N64; more = smoother. The studio's own props have a few hundred."],
     ]],
-    ["Branding", [
-      ["branding.watermark", "Watermark", "text", { placeholder: "@yourhandle" }, "Small text in a corner for the whole video."],
-      ["branding.watermark_corner", "Watermark corner", "select", { options: ["bottom-right", "bottom-left", "top-right", "top-left", "under-captions"] }],
-      ["branding.end_text", "End card text", "text", { placeholder: "FOLLOW FOR MORE" }, "Shown over the last seconds."],
-      ["branding.end_seconds", "End card length (s)", "range", { min: 1, max: 5, step: 0.5 }],
+    ["Her room", [
+      ["home.souvenirs", "Her room keeps a souvenir from every video", "bool", {}, "After each render one thing from the video (a cutaway, something she held) is placed in “My Room” (Sets → 🏠 Her room), with a little label saying which video."],
+      ["home.seasons", "Her room decorates itself for the time of year", "bool", {}, "A tree and presents in December, pumpkins for Halloween, hearts for Valentine's Day, flowers in spring, a party for Cat Day."],
+      ["home.bookend", "Start or end every video in her room", "select", { options: ["", "end", "start", "both"], labels: { "": "No", end: "End - she waves bye from her room", start: "Start - a quick shot of her room first", both: "Both" } }, "A short silent shot of her in “My Room” - the channel's signature. The end card shows over the ending one. A video can choose its own in ✏️ Edit."],
     ]],
   ]],
-  audio: ["🎵 Render & audio", [
-    ["Render", [["language", "Video language", "select", { options: () => Object.keys(META.catalog.languages || { en: 1 }), labels: () => META.catalog.languages || {} },
-        "The language of finished videos (voice, captions, title, end card). Scripts are still written in English. Each video can pick its own on the Create page."],
-      ["render.fps", "Frame rate", "select", { options: [12, 15, 20, 24, 30] }, "30 = smooth; 15 = choppy retro."],
-      ["render.crf", "Video file quality (CRF)", "range", { min: 16, max: 26, step: 1 }, "Lower = sharper but bigger files. 20 is a good balance for uploads; 18 was the old setting (about 1.5x bigger)."]]],
-    ["Start & end", [
-      ["audio.intro", "Intro before first line (s)", "range", { min: 0, max: 3, step: 0.1 }, "Calm moment at the start - she idles, the title shows."],
-      ["audio.bleep", "Bleep swear words", "bool", {}, "On = a beep over each swear word and “f***” in the captions. Off = said as written (the writer writes for adults)."],
-      ["audio.reactions", "Her own reaction sounds", "bool", {}, "A little gasp, giggle, “hmm” or “yay” in her own voice just before fitting lines (up to 3 per video). Off = none at all; or switch single ones off below."],
-      ["audio.reaction_sounds.gasp", "😮 Gasp (“Huh?!”) on surprised lines", "bool"],
-      ["audio.reaction_sounds.giggle", "😆 Giggle (“Hehehe!”) on laughing lines", "bool"],
-      ["audio.reaction_sounds.hmm", "🤔 “Hmmm...” on thinking lines", "bool"],
-      ["audio.reaction_sounds.yay", "🎉 “Yaaay!” on celebrating lines", "bool"],
-      ["audio.reaction_sounds.aww", "🥰 “Awww!” on blushing lines", "bool"],
-      ["audio.reaction_sounds.nya", "🐱 “Nya!” on waving lines", "bool"],
-      ["audio.outro", "Hold after last line (s)", "range", { min: 0, max: 4, step: 0.1 }, "Lets the last reaction land before the video ends."],
-      ["audio.fade", "Fade in/out (s)", "range", { min: 0, max: 1.5, step: 0.05 }, "Picture and sound fade at the very start and end."],
+  ideas: ["💡 Ideas & fact check", [
+    ["Trending sources", [
+      ["ideas.google_trends", "🔥 Google Trends (US, UK, Lithuania)", "bool", {}],
+      ["ideas.google_news", "📰 Google News: science, technology, health", "bool", {}],
+      ["ideas.wikipedia", "📖 Wikipedia most-read pages", "bool", {}],
+      ["ideas.did_you_know", "💡 Wikipedia: Did you know…", "bool", {}],
+      ["ideas.on_this_day", "📅 Wikipedia: featured article and On this day", "bool", {}],
+      ["ideas.holidays", "🎉 Holidays and seasons", "bool", {}],
+      ["ideas.bluesky", "🦋 Bluesky trending topics", "bool", {}, "Busy and newsy - most of it gets filtered out."],
+      ["ideas.hackernews", "🧡 Hacker News front page", "bool", {}, "Tech and science links."],
+      ["ideas.nasa", "🔭 NASA image of the day", "bool", {}],
+      ["ideas.nasa_key", "NASA API key (optional)", "password", {}, "Empty = NASA's shared demo key, which is enough for one fetch a day. A free personal key: api.nasa.gov."],
     ]],
-    ["Audio", [
-      ["audio.lead", "Pause before each line (s)", "range", { min: 0, max: 1, step: 0.05 }],
-      ["audio.tail_pad", "Pause after each line (s)", "range", { min: 0, max: 2, step: 0.05 }],
-      ["audio.default_music", "Default music", "music", {}, "Used when an episode doesn't pick its own. Manage tracks on Assets → Music."],
-      ["audio.music_volume", "Music volume", "range", { min: 0, max: 0.5, step: 0.01 }, "0.05 = 5%."],
-      ["audio.music_fade", "Music fade in/out (s)", "range", { min: 0, max: 4, step: 0.1 }],
-      ["sfx.auto", "Automatic sound effects", "bool", {}, "Effects from trigger words and actions. Manage sounds on Assets → Sounds."],
-      ["sfx.volume", "Sound effects volume", "range", { min: 0, max: 1, step: 0.05 }],
-      ["sfx.ambience_volume", "Ambience volume", "range", { min: 0, max: 1, step: 0.05 }],
+    ["👽 Reddit", [
+      ["ideas.reddit", "👽 Reddit: the day's top posts", "bool", {}, "Hypotheticals, TIL facts, ELI5 questions and shower thoughts from the subreddits listed below. Read through your own Redlib (the address below); when it doesn't answer, from Arctic Shift (a free public Reddit archive - its posts are 2-5 days old). Adult posts are included."],
+      ["ideas.redlib_url", "Your Redlib address", "text", {}, "The web address of your Redlib, e.g. https://reddit.example.com - it reads the top posts of the day there. Empty = Arctic Shift only."],
+      ["ideas.reddit_subs", "Subreddits", "list", {}, "One per line, without r/. Empty = hypotheticalsituation, whatif, todayilearned, interestingasfuck, explainlikeimfive, askscience, NoStupidQuestions, Showerthoughts, AskReddit (only its what-if posts)."],
     ]],
-  ]],
-  voice: ["🗣 Default voice", null],
-  phone: ["📱 Phone & network", [
-    ["Access", [
-      ["server.pin", "PIN for other devices", "text", { placeholder: "e.g. 2468 (empty = no PIN)" }, "Phones and tablets must enter this once. This PC never needs it."],
+    ["▶️ YouTube", [
+      ["ideas.youtube", "▶️ YouTube popular videos (needs the key below)", "bool", {}],
+      ["ideas.youtube_key", "YouTube API key", "password", {}, "Free: console.cloud.google.com → new project → enable “YouTube Data API v3” → Credentials → API key. Popular Science & Tech, Education, Pets & Animals and Gaming videos in each country."],
     ]],
-  ]],
-  postiz: ["📤 Postiz", [
-    ["Your Postiz", [
-      ["postiz.url", "Postiz address", "text", { placeholder: "https://social.example.com" }, "Your self-hosted Postiz (or https://api.postiz.com for Postiz Cloud)."],
-      ["postiz.api_key", "API key", "password", {}, "Postiz → Settings → Developers. Stored only on this PC; never shown again here."],
-    ]],
-    ["Drafts", [
-      ["postiz.extra_hashtags", "Always add these hashtags", "text", { placeholder: "#catgirl #animation" }, "Added to the AI's topic hashtags (plus each platform's trending ones like #fyp / #shorts)."],
-      ["postiz.max_hashtags", "Hashtags per post (at most)", "range", { min: 0, max: 15, step: 1 }, "At the end of the post: yours first, then the AI's topic ones, then trending ones (#shorts always on YouTube)."],
-      ["postiz.cover", "Thumbnail", "select", { options: ["a", "b", "frame", "off"], labels: { a: "Cover A (the picture with the title)", b: "Cover B", frame: "Just its frame (no title)", off: "Let the platform pick" } }, "Instagram and YouTube get the cover picture; TikTok gets the cover's moment in the video."],
-      ["postiz.first_comment_on", "Add a first comment", "bool", {}, "Instagram, Facebook, LinkedIn, Threads, Bluesky: a comment posted right under the video (YouTube and TikTok can't)."],
-      ["postiz.first_comment", "First comment text", "text", { placeholder: "Empty = the AI asks the viewers a question about the video" }, "Your own text for every video; {title} = the video's title."],
-      ["postiz.youtube_privacy", "YouTube visibility", "select", { options: ["public", "unlisted", "private"] }],
-      ["postiz.made_with_ai", "Label as made with AI", "bool", {}, "Sets the platforms' AI-content label on the drafts."],
-    ]],
-    ["🔗 Zipline (links for Discord)", [
-      ["zipline.url", "Zipline address", "text", { placeholder: "https://eepy.zip" }, "Your Zipline file host. Discord drafts then get a link to the video (it plays right in Discord) instead of an attachment, and every video gets a 🔗 Link button."],
-      ["zipline.token", "Zipline token", "password", {}, "Zipline: your avatar (top right) → Copy token. Stored only on this PC; never shown again here."],
-      ["zipline.expires", "Delete the files after", "text", { placeholder: "empty = never, or e.g. 30d" }, "Zipline removes the upload after this long (its own time format: 1d, 30d...)."],
-      ["zipline.folder", "Zipline folder", "text", { placeholder: "optional - its name or id" }, "Put the videos in one of your Zipline folders (type its name as Zipline shows it)."],
-      ["zipline.check", "", "zipcheck"],
+    ["🔎 Fact check", [
+      ["facts.check", "Check the facts in Quick facts & Myth or fact videos", "bool", {}, "Before rendering, each fact the video states is looked up on Wikipedia and checked by the local model. A wrong one shows as a warning on the video's ⚠️ check. Needs Ollama; skipped if it can't run."],
+      ["facts.contact", "Fact check: contact for Wikipedia (optional)", "text", { placeholder: "e.g. an email or website - empty = none" }, "Wikipedia asks tools to say who to contact and is more patient with those that do. Only sent to Wikipedia, and only if you fill it in."],
     ]],
   ]],
   auto: ["🌙 Auto-make", [
@@ -171,16 +212,31 @@ const S_TABS = {
       ["plan.new_set_chance", "New set, in %", "range", { min: 0, max: 100, step: 10 }, "This often a weekly video gets a brand-new set; the rest use a fitting set you have."],
     ]],
   ]],
-  ai: ["🤖 AI tools", [
-    ["🧠 Which AI to use", [
+  ai: ["🧠 AI models", [
+    ["Which AI to use", [
       ["ai.local", "🖥 Local AI - Ollama on this PC (and the big model server)", "switch", {}, "Free and private: nothing leaves your network. Off = never used, not even when the cloud fails. Press 💾 Save settings to apply."],
       ["ai.cloud", "☁️ Cloud AI - OpenRouter (Gemini, Claude, GPT…)", "switch", {}, "Online models - usually smarter, paid per use from your OpenRouter credit. What it works on (scripts, check pictures) is sent to OpenRouter and the model's company. With both on, the cloud does the jobs ticked below and local AI takes over whenever it fails (no credit, a limit, offline). Press 💾 Save settings to apply."],
       ["ai.summary", "", "aisummary"],
     ]],
-    ["☁️ Cloud AI (OpenRouter)", [
+    ["🖥 Ollama on this PC", [
+      ["ollama.url", "Server URL", "text"],
+      ["ollama.model", "Default model", "ollamapick", { from: "ollama.url" }, "The models your Ollama has (🔄 after changing the address)."],
+      ["ollama.temperature", "Creativity", "range", { min: 0.1, max: 1.5, step: 0.05 }, "Higher = wilder ideas."],
+    ]],
+    ["🖧 Big model server", [
+      ["ollama.big_server", "Use the big model server", "bool", {},"Off = everything runs on this PC. The address below is kept, so you can switch it back on."],
+      ["ollama.design_url", "Big model server", "text", { placeholder: "empty = the server above" },"Another Ollama with bigger models (e.g. a stronger computer on your network). If it can't be reached, the server above is used."],
+      ["ollama.design_model", "Model on the big server", "ollamapick", { from: "ollama.design_url", big: true, first: "✨ Automatic - whatever it has right now" }, "Automatic = the model loaded on that server right now (else its newest), so it follows when the models there change. A picked model is used only while the server still has it. If the server doesn't answer, this PC's AI does the work. Nothing is ever downloaded there."],
+      ["ollama.design_scope", "Use the big server for", "select", { options: ["3d", "text"], labels: { "3d": "Only building 3D props & explainer models", text: "All the AI's writing too (scripts, titles, sets, cast, translations, captions)" } }, "Picture checks, drawings and voices always run on this PC."],
+    ]],
+  ]],
+  cloud: ["☁️ Cloud AI", [
+    ["Your OpenRouter account", [
       ["openrouter.key", "OpenRouter API key", "password", {}, "openrouter.ai → sign in → Keys → Create key, then add credit under Credits. You can give the key a spending limit there. One key covers Gemini, Claude, GPT and the rest - no separate Google key needed."],
       ["openrouter.check", "", "orcheck"],
       ["openrouter.daily_limit", "Most to spend a day ($)", "range", { min: 0, max: 20, step: 0.5 }, "Once the cloud has cost this much today, local AI does the work until midnight (with local AI off, AI steps are skipped). Counts every job, idle auto-make included. 0 = no limit. You can also give the key a limit on openrouter.ai."],
+    ]],
+    ["What the cloud does", [
       ["openrouter.text", "Writing - scripts, titles, ideas, sets, cast, translations, captions", "bool"],
       ["openrouter.model", "Model for writing", "ormodel", {}, "Price = dollars per million tokens in / out (a script is a few thousand). 🆓 = free (daily limits)."],
       ["openrouter.vision", "Picture checks - props, sets, covers, the check after each render", "bool", {}, "The biggest win: the local picture model is small and often misjudges props."],
@@ -188,93 +244,196 @@ const S_TABS = {
       ["openrouter.design", "3D prop & explainer design", "bool"],
       ["openrouter.design_model", "Model for 3D design", "ormodel", { first: "Same as the writing model" }],
     ]],
-    ["🖥 Local AI (Ollama)", [
-      ["ollama.url", "Server URL", "text"],
-      ["ollama.model", "Default model", "ollamapick", { from: "ollama.url" }, "The models your Ollama has (🔄 after changing the address)."],
-      ["facts.check", "Check the facts in Quick facts & Myth or fact videos", "bool", {}, "Before rendering, each fact the video states is looked up on Wikipedia and checked by the local model. A wrong one shows as a warning on the video's ⚠️ check. Needs Ollama; skipped if it can't run."],
-      ["facts.contact", "Fact check: contact for Wikipedia (optional)", "text", { placeholder: "e.g. an email or website - empty = none" }, "Wikipedia asks tools to say who to contact and is more patient with those that do. Only sent to Wikipedia, and only if you fill it in."],
-      ["ollama.big_server", "Use the big model server", "bool", {},"Off = everything runs on this PC. The address below is kept, so you can switch it back on."],
-      ["ollama.design_url", "Big model server", "text", { placeholder: "empty = the server above" },"Another Ollama with bigger models (e.g. a stronger computer on your network). If it can't be reached, the server above is used."],
-      ["ollama.design_model", "Model on the big server", "ollamapick", { from: "ollama.design_url", big: true, first: "✨ Automatic - whatever it has right now" }, "Automatic = the model loaded on that server right now (else its newest), so it follows when the models there change. A picked model is used only while the server still has it. If the server doesn't answer, this PC's AI does the work. Nothing is ever downloaded there."],
-      ["ollama.design_scope", "Use the big server for", "select", { options: ["3d", "text"], labels: { "3d": "Only building 3D props & explainer models", text: "All the AI's writing too (scripts, titles, sets, cast, translations, captions)" } }, "Picture checks, drawings and voices always run on this PC."],
-      ["ollama.temperature", "Creativity", "range", { min: 0.1, max: 1.5, step: 0.05 }, "Higher = wilder ideas."],
-      ["sets.style", "How new sets are made", "select", { options: () => Object.keys(META.catalog.set_styles || {}), labels: () => META.catalog.set_styles || {} }, "The default for new places in videos and on the Sets page (you can pick another each time). Random videos pick one of the first three by chance; series always use hand-built bases."],
-      ["sets.use_ollama", "Ollama designs new sets & sounds", "bool", {}, "Off = sets and generated sounds are rolled purely at random."],
-      ["sets.look_check", "Check that new sets look like the place", "bool", {}, "The picture model looks at each new set and the AI fixes ones that read as another place (adds a few minutes)."],
-      ["sets.ready_variants", "Vary the ready places from video to video", "bool", {}, "Each video gets one of four versions of a ready place: as built, mirrored with other furniture colours, other wall colours, or both - so the same place doesn't look identical every time. A re-render keeps its version."],
-      ["sets.made_look", "Ready-place finish for made sets and maps", "bool", {}, "Sets the studio made (and game maps) get the same light setup as the ready places - a soft fill and a rim light behind her - plus soft shadows under the furniture and textured floors and walls where ComfyUI made none."],
-      ["sets.prop_check", "Check that new props look right", "bool", {}, "Each new prop is looked at; one that fails is rebuilt, then drawn as a picture (about a minute per new prop)."],
-      ["home.souvenirs", "Her room keeps a souvenir from every video", "bool", {}, "After each render one thing from the video (a cutaway, something she held) is placed in “My Room” (Sets → 🏠 Her room), with a little label saying which video."],
-      ["home.seasons", "Her room decorates itself for the time of year", "bool", {}, "A tree and presents in December, pumpkins for Halloween, hearts for Valentine's Day, flowers in spring, a party for Cat Day."],
-      ["home.bookend", "Start or end every video in her room", "select", { options: ["", "end", "start", "both"], labels: { "": "No", end: "End - she waves bye from her room", start: "Start - a quick shot of her room first", both: "Both" } }, "A short silent shot of her in “My Room” - the channel's signature. The end card shows over the ending one. A video can choose its own in ✏️ Edit."],
-    ]],
-    ["Ideas (trending topics for the Ideas page)", [
-      ["ideas.google_trends", "🔥 Google Trends (US, UK, Lithuania)", "bool", {}],
-      ["ideas.google_news", "📰 Google News: science, technology, health", "bool", {}],
-      ["ideas.wikipedia", "📖 Wikipedia most-read pages", "bool", {}],
-      ["ideas.did_you_know", "💡 Wikipedia: Did you know…", "bool", {}],
-      ["ideas.on_this_day", "📅 Wikipedia: featured article and On this day", "bool", {}],
-      ["ideas.nasa", "🔭 NASA image of the day", "bool", {}],
-      ["ideas.holidays", "🎉 Holidays and seasons", "bool", {}],
-      ["ideas.bluesky", "🦋 Bluesky trending topics", "bool", {}, "Busy and newsy - most of it gets filtered out."],
-      ["ideas.hackernews", "🧡 Hacker News front page", "bool", {}, "Tech and science links."],
-      ["ideas.youtube", "▶️ YouTube popular videos (needs the key below)", "bool", {}],
-      ["ideas.youtube_key", "YouTube API key", "password", {}, "Free: console.cloud.google.com → new project → enable “YouTube Data API v3” → Credentials → API key. Popular Science & Tech, Education, Pets & Animals and Gaming videos in each country."],
-      ["ideas.reddit", "👽 Reddit: the day's top posts", "bool", {}, "Hypotheticals, TIL facts, ELI5 questions and shower thoughts from the subreddits listed below. Read through your own Redlib (the address below); when it doesn't answer, from Arctic Shift (a free public Reddit archive - its posts are 2-5 days old). Adult posts are included."],
-      ["ideas.redlib_url", "Your Redlib address", "text", {}, "The web address of your Redlib, e.g. https://reddit.example.com - it reads the top posts of the day there. Empty = Arctic Shift only."],
-      ["ideas.reddit_subs", "Subreddits", "list", {}, "One per line, without r/. Empty = hypotheticalsituation, whatif, todayilearned, interestingasfuck, explainlikeimfive, askscience, NoStupidQuestions, Showerthoughts, AskReddit (only its what-if posts)."],
-      ["ideas.nasa_key", "NASA API key (optional)", "password", {}, "Empty = NASA's shared demo key, which is enough for one fetch a day. A free personal key: api.nasa.gov."],
-    ]],
-    ["📊 Stats (read only: nothing is posted)", [
-      ["instagram.user_id", "Instagram account id", "text", {}, "Your Instagram professional account's id (developers.facebook.com → your app → Instagram → API setup, or Graph API Explorer: me?fields=instagram_business_account)."],
-      ["instagram.token", "Instagram access token", "password", {}, "A long-lived token with instagram_basic + instagram_manage_insights. Only read: the studio never posts with it."],
-      ["youtube.channel_id", "YouTube channel id", "text", {}, "Starts with UC. YouTube Studio → Settings → Channel → Advanced settings. Uses the YouTube API key from Ideas above (public numbers: views, likes, comments, subscribers)."],
-      ["youtube.client_id", "YouTube Analytics: OAuth client id (optional)", "text", {}, "For retention numbers (average % watched, seconds watched, subscribers per video). Google Cloud → your project → Credentials → OAuth client ID (Desktop app), with YouTube Analytics API enabled."],
-      ["youtube.client_secret", "YouTube Analytics: OAuth client secret (optional)", "password", {}],
-      ["youtube.refresh_token", "YouTube Analytics: refresh token (optional)", "password", {}, "Made once with the OAuth Playground (developers.google.com/oauthplayground, scope youtube.readonly and yt-analytics.readonly, your own OAuth client). Read only."],
-    ]],
-    ["ComfyUI (set textures, prop pictures, music)", [
+  ]],
+  comfy: ["🖼 ComfyUI", [
+    ["Connection", [
       ["comfy.mode", "Use ComfyUI", "select", { options: ["required", "auto", "off"], labels: { required: "Required - always texture sets (floor, walls/sky, pictures)", auto: "Only when needed - just picture props", off: "Off - never" } }],
       ["comfy.url", "Server URL", "text", {}, "ComfyUI's address (ComfyUI Desktop uses port 8666; 8188 and others are tried too)."],
+    ]],
+    ["Pictures", [
       ["comfy.checkpoint", "Checkpoint", "comfyckpt", {}, "Empty = first available."],
       ["comfy.steps", "Steps", "range", { min: 8, max: 40, step: 1 }, "For classic checkpoints. Z-Image Turbo always uses 8 steps."],
       ["comfy.cfg", "CFG", "range", { min: 2, max: 12, step: 0.5 }, "For classic checkpoints. Z-Image Turbo always uses CFG 1."],
       ["comfy.texture_size", "Texture size (px)", "select", { options: [64, 128, 256] }, "Smaller = more N64."],
       ["comfy.style", "Style words added to every prompt", "text"],
-      ["model3d.on", "🧊 Make real 3D models on this PC (TRELLIS 2)", "bool", {}, "A prop that isn't in your imported packs or the prop library is drawn, then turned into a real 3D model by TRELLIS 2 in ComfyUI (about 1-3 minutes each, on your graphics card). It's saved in Assets → Imported → Made 3D and reused in every later video. Off, or when ComfyUI / the TRELLIS 2 files aren't there = the AI builds it from simple shapes, as before."],
-      ["model3d.faces", "3D model detail (faces)", "range", { min: 500, max: 12000, step: 500 }, "Fewer = blockier, more N64; more = smoother. The studio's own props have a few hundred."],
     ]],
   ]],
+  posting: ["📤 Postiz & Zipline", [
+    ["Your Postiz", [
+      ["postiz.url", "Postiz address", "text", { placeholder: "https://social.example.com" }, "Your self-hosted Postiz (or https://api.postiz.com for Postiz Cloud)."],
+      ["postiz.api_key", "API key", "password", {}, "Postiz → Settings → Developers. Stored only on this PC; never shown again here."],
+    ]],
+    ["Drafts", [
+      ["postiz.extra_hashtags", "Always add these hashtags", "text", { placeholder: "#catgirl #animation" }, "Added to the AI's topic hashtags (plus each platform's trending ones like #fyp / #shorts)."],
+      ["postiz.max_hashtags", "Hashtags per post (at most)", "range", { min: 0, max: 15, step: 1 }, "At the end of the post: yours first, then the AI's topic ones, then trending ones (#shorts always on YouTube)."],
+      ["postiz.cover", "Thumbnail", "select", { options: ["a", "b", "frame", "off"], labels: { a: "Cover A (the picture with the title)", b: "Cover B", frame: "Just its frame (no title)", off: "Let the platform pick" } }, "Instagram and YouTube get the cover picture; TikTok gets the cover's moment in the video."],
+      ["postiz.first_comment_on", "Add a first comment", "bool", {}, "Instagram, Facebook, LinkedIn, Threads, Bluesky: a comment posted right under the video (YouTube and TikTok can't)."],
+      ["postiz.first_comment", "First comment text", "text", { placeholder: "Empty = the AI asks the viewers a question about the video" }, "Your own text for every video; {title} = the video's title."],
+      ["postiz.youtube_privacy", "YouTube visibility", "select", { options: ["public", "unlisted", "private"] }],
+      ["postiz.made_with_ai", "Label as made with AI", "bool", {}, "Sets the platforms' AI-content label on the drafts."],
+    ]],
+    ["🔗 Zipline (links for Discord)", [
+      ["zipline.url", "Zipline address", "text", { placeholder: "https://eepy.zip" }, "Your Zipline file host. Discord drafts then get a link to the video (it plays right in Discord) instead of an attachment, and every video gets a 🔗 Link button."],
+      ["zipline.token", "Zipline token", "password", {}, "Zipline: your avatar (top right) → Copy token. Stored only on this PC; never shown again here."],
+      ["zipline.expires", "Delete the files after", "text", { placeholder: "empty = never, or e.g. 30d" }, "Zipline removes the upload after this long (its own time format: 1d, 30d...)."],
+      ["zipline.folder", "Zipline folder", "text", { placeholder: "optional - its name or id" }, "Put the videos in one of your Zipline folders (type its name as Zipline shows it)."],
+      ["zipline.check", "", "zipcheck"],
+    ]],
+  ]],
+  stats: ["📊 Stats accounts", [
+    ["Instagram", [
+      ["instagram.user_id", "Instagram account id", "text", {}, "Your Instagram professional account's id (developers.facebook.com → your app → Instagram → API setup, or Graph API Explorer: me?fields=instagram_business_account)."],
+      ["instagram.token", "Instagram access token", "password", {}, "A long-lived token with instagram_basic + instagram_manage_insights. Only read: the studio never posts with it."],
+    ]],
+    ["YouTube", [
+      ["youtube.channel_id", "YouTube channel id", "text", {}, "Starts with UC. YouTube Studio → Settings → Channel → Advanced settings. Uses the YouTube API key from Ideas above (public numbers: views, likes, comments, subscribers)."],
+      ["youtube.client_id", "YouTube Analytics: OAuth client id (optional)", "text", {}, "For retention numbers (average % watched, seconds watched, subscribers per video). Google Cloud → your project → Credentials → OAuth client ID (Desktop app), with YouTube Analytics API enabled."],
+      ["youtube.client_secret", "YouTube Analytics: OAuth client secret (optional)", "password", {}],
+      ["youtube.refresh_token", "YouTube Analytics: refresh token (optional)", "password", {}, "Made once with the OAuth Playground (developers.google.com/oauthplayground, scope youtube.readonly and yt-analytics.readonly, your own OAuth client). Read only."],
+    ]],
+  ]],
+  phone: ["📱 Phone & PIN", [
+    ["Access", [
+      ["server.pin", "PIN for other devices", "text", { placeholder: "e.g. 2468 (empty = no PIN)" }, "Phones and tablets must enter this once. This PC never needs it."],
+    ]],
+  ]],
+  maintenance: ["🛠 Maintenance", null],
 };
-let S_TAB = "look";
+// the left-hand menu: tabs in groups
+const S_NAV = [
+  ["Your videos", ["look", "captions", "overlays", "sound", "voice", "output", "brainrot"]],
+  ["Making videos", ["sets", "ideas", "auto"]],
+  ["AI & services", ["ai", "cloud", "comfy", "posting", "stats"]],
+  ["This app", ["phone", "maintenance"]],
+];
+// one line under each tab's heading
+const S_INFO = {
+  look: "How the picture looks: pixels, colour and the retro effects. Pick a preset to start from.",
+  captions: "The words on screen while she talks, and the title card at the start.",
+  overlays: "Game-style extras the script can ask for: meters, counters, HP bars, signs, bubbles.",
+  sound: "Pauses around her lines, music, sound effects and her little reaction sounds.",
+  voice: "The voice for characters that don't have their own.",
+  output: "The finished video file, its language, and your watermark and end card.",
+  brainrot: "Fast, chaotic videos built from your own word bank (switch it on with 🧠 on the Create page).",
+  sets: "How new places and props are made, and what happens in her room.",
+  ideas: "Where the Ideas page finds trending topics, and the fact check for fact videos.",
+  auto: "Let the studio make videos by itself: when nobody is using it, or once a week.",
+  ai: "Which AI writes and checks things, and the Ollama servers it uses.",
+  cloud: "Online AI models through OpenRouter - usually smarter, paid per use.",
+  comfy: "ComfyUI draws textures, props and pictures, makes music and real 3D models.",
+  posting: "Send finished videos to Postiz as drafts, and share links through Zipline.",
+  stats: "Read-only accounts for the 📊 Stats page. Nothing is ever posted with these.",
+  phone: "Use the studio from your phone or another computer on your Wi-Fi.",
+  maintenance: "Free up disk space, restart the app, test the connections, reset settings.",
+};
+let S_TAB = localStorage.getItem("lp_stab") || "look";
+let S_Q = "";                 // the "Find a setting" box
+let S_DIRTY = false;          // changes not saved yet
+let S_EPS = [];               // rendered episodes for "Preview the look"
+const S_PREVIEW_TABS = ["look", "captions", "overlays", "output"];
 const getPath = (o, p) => p.split(".").reduce((a, k) => (a == null ? a : a[k]), o);
 const setPath = (o, p, v) => { const ks = p.split("."); const last = ks.pop(); ks.reduce((a, k) => (a[k] ??= {}), o)[last] = v; };
 
 async function pageSettings() {
   const st = await api("GET", "/api/settings");
-  const eps = (await api("GET", "/api/episodes")).filter((e) => e.video);
-  app.innerHTML = `<div class="grid2"><div>
-    <div class="tabs">${Object.entries(S_TABS).map(([k, [label]]) => `<button class="tab ${k === S_TAB ? "on" : ""}" data-stab="${k}">${label}</button>`).join("")}</div>
-    <div id="s-body"></div>
-    <div class="btns"><button class="primary" id="s-save">💾 Save settings</button><button id="s-reset">Reset to defaults</button></div>
-    </div><div class="side">
-    <div class="panel"><h3>Free up disk space</h3><div id="s-disk" class="small"><span class="muted">Measuring…</span></div></div>
-    <div class="panel"><h3>Restart the app</h3><p class="muted small">Starts the app again with the same settings and loads new code. Anything still running stops.</p>
-      <button id="s-restart">🔄 Restart the app</button><div id="s-restart-msg" class="muted small" style="margin-top:6px"></div></div>
-    <div class="panel"><h3>Preview the look</h3><p class="muted small">Saves settings, then re-applies the look, captions and branding to an already-rendered episode (fast - no 3D render). Render size and frame rate need a full render.</p>
-      <div class="row"><label>Episode<select id="s-ep">${eps.map((e) => `<option value="${esc(e.id)}">${esc(e.title || e.id)}</option>`).join("")}</select></label>
-      <button id="s-preview" ${eps.length ? "" : "disabled"}>▶ Preview</button></div>
-      <div id="s-job"></div><div id="s-result" style="margin-top:10px"></div></div></div></div>`;
-  $$("[data-stab]").forEach((b) => b.onclick = () => { S_TAB = b.dataset.stab; $$("[data-stab]").forEach((x) => x.classList.toggle("on", x === b)); drawSettingsTab(st); });
-  drawDisk();
-  drawSettingsTab(st);
-  const save = async () => {
-    // only the 🌙 switch turns auto-make on/off: a page opened earlier must not put back an old on/off
-    try { const cur = await api("GET", "/api/idle"); st.idle = { ...(st.idle || {}), on: cur.on }; } catch {}
-    META.settings = await api("PUT", "/api/settings", st);
-    document.dispatchEvent(new Event("settings-saved"));
+  S_EPS = (await api("GET", "/api/episodes")).filter((e) => e.video);
+  if (!S_TABS[S_TAB]) S_TAB = "look";
+  app.innerHTML = `<div class="s-wrap">
+    <nav class="s-nav" aria-label="Settings sections">
+      <div class="s-search"><span aria-hidden="true">🔎</span><input id="s-q" type="search" placeholder="Find a setting…" autocomplete="off" value="${esc(S_Q)}"></div>
+      <select id="s-pick" class="s-pick" aria-label="Settings section">${S_NAV.map(([g, ks]) => `<optgroup label="${esc(g)}">${ks.map((k) => `<option value="${k}">${esc(S_TABS[k][0])}</option>`).join("")}</optgroup>`).join("")}</select>
+      <div class="s-navlist">${S_NAV.map(([g, ks]) => `<div class="s-navgroup"><div class="s-navlabel">${esc(g)}</div>
+        ${ks.map((k) => `<button type="button" class="s-navbtn" data-stab="${k}">${esc(S_TABS[k][0])}</button>`).join("")}</div>`).join("")}</div>
+    </nav>
+    <div class="s-main"><div id="s-body"></div>
+      <div class="s-savebar" id="s-savebar"><span class="s-state" id="s-state"></span><button class="primary" id="s-save">💾 Save settings</button></div>
+    </div></div>`;
+  const showTab = (k) => {
+    S_TAB = k; S_Q = ""; $("#s-q").value = "";
+    localStorage.setItem("lp_stab", k);
+    settingsNav(); drawSettingsTab(st); window.scrollTo({ top: 0 });
   };
-  $("#s-save").onclick = guard(async () => { await save(); toast("Settings saved"); });
+  $$("[data-stab]").forEach((b) => b.onclick = () => showTab(b.dataset.stab));
+  $("#s-pick").onchange = (e) => showTab(e.target.value);
+  $("#s-q").oninput = (e) => { S_Q = e.target.value.trim(); settingsNav(); drawSettingsTab(st); };
+  $("#s-save").onclick = guard(async () => { await saveSettings(st); toast("Settings saved"); });
+  settingsDirty(false);
+  settingsNav();
+  drawSettingsTab(st);
+}
+
+function settingsNav() {
+  $$("[data-stab]").forEach((b) => b.classList.toggle("on", !S_Q && b.dataset.stab === S_TAB));
+  const pick = $("#s-pick");
+  if (pick) pick.value = S_TAB;
+  const bar = $("#s-savebar");
+  if (bar) bar.hidden = S_TAB === "maintenance" && !S_Q;      // nothing to save there
+}
+
+function settingsDirty(on) {
+  S_DIRTY = on;
+  const bar = $("#s-savebar"), state = $("#s-state");
+  if (!bar) return;
+  bar.classList.toggle("dirty", on);
+  state.textContent = on ? "● Unsaved changes" : "✓ All changes saved";
+}
+window.addEventListener("beforeunload", (e) => { if (S_DIRTY && location.hash.startsWith("#settings")) e.preventDefault(); });
+
+async function saveSettings(st) {
+  // only the 🌙 switch turns auto-make on/off: a page opened earlier must not put back an old on/off
+  try { const cur = await api("GET", "/api/idle"); st.idle = { ...(st.idle || {}), on: cur.on }; } catch {}
+  META.settings = await api("PUT", "/api/settings", st);
+  settingsDirty(false);
+  document.dispatchEvent(new Event("settings-saved"));
+}
+
+// every tab's rows whose name, help or group has all the typed words
+function settingsSearch() {
+  const words = S_Q.toLowerCase().split(/\s+/).filter(Boolean), out = [];
+  for (const [k, [tl, groups]] of Object.entries(S_TABS)) {
+    for (const [g, rows] of groups || []) {
+      const hit = rows.filter(([, label, type, , help]) => label && type !== "note"
+        && words.every((w) => `${label} ${help || ""} ${g} ${tl}`.toLowerCase().includes(w)));
+      if (hit.length) out.push([g, hit, k]);
+    }
+  }
+  return out;
+}
+
+function previewPanel() {
+  return `<div class="panel"><h3>▶ Try it on a video</h3>
+    <p class="muted small" style="margin-top:0">Saves, then re-applies the look, captions and branding to a video you've already rendered (fast - no 3D render). Render size and frame rate need a full render.</p>
+    <label>Video<select id="s-ep">${S_EPS.map((e) => `<option value="${esc(e.id)}">${esc(e.title || e.id)}</option>`).join("")}</select></label>
+    <div class="btns"><button id="s-preview" ${S_EPS.length ? "" : "disabled"}>▶ Preview</button></div>
+    <div id="s-job"></div><div id="s-result" style="margin-top:10px"></div></div>`;
+}
+function bindPreview(st) {
+  $("#s-preview").onclick = guard(async () => {
+    await saveSettings(st);
+    const job = await api("POST", "/api/render", { id: $("#s-ep").value, reuse_frames: true });
+    watchJob(job, $("#s-job"), (j) => {
+      if (j.status === "done") $("#s-result").innerHTML = `<video class="preview" src="${esc(j.result.video)}?t=${Date.now()}" controls autoplay muted playsinline></video>`;
+    });
+  });
+}
+
+function maintenanceHtml() {
+  return `<div class="panel"><h3>💾 Free up disk space</h3><div id="s-disk" class="small"><span class="muted">Measuring…</span></div></div>
+    <div class="s-maint">
+      <div class="panel"><h3>🔄 Restart the app</h3>
+        <p class="muted small">Starts the app again with the same settings and loads new code. Anything still running stops.</p>
+        <button id="s-restart">🔄 Restart the app</button><div id="s-restart-msg" class="muted small" style="margin-top:6px"></div></div>
+      <div class="panel"><h3>🔌 Test the connections</h3>
+        <p class="muted small">Saves first, then asks each service if it answers. The status dot at the top checks everything.</p>
+        <div class="btns" style="margin:0"><button id="t-ollama">🖥 Test Ollama</button><button id="t-comfy">🖼 Check ComfyUI</button></div>
+        <div id="t-out" class="small" style="margin-top:8px"></div></div>
+    </div>
+    <div class="panel s-danger"><h3>↩ Reset to defaults</h3>
+      <p class="muted small">Every setting goes back to its default. Kept: your active character, the Postiz and Zipline connections and the phone PIN.</p>
+      <button id="s-reset" class="danger">↩ Reset all settings</button></div>`;
+}
+function bindMaintenance(st) {
+  drawDisk();
   $("#s-restart").onclick = guard(async () => {
     const msg = $("#s-restart-msg");
     try { await api("POST", "/api/server/restart", {}); }
@@ -296,15 +455,7 @@ async function pageSettings() {
       postiz: st.postiz, zipline: st.zipline, server: st.server };
     META.settings = await api("PUT", "/api/settings", d); toast("Defaults restored"); pageSettings();
   });
-  $("#s-preview").onclick = guard(async () => {
-    await save();
-    const job = await api("POST", "/api/render", { id: $("#s-ep").value, reuse_frames: true });
-    watchJob(job, $("#s-job"), (j) => {
-      if (j.status === "done") $("#s-result").innerHTML = `<video class="preview" src="${esc(j.result.video)}?t=${Date.now()}" controls autoplay muted playsinline></video>`;
-    });
-  });
 }
-
 const fmtBytes = (b) => b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : b >= 1e6 ? `${Math.round(b / 1e6)} MB` : `${Math.round(b / 1e3)} KB`;
 const DISK_ACTION = { delete: ["🗑 Delete", "Delete these for good?"], trash: ["Move to trash", "Move these to the trash?"],
   empty: ["🗑 Empty the trash", "Empty every trash folder for good?"] };
@@ -347,27 +498,21 @@ function phoneHelp() {
 
 function drawSettingsTab(st) {
   const body = $("#s-body");
-  if (S_TAB === "auto") refreshIdle().then(() => { if (IDLE) { st.idle = { ...(st.idle || {}), on: IDLE.on }; const sw = $('[data-key="idle.on"]', body); if (sw) { sw.checked = IDLE.on; sw.closest(".switch").querySelector(".sw-word").textContent = IDLE.on ? "ON" : "OFF"; } } });
-  const [, groups] = S_TABS[S_TAB];
-  if (!groups) {   // default voice
-    body.innerHTML = `<div class="panel"><h3>Default voice</h3><p class="muted small">Used by characters that don't set their own voice.</p><div id="s-voice"></div></div>`;
-    voiceEditor($("#s-voice"), st.voice, () => {});
-    return;
-  }
+  if (S_TAB === "auto" && !S_Q) refreshIdle().then(() => { if (IDLE) { st.idle = { ...(st.idle || {}), on: IDLE.on }; const sw = $('[data-key="idle.on"]', body); if (sw) { sw.checked = IDLE.on; sw.closest(".switch").querySelector(".sw-word").textContent = IDLE.on ? "ON" : "OFF"; } } });
   const row = ([key, label, type, o = {}, help]) => {
     if (type === "note") return `<p class="muted small">${esc(help)}</p>`;
     const v = getPath(st, key);
-    let input = "", val = "<span></span>";
+    let input = "", val = "";
     const opts = typeof o.options === "function" ? o.options() : o.options;
     if (type === "range") { input = `<input type="range" data-key="${key}" min="${o.min}" max="${o.max}" step="${o.step}" value="${v}">`; val = `<span class="val mono">${v}</span>`; }
-    else if (type === "bool") input = `<label class="check"><input type="checkbox" data-key="${key}" ${v ? "checked" : ""}> on</label>`;
+    else if (type === "bool") input = `<label class="switch sm"><input type="checkbox" data-key="${key}" ${v ? "checked" : ""}><span class="sw"></span><b class="sw-word">${v ? "ON" : "OFF"}</b></label>`;
     else if (type === "switch") input = `<label class="switch"><input type="checkbox" data-key="${key}" data-now="1" ${v ? "checked" : ""}><span class="sw"></span><b class="sw-word">${v ? "ON" : "OFF"}</b></label>`;
     else if (type === "aisummary") return `<div id="ai-summary" class="idle-live small">${aiSummary(st)}</div>`;
-    else if (type === "orcheck") return `<div class="row small" style="gap:8px;align-items:center;margin:-4px 0 8px"><span id="or-check" class="muted">…</span><button type="button" id="or-recheck" class="ghost small" title="Check the key again">🔄</button></div>`;
+    else if (type === "orcheck") return `<div class="row small" style="gap:8px;align-items:center;margin:4px 0 8px"><span id="or-check" class="muted">…</span><button type="button" id="or-recheck" class="ghost small" title="Check the key again">🔄</button></div>`;
     else if (type === "ormodel") input = `<div class="or-pick"><input type="search" class="or-q" placeholder="🔎 search, e.g. gemini, claude, free" style="margin-bottom:4px">
         <select data-key="${key}" data-async="ormodel" ${o.vision ? 'data-vision="1"' : ""} data-first="${esc(o.first || "")}"><option value="${esc(v)}">${esc(v || o.first || "Pick a model")}</option></select>
         <div class="or-info muted small" style="margin-top:4px"></div></div>`;
-    else if (type === "zipcheck") return `<div class="row small" style="gap:8px;align-items:center;margin:-4px 0 8px"><span id="zip-check" class="muted">…</span><button type="button" id="zip-recheck" class="ghost small" title="Check again">🔄</button></div>`;
+    else if (type === "zipcheck") return `<div class="row small" style="gap:8px;align-items:center;margin:4px 0 8px"><span id="zip-check" class="muted">…</span><button type="button" id="zip-recheck" class="ghost small" title="Check again">🔄</button></div>`;
     else if (type === "idlelive") return `<div id="idle-live" class="idle-live small">${idleText(IDLE)}</div>`;
     else if (type === "select") input = `<select data-key="${key}">${options(opts.map(String), String(v), (typeof o.labels === "function" ? o.labels() : o.labels) || {})}</select>`;
     else if (type === "text") input = `<input type="text" data-key="${key}" value="${esc(v)}" placeholder="${esc(o.placeholder || "")}">`;
@@ -380,19 +525,45 @@ function drawSettingsTab(st) {
         <select data-key="${key}" data-async="ollamapick" data-from="${esc(o.from)}" ${o.big ? 'data-big="1"' : ""} data-first="${esc(o.first || "")}" style="flex:1"><option value="${esc(v)}">${esc(v || o.first || "")}</option></select>
         <button type="button" class="om-refresh" title="Look again at the server's models">🔄</button></div><div class="om-status small" style="margin-top:4px"></div></div>`;
     else if (type === "comfyckpt") input = `<select data-key="${key}" data-async="ckpt"><option value="${esc(v)}">${esc(v || "First available")}</option></select>`;
-    else if (type === "list") input = `<textarea data-key="${key}" data-list="1" rows="8">${esc((v || []).join("\n"))}</textarea>`;
-    else if (type === "triple") input =`<div class="triple">${[0, 1, 2].map((i) => `<input type="number" data-key="${key}" data-idx="${i}" min="${o.min}" max="${o.max}" step="${o.step}" value="${v[i]}">`).join("")}</div>`;
-    return `<div class="setting"><label style="color:var(--text);font-size:13px">${esc(label)}</label>${input}${val}${help ? `<div class="help muted small">${esc(help)}</div>` : ""}</div>`;
+    else if (type === "list") input = `<textarea data-key="${key}" data-list="1" rows="6">${esc((v || []).join("\n"))}</textarea>`;
+    else if (type === "triple") input = `<div class="triple">${[0, 1, 2].map((i) => `<input type="number" data-key="${key}" data-idx="${i}" min="${o.min}" max="${o.max}" step="${o.step}" value="${v[i]}">`).join("")}</div>`;
+    const sub = label.startsWith("  ↳ "), name = sub ? label.slice(4) : label;
+    const wide = ["list", "ormodel", "ollamapick"].includes(type);
+    return `<div class="srow${sub ? " sub" : ""}${wide ? " wide" : ""}"><div class="s-lab"><label>${esc(name)}</label>${help ? `<div class="help">${esc(help)}</div>` : ""}</div>
+      <div class="s-ctl">${input}${val}</div></div>`;
   };
-  body.innerHTML = (S_TAB === "look" ? `<div class="panel"><h3>Presets</h3><div class="presets">${Object.keys(META.presets).map((p) => `<button data-preset="${esc(p)}">${esc(p)}</button>`).join("")}</div>
-      <p class="muted small" style="margin:0">A preset fills in the values below - tweak anything, then Save. Episodes can also pick a preset on the Create page.</p></div>` : "")
-    + groups.map(([g, rows]) => `<div class="panel"><h3>${esc(g)}</h3>${rows.map(row).join("")}</div>`).join("")
-    + (S_TAB === "ai" ? `<div class="panel"><div class="btns" style="margin:0"><button id="t-ollama">Test Ollama</button><button id="t-comfy">Check ComfyUI</button></div><div id="t-out" class="small" style="margin-top:8px"></div></div>` : "")
-    + (S_TAB === "phone" ? phoneHelp() : "")
-    + (S_TAB === "postiz" ? `<div class="panel"><h3>Channels</h3><p class="muted small" style="margin-top:0">Tick where drafts should go. Save your address and key first, then load the channels.</p>
-        <div class="btns" style="margin:0"><button id="pz-load">🔄 Load channels from Postiz</button></div><div id="pz-chans" style="margin-top:8px"></div></div>` : "");
+  const group = ([g, rows, tab]) => `<div class="panel s-group"><h3>${tab ? `<button type="button" class="s-jump" data-jump="${tab}">${esc(S_TABS[tab][0])}</button> › ` : ""}${esc(g)}</h3>${rows.map(row).join("")}</div>`;
+  let html;
+  if (S_Q) {
+    const found = settingsSearch(), n = found.reduce((a, [, r]) => a + r.length, 0);
+    html = `<div class="s-head"><h2>🔎 “${esc(S_Q)}”</h2><p class="muted">${n ? `${n} matching setting${n === 1 ? "" : "s"} - tap a section's name to open it.` : "Nothing matches - try another word."}</p></div>`
+      + found.map(group).join("");
+  } else {
+    const [label, groups] = S_TABS[S_TAB];
+    const head = `<div class="s-head"><h2>${esc(label)}</h2><p class="muted">${esc(S_INFO[S_TAB] || "")}</p></div>`;
+    if (S_TAB === "voice") {   // default voice
+      body.innerHTML = head + `<div class="panel"><div id="s-voice"></div></div>`;
+      voiceEditor($("#s-voice"), st.voice, () => settingsDirty(true));
+      return;
+    }
+    const main = S_TAB === "maintenance" ? maintenanceHtml()
+      : (S_TAB === "look" ? `<div class="panel"><h3>Presets</h3><div class="presets">${Object.keys(META.presets).map((p) => `<button data-preset="${esc(p)}">${esc(p)}</button>`).join("")}</div>
+          <p class="muted small" style="margin:0">A preset fills in the values below - tweak anything, then Save. Each video can also pick its own look.</p></div>` : "")
+        + (groups || []).map(group).join("")
+        + (S_TAB === "ai" ? `<div class="panel"><div class="btns" style="margin:0"><button id="t-ollama">🖥 Test Ollama</button></div><div id="t-out" class="small" style="margin-top:8px"></div></div>` : "")
+        + (S_TAB === "comfy" ? `<div class="panel"><div class="btns" style="margin:0"><button id="t-comfy">🖼 Check ComfyUI</button></div><div id="t-out" class="small" style="margin-top:8px"></div></div>` : "")
+        + (S_TAB === "phone" ? phoneHelp() : "")
+        + (S_TAB === "posting" ? `<div class="panel"><h3>Channels</h3><p class="muted small" style="margin-top:0">Tick where drafts should go. Save your address and key first, then load the channels.</p>
+          <div class="btns" style="margin:0"><button id="pz-load">🔄 Load channels from Postiz</button></div><div id="pz-chans" style="margin-top:8px"></div></div>` : "");
+    html = head + (S_PREVIEW_TABS.includes(S_TAB) ? `<div class="s-cols"><div>${main}</div><aside>${previewPanel()}</aside></div>` : main);
+  }
+  body.innerHTML = html;
+  $$("[data-jump]", body).forEach((b) => b.onclick = () => {
+    S_TAB = b.dataset.jump; S_Q = ""; $("#s-q").value = ""; localStorage.setItem("lp_stab", S_TAB);
+    settingsNav(); drawSettingsTab(st); window.scrollTo({ top: 0 });
+  });
 
-  $$("[data-preset]", body).forEach((b) => b.onclick = () => { st.look = { ...st.look, ...JSON.parse(JSON.stringify(META.presets[b.dataset.preset])) }; drawSettingsTab(st); toast(`${b.dataset.preset} applied - Save to keep it`); });
+  $$("[data-preset]", body).forEach((b) => b.onclick = () => { st.look = { ...st.look, ...JSON.parse(JSON.stringify(META.presets[b.dataset.preset])) }; settingsDirty(true); drawSettingsTab(st); toast(`${b.dataset.preset} applied - Save to keep it`); });
   $$("[data-key]", body).forEach((el) => el.addEventListener(el.tagName === "SELECT" || el.type === "checkbox" ? "change" : "input", () => {
     const key = el.dataset.key;
     let v = el.type === "checkbox" ? el.checked : el.value;
@@ -403,8 +574,9 @@ function drawSettingsTab(st) {
     const sww = el.closest(".switch")?.querySelector(".sw-word");
     if (sww) sww.textContent = v ? "ON" : "OFF";
     if (el.dataset.now && key === "idle.on") setIdle(v, el);       // the 🌙 switch: on/off right away, no Save
+    else settingsDirty(true);
     if (/^(ai|openrouter)\./.test(key) && $("#ai-summary")) $("#ai-summary").innerHTML = aiSummary(st);
-    const val = el.closest(".setting")?.querySelector(".val");
+    const val = el.closest(".srow")?.querySelector(".val");
     if (val) val.textContent = el.value;
   }));
   // Postiz channels
@@ -420,8 +592,8 @@ function drawSettingsTab(st) {
           ${c.picture ? `<img src="${esc(c.picture)}" alt="">` : ""} <b>${esc(c.name)}</b> <span class="muted small">${esc(c.identifier)}${c.disabled ? " · disabled in Postiz" : ""}</span></label>
           ${c.platform === "discord" ? `<input type="text" data-pzdc="${esc(c.id)}" placeholder="Discord channel ID (right-click the channel → Copy Channel ID)" value="${esc(cur.discord_channel || "")}">` : ""}</div>`;
       }).join("") || '<p class="muted small">No channels connected in Postiz yet.</p>';
-      $$("[data-pz]", box).forEach((cb) => cb.onchange = () => { const k = cb.dataset.pz; st.postiz.channels[k] = { ...(st.postiz.channels[k] || {}), enabled: cb.checked }; });
-      $$("[data-pzdc]", box).forEach((inp) => inp.oninput = () => { const k = inp.dataset.pzdc; st.postiz.channels[k] = { ...(st.postiz.channels[k] || {}), discord_channel: inp.value.trim() }; });
+      $$("[data-pz]", box).forEach((cb) => cb.onchange = () => { const k = cb.dataset.pz; st.postiz.channels[k] = { ...(st.postiz.channels[k] || {}), enabled: cb.checked }; settingsDirty(true); });
+      $$("[data-pzdc]", box).forEach((inp) => inp.oninput = () => { const k = inp.dataset.pzdc; st.postiz.channels[k] = { ...(st.postiz.channels[k] || {}), discord_channel: inp.value.trim() }; settingsDirty(true); });
     };
     pzl.onclick = guard(async (e) => busy(e.currentTarget, "Loading…", async () => {
       await api("PUT", "/api/settings", st);           // the server needs the address/key to ask Postiz
@@ -512,21 +684,23 @@ function drawSettingsTab(st) {
   });
   const ck = $("[data-async=ckpt]", body);
   if (ck) api("GET", "/api/comfy/status").then((r) => { if (r.ok) ck.innerHTML = `<option value="">First available</option>` + options(r.checkpoints, getPath(st, "comfy.checkpoint")); });
-  if ($("#t-ollama")) {
-    $("#t-ollama").onclick = guard(async () => {
-      await api("PUT", "/api/settings", st);
-      const r = await api("GET", "/api/ollama/models");
-      $("#t-out").innerHTML = r.ok ? `<span class="ok">Ollama OK - ${r.models.length} chat models.</span>` : `<span class="err">${esc(r.error)}</span>`;
-    });
-    $("#t-comfy").onclick = guard(async () => {
-      await api("PUT", "/api/settings", st);
-      const r = await api("GET", "/api/comfy/status");
-      $("#t-out").innerHTML = r.ok ? `<span class="ok">ComfyUI OK - ${esc((r.devices || []).join(", "))}; ${r.checkpoints.length} checkpoints.</span>` : `<span class="err">${esc(r.error)}</span> <span class="muted">Start ComfyUI, then check again. Sets still generate fine without it.</span>`;
-    });
-  }
+  const tOut = $("#t-out", body);
+  const tOl = $("#t-ollama", body), tCf = $("#t-comfy", body);
+  if (tOl) tOl.onclick = guard(async () => {
+    await api("PUT", "/api/settings", st);
+    const r = await api("GET", "/api/ollama/models");
+    tOut.innerHTML = r.ok ? `<span class="ok">✓ Ollama works - ${r.models.length} chat models.</span>` : `<span class="err">✗ ${esc(r.error)}</span>`;
+  });
+  if (tCf) tCf.onclick = guard(async () => {
+    await api("PUT", "/api/settings", st);
+    const r = await api("GET", "/api/comfy/status");
+    tOut.innerHTML = r.ok ? `<span class="ok">✓ ComfyUI works - ${esc((r.devices || []).join(", "))}; ${r.checkpoints.length} checkpoints.</span>` : `<span class="err">✗ ${esc(r.error)}</span> <span class="muted">Start ComfyUI, then check again. Sets still generate fine without it.</span>`;
+  });
+  if (S_TAB === "maintenance" && !S_Q) bindMaintenance(st);
+  if ($("#s-preview", body)) bindPreview(st);
 }
 
-/* ---- 🧠 which AI does what (Settings -> AI tools; the routing itself is llm._chat) */
+/* ---- 🧠 which AI does what (Settings -> 🧠 AI models; the routing itself is llm._chat) */
 function aiSummary(st) {
   const a = st.ai || {}, o = st.openrouter || {};
   const local = a.local !== false, cloud = !!a.cloud && !!o.key;
@@ -549,7 +723,7 @@ function idleText(i) {
   if (i.making) return "🟢 <b>On</b> - making a video now (see the jobs at the top right).";
   if (i.why === "busy") return "🟢 <b>On</b> - waiting: something is rendering or queued. It starts after that and a quiet spell.";
   if (i.why === "not quiet") return `🟢 <b>On</b> - waiting for quiet: the next video starts in about ${fmtMin(i.wait)} if nobody uses the studio.`;
-  if (i.why === "low disk") return `🟡 <b>On but paused</b> - only ${i.free_gb} GB free on the disk (needs 15 GB). Free up disk space on the right.`;
+  if (i.why === "low disk") return `🟡 <b>On but paused</b> - only ${i.free_gb} GB free on the disk (needs 15 GB). Free up disk space on Settings → 🛠 Maintenance.`;
   return "🟢 <b>On</b> - starting a video within a minute.";
 }
 function drawIdle() {
@@ -578,6 +752,6 @@ async function setIdle(on, el) {
   drawIdle();
   toast(IDLE.on ? `Auto-make is ON: a video after ${IDLE.minutes} quiet minutes` : "Auto-make is OFF");
 }
-document.getElementById("idle-pill")?.addEventListener("click", () => { S_TAB = "auto"; if (location.hash === "#settings") pageSettings(); else location.hash = "#settings"; });
+document.getElementById("idle-pill")?.addEventListener("click", () => { S_TAB = "auto"; S_Q = ""; if (location.hash === "#settings") pageSettings(); else location.hash = "#settings"; });
 refreshIdle();
 setInterval(refreshIdle, 30000);

@@ -26,9 +26,9 @@ she says it (no more walking in) in a close-up, and the hook's key word pops up 
 branding → "Hook word pops up big").
 
 **Captions** leave out commas and long dashes (— –); hyphens inside a word stay and the voice still pauses where
-they were (Settings → Text & branding → "No commas or dashes in captions"). Each line's **key word** (a number or
+they were (Settings → 💬 Captions & title → "No commas or dashes in captions"). Each line's **key word** (a number or
 year first, else its longest real word) shows bigger in the highlight colour and small words (the, of, to, is...) a
-little smaller, so the eye reads the important word first (Settings → Text & branding → "Important words bigger";
+little smaller, so the eye reads the important word first (Settings → 💬 Captions & title → "Important words bigger";
 pixel captions with 2+ words at a time, not the one-word brain rot captions or the sentence styles).
 
 **Batch from Ideas**: on the 💡 Ideas page press **☑ Pick several**, tick up to 10 ideas and **🎬 Make the
@@ -54,7 +54,7 @@ themselves, arrivals with no room beside her, two sounds at once, a broken encod
 (the picture model looks at up to 8 shots that show her face and picks one) with the title on top, in the same
 look. On the Videos page it's the video's still before you press play; **🖼 Cover** shows it big with ⬇ Download,
 🔄 Let the AI pick again, or "use shot N" (the order 🎞 Shots shows). Picking again needs the render's frames
-(Settings → Free up disk space deletes them).
+(Settings → 🛠 Maintenance → Free up disk space deletes them).
 
 ## Installing on a new PC (Windows 10/11)
 
@@ -113,7 +113,7 @@ prints the address (e.g. `http://192.168.1.20:8765`; it can change after a route
 PC can open it.
 
 **On your phone:** open that address in Safari → Share → *Add to Home Screen*. It gets the catgirl icon and opens
-full screen like an app (Android: ⋮ → *Install app*). Set a PIN in Settings → Phone & network so other people on
+full screen like an app (Android: ⋮ → *Install app*). Set a PIN in Settings → 📱 Phone & PIN so other people on
 the network can't use it (this PC never needs the PIN). If the phone can't connect, Windows Firewall must allow
 Python on this network: Windows Security → Firewall → *Allow an app through firewall* → Python.
 
@@ -170,7 +170,7 @@ its file.
 What's trending today - Google Trends and Google News (science, tech, health) in the US, UK and Lithuania,
 Wikipedia (most-read, Did you know, On this day), NASA's picture of the day, holidays, Bluesky, Hacker News,
 YouTube's popular videos (with a free API key) and the day's top posts from subreddits you choose (👽 Reddit: read through your own Redlib - put its
-address in Settings → AI tools → Ideas, where every source can be switched off and the subreddit list
+address in Settings → 💡 Ideas & fact check, where every source can be switched off and the subreddit list
 edited; when Redlib doesn't answer, the free Arctic Shift archive stands in with posts a few days old;
 adult posts are included) - turned into video ideas for an adult audience by your AI (no real people, brands or film/game franchises),
 plus your own ideas. The list refreshes by itself every 12 hours (or press 🔄). Per idea: ✨ Titles (tap a title to
@@ -194,7 +194,7 @@ Four tabs, each with previews and walkable places:
   or 🎲 Make it. **🧹 Move all made sets
   to the trash** clears them out (to `sets/.trash/cleared-made-<time>/`; ready places, maps, pattern worlds and her
   room stay). Videos made in a removed set can't be rendered again until its files are moved back.
-- **How it's made** (also in Custom Video's Scenes step and Settings → AI tools):
+- **How it's made** (also in Custom Video's Scenes step and Settings → 🏠 Sets, props & her room):
   🏛 **Hand-built base** (the default) - one of 12 rooms and outdoor places built by hand in the Cafe/Park
   style (a dressed back wall, lamps, a layout made for the vertical frame, one palette); the AI only picks the base,
   the colours and the things in it. 🎨 **Palette** - the free AI layout with one palette, flat colours, a dressed
@@ -238,7 +238,7 @@ Four tabs, each with previews and walkable places:
 - Sets made before 24 Nov 2026 can have two props stacked on one spot (a theme's tables in the middle of the room) -
   fix them in the map editor or regenerate them. New sets don't do this.
 
-**ComfyUI modes** (Settings → AI tools): **Required** always textures sets (floor, walls or a painted sky, plus
+**ComfyUI modes** (Settings → 🖼 ComfyUI): **Required** always textures sets (floor, walls or a painted sky, plus
 pictures) and fails if ComfyUI is off · **Only when needed** only draws pictures for props that need one · **Off**
 never.
 
@@ -322,13 +322,22 @@ reference voice) to `assets/characters/.trash`; the active character can't be de
 Turn a video (one of yours or an upload) into a GIF that stays under 10 MB.
 
 ### Settings
-Render size, fps and **video file quality** (CRF, default 20: lower = sharper but bigger files; roughly 70 MB per
-minute of busy footage at 20), every look/filter value, caption style, title, watermark and end card, audio timing and the
-default voice, AI tools (Ollama model, ComfyUI address and mode), Postiz, phone & network (PIN), and *Restart the
-app*. A fast *Preview* tries look changes on an already-rendered video. *Reset to defaults* resets everything
-except your active character, the Postiz connection and the phone PIN.
+One section at a time, picked from the menu on the left (a dropdown on a phone), in four groups:
+- **Your videos:** 🎨 Look (presets, pixels, colour, effects, camera blur / glide), 💬 Captions & title, 🎮 On-screen
+  extras (game overlays, sound-word stickers), 🔊 Sound & timing (pauses, music, sound effects, her reaction sounds,
+  bleeps), 🗣 Default voice, 📼 Video file & branding (language, frame rate, file quality CRF - default 20: lower =
+  sharper but bigger, roughly 70 MB a minute of busy footage - watermark, end card), 🧠 Brain rot mode.
+- **Making videos:** 🏠 Sets, props & her room, 💡 Ideas & fact check (trending sources, Reddit, YouTube key), 🌙 Auto-make.
+- **AI & services:** 🧠 AI models (which AI, Ollama, the big model server), ☁️ Cloud AI (OpenRouter), 🖼 ComfyUI,
+  📤 Postiz & Zipline, 📊 Stats accounts.
+- **This app:** 📱 Phone & PIN, 🛠 Maintenance (free up disk space, restart the app, test Ollama / ComfyUI, reset to
+  defaults - everything except your active character, the Postiz / Zipline connections and the phone PIN).
 
-**Free up disk space** (Settings, right-hand side) shows what takes room and cleans it: render work files (frames
+🔎 *Find a setting* (top of the menu) searches every section at once. Changes are kept while you move between
+sections; the bar at the bottom says when something isn't saved yet - 💾 Save keeps it. On Look, Captions, On-screen
+extras and Video file, *Try it on a video* re-applies the changes to an already-rendered video (fast, no 3D render).
+
+**Free up disk space** (Settings → 🛠 Maintenance) shows what takes room and cleans it: render work files (frames
 of old renders - deleted for good; a new render makes them again, but *Re-apply look only* won't work for those
 videos until then), earlier versions of videos (moved to the trash), and every trash folder (emptied for good -
 this also deletes the code backup in `.trash`). **Everything the AI made** moves every generated scene and every made
@@ -365,15 +374,15 @@ also work in any video:
 ```
 Her lines about germs, bacteria, dust mites or atoms get the magnifying glass by themselves (twice a video at most;
 `[magnify: off]` stops it). Things that appear beside her stand in a glowing **pickup ring** with their name on a
-dark tag, like an item in a game (Settings → Text & branding → *Pickup rings*; the video editor's Text tab can switch
-it off for one video - that one re-renders the 3D frames). The caption look **Game** (Settings → Text & branding →
+dark tag, like an item in a game (Settings → 🎮 On-screen extras → *Pickup rings*; the video editor's Text tab can switch
+it off for one video - that one re-renders the 3D frames). The caption look **Game** (Settings → 💬 Captions & title →
 Caption look) is the yellow one-word style on its own; the watermark corner **under-captions** puts your
 handle right under them in any style.
 
 ## Adult videos
 The writer writes for adults (there's no switch): casual swearing, drinks and bars, smoking and vaping, dark humour
 and horror are fine, and so are flirting, teasing, innuendo and crude meme jokes ("No Nut November").
-**Settings → Render & audio → Bleep swear words** (off by default)
+**Settings → 🔊 Sound & timing → Bleep swear words** (off by default)
 puts a beep over each swear word and shows it as "f***" in the captions. When she talks about a cigarette, a vape or a
 drink, she holds one for that line (a built little prop: a lit cigarette, a beer bottle, a wine glass, a cocktail...)
 and smoking lines get smoke puffs rising from her hand. "Give me a kiss" with someone there = a hug, a blush and a
@@ -447,7 +456,7 @@ side so you see the arm and the thing.
   another kind of video** (a Top 5 as a Myth or fact...) - written, directed and rendered by itself.
 - **🎛 Remix** (Videos page): the same script in another set, look or language - up to 3 at once. **⚖️ Compare**
   plays them side by side; ⭐ Keep this one marks the one you'll post.
-- **📅 Weekly plan** (Settings → AI tools): pick a day and hour, and every week the studio makes that many videos
+- **📅 Weekly plan** (Settings → 🌙 Auto-make): pick a day and hour, and every week the studio makes that many videos
   from fresh ideas by itself (starred first, a mix of kinds) and leaves each one as a **Postiz draft** - you post
   them. The PC and the studio need to be on; ▶ Run it now on the Ideas page (📅 Weekly plan).
 - **Videos made without you** (the weekly plan and 🌙 Auto-make) now:
@@ -518,7 +527,7 @@ Create → 1 Idea → **Kind of video** steers the title ideas, the script and t
   tunnel - your own sets when one fits, else made at render); winks and blushes get the fisheye camera.
 What if, Mini story and Conversation also end on a twist that flips the idea.
 
-**Caption looks** (Settings → Text & branding → *Caption look*, or per video in ✏️ Edit → Text): *Pixel* (the
+**Caption looks** (Settings → 💬 Captions & title → *Caption look*, or per video in ✏️ Edit → Text): *Pixel* (the
 classic: two UPPERCASE words at a time, colour-cycled), *Boxed subtitles* (sentences on a dark see-through box) and
 *Highlight* (a few words, one key word in yellow) and *Gradient* (small subtitles low in the frame, the letters going
 cyan -> pink -> yellow). Duo vibe uses Gradient, POV and Talk show use Highlight and Walk and talk uses Boxed, unless
@@ -526,7 +535,7 @@ you change it.
 
 **Cinematic bits** (any video): `[hold: jar of pickles]` puts a labelled package in her hand (bag, box, can, jar,
 bottle - "a bag of nuts" in her own line does it too); `[card: WORD]` = a hard cut to one big red word on black for
-about a second (Settings → Text & branding → Title cards); lights `[lamp]` (a dark room, a warm desk lamp beside her),
+about a second (Settings → 🎮 On-screen extras → Title cards); lights `[lamp]` (a dark room, a warm desk lamp beside her),
 `[rays]` (a dim ruin, sun shafts and floating dust), `[backstage]` (dark red, a warm side spotlight); cameras
 `[fisheye]` (right at her face, the picture bulges) and `[profile]` / `face_off` (the two face to face side-on - with
 someone else in the shot). Sets page → Trippy pattern world: **Shape** Tunnel and **Colours** Neon rainbow.
@@ -549,7 +558,7 @@ phones, texts, calls, being left on read...
 
 ### Game overlays and sound stickers
 Write these in a line's brackets (the AI writer uses them too, sparingly); they're drawn in the same pixel style as
-the captions (Settings → Text & branding → *Game overlays* / *Sound words as comic stickers*):
+the captions (Settings → 🎮 On-screen extras → *Game overlays* / *Sound words as comic stickers*):
 ```
 [meter: stress 99]          a bar with its name and %, written again later it slides to the new number (-39% pops up)
 [count: cookies 0]          a counter - later [count: cookies 500] ticks up to it
@@ -615,7 +624,7 @@ A new set from an idea is checked before it's finished: the picture model looks 
 well it shows the place. If it doesn't (a "haunted library" that looks like a classroom), the AI adds what's
 missing and removes what doesn't belong, and tries once more (the better try is kept). This can make
 a new set take several minutes longer. Props that came out absurdly wide are squeezed to their real width.
-Both checks (sets and props) can be turned off in Settings → 🤖 AI tools when you're in a hurry.
+Both checks (sets and props) can be turned off in Settings → 🏠 Sets, props & her room when you're in a hurry.
 
 ## Your own animations
 An animation can be a small file in `assets/anims/<name>.json` that strings together ready-made poses
@@ -708,7 +717,7 @@ slides, spins, fills, drains, beats or rattles), and each part moves on the word
 kept in the prop library and reused. With ComfyUI on, a closed model shows as a drawn picture of the real thing,
 and turns into the cut-open diagram when she says `open` (or looks at a part). The diagrams are simple shapes in the
 same low-poly look - round things (a volcano, a heart) are cut in half like a cross-section drawing. Settings →
-🤖 AI tools → *Big model server* can send this to a stronger computer's Ollama (with *Use the big server for* →
+🧠 AI models → *Big model server* can send this to a stronger computer's Ollama (with *Use the big server for* →
 "All the AI's writing too", scripts, titles, sets, translations and captions go there as well). Picture checks,
 drawings and voices always run on this PC, and if the big server is off or lacks the model, your own Ollama and
 model take over.
@@ -903,12 +912,12 @@ Easiest: Characters page → import a `.vrm`. By hand:
 
 ## Optional AI tools
 - **Ollama** (http://127.0.0.1:11434) writes titles, scripts, set designs, props, sounds, cast and scene plans,
-  translations and Postiz captions. Pick the model in Settings → AI tools. A vision model reads pictures for "scene
+  translations and Postiz captions. Pick the model in Settings → 🧠 AI models. A vision model reads pictures for "scene
   from a picture".
 - **ComfyUI** (ComfyUI Desktop uses http://127.0.0.1:8666; 8188 and other common ports are tried too) draws set
   textures and prop pictures with Z-Image Turbo, and composes music with ACE-Step 1.5.
 - **Cloud AI (OpenRouter)**, optional and paid per use: one key from openrouter.ai gives Gemini, Claude, GPT and
-  hundreds of other models (no separate Google key). Settings → AI tools → *Which AI to use* has two switches,
+  hundreds of other models (no separate Google key). Settings → 🧠 AI models → *Which AI to use* has two switches,
   🖥 **Local AI** (Ollama on this PC and the big model server) and ☁️ **Cloud AI**, and a summary of which one does
   each job. In *Cloud AI (OpenRouter)*: paste the key, then tick what the cloud does - **writing** (scripts, titles,
   ideas, sets, cast, translations, captions), **picture checks** (props, sets, covers, the check after each render)
@@ -919,7 +928,7 @@ Easiest: Characters page → import a `.vrm`. By hand:
   PC. The status dot shows the key's state and the credit used. **Most to spend a day** (default $2, 0 = no limit)
   caps the cloud: once today's calls have cost that much, local AI does the work until midnight - idle auto-make
   included. Settings shows today's spending; you can also set a limit on the key itself at openrouter.ai.
-- **Real 3D models made on this PC** (Settings → AI tools → *🧊 Make real 3D models on this PC*): when a video needs a
+- **Real 3D models made on this PC** (Settings → 🏠 Sets, props & her room → *🧊 Make real 3D models on this PC*): when a video needs a
   thing that isn't in your imported packs or the prop library, the studio draws it with ComfyUI and turns the drawing
   into a low-poly 3D model with **TRELLIS 2** (in ComfyUI, on your graphics card - a few minutes each). It's saved in
   Assets → Imported → **Made 3D** and reused in every later video. Needs the TRELLIS 2 files in ComfyUI's models
@@ -934,7 +943,7 @@ simpler results.
 
 ## Video language
 Write everything in English - title, script, directions. Pick the **video language** (Create → Look, the video
-editor's Text tab, or Settings → Render & audio for every video): English or Lietuvių (Lithuanian). The finished
+editor's Text tab, or Settings → 📼 Video file & branding for every video): English or Lietuvių (Lithuanian). The finished
 video is then fully in that language: the spoken lines, captions, title and end card are translated by Ollama when
 it renders, and spoken by a voice of that language.
 - **🌐 Check translation** (next to the language picker) shows every translated line next to its English. Fix

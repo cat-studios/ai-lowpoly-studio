@@ -3,7 +3,7 @@ The Ideas page (mounted by web/server.py under /api/ideas; data in pipeline/idea
 
     GET    /api/ideas                  -> {ideas, fetched, fetching, regions} (starts a fetch when older than 12 h)
     GET    /api/ideas/fresh?n=6        -> a few new ideas for cards (Custom Video, random video, series)
-    POST   /api/ideas/fetch            -> job: read what's trending now and add ideas
+    POST   /api/ideas/fetch {source?}  -> job: read what's trending now (every source, or one) and add ideas
     POST   /api/ideas {topic, angle?, template?} -> your own idea
     PUT    /api/ideas/<id> {starred?, hidden?}
     POST   /api/ideas/<id>/titles      -> {titles}: video titles from the idea (kept with it)
@@ -13,16 +13,37 @@ import sys
 from urllib.parse import parse_qs, urlparse
 
 
-def _running(jobs):
-    return next((j for j in jobs.values() if j.kind == "ideas" and j.status in ("queued", "running")), None)
+def _running(jobs, source=None):
+    """A waiting / running ideas fetch: any (source None), else one for that source or a full one."""
+    live = [j for j in jobs.values() if j.kind == "ideas" and j.status in ("queued", "running")]
+    if source is None:
+        return live[0] if live else None
+    return next((j for j in live if getattr(j, "source", "") in ("", source)), None)
 
 
-def start_fetch(submit, Job, root, jobs):
-    j = _running(jobs)
+def start_fetch(submit, Job, root, jobs, source=""):
+    import ideas
+    j = _running(jobs, source or "")
     if j:
         return j
-    cmd = [sys.executable, "-u", str(root / "pipeline" / "ideas.py"), "fetch"]
-    return submit(Job("ideas", "Trending video ideas", cmd))
+    cmd = [sys.executable, "-u", str(root / "pipeline" / "ideas.py"), "fetch"] + ([source] if source else [])
+    label = ideas.SOURCES[source][1] if source else ""
+    job = Job("ideas", f"Trending video ideas: {label}" if source else "Trending video ideas", cmd)
+    job.source = source
+    return submit(job)
+
+
+def _sources_state(ideas):
+    """Each source's switch and whether it can run (YouTube needs its key) - for the Ideas page's buttons."""
+    import settings as S
+    cfg = S.load_settings().get("ideas") or {}
+    out = {}
+    for k, (switch, _label) in ideas.SOURCES.items():
+        if switch:
+            out[k] = {"on": bool(cfg.get(switch, True)),
+                      "needs": "a YouTube API key in Settings → 💡 Ideas" if k == "youtube" and not cfg.get("youtube_key")
+                      else ""}
+    return out
 
 
 def handle(h, method, parts, *, submit, Job, root, jobs):
@@ -35,7 +56,10 @@ def handle(h, method, parts, *, submit, Job, root, jobs):
         if ideas.stale() and not _running(jobs):       # old (or none yet): get today's in the background
             start_fetch(submit, Job, root, jobs)
         return h.send_json({"ideas": db["ideas"], "fetched": db.get("fetched", 0), "fetching": bool(_running(jobs)),
-                            "regions": ideas.REGIONS,
+                            "regions": ideas.REGIONS, "pulled": db.get("pulled") or {},
+                            "fetching_sources": sorted({getattr(j, "source", "") for j in jobs.values()
+                                                        if j.kind == "ideas" and j.status in ("queued", "running")}),
+                            "source_state": _sources_state(ideas),
                             "sources": {k: label for k, (_switch, label) in ideas.SOURCES.items()}})
     if method == "GET" and arg == "fresh":
         q = parse_qs(urlparse(h.path).query)
@@ -44,7 +68,10 @@ def handle(h, method, parts, *, submit, Job, root, jobs):
             start_fetch(submit, Job, root, jobs)
         return h.send_json({"ideas": ideas.fresh(n)})
     if method == "POST" and arg == "fetch":
-        return h.send_json(start_fetch(submit, Job, root, jobs).to_dict())
+        src = str((h.body_json() or {}).get("source") or "")
+        if src and (src not in ideas.SOURCES or src == "mine"):
+            return h.send_json({"error": f"unknown source {src}"}, 400)
+        return h.send_json(start_fetch(submit, Job, root, jobs, src).to_dict())
     if method == "POST" and not arg:
         b = h.body_json() or {}
         topic = " ".join(str(b.get("topic") or "").split())[:80]
