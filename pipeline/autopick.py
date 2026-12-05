@@ -91,6 +91,29 @@ def next_kind(kinds, recent, rng=random):
     return rng.choice([k for k in kinds if recent.count(k) == low])
 
 
+def ranked_kinds(kinds, recent, rng=random):
+    """Kinds for the ideas of a batch made without you: the least used lately first (variety), or - when your numbers
+    say so (learn.py, all but `explore` % of the time) - the best doing first, least used breaking ties."""
+    order = kind_order(kinds, recent)
+    try:
+        import learn
+        if learn.model()[2] and rng.random() * 100 >= learn.cfg()["explore"]:
+            return learn.rank("kind", order)
+    except Exception:
+        pass
+    return order
+
+
+def pick_kind(kinds, recent, rng=random):
+    """A random video's kind: one the numbers favour (learn.choose), else / while exploring the least used lately."""
+    try:
+        import learn
+        return learn.choose("kind", kinds, rng=rng, fallback=lambda opts: next_kind(opts, recent, rng)) \
+            or next_kind(kinds, recent, rng)
+    except Exception:
+        return next_kind(kinds, recent, rng)
+
+
 def new_set_roll(chance, rng=random):
     """True when this video gets a NEW set (chance 0-100 %), else it reuses the best fitting one."""
     return rng.random() * 100 < max(0.0, min(100.0, float(chance if chance is not None else 30)))

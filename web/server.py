@@ -303,7 +303,7 @@ def run_idle_batch(cfg):
     kinds, recent = list(templates.TEMPLATES), autopick.recent_kinds()
     # the kinds least used lately first (76 of 158 auto-made videos were What if, 2026-12-03)
     spec = weekly.spec_for(plan, db, f"http://127.0.0.1:{SERVER_INFO.get('port', 8765)}", False,
-                           rank=autopick.kind_order(kinds, recent))
+                           rank=autopick.ranked_kinds(kinds, recent))   # + what your numbers say (learn.py)
     ideas = list(spec["ideas"])
     items = []
     for _ in range(count):
@@ -317,7 +317,7 @@ def run_idle_batch(cfg):
     for it in items:
         if it.get("random"):                       # a random video's kind: the least used lately (a chat needs a guest)
             allowed = [k for k in kinds if k not in randomvid.NEEDS_CO_STAR or it.get("regulars") or it.get("co_stars")]
-            it["template"] = autopick.next_kind(allowed, recent)
+            it["template"] = autopick.pick_kind(allowed, recent)
             recent.insert(0, it["template"])
     spec["ideas"] = weekly.roll_brainrot(items, cfg.get("brainrot_chance", 0))   # 🧠 by chance (Settings)
     spec["calendar"] = weekly.calendar_for(cfg)            # 📅 finished ones go on the post calendar (Settings)

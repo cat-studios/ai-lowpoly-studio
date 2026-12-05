@@ -2,6 +2,24 @@
 /* Low Poly Studio - Stats page. */
 
 // 📊 Stats (pipeline/stats.py): how posted videos did, next to their kind, length, cover and set
+// 🧠 what the studio learned from the numbers (pipeline/learn.py) and whether auto-make uses it
+function learnedPanel(L, name) {
+  if (!L || L.error) return "";
+  const state = !L.on ? "Switched off (Settings → 🌙 Auto-make → Learning)."
+    : L.active ? `Auto-made videos lean towards the ones doing better - ${L.explore} % of picks still try anything, so new ideas get a chance.`
+    : `Learning starts when ${L.min_videos} videos have numbers (now ${L.videos}). Until then auto-make picks for variety.`;
+  const bar = (e) => {
+    const pct = Math.round((e.lift - 1) * 100);
+    const w = Math.min(100, Math.round(e.lift / 2.5 * 100));
+    return `<div class="st-bar learn"><span>${esc(name(e.dim, e.value))}</span><i style="width:${w}%" class="${pct > 5 ? "up" : pct < -5 ? "down" : ""}"></i>
+      <b>${pct > 0 ? "+" : ""}${pct} %</b> <span class="muted small">${e.videos} video${e.videos === 1 ? "" : "s"}</span></div>`;
+  };
+  return `<div class="panel"><h4>🧠 What works on your account</h4>
+    <p class="muted small" style="margin:0 0 8px">${esc(state)} Each video is scored by how its views rank among yours, plus likes, comments, shares and saves per view; a trait with few videos stays near 0 % until there's more to go on.</p>
+    ${(L.dims || []).map((d) => `<details ${d.dim === "kind" || d.dim === "hook_style" ? "open" : ""}><summary><b>${esc(d.label)}</b></summary>${d.values.map((e) => bar({ ...e, dim: d.dim })).join("")}</details>`).join("")
+      || '<p class="muted small">No videos with numbers yet - press 🔄 Get the numbers.</p>'}</div>`;
+}
+
 async function pageStats() {
   const s = await api("GET", "/api/stats");
   const num = (x) => x == null ? "-" : Number(x).toLocaleString();
@@ -19,6 +37,7 @@ async function pageStats() {
       <button id="st-fetch" class="primary" ${s.connected ? "" : "disabled"}>🔄 Get the numbers</button>
       <span class="muted small">${s.connected ? (s.fetched ? `Last fetched ${ago(s.fetched)}.` : "Not fetched yet.") : "Not connected - set up Postiz (Settings → 📤 Postiz), or Instagram (Settings → 📸 Instagram) / YouTube (Settings → Stats)."}</span></div>
       <div class="inline-job" id="st-job"></div></div>
+    ${learnedPanel(s.learned, (d, v) => d === "kind" ? tplName(v) : d === "hook_style" ? (HOOK_NAMES[v] || v) : v === "yes" ? "Yes" : v === "no" ? "No" : v)}
     ${s.keyword && s.keyword.asked ? `<div class="panel"><h4>💬 Comment keywords</h4>
       <p><b>${num(s.keyword.asked)}</b> people commented a keyword, <b>${num(s.keyword.sent)}</b> got their DM.</p>
       ${s.keyword.top.map((e) => `<div class="st-bar"><span>${esc(e.title)}</span><b>${num(e.asked)}</b> <span class="muted small">comments · ${e.sent} DMs</span></div>`).join("")}</div>` : ""}

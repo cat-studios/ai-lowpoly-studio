@@ -201,6 +201,11 @@ const S_TABS = {
       ["idle.calendar", "📅 Put finished videos on the post calendar", "select", { options: ["", "instagram"], labels: { "": "No", instagram: "Yes - Instagram, at the next free time slot" } }, "Each finished auto-made video gets a post on the 📅 Calendar with the AI's caption and your posting defaults (trial reel etc.). It goes live at its time unless you change or cancel it there. Time slots: Settings → 📸 Instagram → Post calendar."],
       ["idle.calendar_skip_warn", "  ↳ Not when the check found a problem", "bool", {}, "A video whose check after the render warns (she's missing, a lost cutaway...) stays off the calendar - you look at it first."],
     ]],
+    ["🧠 Learning from your numbers", [
+      ["learn.on", "Lean towards what works", "bool", {}, "Auto-made videos (idle and the weekly plan) pick kinds of video and hook styles that do better on your account more often. See 📊 Stats → What works."],
+      ["learn.explore", "  ↳ Still try anything, in %", "range", { min: 0, max: 100, step: 5 }, "This often the pick ignores the numbers, so new kinds and hooks keep getting tried (and a bad week doesn't lock anything out)."],
+      ["learn.min_videos", "  ↳ Start after this many videos have numbers", "range", { min: 2, max: 30, step: 1 }],
+    ]],
     ["📅 Weekly plan (fresh ideas → videos → Postiz drafts)", [
       ["plan.on", "Make videos every week by themselves", "bool", {}, "On the day and hour below the studio picks fresh ideas (starred first, a mix of kinds), makes one video from each, and - with Postiz set up - leaves each as a DRAFT (never posted). ▶ Run it now: Ideas page."],
       ["plan.day", "Day", "select", { options: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], labels: { mon: "Monday", tue: "Tuesday", wed: "Wednesday", thu: "Thursday", fri: "Friday", sat: "Saturday", sun: "Sunday" } }],

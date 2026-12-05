@@ -1429,6 +1429,31 @@ browser-checked in dev; never run against the live API - no token in dev or prod
 - `direct_story.SHOW_STOP` gained describing words (single, double, whole, only, same, other, last, first, next...):
   "Every single time" brought on an imported "Flower Single" (keyword test video `zz_test_keyword_gravity`).
 
+## Token, auto-calendar, cover, learning (2026-12-05; `tests/test_token_renew.py`, `test_schedule.py`, `test_igpost.py`,
+`test_learn.py`; browser-checked in dev; the renewal and learning NOT yet run live)
+- **EAA token renewal** (`igreply`): Settings `instagram.app_id` / `app_secret` (secret). `fb_token_info` =
+  `debug_token` with the app token (`APPID|SECRET` - the user token itself gets error 100), cached `FB_INFO_HOURS` 24
+  in token.json (`real`, `never` when expires_at 0, `data_expires`); `renew_due` for EAA = real expiry under
+  `FB_RENEW_LEFT` 45 days + app creds; `_renew_fb` = `oauth/access_token?grant_type=fb_exchange_token`.
+  `token_warning` (< `WARN_DAYS` 10) -> igcheck line + status_web "Instagram" check.
+- **Auto-made videos onto the calendar**: Settings `idle/plan.calendar` ("" / instagram) + `calendar_skip_warn`;
+  the batch spec carries them -> episode `to_calendar` / `calendar_skip_warn` -> `queue_render`'s `on_done` ->
+  `schedule_web.after_render` (thread): not twice, not when posted, not when `_check.json` has a warn (if skip_warn)
+  -> `schedule.add(key, platform, None, spec_for(...))` = igpost defaults + the AI caption, `auto: True`.
+- **Cover for every token**: `igpost.post` uploads the cover jpg to Zipline as `cover_url` for EAA tokens too (they
+  used only `thumb_offset`); no Zipline = the frame + a log line.
+- **Stats without insights**: the media fields add `like_count` / `comments_count`; an insights permission error
+  (#10) is logged once in plain words (`stats._why`, `no_insights`) and the other posts skip the insights call.
+  Production's EAA token had no `instagram_manage_insights` - the user must make a new token with it.
+- **Learning** (`pipeline/learn.py`, Settings `learn {on, explore 30, min_videos 6}`): `scores` = 0.7 view rank +
+  0.3 engagement rank ((likes + 2 comments + 3 shares + 3 saves) / views); `lifts` per trait (`DIMS` kind,
+  hook_style, length, brainrot, keyword, guest - `stats.facts` gained keyword + guest) shrunk by `PRIOR` 3 average
+  videos, clamped 0.4-2.5; `model()` cached `CACHE_S` 600 s; active = on and >= min_videos. `choose` (explore % plain,
+  else weighted by lift squared), `rank` (best first, no numbers = 1.0). Used by `llm_lines.pick_hook_style`,
+  `autopick.ranked_kinds` (idle batch ranks) / `pick_kind` (random videos' kind), `weekly.kind_rank`. `report()` ->
+  `GET /api/stats` `learned` -> Stats panel `learnedPanel`. Never touches videos the user makes by hand.
+- Instagram music: the Graph API can't add library music (only `audio_name` renames the original audio) - not done.
+
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no
   procedural tail on actor rigs); speaking people are always Actors - role match, else a generic actor in new colours
