@@ -155,7 +155,8 @@ FIRST_KINDS = ("ready", "map")      # picked before any made set (the user, 2026
 READY_FIT = 0.34                    # how well a ready place / map must fit (a 3-word place sharing one word does)
 
 
-HOME_WORDS = re.compile(r"\b(her room|my room|my bedroom|her bedroom|at home|home|bedroom)\b", re.I)
+# her room (home.py, always there since it's a ready place): a plain "bedroom" is the Bedroom ready place instead
+HOME_WORDS = re.compile(r"\b(her room|my room|my bedroom|her bedroom|at home|home)\b", re.I)
 
 
 AIR_WORDS = re.compile(r"\b(sky|skies|cloud|clouds|air|mid-?air|falling|fall|fell|float\w*|flying|fly|skydiv\w*|"

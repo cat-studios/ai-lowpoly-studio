@@ -84,7 +84,7 @@ def set_layout(sid):
     path = setgen.recipe_path(sid)                  # a ready-made place too (saved as your own copy in sets/)
     if not path:
         raise ValueError("no such set")
-    rec = json.loads(path.read_text(encoding="utf-8-sig"))
+    rec = _recipe_of(sid, path)
     custom = rec.get("custom_props") or {}
     picker = layout_choices()                       # scanned once: the library and every pack
     choices = {c["key"]: c for c in picker}
@@ -107,13 +107,22 @@ def set_layout(sid):
             "marks": rec.get("marks", {})}
 
 
+def _recipe_of(sid, src):
+    """A set's recipe to edit: her room as it is now (the hand-built room + souvenirs, home.load), else the file."""
+    import home
+    if sid == home.HOME_ID and not home.old_room():
+        return home.load()
+    return json.loads(src.read_text(encoding="utf-8-sig"))
+
+
 def save_set_layout(sid, body):
     """Save the edited positions. The old recipe is copied to sets/.trash first. A ready-made place is saved as your
     own copy in sets/<id>.json (it wins over the ready one; the repo's file is never written - a pull would clash)."""
     src = setgen.recipe_path(sid)
     if not src:
         raise ValueError("no such set")
-    rec = json.loads(src.read_text(encoding="utf-8-sig"))
+    rec = _recipe_of(sid, src)
+    rec.pop("souvenirs_only", None)                 # her room: your edit is kept as it is from now on (home.load)
     path = SV.SETS_DIR / f"{sid}.json"
     trash = SV.SETS_DIR / ".trash"
     trash.mkdir(exist_ok=True)
@@ -171,7 +180,7 @@ def list_sets():
         out.append({"id": sid, "name": s["name"], "description": rec.get("description") or s["description"],
                     "marks": list(s["marks"]), "builtin": sid in catalog.SETS, "kind": s.get("kind") or "made",
                     "ready": s.get("kind") == "ready" and sid not in catalog.SETS,
-                    "edited": bool(rec.get("ready")) and (SV.SETS_DIR / f"{sid}.json").exists(),
+                    "edited": bool(rec.get("ready")) and not rec.get("souvenirs_only") and (SV.SETS_DIR / f"{sid}.json").exists(),
                     "has_3d": (SV.SETS_DIR / f"{sid}.glb").exists(),
                     "preview": f"/setimg/{img.name}?v={int(img.stat().st_mtime)}" if img.exists() else None,
                     "props": len(rec.get("props", [])), "textures": list((rec.get("textures") or {}).keys()),
@@ -388,7 +397,8 @@ def handle(h, method, parts):
             if not src:
                 return h.fail("no such set", 404)
             f = SV.SETS_DIR / f"{arg}.json"
-            rec, b = json.loads(src.read_text(encoding="utf-8-sig")), h.body_json() or {}
+            rec, b = _recipe_of(arg, src), h.body_json() or {}
+            rec.pop("souvenirs_only", None)
             if isinstance(b.get("name"), str) and b["name"].strip():
                 rec["name"] = b["name"].strip()[:60]
             if isinstance(b.get("description"), str):
@@ -458,13 +468,13 @@ def handle(h, method, parts):
     if head == "home":                            # her room: make it, list / remove its souvenirs
         import home
         if method == "GET":
-            rec = json.loads(home.path().read_text(encoding="utf-8-sig")) if home.exists() else {}
-            return h.send_json({"exists": home.exists(), "on": home.on(),
+            rec = home.load()
+            return h.send_json({"exists": True, "on": home.on(), "old": home.old_room(),
+                                   "hidden": home.HOME_ID not in catalog.all_sets(),
                                    "souvenirs": [{k: v for k, v in s.items() if k != "def"}
                                                  for s in rec.get("souvenirs") or []]})
-        if method == "POST" and arg == "make":
-            cmd = [sys.executable, "-u", str(SV.PIPE / "home.py"), "make"]
-            return h.send_json(SV.submit(SV.Job("set", "Make her room", cmd, result={"set": home.HOME_ID})).to_dict())
+        if method == "POST" and arg in ("make", "ready"):     # an old AI-made room -> the hand-built one
+            return h.send_json({"ok": True, "souvenirs": len(home.use_ready(log=lambda m: None).get("souvenirs") or [])})
         if method == "DELETE" and arg == "souvenir" and len(parts) > 2:
             home.remove(parts[2])
             return h.send_json({"ok": True})

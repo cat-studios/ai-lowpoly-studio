@@ -78,7 +78,7 @@ python -m unittest discover tests   # quick tests (director, script cleanup, cut
   Compare; 📊 Stats.
 
 Open items:
-- Never run end to end: her room (`home.make`) and souvenirs, the weekly plan firing on its own, the Instagram stats
+- Never run end to end: her room's souvenirs in a real render (dev storyboard only), the weekly plan firing on its own, the Instagram stats
   fetch (no token), Postiz drafts from the weekly plan, ElevenLabs (no API key), importing a VRM on the Characters
   page (actors' VRoid upload works through the page), MDL converters on real game files, starter sets + regenerate
   popup from the browser, the 3D viewer beyond one scene (three.js from unpkg), the app on a real phone.
@@ -1134,6 +1134,29 @@ production)
 - Not done: fabric on props (stock parts have no material word yet); made sets keep their flat look (no rig, no
   materials).
 
+## Her room is a ready place (2026-12-05, the user: "make her room instead of generating it"; `tests/test_home.py`;
+dev storyboard `zz_check_home` with 7 souvenirs; NOT yet rendered in production)
+- `ready_sets.PLACES["home"]` (id `home`, not `r_`; `home: True` -> recipe `home`, `souvenirs: []`): "My Room" -
+  lavender walls, pink bed + nightstand (right), her desk with monitor / keyboard / headphones + pink chair (left),
+  cat tree, bean bag, rug, plushies, cat bed, guitar, string lights, and in the middle of the back wall two white
+  `bookshelf_low` = her souvenir shelf (marks shelf / bed / desk). Checked in as `assets/ready_sets/home.json|png`, so
+  it always exists (`home.exists()` is True; the old Make job is gone).
+- Souvenirs go into YOUR copy `sets/home.json` with `souvenirs_only: True`. `home.load()`: no copy = the ready room;
+  a `souvenirs_only` copy = the ready room fresh from the repo + its souvenirs placed again (so code changes to the room
+  reach it); any other copy = kept as it is. The ✏️ edit and layout editor read `home.load()` (`sets_web._recipe_of`)
+  and drop `souvenirs_only` (your edit is kept from then on). `run_episode.embed_set` uses `home.load()` for `home`.
+- `home.place`: `SPOTS` (x, y, z) = 4 on the shelf (z `SHELF_Z` 0.95, scaled to `SHELF_H` 0.38 m, facing the camera)
+  first - the newest there - then 8 floor spots all inside the wide shot (the old list had 5 of 12 outside the frame)
+  scaled to `SOUVENIR_H` 0.6 m, turned towards the middle (`atan2(-x, y)`: the old `atan2(-x, -y)` turned them to the
+  wall); a spot is skipped within 0.9 m of a prop that isn't a `base_` piece, up high (z > 0.5) or flat (< 0.1 m).
+  "nothing" defs (propwords.not_a_thing) are never souvenirs.
+- An older AI-made `sets/home.json` (no `ready`: `home.old_room()`) stays until Sets -> Ready places -> 🏠 Her room &
+  souvenirs -> "Use the hand-built room" (`POST /api/home/ready`, `home.use_ready`; CLI `home.py ready`): the old
+  json / png / glb / folder -> `sets/.trash/home-ai-<stamp>/`, its souvenirs move over. The 🏠 button moved from the
+  Made sets panel to the Ready places panel. `GET /api/home` = `{exists, on, old, hidden, souvenirs}`.
+- `direct_places.HOME_WORDS` lost a bare "bedroom" (her room always exists now - "bedroom" is the Bedroom place);
+  "home" / "my room" / "at home" still pick her room. `r_bedroom` lost the words "home my room".
+
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no
   procedural tail on actor rigs); speaking people are always Actors - role match, else a generic actor in new colours
@@ -1839,8 +1862,8 @@ too. CLI `python pipeline/review.py episodes/<id>.json` (needs the build folder)
   every other line of the run is a two-shot (`both`, unless the brackets chose the camera). Blender `fix_faces(segs,
   who)`: a speaker with `talk_to` turns `TALK_TURN` 0.65 of the way towards them (`_pos_at`). Checked with a
   dev-only copy of her profile as a co-star (`assets/characters/twin.json`, `episodes/zz_check_talk.json`).
-- **Her room** (`pipeline/home.py`, set id `home`, "My Room"): `make()` = `make_set.create_set(keep_id="home",
-  style="base")` once (Sets → 🏠 Her room → Make, `POST /api/home/make`, job kind `set`). After every render
+- **Her room** (`pipeline/home.py`, set id `home`, "My Room"; hand-built since 2026-12-05 - see "Her room is a ready
+  place" below; before that `make()` ran `make_set.create_set(keep_id="home", style="base")`). After every render
   `home.collect(ep)` (Settings `home.souvenirs`, default on) keeps one thing from the video - a cutaway subject
   first, then something she held, then another thing; never people, crowds or explainers - in the recipe's
   `souvenirs` (newest `MAX_SOUVENIRS` 10) and `place()` lays them out at `SPOTS` along the walls inside the wide
@@ -2049,7 +2072,7 @@ too. CLI `python pipeline/review.py episodes/<id>.json` (needs the build folder)
 | `pipeline/series.py` | A series job: `llm.series_titles`, then each episode through the studio's own API (`call`, `slug`, `LENGTHS` are reused by batch). |
 | `pipeline/weekly.py` | Weekly plan: `due()`, `pick()` (fresh ideas, starred first, mixed kinds); `server.plan_loop` submits the batch (+ Postiz drafts). |
 | `pipeline/stats.py` | 📊 Stats: Instagram Graph API fetch (token from Settings), title matching to videos, typed views, `summary()` averages. |
-| `pipeline/home.py` | Her room (set `home`): `make`, `collect` (a souvenir after each render), `place` along the walls. |
+| `pipeline/home.py` | Her room (set `home`, a hand-built ready place): `load` (the room + souvenirs), `collect` (a souvenir after each render), `place` (shelf, then floor), `use_ready` (an old AI-made room -> the hand-built one). |
 | `pipeline/animlib.py`, `animgen.py` | Animations as data (pose vocabulary `ARM`/`HEAD`/`BODY`, `library()`), and the maker: Ollama writes one, `check_render` + vision score, `ensure(word)` for unknown bracket words. |
 | `pipeline/set_bases.py` | Set style A: 12 hand-built bases with palettes, wall pieces and slots; `dress()` (one AI call), `_Picker`, `palette_pass` (style B). |
 
