@@ -36,6 +36,7 @@ import watchdog  # noqa: E402
 import settings as S  # noqa: E402
 import templates  # noqa: E402
 import sfx as sfxlib  # noqa: E402
+import setgen  # noqa: E402
 
 # the route modules (web/*_web.py) `import server`: the same module also when this file runs as a script
 sys.modules.setdefault("server", sys.modules[__name__])
@@ -784,6 +785,8 @@ class Handler(BaseHTTPRequestHandler):
                 name = path[len("/setimg/"):]
                 if not re.fullmatch(r"[\w.-]+\.png", name):
                     return self.fail("not found", 404)
+                if not (SETS_DIR / name).exists() and (setgen.READY_DIR / name).exists():
+                    return self.send_file(setgen.READY_DIR / name, cache=True)     # a ready-made place's own picture
                 return self.send_file(SETS_DIR / name, cache=True)      # the URL has a version: safe to cache
             if method == "GET" and path.startswith("/sfx/"):
                 m = re.fullmatch(r"/sfx/(builtin|custom)/([\w.-]+\.(wav|mp3|ogg|m4a|flac))", path, re.I)

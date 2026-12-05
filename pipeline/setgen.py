@@ -13,6 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SETS_DIR = ROOT / "sets"
+READY_DIR = ROOT / "assets" / "ready_sets"     # ready-made places (ready_sets.py), in the repo
 
 # footprint radius of each prop (metres) - used to keep props apart and off the walkway
 PROPS = {
@@ -582,11 +583,32 @@ def save(recipe):
 _LOAD_CACHE = {}      # path -> (mtime_ns, size, recipe): every set file is parsed once, then only when it changes
 
 
+def recipe_path(sid):
+    """Where set `sid`'s recipe is: sets/<id>.json (yours - an edited copy of a ready place too), else a ready-made
+    place's assets/ready_sets/<id>.json. None when neither exists."""
+    for d in (SETS_DIR, READY_DIR):
+        p = d / f"{sid}.json"
+        if p.exists():
+            return p
+    return None
+
+
+def preview_path(sid):
+    """The set's preview picture to SHOW: sets/<id>.png (a preview made here - also of a ready place, so production
+    never writes into the repo's files and a pull never conflicts), else the ready place's own, else the code-built
+    cafe / park's sets/_<id>.png."""
+    for p in (SETS_DIR / f"{sid}.png", READY_DIR / f"{sid}.png", SETS_DIR / f"_{sid}.png"):
+        if p.exists():
+            return p
+    return SETS_DIR / f"{sid}.png"
+
+
 def load_all():
-    """Every saved recipe (sets/*.json) by id. Files that didn't change since the last call aren't parsed again
-    (catalog.all_sets() runs this many times per request)."""
+    """Every saved recipe (sets/*.json, then the ready-made places) by id. Files that didn't change since the last
+    call aren't parsed again (catalog.all_sets() runs this many times per request). A set of yours wins over a ready
+    place with the same id (an edited copy)."""
     out, seen = {}, set()
-    for p in sorted(SETS_DIR.glob("*.json")):
+    for p in sorted(READY_DIR.glob("*.json")) + sorted(SETS_DIR.glob("*.json")):
         try:
             st = p.stat()
             key = str(p)
@@ -1153,7 +1175,7 @@ def generate_air(kind=None, seed=None, light=None, name=None, idea=""):
             "ambience": amb, "textures": {}, "texture_prompts": {}, "created": time.time(), "custom_props": {}}
 
 
-HIDDEN = SETS_DIR / ".hidden.json"     # sets you removed that live in code (cafe, park)
+HIDDEN = SETS_DIR / ".hidden.json"     # sets you removed that live in code / the repo (cafe, park, ready places)
 
 
 def hidden():
@@ -1166,6 +1188,13 @@ def hidden():
 def hide(sid):
     SETS_DIR.mkdir(exist_ok=True)
     HIDDEN.write_text(json.dumps(sorted(hidden() | {sid})), encoding="utf-8")
+
+
+def unhide(sid=None):
+    """Bring back one hidden set (or all of them: the ready places, the Cafe / Park)."""
+    left = set() if sid is None else hidden() - {sid}
+    SETS_DIR.mkdir(exist_ok=True)
+    HIDDEN.write_text(json.dumps(sorted(left)), encoding="utf-8")
 
 
 if __name__ == "__main__":

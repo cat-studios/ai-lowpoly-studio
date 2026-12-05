@@ -1,0 +1,2113 @@
+{
+  "id": "r_talk_show",
+  "name": "Talk Show Stage",
+  "description": "A late-night talk show stage: the host's desk, a guest sofa, a city backdrop and spotlights.",
+  "words": "talk show interview host guest late night tv show stage studio audience celebrity podcast",
+  "theme": "ready:r_talk_show",
+  "style": "ready",
+  "ready": true,
+  "indoor": true,
+  "light": "night",
+  "night": true,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#3a2a4a",
+      "#2a1a3a"
+    ],
+    "wall": "#1a2040",
+    "trim": "#ffd36b",
+    "accent": "#ff4fd8",
+    "fog": "#1a1a30"
+  },
+  "floor": "planks",
+  "fog": [
+    12.0,
+    30.0
+  ],
+  "props": [
+    {
+      "kind": "st_talk_show_desk__purple",
+      "pos": [
+        2.1,
+        1.6
+      ],
+      "rot": -0.4363,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_director_chair__red",
+      "pos": [
+        2.6,
+        2.3
+      ],
+      "rot": -0.4363,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_mug__white",
+      "pos": [
+        1.9,
+        1.5
+      ],
+      "rot": 0.0,
+      "z": 1.35,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_loveseat__blue",
+      "pos": [
+        -1.9,
+        1.9
+      ],
+      "rot": 0.4363,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_side_table",
+      "pos": [
+        -0.6,
+        2.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_vase_flowers",
+      "pos": [
+        -0.6,
+        2.4
+      ],
+      "rot": 0.0,
+      "z": 0.58,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_spotlight_stand",
+      "pos": [
+        -3.6,
+        3.2
+      ],
+      "rot": 0.5236,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_spotlight_stand",
+      "pos": [
+        3.6,
+        3.2
+      ],
+      "rot": -0.5236,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_mic_stand",
+      "pos": [
+        0.0,
+        3.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_monstera",
+      "pos": [
+        -3.6,
+        0.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_big_screen",
+      "pos": [
+        0.0,
+        3.72
+      ],
+      "rot": 0.0,
+      "z": 1.8,
+      "scale": 1.6
+    },
+    {
+      "kind": "st_string_lights__colour",
+      "pos": [
+        -2.6,
+        3.72
+      ],
+      "rot": 0.0,
+      "z": 4.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_string_lights__colour",
+      "pos": [
+        2.6,
+        3.72
+      ],
+      "rot": 0.0,
+      "z": 4.0,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "st_talk_show_desk__purple": {
+      "kind": "talk_show_desk",
+      "name": "Talk show desk",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.031,
+      "height": 1.35,
+      "width": 1.9,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.5
+          ],
+          "size": [
+            1.8,
+            0.7,
+            1.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a63c9",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            1.03
+          ],
+          "size": [
+            1.9,
+            0.8,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.36,
+            0.55
+          ],
+          "size": [
+            1.4,
+            0.02,
+            0.5
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.5,
+            0.0,
+            1.13
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.4,
+            0.0,
+            1.08
+          ],
+          "size": [
+            0.3,
+            0.2,
+            0.04
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f6f0dc",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.1,
+            1.2
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "talk_show_desk",
+      "variant": "purple",
+      "category": "Fun",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_director_chair__red": {
+      "kind": "director_chair",
+      "name": "Director's chair",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.362,
+      "height": 1.0,
+      "width": 0.582,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0078,
+            0.5583
+          ],
+          "size": [
+            0.5197,
+            0.4157,
+            0.0416
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.2001,
+            0.8701
+          ],
+          "size": [
+            0.5197,
+            0.0312,
+            0.2598
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2494,
+            -0.0078,
+            0.2984
+          ],
+          "size": [
+            0.0416,
+            0.0416,
+            0.6652
+          ],
+          "rot": [
+            30,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2494,
+            -0.0078,
+            0.2984
+          ],
+          "size": [
+            0.0416,
+            0.0416,
+            0.6652
+          ],
+          "rot": [
+            30,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2494,
+            -0.0078,
+            0.2984
+          ],
+          "size": [
+            0.0416,
+            0.0416,
+            0.6652
+          ],
+          "rot": [
+            -30,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2494,
+            -0.0078,
+            0.2984
+          ],
+          "size": [
+            0.0416,
+            0.0416,
+            0.6652
+          ],
+          "rot": [
+            -30,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2702,
+            -0.0078,
+            0.7142
+          ],
+          "size": [
+            0.0416,
+            0.4157,
+            0.0416
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2702,
+            -0.0078,
+            0.7142
+          ],
+          "size": [
+            0.0416,
+            0.4157,
+            0.0416
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "director_chair",
+      "variant": "red",
+      "category": "Fun",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_mug__white": {
+      "kind": "mug",
+      "name": "Mug",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.072,
+      "height": 0.1,
+      "width": 0.113,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0115,
+            0.0,
+            0.05
+          ],
+          "size": [
+            0.09,
+            0.09,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0115,
+            0.0,
+            0.096
+          ],
+          "size": [
+            0.074,
+            0.074,
+            0.006
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5a3424",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0505,
+            0.0,
+            0.05
+          ],
+          "size": [
+            0.012,
+            0.016,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0405,
+            0.0,
+            0.078
+          ],
+          "size": [
+            0.022,
+            0.016,
+            0.012
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0405,
+            0.0,
+            0.022
+          ],
+          "size": [
+            0.022,
+            0.016,
+            0.012
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "mug",
+      "variant": "white",
+      "category": "Kitchen",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_loveseat__blue": {
+      "kind": "loveseat",
+      "name": "Loveseat",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.711,
+      "height": 0.9,
+      "width": 1.212,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0046,
+            0.2296
+          ],
+          "size": [
+            1.1939,
+            0.7347,
+            0.2755
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.2893,
+            0.6245
+          ],
+          "size": [
+            1.1939,
+            0.1653,
+            0.551
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.5327,
+            -0.0046,
+            0.4776
+          ],
+          "size": [
+            0.1469,
+            0.7347,
+            0.3673
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.5327,
+            -0.0046,
+            0.4776
+          ],
+          "size": [
+            0.1469,
+            0.7347,
+            0.3673
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0505,
+            0.4041
+          ],
+          "size": [
+            0.9184,
+            0.5878,
+            0.1286
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.4913,
+            -0.2663,
+            0.0459
+          ],
+          "size": [
+            0.0459,
+            0.0459,
+            0.0918
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.4913,
+            0.2571,
+            0.0459
+          ],
+          "size": [
+            0.0459,
+            0.0459,
+            0.0918
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.4913,
+            -0.2663,
+            0.0459
+          ],
+          "size": [
+            0.0459,
+            0.0459,
+            0.0918
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.4913,
+            0.2571,
+            0.0459
+          ],
+          "size": [
+            0.0459,
+            0.0459,
+            0.0918
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "loveseat",
+      "variant": "blue",
+      "category": "Furniture",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_side_table": {
+      "kind": "side_table",
+      "name": "Side table",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.36,
+      "height": 0.58,
+      "width": 0.509,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.5546
+          ],
+          "size": [
+            0.5088,
+            0.5088,
+            0.0509
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.2798
+          ],
+          "size": [
+            0.0712,
+            0.0712,
+            0.5291
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0254
+          ],
+          "size": [
+            0.346,
+            0.346,
+            0.0509
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "side_table",
+      "variant": null,
+      "category": "Furniture",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_vase_flowers": {
+      "kind": "vase_flowers",
+      "name": "Vase of flowers",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.099,
+      "height": 0.5,
+      "width": 0.191,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0025,
+            0.0,
+            0.0882
+          ],
+          "size": [
+            0.1176,
+            0.1176,
+            0.1765
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3fb0a8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0025,
+            0.0,
+            0.1961
+          ],
+          "size": [
+            0.0686,
+            0.0686,
+            0.049
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3fb0a8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0319,
+            0.0,
+            0.2941
+          ],
+          "size": [
+            0.0118,
+            0.0118,
+            0.1961
+          ],
+          "rot": [
+            0,
+            -12,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.027,
+            0.0,
+            0.3039
+          ],
+          "size": [
+            0.0118,
+            0.0118,
+            0.2157
+          ],
+          "rot": [
+            0,
+            14,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0025,
+            0.0,
+            0.3333
+          ],
+          "size": [
+            0.0118,
+            0.0118,
+            0.2549
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0564,
+            0.0,
+            0.3922
+          ],
+          "size": [
+            0.0784,
+            0.049,
+            0.0784
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0564,
+            -0.0196,
+            0.3922
+          ],
+          "size": [
+            0.0294,
+            0.0196,
+            0.0294
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0564,
+            0.0,
+            0.4118
+          ],
+          "size": [
+            0.0784,
+            0.049,
+            0.0784
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0564,
+            -0.0196,
+            0.4118
+          ],
+          "size": [
+            0.0294,
+            0.0196,
+            0.0294
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0025,
+            0.0,
+            0.4608
+          ],
+          "size": [
+            0.0784,
+            0.049,
+            0.0784
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0025,
+            -0.0196,
+            0.4608
+          ],
+          "size": [
+            0.0294,
+            0.0196,
+            0.0294
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "vase_flowers",
+      "variant": null,
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_spotlight_stand": {
+      "kind": "spotlight_stand",
+      "name": "Stage spotlight",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.425,
+      "height": 1.75,
+      "width": 0.5,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0724,
+            0.03
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0724,
+            0.7
+          ],
+          "size": [
+            0.05,
+            0.05,
+            1.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.0276,
+            1.5
+          ],
+          "size": [
+            0.35,
+            0.35,
+            0.5
+          ],
+          "rot": [
+            70,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.2476,
+            1.42
+          ],
+          "size": [
+            0.3,
+            0.3,
+            0.02
+          ],
+          "rot": [
+            70,
+            0,
+            0
+          ],
+          "color": "#ffe680",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "spotlight_stand",
+      "variant": null,
+      "category": "Fun",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_mic_stand": {
+      "kind": "mic_stand",
+      "name": "Microphone stand",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.286,
+      "height": 1.72,
+      "width": 0.405,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0202
+          ],
+          "size": [
+            0.4047,
+            0.4047,
+            0.0405
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.8094
+          ],
+          "size": [
+            0.0304,
+            0.0304,
+            1.5176
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.0506,
+            1.5784
+          ],
+          "size": [
+            0.0607,
+            0.0607,
+            0.1619
+          ],
+          "rot": [
+            20,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            -0.1012,
+            1.6694
+          ],
+          "size": [
+            0.0911,
+            0.0911,
+            0.1012
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "mic_stand",
+      "variant": null,
+      "category": "Music",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_monstera": {
+      "kind": "monstera",
+      "name": "Monstera",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.521,
+      "height": 1.4,
+      "width": 1.109,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0123,
+            0.0015,
+            0.2391
+          ],
+          "size": [
+            0.4781,
+            0.4781,
+            0.4781
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0123,
+            0.0015,
+            0.4973
+          ],
+          "size": [
+            0.5164,
+            0.5164,
+            0.0574
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1449,
+            0.0342,
+            0.7889
+          ],
+          "size": [
+            0.0239,
+            0.0239,
+            0.5738
+          ],
+          "rot": [
+            0,
+            18.0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.3022,
+            0.0669,
+            1.0519
+          ],
+          "size": [
+            0.4016,
+            0.0765,
+            0.306
+          ],
+          "rot": [
+            20,
+            30,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1573,
+            0.0493,
+            0.765
+          ],
+          "size": [
+            0.0239,
+            0.0239,
+            0.5259
+          ],
+          "rot": [
+            0,
+            -18.0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.3022,
+            0.0971,
+            1.0041
+          ],
+          "size": [
+            0.4016,
+            0.0765,
+            0.306
+          ],
+          "rot": [
+            20,
+            -30,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0123,
+            -0.0942,
+            0.8845
+          ],
+          "size": [
+            0.0239,
+            0.0239,
+            0.765
+          ],
+          "rot": [
+            0,
+            0.0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0123,
+            -0.1898,
+            1.2431
+          ],
+          "size": [
+            0.4016,
+            0.0765,
+            0.306
+          ],
+          "rot": [
+            20,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0167,
+            0.0956,
+            0.6694
+          ],
+          "size": [
+            0.0239,
+            0.0239,
+            0.3347
+          ],
+          "rot": [
+            0,
+            30.0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0458,
+            0.1898,
+            0.8128
+          ],
+          "size": [
+            0.4016,
+            0.0765,
+            0.306
+          ],
+          "rot": [
+            20,
+            50,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1405,
+            -0.06,
+            0.6933
+          ],
+          "size": [
+            0.0239,
+            0.0239,
+            0.3825
+          ],
+          "rot": [
+            0,
+            -30.0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.2687,
+            -0.1215,
+            0.8606
+          ],
+          "size": [
+            0.4016,
+            0.0765,
+            0.306
+          ],
+          "rot": [
+            20,
+            -50,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "monstera",
+      "variant": null,
+      "category": "Plants",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_big_screen": {
+      "kind": "big_screen",
+      "name": "Big screen",
+      "looks": "",
+      "place": "wall",
+      "on": "wall",
+      "radius": 1.501,
+      "height": 1.7,
+      "width": 3.0,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.01,
+            0.85
+          ],
+          "size": [
+            3.0,
+            0.1,
+            1.7
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5a6474",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.042,
+            0.85
+          ],
+          "size": [
+            2.8,
+            0.01,
+            1.5
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#0a1a3a",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.4,
+            -0.05,
+            0.9
+          ],
+          "size": [
+            0.7,
+            0.7,
+            0.004
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#3ff0ff",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.4,
+            -0.052,
+            0.9
+          ],
+          "size": [
+            0.6,
+            0.6,
+            0.004
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#0a1a3a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.55,
+            -0.055,
+            1.05
+          ],
+          "size": [
+            0.1,
+            0.01,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.8,
+            -0.05,
+            1.25
+          ],
+          "size": [
+            0.9,
+            0.004,
+            0.08
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3ff0ff",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.8,
+            -0.05,
+            1.05
+          ],
+          "size": [
+            0.7,
+            0.004,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ff4fd8",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.8,
+            -0.05,
+            0.85
+          ],
+          "size": [
+            0.8,
+            0.004,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3ff0ff",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "big_screen",
+      "variant": null,
+      "category": "Sci-fi",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_string_lights__colour": {
+      "kind": "string_lights",
+      "name": "String lights",
+      "looks": "",
+      "place": "wall",
+      "on": "wall",
+      "radius": 1.151,
+      "height": 0.2,
+      "width": 2.34,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.1941
+          ],
+          "size": [
+            0.0117,
+            0.0117,
+            2.34
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -1.1213,
+            0.0,
+            0.1551
+          ],
+          "size": [
+            0.0585,
+            0.0585,
+            0.078
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.936,
+            0.0,
+            0.1008
+          ],
+          "size": [
+            0.0585,
+            0.0585,
+            0.078
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.7508,
+            0.0,
+            0.0589
+          ],
+          "size": [
+            0.0585,
+            0.0585,
+            0.078
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.5655,
+            0.0,
+            0.039
+          ],
+          "size": [
+            0.0585,
+            0.0585,
+            0.078
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.3803,
+            0.0,
+            0.0458
+          ],
+          "size": [
+            0.0585,
+            0.0585,
+            0.078
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.195,
+            0.0,
+            0.0776
+          ],
+          "size": [
+            0.0585,
+            0.0585,
+            0.078
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0098,
+            0.0,
+            0.1271
+          ],
+          "size": [
+            0.0585,
+            0.0585,
+            0.078
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.1755,
+            0.0,
+            0.1271
+          ],
+          "size": [
+            0.0585,
+            0.0585,
+            0.078
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.3608,
+            0.0,
+            0.0776
+          ],
+          "size": [
+            0.0585,
+            0.0585,
+            0.078
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.546,
+            0.0,
+            0.0458
+          ],
+          "size": [
+            0.0585,
+            0.0585,
+            0.078
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.7313,
+            0.0,
+            0.039
+          ],
+          "size": [
+            0.0585,
+            0.0585,
+            0.078
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.9165,
+            0.0,
+            0.0589
+          ],
+          "size": [
+            0.0585,
+            0.0585,
+            0.078
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            1.1018,
+            0.0,
+            0.1008
+          ],
+          "size": [
+            0.0585,
+            0.0585,
+            0.078
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "string_lights",
+      "variant": "colour",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_room",
+  "textures": {},
+  "particles": [],
+  "created": 0,
+  "designed_by": "ready",
+  "shot_light": "stage",
+  "room": [
+    10.0,
+    8.0
+  ],
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      2.2
+    ],
+    "desk": [
+      2.1,
+      -0.03
+    ],
+    "sofa": [
+      -1.9,
+      0.59
+    ]
+  }
+}

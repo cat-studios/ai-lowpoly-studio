@@ -146,7 +146,13 @@ def fit_score(place, sid, s):
         return 0.0
     name_w = _words(s.get("name", "")) | _words(sid.rsplit("_", 1)[0])
     desc_w = _words(s.get("description", ""))
-    return (2.0 * len(q & name_w) + 1.0 * len(q & desc_w)) / (2.0 * len(q))
+    # a ready-made place lists the words it stands for ("bedroom bed sleep nap pajamas..."): those count like its name
+    name_w |= _words(s.get("words", ""))
+    return min(1.0, (2.0 * len(q & name_w) + 1.0 * len(q & desc_w)) / (2.0 * len(q)))
+
+
+FIRST_KINDS = ("ready", "map")      # picked before any made set (the user, 2026-12-05: "premade sets take priority")
+READY_FIT = 0.34                    # how well a ready place / map must fit (a 3-word place sharing one word does)
 
 
 HOME_WORDS = re.compile(r"\b(her room|my room|my bedroom|her bedroom|at home|home|bedroom)\b", re.I)
@@ -168,19 +174,28 @@ def match_set(place, sets, policy="reuse"):
         return key
     if "home" in sets and HOME_WORDS.search(place):       # her room is the home base of the channel
         return "home"
-    if policy == "new":
-        return "new:" + place
     q = _words(place)
     if not q:
         return "new:" + place
-    best, score = None, 0.0
     airy = AIR_WORDS.search(place)
-    for sid, s in sets.items():
-        if s.get("air") and not airy:
-            continue          # a sky / falling set only for sky words ("Deep Air Bedroom" for an alarm clock story)
-        sc = fit_score(place, sid, s)
-        if sc > score:
-            best, score = sid, sc
+
+    def best_of(pool):
+        best, score = None, 0.0
+        for sid, s in pool.items():
+            if s.get("air") and not airy:
+                continue      # a sky / falling set only for sky words ("Deep Air Bedroom" for an alarm clock story)
+            sc = fit_score(place, sid, s)
+            if sc > score:
+                best, score = sid, sc
+        return best, score
+    # ready-made places and game maps first - also when a new set was asked for ("new" policy): a new set is only
+    # made when none of them fits (the user, 2026-12-05)
+    best, score = best_of({k: v for k, v in sets.items() if v.get("kind") in FIRST_KINDS})
+    if best and score >= READY_FIT:
+        return best
+    if policy == "new":
+        return "new:" + place
+    best, score = best_of({k: v for k, v in sets.items() if v.get("kind") not in FIRST_KINDS})
     # "loose" (videos made without you, most of the time): a set that fits only partly is still used - auto-make made
     # a new set for almost every video (~150 in four days, 2026-12-03)
     return best if best and score >= (0.25 if policy == "loose" else 0.5) else "new:" + place

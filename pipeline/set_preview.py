@@ -23,7 +23,12 @@ def preview(sid, blender):
     embed_set(ep)
     work = ROOT / "build" / "set_previews"
     work.mkdir(parents=True, exist_ok=True)
-    out = (ROOT / "sets" / f"{sid}.png") if sid not in ("cafe", "park") else (ROOT / "sets" / f"_{sid}.png")
+    import os
+    import setgen
+    if os.environ.get("STUDIO_READY_BUILD"):      # ready_sets.py build: the ready place's own picture (in the repo)
+        out = setgen.READY_DIR / f"{sid}.png"
+    else:
+        out = (ROOT / "sets" / f"{sid}.png") if sid not in ("cafe", "park") else (ROOT / "sets" / f"_{sid}.png")
     ep["_still"] = str(out)
     jf = work / f"{sid}.json"
     jf.write_text(json.dumps(ep), encoding="utf-8")

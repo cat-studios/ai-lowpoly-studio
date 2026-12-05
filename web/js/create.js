@@ -140,10 +140,16 @@ async function pageCreate() {
     const r = await api("POST", "/api/ai/script", { title: CS.ep.title, set: "new:" + picks.scene, scene_policy: "reuse", character: "",
       model: CS.model, lines, tone: picks.tone, extra, co_stars: [], template: CS.ep.template, brainrot: brainrotOn() });
     if (r.hook_style) CS.ep.hook_style = r.hook_style;        // the opening the writer was asked for (📊 Stats)
+    if (r.set && !String(r.set).startsWith("new:")) {
+      // a ready-made place (or a game map) fits the picked place: no new set (the server matched it)
+      status("3/5 Using a ready-made place…");
+      CS.ep.set = r.set;
+      CS.ep.start = "front";
+    } else {
     // the scene comes from the title and the script, not the other way round
     const idea = `${picks.scene}. ${CS.ep.title}. ${(r.lines || []).slice(0, 2).join(" ")}`.slice(0, 300);
     const firstLight = picks.time.split(/\W+/).map((w) => MW_LIGHT[w]).find(Boolean);       // the first light word
-    // the set style is a random pick of the three (A hand-built base / B palette / C judged against Legacy)
+    // the set style is a random pick of the three (A hand-built base / B palette / C judged against the Cafe / Park)
     const setStyle = ["base", "palette", "judged"][Math.floor(Math.random() * 3)];
     status(`3/5 Making a scene that fits the script - ${(META.catalog.set_styles || {})[setStyle] || setStyle} (a few minutes)…`);
     CS.ep.set_style = setStyle;
@@ -151,6 +157,7 @@ async function pageCreate() {
     await refreshMeta();
     CS.ep.set = done.result.set;
     CS.ep.start = "front";
+    }
     status("4/5 Directing the shots…");
     await directEpisode(r.script);
     status("5/5 Rendering the video (a few minutes)…");

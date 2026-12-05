@@ -142,11 +142,12 @@ def main(spec_path):
             set0 = "auto"
             if rnd:
                 set0 = f"new:{rnd['scene']}"
-                if reuse:
-                    import autodirect
-                    import catalog
-                    got = autodirect.match_set(rnd["scene"], catalog.all_sets(), "loose")
-                    set0 = got if not got.startswith("new:") else set0
+                import autodirect
+                import catalog
+                # a ready-made place or a game map that fits is always used (match_set's "new" policy still
+                # checks them); with reuse also any made set that fits loosely
+                got = autodirect.match_set(rnd["scene"], catalog.all_sets(), "loose" if reuse else "new")
+                set0 = got if not got.startswith("new:") else set0
             extra = (randomvid.extra(rnd) if rnd else
                      ((f"The video's angle: {idea['angle']}." if idea.get("angle") else "")
                       + (f" {spec['note']}" if spec.get("note") else "")))

@@ -1,0 +1,2249 @@
+{
+  "id": "r_hospital",
+  "name": "Hospital Room",
+  "description": "A hospital room: a bed with a heart monitor and drip, a privacy screen and a wheelchair.",
+  "words": "hospital doctor dentist dental nurse sick ill flu virus medicine patient health surgery heart injury cold fever clinic",
+  "theme": "ready:r_hospital",
+  "style": "ready",
+  "ready": true,
+  "indoor": true,
+  "light": "day",
+  "night": false,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#e8f0f0",
+      "#c8dcdc"
+    ],
+    "wall": "#e4f4f0",
+    "trim": "#5aa898",
+    "accent": "#3a8fe0",
+    "fog": "#eef8f6"
+  },
+  "floor": "checker_small",
+  "fog": [
+    12.0,
+    30.0
+  ],
+  "props": [
+    {
+      "kind": "base_window_l14",
+      "pos": [
+        -1.4,
+        3.94
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "base_lamps",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_hospital_bed",
+      "pos": [
+        1.3,
+        2.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_heart_monitor",
+      "pos": [
+        2.6,
+        3.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_iv_stand",
+      "pos": [
+        0.0,
+        3.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_privacy_screen__blue",
+      "pos": [
+        -1.4,
+        3.1
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_medicine_cabinet",
+      "pos": [
+        -3.6,
+        3.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_wheelchair__blue",
+      "pos": [
+        -2.4,
+        0.9
+      ],
+      "rot": 0.5236,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_side_table",
+      "pos": [
+        3.3,
+        1.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_vase_flowers",
+      "pos": [
+        3.3,
+        1.6
+      ],
+      "rot": 0.0,
+      "z": 0.58,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_xray_lightbox",
+      "pos": [
+        2.4,
+        3.77
+      ],
+      "rot": 0.0,
+      "z": 2.2,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_first_aid_kit",
+      "pos": [
+        -2.6,
+        3.86
+      ],
+      "rot": 0.0,
+      "z": 1.6,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "base_window_l14": {
+      "kind": "base_window_l14",
+      "name": "base window l14",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            2.7
+          ],
+          "size": [
+            2.24,
+            0.06,
+            1.64
+          ],
+          "color": "#ffffff"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -0.04,
+            2.7
+          ],
+          "size": [
+            2.0,
+            0.02,
+            1.4
+          ],
+          "color": "#bfe6ff",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -0.06,
+            2.7
+          ],
+          "size": [
+            0.06,
+            0.03,
+            1.4
+          ],
+          "color": "#ffffff"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -0.06,
+            2.7
+          ],
+          "size": [
+            2.0,
+            0.03,
+            0.06
+          ],
+          "color": "#ffffff"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -0.12,
+            1.88
+          ],
+          "size": [
+            2.4,
+            0.24,
+            0.07
+          ],
+          "color": "#ffffff"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.4,
+            -0.05,
+            2.28
+          ],
+          "size": [
+            1.1,
+            0.01,
+            0.35
+          ],
+          "color": "#8fd18a",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.44,
+            -0.05,
+            3.008
+          ],
+          "size": [
+            0.6,
+            0.01,
+            0.168
+          ],
+          "color": "#ffffff",
+          "glow": true
+        }
+      ],
+      "exact": true,
+      "height": 3.4,
+      "radius": 0.0,
+      "by": "base",
+      "source": "base",
+      "place": "wall"
+    },
+    "base_lamps": {
+      "kind": "base_lamps",
+      "name": "base lamps",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -2.2,
+            1.2,
+            4.85
+          ],
+          "size": [
+            1.4,
+            0.3,
+            0.08
+          ],
+          "color": "#d8dde5"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -2.2,
+            1.2,
+            4.78
+          ],
+          "size": [
+            1.3,
+            0.22,
+            0.04
+          ],
+          "color": "#ffffff",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2,
+            1.2,
+            4.85
+          ],
+          "size": [
+            1.4,
+            0.3,
+            0.08
+          ],
+          "color": "#d8dde5"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2,
+            1.2,
+            4.78
+          ],
+          "size": [
+            1.3,
+            0.22,
+            0.04
+          ],
+          "color": "#ffffff",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            2.4,
+            1.2,
+            4.85
+          ],
+          "size": [
+            1.4,
+            0.3,
+            0.08
+          ],
+          "color": "#d8dde5"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            2.4,
+            1.2,
+            4.78
+          ],
+          "size": [
+            1.3,
+            0.22,
+            0.04
+          ],
+          "color": "#ffffff",
+          "glow": true
+        }
+      ],
+      "exact": true,
+      "height": 5.0,
+      "radius": 0.0,
+      "by": "base",
+      "source": "base",
+      "place": "wall"
+    },
+    "st_hospital_bed": {
+      "kind": "hospital_bed",
+      "name": "Hospital bed",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.14,
+      "height": 1.2,
+      "width": 1.0,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.55
+          ],
+          "size": [
+            1.0,
+            2.0,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.67
+          ],
+          "size": [
+            0.92,
+            1.9,
+            0.12
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.2,
+            0.74
+          ],
+          "size": [
+            0.96,
+            1.3,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.7,
+            0.8
+          ],
+          "size": [
+            0.6,
+            0.3,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            1.0,
+            0.85
+          ],
+          "size": [
+            1.0,
+            0.05,
+            0.7
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -1.0,
+            0.75
+          ],
+          "size": [
+            1.0,
+            0.05,
+            0.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.45,
+            -0.9,
+            0.26
+          ],
+          "size": [
+            0.05,
+            0.05,
+            0.52
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.45,
+            0.9,
+            0.26
+          ],
+          "size": [
+            0.05,
+            0.05,
+            0.52
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.45,
+            -0.9,
+            0.26
+          ],
+          "size": [
+            0.05,
+            0.05,
+            0.52
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.45,
+            0.9,
+            0.26
+          ],
+          "size": [
+            0.05,
+            0.05,
+            0.52
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.45,
+            -0.9,
+            0.05
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.04
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.45,
+            0.9,
+            0.05
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.04
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.45,
+            -0.9,
+            0.05
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.04
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.45,
+            0.9,
+            0.05
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.04
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "hospital_bed",
+      "variant": null,
+      "category": "Hospital",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_heart_monitor": {
+      "kind": "heart_monitor",
+      "name": "Heart monitor",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.296,
+      "height": 1.42,
+      "width": 0.507,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.5071
+          ],
+          "size": [
+            0.0609,
+            0.0609,
+            1.0143
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0304
+          ],
+          "size": [
+            0.4057,
+            0.4057,
+            0.0609
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            1.2171
+          ],
+          "size": [
+            0.5071,
+            0.3043,
+            0.4057
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.1542,
+            1.2374
+          ],
+          "size": [
+            0.4463,
+            0.0101,
+            0.3246
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1319,
+            -0.1623,
+            1.2374
+          ],
+          "size": [
+            0.1014,
+            0.0041,
+            0.0122
+          ],
+          "rot": [
+            0,
+            -0.0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0659,
+            -0.1623,
+            1.278
+          ],
+          "size": [
+            0.0867,
+            0.0041,
+            0.0122
+          ],
+          "rot": [
+            0,
+            -69.44395478041653,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0355,
+            -0.1623,
+            1.2476
+          ],
+          "size": [
+            0.1452,
+            0.0041,
+            0.0122
+          ],
+          "rot": [
+            0,
+            77.9052429229879,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0051,
+            -0.1623,
+            1.207
+          ],
+          "size": [
+            0.068,
+            0.0041,
+            0.0122
+          ],
+          "rot": [
+            0,
+            -63.43494882292201,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0964,
+            -0.1623,
+            1.2374
+          ],
+          "size": [
+            0.1724,
+            0.0041,
+            0.0122
+          ],
+          "rot": [
+            0,
+            -0.0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "heart_monitor",
+      "variant": null,
+      "category": "Hospital",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_iv_stand": {
+      "kind": "iv_stand",
+      "name": "IV drip stand",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.29,
+      "height": 1.95,
+      "width": 0.42,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.01,
+            0.0,
+            0.03
+          ],
+          "size": [
+            0.4,
+            0.4,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.01,
+            0.0,
+            1.0
+          ],
+          "size": [
+            0.04,
+            0.04,
+            1.9
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.01,
+            0.0,
+            1.92
+          ],
+          "size": [
+            0.4,
+            0.03,
+            0.03
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.14,
+            0.0,
+            1.75
+          ],
+          "size": [
+            0.14,
+            0.05,
+            0.22
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#cfe8f5",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.14,
+            0.0,
+            1.2
+          ],
+          "size": [
+            0.01,
+            0.01,
+            0.9
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#cfe8f5",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "iv_stand",
+      "variant": null,
+      "category": "Hospital",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_privacy_screen__blue": {
+      "kind": "privacy_screen",
+      "name": "Folding screen",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.959,
+      "height": 1.8,
+      "width": 1.919,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.6467,
+            0.0,
+            0.9916
+          ],
+          "size": [
+            0.6036,
+            0.0323,
+            1.6168
+          ],
+          "rot": [
+            0,
+            0,
+            12
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.6467,
+            0.0,
+            0.0216
+          ],
+          "size": [
+            0.0431,
+            0.4311,
+            0.0431
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.9916
+          ],
+          "size": [
+            0.6036,
+            0.0323,
+            1.6168
+          ],
+          "rot": [
+            0,
+            0,
+            -12
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.0216
+          ],
+          "size": [
+            0.0431,
+            0.4311,
+            0.0431
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.6467,
+            0.0,
+            0.9916
+          ],
+          "size": [
+            0.6036,
+            0.0323,
+            1.6168
+          ],
+          "rot": [
+            0,
+            0,
+            12
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.6467,
+            0.0,
+            0.0216
+          ],
+          "size": [
+            0.0431,
+            0.4311,
+            0.0431
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.6467,
+            0.0,
+            0.9916
+          ],
+          "size": [
+            0.6251,
+            0.0216,
+            0.0431
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.9916
+          ],
+          "size": [
+            0.6251,
+            0.0216,
+            0.0431
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.6467,
+            0.0,
+            0.9916
+          ],
+          "size": [
+            0.6251,
+            0.0216,
+            0.0431
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "privacy_screen",
+      "variant": "blue",
+      "category": "Hospital",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_medicine_cabinet": {
+      "kind": "medicine_cabinet",
+      "name": "Medicine cabinet",
+      "looks": "",
+      "place": "wall",
+      "on": "floor",
+      "radius": 0.439,
+      "height": 1.8,
+      "width": 0.778,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0088,
+            0.8757
+          ],
+          "size": [
+            0.7784,
+            0.3892,
+            1.7514
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.1878,
+            1.2649
+          ],
+          "size": [
+            0.6811,
+            0.0097,
+            0.7784
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#cfe8f5",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.1956,
+            1.6541
+          ],
+          "size": [
+            0.2919,
+            0.0058,
+            0.2919
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.2004,
+            1.6541
+          ],
+          "size": [
+            0.0973,
+            0.0058,
+            0.2335
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.2004,
+            1.6541
+          ],
+          "size": [
+            0.2335,
+            0.0058,
+            0.0973
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.1878,
+            0.4378
+          ],
+          "size": [
+            0.6811,
+            0.0097,
+            0.6811
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.2432,
+            -0.0885,
+            1.0216
+          ],
+          "size": [
+            0.0778,
+            0.0778,
+            0.1362
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1265,
+            -0.0885,
+            1.4108
+          ],
+          "size": [
+            0.0778,
+            0.0778,
+            0.1362
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0097,
+            -0.0885,
+            1.0216
+          ],
+          "size": [
+            0.0778,
+            0.0778,
+            0.1362
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.107,
+            -0.0885,
+            1.4108
+          ],
+          "size": [
+            0.0778,
+            0.0778,
+            0.1362
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.2238,
+            -0.0885,
+            1.0216
+          ],
+          "size": [
+            0.0778,
+            0.0778,
+            0.1362
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "medicine_cabinet",
+      "variant": null,
+      "category": "Hospital",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_wheelchair__blue": {
+      "kind": "wheelchair",
+      "name": "Wheelchair",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.664,
+      "height": 0.95,
+      "width": 0.627,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.2951,
+            0.06,
+            0.2767
+          ],
+          "size": [
+            0.5534,
+            0.5534,
+            0.0369
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.2951,
+            0.06,
+            0.2767
+          ],
+          "size": [
+            0.5534,
+            0.5534,
+            0.0369
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.2306,
+            -0.2629,
+            0.0738
+          ],
+          "size": [
+            0.1476,
+            0.1476,
+            0.0369
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.2306,
+            -0.2629,
+            0.0738
+          ],
+          "size": [
+            0.1476,
+            0.1476,
+            0.0369
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0138,
+            0.4612
+          ],
+          "size": [
+            0.4427,
+            0.415,
+            0.0553
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.2167,
+            0.7194
+          ],
+          "size": [
+            0.4427,
+            0.0461,
+            0.4612
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.2813,
+            0.1845
+          ],
+          "size": [
+            0.3689,
+            0.1107,
+            0.0277
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2398,
+            0.0138,
+            0.5995
+          ],
+          "size": [
+            0.0369,
+            0.3689,
+            0.0369
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2398,
+            0.0138,
+            0.5995
+          ],
+          "size": [
+            0.0369,
+            0.3689,
+            0.0369
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "wheelchair",
+      "variant": "blue",
+      "category": "Hospital",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_side_table": {
+      "kind": "side_table",
+      "name": "Side table",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.36,
+      "height": 0.58,
+      "width": 0.509,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.5546
+          ],
+          "size": [
+            0.5088,
+            0.5088,
+            0.0509
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.2798
+          ],
+          "size": [
+            0.0712,
+            0.0712,
+            0.5291
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0254
+          ],
+          "size": [
+            0.346,
+            0.346,
+            0.0509
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "side_table",
+      "variant": null,
+      "category": "Furniture",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_vase_flowers": {
+      "kind": "vase_flowers",
+      "name": "Vase of flowers",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.099,
+      "height": 0.5,
+      "width": 0.191,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0025,
+            0.0,
+            0.0882
+          ],
+          "size": [
+            0.1176,
+            0.1176,
+            0.1765
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3fb0a8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0025,
+            0.0,
+            0.1961
+          ],
+          "size": [
+            0.0686,
+            0.0686,
+            0.049
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3fb0a8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0319,
+            0.0,
+            0.2941
+          ],
+          "size": [
+            0.0118,
+            0.0118,
+            0.1961
+          ],
+          "rot": [
+            0,
+            -12,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.027,
+            0.0,
+            0.3039
+          ],
+          "size": [
+            0.0118,
+            0.0118,
+            0.2157
+          ],
+          "rot": [
+            0,
+            14,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0025,
+            0.0,
+            0.3333
+          ],
+          "size": [
+            0.0118,
+            0.0118,
+            0.2549
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0564,
+            0.0,
+            0.3922
+          ],
+          "size": [
+            0.0784,
+            0.049,
+            0.0784
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0564,
+            -0.0196,
+            0.3922
+          ],
+          "size": [
+            0.0294,
+            0.0196,
+            0.0294
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0564,
+            0.0,
+            0.4118
+          ],
+          "size": [
+            0.0784,
+            0.049,
+            0.0784
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0564,
+            -0.0196,
+            0.4118
+          ],
+          "size": [
+            0.0294,
+            0.0196,
+            0.0294
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0025,
+            0.0,
+            0.4608
+          ],
+          "size": [
+            0.0784,
+            0.049,
+            0.0784
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0025,
+            -0.0196,
+            0.4608
+          ],
+          "size": [
+            0.0294,
+            0.0196,
+            0.0294
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "vase_flowers",
+      "variant": null,
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_xray_lightbox": {
+      "kind": "xray_lightbox",
+      "name": "X-ray lightbox",
+      "looks": "",
+      "place": "wall",
+      "on": "wall",
+      "radius": 0.501,
+      "height": 0.7,
+      "width": 1.0,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0085,
+            0.35
+          ],
+          "size": [
+            1.0,
+            0.06,
+            0.7
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0235,
+            0.35
+          ],
+          "size": [
+            0.92,
+            0.01,
+            0.62
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8f4ff",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2,
+            -0.0315,
+            0.35
+          ],
+          "size": [
+            0.36,
+            0.006,
+            0.5
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2,
+            -0.0315,
+            0.35
+          ],
+          "size": [
+            0.36,
+            0.006,
+            0.5
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2,
+            -0.0365,
+            0.45
+          ],
+          "size": [
+            0.06,
+            0.004,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2,
+            -0.0365,
+            0.3
+          ],
+          "size": [
+            0.22,
+            0.004,
+            0.03
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.2,
+            -0.0365,
+            0.4
+          ],
+          "size": [
+            0.24,
+            0.004,
+            0.24
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "xray_lightbox",
+      "variant": null,
+      "category": "Hospital",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_first_aid_kit": {
+      "kind": "first_aid_kit",
+      "name": "First aid kit",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.213,
+      "height": 0.28,
+      "width": 0.4,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.002,
+            0.12
+          ],
+          "size": [
+            0.4,
+            0.14,
+            0.24
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.07,
+            0.12
+          ],
+          "size": [
+            0.16,
+            0.004,
+            0.05
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.07,
+            0.12
+          ],
+          "size": [
+            0.05,
+            0.004,
+            0.16
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.002,
+            0.26
+          ],
+          "size": [
+            0.14,
+            0.04,
+            0.04
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "first_aid_kit",
+      "variant": null,
+      "category": "Hospital",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_room",
+  "textures": {},
+  "particles": [],
+  "created": 0,
+  "designed_by": "ready",
+  "room": [
+    10.0,
+    8.0
+  ],
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      2.2
+    ],
+    "bed": [
+      1.3,
+      0.86
+    ]
+  }
+}

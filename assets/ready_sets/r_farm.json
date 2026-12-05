@@ -1,0 +1,1962 @@
+{
+  "id": "r_farm",
+  "name": "Farm",
+  "description": "A farm: a red barn, a windmill, hay bales, a scarecrow, a tractor and a chicken coop.",
+  "words": "farm farmer barn cow cows chicken chickens pig tractor hay crops field countryside village harvest",
+  "theme": "ready:r_farm",
+  "style": "ready",
+  "ready": true,
+  "indoor": false,
+  "light": "day",
+  "night": false,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#7aa84a"
+    ],
+    "wall": "#c8b08a",
+    "trim": "#5a3a22",
+    "accent": "#c84a3a",
+    "fog": "#d8ecf8"
+  },
+  "floor": "grass",
+  "fog": [
+    16.0,
+    48.0
+  ],
+  "props": [
+    {
+      "kind": "tree",
+      "pos": [
+        -11.22,
+        10.72
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.28
+    },
+    {
+      "kind": "tree",
+      "pos": [
+        -8.62,
+        10.96
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.47
+    },
+    {
+      "kind": "bush",
+      "pos": [
+        -5.97,
+        11.75
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.19
+    },
+    {
+      "kind": "bush",
+      "pos": [
+        -2.66,
+        10.04
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.55
+    },
+    {
+      "kind": "tree",
+      "pos": [
+        0.3,
+        11.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.2
+    },
+    {
+      "kind": "tree",
+      "pos": [
+        2.87,
+        10.48
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.23
+    },
+    {
+      "kind": "tree",
+      "pos": [
+        5.36,
+        11.74
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.24
+    },
+    {
+      "kind": "tree",
+      "pos": [
+        8.64,
+        11.16
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.39
+    },
+    {
+      "kind": "tree",
+      "pos": [
+        10.94,
+        10.76
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.52
+    },
+    {
+      "kind": "hill",
+      "pos": [
+        -6.0,
+        18.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 9.0
+    },
+    {
+      "kind": "hill",
+      "pos": [
+        7.0,
+        20.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 11.0
+    },
+    {
+      "kind": "st_barn__red",
+      "pos": [
+        2.6,
+        7.5
+      ],
+      "rot": -0.2618,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_windmill",
+      "pos": [
+        -4.4,
+        9.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_hay_bale",
+      "pos": [
+        -2.2,
+        2.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_hay_bale",
+      "pos": [
+        -2.9,
+        2.9
+      ],
+      "rot": 0.6981,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_scarecrow",
+      "pos": [
+        -3.4,
+        5.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_tractor__green",
+      "pos": [
+        3.0,
+        2.6
+      ],
+      "rot": -1.0472,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_chicken_coop",
+      "pos": [
+        -1.2,
+        5.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_wood_fence",
+      "pos": [
+        0.8,
+        4.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_wood_fence",
+      "pos": [
+        -0.9,
+        4.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_water_trough",
+      "pos": [
+        1.6,
+        0.8
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_pumpkin_patch",
+      "pos": [
+        -2.4,
+        0.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_wheelbarrow__red",
+      "pos": [
+        2.6,
+        -0.4
+      ],
+      "rot": -0.5236,
+      "z": 0.0,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "st_barn__red": {
+      "kind": "barn",
+      "name": "Barn",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 3.483,
+      "height": 4.8,
+      "width": 4.4,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            1.6
+          ],
+          "size": [
+            4.0,
+            5.0,
+            3.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a83a36",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            0.0,
+            0.0,
+            4.0
+          ],
+          "size": [
+            4.4,
+            5.4,
+            1.6
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -2.52,
+            1.2
+          ],
+          "size": [
+            1.8,
+            0.04,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -2.55,
+            1.2
+          ],
+          "size": [
+            1.6,
+            0.04,
+            2.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a83a36",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -2.57,
+            1.2
+          ],
+          "size": [
+            1.8,
+            0.03,
+            0.1
+          ],
+          "rot": [
+            0,
+            52,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -2.57,
+            1.2
+          ],
+          "size": [
+            1.8,
+            0.03,
+            0.1
+          ],
+          "rot": [
+            0,
+            -52,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -2.52,
+            3.3
+          ],
+          "size": [
+            0.8,
+            0.04,
+            0.6
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -2.55,
+            3.3
+          ],
+          "size": [
+            0.6,
+            0.03,
+            0.45
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "barn",
+      "variant": "red",
+      "category": "Farm",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_windmill": {
+      "kind": "windmill",
+      "name": "Windmill",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.966,
+      "height": 5.1,
+      "width": 3.65,
+      "parts": [
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            1.7154
+          ],
+          "size": [
+            1.5595,
+            1.5595,
+            3.4308
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            3.6647
+          ],
+          "size": [
+            1.0136,
+            1.0136,
+            0.7018
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a83a36",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.6706,
+            0.5458
+          ],
+          "size": [
+            0.4678,
+            0.0312,
+            0.9357
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.5458,
+            3.2748
+          ],
+          "size": [
+            0.1559,
+            0.1559,
+            0.3119
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.8792,
+            -0.7407,
+            3.5949
+          ],
+          "size": [
+            1.8713,
+            0.0312,
+            0.3899
+          ],
+          "rot": [
+            0,
+            -20,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.32,
+            -0.7407,
+            4.1541
+          ],
+          "size": [
+            1.8713,
+            0.0312,
+            0.3899
+          ],
+          "rot": [
+            0,
+            -110,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.8792,
+            -0.7407,
+            2.9548
+          ],
+          "size": [
+            1.8713,
+            0.0312,
+            0.3899
+          ],
+          "rot": [
+            0,
+            -200,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.32,
+            -0.7407,
+            2.3956
+          ],
+          "size": [
+            1.8713,
+            0.0312,
+            0.3899
+          ],
+          "rot": [
+            0,
+            -290,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "windmill",
+      "variant": null,
+      "category": "Farm",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_hay_bale": {
+      "kind": "hay_bale",
+      "name": "Hay bale",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.579,
+      "height": 0.6,
+      "width": 0.99,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0035,
+            0.297
+          ],
+          "size": [
+            0.9901,
+            0.5941,
+            0.5941
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8c870",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2475,
+            -0.2955,
+            0.297
+          ],
+          "size": [
+            0.0396,
+            0.0099,
+            0.5941
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8984a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2475,
+            -0.2955,
+            0.297
+          ],
+          "size": [
+            0.0396,
+            0.0099,
+            0.5941
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8984a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0035,
+            0.595
+          ],
+          "size": [
+            0.8911,
+            0.495,
+            0.0099
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2d88a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "hay_bale",
+      "variant": null,
+      "category": "Farm",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_scarecrow": {
+      "kind": "scarecrow",
+      "name": "Scarecrow",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.71,
+      "height": 2.25,
+      "width": 1.406,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.904
+          ],
+          "size": [
+            0.0804,
+            0.0804,
+            1.808
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            1.4062
+          ],
+          "size": [
+            1.4062,
+            0.0804,
+            0.0804
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            1.2556
+          ],
+          "size": [
+            0.5022,
+            0.3013,
+            0.6027
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.452,
+            0.0,
+            1.4062
+          ],
+          "size": [
+            0.5022,
+            0.2009,
+            0.1808
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.452,
+            0.0,
+            1.4062
+          ],
+          "size": [
+            0.5022,
+            0.2009,
+            0.1808
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            1.808
+          ],
+          "size": [
+            0.3616,
+            0.3214,
+            0.3616
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8c870",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            2.0089
+          ],
+          "size": [
+            0.6027,
+            0.6027,
+            0.0402
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b07a3e",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            2.1295
+          ],
+          "size": [
+            0.3415,
+            0.3415,
+            0.2411
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b07a3e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0804,
+            -0.1607,
+            1.8482
+          ],
+          "size": [
+            0.0502,
+            0.01,
+            0.0502
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0804,
+            -0.1607,
+            1.8482
+          ],
+          "size": [
+            0.0502,
+            0.01,
+            0.0502
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.1607,
+            1.7277
+          ],
+          "size": [
+            0.1406,
+            0.01,
+            0.0201
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "scarecrow",
+      "variant": null,
+      "category": "Farm",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_tractor__green": {
+      "kind": "tractor",
+      "name": "Tractor",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.883,
+      "height": 2.1,
+      "width": 1.728,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.4019,
+            0.9043
+          ],
+          "size": [
+            1.0048,
+            1.6077,
+            0.7033
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.5024,
+            1.5072
+          ],
+          "size": [
+            1.1053,
+            0.9043,
+            1.0048
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.5024,
+            1.5072
+          ],
+          "size": [
+            1.0048,
+            0.8038,
+            0.8038
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#bfe6f5",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.5024,
+            2.0598
+          ],
+          "size": [
+            1.2057,
+            1.0048,
+            0.0804
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.8038,
+            1.5072
+          ],
+          "size": [
+            0.1005,
+            0.1005,
+            0.6029
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.6531,
+            0.6029,
+            0.7033
+          ],
+          "size": [
+            1.4067,
+            1.4067,
+            0.4019
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.6531,
+            0.6029,
+            0.7033
+          ],
+          "size": [
+            1.4067,
+            1.4067,
+            0.4019
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.5526,
+            -0.9043,
+            0.4019
+          ],
+          "size": [
+            0.8038,
+            0.8038,
+            0.3014
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.5526,
+            -0.9043,
+            0.4019
+          ],
+          "size": [
+            0.8038,
+            0.8038,
+            0.3014
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.6531,
+            0.6029,
+            0.7033
+          ],
+          "size": [
+            0.6029,
+            0.6029,
+            0.422
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.6531,
+            0.6029,
+            0.7033
+          ],
+          "size": [
+            0.6029,
+            0.6029,
+            0.422
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "tractor",
+      "variant": "green",
+      "category": "Farm",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_chicken_coop": {
+      "kind": "chicken_coop",
+      "name": "Chicken coop",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.142,
+      "height": 1.8,
+      "width": 1.6,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.2155,
+            0.9
+          ],
+          "size": [
+            1.4,
+            1.0,
+            0.8
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            0.0,
+            0.2155,
+            1.55
+          ],
+          "size": [
+            1.6,
+            1.2,
+            0.5
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a83a36",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.2945,
+            0.9
+          ],
+          "size": [
+            0.4,
+            0.02,
+            0.5
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.5345,
+            0.3
+          ],
+          "size": [
+            0.3,
+            0.7,
+            0.04
+          ],
+          "rot": [
+            -40,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.6,
+            -0.1845,
+            0.25
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.5
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.6,
+            0.6155,
+            0.25
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.5
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.6,
+            -0.1845,
+            0.25
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.5
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.6,
+            0.6155,
+            0.25
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.5
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "chicken_coop",
+      "variant": null,
+      "category": "Farm",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_wood_fence": {
+      "kind": "wood_fence",
+      "name": "Wooden fence",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.072,
+      "height": 1.1,
+      "width": 2.14,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -1.0,
+            0.0,
+            0.55
+          ],
+          "size": [
+            0.14,
+            0.14,
+            1.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.55
+          ],
+          "size": [
+            0.14,
+            0.14,
+            1.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.0,
+            0.0,
+            0.55
+          ],
+          "size": [
+            0.14,
+            0.14,
+            1.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.35
+          ],
+          "size": [
+            2.1,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.8
+          ],
+          "size": [
+            2.1,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "wood_fence",
+      "variant": null,
+      "category": "Garden",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_water_trough": {
+      "kind": "water_trough",
+      "name": "Water trough",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.854,
+      "height": 0.6,
+      "width": 1.6,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.3
+          ],
+          "size": [
+            1.6,
+            0.6,
+            0.6
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.58
+          ],
+          "size": [
+            1.5,
+            0.5,
+            0.04
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5aa0d0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.7,
+            0.0,
+            0.15
+          ],
+          "size": [
+            0.1,
+            0.6,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.7,
+            0.0,
+            0.15
+          ],
+          "size": [
+            0.1,
+            0.6,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "water_trough",
+      "variant": null,
+      "category": "Farm",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_pumpkin_patch": {
+      "kind": "pumpkin_patch",
+      "name": "Pumpkin patch",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.186,
+      "height": 0.55,
+      "width": 2.011,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.0723
+          ],
+          "size": [
+            2.0114,
+            1.2571,
+            0.0503
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5a3424",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.6286,
+            0.0,
+            0.2357
+          ],
+          "size": [
+            0.5029,
+            0.5029,
+            0.3771
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.1257,
+            0.2514,
+            0.2357
+          ],
+          "size": [
+            0.6286,
+            0.6286,
+            0.4714
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.6914,
+            -0.1886,
+            0.2357
+          ],
+          "size": [
+            0.44,
+            0.44,
+            0.33
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.6286,
+            0.0,
+            0.4871
+          ],
+          "size": [
+            0.0503,
+            0.0503,
+            0.1257
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1257,
+            0.2514,
+            0.4871
+          ],
+          "size": [
+            0.0503,
+            0.0503,
+            0.1257
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.6914,
+            -0.1886,
+            0.4871
+          ],
+          "size": [
+            0.0503,
+            0.0503,
+            0.1257
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "pumpkin_patch",
+      "variant": null,
+      "category": "Farm",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_wheelbarrow__red": {
+      "kind": "wheelbarrow",
+      "name": "Wheelbarrow",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.937,
+      "height": 0.75,
+      "width": 0.633,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.1001,
+            0.5273
+          ],
+          "size": [
+            0.6328,
+            0.9491,
+            0.3164
+          ],
+          "rot": [
+            8,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.1001,
+            0.58
+          ],
+          "size": [
+            0.5273,
+            0.8437,
+            0.2531
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5a3424",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.6801,
+            0.2109
+          ],
+          "size": [
+            0.4218,
+            0.4218,
+            0.0844
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.232,
+            0.4272,
+            0.58
+          ],
+          "size": [
+            0.0422,
+            0.9491,
+            0.0422
+          ],
+          "rot": [
+            -15,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.232,
+            0.4272,
+            0.58
+          ],
+          "size": [
+            0.0422,
+            0.9491,
+            0.0422
+          ],
+          "rot": [
+            -15,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2109,
+            0.1108,
+            0.2109
+          ],
+          "size": [
+            0.0422,
+            0.0422,
+            0.4218
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2109,
+            0.1108,
+            0.2109
+          ],
+          "size": [
+            0.0422,
+            0.0422,
+            0.4218
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "wheelbarrow",
+      "variant": "red",
+      "category": "Garden",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_birds",
+  "textures": {},
+  "particles": [],
+  "created": 0,
+  "designed_by": "ready",
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      3.0
+    ],
+    "barn": [
+      2.6,
+      5.5
+    ]
+  }
+}

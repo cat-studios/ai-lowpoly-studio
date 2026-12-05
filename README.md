@@ -177,12 +177,24 @@ you don't repeat yourself. Trending ideas also show up in Custom Video's first s
 cards and in the series popup.
 
 ### Sets
-A gallery of every scene, newest first, with a preview and its walkable places.
+Four tabs, each with previews and walkable places:
+- **🏛 Ready places** - 32 places built by hand for the vertical wide shot (no AI, the same every time): Cafe, Park,
+  bedroom, kitchen, living room, bathroom, classroom, office, library, supermarket, bakery, hospital, lab, arcade,
+  museum, talk show stage, party, train, spaceship, castle hall, haunted house, city street, beach, campsite, farm,
+  playground, snowy village, desert, moon, underwater, pirate ship, candy land. They're dressed with stock props.
+  **When a video needs a place, a ready place (or a game map) that fits is always used first** - a new set is only
+  made when none fits. ✏️ Edit and 🗺 Layout save your own copy (the original stays for updates); 🗑 hides a place and
+  👁 Show hidden places again brings them back.
+- **🗺 Game maps** - sets cut from Garry's Mod / Source maps (below). Picked first too, like ready places.
+- **🌀 Pattern worlds** - the trippy op-art voids (below), made and used like any set.
+- **🎲 Made sets** - everything the studio generated, newest first, with the Generate panels. **🧹 Move all made sets
+  to the trash** clears them out (to `sets/.trash/cleared-made-<time>/`; ready places, maps, pattern worlds and her
+  room stay). Videos made in a removed set can't be rendered again until its files are moved back.
 - **How it's made** (also in Custom Video's Scenes step and Settings → AI tools):
-  🏛 **Hand-built base** (the default) - one of 12 rooms and outdoor places built by hand in the Legacy Cafe/Park
+  🏛 **Hand-built base** (the default) - one of 12 rooms and outdoor places built by hand in the Cafe/Park
   style (a dressed back wall, lamps, a layout made for the vertical frame, one palette); the AI only picks the base,
   the colours and the things in it. 🎨 **Palette** - the free AI layout with one palette, flat colours, a dressed
-  wall and lamps. ⚖️ **Judged** - the free AI layout, checked against the Legacy sets' pictures and redesigned if
+  wall and lamps. ⚖️ **Judged** - the free AI layout, checked against the Cafe and Park pictures and redesigned if
   it falls short. 🎲 **Classic** - the free AI layout. Random videos pick one of the first three by chance; series
   always use hand-built bases.
 - 🌀 **Trippy pattern world**: a dreamy void whose floor and sky are a moving op-art pattern (marble swirls,
@@ -217,7 +229,7 @@ A gallery of every scene, newest first, with a preview and its walkable places.
 - **Map editor**: a top-down view to drag, turn, resize, add and remove props.
 - **3D view**: orbit and zoom around a scene (needs internet - it loads three.js from unpkg).
 - **Generate 3 Starter Sets** builds three scenes from a list of starter ideas.
-- Legacy Cafe and Legacy Park are the original hand-built sets; they keep their look and can't be regenerated.
+- Cafe, Park and the other ready places can't be regenerated (they're built by hand).
 - Removing a set moves it (with its textures and 3D view) to `sets/.trash`; nothing is hard-deleted.
 - Sets made before 24 Nov 2026 can have two props stacked on one spot (a theme's tables in the middle of the room) -
   fix them in the map editor or regenerate them. New sets don't do this.
@@ -227,7 +239,7 @@ pictures) and fails if ComfyUI is off · **Only when needed** only draws picture
 never.
 
 ### Assets
-- **🧱 Stock props** - about 120 low-poly things (alarm clock, mug, trophy, rocket, treasure chest, paintings...)
+- **🧱 Stock props** - about 450 low-poly things (alarm clock, mug, trophy, rocket, treasure chest, paintings, sofas, shop shelves...)
   built by hand in code for this studio, in one palette and style. They come with the studio, and the AI and
   ComfyUI never change them. Many have variants: paintings have eight designs, and a mug or a flag comes in several
   colours. The video's words choose a variant ("a sunset painting"); otherwise the same name always gets the same one. A colour
@@ -316,7 +328,7 @@ except your active character, the Postiz connection and the phone PIN.
 of old renders - deleted for good; a new render makes them again, but *Re-apply look only* won't work for those
 videos until then), earlier versions of videos (moved to the trash), and every trash folder (emptied for good -
 this also deletes the code backup in `.trash`). **Everything the AI made** moves every generated scene and every made
-3D prop and sprite to the trash, so new videos make fresh ones (Legacy Cafe/Park, imported models, characters and
+3D prop and sprite to the trash, so new videos make fresh ones (ready places, imported models, characters and
 finished videos stay). Finished videos and the voice cache are never touched. It waits until no job is running.
 
 Picking a **look preset** for one video (Create page, or ✏️ Edit on the Videos page) replaces that video's saved look
@@ -777,8 +789,8 @@ Also: `"light": "night"` (day / sunset / night / dawn - the lighting changes fro
 | `expression` | neutral, happy, surprised, angry, sad, smug, scared |
 | `camera` | wide, medium, closeup, side, low, high, dramatic, back, macro (eyes), tiny (small figure in a big scene), silhouette (+ `zoom`, e.g. 1.3 = further away) |
 | `move` | static, push_in, pull_out, orbit, follow, shake |
-| marks: Legacy Cafe | door, center, counter, table, front, machine |
-| marks: Legacy Park | left, right, center, front, tree, bench, pond, far |
+| marks: Cafe | door, center, counter, table, front, machine |
+| marks: Park | left, right, center, front, tree, bench, pond, far |
 
 Generated sets list their own marks on the Sets page ("Starts at" / "To").
 

@@ -1,0 +1,2405 @@
+{
+  "id": "r_museum",
+  "name": "Museum",
+  "description": "A grand museum hall: a dinosaur skeleton, a statue, glass cases, paintings and columns.",
+  "words": "museum history ancient art painting statue dinosaur fossil exhibit artifact old civilization roman egypt",
+  "theme": "ready:r_museum",
+  "style": "ready",
+  "ready": true,
+  "indoor": true,
+  "light": "day",
+  "night": false,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#e8e0d0",
+      "#c8bca8"
+    ],
+    "wall": "#efe6d6",
+    "trim": "#8a7a5a",
+    "accent": "#c84a3a",
+    "fog": "#f2ead8"
+  },
+  "floor": "checker",
+  "fog": [
+    12.0,
+    30.0
+  ],
+  "props": [
+    {
+      "kind": "base_lamps",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_dino_skeleton",
+      "pos": [
+        1.4,
+        2.9
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_rope_barrier",
+      "pos": [
+        1.4,
+        1.5
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_museum_pedestal",
+      "pos": [
+        -2.0,
+        2.8
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_bust_statue__marble",
+      "pos": [
+        -2.0,
+        2.8
+      ],
+      "rot": 0.0,
+      "z": 1.56,
+      "scale": 0.55
+    },
+    {
+      "kind": "st_glass_case",
+      "pos": [
+        -2.6,
+        0.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_crown",
+      "pos": [
+        -2.6,
+        0.6
+      ],
+      "rot": 0.0,
+      "z": 0.78,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_stone_pillar__marble",
+      "pos": [
+        -3.9,
+        3.3
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_stone_pillar__marble",
+      "pos": [
+        3.9,
+        3.3
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "bench",
+      "pos": [
+        3.2,
+        0.6
+      ],
+      "rot": -1.5708,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_painting__mountain",
+      "pos": [
+        -0.4,
+        3.84
+      ],
+      "rot": 0.0,
+      "z": 2.2,
+      "scale": 1.6
+    },
+    {
+      "kind": "st_painting__sunset_sea",
+      "pos": [
+        3.0,
+        3.84
+      ],
+      "rot": 0.0,
+      "z": 2.2,
+      "scale": 1.4
+    },
+    {
+      "kind": "st_painting__cat_portrait",
+      "pos": [
+        -3.0,
+        3.84
+      ],
+      "rot": 0.0,
+      "z": 2.2,
+      "scale": 1.4
+    }
+  ],
+  "custom_props": {
+    "base_lamps": {
+      "kind": "base_lamps",
+      "name": "base lamps",
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -2.2,
+            1.2,
+            4.7
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.6
+          ],
+          "color": "#3a3030"
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -2.2,
+            1.2,
+            4.3
+          ],
+          "size": [
+            0.9,
+            0.9,
+            0.06
+          ],
+          "color": "#3a3030"
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -1.8,
+            1.2,
+            4.42
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.2
+          ],
+          "color": "#ffb347",
+          "glow": true
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -2.402,
+            1.545,
+            4.42
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.2
+          ],
+          "color": "#ffb347",
+          "glow": true
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -2.396,
+            0.851,
+            4.42
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.2
+          ],
+          "color": "#ffb347",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.2,
+            1.2,
+            4.7
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.6
+          ],
+          "color": "#3a3030"
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.2,
+            1.2,
+            4.3
+          ],
+          "size": [
+            0.9,
+            0.9,
+            0.06
+          ],
+          "color": "#3a3030"
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.6,
+            1.2,
+            4.42
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.2
+          ],
+          "color": "#ffb347",
+          "glow": true
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -0.002,
+            1.545,
+            4.42
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.2
+          ],
+          "color": "#ffb347",
+          "glow": true
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.004,
+            0.851,
+            4.42
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.2
+          ],
+          "color": "#ffb347",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            2.4,
+            1.2,
+            4.7
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.6
+          ],
+          "color": "#3a3030"
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            2.4,
+            1.2,
+            4.3
+          ],
+          "size": [
+            0.9,
+            0.9,
+            0.06
+          ],
+          "color": "#3a3030"
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            2.8,
+            1.2,
+            4.42
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.2
+          ],
+          "color": "#ffb347",
+          "glow": true
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            2.198,
+            1.545,
+            4.42
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.2
+          ],
+          "color": "#ffb347",
+          "glow": true
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            2.204,
+            0.851,
+            4.42
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.2
+          ],
+          "color": "#ffb347",
+          "glow": true
+        }
+      ],
+      "exact": true,
+      "height": 5.0,
+      "radius": 0.0,
+      "by": "base",
+      "source": "base",
+      "place": "wall"
+    },
+    "st_dino_skeleton": {
+      "kind": "dino_skeleton",
+      "name": "Dinosaur skeleton",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 2.416,
+      "height": 1.85,
+      "width": 4.824,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.2223,
+            0.0,
+            0.049
+          ],
+          "size": [
+            0.9801,
+            0.6126,
+            0.098
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.0029,
+            0.0,
+            0.049
+          ],
+          "size": [
+            0.6126,
+            0.4901,
+            0.098
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.2223,
+            0.0,
+            0.6126
+          ],
+          "size": [
+            0.0613,
+            0.0613,
+            1.1026
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            1.0029,
+            0.0,
+            0.4901
+          ],
+          "size": [
+            0.0613,
+            0.0613,
+            0.8576
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -1.2024,
+            0.0,
+            1.2252
+          ],
+          "size": [
+            0.1715,
+            0.1715,
+            0.1715
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe6d0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -1.2024,
+            0.0,
+            0.9556
+          ],
+          "size": [
+            0.049,
+            0.245,
+            0.4411
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe6d0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.8961,
+            0.0,
+            1.3658
+          ],
+          "size": [
+            0.1715,
+            0.1715,
+            0.1715
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe6d0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.8961,
+            0.0,
+            1.0963
+          ],
+          "size": [
+            0.049,
+            0.245,
+            0.4411
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe6d0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.5898,
+            0.0,
+            1.4851
+          ],
+          "size": [
+            0.1715,
+            0.1715,
+            0.1715
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe6d0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.5898,
+            0.0,
+            1.2155
+          ],
+          "size": [
+            0.049,
+            0.245,
+            0.4411
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe6d0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.2835,
+            0.0,
+            1.5647
+          ],
+          "size": [
+            0.1715,
+            0.1715,
+            0.1715
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe6d0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.2835,
+            0.0,
+            1.2952
+          ],
+          "size": [
+            0.049,
+            0.245,
+            0.4411
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe6d0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0228,
+            0.0,
+            1.5927
+          ],
+          "size": [
+            0.1715,
+            0.1715,
+            0.1715
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe6d0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0228,
+            0.0,
+            1.3232
+          ],
+          "size": [
+            0.049,
+            0.245,
+            0.4411
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe6d0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.329,
+            0.0,
+            1.5647
+          ],
+          "size": [
+            0.1715,
+            0.1715,
+            0.1715
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe6d0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.329,
+            0.0,
+            1.2952
+          ],
+          "size": [
+            0.049,
+            0.245,
+            0.4411
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe6d0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.6353,
+            0.0,
+            1.4851
+          ],
+          "size": [
+            0.1715,
+            0.1715,
+            0.1715
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe6d0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.6353,
+            0.0,
+            1.2155
+          ],
+          "size": [
+            0.049,
+            0.245,
+            0.4411
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe6d0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.9416,
+            0.0,
+            1.3658
+          ],
+          "size": [
+            0.1715,
+            0.1715,
+            0.1715
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe6d0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.9416,
+            0.0,
+            1.0963
+          ],
+          "size": [
+            0.049,
+            0.245,
+            0.4411
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe6d0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            1.2479,
+            0.0,
+            1.2252
+          ],
+          "size": [
+            0.1715,
+            0.1715,
+            0.1715
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe6d0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            1.2479,
+            0.0,
+            0.9556
+          ],
+          "size": [
+            0.049,
+            0.245,
+            0.4411
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe6d0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            1.6767,
+            0.0,
+            1.4089
+          ],
+          "size": [
+            0.0735,
+            0.0735,
+            0.6126
+          ],
+          "rot": [
+            0,
+            -40,
+            0
+          ],
+          "color": "#efe6d0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            2.1055,
+            0.0,
+            1.6907
+          ],
+          "size": [
+            0.6126,
+            0.2695,
+            0.3185
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe6d0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            2.1668,
+            0.0,
+            1.5192
+          ],
+          "size": [
+            0.4901,
+            0.2205,
+            0.098
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe6d0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            1.983,
+            -0.098,
+            1.7765
+          ],
+          "size": [
+            0.0735,
+            0.049,
+            0.0735
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1453,
+            -0.1838,
+            0.6738
+          ],
+          "size": [
+            0.1225,
+            0.1225,
+            1.1026
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe6d0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1453,
+            0.1838,
+            0.6738
+          ],
+          "size": [
+            0.1225,
+            0.1225,
+            1.1026
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe6d0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -1.6925,
+            0.0,
+            0.9189
+          ],
+          "size": [
+            0.0735,
+            0.0735,
+            0.8576
+          ],
+          "rot": [
+            0,
+            55,
+            0
+          ],
+          "color": "#efe6d0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -2.1213,
+            0.0,
+            0.6371
+          ],
+          "size": [
+            0.0613,
+            0.0613,
+            0.6126
+          ],
+          "rot": [
+            0,
+            65,
+            0
+          ],
+          "color": "#efe6d0",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "dino_skeleton",
+      "variant": null,
+      "category": "Museum",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_rope_barrier": {
+      "kind": "rope_barrier",
+      "name": "Rope barrier",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.962,
+      "height": 1.05,
+      "width": 1.9,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.8,
+            0.0,
+            0.03
+          ],
+          "size": [
+            0.3,
+            0.3,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.8,
+            0.0,
+            0.5
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.95
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.8,
+            0.0,
+            1.0
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.8,
+            0.0,
+            0.03
+          ],
+          "size": [
+            0.3,
+            0.3,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.8,
+            0.0,
+            0.5
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.95
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.8,
+            0.0,
+            1.0
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.4,
+            0.0,
+            0.85
+          ],
+          "size": [
+            0.05,
+            0.05,
+            0.44
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#a83a36",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.77
+          ],
+          "size": [
+            0.05,
+            0.05,
+            0.44
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#a83a36",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.4,
+            0.0,
+            0.85
+          ],
+          "size": [
+            0.05,
+            0.05,
+            0.44
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#a83a36",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "rope_barrier",
+      "variant": null,
+      "category": "Museum",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_museum_pedestal": {
+      "kind": "museum_pedestal",
+      "name": "Museum pedestal",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.467,
+      "height": 1.56,
+      "width": 0.66,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.5
+          ],
+          "size": [
+            0.6,
+            0.6,
+            1.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            1.02
+          ],
+          "size": [
+            0.66,
+            0.66,
+            0.04
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            1.3
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0.52
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#cfe8f5",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            1.2
+          ],
+          "size": [
+            0.2,
+            0.2,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.31,
+            0.7
+          ],
+          "size": [
+            0.3,
+            0.006,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b88a22",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "museum_pedestal",
+      "variant": null,
+      "category": "Museum",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_bust_statue__marble": {
+      "kind": "bust_statue",
+      "name": "Bust statue",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.35,
+      "height": 1.72,
+      "width": 0.494,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.4943
+          ],
+          "size": [
+            0.4943,
+            0.4943,
+            0.9885
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#c8c0b4",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            1.0182
+          ],
+          "size": [
+            0.3954,
+            0.2966,
+            0.0593
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8e4dc",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            1.1862
+          ],
+          "size": [
+            0.4547,
+            0.2966,
+            0.2966
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8e4dc",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            1.3641
+          ],
+          "size": [
+            0.1186,
+            0.1186,
+            0.1186
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8e4dc",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            1.5322
+          ],
+          "size": [
+            0.257,
+            0.2768,
+            0.3163
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8e4dc",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0198,
+            1.6409
+          ],
+          "size": [
+            0.2768,
+            0.2768,
+            0.1582
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8e4dc",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "bust_statue",
+      "variant": "marble",
+      "category": "Museum",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_glass_case": {
+      "kind": "glass_case",
+      "name": "Glass case",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.799,
+      "height": 1.33,
+      "width": 1.425,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.4015
+          ],
+          "size": [
+            1.4053,
+            0.7026,
+            0.803
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            1.054
+          ],
+          "size": [
+            1.3651,
+            0.6625,
+            0.5019
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#cfe8f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            1.3149
+          ],
+          "size": [
+            1.4254,
+            0.7227,
+            0.0301
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.3513,
+            0.0,
+            0.8833
+          ],
+          "size": [
+            0.2208,
+            0.2208,
+            0.1205
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2008,
+            0.0,
+            0.8532
+          ],
+          "size": [
+            0.3011,
+            0.2008,
+            0.0803
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.4517,
+            0.0,
+            0.8833
+          ],
+          "size": [
+            0.1004,
+            0.1004,
+            0.1405
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3fb0a8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "glass_case",
+      "variant": null,
+      "category": "Museum",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_crown": {
+      "kind": "crown",
+      "name": "Crown",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.135,
+      "height": 0.15,
+      "width": 0.204,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0069,
+            0.0369
+          ],
+          "size": [
+            0.1846,
+            0.1846,
+            0.0738
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            -0.0762,
+            0.1015
+          ],
+          "size": [
+            0.0462,
+            0.0462,
+            0.0646
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.079,
+            -0.0187,
+            0.1015
+          ],
+          "size": [
+            0.0462,
+            0.0462,
+            0.0646
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0488,
+            0.0741,
+            0.1015
+          ],
+          "size": [
+            0.0462,
+            0.0462,
+            0.0646
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -0.0488,
+            0.0741,
+            0.1015
+          ],
+          "size": [
+            0.0462,
+            0.0462,
+            0.0646
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -0.079,
+            -0.0187,
+            0.1015
+          ],
+          "size": [
+            0.0462,
+            0.0462,
+            0.0646
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            -0.0762,
+            0.1385
+          ],
+          "size": [
+            0.0231,
+            0.0231,
+            0.0231
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.079,
+            -0.0187,
+            0.1385
+          ],
+          "size": [
+            0.0231,
+            0.0231,
+            0.0231
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0488,
+            0.0741,
+            0.1385
+          ],
+          "size": [
+            0.0231,
+            0.0231,
+            0.0231
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0488,
+            0.0741,
+            0.1385
+          ],
+          "size": [
+            0.0231,
+            0.0231,
+            0.0231
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.079,
+            -0.0187,
+            0.1385
+          ],
+          "size": [
+            0.0231,
+            0.0231,
+            0.0231
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            -0.0854,
+            0.0369
+          ],
+          "size": [
+            0.0323,
+            0.0185,
+            0.0323
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0554,
+            -0.0669,
+            0.0369
+          ],
+          "size": [
+            0.0231,
+            0.0185,
+            0.0231
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0554,
+            -0.0669,
+            0.0369
+          ],
+          "size": [
+            0.0231,
+            0.0185,
+            0.0231
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "crown",
+      "variant": null,
+      "category": "Treasure",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_stone_pillar__marble": {
+      "kind": "stone_pillar",
+      "name": "Stone pillar",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.636,
+      "height": 4.0,
+      "width": 0.9,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.15
+          ],
+          "size": [
+            0.9,
+            0.9,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efebe4",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            2.0
+          ],
+          "size": [
+            0.6,
+            0.6,
+            3.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efebe4",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            3.85
+          ],
+          "size": [
+            0.9,
+            0.9,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efebe4",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.4
+          ],
+          "size": [
+            0.7,
+            0.7,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efebe4",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            3.6
+          ],
+          "size": [
+            0.7,
+            0.7,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efebe4",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3,
+            0.0,
+            2.0
+          ],
+          "size": [
+            0.04,
+            0.04,
+            3.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9a968c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0002,
+            0.3,
+            2.0
+          ],
+          "size": [
+            0.04,
+            0.04,
+            3.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9a968c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3,
+            0.0005,
+            2.0
+          ],
+          "size": [
+            0.04,
+            0.04,
+            3.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9a968c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0007,
+            -0.3,
+            2.0
+          ],
+          "size": [
+            0.04,
+            0.04,
+            3.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9a968c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "stone_pillar",
+      "variant": "marble",
+      "category": "Castle",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_painting__mountain": {
+      "kind": "painting",
+      "name": "Painting (mountain)",
+      "looks": "",
+      "place": "wall",
+      "on": "wall",
+      "radius": 0.251,
+      "height": 0.6,
+      "width": 0.5,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.006,
+            0.3
+          ],
+          "size": [
+            0.5,
+            0.04,
+            0.6
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.006,
+            0.3
+          ],
+          "size": [
+            0.44,
+            0.024,
+            0.54
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.024,
+            0.3
+          ],
+          "size": [
+            0.4,
+            0.004,
+            0.5
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffffff",
+          "glow": false,
+          "image": "assets/stock/art/painting_mountain.png"
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "painting",
+      "variant": "mountain",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_painting__sunset_sea": {
+      "kind": "painting",
+      "name": "Painting (sunset sea)",
+      "looks": "",
+      "place": "wall",
+      "on": "wall",
+      "radius": 0.251,
+      "height": 0.6,
+      "width": 0.5,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.006,
+            0.3
+          ],
+          "size": [
+            0.5,
+            0.04,
+            0.6
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.006,
+            0.3
+          ],
+          "size": [
+            0.44,
+            0.024,
+            0.54
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.024,
+            0.3
+          ],
+          "size": [
+            0.4,
+            0.004,
+            0.5
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffffff",
+          "glow": false,
+          "image": "assets/stock/art/painting_sunset_sea.png"
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "painting",
+      "variant": "sunset_sea",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_painting__cat_portrait": {
+      "kind": "painting",
+      "name": "Painting (cat portrait)",
+      "looks": "",
+      "place": "wall",
+      "on": "wall",
+      "radius": 0.251,
+      "height": 0.6,
+      "width": 0.5,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.006,
+            0.3
+          ],
+          "size": [
+            0.5,
+            0.04,
+            0.6
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.006,
+            0.3
+          ],
+          "size": [
+            0.44,
+            0.024,
+            0.54
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.024,
+            0.3
+          ],
+          "size": [
+            0.4,
+            0.004,
+            0.5
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffffff",
+          "glow": false,
+          "image": "assets/stock/art/painting_cat_portrait.png"
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "painting",
+      "variant": "cat_portrait",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_room",
+  "textures": {},
+  "particles": [],
+  "created": 0,
+  "designed_by": "ready",
+  "room": [
+    10.0,
+    8.0
+  ],
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      2.2
+    ],
+    "dinosaur": [
+      1.4,
+      0.9
+    ],
+    "case": [
+      -2.6,
+      -0.8
+    ]
+  }
+}

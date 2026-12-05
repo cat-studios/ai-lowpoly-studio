@@ -1,0 +1,2173 @@
+{
+  "id": "r_bathroom",
+  "name": "Bathroom",
+  "description": "A tiled bathroom: a bathtub, a shower, a toilet, a sink and towels.",
+  "words": "bathroom bath bathtub shower toilet sink wash brush teeth soap bubbles towel",
+  "theme": "ready:r_bathroom",
+  "style": "ready",
+  "ready": true,
+  "indoor": true,
+  "light": "day",
+  "night": false,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#e8f4f8",
+      "#9fd4e0"
+    ],
+    "wall": "#d8f0f4",
+    "trim": "#5aa8b8",
+    "accent": "#ff8fb8",
+    "fog": "#eaf8fb"
+  },
+  "floor": "checker_small",
+  "fog": [
+    12.0,
+    30.0
+  ],
+  "props": [
+    {
+      "kind": "base_window_r14",
+      "pos": [
+        1.4,
+        3.94
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "base_clock_l28",
+      "pos": [
+        -2.8,
+        3.94
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "base_lamps",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_bathtub__white",
+      "pos": [
+        1.5,
+        3.25
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_rubber_duck",
+      "pos": [
+        1.2,
+        3.1
+      ],
+      "rot": 0.0,
+      "z": 0.86,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_shower",
+      "pos": [
+        3.6,
+        3.1
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_toilet__white",
+      "pos": [
+        -0.9,
+        3.5
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_bathroom_sink",
+      "pos": [
+        -2.3,
+        3.65
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_bath_toiletries",
+      "pos": [
+        -2.3,
+        3.65
+      ],
+      "rot": 0.0,
+      "z": 0.87,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_towel_rack__pink",
+      "pos": [
+        -3.8,
+        1.8
+      ],
+      "rot": 1.5708,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_laundry_basket__white",
+      "pos": [
+        -3.2,
+        0.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_toilet_paper",
+      "pos": [
+        -0.3,
+        3.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_houseplant__white",
+      "pos": [
+        3.4,
+        1.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_rug_round__blue",
+      "pos": [
+        1.3,
+        1.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "base_window_r14": {
+      "kind": "base_window_r14",
+      "name": "base window r14",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            2.7
+          ],
+          "size": [
+            2.24,
+            0.06,
+            1.64
+          ],
+          "color": "#ffffff"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -0.04,
+            2.7
+          ],
+          "size": [
+            2.0,
+            0.02,
+            1.4
+          ],
+          "color": "#bfe6ff",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -0.06,
+            2.7
+          ],
+          "size": [
+            0.06,
+            0.03,
+            1.4
+          ],
+          "color": "#ffffff"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -0.06,
+            2.7
+          ],
+          "size": [
+            2.0,
+            0.03,
+            0.06
+          ],
+          "color": "#ffffff"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -0.12,
+            1.88
+          ],
+          "size": [
+            2.4,
+            0.24,
+            0.07
+          ],
+          "color": "#ffffff"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.4,
+            -0.05,
+            2.28
+          ],
+          "size": [
+            1.1,
+            0.01,
+            0.35
+          ],
+          "color": "#8fd18a",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.44,
+            -0.05,
+            3.008
+          ],
+          "size": [
+            0.6,
+            0.01,
+            0.168
+          ],
+          "color": "#ffffff",
+          "glow": true
+        }
+      ],
+      "exact": true,
+      "height": 3.4,
+      "radius": 0.0,
+      "by": "base",
+      "source": "base",
+      "place": "wall"
+    },
+    "base_clock_l28": {
+      "kind": "base_clock_l28",
+      "name": "base clock l28",
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0,
+            -0.04,
+            3.3
+          ],
+          "size": [
+            0.7,
+            0.7,
+            0.08
+          ],
+          "color": "#3a2a22",
+          "rot": [
+            90,
+            0,
+            0
+          ]
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0,
+            -0.09,
+            3.3
+          ],
+          "size": [
+            0.6,
+            0.6,
+            0.02
+          ],
+          "color": "#fffaf0",
+          "glow": true,
+          "rot": [
+            90,
+            0,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -0.11,
+            3.4
+          ],
+          "size": [
+            0.04,
+            0.01,
+            0.22
+          ],
+          "color": "#222222"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.08,
+            -0.11,
+            3.3
+          ],
+          "size": [
+            0.18,
+            0.01,
+            0.04
+          ],
+          "color": "#222222"
+        }
+      ],
+      "exact": true,
+      "height": 3.65,
+      "radius": 0.0,
+      "by": "base",
+      "source": "base",
+      "place": "wall"
+    },
+    "base_lamps": {
+      "kind": "base_lamps",
+      "name": "base lamps",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -2.2,
+            1.2,
+            4.85
+          ],
+          "size": [
+            1.4,
+            0.3,
+            0.08
+          ],
+          "color": "#d8dde5"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -2.2,
+            1.2,
+            4.78
+          ],
+          "size": [
+            1.3,
+            0.22,
+            0.04
+          ],
+          "color": "#f4fbff",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2,
+            1.2,
+            4.85
+          ],
+          "size": [
+            1.4,
+            0.3,
+            0.08
+          ],
+          "color": "#d8dde5"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2,
+            1.2,
+            4.78
+          ],
+          "size": [
+            1.3,
+            0.22,
+            0.04
+          ],
+          "color": "#f4fbff",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            2.4,
+            1.2,
+            4.85
+          ],
+          "size": [
+            1.4,
+            0.3,
+            0.08
+          ],
+          "color": "#d8dde5"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            2.4,
+            1.2,
+            4.78
+          ],
+          "size": [
+            1.3,
+            0.22,
+            0.04
+          ],
+          "color": "#f4fbff",
+          "glow": true
+        }
+      ],
+      "exact": true,
+      "height": 5.0,
+      "radius": 0.0,
+      "by": "base",
+      "source": "base",
+      "place": "wall"
+    },
+    "st_bathtub__white": {
+      "kind": "bathtub",
+      "name": "Bathtub",
+      "looks": "",
+      "place": "wall",
+      "on": "floor",
+      "radius": 0.962,
+      "height": 0.86,
+      "width": 1.74,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.3071
+          ],
+          "size": [
+            1.7405,
+            0.819,
+            0.5119
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.5119
+          ],
+          "size": [
+            1.5357,
+            0.6348,
+            0.1433
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9fd8ee",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.7576,
+            0.0,
+            0.6757
+          ],
+          "size": [
+            0.041,
+            0.041,
+            0.3071
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.6962,
+            0.0,
+            0.8395
+          ],
+          "size": [
+            0.1638,
+            0.041,
+            0.041
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.3071,
+            0.1024,
+            0.6143
+          ],
+          "size": [
+            0.1433,
+            0.1433,
+            0.1024
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.1536,
+            -0.1024,
+            0.6143
+          ],
+          "size": [
+            0.1433,
+            0.1433,
+            0.1024
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.1229,
+            0.6143
+          ],
+          "size": [
+            0.1433,
+            0.1433,
+            0.1024
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.2048,
+            0.0,
+            0.6143
+          ],
+          "size": [
+            0.1433,
+            0.1433,
+            0.1024
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.7167,
+            -0.3071,
+            0.041
+          ],
+          "size": [
+            0.1024,
+            0.1024,
+            0.0819
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.7167,
+            0.3071,
+            0.041
+          ],
+          "size": [
+            0.1024,
+            0.1024,
+            0.0819
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.7167,
+            -0.3071,
+            0.041
+          ],
+          "size": [
+            0.1024,
+            0.1024,
+            0.0819
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.7167,
+            0.3071,
+            0.041
+          ],
+          "size": [
+            0.1024,
+            0.1024,
+            0.0819
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.4095,
+            0.0,
+            0.645
+          ],
+          "size": [
+            0.1433,
+            0.1024,
+            0.1024
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "bathtub",
+      "variant": "white",
+      "category": "Bathroom",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_rubber_duck": {
+      "kind": "rubber_duck",
+      "name": "Rubber duck",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.194,
+      "height": 0.25,
+      "width": 0.255,
+      "parts": [
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0137,
+            0.0727
+          ],
+          "size": [
+            0.2364,
+            0.2727,
+            0.1455
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            -0.0772,
+            0.1818
+          ],
+          "size": [
+            0.1455,
+            0.1364,
+            0.1364
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.159,
+            0.1727
+          ],
+          "size": [
+            0.0727,
+            0.0636,
+            0.0273
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0409,
+            -0.1318,
+            0.2091
+          ],
+          "size": [
+            0.0273,
+            0.0182,
+            0.0273
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0409,
+            -0.1318,
+            0.2091
+          ],
+          "size": [
+            0.0273,
+            0.0182,
+            0.0273
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.1501,
+            0.1273
+          ],
+          "size": [
+            0.0545,
+            0.0455,
+            0.0727
+          ],
+          "rot": [
+            -40,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.1091,
+            0.0228,
+            0.0909
+          ],
+          "size": [
+            0.0364,
+            0.1273,
+            0.0727
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.1091,
+            0.0228,
+            0.0909
+          ],
+          "size": [
+            0.0364,
+            0.1273,
+            0.0727
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "rubber_duck",
+      "variant": null,
+      "category": "Toys",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_shower": {
+      "kind": "shower",
+      "name": "Shower",
+      "looks": "",
+      "place": "wall",
+      "on": "floor",
+      "radius": 0.647,
+      "height": 2.05,
+      "width": 0.916,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.0305
+          ],
+          "size": [
+            0.9156,
+            0.9156,
+            0.061
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.4476,
+            1.0174
+          ],
+          "size": [
+            0.9156,
+            0.0203,
+            2.0347
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#cfe8f5",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.4476,
+            0.0,
+            1.0174
+          ],
+          "size": [
+            0.0203,
+            0.9156,
+            2.0347
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#cfe8f5",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2035,
+            -0.4476,
+            1.0174
+          ],
+          "size": [
+            0.5087,
+            0.0203,
+            2.0347
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#bfe6f5",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.4069,
+            1.8313
+          ],
+          "size": [
+            0.0203,
+            0.0203,
+            0.4069
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.3052,
+            2.0347
+          ],
+          "size": [
+            0.1628,
+            0.1628,
+            0.0305
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.4273,
+            -0.3052,
+            1.2208
+          ],
+          "size": [
+            0.0203,
+            0.3052,
+            0.0203
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "shower",
+      "variant": null,
+      "category": "Bathroom",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_toilet__white": {
+      "kind": "toilet",
+      "name": "Toilet",
+      "looks": "",
+      "place": "wall",
+      "on": "floor",
+      "radius": 0.351,
+      "height": 0.84,
+      "width": 0.389,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.0442,
+            0.1768
+          ],
+          "size": [
+            0.2828,
+            0.3536,
+            0.3536
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.0707,
+            0.3712
+          ],
+          "size": [
+            0.3536,
+            0.4419,
+            0.053
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.0707,
+            0.3977
+          ],
+          "size": [
+            0.2652,
+            0.3359,
+            0.0177
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9fd8ee",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.1945,
+            0.5303
+          ],
+          "size": [
+            0.3712,
+            0.1768,
+            0.3536
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.1945,
+            0.7159
+          ],
+          "size": [
+            0.3889,
+            0.1945,
+            0.0354
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1326,
+            0.0972,
+            0.6364
+          ],
+          "size": [
+            0.053,
+            0.0177,
+            0.0177
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.1503,
+            0.6187
+          ],
+          "size": [
+            0.3536,
+            0.0354,
+            0.4419
+          ],
+          "rot": [
+            -8,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "toilet",
+      "variant": "white",
+      "category": "Bathroom",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_bathroom_sink": {
+      "kind": "bathroom_sink",
+      "name": "Bathroom sink",
+      "looks": "",
+      "place": "wall",
+      "on": "floor",
+      "radius": 0.387,
+      "height": 1.72,
+      "width": 0.557,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.0099,
+            0.3977
+          ],
+          "size": [
+            0.1392,
+            0.1392,
+            0.7954
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.0497,
+            0.855
+          ],
+          "size": [
+            0.5468,
+            0.4375,
+            0.1392
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.0497,
+            0.9246
+          ],
+          "size": [
+            0.4176,
+            0.3182,
+            0.0199
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9fd8ee",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.1392,
+            0.9942
+          ],
+          "size": [
+            0.0298,
+            0.0298,
+            0.1591
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0895,
+            1.0638
+          ],
+          "size": [
+            0.0298,
+            0.1193,
+            0.0298
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.2386,
+            1.3919
+          ],
+          "size": [
+            0.4971,
+            0.0298,
+            0.5965
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#cfe8f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.2585,
+            1.3919
+          ],
+          "size": [
+            0.5568,
+            0.0199,
+            0.6562
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "bathroom_sink",
+      "variant": null,
+      "category": "Bathroom",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_bath_toiletries": {
+      "kind": "bath_toiletries",
+      "name": "Toiletries",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.139,
+      "height": 0.2,
+      "width": 0.231,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.0385
+          ],
+          "size": [
+            0.2308,
+            0.1538,
+            0.0769
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0462,
+            0.0,
+            0.1077
+          ],
+          "size": [
+            0.0769,
+            0.0615,
+            0.0769
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0538,
+            0.0,
+            0.1231
+          ],
+          "size": [
+            0.0462,
+            0.0462,
+            0.0923
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0538,
+            0.0,
+            0.1846
+          ],
+          "size": [
+            0.0231,
+            0.0231,
+            0.0308
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "bath_toiletries",
+      "variant": null,
+      "category": "Bathroom",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_towel_rack__pink": {
+      "kind": "towel_rack",
+      "name": "Towel rack",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.381,
+      "height": 1.5,
+      "width": 0.7,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.3,
+            0.0,
+            0.75
+          ],
+          "size": [
+            0.03,
+            0.03,
+            1.5
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.3,
+            0.0,
+            0.75
+          ],
+          "size": [
+            0.03,
+            0.03,
+            1.5
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.02
+          ],
+          "size": [
+            0.7,
+            0.3,
+            0.04
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            1.2
+          ],
+          "size": [
+            0.025,
+            0.025,
+            0.62
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1,
+            0.0,
+            0.95
+          ],
+          "size": [
+            0.34,
+            0.05,
+            0.5
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.16,
+            -0.02,
+            1.0
+          ],
+          "size": [
+            0.2,
+            0.05,
+            0.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "towel_rack",
+      "variant": "pink",
+      "category": "Bathroom",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_laundry_basket__white": {
+      "kind": "laundry_basket",
+      "name": "Laundry basket",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.329,
+      "height": 0.6,
+      "width": 0.45,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0144,
+            0.225
+          ],
+          "size": [
+            0.45,
+            0.45,
+            0.45
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0144,
+            0.45
+          ],
+          "size": [
+            0.432,
+            0.432,
+            0.18
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.09,
+            0.0864,
+            0.495
+          ],
+          "size": [
+            0.225,
+            0.18,
+            0.135
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.108,
+            -0.1476,
+            0.495
+          ],
+          "size": [
+            0.18,
+            0.108,
+            0.18
+          ],
+          "rot": [
+            30,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "laundry_basket",
+      "variant": "white",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_toilet_paper": {
+      "kind": "toilet_paper",
+      "name": "Toilet paper",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.071,
+      "height": 0.1,
+      "width": 0.1,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.05
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.0833
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.05
+          ],
+          "size": [
+            0.0333,
+            0.0333,
+            0.085
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#c8a878",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0333,
+            0.025
+          ],
+          "size": [
+            0.0833,
+            0.002,
+            0.05
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "toilet_paper",
+      "variant": null,
+      "category": "Bathroom",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_houseplant__white": {
+      "kind": "houseplant",
+      "name": "Houseplant",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.357,
+      "height": 1.15,
+      "width": 0.735,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.2
+          ],
+          "size": [
+            0.4,
+            0.4,
+            0.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.41
+          ],
+          "size": [
+            0.44,
+            0.44,
+            0.05
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.6
+          ],
+          "size": [
+            0.04,
+            0.04,
+            0.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.18,
+            0.0,
+            0.78
+          ],
+          "size": [
+            0.32,
+            0.22,
+            0.2
+          ],
+          "rot": [
+            0,
+            -25,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.09,
+            0.0935,
+            0.88
+          ],
+          "size": [
+            0.32,
+            0.22,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            60
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.09,
+            0.0935,
+            0.78
+          ],
+          "size": [
+            0.32,
+            0.22,
+            0.2
+          ],
+          "rot": [
+            0,
+            25,
+            120
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.18,
+            0.0,
+            0.88
+          ],
+          "size": [
+            0.32,
+            0.22,
+            0.2
+          ],
+          "rot": [
+            0,
+            -25,
+            180
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.09,
+            -0.0935,
+            0.78
+          ],
+          "size": [
+            0.32,
+            0.22,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            240
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.09,
+            -0.0935,
+            0.88
+          ],
+          "size": [
+            0.32,
+            0.22,
+            0.2
+          ],
+          "rot": [
+            0,
+            25,
+            300
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "size": [
+            0.3,
+            0.3,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "houseplant",
+      "variant": "white",
+      "category": "Plants",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_rug_round__blue": {
+      "kind": "rug_round",
+      "name": "Round rug",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.768,
+      "height": 0.02,
+      "width": 2.5,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0063
+          ],
+          "size": [
+            2.5,
+            2.5,
+            0.0125
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0137
+          ],
+          "size": [
+            1.75,
+            1.75,
+            0.005
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0175
+          ],
+          "size": [
+            1.0,
+            1.0,
+            0.005
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "rug_round",
+      "variant": "blue",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_room",
+  "textures": {},
+  "particles": [],
+  "created": 0,
+  "designed_by": "ready",
+  "room": [
+    10.0,
+    8.0
+  ],
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      2.2
+    ],
+    "bathtub": [
+      1.5,
+      1.69
+    ],
+    "toilet": [
+      -0.9,
+      2.55
+    ]
+  }
+}

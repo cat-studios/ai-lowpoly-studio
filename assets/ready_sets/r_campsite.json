@@ -1,0 +1,1826 @@
+{
+  "id": "r_campsite",
+  "name": "Campsite",
+  "description": "A campsite in the woods: a tent, a campfire ring, logs to sit on, a lantern and pines.",
+  "words": "camping camp campfire tent forest woods hike hiking outdoors nature marshmallow trip wild wilderness",
+  "theme": "ready:r_campsite",
+  "style": "ready",
+  "ready": true,
+  "indoor": false,
+  "light": "sunset",
+  "night": false,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#5a8a4a"
+    ],
+    "wall": "#c8b08a",
+    "trim": "#5a3a22",
+    "accent": "#ff8a3a",
+    "fog": "#f0c8a0"
+  },
+  "floor": "grass",
+  "fog": [
+    16.0,
+    48.0
+  ],
+  "props": [
+    {
+      "kind": "pine",
+      "pos": [
+        -10.61,
+        9.77
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.12
+    },
+    {
+      "kind": "pine",
+      "pos": [
+        -7.8,
+        11.49
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.47
+    },
+    {
+      "kind": "pine",
+      "pos": [
+        -5.08,
+        10.63
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.59
+    },
+    {
+      "kind": "pine",
+      "pos": [
+        -2.65,
+        9.54
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.16
+    },
+    {
+      "kind": "pine",
+      "pos": [
+        -0.49,
+        11.22
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.58
+    },
+    {
+      "kind": "pine",
+      "pos": [
+        2.97,
+        11.76
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.23
+    },
+    {
+      "kind": "pine",
+      "pos": [
+        5.93,
+        10.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.56
+    },
+    {
+      "kind": "pine",
+      "pos": [
+        8.67,
+        10.07
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.3
+    },
+    {
+      "kind": "pine",
+      "pos": [
+        11.48,
+        11.03
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.46
+    },
+    {
+      "kind": "hill",
+      "pos": [
+        -6.0,
+        18.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 9.0
+    },
+    {
+      "kind": "hill",
+      "pos": [
+        7.0,
+        20.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 11.0
+    },
+    {
+      "kind": "st_tent__orange",
+      "pos": [
+        2.2,
+        3.4
+      ],
+      "rot": -0.3491,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_campfire_ring",
+      "pos": [
+        0.0,
+        2.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_log",
+      "pos": [
+        -1.4,
+        2.0
+      ],
+      "rot": 1.2217,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_log",
+      "pos": [
+        1.3,
+        1.6
+      ],
+      "rot": -1.0472,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_sleeping_bag",
+      "pos": [
+        3.0,
+        1.2
+      ],
+      "rot": -0.5236,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_lantern",
+      "pos": [
+        -1.2,
+        1.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_firewood",
+      "pos": [
+        -2.8,
+        2.8
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_backpack__green",
+      "pos": [
+        2.4,
+        0.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_pine_tree",
+      "pos": [
+        -4.2,
+        3.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_pine_tree",
+      "pos": [
+        4.6,
+        4.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_stump",
+      "pos": [
+        -3.0,
+        0.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_fern",
+      "pos": [
+        3.6,
+        -0.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "st_tent__orange": {
+      "kind": "tent",
+      "name": "Tent",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.414,
+      "height": 1.65,
+      "width": 2.828,
+      "parts": [
+        {
+          "shape": "pyramid",
+          "pos": [
+            0.0,
+            0.0,
+            0.75
+          ],
+          "size": [
+            2.0,
+            2.0,
+            1.5
+          ],
+          "rot": [
+            0,
+            0,
+            45
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.53,
+            0.42
+          ],
+          "size": [
+            0.5,
+            0.01,
+            0.86
+          ],
+          "rot": [
+            -25,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.55,
+            0.42
+          ],
+          "size": [
+            0.04,
+            0.01,
+            0.86
+          ],
+          "rot": [
+            -25,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            1.55
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "tent",
+      "variant": "orange",
+      "category": "Outdoors",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_campfire_ring": {
+      "kind": "campfire_ring",
+      "name": "Campfire",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.621,
+      "height": 0.6,
+      "width": 1.169,
+      "parts": [
+        {
+          "shape": "rock",
+          "pos": [
+            0.4639,
+            0.0,
+            0.1361
+          ],
+          "size": [
+            0.2412,
+            0.2041,
+            0.1856
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            0.328,
+            0.328,
+            0.1361
+          ],
+          "size": [
+            0.2412,
+            0.2041,
+            0.1856
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            0.0,
+            0.4639,
+            0.1361
+          ],
+          "size": [
+            0.2412,
+            0.2041,
+            0.1856
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            -0.328,
+            0.328,
+            0.1361
+          ],
+          "size": [
+            0.2412,
+            0.2041,
+            0.1856
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            -0.4639,
+            0.0,
+            0.1361
+          ],
+          "size": [
+            0.2412,
+            0.2041,
+            0.1856
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            -0.328,
+            -0.328,
+            0.1361
+          ],
+          "size": [
+            0.2412,
+            0.2041,
+            0.1856
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            -0.0,
+            -0.4639,
+            0.1361
+          ],
+          "size": [
+            0.2412,
+            0.2041,
+            0.1856
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            0.328,
+            -0.328,
+            0.1361
+          ],
+          "size": [
+            0.2412,
+            0.2041,
+            0.1856
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0928,
+            0.0,
+            0.1547
+          ],
+          "size": [
+            0.0928,
+            0.0928,
+            0.6495
+          ],
+          "rot": [
+            0,
+            70,
+            30
+          ],
+          "color": "#8a5a3a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0928,
+            0.0,
+            0.1547
+          ],
+          "size": [
+            0.0928,
+            0.0928,
+            0.6495
+          ],
+          "rot": [
+            0,
+            -70,
+            -30
+          ],
+          "color": "#8a5a3a",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            0.3681
+          ],
+          "size": [
+            0.3711,
+            0.3711,
+            0.4639
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": true
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            -0.0464,
+            0.3402
+          ],
+          "size": [
+            0.2227,
+            0.2227,
+            0.3155
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "campfire_ring",
+      "variant": null,
+      "category": "Nature",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_log": {
+      "kind": "log",
+      "name": "Log",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.142,
+      "height": 0.5,
+      "width": 1.84,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.015,
+            0.25
+          ],
+          "size": [
+            0.5,
+            0.5,
+            1.8
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#8a5a3a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.91,
+            0.015,
+            0.25
+          ],
+          "size": [
+            0.42,
+            0.42,
+            0.02
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#d9a764",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.91,
+            0.015,
+            0.25
+          ],
+          "size": [
+            0.42,
+            0.42,
+            0.02
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#d9a764",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.3,
+            -0.185,
+            0.45
+          ],
+          "size": [
+            0.16,
+            0.16,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "log",
+      "variant": null,
+      "category": "Nature",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_sleeping_bag": {
+      "kind": "sleeping_bag",
+      "name": "Sleeping bag",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.987,
+      "height": 0.22,
+      "width": 0.733,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.0917
+          ],
+          "size": [
+            0.7333,
+            1.8333,
+            0.1833
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.7333,
+            0.1283
+          ],
+          "size": [
+            0.6417,
+            0.3667,
+            0.1833
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3483,
+            0.0,
+            0.0917
+          ],
+          "size": [
+            0.0275,
+            1.65,
+            0.1467
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "sleeping_bag",
+      "variant": "green",
+      "category": "Nature",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_lantern": {
+      "kind": "lantern",
+      "name": "Lantern",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.142,
+      "height": 0.37,
+      "width": 0.285,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.0201
+          ],
+          "size": [
+            0.1611,
+            0.1611,
+            0.0403
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.141
+          ],
+          "size": [
+            0.1309,
+            0.1309,
+            0.2014
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffe680",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.141
+          ],
+          "size": [
+            0.1611,
+            0.0201,
+            0.2014
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.141
+          ],
+          "size": [
+            0.0201,
+            0.1611,
+            0.2014
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            0.0,
+            0.0,
+            0.292
+          ],
+          "size": [
+            0.2014,
+            0.2014,
+            0.1007
+          ],
+          "rot": [
+            0,
+            0,
+            45
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.3624
+          ],
+          "size": [
+            0.1007,
+            0.0151,
+            0.0151
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            0.141
+          ],
+          "size": [
+            0.0503,
+            0.0503,
+            0.0705
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffb040",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "lantern",
+      "variant": null,
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_firewood": {
+      "kind": "firewood",
+      "name": "Firewood",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.582,
+      "height": 0.6,
+      "width": 0.671,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.2294,
+            0.0066,
+            0.1059
+          ],
+          "size": [
+            0.2118,
+            0.2118,
+            0.7941
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#8a5a3a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.2294,
+            -0.3993,
+            0.1059
+          ],
+          "size": [
+            0.1765,
+            0.1765,
+            0.0088
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#d9a764",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0066,
+            0.1059
+          ],
+          "size": [
+            0.2118,
+            0.2118,
+            0.7941
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#8a5a3a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.3993,
+            0.1059
+          ],
+          "size": [
+            0.1765,
+            0.1765,
+            0.0088
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#d9a764",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.2294,
+            0.0066,
+            0.1059
+          ],
+          "size": [
+            0.2118,
+            0.2118,
+            0.7941
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#8a5a3a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.2294,
+            -0.3993,
+            0.1059
+          ],
+          "size": [
+            0.1765,
+            0.1765,
+            0.0088
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#d9a764",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1147,
+            0.0066,
+            0.3
+          ],
+          "size": [
+            0.2118,
+            0.2118,
+            0.7941
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#8a5a3a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1147,
+            -0.3993,
+            0.3
+          ],
+          "size": [
+            0.1765,
+            0.1765,
+            0.0088
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#d9a764",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1147,
+            0.0066,
+            0.3
+          ],
+          "size": [
+            0.2118,
+            0.2118,
+            0.7941
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#8a5a3a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1147,
+            -0.3993,
+            0.3
+          ],
+          "size": [
+            0.1765,
+            0.1765,
+            0.0088
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#d9a764",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0066,
+            0.4941
+          ],
+          "size": [
+            0.2118,
+            0.2118,
+            0.7941
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#8a5a3a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.3993,
+            0.4941
+          ],
+          "size": [
+            0.1765,
+            0.1765,
+            0.0088
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#d9a764",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "firewood",
+      "variant": null,
+      "category": "Nature",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_backpack__green": {
+      "kind": "backpack",
+      "name": "Backpack",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.182,
+      "height": 0.43,
+      "width": 0.297,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0168,
+            0.168
+          ],
+          "size": [
+            0.2966,
+            0.1779,
+            0.3361
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0168,
+            0.3361
+          ],
+          "size": [
+            0.2966,
+            0.1779,
+            0.1384
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.082,
+            0.1186
+          ],
+          "size": [
+            0.2175,
+            0.0395,
+            0.1582
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.1038,
+            0.1779
+          ],
+          "size": [
+            0.1582,
+            0.004,
+            0.0119
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0168,
+            0.4152
+          ],
+          "size": [
+            0.0989,
+            0.0297,
+            0.0297
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "backpack",
+      "variant": "green",
+      "category": "Travel",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_pine_tree": {
+      "kind": "pine_tree",
+      "name": "Pine tree",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.593,
+      "height": 4.3,
+      "width": 2.252,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.4095
+          ],
+          "size": [
+            0.3071,
+            0.3071,
+            0.819
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a5a3a",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            1.2286
+          ],
+          "size": [
+            2.2524,
+            2.2524,
+            1.2286
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            2.15
+          ],
+          "size": [
+            1.7405,
+            1.7405,
+            1.2286
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            2.969
+          ],
+          "size": [
+            1.2286,
+            1.2286,
+            1.2286
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            3.6857
+          ],
+          "size": [
+            0.7167,
+            0.7167,
+            1.2286
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "pine_tree",
+      "variant": "green",
+      "category": "Trees",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_stump": {
+      "kind": "stump",
+      "name": "Tree stump",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.537,
+      "height": 0.55,
+      "width": 0.786,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0262,
+            0.0,
+            0.2619
+          ],
+          "size": [
+            0.7333,
+            0.7333,
+            0.5238
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a5a3a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0262,
+            0.0,
+            0.5343
+          ],
+          "size": [
+            0.6495,
+            0.6495,
+            0.021
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9a764",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0262,
+            0.0,
+            0.5448
+          ],
+          "size": [
+            0.3143,
+            0.3143,
+            0.0105
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b07a3e",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.2881,
+            -0.2095,
+            0.1257
+          ],
+          "size": [
+            0.2095,
+            0.2095,
+            0.2095
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1833,
+            -0.3143,
+            0.3667
+          ],
+          "size": [
+            0.1048,
+            0.1048,
+            0.0314
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1833,
+            -0.3143,
+            0.3143
+          ],
+          "size": [
+            0.0314,
+            0.0314,
+            0.1048
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "stump",
+      "variant": null,
+      "category": "Nature",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_fern": {
+      "kind": "fern",
+      "name": "Fern",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.762,
+      "height": 0.55,
+      "width": 1.338,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.3327,
+            0.0,
+            0.3074
+          ],
+          "size": [
+            0.797,
+            0.2277,
+            0.0342
+          ],
+          "rot": [
+            0,
+            -35,
+            0.0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2041,
+            0.2671,
+            0.3074
+          ],
+          "size": [
+            0.797,
+            0.2277,
+            0.0342
+          ],
+          "rot": [
+            0,
+            -35,
+            51.42857142857142
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0849,
+            0.333,
+            0.3074
+          ],
+          "size": [
+            0.797,
+            0.2277,
+            0.0342
+          ],
+          "rot": [
+            0,
+            -35,
+            102.85714285714286
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3166,
+            0.1482,
+            0.3074
+          ],
+          "size": [
+            0.797,
+            0.2277,
+            0.0342
+          ],
+          "rot": [
+            0,
+            -35,
+            154.28571428571428
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3166,
+            -0.1482,
+            0.3074
+          ],
+          "size": [
+            0.797,
+            0.2277,
+            0.0342
+          ],
+          "rot": [
+            0,
+            -35,
+            -154.2857142857143
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0849,
+            -0.333,
+            0.3074
+          ],
+          "size": [
+            0.797,
+            0.2277,
+            0.0342
+          ],
+          "rot": [
+            0,
+            -35,
+            -102.85714285714288
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2041,
+            -0.2671,
+            0.3074
+          ],
+          "size": [
+            0.797,
+            0.2277,
+            0.0342
+          ],
+          "rot": [
+            0,
+            -35,
+            -51.42857142857144
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0089,
+            0.0,
+            0.0797
+          ],
+          "size": [
+            0.2277,
+            0.2277,
+            0.1594
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "fern",
+      "variant": null,
+      "category": "Plants",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_wind",
+  "textures": {},
+  "particles": [],
+  "created": 0,
+  "designed_by": "ready",
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      3.0
+    ],
+    "tent": [
+      2.2,
+      1.4
+    ],
+    "campfire": [
+      0.0,
+      0.98
+    ]
+  }
+}
