@@ -49,7 +49,7 @@ class Room(unittest.TestCase):
         self.assertEqual(sv["kind"], "cheetah")
         rec = json.loads(self.p.read_text(encoding="utf-8"))
         self.assertTrue(rec["souvenirs_only"])
-        souv = [x for x in rec["props"] if x.get("souvenir")]
+        souv = [x for x in rec["props"] if x.get("souvenir") and not x["kind"].startswith("souvlabel_")]
         self.assertEqual(len(souv), 1)
         self.assertEqual(souv[0]["z"], home.SHELF_Z)              # on the shelf
         self.assertAlmostEqual(souv[0]["scale"], home.SHELF_H / 0.9, places=2)
@@ -59,7 +59,7 @@ class Room(unittest.TestCase):
         rec = home.load()
         rec["souvenirs"] = [{"kind": f"t{i}", "def": {"parts": [1], "height": 0.5}, "time": i} for i in range(10)]
         home.place(rec)
-        souv = [x for x in rec["props"] if x.get("souvenir")]
+        souv = [x for x in rec["props"] if x.get("souvenir") and not x["kind"].startswith("souvlabel_")]
         self.assertEqual(len(souv), 10)
         for s in souv:
             x, y = s["pos"]
@@ -91,7 +91,7 @@ class Room(unittest.TestCase):
             {"kind": "duck", "prop": "barrel", "time": 1}]}), encoding="utf-8")
         (self.root / "sets" / "home.png").write_bytes(b"png")
         self.assertTrue(home.old_room())
-        self.assertEqual(home.load()["props"], [])
+        self.assertEqual([p for p in home.load()["props"] if not p.get("souvenir")], [])   # no season things either
         rec = home.use_ready(log=lambda m: None)
         self.assertFalse(home.old_room())
         self.assertTrue(rec["ready"])

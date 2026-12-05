@@ -37,7 +37,11 @@ async function pageSets(cached = false) {
         a ready place (or a game map) that fits is always used first; a new set is only made when none fits. ✏️ Edit and 🗺 Layout save your own copy
         (the original stays for updates); 🗑 hides a place.</p>
       <button id="rs-unhide" title="Show every hidden ready place, Cafe and Park again">👁 Show hidden places again</button>
-      <button id="g-home" title="Her room (My Room): her home set that keeps a souvenir from every video">🏠 Her room &amp; souvenirs</button></div>`, map: `<div class="panel"><h3 style="margin-top:0">🗺 Set from a game map</h3>
+      <button id="g-home" title="Her room (My Room): her home set that keeps a souvenir from every video">🏠 Her room &amp; souvenirs</button></div>
+      <details class="panel" id="missed-box"><summary><b>📋 Places your videos wanted that no ready place fits</b></summary>
+        <p class="muted small" style="margin:6px 0">Each time a video needs a place none of the ready places or maps fits, it's counted here (the
+          sets the studio made before are counted too) - the top of the list is what's worth building next. 🎲 Make it = a new made set for it now.</p>
+        <div id="missed-list" class="muted small">Loading…</div><div class="inline-job" id="missed-job"></div></details>`, map: `<div class="panel"><h3 style="margin-top:0">🗺 Set from a game map</h3>
       <p class="muted small" style="margin-top:0">Upload a Garry's Mod / Source engine map (<b>.bsp</b>) and pick a spot in it: a region round that spot becomes a set
         she can walk around in. Every surface gets one flat colour (the map's textures are never copied). <b>Only use maps you made yourself, or whose license allows reuse.</b></p>
       <button class="primary" id="mp-go">🗺 Choose a .bsp map…</button><input type="file" id="mp-file" accept=".bsp" hidden>
@@ -104,6 +108,7 @@ async function pageSets(cached = false) {
       </div>`).join("")}</div>${pagerHtml("sets", pg, sets.length, true)}`;
   bindPager("sets", () => pageSets(true));
   $$("[data-settab]").forEach((b) => b.onclick = () => { SETS_TAB = b.dataset.settab; localStorage.setItem("lp_settab", SETS_TAB); if (typeof PAGER === "object") delete PAGER.sets; pageSets(true); });
+  if ($("#missed-box")) $("#missed-box").ontoggle = () => { if ($("#missed-box").open) drawMissed(); };
   if ($("#rs-unhide")) $("#rs-unhide").onclick = guard(async () => { await api("POST", "/api/sets/unhide"); await refreshMeta(); pageSets(); });
   if ($("#rs-trash")) $("#rs-trash").onclick = guard(async () => {
     if (!(await uiConfirm(`Move all ${counts.made} made sets to sets/.trash? Ready places, game maps, pattern worlds and her room stay. Videos made in a removed set won't render again until its files are moved back.`, { title: "Clean up the made sets?", ok: "🧹 Move them", danger: true }))) return;
@@ -171,6 +176,26 @@ function editSet(s) {
         await refreshMeta();
         pageSets();
       } }] });
+}
+
+// 📋 the places videos asked for that no ready place / map fits (pipeline/missed_places.py), most asked first
+async function drawMissed() {
+  const box = $("#missed-list");
+  if (!box) return;
+  const r = await api("GET", "/api/sets/missed");
+  if (!r.places.length) { box.innerHTML = "Nothing yet - every place your videos asked for had a ready place."; return; }
+  const ago = (t) => { const d = Math.round((Date.now() / 1000 - t) / 86400); return d < 1 ? "today" : d === 1 ? "yesterday" : `${d} days ago`; };
+  box.innerHTML = `<table class="st-table"><tr><th>Place</th><th>Asked</th><th>Last</th><th></th></tr>${r.places.map((p) => `
+    <tr><td><b>${esc(p.place)}</b>${p.examples.length > 1 ? `<div class="muted small">${esc(p.examples.filter((x) => x !== p.place).slice(-3).join(" · "))}</div>` : ""}</td>
+      <td>${p.count}×</td><td class="muted small">${ago(p.last || p.first)}</td>
+      <td style="white-space:nowrap"><button data-mmake="${esc(p.place)}" title="Make a new set for this place now">🎲 Make it</button>
+        <button data-mhide="${esc(p.key)}" title="Not worth a place - hide it from this list">🙈</button></td></tr>`).join("")}</table>`;
+  $$("[data-mhide]", box).forEach((b) => b.onclick = guard(async () => { await api("POST", "/api/sets/missed/hide", { key: b.dataset.mhide }); drawMissed(); }));
+  $$("[data-mmake]", box).forEach((b) => b.onclick = guard(async () => {
+    const job = await api("POST", "/api/sets/generate", { idea: b.dataset.mmake, ai: "auto", where: "any", light: "", name: "", comfy: META.settings.comfy.mode, theme: "auto", style: (META.settings.sets || {}).style || "base" });
+    toast(`Making a set for “${b.dataset.mmake}” - follow it at the top right`);
+    watchJob(job, $("#missed-job"), guard(async (j) => { if (j.status === "done") { await refreshMeta(); toast("New set ready ✓ (Made sets tab)"); } else toast("Set generation failed", true); }));
+  }));
 }
 
 // 🏠 her room (pipeline/home.py): a hand-built ready place ("My Room") - see / remove the souvenirs it keeps from the videos

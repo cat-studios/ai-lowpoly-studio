@@ -1503,6 +1503,13 @@ def _measure(parts):
             min(e[4] for e in es), max(e[5] for e in es))
 
 
+# soft things (2026-12-05): their upholstery / bedding (the `main` parts - every part of a rug or towel) get the
+# code-made fabric weave in Blender (blender_detail, part "mat")
+SOFT = {"pillow", "armchair", "couch", "bean_bag", "ottoman", "cat_bed", "double_bed", "bunk_bed", "plush_pile",
+        "window_curtains", "snowman_plush", "hospital_bed", "sleeping_bag", "sofa", "futon"}
+ALL_FABRIC = {"rug_round", "rug_long", "picnic_blanket", "beach_towel"}
+
+
 def stock_def(sid, kind=None, looks="", variant=None):
     """The prop definition (propgen's format) of a stock prop: its parts scaled to the real height, standing on z=0,
     centred, a colour from the looks on its `main` parts, size words (tiny / giant) applied."""
@@ -1528,6 +1535,8 @@ def stock_def(sid, kind=None, looks="", variant=None):
         x, y, z = p["pos"]
         p["pos"] = [round((x - cx) * f, 4), round((y - cy) * f, 4), round((z - z0) * f, 4)]
         p["size"] = [round(max(0.002, s * f), 4) for s in p["size"]]
+        if (sid in SOFT and p.get("main")) or sid in ALL_FABRIC:
+            p["mat"] = "fabric"
         p.pop("main", None)
     radius = max(math.hypot(abs(p["pos"][0]) + p["size"][0] / 2, abs(p["pos"][1]) + p["size"][1] / 2) for p in parts)
     return {"kind": kind, "name": e["name"] + (f" ({v.replace('_', ' ')})" if v and sid == "painting" else ""),

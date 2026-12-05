@@ -2,7 +2,7 @@
   "id": "r_bedroom",
   "name": "Bedroom",
   "description": "A cosy bedroom: a big bed, a wardrobe, a desk, plushies and a cat bed.",
-  "words": "bedroom bed room sleep sleeping nap pajamas morning alarm wake dream home my room",
+  "words": "bedroom bed room sleep sleeping nap pajamas morning alarm wake dream",
   "theme": "ready:r_bedroom",
   "style": "ready",
   "ready": true,

@@ -194,6 +194,8 @@ def match_set(place, sets, policy="reuse"):
     best, score = best_of({k: v for k, v in sets.items() if v.get("kind") in FIRST_KINDS})
     if best and score >= READY_FIT:
         return best
+    import missed_places                   # no ready place fits: remembered for the Sets page's "places to build"
+    missed_places.record(place)
     if policy == "new":
         return "new:" + place
     best, score = best_of({k: v for k, v in sets.items() if v.get("kind") not in FIRST_KINDS})

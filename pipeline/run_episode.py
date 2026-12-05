@@ -1880,6 +1880,36 @@ def resolve_scenes(ep, ep_path=None, log=print):
             log(f"  (couldn't save the new set ids into the episode: {exc})")
 
 
+BOOKEND_S = {"start": 1.3, "end": 1.6}       # seconds of the silent shot in her room
+
+
+def home_bookends(ep, cfg):
+    """Settings home.bookend (an episode's own `home_bookend` wins): a short silent shot of her in her room at the
+    start ("start": a wide look round, the title over it) and / or the end ("end": she waves bye, the end card over
+    it). Not when the video is set in her room anyway, for the desktop / phone looks, or twice."""
+    mode = ep.get("home_bookend", (cfg.get("home") or {}).get("bookend", "")) or ""
+    shots = ep.get("shots") or []
+    if mode not in ("start", "end", "both") or not shots or ep.get("set") == "home" or ep.get("desktop") \
+            or any(s.get("bookend") for s in shots) or any(s.get("phone") for s in shots):
+        return 0
+    import catalog
+    if "home" not in catalog.all_sets():          # hidden on the Sets page
+        return 0
+    base = {"line": "", "set": "home", "bookend": True, "sfx": "", "expression": "happy", "start": "center"}
+    added = 0
+    if mode in ("start", "both"):
+        shots.insert(0, {**base, "camera": "wide", "move": "push_in", "action": "look_around",
+                         "duration": BOOKEND_S["start"]})
+        if not shots[1].get("set"):
+            shots[1]["set"] = ep.get("set", "cafe")
+        shots[1].setdefault("start", ep.get("start"))     # the video's own first place keeps its start mark
+        added += 1
+    if mode in ("end", "both"):
+        shots.append({**base, "camera": "medium", "move": "static", "action": "wave", "duration": BOOKEND_S["end"]})
+        added += 1
+    return added
+
+
 def segments(ep):
     """Consecutive shots that share a set -> one Blender pass each: [(set_id, [shot indexes])]."""
     out = []
@@ -1953,6 +1983,19 @@ def embed_set(ep):
                                                                            "on", "looks") if f in lib[k]}}
             recipe["custom_props"][k] = propgen.fix_def(k, recipe["custom_props"][k], lib,
                                                         log=lambda m: print("  " + m))   # stock / gone models
+    # a ready place looks a little different from video to video (ready_sets.vary: mirrored, other furniture / wall
+    # colours) - not your edited copy, not her room; an episode's own "set_variant" wins (0 = as built)
+    if not recipe.get("ready") and (S.load_settings().get("sets") or {}).get("made_look", True):
+        import ready_sets                     # made sets / maps: the ready places' lights, shadows and materials
+        ready_sets.dress_made(recipe)
+    if recipe.get("ready") and sid != "home" and path.parent != ROOT / "sets":
+        import ready_sets
+        cfg_sets = S.load_settings().get("sets") or {}
+        n = ep.get("set_variant")
+        if n is None and cfg_sets.get("ready_variants", True):
+            n = ready_sets.variant_of(ep.get("title") or "", sid)
+        if n:
+            ready_sets.vary(recipe, n)
     ep["set_recipe"] = recipe
 
 
@@ -2142,6 +2185,9 @@ def main():
         ep["render_res"], ep["fps"] = list(PREVIEW[args.preview]["res"]), PREVIEW[args.preview]["fps"]
         preview_sets(ep)
     resolve_scenes(ep, None if args.preview else args.episode)
+    if home_bookends(ep, cfg):
+        print("  her room: a short shot there at the " + ("start and end" if sum(1 for s in ep["shots"] if s.get("bookend")) > 1
+                                                     else "start" if ep["shots"][0].get("bookend") else "end"))
     embed_set(ep)
     resolve_cutaways(ep)
     resolve_animations(ep)
@@ -2607,7 +2653,9 @@ def main():
         print(f"  (regulars not updated: {exc.__class__.__name__})")
     try:                                            # her room keeps one thing from this video
         import home
-        home.collect(ep)
+        if home.collect(ep):                    # her room's picture on the Sets page shows the new souvenir
+            subprocess.run([sys.executable, str(Path(__file__).with_name("set_preview.py")), home.HOME_ID],
+                           capture_output=True, timeout=300)
     except Exception as exc:
         print(f"  (no souvenir: {exc.__class__.__name__}: {str(exc)[:120]})")
 

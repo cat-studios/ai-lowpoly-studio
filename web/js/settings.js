@@ -198,8 +198,12 @@ const S_TABS = {
       ["sets.style", "How new sets are made", "select", { options: () => Object.keys(META.catalog.set_styles || {}), labels: () => META.catalog.set_styles || {} }, "The default for new places in videos and on the Sets page (you can pick another each time). Random videos pick one of the first three by chance; series always use hand-built bases."],
       ["sets.use_ollama", "Ollama designs new sets & sounds", "bool", {}, "Off = sets and generated sounds are rolled purely at random."],
       ["sets.look_check", "Check that new sets look like the place", "bool", {}, "The picture model looks at each new set and the AI fixes ones that read as another place (adds a few minutes)."],
+      ["sets.ready_variants", "Vary the ready places from video to video", "bool", {}, "Each video gets one of four versions of a ready place: as built, mirrored with other furniture colours, other wall colours, or both - so the same place doesn't look identical every time. A re-render keeps its version."],
+      ["sets.made_look", "Ready-place finish for made sets and maps", "bool", {}, "Sets the studio made (and game maps) get the same light setup as the ready places - a soft fill and a rim light behind her - plus soft shadows under the furniture and textured floors and walls where ComfyUI made none."],
       ["sets.prop_check", "Check that new props look right", "bool", {}, "Each new prop is looked at; one that fails is rebuilt, then drawn as a picture (about a minute per new prop)."],
-      ["home.souvenirs", "Her room keeps a souvenir from every video", "bool", {}, "After each render one thing from the video (a cutaway, something she held) is placed in “My Room” (Sets → 🏠 Her room)."],
+      ["home.souvenirs", "Her room keeps a souvenir from every video", "bool", {}, "After each render one thing from the video (a cutaway, something she held) is placed in “My Room” (Sets → 🏠 Her room), with a little label saying which video."],
+      ["home.seasons", "Her room decorates itself for the time of year", "bool", {}, "A tree and presents in December, pumpkins for Halloween, hearts for Valentine's Day, flowers in spring, a party for Cat Day."],
+      ["home.bookend", "Start or end every video in her room", "select", { options: ["", "end", "start", "both"], labels: { "": "No", end: "End - she waves bye from her room", start: "Start - a quick shot of her room first", both: "Both" } }, "A short silent shot of her in “My Room” - the channel's signature. The end card shows over the ending one. A video can choose its own in ✏️ Edit."],
     ]],
     ["Ideas (trending topics for the Ideas page)", [
       ["ideas.google_trends", "🔥 Google Trends (US, UK, Lithuania)", "bool", {}],
