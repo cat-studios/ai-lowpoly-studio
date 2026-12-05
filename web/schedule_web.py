@@ -9,7 +9,9 @@ POST   /api/schedule/<id>/now          post it now
 DELETE /api/schedule/<id>              cancel (kept, greyed)
 `loop()` runs in a server thread: every 30 s schedule.tick starts posting jobs whose time came.
 """
+import threading
 import time
+from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 import schedule
@@ -28,6 +30,62 @@ def _state(jid):
     if not job:
         return "gone"
     return job.status if job.status in ("done", "failed") else None
+
+
+def after_render(path, key):
+    """A finished render of an episode marked `to_calendar` (idle auto-make / the weekly plan with Settings ->
+    calendar on): its post goes on the calendar at the next free time slot, with the AI's caption and your posting
+    defaults - you can still change or cancel it on the 📅 Calendar page. Runs in its own thread (the caption is an
+    AI call; the render lane goes on)."""
+    threading.Thread(target=_after_render, args=(path, key), daemon=True).start()
+
+
+def _after_render(path, key):
+    import json
+    import logs
+    try:
+        ep = json.loads(Path(path).read_text(encoding="utf-8-sig"))
+        platform = ep.get("to_calendar")
+        if platform not in schedule.PLATFORMS:
+            return
+        if schedule.items(video=key, platform=platform) or (platform == "instagram" and _posted(key)):
+            return                                       # already on the calendar / posted: a re-render adds nothing
+        skip_warn = ep.get("calendar_skip_warn", True)
+        check = SV.OUTPUT / f"{key}_check.json"
+        if skip_warn and check.exists():
+            warns = [i for i in json.loads(check.read_text(encoding="utf-8")).get("issues") or [] if i.get("level") == "warn"]
+            if warns:
+                logs.event(f"CALENDAR {key}: not scheduled - the check after the render found {len(warns)} problem(s) "
+                           f"({warns[0].get('what', '')[:80]}); look at it on the Videos page")
+                return
+        spec = spec_for(key, platform)
+        item = schedule.add(key, platform, None, spec)
+        logs.event(f"CALENDAR {key}: on the {platform} calendar for "
+                   + time.strftime("%Y-%m-%d %H:%M", time.localtime(item["at"])))
+    except Exception as exc:
+        try:
+            import logs
+            logs.event(f"CALENDAR {key}: couldn't put it on the calendar ({exc.__class__.__name__}: {str(exc)[:160]})")
+        except Exception:
+            pass
+
+
+def _posted(key):
+    import igpost
+    return igpost.posted(key)
+
+
+def spec_for(key, platform):
+    """What the post says: the AI's caption + first comment and your posting defaults (as the 📸 Instagram box)."""
+    import igpost
+    d = igpost.defaults()
+    try:
+        cap = igpost.caption(key, log=lambda *a: None)
+    except Exception:
+        cap = {"caption": "", "comment": ""}
+    return {"caption": cap.get("caption") or "", "comment": cap.get("comment") if d["first_comment"] else "",
+            "trial": d["trial"], "graduation": d["graduation"], "share_to_feed": d["share_to_feed"],
+            "cover": d["cover"], "auto": True}
 
 
 def loop():

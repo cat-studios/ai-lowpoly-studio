@@ -198,6 +198,9 @@ def main(spec_path):
                 ep["co_stars"] = co                    # run_episode loads their profiles (resolve_co_stars)
             if br_on:
                 ep["brainrot"] = True                  # one-word captions at render (run_episode.py)
+            if spec.get("calendar"):                    # auto-make: on the post calendar once it's rendered
+                ep["to_calendar"] = spec["calendar"]    # (schedule_web.after_render, the next free time slot)
+                ep["calendar_skip_warn"] = bool(spec.get("calendar_skip_warn", True))
             if r.get("hook_style"):
                 ep["hook_style"] = r["hook_style"]      # the writer's opening (Stats: which hooks work)
             if r.get("cta"):

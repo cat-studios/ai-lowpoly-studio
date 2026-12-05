@@ -320,6 +320,8 @@ def run_idle_batch(cfg):
             it["template"] = autopick.next_kind(allowed, recent)
             recent.insert(0, it["template"])
     spec["ideas"] = weekly.roll_brainrot(items, cfg.get("brainrot_chance", 0))   # 🧠 by chance (Settings)
+    spec["calendar"] = weekly.calendar_for(cfg)            # 📅 finished ones go on the post calendar (Settings)
+    spec["calendar_skip_warn"] = bool(cfg.get("calendar_skip_warn", True))
     f = ROOT / "build" / "series" / f"{stamp()}-idle.json"
     f.parent.mkdir(parents=True, exist_ok=True)
     f.write_text(json.dumps(spec), encoding="utf-8")
@@ -451,8 +453,10 @@ def queue_render(p, fresh_voice=False, reuse_frames=False):
             if old.exists():
                 (OUTPUT / "previous").mkdir(exist_ok=True)
                 shutil.copy2(old, OUTPUT / "previous" / f"{old.stem}-{when}{old.suffix}")
+    import schedule_web
     job = Job("render", f"Render {p.stem}" + (" (look only)" if reuse_frames else ""), cmd,
-              result={"video": f"/media/{name}.mp4", "sheet": f"/media/{name}_shots.png", "episode": p.stem})
+              result={"video": f"/media/{name}.mp4", "sheet": f"/media/{name}_shots.png", "episode": p.stem},
+              on_done=lambda j: schedule_web.after_render(p, name))   # auto-made: onto the post calendar
     return submit(job)
 
 

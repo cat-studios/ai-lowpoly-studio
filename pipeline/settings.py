@@ -129,9 +129,11 @@ DEFAULTS = {
     # a video gets a NEW set instead of a fitting one you have (pipeline/autopick.py); co_star_chance: how often another
     # of your main characters (Characters page) is in it with her - Duo vibe / Conversation need one
     "idle": {"on": False, "minutes": 10, "count": 1, "random_chance": 50, "brainrot_chance": 0,   # no daily limit
-             "guest_chance": 40, "new_set_chance": 30, "co_star_chance": 25},
+             "guest_chance": 40, "new_set_chance": 30, "co_star_chance": 25,
+             "calendar": "", "calendar_skip_warn": True},   # "instagram" = finished videos go on the post calendar
     "plan": {"on": False, "day": "mon", "hour": 3, "count": 5, "length": "medium", "drafts": True,
-             "brainrot_chance": 0, "guest_chance": 40, "new_set_chance": 30, "co_star_chance": 25},
+             "brainrot_chance": 0, "guest_chance": 40, "new_set_chance": 30, "co_star_chance": 25,
+             "calendar": "", "calendar_skip_warn": True},
     # her room (sets/home.json) keeps one thing from every video
     "sets": {"style": "base",            # how new sets are made: base (hand-built, A) / palette / judged / classic
              "use_ollama": True,           # let Ollama design new sets (falls back to pure random)
