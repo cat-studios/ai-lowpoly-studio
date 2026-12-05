@@ -61,7 +61,7 @@ CURIOUS = re.compile(r"\b(invent\w*|discover\w*|first|launch\w*|patent\w*|opens?
                      r"invention|demonstrat\w*|unveil\w*|published|premiere\w*|lands?|landed|orbit\w*|telescope|"
                      r"zoo|museum|bridge|tower|railway|subway|toy|game|animal|dinosaur|fossil|comet|planet)\b", re.I)
 PER_SOURCE = 30              # trending items per source per fetch
-PER_SOURCE_OF = {"reddit": 45}   # Reddit's subreddits are the richest source of questions
+PER_SOURCE_OF = {"reddit": 90}   # Reddit's subreddits are the richest source of questions
 STALE_HOURS = 12             # the Ideas page fetches again when the newest batch is older than this
 
 # never a cute catgirl video: the AI filter checks too, this keeps the obvious ones from ever reaching it
@@ -74,6 +74,18 @@ BLOCK = re.compile(r"\b(dies|died|dead|death|killed|kill|murder|shooting|shot|st
                    r"divorce|nfl|nba|"
                    r"premier league|vs\.?|odds|bet|betting|lottery|stock|stocks|crypto\w*|bitcoin|guns?|rifles?|sniper\w*|"
                    r"weapons?|missiles?|grenades?)\b", re.I)
+
+
+ADULT_OK = re.compile(r"^(sex\w*|porn\w*|drugs?|cocaine)$", re.I)
+
+
+def blocked(it):
+    """The BLOCK word that drops a trending item (None = kept). Reddit posts may be adult (sex, porn, drugs)."""
+    for m in BLOCK.finditer(f"{it.get('text', '')} {it.get('context', '')}"):
+        if it.get("source") == "reddit" and ADULT_OK.match(m.group(0)):
+            continue
+        return m.group(0)
+    return None
 
 
 def _get(url, timeout=12):
@@ -237,7 +249,8 @@ def youtube_popular(key):
 # its scores stay 0/1 for ~36 h, so it reads posts 2-5 days old and keeps the most upvoted).
 REDDIT_SUBS = ["hypotheticalsituation", "whatif", "todayilearned", "interestingasfuck", "explainlikeimfive",
                "askscience", "NoStupidQuestions", "Showerthoughts", "AskReddit"]
-REDDIT_PER_SUB = 12                   # posts kept per subreddit
+REDDIT_PER_SUB = 25                   # posts kept per page (a Redlib page shows about 25)
+REDDIT_MAX_SUB = 40                   # per subreddit: today's top, topped up from the week's top
 # AskReddit is mostly opinion threads: only the hypothetical ones become videos
 REDDIT_ONLY = {"askreddit": re.compile(r"\b(what if|what would happen|would you rather|hypothetical\w*|if you could|"
                                        r"imagine)\b", re.I)}
@@ -293,12 +306,24 @@ def redlib_items(sub, page, base):
     return out[:REDDIT_PER_SUB]
 
 
-def redlib_top(sub, base):
-    req = urllib.request.Request(f"{base.rstrip('/')}/r/{sub}/top?t=day",
+def _redlib_page(sub, base, when):
+    req = urllib.request.Request(f"{base.rstrip('/')}/r/{sub}/top?t={when}",
                                  headers={"User-Agent": UA, "Accept": "text/html",
                                           "Cookie": "show_nsfw=on; blur_nsfw=off"})
     with urllib.request.urlopen(req, timeout=20) as r:
         return redlib_items(sub, r.read().decode("utf-8", "replace"), base)
+
+
+def redlib_top(sub, base):
+    """Today's top posts, topped up from the week's top (quiet subreddits have only a few a day)."""
+    out = _redlib_page(sub, base, "day")
+    if len(out) < REDDIT_MAX_SUB:
+        try:
+            seen = {o["text"] for o in out}
+            out += [o for o in _redlib_page(sub, base, "week") if o["text"] not in seen]
+        except Exception:
+            pass                               # today's are enough
+    return out[:REDDIT_MAX_SUB]
 
 
 def arctic_items(sub, d):
@@ -312,7 +337,7 @@ def arctic_items(sub, d):
         it = _reddit_post(sub, p.get("title"), p.get("score"), p.get("over_18"), link)
         if it:
             out.append(it)
-        if len(out) >= REDDIT_PER_SUB:
+        if len(out) >= REDDIT_MAX_SUB:
             break
     return out
 
@@ -395,14 +420,14 @@ def gather(log=print, cfg=None, only=None):
         except Exception as exc:
             msg = re.sub(r"key=[\w-]+", "key=...", str(exc))[:80]       # never print an API key
             log(f"[ideas] {name}: skipped ({exc.__class__.__name__}: {msg})")
-    keep = [it for it in items if not BLOCK.search(f"{it['text']} {it.get('context', '')}")]
+    keep = [it for it in items if not blocked(it)]
     # at most PER_SOURCE items from one source (news alone gave 118): every source gets a say, and the AI pass
     # stays a couple of minutes
     import random
     by_src = {}
     for it in keep:
         by_src.setdefault(it["source"], []).append(it)
-    cap = lambda src: PER_SOURCE_OF.get(src, PER_SOURCE)        # noqa: E731
+    cap = lambda src: 10 ** 6 if only else PER_SOURCE_OF.get(src, PER_SOURCE)       # one source asked for: all of it  # noqa: E731
     keep = [it for src, lst in by_src.items() for it in (random.sample(lst, cap(src)) if len(lst) > cap(src) else lst)]
     random.shuffle(keep)                     # every AI batch sees several sources (each keeps its best)
     log(f"[ideas] {len(items)} trending item(s), {len(keep)} after the word filter")
@@ -427,7 +452,9 @@ PICK = (
     "drift). Write topic and angle in ENGLISH even when the item is in another language. "
     "Each item says its source in [brackets]: from every source in the list keep at least the best one or two "
     "that could work with a general angle (an odd fact about a person -> the thing they did or made; a historic "
-    "first -> how that invention works), unless none can work. "
+    "first -> how that invention works), unless none can work. Items from [reddit] are questions, facts and what-ifs "
+    "real people asked - they are already video-shaped, so keep EVERY one that could work (most can), adult topics "
+    "included. Topic and angle are about the subject only - never mention the catgirl in them. "
     "Reply with JSON only: {\"ideas\": [{\"item\": number, "
     "\"topic\": \"2-6 words\", \"angle\": \"the video's angle in one short sentence\", \"template\": "
     "\"" + "|".join(TEMPLATE_IDS) + "\"}]}")
@@ -447,21 +474,25 @@ latvia vilnius kaunas north south east west pole einstein newton kuiper belt voy
 titanic""".split())
 
 
-def name_problem(text, trend=""):
+def name_problem(text, trend="", subject=None):
     """Why a title / idea names something it shouldn't ("" = fine): a brand or franchise, a name from the trending
-    item it came from, a model number, or the catgirl herself as the subject."""
+    item it came from, a model number, or the catgirl herself as the subject (`subject` = the part that says what
+    it's about, e.g. an idea's topic - its angle may well say "the catgirl explains...")."""
     t = str(text or "")
     words = re.findall(r"[A-Za-z0-9][\w'’/-]*", t)
     low = [w.lower().strip("'’") for w in words]
-    if re.search(r"\bcat ?girls?\b", t, re.I):
+    if re.search(r"\bcat ?girls?\b", t if subject is None else str(subject), re.I):
         return "it's about the catgirl herself"
     hit = next((w for w in low for part in re.split(r"[/-]", w) if part in BRAND_WORDS), None)
     if hit:
         return f"names a brand or franchise ({hit})"
-    if re.search(r"[A-Za-z]/[A-Za-z]|\b\d+(?!st\b|nd\b|rd\b|th\b)[a-z]{2,}\b|\b[a-z]+\d+\b", t, re.I):
+    if re.search(r"[A-Za-z]/[A-Za-z]|\b\d+(?!st\b|nd\b|rd\b|th\b|am\b|pm\b|s\b)[a-z]{2,}\b|\b[a-z]+\d+\b", t, re.I):
         return "has a model number or a name with a slash"
     trend_caps = {w.lower() for w in re.findall(r"\b[A-Z][a-z’']+", str(trend or ""))}
-    for w in words[1:]:
+    for m in re.finditer(r"[A-Za-z0-9][\w'’/-]*", t):
+        w = m.group(0)
+        if m.start() == 0 or re.search(r"[.!?:;]\s*$", t[:m.start()]):
+            continue                               # a sentence's first word is capitalised anyway ("... . Why ...")
         if w[:1].isupper() and w.lower() not in PROPER_OK and w.lower() in trend_caps:
             return f"names '{w}' from the trending item"
     return ""
@@ -477,17 +508,28 @@ def same_sides(title):
     return bool(a) and a[-2:] == b[:len(a[-2:])] and len(b) <= len(a[-2:]) + 1
 
 
-def pick_ideas(items, ollama, log=print, batch=30):
+def pick_ideas(items, ollama, log=print, batch=30, generous=False):
+    """The AI's ideas from the trending items, `batch` at a time (a bad answer is asked once more, cooler).
+    `generous` (one source pulled on purpose): keep every item that could work."""
     import llm
     out = []
     for k in range(0, len(items), batch):
         chunk = items[k:k + batch]
         listing = "\n".join(f"{i}. [{it['source']}] {it['text']}" + (f" ({it['context'][:120]})" if it.get("context") else "")
                             for i, it in enumerate(chunk))
-        try:
-            r = llm.chat_json(ollama["url"], ollama["model"], PICK, f"Trending items:\n{listing}", 0.4)
-        except Exception as exc:
-            log(f"[ideas] the AI couldn't sort batch {k // batch + 1} ({exc.__class__.__name__})")
+        ask = f"Trending items:\n{listing}" + ("\n\nThese were picked on purpose: keep EVERY item that could become a "
+                                              "video - at least half of them." if generous else "")
+        r = None
+        for temp in (0.4, 0.2):
+            try:
+                r = llm.chat_json(ollama["url"], ollama["model"], PICK, ask, temp)
+                break
+            except Exception as exc:
+                err = exc
+                if exc.__class__.__name__ in ("LocalOff", "ConnectionError", "ConnectionRefusedError"):
+                    break                          # no AI at all: asking again won't help
+        if r is None:
+            log(f"[ideas] the AI couldn't sort batch {k // batch + 1} ({err.__class__.__name__})")
             continue
         for x in (r.get("ideas") or []) if isinstance(r, dict) else []:
             try:
@@ -495,12 +537,12 @@ def pick_ideas(items, ollama, log=print, batch=30):
             except Exception:
                 continue
             topic = re.sub(r"\s+", " ", str(x.get("topic") or "")).strip()[:60]
-            if not topic or BLOCK.search(f"{topic} {x.get('angle', '')}"):
+            if not topic or blocked({"text": f"{topic} {x.get('angle', '')}", "source": it["source"]}):
                 continue
             name = it["text"].strip()
             if len(re.findall(r"\b[A-Z][\w'’]*", name)) >= 2 and name.lower() in topic.lower():
                 continue      # the topic is just the trending name (a game, film, person): "Grand Theft Auto VI"
-            why = name_problem(f"{topic}. {x.get('angle', '')}", name)
+            why = name_problem(f"{topic}. {x.get('angle', '')}", name, subject=topic)
             if why:
                 log(f"[ideas] skipped '{topic}': {why}")
                 continue
@@ -583,7 +625,7 @@ def fetch(log=print, only=None):
     items = gather(log, only=only)
     report(0.4, "Picking video ideas")
     o = S.load_settings()["ollama"]
-    picked = pick_ideas(items, o, log) if items else []
+    picked = pick_ideas(items, o, log, generous=bool(only)) if items else []
     db = load()
     new = sum(1 for p in picked if find(db, _id(p["topic"])) is None and add(db, p))
     now = time.time()
@@ -595,7 +637,7 @@ def fetch(log=print, only=None):
         pulled.update({k: now for k in SOURCES if k != "mine"})
     save(db)
     report(1.0, "Done")
-    log(f"[ideas] {len(picked)} idea(s) picked, {new} new - {len(db['ideas'])} in the database")
+    log(f"[ideas] {len(picked)} idea(s) picked from {len(items)} item(s), {new} new - {len(db['ideas'])} in the database")
     return new
 
 
