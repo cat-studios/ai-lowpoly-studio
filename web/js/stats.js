@@ -17,8 +17,11 @@ async function pageStats() {
         sent there, once posted - Instagram, Facebook, YouTube), Instagram and YouTube (Settings → Stats), or you type the views in. Which cover you posted is noted on 🖼 Cover.</p></div></div>
     <div class="panel"><div class="row" style="align-items:center;gap:10px">
       <button id="st-fetch" class="primary" ${s.connected ? "" : "disabled"}>🔄 Get the numbers</button>
-      <span class="muted small">${s.connected ? (s.fetched ? `Last fetched ${ago(s.fetched)}.` : "Not fetched yet.") : "Not connected - set up Postiz (Settings → 📤 Postiz), or Instagram / YouTube in Settings → Stats."}</span></div>
+      <span class="muted small">${s.connected ? (s.fetched ? `Last fetched ${ago(s.fetched)}.` : "Not fetched yet.") : "Not connected - set up Postiz (Settings → 📤 Postiz), or Instagram (Settings → 📸 Instagram) / YouTube (Settings → Stats)."}</span></div>
       <div class="inline-job" id="st-job"></div></div>
+    ${s.keyword && s.keyword.asked ? `<div class="panel"><h4>💬 Comment keywords</h4>
+      <p><b>${num(s.keyword.asked)}</b> people commented a keyword, <b>${num(s.keyword.sent)}</b> got their DM.</p>
+      ${s.keyword.top.map((e) => `<div class="st-bar"><span>${esc(e.title)}</span><b>${num(e.asked)}</b> <span class="muted small">comments · ${e.sent} DMs</span></div>`).join("")}</div>` : ""}
     ${s.youtube && s.youtube.channel ? `<div class="panel"><h4>▶ YouTube</h4>
       <p><b>${s.youtube.subscribers == null ? "Subscribers hidden" : Number(s.youtube.subscribers).toLocaleString() + " subscribers"}</b>
       ${(() => { const h = s.youtube.history || []; if (h.length < 2) return ""; const d = h[h.length - 1][1] - h[0][1]; return ` <span class="muted small">${d >= 0 ? "+" : ""}${d} since ${ago(h[0][0])}</span>`; })()}</p>

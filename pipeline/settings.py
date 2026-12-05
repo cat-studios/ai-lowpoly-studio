@@ -104,7 +104,9 @@ DEFAULTS = {
     # her room: souvenirs from the videos, decorations for the time of year, and (bookend "start" / "end" / "both")
     # a short silent shot of her there at the start or the end of every video - the channel's signature
     "home": {"souvenirs": True, "seasons": True, "bookend": ""},
-    "instagram": {"token": "", "user_id": ""},   # Stats: your posts' numbers (Graph API, read only)
+    # Instagram straight from its API: Stats numbers + the comment-keyword auto-reply (igreply.py)
+    "instagram": {"token": "", "user_id": "", "autoreply": False, "reply_every": 3, "public_reply": True,
+                  "cta_auto": False, "cta_gift": "text", "cta_message": ""},
     # Stats: YouTube numbers. The API key is ideas.youtube_key. client/refresh = optional OAuth for retention numbers
     "youtube": {"channel_id": "", "client_id": "", "client_secret": "", "refresh_token": ""},
     "facts": {"check": True,             # Quick facts / Myth or fact: claims checked on Wikipedia before the render
@@ -144,7 +146,10 @@ DEFAULTS = {
                # the drafts' thumbnail: "a" = the cover picture, "b" = cover B, "frame" = only its frame time, "off"
                "cover": "a",
                # a first comment under Instagram / Facebook / LinkedIn / Threads / Bluesky posts ("" = the AI writes one)
-               "first_comment_on": True, "first_comment": ""},
+               "first_comment_on": True, "first_comment": "",
+               # Instagram trial reels: shown to non-followers first; SS_PERFORMANCE = Instagram shares it with your
+               # followers by itself when it does well, MANUAL = you do that in the app (the user, 2026-12-05)
+               "trial_reels": False, "graduation": "SS_PERFORMANCE"},
     # the user's Zipline file host (zipline.py): Discord posts get a link to the video instead of an attachment
     "zipline": {"url": "", "token": "", "expires": "", "folder": ""},
     # ComfyUI: "required" = always texture sets (pictures + floor + walls/sky), "auto" = only when a set

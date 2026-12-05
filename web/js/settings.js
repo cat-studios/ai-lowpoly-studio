@@ -280,11 +280,29 @@ const S_TABS = {
       ["zipline.check", "", "zipcheck"],
     ]],
   ]],
-  stats: ["📊 Stats accounts", [
-    ["Instagram", [
-      ["instagram.user_id", "Instagram account id", "text", {}, "Your Instagram professional account's id (developers.facebook.com → your app → Instagram → API setup, or Graph API Explorer: me?fields=instagram_business_account)."],
-      ["instagram.token", "Instagram access token", "password", {}, "A long-lived token with instagram_basic + instagram_manage_insights. Only read: the studio never posts with it."],
+  instagram: ["📸 Instagram", [
+    ["Your account", [
+      ["instagram.user_id", "Instagram account id", "text", {}, "Your Instagram professional account's id (developers.facebook.com → your app → Instagram → API setup; with Instagram login it's the id \"me\" answers)."],
+      ["instagram.token", "Instagram access token", "password", {}, "A long-lived token from your own Meta app. Stats needs insights; the auto-reply also needs comments + messages (instagram_business_manage_comments, instagram_business_manage_messages). Stored only on this PC."],
+      ["instagram.check", "", "igcheck"],
     ]],
+    ["💬 Comment keyword auto-reply", [
+      ["instagram.autoreply", "Answer keyword comments", "bool", {}, "Someone comments the video's keyword (\"Comment CAT and I'll send you...\") → they get a DM with what you promised. Instagram allows one DM per comment, within 7 days of it."],
+      ["instagram.reply_every", "  ↳ Check for new comments every (minutes)", "range", { min: 1, max: 30, step: 1 }, "The studio asks Instagram for new comments while it's running (no public address needed)."],
+      ["instagram.public_reply", "  ↳ Also reply under the comment", "bool", {}, "A short \"Sent! Check your DMs 📩\" under their comment - it shows others the keyword works."],
+      ["instagram.autoreply_status", "", "igstatus"],
+    ]],
+    ["Keywords on new videos", [
+      ["instagram.cta_auto", "Give every new video a keyword", "bool", {}, "Random videos, batches, series and auto-make pick one word from the title; Custom Video asks you. The last line and the end card say \"Comment WORD...\"."],
+      ["instagram.cta_gift", "  ↳ What they get", "select", { options: ["text", "facts", "wallpaper", "gif"], labels: { text: "Only my message", facts: "The video's facts with sources (fact videos)", wallpaper: "A phone wallpaper (the cover, via Zipline)", gif: "The video as a GIF (via Zipline)" } }],
+      ["instagram.cta_message", "  ↳ The DM's message", "text", { placeholder: "Empty = \"Here you go! 🐾\" + what they asked for" }, "{title} = the video's title, {word} = the keyword."],
+    ]],
+    ["Trial reels (through Postiz)", [
+      ["postiz.trial_reels", "Instagram drafts as trial reels", "bool", {}, "Trial reels are shown to people who don't follow you first, so a flop doesn't reach your followers. Instagram decides which accounts can use them."],
+      ["postiz.graduation", "  ↳ When a trial reel does well", "select", { options: ["SS_PERFORMANCE", "MANUAL"], labels: { SS_PERFORMANCE: "Instagram shares it with my followers by itself", MANUAL: "I'll share it myself in the Instagram app" } }],
+    ]],
+  ]],
+  stats: ["📊 Stats accounts", [
     ["YouTube", [
       ["youtube.channel_id", "YouTube channel id", "text", {}, "Starts with UC. YouTube Studio → Settings → Channel → Advanced settings. Uses the YouTube API key from Ideas above (public numbers: views, likes, comments, subscribers)."],
       ["youtube.client_id", "YouTube Analytics: OAuth client id (optional)", "text", {}, "For retention numbers (average % watched, seconds watched, subscribers per video). Google Cloud → your project → Credentials → OAuth client ID (Desktop app), with YouTube Analytics API enabled."],
@@ -303,7 +321,7 @@ const S_TABS = {
 const S_NAV = [
   ["Your videos", ["look", "captions", "overlays", "sound", "voice", "output", "brainrot"]],
   ["Making videos", ["sets", "ideas", "auto"]],
-  ["AI & services", ["ai", "cloud", "comfy", "posting", "stats"]],
+  ["AI & services", ["ai", "cloud", "comfy", "posting", "instagram", "stats"]],
   ["This app", ["phone", "maintenance"]],
 ];
 // one line under each tab's heading
@@ -322,7 +340,8 @@ const S_INFO = {
   cloud: "Online AI models through OpenRouter - usually smarter, paid per use.",
   comfy: "ComfyUI draws textures, props and pictures, makes music and real 3D models.",
   posting: "Send finished videos to Postiz as drafts, and share links through Zipline.",
-  stats: "Read-only accounts for the 📊 Stats page. Nothing is ever posted with these.",
+  instagram: "Your Instagram account straight from its API: numbers for Stats, and DMs for people who comment your video's keyword.",
+  stats: "Read-only accounts for the 📊 Stats page (Instagram is in 📸 Instagram).",
   phone: "Use the studio from your phone or another computer on your Wi-Fi.",
   maintenance: "Free up disk space, restart the app, test the connections, reset settings.",
 };
@@ -512,6 +531,8 @@ function drawSettingsTab(st) {
     else if (type === "ormodel") input = `<div class="or-pick"><input type="search" class="or-q" placeholder="🔎 search, e.g. gemini, claude, free" style="margin-bottom:4px">
         <select data-key="${key}" data-async="ormodel" ${o.vision ? 'data-vision="1"' : ""} data-first="${esc(o.first || "")}"><option value="${esc(v)}">${esc(v || o.first || "Pick a model")}</option></select>
         <div class="or-info muted small" style="margin-top:4px"></div></div>`;
+    else if (type === "igcheck") return `<div class="row small" style="gap:8px;align-items:center;margin:4px 0 8px"><span id="ig-check" class="muted">…</span><button type="button" id="ig-recheck" class="ghost small" title="Check again">🔄</button></div>`;
+    else if (type === "igstatus") return `<div class="small" style="margin:4px 0 8px"><div id="ig-status" class="muted">…</div><div class="btns" style="margin:6px 0 0"><button type="button" id="ig-run" class="ghost small">▶ Check comments now</button></div></div>`;
     else if (type === "zipcheck") return `<div class="row small" style="gap:8px;align-items:center;margin:4px 0 8px"><span id="zip-check" class="muted">…</span><button type="button" id="zip-recheck" class="ghost small" title="Check again">🔄</button></div>`;
     else if (type === "idlelive") return `<div id="idle-live" class="idle-live small">${idleText(IDLE)}</div>`;
     else if (type === "select") input = `<select data-key="${key}">${options(opts.map(String), String(v), (typeof o.labels === "function" ? o.labels() : o.labels) || {})}</select>`;
@@ -657,6 +678,31 @@ function drawSettingsTab(st) {
     box.innerHTML = r.ok ? `<span class="ok">✓ Connected as ${esc(r.user)}</span>` : r.off ? '<span class="muted">Not set up - add the address and token, then 💾 Save</span>' : `<span class="err">✗ ${esc(r.error)}</span>`;
   };
   if ($("#zip-check", body)) { zipCheck(); $("#zip-recheck", body).onclick = guard(zipCheck); document.addEventListener("settings-saved", zipCheck, { once: true }); }
+  // 📸 Instagram: does the token work, and what has the auto-reply done?
+  const igCheck = async () => {
+    const box = $("#ig-check", body);
+    if (!box) return;
+    box.innerHTML = '<span class="muted">Checking…</span>';
+    const r = await api("GET", "/api/autoreply/check").catch((e) => ({ ok: false, error: e.message }));
+    box.innerHTML = r.ok ? `<span class="ok">✓ Connected as @${esc(r.user)}</span>` : `<span class="err">✗ ${esc(r.error)}</span>`;
+  };
+  const igStatus = async () => {
+    const box = $("#ig-status", body);
+    if (!box) return;
+    const r = await api("GET", "/api/autoreply").catch((e) => ({ error: e.message }));
+    if (r.error && !r.last) { box.innerHTML = `<span class="err">${esc(r.error)}</span>`; return; }
+    const last = r.last ? `Last check ${esc(new Date(r.last.at * 1000).toLocaleString())}: ${r.last.replied || 0} keyword comment(s) answered${(r.last.errors || []).length ? ` - <span class="err">${esc(r.last.errors[0])}</span>` : ""}${r.last.note ? ` (${esc(r.last.note)})` : ""}.` : "Not run yet.";
+    box.innerHTML = `${r.on ? "🟢 On" : "⚪ Off"} · ${r.videos || 0} video(s) with a keyword · ${r.sent || 0} DM(s) sent in all<br>${last}`;
+  };
+  if ($("#ig-check", body)) { igCheck(); $("#ig-recheck", body).onclick = guard(igCheck); document.addEventListener("settings-saved", igCheck, { once: true }); }
+  if ($("#ig-status", body)) {
+    igStatus();
+    $("#ig-run", body).onclick = guard(async () => {
+      $("#ig-status", body).innerHTML = '<span class="muted">Checking the comments…</span>';
+      await api("POST", "/api/autoreply/run").catch((e) => toast(e.message));
+      igStatus();
+    });
+  }
   const orPicks = $$("[data-async=ormodel]", body);
   if (orPicks.length) api("GET", "/api/cloud/models").catch((e) => ({ ok: false, error: e.message, models: [] })).then((r) => {
     for (const sel of orPicks) {

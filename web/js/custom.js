@@ -17,6 +17,18 @@ const CW_PLACES = { stay: ["📍 One place", "the whole video happens in one spo
 const CW_MOVE = new Set(["walk_to", "run_to", "sneak_to"]);
 
 // what the shots were directed from - unchanged = the shots (and your edits to them) are kept
+// 💬 the comment keyword (pipeline/igreply.py answers it on Instagram): the title's longest real word, in capitals
+const CTA_GIFTS = { text: "only my message", facts: "the facts with sources", wallpaper: "a phone wallpaper (the cover)", gif: "the video as a GIF" };
+const CTA_STOP = new Set("the a an and or of to in on at for with is are was were be you your my me i we it this that what why how when where who which do does did can could would should will if than then so just not no yes".split(" "));
+function ctaWord(title) {
+  const ws = (String(title || "").match(/[A-Za-z]+/g) || []).filter((w) => w.length >= 3 && !CTA_STOP.has(w.toLowerCase()));
+  if (!ws.length) return "CAT";
+  return ws.reduce((a, b) => (Math.min(b.length, 10) > Math.min(a.length, 10) ? b : a)).toUpperCase().slice(0, 16);
+}
+function ctaDefault() {
+  const ig = (META.settings || {}).instagram || {};
+  return { on: !!ig.cta_auto, word: "", gift: ig.cta_gift || "text", message: ig.cta_message || "" };
+}
 const cwKey = (W) => JSON.stringify([W.directScript, W.set, W.beats, W.template, W.castAI, W.co_stars, W.character]);
 // an existing video opened from the Videos page: every step filled in, starting on the last one; it keeps its file
 function cwFromEpisode(ep, id) {
@@ -30,7 +42,8 @@ function cwFromEpisode(ep, id) {
     beats: ep.shots.some((s) => s.beat_group != null), length: "medium", tone: "", places: "auto", note: "",
     script: ep.script || ep.shots.map((s) => s.line || "").join("\n"), start: ep.set, castAI: true, fresh: false,
     set: ep.set, shots: ep.shots, cast: ep.cast || {}, translations: ep.translations, scenes: null,
-    setStyle: ep.set_style || META.settings.sets.style || "base" };
+    setStyle: ep.set_style || META.settings.sets.style || "base",
+    cta: ep.cta ? { on: true, word: ep.cta.word || "", gift: ep.cta.gift || "text", message: ep.cta.message || "" } : null };
   W.directScript = W.script;
   W.shotsFor = cwKey(W);
   return W;
@@ -227,6 +240,13 @@ async function openCustomWizard() {
             <div class="chips">${[tone, ...TONES.filter((x) => x !== tone)].slice(0, 12).map((x) => `<button class="chip-btn ${x === tone ? "on" : ""}" data-tone="${esc(x)}">${esc(x)}</button>`).join("")}</div>
             <p class="cw-label">Anything the AI should know? <span class="muted small">(optional)</span></p>
             <input type="text" id="cw-note" placeholder="e.g. she's afraid of cucumbers; end with a twist" value="${esc(W.note)}">
+            <details class="cw-more" ${W.cta && W.cta.on ? "open" : ""}><summary>💬 Comment keyword (Instagram auto-reply)</summary><div class="help-box">
+              <label class="check"><input type="checkbox" id="cw-cta-on" ${W.cta && W.cta.on ? "checked" : ""}> End with "Comment <b>WORD</b> and I'll send you…" - everyone who comments the word gets a DM</label>
+              <div class="row" style="margin:6px 0 0">
+                <label style="flex:1">Word<input type="text" id="cw-cta-word" maxlength="16" placeholder="${esc(ctaWord(W.title))}" value="${esc((W.cta && W.cta.word) || "")}"></label>
+                <label style="flex:1">They get<select id="cw-cta-gift">${Object.entries(CTA_GIFTS).map(([k, v]) => `<option value="${k}" ${(W.cta && W.cta.gift) === k ? "selected" : ""}>${esc(v)}</option>`).join("")}</select></label></div>
+              <label>Your message in the DM <span class="muted small">(optional)</span><input type="text" id="cw-cta-msg" value="${esc((W.cta && W.cta.message) || "")}" placeholder="e.g. Here you go! Thanks for watching 🐾"></label>
+              <p class="muted small" style="margin:4px 0 0">The wallpaper and GIF are sent as Zipline links (Settings → 📮 Posting). The end card shows COMMENT WORD too.</p></div></details>
             <div class="btns" style="justify-content:center;margin:12px 0 4px"><button id="cw-write" class="cw-magic-btn">✨ Write my script</button></div>
             <div id="cw-script-wrap" ${W.script ? "" : "hidden"}>
               <p class="cw-label">Your script <span class="muted small">- one line per moment. Change anything you like.
@@ -255,6 +275,10 @@ async function openCustomWizard() {
           pick("places", (v) => { W.places = v; });
           pick("tone", (v) => { W.tone = v; });
           $("#cw-note", box).oninput = (e) => { W.note = e.target.value; };
+          if (!W.cta) W.cta = ctaDefault();
+          const ctaRead = () => { W.cta = { on: $("#cw-cta-on", box).checked, word: $("#cw-cta-word", box).value.trim().toUpperCase().replace(/[^A-Z0-9]/g, ""),
+            gift: $("#cw-cta-gift", box).value, message: $("#cw-cta-msg", box).value.trim() }; };
+          ["#cw-cta-on", "#cw-cta-word", "#cw-cta-gift", "#cw-cta-msg"].forEach((s) => { $(s, box).onchange = ctaRead; $(s, box).oninput = ctaRead; });
           $("#cw-script", box).oninput = (e) => { W.script = e.target.value; };
           $("#cw-self", box).onclick = (e) => { e.preventDefault(); showBox(); $("#cw-script", box).focus(); };
           $("#cw-write", box).onclick = guard(async (e) => {
@@ -265,8 +289,10 @@ async function openCustomWizard() {
               const [lo, hi] = CW_LEN[W.length].slice(2);
               const r = await api("POST", "/api/ai/script", { title: W.title, set: "auto", scene_policy: "reuse", character: W.character,
                 model: CS.model, lines: lo + Math.floor(Math.random() * (hi - lo + 1)), tone: W.tone || tpl().tone, extra: W.note,
-                co_stars: W.co_stars, regulars: W.regulars || [], template: W.template, scenes: W.places, brainrot: brainrotOn() });
+                co_stars: W.co_stars, regulars: W.regulars || [], template: W.template, scenes: W.places, brainrot: brainrotOn(),
+                cta: W.cta && W.cta.on ? { word: W.cta.word, gift: W.cta.gift, message: W.cta.message } : null });
               W.script = r.script; W.start = r.set || "auto"; W.hookStyle = r.hook_style || "";
+              if (r.cta) { W.cta.word = r.cta.word; $("#cw-cta-word", box).value = r.cta.word; }
               $("#cw-script", box).value = W.script; showBox();
               $("#cw-script", box).classList.add("cw-deal");
             });
@@ -446,6 +472,7 @@ async function openCustomWizard() {
             if (W.language) ep.language = W.language;
             if (brainrotOn()) ep.brainrot = true;               // 🧠 one word per caption at render
             if (W.hookStyle) ep.hook_style = W.hookStyle;        // the opening the writer was asked for (📊 Stats)
+            if (W.cta && W.cta.on) ep.cta = { word: W.cta.word || ctaWord(W.title), gift: W.cta.gift || "text", message: W.cta.message || "" };
             if (W.music !== "__default") ep.music = W.music === "__none" ? "" : W.music;
             if (W.ambience !== "__default") ep.ambience = W.ambience === "__none" ? "" : W.ambience;
             const cast = JSON.parse(JSON.stringify(W.cast || {}));

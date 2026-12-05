@@ -159,7 +159,8 @@ def main(spec_path):
                 "character": spec.get("character") or "",
                 "model": model, "lines": random.randint(lo, hi), "tone": rnd["tone"] if rnd else "", "co_stars": co,
                 "template": tpl_id, "regulars": regs, "extra": extra.strip(),
-                "brainrot": br_on})                      # the server picks the words from the bank
+                "brainrot": br_on,                       # the server picks the words from the bank
+                "cta": "auto"})                          # a comment keyword when Settings -> 📸 Instagram says so
             print(f"\n== {i}. {title}  [{tpl['name']}, set {r.get('set')}"
                   + (f", guest {', '.join(regs)}" if regs else "") + (f", with {', '.join(co)}" if co else "") + f"]\n{r['script']}")
             set_id, start = r["set"], None
@@ -199,6 +200,8 @@ def main(spec_path):
                 ep["brainrot"] = True                  # one-word captions at render (run_episode.py)
             if r.get("hook_style"):
                 ep["hook_style"] = r["hook_style"]      # the writer's opening (Stats: which hooks work)
+            if r.get("cta"):
+                ep["cta"] = r["cta"]                    # the comment keyword (igreply answers it)
             if spec.get("variation_of"):              # 🔁 a part 2 / another kind of video of an earlier one
                 ep.pop("batch")
                 ep["variation_of"] = spec["variation_of"]

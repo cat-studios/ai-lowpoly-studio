@@ -1,0 +1,393 @@
+"""Comment keyword auto-reply on Instagram (2026-12-05, from a growth Reel the user sent: "Comment RIP and I'll send
+you the system"). A video with a keyword (episode `cta {word, gift, message}`) ends by asking for it; everyone who
+comments that word gets ONE private reply (a DM - Instagram allows one per comment, within 7 days) and a short public
+reply under their comment.
+
+How it runs: the server's `reply_loop` calls `run_once()` every `instagram.reply_every` minutes while
+`instagram.autoreply` is on (Settings -> 📸 Instagram). No webhook (that needs a public web address): it reads the
+comments of your recent posts. Answered comments are remembered in assets/stats/replies.json, so nobody is answered
+twice. The token is the same one Stats uses (Settings -> 📸 Instagram): a Meta app of your own in development mode is
+enough for your own account. An Instagram-login token (starts with "IG") talks to graph.instagram.com, a Facebook
+page token to graph.facebook.com.
+
+Gifts (what the DM gives): "text" (your message only), "facts" (the video's checked facts with their Wikipedia
+links), "wallpaper" (the cover picture, as a Zipline link), "gif" (the video as a GIF, a Zipline link).
+CLI: python pipeline/igreply.py [run | check | words]
+"""
+import json
+import random
+import re
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import settings as S  # noqa: E402
+
+STORE = ROOT / "assets" / "stats" / "replies.json"
+VERSION = "v21.0"
+UA = {"User-Agent": "LowPolyStudio/1.0"}
+DM_DAYS = 7                 # Instagram: a private reply within 7 days of the comment
+POST_DAYS = 45              # posts older than this aren't read any more
+MAX_PER_RUN = 40            # replies per run at most (the rest wait for the next run)
+GAP = 1.2                   # seconds between replies
+PUBLIC = ["Sent! Check your DMs 📩", "Just sent it to you 🐾", "In your DMs now ✨", "Check your messages 💌",
+          "Sent it over! 🐱"]
+GIFTS = {"text": "only your message", "facts": "the facts from the video, with sources",
+         "wallpaper": "a phone wallpaper (the cover picture)", "gif": "the video as a GIF"}
+GIFT_WORDS = {"facts": "the facts with sources", "wallpaper": "the wallpaper", "gif": "the GIF", "text": "it"}
+STOP = set("""the a an and or of to in on at for with is are was were be you your my me i we it this that what why how
+when where who which do does did can could would should will if than then so just not no yes""".split())
+
+
+class IgError(Exception):
+    pass
+
+
+def cfg():
+    return S.load_settings().get("instagram") or {}
+
+
+def creds(c=None):
+    c = c or cfg()
+    return str(c.get("token") or "").strip(), str(c.get("user_id") or "").strip()
+
+
+def graph(token):
+    """Instagram-login tokens ("IG...") use graph.instagram.com, Facebook page tokens graph.facebook.com."""
+    host = "graph.instagram.com" if token.startswith("IG") else "graph.facebook.com"
+    return f"https://{host}/{VERSION}"
+
+
+def _call(method, path, token, **params):
+    q = urllib.parse.urlencode({**params, "access_token": token})
+    url = f"{graph(token)}/{path}"
+    data = None
+    if method == "GET":
+        url += "?" + q
+    else:
+        data = q.encode()
+    req = urllib.request.Request(url, data=data, method=method, headers=UA)
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as exc:
+        body = exc.read().decode("utf-8", "replace")[:400].replace(token, "***")
+        try:
+            msg = json.loads(body).get("error", {}).get("message") or body
+        except Exception:
+            msg = body
+        raise IgError(f"Instagram said no ({exc.code}): {msg}") from None
+
+
+def _json_call(path, token, body):
+    """POST with a JSON body (the messages endpoint wants recipient / message objects)."""
+    req = urllib.request.Request(f"{graph(token)}/{path}?access_token={urllib.parse.quote(token)}",
+                                 data=json.dumps(body).encode(), method="POST",
+                                 headers={**UA, "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as exc:
+        txt = exc.read().decode("utf-8", "replace")[:400].replace(token, "***")
+        try:
+            msg = json.loads(txt).get("error", {}).get("message") or txt
+        except Exception:
+            msg = txt
+        raise IgError(f"Instagram said no ({exc.code}): {msg}") from None
+
+
+# ----------------------------------------------------------------------------- keywords
+def norm_word(w):
+    return re.sub(r"[^A-Z0-9]", "", str(w or "").upper())[:16]
+
+
+def pick_word(title):
+    """A keyword from the title: its longest real word, capitals ("What is inside a volcano?" -> VOLCANO)."""
+    words = [w for w in re.findall(r"[A-Za-z]+", str(title or "")) if w.lower() not in STOP and len(w) >= 3]
+    if not words:
+        return "CAT"
+    return norm_word(max(words, key=lambda w: (min(len(w), 10), -words.index(w))))
+
+
+def cta_of(ep):
+    """The episode's keyword set-up {word, gift, message}, or None."""
+    c = ep.get("cta") if isinstance(ep, dict) else None
+    if not isinstance(c, dict) or not norm_word(c.get("word")):
+        return None
+    gift = c.get("gift") if c.get("gift") in GIFTS else "text"
+    return {"word": norm_word(c["word"]), "gift": gift, "message": str(c.get("message") or "").strip()}
+
+
+def auto_cta(title, c=None):
+    """The keyword set-up for a video made without you (random, batch, auto-make): Settings instagram.cta_auto on ->
+    {word from the title, the default gift, your default message}; else None."""
+    c = c if c is not None else cfg()
+    if not c.get("cta_auto"):
+        return None
+    gift = c.get("cta_gift") if c.get("cta_gift") in GIFTS else "text"
+    return {"word": pick_word(title), "gift": gift, "message": str(c.get("cta_message") or "").strip()}
+
+
+def resolve_cta(asked, title):
+    """A request's "cta": "auto" (the Settings default), a {word, gift, message} dict, or nothing."""
+    if asked == "auto":
+        return auto_cta(title)
+    if isinstance(asked, dict):
+        c = dict(asked)
+        if not norm_word(c.get("word")):
+            c["word"] = pick_word(title)
+        return cta_of({"cta": c})
+    return None
+
+
+def cta_line(cta):
+    """What she says / the caption says: 'Comment VOLCANO and I'll send you the wallpaper!'"""
+    return f"Comment {cta['word']} and I'll send you {GIFT_WORDS.get(cta['gift'], 'it')}!"
+
+
+def says_word(text, word):
+    """Does a comment say the keyword? Whole word, any case, emojis and punctuation around it are fine."""
+    return bool(word) and word in re.findall(r"[A-Z0-9]+", str(text or "").upper())
+
+
+# ----------------------------------------------------------------------------- the store
+def load():
+    try:
+        return json.loads(STORE.read_text(encoding="utf-8"))
+    except Exception:
+        return {"replied": {}, "runs": []}
+
+
+def save(db):
+    db["runs"] = db.get("runs", [])[-50:]
+    S.write_json(STORE, db)
+
+
+# ----------------------------------------------------------------------------- videos with keywords
+def videos_with_cta():
+    """{video key: (episode, cta)} for rendered videos that ask for a keyword."""
+    out = {}
+    for p in (ROOT / "episodes").glob("*.json"):
+        try:
+            e = json.loads(p.read_text(encoding="utf-8-sig"))
+        except Exception:
+            continue
+        c = cta_of(e)
+        key = re.sub(r"[^a-z0-9]+", "_", p.stem.lower()).strip("_")
+        if c and (ROOT / "output" / f"{key}.mp4").exists():
+            out[key] = (e, c)
+    return out
+
+
+def video_for(post, vids, linked):
+    """Which keyword video an Instagram post is: linked by Stats (ig_id), else its caption asks for the keyword,
+    else the title's words are in the caption (stats.match)."""
+    if post["id"] in linked and linked[post["id"]] in vids:
+        return linked[post["id"]]
+    cap = str(post.get("caption") or "").upper()
+    for key, (_e, c) in vids.items():
+        if re.search(r"\bCOMMENT\W+" + re.escape(c["word"]) + r"\b", cap):
+            return key
+    import stats
+    return stats.match(post, {k: e.get("title") or k for k, (e, _c) in vids.items()})
+
+
+# ----------------------------------------------------------------------------- gifts
+def gift_text(key, ep, cta, log=print):
+    """The DM: your message, then the gift (a link or the facts). Never empty."""
+    parts = [cta["message"]] if cta["message"] else []
+    g = cta["gift"]
+    try:
+        if g == "facts":
+            parts.append(facts_text(key))
+        elif g == "wallpaper":
+            pic = ROOT / "output" / f"{key}_cover.jpg"
+            if not pic.exists():
+                raise IgError("this video has no cover picture")
+            parts.append(f"Your wallpaper: {_link(pic, log)}")
+        elif g == "gif":
+            parts.append(f"Your GIF: {_link(make_gif(key, log), log)}")
+    except Exception as exc:
+        log(f"[reply] {key}: the {g} gift couldn't be made ({exc}) - sending the message only")
+    text = "\n\n".join(p for p in parts if p).strip()
+    return text or f"Thanks for watching \"{ep.get('title') or key}\"! 🐾"
+
+
+def facts_text(key):
+    f = ROOT / "build" / key / "facts.json"
+    try:
+        res = json.loads(f.read_text(encoding="utf-8"))
+    except Exception:
+        raise IgError("the video's facts weren't checked")
+    good = [c for c in res.get("claims") or [] if c.get("verdict") == "supported"]
+    if not good:
+        raise IgError("no checked facts")
+    return "The facts from the video:\n" + "\n".join(
+        f"• {c['claim']}" + (f" ({c['source']})" if c.get("source") else "") for c in good[:8])
+
+
+def _link(path, log):
+    import zipline
+    if not zipline.configured():
+        raise IgError("Zipline isn't set up (Settings -> 📮 Posting)")
+    return zipline.upload(path, log=log)
+
+
+def make_gif(key, log):
+    out = ROOT / "output" / "gifs" / f"{key}.gif"
+    if out.exists():
+        return out
+    import subprocess
+    out.parent.mkdir(parents=True, exist_ok=True)
+    r = subprocess.run([sys.executable, str(Path(__file__).with_name("gif.py")), str(ROOT / "output" / f"{key}.mp4"),
+                        str(out)], capture_output=True, text=True, timeout=600)
+    if r.returncode or not out.exists():
+        raise IgError("the GIF couldn't be made")
+    log(f"[reply] made {out.name}")
+    return out
+
+
+# ----------------------------------------------------------------------------- one run
+def _paged(token, path, max_pages=5, **params):
+    out, after = [], None
+    for _ in range(max_pages):
+        d = _call("GET", path, token, **params, **({"after": after} if after else {}))
+        out += d.get("data") or []
+        after = ((d.get("paging") or {}).get("cursors") or {}).get("after")
+        if not after or not (d.get("paging") or {}).get("next"):
+            break
+    return out
+
+
+def _ts(s):
+    try:
+        import calendar
+        return float(calendar.timegm(time.strptime(str(s)[:19], "%Y-%m-%dT%H:%M:%S")))   # Instagram's times are UTC
+    except Exception:
+        return 0.0
+
+
+def run_once(log=print, dry=False, now=None):
+    """Read the comments of recent posts and answer the keyword ones. Returns a summary dict (also stored)."""
+    c = cfg()
+    token, uid = creds(c)
+    summary = {"at": time.time(), "posts": 0, "comments": 0, "replied": 0, "errors": []}
+    if not token or not uid:
+        summary["errors"].append("no Instagram token / account id (Settings -> 📸 Instagram)")
+        return summary
+    now = now or time.time()
+    vids = videos_with_cta()
+    db = load()
+    replied = db.setdefault("replied", {})
+    if not vids:
+        summary["note"] = "no rendered video asks for a keyword yet"
+        db.setdefault("runs", []).append(summary)
+        save(db)
+        return summary
+    import stats
+    linked = {v.get("ig_id"): k for k, v in stats.load().get("videos", {}).items() if v.get("ig_id")}
+    me = str(c.get("username") or "").lower()
+    public_on = c.get("public_reply", True)
+    sent = 0
+    try:
+        posts = _call("GET", f"{uid}/media", token, fields="id,caption,timestamp,permalink,username", limit=40)
+        posts = posts.get("data") or []
+    except IgError as exc:
+        summary["errors"].append(str(exc))
+        db.setdefault("runs", []).append(summary)
+        save(db)
+        return summary
+    for post in posts:
+        if now - _ts(post.get("timestamp")) > POST_DAYS * 86400:
+            continue
+        key = video_for(post, vids, linked)
+        if not key:
+            continue
+        ep, cta = vids[key]
+        me = me or str(post.get("username") or "").lower()
+        summary["posts"] += 1
+        try:
+            comments = _paged(token, f"{post['id']}/comments", fields="id,text,timestamp,username,from", limit=50)
+        except IgError as exc:
+            summary["errors"].append(f"{key}: {exc}")
+            continue
+        for cm in comments:
+            summary["comments"] += 1
+            cid = cm.get("id")
+            who = str(cm.get("username") or (cm.get("from") or {}).get("username") or "").lower()
+            if not cid or cid in replied or (me and who == me) or not says_word(cm.get("text"), cta["word"]):
+                continue
+            if now - _ts(cm.get("timestamp")) > DM_DAYS * 86400:
+                replied[cid] = {"at": now, "video": key, "user": who, "ok": False, "why": "older than 7 days"}
+                continue
+            if sent >= MAX_PER_RUN:
+                break
+            msg = gift_text(key, ep, cta, log)
+            rec = {"at": now, "video": key, "user": who, "word": cta["word"]}
+            if dry:
+                log(f"[reply] would answer @{who} on {key}: {msg[:80]!r}")
+                continue
+            try:
+                _json_call(f"{'me' if c.get('dm_via_me', True) else uid}/messages", token,
+                           {"recipient": {"comment_id": cid}, "message": {"text": msg[:1000]}})
+                rec["dm"] = True
+            except IgError as exc:
+                rec["dm"], rec["why"] = False, str(exc)
+                summary["errors"].append(f"DM to @{who}: {exc}")
+            if public_on:
+                try:
+                    _call("POST", f"{cid}/replies", token, message=random.choice(PUBLIC))
+                    rec["public"] = True
+                except IgError as exc:
+                    rec["public"] = False
+                    summary["errors"].append(f"reply to @{who}: {exc}")
+            rec["ok"] = bool(rec.get("dm"))
+            replied[cid] = rec
+            sent += 1
+            summary["replied"] += 1
+            log(f"[reply] @{who} said {cta['word']} on {key}: " + ("DM sent" if rec["dm"] else "DM failed")
+                + (", public reply" if rec.get("public") else ""))
+            time.sleep(GAP)
+    summary["errors"] = summary["errors"][:10]
+    if not dry:
+        db.setdefault("runs", []).append(summary)
+        save(db)
+    return summary
+
+
+def counts():
+    """Per video: how many people commented the keyword and got their DM (for Stats / the Videos page)."""
+    out = {}
+    for r in load().get("replied", {}).values():
+        v = out.setdefault(r.get("video") or "?", {"asked": 0, "sent": 0})
+        v["asked"] += 1
+        v["sent"] += bool(r.get("dm"))
+    return out
+
+
+def check():
+    """Is the token good? -> {ok, user, error}."""
+    token, uid = creds()
+    if not token or not uid:
+        return {"ok": False, "error": "Add your Instagram token and account id first."}
+    try:
+        me = _call("GET", uid, token, fields="username")
+        return {"ok": True, "user": me.get("username") or uid}
+    except IgError as exc:
+        return {"ok": False, "error": str(exc)}
+
+
+if __name__ == "__main__":
+    arg = sys.argv[1] if len(sys.argv) > 1 else "run"
+    if arg == "check":
+        print(check())
+    elif arg == "words":
+        for k, (e, c) in videos_with_cta().items():
+            print(f"{c['word']:12} {c['gift']:9} {k}")
+    else:
+        print(run_once(dry="--dry" in sys.argv))

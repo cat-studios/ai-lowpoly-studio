@@ -63,7 +63,7 @@ def main(spec_path):
                                                   "character": spec.get("character") or "", "model": model,
                                                   "lines": random.randint(lo, hi), "tone": spec.get("tone") or "",
                                                   "extra": extra, "co_stars": [], "template": tpl_id,
-                                                  "brainrot": bool(spec.get("brainrot"))})
+                                                  "brainrot": bool(spec.get("brainrot")), "cta": "auto"})
         print(f"\n== Episode {i}: {title}  (set {r.get('set')})\n{r['script']}")
         step(0.45, "directing the shots")
         d = call(base, "POST", "/api/autodirect", {"script": r["script"], "set": r["set"], "start": None, "cast": {},
@@ -75,6 +75,8 @@ def main(spec_path):
         ep = {"title": title, "set": d["set"], "start": d["start"], "shots": d["shots"], "script": r["script"],
               "template": tpl_id, "series": {"id": sid, "idea": idea, "part": i, "of": len(titles)},
               "set_style": "base"}
+        if r.get("cta"):
+            ep["cta"] = r["cta"]                  # the comment keyword (igreply answers it)
         if spec.get("brainrot"):
             ep["brainrot"] = True                 # 🧠 one word per caption at render
         if r.get("hook_style"):
