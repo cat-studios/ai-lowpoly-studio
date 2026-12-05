@@ -92,6 +92,36 @@ class RunOnce(unittest.TestCase):
             self.assertEqual(r2["replied"], 0)
             self.assertEqual(len(dms), 1)
 
+    def test_dm_goes_to_the_account_id_and_a_failed_one_is_retried(self):
+        self.assertEqual(igreply.dm_path("IGabc", "178"), "178")       # Instagram login: never "me"
+        self.assertEqual(igreply.dm_path("EAAB", "178"), "me")         # a Facebook page token
+        now = time.time()
+        stamp = time.strftime("%Y-%m-%dT%H:%M:%S+0000", time.gmtime(now - 60))
+        ep = {"title": "Cats", "cta": {"word": "GRAVITY", "gift": "text", "message": "hi"}}
+        db = {"replied": {"c1": {"at": now - 300, "user": "fan", "ok": False, "dm": False, "public": True,
+                                 "why": "Instagram said no (400)"}}, "runs": []}
+        paths, publics = [], []
+
+        def fake_call(method, path, token, **p):
+            if path.endswith("/media"):
+                return {"data": [{"id": "p1", "caption": "Comment GRAVITY", "timestamp": stamp}]}
+            if path.endswith("/comments"):
+                return {"data": [{"id": "c1", "text": "gravity", "timestamp": stamp, "username": "fan"}]}
+            publics.append(path)
+            return {"id": "r"}
+
+        with mock.patch.object(igreply, "cfg", return_value={"token": "IGtok", "user_id": "178", "public_reply": True}), \
+                mock.patch.object(igreply, "videos_with_cta", return_value={"cats": (ep, igreply.cta_of(ep))}), \
+                mock.patch.object(igreply, "_call", side_effect=fake_call), \
+                mock.patch.object(igreply, "_json_call", side_effect=lambda path, tok, body: paths.append(path) or {}), \
+                mock.patch.object(igreply, "load", return_value=db), mock.patch.object(igreply, "save"), \
+                mock.patch.object(igreply, "GAP", 0), mock.patch("stats.load", return_value={"videos": {}}):
+            igreply.run_once(log=lambda *_: None, now=now)
+        self.assertEqual(paths, ["178/messages"])
+        self.assertEqual(publics, [])                                   # its public reply was already there
+        self.assertTrue(db["replied"]["c1"]["ok"])
+        self.assertEqual(db["replied"]["c1"]["tries"], 2)
+
     def test_no_token(self):
         with mock.patch.object(igreply, "cfg", return_value={}):
             self.assertTrue(igreply.run_once(log=lambda *_: None)["errors"])

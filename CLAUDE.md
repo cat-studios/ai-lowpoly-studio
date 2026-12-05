@@ -1359,7 +1359,7 @@ browser-checked in dev; never run against the live API - no token in dev or prod
   Settings `instagram.cta_auto/cta_gift/cta_message`; `resolve_cta(asked, title)` ("auto" or a dict); `cta_line`.
   `run_once`: `GET <uid>/media` (posts within `POST_DAYS` 45) -> `video_for` (stats `ig_id`, else "COMMENT WORD" in
   the caption, else `stats.match`) over `videos_with_cta()` (rendered episodes with a keyword) -> comments
-  (`_paged`) -> `says_word` (whole word, any case) -> private reply `POST me/messages {recipient: {comment_id}}`
+  (`_paged`) -> `says_word` (whole word, any case) -> private reply `POST <IG id>/messages {recipient: {comment_id}}` (`dm_path`: "me" only for Facebook page tokens - an Instagram-login token got 400 "Object with ID 'me' ... does not support this operation" in production; a failed DM is tried again on the next runs, `DM_TRIES` 3, without a second public reply)
   (one per comment, `DM_DAYS` 7 - older ones are recorded as not sent) + optional public `POST <cid>/replies`
   (`PUBLIC` texts), `MAX_PER_RUN` 40, `GAP` 1.2 s; every answered comment id in `assets/stats/replies.json`
   (`replied`, `runs`) so it is never answered twice; own comments skipped. `graph(token)`: "IG..." tokens ->

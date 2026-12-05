@@ -36,6 +36,7 @@ DM_DAYS = 7                 # Instagram: a private reply within 7 days of the co
 POST_DAYS = 45              # posts older than this aren't read any more
 MAX_PER_RUN = 40            # replies per run at most (the rest wait for the next run)
 GAP = 1.2                   # seconds between replies
+DM_TRIES = 3           # a DM that failed is tried again on the next runs, this many times in all
 PUBLIC = ["Sent! Check your DMs 📩", "Just sent it to you 🐾", "In your DMs now ✨", "Check your messages 💌",
           "Sent it over! 🐱"]
 GIFTS = {"text": "only your message", "facts": "the facts from the video, with sources",
@@ -56,6 +57,13 @@ def cfg():
 def creds(c=None):
     c = c or cfg()
     return str(c.get("token") or "").strip(), str(c.get("user_id") or "").strip()
+
+
+def dm_path(token, uid):
+    """Whose messages endpoint sends a private reply. Instagram login: the account's own id
+    (POST graph.instagram.com/<IG id>/messages - "me" answers 400 "Object with ID 'me' ... does not support this
+    operation", production 2026-12-05); a Facebook page token: "me" = the page."""
+    return uid if token.startswith("IG") or not token else "me"
 
 
 def graph(token):
@@ -341,26 +349,33 @@ def run_once(log=print, dry=False, now=None):
             summary["comments"] += 1
             cid = cm.get("id")
             who = str(cm.get("username") or (cm.get("from") or {}).get("username") or "").lower()
-            if not cid or cid in replied or (me and who == me) or not says_word(cm.get("text"), cta["word"]):
+            if not cid or (me and who == me) or not says_word(cm.get("text"), cta["word"]):
                 continue
+            before = replied.get(cid)
+            if before and (before.get("ok") or before.get("why") == "older than 7 days"
+                           or before.get("tries", 1) >= DM_TRIES):
+                continue                                    # answered (or given up): never twice
             if now - _ts(cm.get("timestamp")) > DM_DAYS * 86400:
                 replied[cid] = {"at": now, "video": key, "user": who, "ok": False, "why": "older than 7 days"}
                 continue
             if sent >= MAX_PER_RUN:
                 break
             msg = gift_text(key, ep, cta, log)
-            rec = {"at": now, "video": key, "user": who, "word": cta["word"]}
+            rec = {"at": now, "video": key, "user": who, "word": cta["word"],
+                   "tries": (before or {}).get("tries", 1) + 1 if before else 1}
+            if before and before.get("public"):
+                rec["public"] = True                        # a retried DM: the public reply is already there
             if dry:
                 log(f"[reply] would answer @{who} on {key}: {msg[:80]!r}")
                 continue
             try:
-                _json_call(f"{'me' if c.get('dm_via_me', True) else uid}/messages", token,
+                _json_call(f"{dm_path(token, uid)}/messages", token,
                            {"recipient": {"comment_id": cid}, "message": {"text": msg[:1000]}})
                 rec["dm"] = True
             except IgError as exc:
                 rec["dm"], rec["why"] = False, str(exc)
                 summary["errors"].append(f"DM to @{who}: {exc}")
-            if public_on:
+            if public_on and not rec.get("public"):
                 try:
                     _call("POST", f"{cid}/replies", token, message=random.choice(PUBLIC))
                     rec["public"] = True
