@@ -2517,6 +2517,10 @@
     ]
   },
   "contact_shadows": true,
+  "materials": {
+    "floor": "wood",
+    "wall": "plaster"
+  },
   "room": [
     10.0,
     8.0

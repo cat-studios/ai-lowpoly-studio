@@ -1944,6 +1944,10 @@
     ]
   },
   "contact_shadows": true,
+  "materials": {
+    "floor": "grass",
+    "wall": "plaster"
+  },
   "marks": {
     "center": [
       0.0,

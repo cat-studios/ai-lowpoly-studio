@@ -2147,6 +2147,10 @@
     ]
   },
   "contact_shadows": true,
+  "materials": {
+    "floor": "tile_small",
+    "wall": "plaster"
+  },
   "room": [
     10.0,
     8.0

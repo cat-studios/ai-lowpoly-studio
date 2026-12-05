@@ -578,8 +578,8 @@ def size_of(word, is_key):
 PICTURE_SKIP = {"captions", "branding", "look", "look_preset", "music", "ambience", "translations", "hook_style",
                 "brainrot", "idea", "series", "batch", "remix", "variation_of", "script"}      # top-level, never in Blender
 SHOT_SKIP = {"sfx", "sfx_at", "sfx_volume", "hud", "phone", "texts"}                       # per shot, sound / overlays only
-PICTURE_CODE = ["blender_build.py", "blender_sets.py", "blender_opart.py", "blender_cast.py", "blender_fx.py", "blender_fire.py", "blender_lights.py", "blender_models.py",
-                "animlib.py", "catalog.py", "setgen.py"]
+# every blender_*.py is hashed too (a new Blender module - blender_puff, blender_detail - was left out by hand)
+PICTURE_CODE = ["animlib.py", "catalog.py", "setgen.py"]
 FILE_EXTS = {".blend", ".vrm", ".glb", ".fbx", ".obj", ".mtl", ".png", ".jpg", ".jpeg", ".json"}
 
 
@@ -605,7 +605,7 @@ def picture_key(ep):
     data = {k: v for k, v in ep.items() if k not in PICTURE_SKIP}
     data["shots"] = [{k: v for k, v in s.items() if k not in SHOT_SKIP} for s in ep.get("shots") or []]
     h = hashlib.sha1(json.dumps(data, sort_keys=True, default=str).encode("utf-8"))
-    for f in PICTURE_CODE:
+    for f in sorted({p.name for p in (ROOT / "pipeline").glob("blender_*.py")}) + PICTURE_CODE:
         p = ROOT / "pipeline" / f
         if p.exists():
             h.update(p.read_bytes())

@@ -827,7 +827,9 @@ slide sideways instead (a script or shot can also ask for the move `glide`). Bot
 video re-renders when you switch them.
 
 Ready places have their own light setup: a soft fill light from the other side, a rim light behind her that makes
-her stand out from the background, and soft shadows under the furniture.
+her stand out from the background, and soft shadows under the furniture. Their floors and walls have small
+textures drawn in code (wood planks, tiles with grout, brick, stone, grass, sand...) - soft and blurry like N64
+textures, in the place's own colours.
 
 Presets: N64 Haze (default), Clean Retro, VHS Tape, PS1 Crunch, Game Boy, Dreamy Pastel, Spooky Night, Toy Box (crisp big pixels, full colour, none of the haze),
 HD Anime (rendered at 540×960 with smooth edges and a soft glow - slower to render; her model's textures are still

@@ -167,7 +167,7 @@ PLACES = {
                 W("menu_board", 0.0, 3.6)],
     ),
     "r_bakery": dict(
-        name="Bakery", indoor=True, floor="checker", light="day", ambience="amb_jazz_clink", lamps="pendant",
+        name="Bakery", indoor=True, wall_mat="brick", floor="checker", light="day", ambience="amb_jazz_clink", lamps="pendant",
         words="bakery bake baking bread cake cakes cupcake croissant pastry dessert sweet donut cookie baker",
         description="A little bakery: a glass counter of cakes, bread shelves, a menu board and a table.",
         palette=dict(floor=["#f4e4d4", "#d89a8a"], wall="#fff0e4", trim="#c07a6a", accent="#ff8fb8",
@@ -294,7 +294,7 @@ PLACES = {
                 T("energy_core", 3.6, 3.2), T("robot", 2.2, 0.0, rot=-20, v="white")],
     ),
     "r_castle": dict(
-        name="Castle Throne Room", indoor=True, floor="checker", light="sunset", ambience="amb_spooky",
+        name="Castle Throne Room", indoor=True, wall_mat="stone", floor="checker", light="sunset", ambience="amb_spooky",
         lamps="chandelier",
         words="castle king queen prince princess royal throne kingdom knight medieval dragon crown palace "
               "royalty",
@@ -309,7 +309,7 @@ PLACES = {
                 W("castle_banner", -3.0, 3.8, v="blue"), W("castle_banner", 3.0, 3.8, v="blue")],
     ),
     "r_haunted_house": dict(
-        name="Haunted House", indoor=True, floor="planks", light="night", ambience="amb_spooky", lamps="chandelier",
+        name="Haunted House", indoor=True, wall_mat="wood", floor="planks", light="night", ambience="amb_spooky", lamps="chandelier",
         words="haunted ghost ghosts spooky scary horror halloween creepy vampire witch curse cursed monster "
               "night mansion",
         description="A haunted old house at night: a coffin, a creepy mirror, cobwebs, candles and a rocking horse.",
@@ -452,7 +452,7 @@ PLACES = {
         deck="#8a5a3a",
     ),
     "r_candy_land": dict(
-        name="Candy Land", indoor=False, floor="grass", light="day", ambience="amb_birds", backdrop="",
+        name="Candy Land", indoor=False, floor_mat="sugar", floor="grass", light="day", ambience="amb_birds", backdrop="",
         words="candy sweet sweets sugar chocolate lollipop gingerbread dessert cupcake ice cream gummy "
               "fairytale wonderland",
         description="A candy land: a gingerbread house, giant lollipops, candy canes, candy mushrooms and an ice "
@@ -492,6 +492,8 @@ def _add(recipe, kind, pos, rot_deg=0.0, v=None, s=1.0, z=0.0):
     return d
 
 
+FLOOR_DETAIL = {"planks": "wood", "checker": "tile", "checker_small": "tile_small", "metal": "metal",
+                "grass": "grass", "sand": "sand", "snow": "snow", "road": "asphalt"}
 # light -> (fill [colour, sun strength], outdoor rim colour, rim watts)
 RIG_LIGHT = {"day": (["#b8ccff", 0.55], "#fff2d6", 1200.0),
              "sunset": (["#8f9cff", 0.5], "#ffa060", 1400.0),
@@ -521,6 +523,9 @@ def recipe(pid):
     rec["lights"] = {"fill": list(p.get("fill") or fill),
                      "rim": list(p.get("rim") or [pal["light"] if indoor else rim_col, rim_w])}
     rec["contact_shadows"] = True
+    # code-made materials (blender_detail): the floor's kind from its pattern, the walls plaster unless the place says
+    rec["materials"] = {"floor": p.get("floor_mat") or FLOOR_DETAIL.get(p["floor"], "plaster"),
+                        "wall": p.get("wall_mat") or "plaster"}
     if light == "stage":       # the talk show: dark, a spotlight on her (blender_build reads shot_light)
         rec["light"], rec["shot_light"] = "night", "stage"
     marks = {"center": [0.0, 0.0], "front": [0.0, -2.5], "left": [-2.6, -0.5], "right": [2.6, -0.5],

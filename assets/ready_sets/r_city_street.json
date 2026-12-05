@@ -2969,6 +2969,10 @@
     ]
   },
   "contact_shadows": true,
+  "materials": {
+    "floor": "asphalt",
+    "wall": "plaster"
+  },
   "marks": {
     "center": [
       0.0,

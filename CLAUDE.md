@@ -1119,7 +1119,20 @@ production)
   (also a `catalog.MOVES` word): the camera slides sideways across her, `GLIDE_SHARE` 0.14 of its distance each way,
   alternating direction per shot. Not checked against props: a glide can pass close to one (the clear-view check is
   for the static spot).
-- Not done yet from the same plan: code-made materials (wood, tiles, brick, fabric, grass).
+- **Code-made materials** (`pipeline/blender_detail.py`; storyboards `zz_check_detail_<place>`): tiny greyscale
+  DETAIL textures drawn in Python inside Blender (`draw`: wood = two plank rows with grain + joints, tile /
+  tile_small grout, metal seams + rivets, plaster, brick, stone, grass / sand / snow / asphalt / sugar speckle,
+  fabric weave; `SIZES` = px and the metres each covers), packed into the .blend, Linear-filtered (GPU mipmaps =
+  N64-soft; a shader pattern aliased at 1 sample). `material` = the slot's own colour x detail (stored /1.15, scaled
+  back), fogged; `apply` gives every slot of an object its detail copy + world UVs. `blender_sets.detail(o, part,
+  slot)` on the indoor floor (`tiles` returns its object), the back / left walls and the outdoor ground when the
+  recipe has `materials {floor, wall}` and ComfyUI gave that slot no texture. Ready places: `FLOOR_DETAIL` by floor
+  pattern, walls plaster; `wall_mat` / `floor_mat` per place (castle stone, bakery brick, haunted house wood,
+  candy land sugar). Gotcha: set a generated image's colour space BEFORE its pixels (after = all black).
+- `run_episode.picture_key` now hashes every `pipeline/blender_*.py` (PICTURE_CODE named them by hand and missed
+  blender_puff and the new blender_detail - frames of a changed Blender module would have been reused).
+- Not done: fabric on props (stock parts have no material word yet); made sets keep their flat look (no rig, no
+  materials).
 
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no
