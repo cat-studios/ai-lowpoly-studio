@@ -176,10 +176,11 @@ function drawVideos() {
           : '<span class="check-chip ok" title="The check after the render found nothing">✓ checked</span>') : ""}
         ${v.postiz ? `<span class="check-chip ${pzState(v) === "posted" ? "ok" : ""}" title="Sent to Postiz: ${esc(Object.entries(v.postiz).map(([p, s]) => `${p} ${s.toLowerCase()}`).join(", "))}">📤 ${pzState(v)}</span>` : ""}
         ${v.instagram ? `<a class="check-chip ok" href="${esc(v.instagram.permalink || "#")}" target="_blank" rel="noopener" title="Posted to Instagram ${esc(new Date(v.instagram.at * 1000).toLocaleString())}">📸 ${v.instagram.trial ? "trial reel" : "posted"}</a>` : ""}
+        ${(v.scheduled || []).map((it) => `<a class="check-chip" href="#calendar" title="On the post calendar: ${esc(it.platform)} ${esc(new Date(it.at * 1000).toLocaleString())}">📅 ${esc(new Date(it.at * 1000).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }))}</a>`).join("")}
         ${v.zipline ? `<a class="check-chip" href="${esc(v.zipline)}" target="_blank" rel="noopener" title="On your Zipline">🔗 Zipline</a>` : ""}</div>
       <div class="btns"><a class="btn" href="${esc(v.url)}" download>⬇ Download</a>
         ${v.episode ? `<button data-redit="${esc(v.episode)}" class="primary">✏️ Edit</button>` : ""}
-        ${!v.previous ? `<button data-igpost="${esc(v.key)}" title="Post it to Instagram as a Reel or trial reel">📸 Post</button>` : ""}
+        ${!v.previous ? `<button data-igpost="${esc(v.key)}" title="Post it to Instagram as a Reel or trial reel - now or at a time you pick">📸 Instagram</button>` : ""}
         ${META.settings.postiz?.url ? `<button data-pz="${esc(v.key)}">📤 Postiz</button>` : ""}
         ${META.settings.zipline?.url ? `<button data-zip="${esc(v.key)}" title="Upload to your Zipline and copy the link">🔗 Link</button>` : ""}
         ${v.sheet ? `<button data-sheet="${esc(v.sheet)}" title="One frame from every shot">🎞 Shots</button>` : ""}
@@ -275,16 +276,33 @@ function drawVideos() {
           <option value="MANUAL" ${d.graduation === "MANUAL" ? "selected" : ""}>I'll share it myself in the Instagram app</option></select></label>
         <label class="check"><input type="checkbox" data-igfeed ${d.share_to_feed ? "checked" : ""}> Also show it on my profile grid</label>
         <label class="small">Cover <select data-igcover>${[["a", "Cover A (with the title)"], ["b", "Cover B"], ["frame", "Just its frame"], ["off", "The first frame"]].map(([k, l]) => `<option value="${k}" ${d.cover === k ? "selected" : ""}>${l}</option>`).join("")}</select></label></div>
-      <div class="btns"><button class="primary" data-iggo ${r.ready && !r.needs_zipline && !(r.problems || []).length ? "" : "disabled"}>📸 Post now</button><button data-igx>Cancel</button></div><div class="inline-job" data-igjob></div>
-      <p class="muted small" style="margin:4px 0 0">This publishes on Instagram straight away (Instagram allows 50 posts a day from apps). Trial reels can be shared with your followers later in the Instagram app.</p></div>`;
+      <div class="pz-cap"><b>📅 When</b> <input type="datetime-local" data-igwhen style="max-width:240px"> <span class="muted small" data-igwhy>finding the next free time slot…</span></div>
+      <div class="btns"><button class="primary" data-igsched ${r.ready && !r.needs_zipline && !(r.problems || []).length ? "" : "disabled"}>📅 Schedule</button><button data-iggo ${r.ready && !r.needs_zipline && !(r.problems || []).length ? "" : "disabled"}>📸 Post now</button><button data-igx>Cancel</button></div><div class="inline-job" data-igjob></div>
+      <p class="muted small" style="margin:4px 0 0">📅 Schedule puts it on the <a href="#calendar">post calendar</a> - the studio posts it at that time (it has to be running then). 📸 Post now publishes straight away. Instagram allows 50 posts a day from apps; trial reels can be shared with your followers later in the Instagram app.</p></div>`;
+    const igLocal = (ts) => { const d = new Date(ts * 1000); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
+    api("GET", "/api/schedule/slot?platform=instagram").then((s) => {
+      if (!box.isConnected) return;
+      $("[data-igwhen]", box).value = igLocal(s.at);
+      $("[data-igwhy]", box).textContent = "the next free time slot (Settings → 📸 Instagram → Post calendar)";
+    }).catch(() => { $("[data-igwhy]", box).textContent = ""; });
+    const igSpec = () => ({ caption: $("[data-igcap]", box).value, comment: $("[data-igcom]", box).value.trim(), trial: $("[data-igtrial]", box).checked,
+      graduation: $("[data-iggradv]", box).value, share_to_feed: $("[data-igfeed]", box).checked, cover: $("[data-igcover]", box).value });
+    $("[data-igsched]", box).onclick = guard(async () => {
+      const v = $("[data-igwhen]", box).value;
+      if (!v) throw new Error("Pick a day and time first");
+      const at = new Date(v).getTime() / 1000;
+      const r2 = await api("POST", "/api/schedule", { video, platform: "instagram", at, spec: igSpec() });
+      toast(`📅 Scheduled for ${new Date(r2.item.at * 1000).toLocaleString()}`);
+      box.innerHTML = "";
+      api("GET", "/api/videos").then((vv) => { VID_ALL = vv; drawVideos(); });
+    });
     $("[data-igx]", box).onclick = () => { box.innerHTML = ""; };
     if ($("[data-igset]", box)) $("[data-igset]", box).onclick = () => { localStorage.setItem("lp_stab", "instagram"); };
     $("[data-igtrial]", box).onchange = (ev) => { $("[data-iggrad]", box).hidden = !ev.target.checked; };
     $("[data-iggo]", box).onclick = guard(async () => {
       const trial = $("[data-igtrial]", box).checked;
       if (!await uiConfirm(`Post this to Instagram now as a ${trial ? "trial reel" : "Reel"}? It goes live straight away.`, { title: "Post to Instagram", ok: "📸 Post now" })) return;
-      const job = await api("POST", "/api/instagram/post", { video, caption: $("[data-igcap]", box).value, comment: $("[data-igcom]", box).value.trim(),
-        trial, graduation: $("[data-iggradv]", box).value, share_to_feed: $("[data-igfeed]", box).checked, cover: $("[data-igcover]", box).value });
+      const job = await api("POST", "/api/instagram/post", { video, ...igSpec() });
       $("[data-iggo]", box).disabled = true;
       watchJob(job, $("[data-igjob]", box), (j) => {
         if (j.status === "done") { toast("Posted to Instagram ✓"); api("GET", "/api/videos").then((v) => { VID_ALL = v; drawVideos(); }); }
@@ -297,8 +315,8 @@ function drawVideos() {
     const r = await api("POST", "/api/postiz/captions", { video });
     if (!r.ok) throw new Error(r.error);
     const caps = r.captions;
-    for (const [id, c] of Object.entries(caps)) if (c.platform === "instagram") delete caps[id];   // Instagram: 📸 Post (the studio posts it itself)
-    if (!Object.keys(caps).length) throw new Error("No channels ticked besides Instagram - Instagram is posted with 📸 Post; choose others in Settings → 📤 Postiz");
+    for (const [id, c] of Object.entries(caps)) if (c.platform === "instagram") delete caps[id];   // Instagram: the 📸 Instagram button (the studio posts it itself)
+    if (!Object.keys(caps).length) throw new Error("No channels ticked besides Instagram - Instagram is posted with the 📸 Instagram button; choose others in Settings → 📤 Postiz");
     const icon = { instagram: "📸", facebook: "📘", tiktok: "🎵", youtube: "▶", discord: "💬" };
     box.innerHTML = `<div class="panel" style="margin-top:8px"><h4 style="margin:0 0 6px">📤 Drafts for Postiz <span class="muted small">— edit anything, then send</span></h4>
       ${Object.entries(caps).map(([id, c]) => `<div class="pz-cap"><b>${icon[c.platform] || "•"} ${esc(c.name || c.platform)}</b>

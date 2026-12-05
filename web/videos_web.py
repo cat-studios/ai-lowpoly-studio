@@ -43,6 +43,14 @@ def list_videos():
         ig_posts = json.loads((SV.OUTPUT / "instagram.json").read_text(encoding="utf-8"))
     except Exception:
         ig_posts = {}
+    try:                                         # 📅 waiting on the post calendar (pipeline/schedule.py)
+        import schedule
+        waiting = {}
+        for it in schedule.items(active_only=True):
+            waiting.setdefault(it["video"], []).append({"id": it["id"], "platform": it["platform"], "at": it["at"],
+                                                        "status": it["status"]})
+    except Exception:
+        waiting = {}
     for v in sorted(SV.OUTPUT.glob("*.mp4"), key=lambda p: p.stat().st_mtime, reverse=True):
         sheet = v.with_name(v.stem + "_shots.png")
         ep = by_slug.get(v.stem)
@@ -73,6 +81,7 @@ def list_videos():
                     "postiz": {p: (e.get("state") or "DRAFT") for p, e in sent.get(v.stem, {}).items()
                                if isinstance(e, dict)} or None,
                     "instagram": (ig_posts.get(v.stem) or [None])[-1],
+                    "scheduled": waiting.get(v.stem),
                     "zipline": (zip_links.get(v.name) or {}).get("url")
                     if (zip_links.get(v.name) or {}).get("size") == v.stat().st_size else None,
                     "sheet": f"/media/{sheet.name}" if sheet.exists() else None,

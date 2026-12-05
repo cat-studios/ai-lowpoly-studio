@@ -3,6 +3,7 @@ show_topic (a model of the thing beside her / a cutaway), gestures from words, e
 python -m unittest discover tests"""
 import sys
 import unittest
+from unittest import mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
@@ -102,6 +103,14 @@ class EyeContact(unittest.TestCase):
                  {"camera": "tiny", "action": "idle", "line": "x", "speaker": "mom"}]
         AD.eye_contact(shots)
         self.assertEqual([s["camera"] for s in shots], ["side", "side", "high", "tiny"])
+
+
+
+class DescribingWords(unittest.TestCase):
+    def test_every_single_time_is_no_thing(self):
+        import direct_story
+        with mock.patch.object(direct_story, "_imported_words", return_value={"single", "flower"}):
+            self.assertIsNone(direct_story.topic_thing("Every single time.", "Why do cats knock things off tables?"))
 
 
 if __name__ == "__main__":

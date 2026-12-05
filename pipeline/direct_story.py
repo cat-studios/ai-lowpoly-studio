@@ -585,8 +585,10 @@ hedgehog squirrel deer moose hippo rhino crocodile goldfish""".split())
 SHOW_STOP = set("""world place thing things stuff part side back front home life time way day night people water air
 light body mind head heart face self lot bit kind sort end start top bottom base set pack piece model version low poly
 free simple small large big new old one two three left right
+single double triple whole only same other last first next real true full empty perfect entire extra main
 door doors window windows wall floor bed chair sofa couch table desk lamp shelf counter rug curtain stairs""".split())
-# (furniture is the set's own: "the windows are on fire" / "I lay down on the bed" mean the room's, not a model)
+# (describing words: an imported model named "Flower Single" made "every single time" bring on a flower;
+# furniture is the set's own: "the windows are on fire" / "I lay down on the bed" mean the room's, not a model)
 DETS = set("""a an the this that these those my your our their its his her some every each any one two three four five
 six seven eight nine ten no another giant tiny huge little big old""".split())
 DEMO_EVERY = 2         # at most one line in this many shows its thing (the others are her, talking to you)

@@ -795,7 +795,7 @@ The "Comment WORD and I'll send you…" trick from growth Reels, built in. Setti
    plus a short "Sent! Check your DMs 📩" under their comment (optional). What they get: your message, the video's
    facts with sources, the cover as a phone wallpaper or the video as a GIF (the last two need Zipline for the link).
    Nobody gets two DMs for one comment; your own comments are skipped. ▶ Check comments now runs it at once.
-4. **📸 Post** (Videos page, every video): Instagram is posted from the studio itself, not through Postiz (the Postiz
+4. **📸 Instagram** (Videos page, every video): Instagram is posted from the studio itself, not through Postiz (the Postiz
    drafts box leaves Instagram out). The box shows the AI's caption (with the keyword line and hashtags) and first
    comment to edit, 🧪 Trial reel (ticked by default: shown to people who don't follow you first; Instagram shares a
    winner with your followers by itself, or you do it in the app), "Also show it on my profile grid" and the cover.
@@ -806,6 +806,13 @@ The "Comment WORD and I'll send you…" trick from growth Reels, built in. Setti
    numbers and the keyword auto-reply find it. Cards show "📸 trial reel" / "📸 posted" (opens the post) and a
    "📸 On Instagram" filter. Defaults in Settings → 📸 Instagram → Posting. The token needs
    `instagram_business_content_publish` too. Instagram allows about 50 API posts a day.
+5. **📅 Schedule** (in the same box): pick a day and time (it starts at the next free **time slot** - Settings →
+   📸 Instagram → Post calendar: times of day and weekdays, like Postiz's) and the studio posts it then, with the
+   caption and options you set. The **📅 Calendar** page (top bar) shows the month: waiting, posted (also the ones you
+   posted straight away), failed and missed posts; click one to change its time or caption, post it now or cancel it.
+   Cards show "📅 9 Dec, 18:00". The studio has to be running at that time; a post up to 12 hours late still goes
+   out when it starts again, an older one is marked missed so you pick a new time. Other platforms join this calendar
+   when the studio posts to them itself (Postiz drafts keep their own calendar in Postiz).
 
 **The token stays alive by itself**: a token from Meta's dashboard lasts 60 days. While the studio runs it renews an
 Instagram-login token ("IG…") every week (Settings → 📸 Instagram shows "good until …" and 🔁 Renew now). If the

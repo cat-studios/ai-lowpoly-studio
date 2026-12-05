@@ -283,7 +283,7 @@ const S_TABS = {
   instagram: ["📸 Instagram", [
     ["Your account", [
       ["instagram.user_id", "Instagram account id", "text", {}, "Your Instagram professional account's id (developers.facebook.com → your app → Instagram → API setup; with Instagram login it's the id \"me\" answers)."],
-      ["instagram.token", "Instagram access token", "password", {}, "A long-lived token from your own Meta app. Stats needs insights; the auto-reply needs comments + messages (instagram_business_manage_comments, instagram_business_manage_messages); 📸 Post needs instagram_business_content_publish. Stored only on this PC."],
+      ["instagram.token", "Instagram access token", "password", {}, "A long-lived token from your own Meta app. Stats needs insights; the auto-reply needs comments + messages (instagram_business_manage_comments, instagram_business_manage_messages); the 📸 Instagram button (posting) needs instagram_business_content_publish. Stored only on this PC."],
       ["instagram.check", "", "igcheck"],
     ]],
     ["💬 Comment keyword auto-reply", [
@@ -297,7 +297,11 @@ const S_TABS = {
       ["instagram.cta_gift", "  ↳ What they get", "select", { options: ["text", "facts", "wallpaper", "gif"], labels: { text: "Only my message", facts: "The video's facts with sources (fact videos)", wallpaper: "A phone wallpaper (the cover, via Zipline)", gif: "The video as a GIF (via Zipline)" } }],
       ["instagram.cta_message", "  ↳ The DM's message", "text", { placeholder: "Empty = \"Here you go! 🐾\" + what they asked for" }, "{title} = the video's title, {word} = the keyword."],
     ]],
-    ["📸 Posting (the Videos page's 📸 Post)", [
+    ["📅 Post calendar", [
+      ["schedule.times", "Time slots", "list", { placeholder: "12:00\n18:00" }, "One time a line (24-hour, this PC's time). 📅 Schedule offers the next free one; you can still pick any time. Scheduled posts are on the 📅 Calendar page - the studio has to be running when one is due."],
+      ["schedule.days", "Days", "list", { placeholder: "Mon\nTue\nWed\nThu\nFri\nSat\nSun" }, "One a line (Mon ... Sun). Empty = every day."],
+    ]],
+    ["📸 Posting (the Videos page's 📸 Instagram button)", [
       ["instagram.trial_reels", "Post as trial reels", "bool", {}, "Trial reels are shown to people who don't follow you first, so a flop doesn't reach your followers. Changeable in the Post box each time."],
       ["instagram.graduation", "  ↳ When a trial reel does well", "select", { options: ["SS_PERFORMANCE", "MANUAL"], labels: { SS_PERFORMANCE: "Instagram shares it with my followers by itself", MANUAL: "I'll share it myself in the Instagram app" } }],
       ["instagram.share_to_feed", "Show Reels on my profile grid", "bool", {}],
