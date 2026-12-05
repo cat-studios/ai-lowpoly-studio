@@ -43,6 +43,7 @@ SOURCES = {
     "bluesky": ("bluesky", "🦋 Bluesky trending"),
     "hackernews": ("hackernews", "🧡 Hacker News"),
     "youtube": ("youtube", "▶️ YouTube popular"),
+    "reddit": ("reddit", "👽 Reddit"),
     "mine": (None, "✍ Yours"),
 }
 NEWS_SECTIONS = ("SCIENCE", "TECHNOLOGY", "HEALTH")
@@ -60,6 +61,7 @@ CURIOUS = re.compile(r"\b(invent\w*|discover\w*|first|launch\w*|patent\w*|opens?
                      r"invention|demonstrat\w*|unveil\w*|published|premiere\w*|lands?|landed|orbit\w*|telescope|"
                      r"zoo|museum|bridge|tower|railway|subway|toy|game|animal|dinosaur|fossil|comet|planet)\b", re.I)
 PER_SOURCE = 30              # trending items per source per fetch
+PER_SOURCE_OF = {"reddit": 45}   # Reddit's subreddits are the richest source of questions
 STALE_HOURS = 12             # the Ideas page fetches again when the newest batch is older than this
 
 # never a cute catgirl video: the AI filter checks too, this keeps the obvious ones from ever reaching it
@@ -228,6 +230,74 @@ def youtube_popular(key):
     return out
 
 
+# --------------------------------------------------------------------------- Reddit (official API, app-only login)
+# Reddit refuses its public .json / RSS without an account (403), so this uses a free "script" app's client id +
+# secret (reddit.com/prefs/apps) with the client_credentials grant: read-only, public posts, never as the user.
+REDDIT_SUBS = ["hypotheticalsituation", "whatif", "todayilearned", "interestingasfuck", "explainlikeimfive",
+               "askscience", "NoStupidQuestions", "Showerthoughts", "AskReddit"]
+REDDIT_UA = "windows:lowpolystudio:1.0 (video ideas, read-only)"
+REDDIT_PER_SUB = 12                   # top posts of the day asked per subreddit
+# AskReddit is mostly opinion threads: only the hypothetical ones become videos
+REDDIT_ONLY = {"askreddit": re.compile(r"\b(what if|what would happen|would you rather|hypothetical\w*|if you could|"
+                                       r"imagine)\b", re.I)}
+_REDDIT_TOKEN = {}
+
+
+def reddit_subs(cfg):
+    subs = cfg.get("reddit_subs")
+    if isinstance(subs, str):
+        subs = subs.splitlines()
+    out = []
+    for s in subs if subs else REDDIT_SUBS:
+        s = re.sub(r"^(https?://)?(www\.|old\.)?(reddit\.com)?/?(r/)?", "", str(s).strip(), flags=re.I).strip("/ ")
+        if re.fullmatch(r"\w{2,30}", s) and s.lower() not in (o.lower() for o in out):
+            out.append(s)
+    return out
+
+
+def reddit_token(cid, secret, now=None):
+    """An app-only token (kept until a minute before it runs out)."""
+    import base64
+    import urllib.parse
+    now = now or time.time()
+    tok = _REDDIT_TOKEN.get(cid)
+    if tok and tok[1] > now + 60:
+        return tok[0]
+    req = urllib.request.Request("https://www.reddit.com/api/v1/access_token",
+                                 data=urllib.parse.urlencode({"grant_type": "client_credentials"}).encode(),
+                                 headers={"User-Agent": REDDIT_UA, "Authorization": "Basic " +
+                                          base64.b64encode(f"{cid}:{secret}".encode()).decode()})
+    with urllib.request.urlopen(req, timeout=12) as r:
+        d = json.loads(r.read())
+    if not d.get("access_token"):
+        raise RuntimeError(f"Reddit refused the app key ({d.get('error') or 'no token'})")
+    _REDDIT_TOKEN[cid] = (d["access_token"], now + float(d.get("expires_in") or 3600))
+    return d["access_token"]
+
+
+def reddit_items(sub, listing):
+    """Posts of one subreddit's listing -> trending items. NSFW posts are kept (adult audience)."""
+    out, only = [], REDDIT_ONLY.get(sub.lower())
+    for ch in ((listing or {}).get("data") or {}).get("children") or []:
+        p = ch.get("data") or {}
+        title = re.sub(r"\s+", " ", str(p.get("title") or "")).strip()
+        if not title or p.get("stickied") or p.get("pinned") or (only and not only.search(title)):
+            continue
+        title = re.sub(r"^(TIL|ELI5|TIFU|PSA|CMV)\s*[:\-–]?\s*(that\s+)?", "", title, flags=re.I).strip()
+        out.append({"text": title[:200], "context": f"r/{sub}, {int(p.get('score') or 0)} upvotes",
+                    "source": "reddit", "region": "WW", "where": f"r/{sub}",
+                    "url": "https://www.reddit.com" + p["permalink"] if p.get("permalink") else None})
+    return out
+
+
+def reddit_top(sub, cid, secret):
+    token = reddit_token(cid, secret)
+    req = urllib.request.Request(f"https://oauth.reddit.com/r/{sub}/top?t=day&limit={REDDIT_PER_SUB}&raw_json=1",
+                                 headers={"User-Agent": REDDIT_UA, "Authorization": f"bearer {token}"})
+    with urllib.request.urlopen(req, timeout=12) as r:
+        return reddit_items(sub, json.loads(r.read()))
+
+
 def calendar_items(today=None):
     """Holidays and seasons in the next 45 days (no internet)."""
     today = today or dt.date.today()
@@ -274,6 +344,11 @@ def gather(log=print, cfg=None):
         jobs += [("YouTube popular", lambda: youtube_popular(cfg["youtube_key"]))]
     elif on("youtube"):
         log("[ideas] YouTube popular: skipped (add a YouTube API key in Settings -> AI tools)")
+    if on("reddit") and cfg.get("reddit_id") and cfg.get("reddit_secret"):
+        jobs += [(f"Reddit r/{s}", lambda s=s: reddit_top(s, cfg["reddit_id"], cfg["reddit_secret"]))
+                 for s in reddit_subs(cfg)]
+    elif on("reddit"):
+        log("[ideas] Reddit: skipped (add a Reddit app's client id and secret in Settings -> AI tools)")
     for name, fn in jobs:
         try:
             got = fn()
@@ -281,6 +356,9 @@ def gather(log=print, cfg=None):
             log(f"[ideas] {name}: {len(got)}")
         except Exception as exc:
             msg = re.sub(r"key=[\w-]+", "key=...", str(exc))[:80]       # never print an API key
+            for secret in (cfg.get("reddit_secret"), cfg.get("reddit_id")):
+                if secret:
+                    msg = msg.replace(secret, "...")
             log(f"[ideas] {name}: skipped ({exc.__class__.__name__}: {msg})")
     keep = [it for it in items if not BLOCK.search(f"{it['text']} {it.get('context', '')}")]
     # at most PER_SOURCE items from one source (news alone gave 118): every source gets a say, and the AI pass
@@ -289,7 +367,8 @@ def gather(log=print, cfg=None):
     by_src = {}
     for it in keep:
         by_src.setdefault(it["source"], []).append(it)
-    keep = [it for lst in by_src.values() for it in (random.sample(lst, PER_SOURCE) if len(lst) > PER_SOURCE else lst)]
+    cap = lambda src: PER_SOURCE_OF.get(src, PER_SOURCE)        # noqa: E731
+    keep = [it for src, lst in by_src.items() for it in (random.sample(lst, cap(src)) if len(lst) > cap(src) else lst)]
     random.shuffle(keep)                     # every AI batch sees several sources (each keeps its best)
     log(f"[ideas] {len(items)} trending item(s), {len(keep)} after the word filter")
     return keep
@@ -394,7 +473,7 @@ def pick_ideas(items, ollama, log=print, batch=30):
                         "template": x.get("template") if x.get("template") in
                         TEMPLATE_IDS else "what_if",
                         "source": it["source"], "region": it["region"], "trend": it["text"][:120],
-                        "url": it.get("url")})
+                        "url": it.get("url"), "where": it.get("where", "")})
     return out
 
 
@@ -428,7 +507,7 @@ def add(db, idea, log=print):
     idea = {"id": _id(idea["topic"]), "topic": idea["topic"], "angle": idea.get("angle", ""),
             "template": idea.get("template", "what_if"), "source": idea.get("source", "mine"),
             "region": idea.get("region", ""), "trend": idea.get("trend", ""), "url": idea.get("url"),
-            "added": time.time(), "seen": time.time(), "starred": False, "hidden": False, "used": [],
+            "where": idea.get("where", ""), "added": time.time(), "seen": time.time(), "starred": False, "hidden": False, "used": [],
             "titles": []}
     db["ideas"].insert(0, idea)
     return idea

@@ -220,6 +220,10 @@ const S_TABS = {
       ["ideas.hackernews", "🧡 Hacker News front page", "bool", {}, "Tech and science links."],
       ["ideas.youtube", "▶️ YouTube popular videos (needs the key below)", "bool", {}],
       ["ideas.youtube_key", "YouTube API key", "password", {}, "Free: console.cloud.google.com → new project → enable “YouTube Data API v3” → Credentials → API key. Popular Science & Tech, Education, Pets & Animals and Gaming videos in each country."],
+      ["ideas.reddit", "👽 Reddit: today's top posts (needs the app key below)", "bool", {}, "Hypotheticals, TIL facts, ELI5 questions and shower thoughts from the subreddits listed below. Read-only: nothing is posted, and only public posts are read."],
+      ["ideas.reddit_id", "Reddit app client id", "text", {}, "Free: sign in on reddit.com → reddit.com/prefs/apps → “create another app” → pick “script”, any name, redirect URL http://localhost → Create. The client id is the short code under the app's name."],
+      ["ideas.reddit_secret", "Reddit app secret", "password", {}, "The “secret” shown on the same app."],
+      ["ideas.reddit_subs", "Subreddits", "list", {}, "One per line, without r/. Empty = hypotheticalsituation, whatif, todayilearned, interestingasfuck, explainlikeimfive, askscience, NoStupidQuestions, Showerthoughts, AskReddit (only its what-if posts)."],
       ["ideas.nasa_key", "NASA API key (optional)", "password", {}, "Empty = NASA's shared demo key, which is enough for one fetch a day. A free personal key: api.nasa.gov."],
     ]],
     ["📊 Stats (read only: nothing is posted)", [

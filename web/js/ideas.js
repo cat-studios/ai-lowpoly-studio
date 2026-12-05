@@ -3,7 +3,7 @@
 
 /* ------------------------------------------------------------------ VIDEOS */
 /* ---- Ideas: trending topics (pipeline/ideas.py) turned into video ideas, plus your own. Never deleted - hidden. */
-const IDEA_SRC = { google: "🔥 Google Trends", wikipedia: "📖 Wikipedia", onthisday: "📅 On this day",
+const IDEA_SRC = { reddit: "👽 Reddit", google: "🔥 Google Trends", wikipedia: "📖 Wikipedia", onthisday: "📅 On this day",
   calendar: "🎉 Coming up", mine: "✍ Yours" };
 const IDEA_FILTERS = { new: "New", starred: "⭐ Starred", used: "Used", mine: "Yours", hidden: "Hidden", all: "All" };
 let IDEA_FILTER = "new", IDEA_REGION = "", IDEA_SOURCE = "";
@@ -63,7 +63,7 @@ async function pageIdeas() {
     const t = tplOf(it.template);
     return `<div class="idea-card ${IDEA_PICK && IDEA_PICK.has(it.id) ? "picked" : ""}" data-idea="${esc(it.id)}">
       ${IDEA_PICK ? `<label class="idea-tick"><input type="checkbox" data-pick ${IDEA_PICK.has(it.id) ? "checked" : ""}> pick</label>` : ""}
-      <div class="idea-top"><span>${esc(srcLabel(it))}${it.region && it.source !== "mine" && it.region !== "WW" ? " · " + esc(it.region === "GB" ? "UK" : it.region) : ""}</span>
+      <div class="idea-top"><span>${esc(srcLabel(it))}${it.where ? " · " + esc(it.where) : ""}${it.region && it.source !== "mine" && it.region !== "WW" ? " · " + esc(it.region === "GB" ? "UK" : it.region) : ""}</span>
         <span title="${esc(t.name || "")}">${t.icon || ""}</span></div>
       <h4>${it.starred ? "⭐ " : ""}${esc(it.topic)}</h4>
       ${it.angle ? `<p class="muted small">${esc(it.angle)}</p>` : ""}

@@ -135,7 +135,9 @@ DEFAULTS = {
     # the Ideas page's trend sources (pipeline/ideas.py): each can be switched off; keys are optional
     "ideas": {"google_trends": True, "google_news": True, "wikipedia": True, "did_you_know": True,
               "on_this_day": True, "nasa": True, "holidays": True, "bluesky": True, "hackernews": True,
-              "youtube": True, "youtube_key": "", "nasa_key": ""},
+              "youtube": True, "youtube_key": "", "nasa_key": "",
+              # Reddit: a free "script" app's id + secret (read-only); empty subs = ideas.REDDIT_SUBS
+              "reddit": True, "reddit_id": "", "reddit_secret": "", "reddit_subs": []},
     # Postiz (self-hosted or cloud): finished videos are sent as DRAFTS only
     "postiz": {"url": "", "api_key": "", "channels": {}, "youtube_privacy": "public", "made_with_ai": False,
                "extra_hashtags": "#catgirl #animation #lowpoly", "max_hashtags": 5,
@@ -260,7 +262,8 @@ def public_settings(data=None):
     return out
 
 
-SECRETS = [("postiz", "api_key"), ("ideas", "youtube_key"), ("ideas", "nasa_key"), ("instagram", "token"),
+SECRETS = [("postiz", "api_key"), ("ideas", "youtube_key"), ("ideas", "nasa_key"), ("ideas", "reddit_secret"),
+           ("instagram", "token"),
            ("youtube", "client_secret"), ("youtube", "refresh_token"), ("openrouter", "key"),
            ("zipline", "token")]   # never sent to the browser
 
