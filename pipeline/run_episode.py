@@ -848,6 +848,13 @@ def cold_open_at(ep, shots, timing):
     return (tm["f0"] - 1 + tm["n"]) / fps
 
 
+def opens_on_lock(shots):
+    """The video starts on the phone's lock screen (phone.py): its date and big clock are where the title card goes,
+    and the two overlapped (production feature test "When he doesn't text back") - the lock screen is the title."""
+    import phone
+    return bool(shots) and phone.screen_of(shots)[0] == "lock"
+
+
 def phone_lines(ep, shots, timing, res, font):
     """Phone mode (phone.py): the screens' drawings and her texts, [] when the video uses neither."""
     import phone
@@ -908,7 +915,7 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
     pov = cap.get("hud", True) and any(h.get("kind") == "pov" for s in hud_shots(shots, cap) for h in s.get("hud") or [])
     if pov:                                    # a POV card takes the title's place at the top
         title_end = min(overlays.POV_SECONDS, timing["total_frames"] / fps)
-    elif ep.get("title"):
+    elif ep.get("title") and not opens_on_lock(shots):   # a lock screen opening: its clock sits where the title is
         first = timing["shots"][0]
         end = max(float(cap.get("title_seconds", 3.0)), 1.0) if cap.get("title_seconds") else max(3.0, first["n"] / fps)
         start = cold_open_at(ep, shots, timing) if cold_open(ep) else 0.0
