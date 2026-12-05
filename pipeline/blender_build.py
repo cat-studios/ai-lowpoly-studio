@@ -29,6 +29,10 @@ BLEND_OUT = argv[2] if len(argv) > 2 else None
 FPS = int(EP.get("fps", 30))
 RES_X, RES_Y = EP.get("render_res", [216, 384])
 SHOTS = EP["shots"]
+# a ready-made place lit as a stage (the talk show, ready_sets.py): its mood light from the first shot,
+# unless the script lights that shot itself (a later light change still works as usual)
+if SHOTS and (EP.get("set_recipe") or {}).get("shot_light") and not SHOTS[0].get("light"):
+    SHOTS[0]["light"] = EP["set_recipe"]["shot_light"]
 scene = bpy.context.scene
 
 for o in list(bpy.data.objects):

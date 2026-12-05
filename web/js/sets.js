@@ -7,6 +7,10 @@ const themeOptions = (t, cur) => [...t.options, ...t.themes.map((x) => ({ id: x.
   .map((o) => `<option value="${esc(o.id)}" ${o.id === cur ? "selected" : ""}>${esc(o.name)}</option>`).join("");
 
 const SETS_PAGE = 36;            // set cards per page
+// the tabs (2026-12-05): ready-made places (hand-built, picked first), game maps (also picked first), pattern worlds,
+// and the sets the studio generated
+const SET_TABS = [["ready", "🏛", "Ready places"], ["map", "🗺", "Game maps"], ["pattern", "🌀", "Pattern worlds"], ["made", "🎲", "Made sets"]];
+let SETS_TAB = localStorage.getItem("lp_settab") || "ready";
 let SETS_CACHE = null;           // the lists already loaded: turning a page doesn't fetch them again
 async function pageSets(cached = false) {
   const [allSets, props, themes] = cached && SETS_CACHE ? SETS_CACHE
@@ -15,8 +19,12 @@ async function pageSets(cached = false) {
   // a map's spots side by side (where its newest one is), each card saying which spot of how many
   const byMap = {}, mapSpots = {};
   allSets.forEach((s) => { if (s.map) (byMap[s.map] = byMap[s.map] || []).push(s); });
+  const counts = {};
+  allSets.forEach((s) => { counts[s.kind || "made"] = (counts[s.kind || "made"] || 0) + 1; });
+  if (!SET_TABS.some(([k]) => k === SETS_TAB)) SETS_TAB = "ready";
+  const tab = SETS_TAB;
   const sets = [], seen = new Set();
-  for (const s of allSets) {
+  for (const s of allSets.filter((x) => (x.kind || "made") === tab)) {
     if (!s.map) { sets.push(s); continue; }
     if (seen.has(s.map)) continue;
     seen.add(s.map);
@@ -24,19 +32,15 @@ async function pageSets(cached = false) {
   }
   const mode = META.settings.comfy.mode;
   const pg = pageSlice("sets", sets, SETS_PAGE);
-  app.innerHTML = `
-    <div class="panel" style="border-color:var(--accent)"><h3 style="margin-top:0">🖼 Scene from a picture</h3>
-      <p class="muted small" style="margin-top:0">Upload a picture of a place and the studio rebuilds it as a low-poly set: the same kind of place, its colours and light, and the things it shows
-        (the closest ready-made props, or new ones). Positions are approximate - the set follows the picture's layout in broad strokes.</p>
-      <div class="row" style="align-items:end"><label style="flex:2">Extra note (optional)<input type="text" id="sp-idea" placeholder="e.g. make it night, add a fountain"></label>
-        <div><button class="primary" id="sp-go">🖼 Choose a picture…</button><input type="file" id="sp-file" accept="image/png,image/jpeg,image/webp" hidden></div></div>
-      <div class="inline-job" id="sp-job"></div></div>
-    <div class="panel"><h3 style="margin-top:0">🗺 Set from a game map</h3>
+  const panels = { ready: `<div class="panel"><h3 style="margin-top:0">🏛 Ready-made places</h3>
+      <p class="muted small" style="margin-top:0">Places built by hand for the vertical wide shot - the same every time, no AI. When a video needs a place,
+        a ready place (or a game map) that fits is always used first; a new set is only made when none fits. ✏️ Edit and 🗺 Layout save your own copy
+        (the original stays for updates); 🗑 hides a place.</p>
+      <button id="rs-unhide" title="Show every hidden ready place, Cafe and Park again">👁 Show hidden places again</button></div>`, map: `<div class="panel"><h3 style="margin-top:0">🗺 Set from a game map</h3>
       <p class="muted small" style="margin-top:0">Upload a Garry's Mod / Source engine map (<b>.bsp</b>) and pick a spot in it: a region round that spot becomes a set
         she can walk around in. Every surface gets one flat colour (the map's textures are never copied). <b>Only use maps you made yourself, or whose license allows reuse.</b></p>
       <button class="primary" id="mp-go">🗺 Choose a .bsp map…</button><input type="file" id="mp-file" accept=".bsp" hidden>
-      <div class="inline-job" id="mp-job"></div></div>
-    <div class="panel"><h3 style="margin-top:0">🌀 Trippy pattern world</h3>
+      <div class="inline-job" id="mp-job"></div></div>`, pattern: `<div class="panel"><h3 style="margin-top:0">🌀 Trippy pattern world</h3>
       <p class="muted small" style="margin-top:0">A dreamy void: floor and sky covered in a moving op-art pattern that changes every few lines (or on <code>[pattern: rings]</code> in a script). No props - the pattern is the place. Made in seconds, no AI.</p>
       <div class="row" style="align-items:end">
         <label>Pattern<select id="op-kind">${options(["swirl", "rings", "stripes", "checker", "zebra"], "swirl", { swirl: "Marble swirls", rings: "Rippling rings", stripes: "Wavy stripes", checker: "Warped checkerboard", zebra: "Zebra lines" })}</select></label>
@@ -45,9 +49,14 @@ async function pageSets(cached = false) {
         <label>Changes every<select id="op-every">${options(["2", "4", "6", "0"], "4", { 2: "2 lines", 4: "4 lines", 6: "6 lines", 0: "never" })}</select></label>
         <label style="flex:2">Name (optional)<input type="text" id="op-name" placeholder="e.g. Marble Dream"></label>
         <button class="primary" id="op-go">🌀 Make it</button></div>
-      <div class="inline-job" id="op-job"></div></div>
+      <div class="inline-job" id="op-job"></div></div>`, made: `<div class="panel" style="border-color:var(--accent)"><h3 style="margin-top:0">🖼 Scene from a picture</h3>
+      <p class="muted small" style="margin-top:0">Upload a picture of a place and the studio rebuilds it as a low-poly set: the same kind of place, its colours and light, and the things it shows
+        (the closest ready-made props, or new ones). Positions are approximate - the set follows the picture's layout in broad strokes.</p>
+      <div class="row" style="align-items:end"><label style="flex:2">Extra note (optional)<input type="text" id="sp-idea" placeholder="e.g. make it night, add a fountain"></label>
+        <div><button class="primary" id="sp-go">🖼 Choose a picture…</button><input type="file" id="sp-file" accept="image/png,image/jpeg,image/webp" hidden></div></div>
+      <div class="inline-job" id="sp-job"></div></div>
     <div class="panel"><p class="muted small" style="margin-top:0">Every new set is made from scratch. With <b>Ollama</b> on, the AI invents the place (name, mood, colours, props, pools of water/lava/slime, pictures, background sound) and designs brand-new 3D props when the place needs something we don't have yet - give it an idea or leave it empty to be surprised. With <b>Pure random</b>, everything is rolled by dice.</p>
-      <label style="margin-bottom:8px">How it's made <span class="muted small">- 🏛 hand-built bases look like Legacy Cafe/Park; the others are the free AI layout with extras</span>
+      <label style="margin-bottom:8px">How it's made <span class="muted small">- 🏛 hand-built bases look like the Cafe / Park; the others are the free AI layout with extras</span>
         <select id="g-style">${options(Object.keys(META.catalog.set_styles || {}), META.settings.sets.style || "base", META.catalog.set_styles || {})}</select></label>
       <div class="row" style="align-items:end">
       <label style="flex:2">Idea (optional)<input type="text" id="g-idea" placeholder="e.g. haunted bakery, underwater office, cat café on the moon"></label>
@@ -69,36 +78,50 @@ async function pageSets(cached = false) {
     <details class="panel" id="props-lib"><summary><b>🧱 ${props.length} AI-made props</b> <span class="muted small">— designed for earlier sets and reused by new ones</span></summary>
       ${props.length ? `<div class="chips">${props.map((p) => `<span class="chip" title="${esc(p.looks)} (${p.parts} parts, ${p.height} m tall)">${esc(p.kind.replace(/_/g, " "))}<button class="chip-x" data-pdel="${esc(p.kind)}" title="Remove from the library (sets that use it keep their copy)">✕</button></span>`).join("")}</div>`
         : `<p class="muted small">None yet - generate a set with Ollama and it will add props here.</p>`}</details>
-    <h2 id="sets-top">${sets.length} sets</h2>${pagerHtml("sets", pg, sets.length)}
+    <div class="panel"><h3 style="margin-top:0">🧹 Clean up</h3>
+      <p class="muted small" style="margin-top:0">Move every set the studio generated (this tab's ${counts.made || 0}) to <code>sets/.trash</code> - ready places, game maps, pattern worlds and her room stay.
+        Videos made in a removed set can't be rendered again until its files are moved back.</p>
+      <button class="danger" id="rs-trash" ${counts.made ? "" : "disabled"}>🧹 Move all ${counts.made || 0} made sets to the trash</button></div>` };
+  app.innerHTML = `
+    <nav class="atabs" role="tablist" aria-label="Kinds of set"><div class="atab-row">${SET_TABS.map(([k, ic, label]) => `<button role="tab" aria-selected="${k === tab}" class="atab ${k === tab ? "on" : ""}" data-settab="${k}"><span class="atab-ic">${ic}</span><span class="atab-txt">${label}</span><span class="seg-n">${counts[k] || 0}</span></button>`).join("")}</div></nav>
+    ${panels[tab]}
+    <h2 id="sets-top">${sets.length} ${{ ready: "ready places", map: "map sets", pattern: "pattern worlds", made: "made sets" }[tab]}</h2>${pagerHtml("sets", pg, sets.length)}
     <div class="setgrid">${pg.items.map((s) => `
       <div class="setcard">
         ${s.preview ? `<img src="${esc(s.preview)}" alt="" loading="lazy" decoding="async">` : `<div class="noimg">no preview</div>`}
         <div class="title">${esc(s.name)}</div>
-        <div class="muted small">${s.map ? `🗺 ${esc(s.map.replace(/\.bsp$/i, ""))}${mapSpots[s.id][1] > 1 ? ` · spot ${mapSpots[s.id][0]} of ${mapSpots[s.id][1]}` : ""} · ` : s.builtin ? "" : ({ base: "🏛 ", palette: "🎨 ", judged: "⚖️ " }[s.style] || "")}${LIGHT_ICON[s.light] || ""} ${esc(s.where)}${s.props ? ` · ${s.props} props` : ""}${s.textures.length ? " · 🖼 textured" : ""}</div>
+        <div class="muted small">${s.ready ? (s.edited ? "✏️ your copy · " : "🏛 ready · ") : ""}${s.map ? `🗺 ${esc(s.map.replace(/\.bsp$/i, ""))}${mapSpots[s.id][1] > 1 ? ` · spot ${mapSpots[s.id][0]} of ${mapSpots[s.id][1]}` : ""} · ` : s.builtin ? "" : ({ base: "🏛 ", palette: "🎨 ", judged: "⚖️ " }[s.style] || "")}${LIGHT_ICON[s.light] || ""} ${esc(s.where)}${s.props ? ` · ${s.props} props` : ""}${s.textures.length ? " · 🖼 textured" : ""}</div>
         <div class="muted small" title="Places she can walk to">📍 ${esc(s.marks.join(", "))}</div>
         <div class="btns"><button data-use="${esc(s.id)}">Use</button><button data-prev="${esc(s.id)}">↻ Preview</button>
           ${s.builtin ? "" : `<button data-sedit="${esc(s.id)}" title="Name, description, light, sound">✏️ Edit</button>
           ${s.map ? `<button data-mregion="${esc(s.id)}" title="Move this set to another spot of ${esc(s.map)}">🗺 Move the spot</button>
           <button data-mspot="${esc(s.id)}" title="Make another set from a new spot of ${esc(s.map)}">➕ Another spot</button>`
-            : `<button data-regen="${esc(s.id)}" title="Build this set again with other settings">🔄 Regenerate</button>
+            : `${s.ready ? "" : `<button data-regen="${esc(s.id)}" title="Build this set again with other settings">🔄 Regenerate</button>`}
           <button data-layout="${esc(s.id)}" title="Move the props around on a top-down map">🗺 Layout</button>`}
           <button data-view="${esc(s.id)}" title="Look around the scene in 3D">👁 3D view</button>`}
           <button data-del="${esc(s.id)}" title="Remove this set">🗑</button></div>
       </div>`).join("")}</div>${pagerHtml("sets", pg, sets.length, true)}`;
   bindPager("sets", () => pageSets(true));
+  $$("[data-settab]").forEach((b) => b.onclick = () => { SETS_TAB = b.dataset.settab; localStorage.setItem("lp_settab", SETS_TAB); if (typeof PAGER === "object") delete PAGER.sets; pageSets(true); });
+  if ($("#rs-unhide")) $("#rs-unhide").onclick = guard(async () => { await api("POST", "/api/sets/unhide"); await refreshMeta(); pageSets(); });
+  if ($("#rs-trash")) $("#rs-trash").onclick = guard(async () => {
+    if (!(await uiConfirm(`Move all ${counts.made} made sets to sets/.trash? Ready places, game maps, pattern worlds and her room stay. Videos made in a removed set won't render again until its files are moved back.`, { title: "Clean up the made sets?", ok: "🧹 Move them", danger: true }))) return;
+    const r = await api("POST", "/api/sets/trash_made", {});
+    toast(`${r.moved} sets moved to ${r.folder || "the trash"}`); await refreshMeta(); pageSets();
+  });
   api("GET", "/api/comfy/status").then((cs) => {
     const el = $("#g-comfy-st");
     if (el) el.innerHTML = cs.ok ? `<span class="pill ok">connected</span> ${esc((cs.checkpoints || []).join(", "))}` : `<span class="pill err">offline</span> ${esc(cs.error || "")}`;
   }).catch(() => {});
-  $("#g-home").onclick = guard(() => openHome());
-  $("#g-starter").onclick = guard(async () => {
+  if ($("#g-home")) $("#g-home").onclick = guard(() => openHome());
+  if ($("#g-starter")) $("#g-starter").onclick = guard(async () => {
     const job = await api("POST", "/api/sets/starter", {});
     watchJob(job, $("#g-starter-job"), guard(async (j) => {
       if (j.status !== "done") return toast("Starter sets failed - see the log", true);
       await refreshMeta(); toast("3 starter sets ready"); pageSets();
     }));
   });
-  $("#g-go").onclick = guard(async () => {
+  if ($("#g-go")) $("#g-go").onclick = guard(async () => {
     const job = await api("POST", "/api/sets/generate", { idea: $("#g-idea").value, ai: $("#g-ai").value, where: $("#g-where").value, light: $("#g-light").value, name: $("#g-name").value, comfy: $("#g-comfy").value, theme: $("#g-theme").value, style: $("#g-style").value });
     watchJob(job, $("#g-job"), guard(async (j) => {
       if (j.status !== "done") return toast("Set generation failed", true);

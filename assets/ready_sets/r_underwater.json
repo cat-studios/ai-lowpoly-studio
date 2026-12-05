@@ -1,0 +1,2416 @@
+{
+  "id": "r_underwater",
+  "name": "Under the Sea",
+  "description": "The sea floor: coral, seaweed, a shipwreck, a giant clam, jellyfish and a treasure chest.",
+  "words": "underwater sea ocean deep reef coral fish shark whale mermaid submarine diving diver treasure shipwreck",
+  "theme": "ready:r_underwater",
+  "style": "ready",
+  "ready": true,
+  "indoor": false,
+  "light": "day",
+  "night": false,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#d8c89a"
+    ],
+    "wall": "#3a8ac0",
+    "trim": "#2a6a8a",
+    "accent": "#ff8fb8",
+    "fog": "#3a7ab0"
+  },
+  "floor": "sand",
+  "fog": [
+    5.0,
+    26.0
+  ],
+  "props": [
+    {
+      "kind": "st_shipwreck",
+      "pos": [
+        3.0,
+        7.0
+      ],
+      "rot": -0.5236,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_coral__pink",
+      "pos": [
+        -2.4,
+        2.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_coral__orange",
+      "pos": [
+        2.2,
+        1.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_coral__purple",
+      "pos": [
+        -3.6,
+        4.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_seaweed",
+      "pos": [
+        -1.6,
+        4.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_seaweed",
+      "pos": [
+        3.4,
+        3.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_seaweed",
+      "pos": [
+        -3.4,
+        1.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_clam",
+      "pos": [
+        1.4,
+        -0.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_anemone",
+      "pos": [
+        -1.2,
+        0.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_treasure_chest",
+      "pos": [
+        -2.0,
+        5.4
+      ],
+      "rot": 0.3491,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_jellyfish__pink",
+      "pos": [
+        1.8,
+        3.6
+      ],
+      "rot": 0.0,
+      "z": 1.6,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_jellyfish__blue",
+      "pos": [
+        -0.8,
+        5.6
+      ],
+      "rot": 0.0,
+      "z": 2.4,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_anchor",
+      "pos": [
+        4.2,
+        4.6
+      ],
+      "rot": 0.5236,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_starfish__orange",
+      "pos": [
+        -0.6,
+        -1.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "st_shipwreck": {
+      "kind": "shipwreck",
+      "name": "Shipwreck",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 2.012,
+      "height": 2.6,
+      "width": 2.368,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0777,
+            0.6444
+          ],
+          "size": [
+            1.7376,
+            3.4751,
+            0.8688
+          ],
+          "rot": [
+            0,
+            15,
+            8
+          ],
+          "color": "#7a5a3a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -1.4861,
+            0.8182
+          ],
+          "size": [
+            1.2163,
+            0.695,
+            1.0425
+          ],
+          "rot": [
+            0,
+            15,
+            8
+          ],
+          "color": "#7a5a3a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.4252,
+            1.6001
+          ],
+          "size": [
+            0.139,
+            0.139,
+            2.0851
+          ],
+          "rot": [
+            10,
+            20,
+            0
+          ],
+          "color": "#7a5a3a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.5213,
+            -0.4436,
+            0.992
+          ],
+          "size": [
+            0.5213,
+            0.0348,
+            0.4344
+          ],
+          "rot": [
+            0,
+            15,
+            8
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.5213,
+            1.1202,
+            0.3838
+          ],
+          "size": [
+            0.4344,
+            0.4344,
+            0.2606
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "shipwreck",
+      "variant": null,
+      "category": "Underwater",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_coral__pink": {
+      "kind": "coral",
+      "name": "Coral",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.389,
+      "height": 0.85,
+      "width": 0.715,
+      "parts": [
+        {
+          "shape": "rock",
+          "pos": [
+            -0.0473,
+            0.0,
+            0.0899
+          ],
+          "size": [
+            0.5397,
+            0.4497,
+            0.1799
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#c8a888",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.2297,
+            0.0,
+            0.3598
+          ],
+          "size": [
+            0.072,
+            0.072,
+            0.4497
+          ],
+          "rot": [
+            0,
+            -25,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.2772,
+            0.0,
+            0.5425
+          ],
+          "size": [
+            0.1259,
+            0.1259,
+            0.1259
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0473,
+            0.0,
+            0.4272
+          ],
+          "size": [
+            0.072,
+            0.072,
+            0.5846
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0473,
+            0.0,
+            0.7195
+          ],
+          "size": [
+            0.1259,
+            0.1259,
+            0.1259
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1727,
+            0.0,
+            0.4947
+          ],
+          "size": [
+            0.072,
+            0.072,
+            0.7195
+          ],
+          "rot": [
+            0,
+            25,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.2487,
+            0.0,
+            0.787
+          ],
+          "size": [
+            0.1259,
+            0.1259,
+            0.1259
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0127,
+            0.0,
+            0.3598
+          ],
+          "size": [
+            0.072,
+            0.072,
+            0.4497
+          ],
+          "rot": [
+            0,
+            45,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0668,
+            0.0,
+            0.4529
+          ],
+          "size": [
+            0.1259,
+            0.1259,
+            0.1259
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0787,
+            0.0,
+            0.4272
+          ],
+          "size": [
+            0.072,
+            0.072,
+            0.5846
+          ],
+          "rot": [
+            0,
+            -45,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.182,
+            0.0,
+            0.5483
+          ],
+          "size": [
+            0.1259,
+            0.1259,
+            0.1259
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "coral",
+      "variant": "pink",
+      "category": "Underwater",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_coral__orange": {
+      "kind": "coral",
+      "name": "Coral",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.389,
+      "height": 0.85,
+      "width": 0.715,
+      "parts": [
+        {
+          "shape": "rock",
+          "pos": [
+            -0.0473,
+            0.0,
+            0.0899
+          ],
+          "size": [
+            0.5397,
+            0.4497,
+            0.1799
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#c8a888",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.2297,
+            0.0,
+            0.3598
+          ],
+          "size": [
+            0.072,
+            0.072,
+            0.4497
+          ],
+          "rot": [
+            0,
+            -25,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.2772,
+            0.0,
+            0.5425
+          ],
+          "size": [
+            0.1259,
+            0.1259,
+            0.1259
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0473,
+            0.0,
+            0.4272
+          ],
+          "size": [
+            0.072,
+            0.072,
+            0.5846
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0473,
+            0.0,
+            0.7195
+          ],
+          "size": [
+            0.1259,
+            0.1259,
+            0.1259
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1727,
+            0.0,
+            0.4947
+          ],
+          "size": [
+            0.072,
+            0.072,
+            0.7195
+          ],
+          "rot": [
+            0,
+            25,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.2487,
+            0.0,
+            0.787
+          ],
+          "size": [
+            0.1259,
+            0.1259,
+            0.1259
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0127,
+            0.0,
+            0.3598
+          ],
+          "size": [
+            0.072,
+            0.072,
+            0.4497
+          ],
+          "rot": [
+            0,
+            45,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0668,
+            0.0,
+            0.4529
+          ],
+          "size": [
+            0.1259,
+            0.1259,
+            0.1259
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0787,
+            0.0,
+            0.4272
+          ],
+          "size": [
+            0.072,
+            0.072,
+            0.5846
+          ],
+          "rot": [
+            0,
+            -45,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.182,
+            0.0,
+            0.5483
+          ],
+          "size": [
+            0.1259,
+            0.1259,
+            0.1259
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "coral",
+      "variant": "orange",
+      "category": "Underwater",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_coral__purple": {
+      "kind": "coral",
+      "name": "Coral",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.389,
+      "height": 0.85,
+      "width": 0.715,
+      "parts": [
+        {
+          "shape": "rock",
+          "pos": [
+            -0.0473,
+            0.0,
+            0.0899
+          ],
+          "size": [
+            0.5397,
+            0.4497,
+            0.1799
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#c8a888",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.2297,
+            0.0,
+            0.3598
+          ],
+          "size": [
+            0.072,
+            0.072,
+            0.4497
+          ],
+          "rot": [
+            0,
+            -25,
+            0
+          ],
+          "color": "#8a63c9",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.2772,
+            0.0,
+            0.5425
+          ],
+          "size": [
+            0.1259,
+            0.1259,
+            0.1259
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a63c9",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0473,
+            0.0,
+            0.4272
+          ],
+          "size": [
+            0.072,
+            0.072,
+            0.5846
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a63c9",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0473,
+            0.0,
+            0.7195
+          ],
+          "size": [
+            0.1259,
+            0.1259,
+            0.1259
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a63c9",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1727,
+            0.0,
+            0.4947
+          ],
+          "size": [
+            0.072,
+            0.072,
+            0.7195
+          ],
+          "rot": [
+            0,
+            25,
+            0
+          ],
+          "color": "#8a63c9",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.2487,
+            0.0,
+            0.787
+          ],
+          "size": [
+            0.1259,
+            0.1259,
+            0.1259
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a63c9",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0127,
+            0.0,
+            0.3598
+          ],
+          "size": [
+            0.072,
+            0.072,
+            0.4497
+          ],
+          "rot": [
+            0,
+            45,
+            0
+          ],
+          "color": "#8a63c9",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0668,
+            0.0,
+            0.4529
+          ],
+          "size": [
+            0.1259,
+            0.1259,
+            0.1259
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a63c9",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0787,
+            0.0,
+            0.4272
+          ],
+          "size": [
+            0.072,
+            0.072,
+            0.5846
+          ],
+          "rot": [
+            0,
+            -45,
+            0
+          ],
+          "color": "#8a63c9",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.182,
+            0.0,
+            0.5483
+          ],
+          "size": [
+            0.1259,
+            0.1259,
+            0.1259
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a63c9",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "coral",
+      "variant": "purple",
+      "category": "Underwater",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_seaweed": {
+      "kind": "seaweed",
+      "name": "Seaweed",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.224,
+      "height": 1.4,
+      "width": 0.501,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.1758,
+            0.0,
+            0.1974
+          ],
+          "size": [
+            0.0957,
+            0.0287,
+            0.383
+          ],
+          "rot": [
+            0,
+            0.0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1355,
+            0.0,
+            0.5325
+          ],
+          "size": [
+            0.0957,
+            0.0287,
+            0.383
+          ],
+          "rot": [
+            0,
+            14.453372781257894,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1323,
+            0.0,
+            0.8676
+          ],
+          "size": [
+            0.0957,
+            0.0287,
+            0.383
+          ],
+          "rot": [
+            0,
+            7.732520577321963,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1691,
+            0.0,
+            1.2026
+          ],
+          "size": [
+            0.0957,
+            0.0287,
+            0.383
+          ],
+          "rot": [
+            0,
+            -10.316492387759611,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0322,
+            0.0,
+            0.1974
+          ],
+          "size": [
+            0.0957,
+            0.0287,
+            0.383
+          ],
+          "rot": [
+            0,
+            12.622064772118447,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0081,
+            0.0,
+            0.5325
+          ],
+          "size": [
+            0.0957,
+            0.0287,
+            0.383
+          ],
+          "rot": [
+            0,
+            11.185578182650804,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0113,
+            0.0,
+            0.8676
+          ],
+          "size": [
+            0.0957,
+            0.0287,
+            0.383
+          ],
+          "rot": [
+            0,
+            -6.637806649422787,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0254,
+            0.0,
+            1.2026
+          ],
+          "size": [
+            0.0957,
+            0.0287,
+            0.383
+          ],
+          "rot": [
+            0,
+            -14.736789189364988,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1114,
+            0.0,
+            0.1974
+          ],
+          "size": [
+            0.0957,
+            0.0287,
+            0.383
+          ],
+          "rot": [
+            0,
+            13.639461402385226,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1517,
+            0.0,
+            0.5325
+          ],
+          "size": [
+            0.0957,
+            0.0287,
+            0.383
+          ],
+          "rot": [
+            0,
+            -2.3661854121487234,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1549,
+            0.0,
+            0.8676
+          ],
+          "size": [
+            0.0957,
+            0.0287,
+            0.383
+          ],
+          "rot": [
+            0,
+            -14.905365054501965,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1182,
+            0.0,
+            1.2026
+          ],
+          "size": [
+            0.0957,
+            0.0287,
+            0.383
+          ],
+          "rot": [
+            0,
+            -5.60814997245354,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "seaweed",
+      "variant": null,
+      "category": "Underwater",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_clam": {
+      "kind": "clam",
+      "name": "Giant clam",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.386,
+      "height": 0.5,
+      "width": 0.54,
+      "parts": [
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            -0.0393,
+            0.09
+          ],
+          "size": [
+            0.5398,
+            0.4498,
+            0.1799
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#c3a6e8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0507,
+            0.2699
+          ],
+          "size": [
+            0.5398,
+            0.4498,
+            0.1799
+          ],
+          "rot": [
+            -50,
+            0,
+            0
+          ],
+          "color": "#c3a6e8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            -0.0393,
+            0.1799
+          ],
+          "size": [
+            0.1259,
+            0.1259,
+            0.1259
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "clam",
+      "variant": null,
+      "category": "Underwater",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_anemone": {
+      "kind": "anemone",
+      "name": "Sea anemone",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.239,
+      "height": 0.5,
+      "width": 0.368,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0047,
+            0.0,
+            0.111
+          ],
+          "size": [
+            0.3329,
+            0.3329,
+            0.2219
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1063,
+            0.0,
+            0.3329
+          ],
+          "size": [
+            0.0444,
+            0.0444,
+            0.3329
+          ],
+          "rot": [
+            -0.0,
+            20.0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0803,
+            0.0713,
+            0.3329
+          ],
+          "size": [
+            0.0444,
+            0.0444,
+            0.3329
+          ],
+          "rot": [
+            -12.855752193730785,
+            15.320888862379562,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0146,
+            0.1093,
+            0.3329
+          ],
+          "size": [
+            0.0444,
+            0.0444,
+            0.3329
+          ],
+          "rot": [
+            -19.696155060244163,
+            3.4729635533386087,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0602,
+            0.0961,
+            0.3329
+          ],
+          "size": [
+            0.0444,
+            0.0444,
+            0.3329
+          ],
+          "rot": [
+            -17.320508075688775,
+            -9.999999999999996,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.109,
+            0.038,
+            0.3329
+          ],
+          "size": [
+            0.0444,
+            0.0444,
+            0.3329
+          ],
+          "rot": [
+            -6.840402866513378,
+            -18.793852415718167,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.109,
+            -0.038,
+            0.3329
+          ],
+          "size": [
+            0.0444,
+            0.0444,
+            0.3329
+          ],
+          "rot": [
+            6.840402866513373,
+            -18.79385241571817,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0602,
+            -0.0961,
+            0.3329
+          ],
+          "size": [
+            0.0444,
+            0.0444,
+            0.3329
+          ],
+          "rot": [
+            17.32050807568877,
+            -10.000000000000009,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0146,
+            -0.1093,
+            0.3329
+          ],
+          "size": [
+            0.0444,
+            0.0444,
+            0.3329
+          ],
+          "rot": [
+            19.696155060244163,
+            3.4729635533386,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0803,
+            -0.0713,
+            0.3329
+          ],
+          "size": [
+            0.0444,
+            0.0444,
+            0.3329
+          ],
+          "rot": [
+            12.855752193730794,
+            15.320888862379556,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "anemone",
+      "variant": "pink",
+      "category": "Underwater",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_treasure_chest": {
+      "kind": "treasure_chest",
+      "name": "Treasure chest",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.451,
+      "height": 0.52,
+      "width": 0.583,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0073,
+            0.1604
+          ],
+          "size": [
+            0.5832,
+            0.3888,
+            0.311
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0073,
+            0.3159
+          ],
+          "size": [
+            0.3888,
+            0.3888,
+            0.5832
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1944,
+            0.0073,
+            0.1604
+          ],
+          "size": [
+            0.0486,
+            0.3985,
+            0.3207
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1944,
+            0.0073,
+            0.1604
+          ],
+          "size": [
+            0.0486,
+            0.3985,
+            0.3207
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1944,
+            0.0073,
+            0.3159
+          ],
+          "size": [
+            0.4082,
+            0.4082,
+            0.0486
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1944,
+            0.0073,
+            0.3159
+          ],
+          "size": [
+            0.4082,
+            0.4082,
+            0.0486
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.192,
+            0.2964
+          ],
+          "size": [
+            0.0778,
+            0.0292,
+            0.0972
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.2085,
+            0.2867
+          ],
+          "size": [
+            0.0194,
+            0.0058,
+            0.0292
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "treasure_chest",
+      "variant": null,
+      "category": "Treasure",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_jellyfish__pink": {
+      "kind": "jellyfish",
+      "name": "Jellyfish",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.562,
+      "height": 1.35,
+      "width": 0.794,
+      "parts": [
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            1.0588
+          ],
+          "size": [
+            0.7941,
+            0.7941,
+            0.5824
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f7c1d2",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.2382,
+            0.0,
+            0.5294
+          ],
+          "size": [
+            0.0397,
+            0.0397,
+            0.9265
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f7c1d2",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1191,
+            0.2063,
+            0.5294
+          ],
+          "size": [
+            0.0397,
+            0.0397,
+            1.0588
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f7c1d2",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1191,
+            0.2063,
+            0.5294
+          ],
+          "size": [
+            0.0397,
+            0.0397,
+            0.9265
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f7c1d2",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.2382,
+            0.0,
+            0.5294
+          ],
+          "size": [
+            0.0397,
+            0.0397,
+            1.0588
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f7c1d2",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1191,
+            -0.2063,
+            0.5294
+          ],
+          "size": [
+            0.0397,
+            0.0397,
+            0.9265
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f7c1d2",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1191,
+            -0.2063,
+            0.5294
+          ],
+          "size": [
+            0.0397,
+            0.0397,
+            1.0588
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f7c1d2",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "jellyfish",
+      "variant": "pink",
+      "category": "Underwater",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_jellyfish__blue": {
+      "kind": "jellyfish",
+      "name": "Jellyfish",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.562,
+      "height": 1.35,
+      "width": 0.794,
+      "parts": [
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            1.0588
+          ],
+          "size": [
+            0.7941,
+            0.7941,
+            0.5824
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9fd8ff",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.2382,
+            0.0,
+            0.5294
+          ],
+          "size": [
+            0.0397,
+            0.0397,
+            0.9265
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9fd8ff",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1191,
+            0.2063,
+            0.5294
+          ],
+          "size": [
+            0.0397,
+            0.0397,
+            1.0588
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9fd8ff",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1191,
+            0.2063,
+            0.5294
+          ],
+          "size": [
+            0.0397,
+            0.0397,
+            0.9265
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9fd8ff",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.2382,
+            0.0,
+            0.5294
+          ],
+          "size": [
+            0.0397,
+            0.0397,
+            1.0588
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9fd8ff",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1191,
+            -0.2063,
+            0.5294
+          ],
+          "size": [
+            0.0397,
+            0.0397,
+            0.9265
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9fd8ff",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1191,
+            -0.2063,
+            0.5294
+          ],
+          "size": [
+            0.0397,
+            0.0397,
+            1.0588
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9fd8ff",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "jellyfish",
+      "variant": "blue",
+      "category": "Underwater",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_anchor": {
+      "kind": "anchor",
+      "name": "Anchor",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.641,
+      "height": 1.75,
+      "width": 1.277,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.7715
+          ],
+          "size": [
+            0.103,
+            0.103,
+            1.442
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            1.5955
+          ],
+          "size": [
+            0.309,
+            0.309,
+            0.0618
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            1.2865
+          ],
+          "size": [
+            0.618,
+            0.0824,
+            0.0824
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3296,
+            0.0,
+            0.205
+          ],
+          "size": [
+            0.515,
+            0.103,
+            0.103
+          ],
+          "rot": [
+            0,
+            -40,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3296,
+            0.0,
+            0.205
+          ],
+          "size": [
+            0.515,
+            0.103,
+            0.103
+          ],
+          "rot": [
+            0,
+            40,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            -0.5665,
+            0.0,
+            0.411
+          ],
+          "size": [
+            0.1442,
+            0.103,
+            0.1854
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            0.5665,
+            0.0,
+            0.411
+          ],
+          "size": [
+            0.1442,
+            0.103,
+            0.1854
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "anchor",
+      "variant": null,
+      "category": "Underwater",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_starfish__orange": {
+      "kind": "starfish",
+      "name": "Starfish",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.185,
+      "height": 0.05,
+      "width": 0.335,
+      "parts": [
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0075,
+            0.0,
+            0.025
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.05
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.08,
+            0.0,
+            0.025
+          ],
+          "size": [
+            0.175,
+            0.0625,
+            0.0375
+          ],
+          "rot": [
+            0,
+            0,
+            0.0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0195,
+            0.0832,
+            0.025
+          ],
+          "size": [
+            0.175,
+            0.0625,
+            0.0375
+          ],
+          "rot": [
+            0,
+            0,
+            72.0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0783,
+            0.0514,
+            0.025
+          ],
+          "size": [
+            0.175,
+            0.0625,
+            0.0375
+          ],
+          "rot": [
+            0,
+            0,
+            144.0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0783,
+            -0.0514,
+            0.025
+          ],
+          "size": [
+            0.175,
+            0.0625,
+            0.0375
+          ],
+          "rot": [
+            0,
+            0,
+            -144.0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0195,
+            -0.0832,
+            0.025
+          ],
+          "size": [
+            0.175,
+            0.0625,
+            0.0375
+          ],
+          "rot": [
+            0,
+            0,
+            -72.00000000000001
+          ],
+          "color": "#ef9440",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "starfish",
+      "variant": "orange",
+      "category": "Beach",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_waves",
+  "textures": {},
+  "particles": [
+    "bubbles"
+  ],
+  "created": 0,
+  "designed_by": "ready",
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      3.0
+    ],
+    "shipwreck": [
+      3.0,
+      5.0
+    ]
+  }
+}

@@ -1754,7 +1754,8 @@ def encode_with_progress(cmd, cwd, seconds, lo, hi):
 
 def set_exists(sid):
     import catalog
-    return sid in catalog.SETS or (ROOT / "sets" / f"{sid}.json").exists()
+    import setgen
+    return sid in catalog.SETS or setgen.recipe_path(sid) is not None
 
 
 PREVIEW = {"storyboard": {"res": [216, 384], "fps": 2}, "rough": {"res": [270, 480], "fps": 12}}
@@ -1762,7 +1763,7 @@ PREVIEW = {"storyboard": {"res": [216, 384], "fps": 2}, "rough": {"res": [270, 4
 
 def preview_sets(ep, log=print):
     """A quick preview never makes a set: "auto", "new:<place>" and missing ids become the closest set you
-    already have (by name words, else Legacy Cafe). Nothing is written back to the episode file."""
+    already have (by name words, else the Cafe). Nothing is written back to the episode file."""
     import autodirect
     import catalog
     sets = catalog.all_sets()
@@ -1926,8 +1927,9 @@ def embed_set(ep):
     sid = ep.get("set", "cafe")
     if sid in catalog.SETS:
         return
-    path = ROOT / "sets" / f"{sid}.json"
-    if not path.exists():
+    import setgen
+    path = setgen.recipe_path(sid)            # sets/<id>.json, or a ready-made place (assets/ready_sets)
+    if not path:
         sys.exit(f"Unknown set '{sid}' (no sets/{sid}.json)")
     recipe = json.loads(path.read_text(encoding="utf-8-sig"))
     recipe["textures"] = {k: str((ROOT / v).resolve()) for k, v in (recipe.get("textures") or {}).items()

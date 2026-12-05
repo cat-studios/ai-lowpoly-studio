@@ -1072,6 +1072,37 @@ a production render)
   blender_cast - and a `to` 1.15 m beside her `_xy`, the second thing on stage on her other side; a `point` there
   aims at it), and nearly every line was medium (the plan's "thing" shot is now medium only on the line it arrives).
 
+## Ready places + set tabs (2026-12-05, the user: "premade sets take priority and only generate a new set when
+needed", 30 to start; `tests/test_ready_sets.py`; recipes + previews checked on contact sheets; NOT yet rendered in
+production)
+- **Stock props x4**: 329 more hand-built props in `stock_home.py`, `stock_town.py`, `stock_nature.py`,
+  `stock_fantasy.py` (sci-fi, space, underwater, pirate, castle, spooky, candy, lab, party) - 452 in all. Each file
+  ends `import stock_props as _stock; _stock.add_more(MORE, __name__)` (`_merge_more` imports them; importing an extra
+  file first no longer loops). A prop's own name / phrase words are never size words ("toy blocks" were shrunk).
+- **Ready places** (`pipeline/ready_sets.py`, `PLACES`: 30 places `r_<name>` - 19 indoor, 11 outdoor incl. moon,
+  underwater, pirate ship deck, candy land): placed by hand with `T()` floor things, `W()` wall things (`WALL_Y`),
+  `on()` things on others; stock things go in `custom_props` as `st_<id>[__variant]` (`fix_def` rebuilds them from
+  today's code at render). Recipes carry `ready: True`, `style: "ready"`, `words` (other names: "space station" ->
+  spaceship, "dentist" -> hospital). Checked in at `assets/ready_sets/<id>.json|png` (CLI `ready_sets.py build [ids] |
+  recipes | list`; `preview` sets env `STUDIO_READY_BUILD=1`, the only time anything writes there). The talk show has
+  `shot_light: "stage"` (blender_build gives the first shot that light when it has none).
+- `setgen.recipe_path(sid)` / `preview_path(sid)` = `sets/` first (your edited copy), then `READY_DIR`; `load_all`
+  reads both (yours wins). Every edit (✏️, layout, 3D view) writes `sets/<id>.json`; a ready place can't be
+  regenerated; DELETE hides it (`sets/.hidden.json`; an edited copy -> trash), `POST /api/sets/unhide` shows all again.
+  `/setimg/` falls back to READY_DIR. `run_episode.set_exists` / `embed_set` use `recipe_path`.
+- **Cafe / Park**: "Legacy" dropped from their names (ids `cafe` / `park` kept for old videos) and from the UI texts.
+- `catalog.all_sets()` gives every set `kind` (`set_kind`: ready = cafe, park, ready recipes; map; pattern = theme
+  opart; made) and `words`. `direct_places.match_set`: `FIRST_KINDS` (ready, map) are tried first with `READY_FIT`
+  0.34 - also under policy "new" - then made sets (0.25 loose / 0.5); `fit_score` counts `words`, capped at 1.
+  Random videos (`batch.py`) always try `match_set`; `/api/ai/script` turns a `new:<place>` into a fitting ready place
+  or map; the random flow in create.js skips making a set when the answer isn't `new:`.
+- Sets page tabs (`SET_TABS`, localStorage `lp_settab`): 🏛 Ready places (A-Z, unhide button), 🗺 Game maps (the map
+  panel), 🌀 Pattern worlds (the pattern panel), 🎲 Made sets (newest first; picture / generate panels and
+  🧹 `POST /api/sets/trash_made` = every kind "made" set (not home) -> `sets/.trash/cleared-made-<stamp>/`, refused
+  while a set / render / preview job is queued or running). `list_sets` gives `kind`, `ready`, `edited`.
+- Not done yet from the same plan: a light setup per place (key / fill / rim), DOF + a gliding camera option,
+  code-made materials (wood, tiles, brick, fabric, grass).
+
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no
   procedural tail on actor rigs); speaking people are always Actors - role match, else a generic actor in new colours
@@ -1915,7 +1946,7 @@ too. CLI `python pipeline/review.py episodes/<id>.json` (needs the build folder)
 | Path | What |
 |---|---|
 | `pipeline/run_episode.py` | The whole render (above). `resolve_*` steps, `tts`, timing, ASS captions, ffmpeg chain, `segments`/`segment_episode` for multi-scene videos. |
-| `pipeline/catalog.py` | Shared vocabulary: `ANIMS`, `EXPRESSIONS`, `CAMERAS`, `MOVES`, `CAST_VERBS`, `PERSON_WORDS`, built-in `SETS` (cafe, park) + `all_sets()` (merges `sets/*.json`, hides `sets/.hidden.json`). Used by Blender, server, director, LLM. |
+| `pipeline/catalog.py` | Shared vocabulary: `ANIMS`, `EXPRESSIONS`, `CAMERAS`, `MOVES`, `CAST_VERBS`, `PERSON_WORDS`, built-in `SETS` (cafe, park) + `all_sets()` (merges ready places and `sets/*.json`, hides `sets/.hidden.json`, gives each a `kind`). Used by Blender, server, director, LLM. |
 | `pipeline/settings.py` | `DEFAULTS` (render, look, captions, branding, voice, audio, sfx, ollama, comfy, sets, server, postiz), `LOOK_PRESETS`, character profiles, `layered_voice`, `public_settings` (masks secrets), `write_json` (atomic JSON write - use it for files the app and the user both touch). Saved to `config/settings.json` (deep-merged over defaults). |
 | `pipeline/autodirect.py` | The auto-director: `direct()` (script -> shots: beats, walks, cameras, the post passes in order) + the opening walk. Every name of its three modules is re-exported, so `autodirect.X` works for all of them (code and tests use that - keep importing `autodirect`, not the parts). |
 | `pipeline/direct_lines.py` | Director part 1, one line: bracket words (`parse_directions`), moods / poses / actions from words, `+name verb` cast (`_take_cast`, `cast_kind`, styles), speakers and labels (`label_speaker`, `bring_labelled`, `fix_labels`), `tidy_line`, beats (`expand_beats_grouped`). |
@@ -1936,7 +1967,8 @@ too. CLI `python pipeline/review.py episodes/<id>.json` (needs the build folder)
 | `pipeline/set_export.py` | Exports a set to `sets/<id>.glb` (+ refreshes its preview) for the 3D view. |
 | `pipeline/starter_sets.py` | "Generate 3 Starter Sets": picks ideas from `STARTER_IDEAS` and builds them with make_set. |
 | `pipeline/propgen.py` | AI-made props: Ollama designs an object as primitive parts (box/cylinder/cone/pyramid/sphere/rock, pos/size/rot/color/glow) → `clean()` (ground, recentre, gravity `_settle`, size caps) → `assets/props/<kind>.json`, reused by later sets. Recipes embed the defs they use (`custom_props`). `needs_picture(d)` (complex or no parts) → `add_sprite()` (ComfyUI `object_sprite` + `sprite_cut`). `real_size()` asks the real height/width and floor/table/wall. `redraw` CLI for the Assets page. |
-| `pipeline/stock_props.py`, `stock_art.py`, `stock_preview.py` | Stock props: hand-built low-poly things with variants (catalogue, matching, defs), the paintings' pictures drawn in code, their Assets pictures (inside Blender). `assets/stock/` is in the repo. |
+| `pipeline/ready_sets.py` | The 30 ready places (hand-placed recipes with stock props) -> `assets/ready_sets/`. |
+| `pipeline/stock_props.py`, `stock_home/town/nature/fantasy.py`, `stock_art.py`, `stock_preview.py` | Stock props: hand-built low-poly things with variants (catalogue, matching, defs; the four extra files add 329), the paintings' pictures drawn in code, their Assets pictures (inside Blender). `assets/stock/` is in the repo. |
 | `pipeline/propwords.py` | What a prop name is about: `core_words` / `head` / `simple_kind` (describing words out), `not_a_thing` (weather, sky, surfaces, materials, groups, ideas). |
 | `pipeline/sprite_cut.py` | voice-venv (Pillow): cuts a Z-Image object drawn on flat magenta out to an RGBA sprite (edge flood fill, hole cleanup, fringe erosion, crop, ≤128 px). |
 | `pipeline/picture_colors.py` | voice-venv (Pillow): sky/middle/ground colours and palette of a picture (scene from a picture). |
@@ -2119,7 +2151,7 @@ too. CLI `python pipeline/review.py episodes/<id>.json` (needs the build folder)
 7. Map editor (Sets page): drag/turn/resize/add/remove props via the layout API; the old recipe goes to
    `sets/.trash/layout-...`.
 8. 3D view: `set_export.py` runs `blender_build` with `_export_glb` and `_still`; shown in `web/viewer.html`.
-- Built-in Legacy Cafe / Legacy Park (`catalog.SETS`, hand-placed in `blender_build.set_cafe/set_park`) can't be
+- Built-in Cafe / Park (`catalog.SETS`, hand-placed in `blender_build.set_cafe/set_park`) can't be
   regenerated; they keep their ids because old videos use them.
 
 **Create page "Make a whole video"** (🎲 Make a random video): `openMakeWizard()` - a popup with a little magic

@@ -1,0 +1,2208 @@
+{
+  "id": "r_snowy_village",
+  "name": "Snowy Village",
+  "description": "A snowy village street: snowy pines, a snowman, a sled, lamps and little houses.",
+  "words": "snow snowy winter christmas cold ice frozen december holiday snowman sled skiing north pole freezing",
+  "theme": "ready:r_snowy_village",
+  "style": "ready",
+  "ready": true,
+  "indoor": false,
+  "light": "day",
+  "night": false,
+  "snowy": true,
+  "palette": {
+    "floor": [
+      "#f4f8fc"
+    ],
+    "wall": "#dce6f0",
+    "trim": "#8a6a4a",
+    "accent": "#d84a4a",
+    "fog": "#e0ecf5"
+  },
+  "floor": "snow",
+  "fog": [
+    16.0,
+    48.0
+  ],
+  "props": [
+    {
+      "kind": "base_building0",
+      "pos": [
+        -8.25,
+        11.05
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "base_building1",
+      "pos": [
+        -4.86,
+        10.83
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "base_building2",
+      "pos": [
+        -1.47,
+        11.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "base_building3",
+      "pos": [
+        2.2,
+        11.35
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "base_building4",
+      "pos": [
+        5.63,
+        11.39
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "base_building5",
+      "pos": [
+        8.59,
+        10.83
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "base_building6",
+      "pos": [
+        11.75,
+        11.07
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "snowman",
+      "pos": [
+        -2.2,
+        2.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_pine_tree__snowy",
+      "pos": [
+        -4.2,
+        4.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_pine_tree__snowy",
+      "pos": [
+        4.4,
+        4.8
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_sled__red",
+      "pos": [
+        2.0,
+        0.8
+      ],
+      "rot": -0.5236,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_street_lamp",
+      "pos": [
+        3.4,
+        3.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_igloo",
+      "pos": [
+        2.8,
+        5.6
+      ],
+      "rot": -0.5236,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_snowy_rock",
+      "pos": [
+        -3.0,
+        0.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_skis__red",
+      "pos": [
+        3.6,
+        1.6
+      ],
+      "rot": -0.3491,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_gift_box__red",
+      "pos": [
+        -1.4,
+        0.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "base_building0": {
+      "kind": "base_building0",
+      "name": "base building0",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            3.12
+          ],
+          "size": [
+            3.503,
+            2.4,
+            6.24
+          ],
+          "color": "#d9a0a0"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            6.39
+          ],
+          "size": [
+            3.703,
+            2.6,
+            0.3
+          ],
+          "color": "#a27878"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.876,
+            -1.22,
+            2.9
+          ],
+          "size": [
+            0.981,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.876,
+            -1.22,
+            2.9
+          ],
+          "size": [
+            0.981,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.876,
+            -1.22,
+            4.3
+          ],
+          "size": [
+            0.981,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.876,
+            -1.22,
+            4.3
+          ],
+          "size": [
+            0.981,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -1.22,
+            1.1
+          ],
+          "size": [
+            1.751,
+            0.05,
+            2.2
+          ],
+          "color": "#775858"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -1.4,
+            2.4
+          ],
+          "size": [
+            3.152,
+            0.4,
+            0.08
+          ],
+          "color": "#d84a4a"
+        }
+      ],
+      "exact": true,
+      "height": 6.24,
+      "radius": 1.75,
+      "by": "base",
+      "source": "base",
+      "place": "near"
+    },
+    "base_building1": {
+      "kind": "base_building1",
+      "name": "base building1",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            2.901
+          ],
+          "size": [
+            3.105,
+            2.4,
+            5.802
+          ],
+          "color": "#7aa07a"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            5.952
+          ],
+          "size": [
+            3.305,
+            2.6,
+            0.3
+          ],
+          "color": "#5b785b"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.776,
+            -1.22,
+            2.9
+          ],
+          "size": [
+            0.869,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.776,
+            -1.22,
+            2.9
+          ],
+          "size": [
+            0.869,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.776,
+            -1.22,
+            4.3
+          ],
+          "size": [
+            0.869,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.776,
+            -1.22,
+            4.3
+          ],
+          "size": [
+            0.869,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -1.22,
+            1.1
+          ],
+          "size": [
+            1.552,
+            0.05,
+            2.2
+          ],
+          "color": "#435843"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -1.4,
+            2.4
+          ],
+          "size": [
+            2.794,
+            0.4,
+            0.08
+          ],
+          "color": "#d84a4a"
+        }
+      ],
+      "exact": true,
+      "height": 5.8,
+      "radius": 1.55,
+      "by": "base",
+      "source": "base",
+      "place": "near"
+    },
+    "base_building2": {
+      "kind": "base_building2",
+      "name": "base building2",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            3.462
+          ],
+          "size": [
+            3.551,
+            2.4,
+            6.925
+          ],
+          "color": "#7aa07a"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            7.075
+          ],
+          "size": [
+            3.751,
+            2.6,
+            0.3
+          ],
+          "color": "#5b785b"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.888,
+            -1.22,
+            2.9
+          ],
+          "size": [
+            0.994,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.888,
+            -1.22,
+            2.9
+          ],
+          "size": [
+            0.994,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.888,
+            -1.22,
+            4.3
+          ],
+          "size": [
+            0.994,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.888,
+            -1.22,
+            4.3
+          ],
+          "size": [
+            0.994,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.888,
+            -1.22,
+            5.7
+          ],
+          "size": [
+            0.994,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.888,
+            -1.22,
+            5.7
+          ],
+          "size": [
+            0.994,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -1.22,
+            1.1
+          ],
+          "size": [
+            1.775,
+            0.05,
+            2.2
+          ],
+          "color": "#435843"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -1.4,
+            2.4
+          ],
+          "size": [
+            3.196,
+            0.4,
+            0.08
+          ],
+          "color": "#d84a4a"
+        }
+      ],
+      "exact": true,
+      "height": 6.92,
+      "radius": 1.78,
+      "by": "base",
+      "source": "base",
+      "place": "near"
+    },
+    "base_building3": {
+      "kind": "base_building3",
+      "name": "base building3",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            3.841
+          ],
+          "size": [
+            3.47,
+            2.4,
+            7.683
+          ],
+          "color": "#e0c08a"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            7.833
+          ],
+          "size": [
+            3.67,
+            2.6,
+            0.3
+          ],
+          "color": "#a89067"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.867,
+            -1.22,
+            2.9
+          ],
+          "size": [
+            0.972,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.867,
+            -1.22,
+            2.9
+          ],
+          "size": [
+            0.972,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.867,
+            -1.22,
+            4.3
+          ],
+          "size": [
+            0.972,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.867,
+            -1.22,
+            4.3
+          ],
+          "size": [
+            0.972,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.867,
+            -1.22,
+            5.7
+          ],
+          "size": [
+            0.972,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.867,
+            -1.22,
+            5.7
+          ],
+          "size": [
+            0.972,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -1.22,
+            1.1
+          ],
+          "size": [
+            1.735,
+            0.05,
+            2.2
+          ],
+          "color": "#7b694b"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -1.4,
+            2.4
+          ],
+          "size": [
+            3.123,
+            0.4,
+            0.08
+          ],
+          "color": "#d84a4a"
+        }
+      ],
+      "exact": true,
+      "height": 7.68,
+      "radius": 1.73,
+      "by": "base",
+      "source": "base",
+      "place": "near"
+    },
+    "base_building4": {
+      "kind": "base_building4",
+      "name": "base building4",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            3.625
+          ],
+          "size": [
+            3.163,
+            2.4,
+            7.25
+          ],
+          "color": "#c84a4a"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            7.4
+          ],
+          "size": [
+            3.363,
+            2.6,
+            0.3
+          ],
+          "color": "#963737"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.791,
+            -1.22,
+            2.9
+          ],
+          "size": [
+            0.886,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.791,
+            -1.22,
+            2.9
+          ],
+          "size": [
+            0.886,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.791,
+            -1.22,
+            4.3
+          ],
+          "size": [
+            0.886,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.791,
+            -1.22,
+            4.3
+          ],
+          "size": [
+            0.886,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.791,
+            -1.22,
+            5.7
+          ],
+          "size": [
+            0.886,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.791,
+            -1.22,
+            5.7
+          ],
+          "size": [
+            0.886,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -1.22,
+            1.1
+          ],
+          "size": [
+            1.582,
+            0.05,
+            2.2
+          ],
+          "color": "#6e2828"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -1.4,
+            2.4
+          ],
+          "size": [
+            2.847,
+            0.4,
+            0.08
+          ],
+          "color": "#d84a4a"
+        }
+      ],
+      "exact": true,
+      "height": 7.25,
+      "radius": 1.58,
+      "by": "base",
+      "source": "base",
+      "place": "near"
+    },
+    "base_building5": {
+      "kind": "base_building5",
+      "name": "base building5",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            2.723
+          ],
+          "size": [
+            2.647,
+            2.4,
+            5.446
+          ],
+          "color": "#d9a0a0"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            5.596
+          ],
+          "size": [
+            2.847,
+            2.6,
+            0.3
+          ],
+          "color": "#a27878"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.662,
+            -1.22,
+            2.9
+          ],
+          "size": [
+            0.741,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.662,
+            -1.22,
+            2.9
+          ],
+          "size": [
+            0.741,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.662,
+            -1.22,
+            4.3
+          ],
+          "size": [
+            0.741,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.662,
+            -1.22,
+            4.3
+          ],
+          "size": [
+            0.741,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -1.22,
+            1.1
+          ],
+          "size": [
+            1.323,
+            0.05,
+            2.2
+          ],
+          "color": "#775858"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -1.4,
+            2.4
+          ],
+          "size": [
+            2.382,
+            0.4,
+            0.08
+          ],
+          "color": "#3a8a5a"
+        }
+      ],
+      "exact": true,
+      "height": 5.45,
+      "radius": 1.32,
+      "by": "base",
+      "source": "base",
+      "place": "near"
+    },
+    "base_building6": {
+      "kind": "base_building6",
+      "name": "base building6",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            3.937
+          ],
+          "size": [
+            3.309,
+            2.4,
+            7.874
+          ],
+          "color": "#c84a4a"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            8.024
+          ],
+          "size": [
+            3.509,
+            2.6,
+            0.3
+          ],
+          "color": "#963737"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.827,
+            -1.22,
+            2.9
+          ],
+          "size": [
+            0.926,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.827,
+            -1.22,
+            2.9
+          ],
+          "size": [
+            0.926,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.827,
+            -1.22,
+            4.3
+          ],
+          "size": [
+            0.926,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.827,
+            -1.22,
+            4.3
+          ],
+          "size": [
+            0.926,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.827,
+            -1.22,
+            5.7
+          ],
+          "size": [
+            0.926,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.827,
+            -1.22,
+            5.7
+          ],
+          "size": [
+            0.926,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -1.22,
+            1.1
+          ],
+          "size": [
+            1.654,
+            0.05,
+            2.2
+          ],
+          "color": "#6e2828"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -1.4,
+            2.4
+          ],
+          "size": [
+            2.978,
+            0.4,
+            0.08
+          ],
+          "color": "#d84a4a"
+        }
+      ],
+      "exact": true,
+      "height": 7.87,
+      "radius": 1.65,
+      "by": "base",
+      "source": "base",
+      "place": "near"
+    },
+    "st_pine_tree__snowy": {
+      "kind": "pine_tree",
+      "name": "Pine tree",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.593,
+      "height": 4.3,
+      "width": 2.252,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.4095
+          ],
+          "size": [
+            0.3071,
+            0.3071,
+            0.819
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a5a3a",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            1.2286
+          ],
+          "size": [
+            2.2524,
+            2.2524,
+            1.2286
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5a8a6a",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            1.5357
+          ],
+          "size": [
+            1.2388,
+            1.2388,
+            0.6143
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            2.15
+          ],
+          "size": [
+            1.7405,
+            1.7405,
+            1.2286
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5a8a6a",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            2.4571
+          ],
+          "size": [
+            0.9573,
+            0.9573,
+            0.6143
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            2.969
+          ],
+          "size": [
+            1.2286,
+            1.2286,
+            1.2286
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5a8a6a",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            3.2762
+          ],
+          "size": [
+            0.6757,
+            0.6757,
+            0.6143
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            3.6857
+          ],
+          "size": [
+            0.7167,
+            0.7167,
+            1.2286
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5a8a6a",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            3.9929
+          ],
+          "size": [
+            0.3942,
+            0.3942,
+            0.6143
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "pine_tree",
+      "variant": "snowy",
+      "category": "Trees",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_sled__red": {
+      "kind": "sled",
+      "name": "Sled",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.213,
+      "height": 0.4,
+      "width": 0.871,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0928,
+            0.3477
+          ],
+          "size": [
+            0.8711,
+            1.9164,
+            0.1045
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3833,
+            0.0928,
+            0.0516
+          ],
+          "size": [
+            0.0697,
+            2.0907,
+            0.0697
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3833,
+            0.0928,
+            0.0516
+          ],
+          "size": [
+            0.0697,
+            2.0907,
+            0.0697
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3833,
+            -0.9874,
+            0.1561
+          ],
+          "size": [
+            0.0697,
+            0.1742,
+            0.2613
+          ],
+          "rot": [
+            40,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3833,
+            -0.9874,
+            0.1561
+          ],
+          "size": [
+            0.0697,
+            0.1742,
+            0.2613
+          ],
+          "rot": [
+            40,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3484,
+            -0.6041,
+            0.1909
+          ],
+          "size": [
+            0.0697,
+            0.0697,
+            0.2439
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3484,
+            0.7897,
+            0.1909
+          ],
+          "size": [
+            0.0697,
+            0.0697,
+            0.2439
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3484,
+            -0.6041,
+            0.1909
+          ],
+          "size": [
+            0.0697,
+            0.0697,
+            0.2439
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3484,
+            0.7897,
+            0.1909
+          ],
+          "size": [
+            0.0697,
+            0.0697,
+            0.2439
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "sled",
+      "variant": "red",
+      "category": "Snow",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_street_lamp": {
+      "kind": "street_lamp",
+      "name": "Street lamp",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.513,
+      "height": 3.6,
+      "width": 0.957,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.324,
+            0.0,
+            0.1029
+          ],
+          "size": [
+            0.3086,
+            0.3086,
+            0.2057
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.324,
+            0.0,
+            1.8514
+          ],
+          "size": [
+            0.1029,
+            0.1029,
+            3.4971
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0154,
+            0.0,
+            3.5486
+          ],
+          "size": [
+            0.72,
+            0.0823,
+            0.0823
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.2931,
+            0.0,
+            3.4149
+          ],
+          "size": [
+            0.3703,
+            0.3703,
+            0.2674
+          ],
+          "rot": [
+            180,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.2931,
+            0.0,
+            3.312
+          ],
+          "size": [
+            0.2057,
+            0.2057,
+            0.1029
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffe680",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "street_lamp",
+      "variant": null,
+      "category": "Street",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_igloo": {
+      "kind": "igloo",
+      "name": "Igloo",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 3.053,
+      "height": 1.6,
+      "width": 3.881,
+      "parts": [
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.3532,
+            0.1317
+          ],
+          "size": [
+            3.9506,
+            3.9506,
+            3.9506
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2f6fa",
+          "glow": false,
+          "cut": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -1.4904,
+            0.7901
+          ],
+          "size": [
+            1.3169,
+            1.5802,
+            1.3169
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#f2f6fa",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -2.2806,
+            0.7243
+          ],
+          "size": [
+            0.7901,
+            0.0263,
+            1.0535
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#2e3e6b",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.3532,
+            0.5926
+          ],
+          "size": [
+            3.8811,
+            3.8811,
+            0.0395
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#c8d4e0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.3532,
+            1.1193
+          ],
+          "size": [
+            3.4608,
+            3.4608,
+            0.0395
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#c8d4e0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.3532,
+            1.5802
+          ],
+          "size": [
+            2.7254,
+            2.7254,
+            0.0395
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#c8d4e0",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "igloo",
+      "variant": null,
+      "category": "Snow",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_snowy_rock": {
+      "kind": "snowy_rock",
+      "name": "Snowy rock",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.921,
+      "height": 0.9,
+      "width": 1.448,
+      "parts": [
+        {
+          "shape": "rock",
+          "pos": [
+            0.0,
+            0.0,
+            0.4138
+          ],
+          "size": [
+            1.4483,
+            1.1379,
+            0.8276
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            0.0,
+            0.0,
+            0.7448
+          ],
+          "size": [
+            1.1379,
+            0.931,
+            0.3103
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "snowy_rock",
+      "variant": null,
+      "category": "Snow",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_skis__red": {
+      "kind": "skis",
+      "name": "Skis",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.317,
+      "height": 1.7,
+      "width": 0.8,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.1,
+            -0.045,
+            0.85
+          ],
+          "size": [
+            0.08,
+            0.04,
+            1.6995
+          ],
+          "rot": [
+            0,
+            -5,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1,
+            -0.045,
+            0.85
+          ],
+          "size": [
+            0.08,
+            0.04,
+            1.6995
+          ],
+          "rot": [
+            0,
+            5,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.2999,
+            0.055,
+            0.6501
+          ],
+          "size": [
+            0.02,
+            0.02,
+            1.2996
+          ],
+          "rot": [
+            0,
+            -8,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.2999,
+            0.055,
+            0.6501
+          ],
+          "size": [
+            0.02,
+            0.02,
+            1.2996
+          ],
+          "rot": [
+            0,
+            8,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "skis",
+      "variant": "red",
+      "category": "Snow",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_gift_box__red": {
+      "kind": "gift_box",
+      "name": "Gift box",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.19,
+      "height": 0.28,
+      "width": 0.277,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.1131
+          ],
+          "size": [
+            0.2682,
+            0.2682,
+            0.2235
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.114
+          ],
+          "size": [
+            0.2772,
+            0.0536,
+            0.228
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.114
+          ],
+          "size": [
+            0.0536,
+            0.2772,
+            0.228
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0402,
+            0.0,
+            0.2427
+          ],
+          "size": [
+            0.0805,
+            0.0358,
+            0.0447
+          ],
+          "rot": [
+            0,
+            25,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0402,
+            0.0,
+            0.2427
+          ],
+          "size": [
+            0.0805,
+            0.0358,
+            0.0447
+          ],
+          "rot": [
+            0,
+            -25,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            0.2383
+          ],
+          "size": [
+            0.0313,
+            0.0313,
+            0.0313
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "gift_box",
+      "variant": "red",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_wind",
+  "textures": {},
+  "particles": [
+    "snow"
+  ],
+  "created": 0,
+  "designed_by": "ready",
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      3.0
+    ],
+    "snowman": [
+      -2.2,
+      0.8
+    ]
+  }
+}

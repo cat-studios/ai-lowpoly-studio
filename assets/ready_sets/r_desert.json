@@ -1,0 +1,1322 @@
+{
+  "id": "r_desert",
+  "name": "Desert",
+  "description": "A hot desert: a pyramid, the sphinx, an obelisk, dunes, cactuses and a skull.",
+  "words": "desert egypt pyramid pyramids sphinx pharaoh sand dune dunes hot cactus mummy sahara ancient",
+  "theme": "ready:r_desert",
+  "style": "ready",
+  "ready": true,
+  "indoor": false,
+  "light": "day",
+  "night": false,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#e8c88a"
+    ],
+    "wall": "#f0d8a8",
+    "trim": "#a07a4a",
+    "accent": "#e08a3a",
+    "fog": "#f6e0b4"
+  },
+  "floor": "sand",
+  "fog": [
+    16.0,
+    48.0
+  ],
+  "props": [
+    {
+      "kind": "st_pyramid",
+      "pos": [
+        4.5,
+        14.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 2.2
+    },
+    {
+      "kind": "st_pyramid",
+      "pos": [
+        -6.0,
+        18.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.6
+    },
+    {
+      "kind": "st_sphinx",
+      "pos": [
+        -2.4,
+        6.0
+      ],
+      "rot": 0.5236,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_obelisk",
+      "pos": [
+        3.0,
+        5.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_dune",
+      "pos": [
+        1.0,
+        9.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 2.0
+    },
+    {
+      "kind": "st_saguaro",
+      "pos": [
+        -3.8,
+        2.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_barrel_cactus",
+      "pos": [
+        2.6,
+        1.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_desert_skull",
+      "pos": [
+        1.6,
+        -0.6
+      ],
+      "rot": -0.5236,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_boulder__sand",
+      "pos": [
+        -2.4,
+        0.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "st_pyramid": {
+      "kind": "pyramid",
+      "name": "Pyramid",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 4.96,
+      "height": 5.0,
+      "width": 7.0,
+      "parts": [
+        {
+          "shape": "pyramid",
+          "pos": [
+            0.0,
+            0.015,
+            2.5
+          ],
+          "size": [
+            7.0,
+            7.0,
+            5.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e0c088",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            0.0,
+            -0.005,
+            0.25
+          ],
+          "size": [
+            7.0,
+            7.02,
+            0.04
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#c8a870",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            0.0,
+            -0.005,
+            1.15
+          ],
+          "size": [
+            5.74,
+            5.76,
+            0.04
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#c8a870",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            0.0,
+            -0.005,
+            2.05
+          ],
+          "size": [
+            4.48,
+            4.5,
+            0.04
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#c8a870",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            0.0,
+            -0.005,
+            2.95
+          ],
+          "size": [
+            3.22,
+            3.24,
+            0.04
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#c8a870",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            0.0,
+            -0.005,
+            3.85
+          ],
+          "size": [
+            1.96,
+            1.98,
+            0.04
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#c8a870",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -2.785,
+            0.6
+          ],
+          "size": [
+            0.6,
+            0.4,
+            1.0
+          ],
+          "rot": [
+            -35,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "pyramid",
+      "variant": null,
+      "category": "Desert",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_sphinx": {
+      "kind": "sphinx",
+      "name": "Sphinx",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 2.266,
+      "height": 2.5,
+      "width": 1.442,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.4327,
+            0.3846
+          ],
+          "size": [
+            1.3462,
+            3.2692,
+            0.7692
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e0c088",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            1.4904,
+            0.9615
+          ],
+          "size": [
+            1.3462,
+            1.3462,
+            1.1538
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e0c088",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.625,
+            0.9615
+          ],
+          "size": [
+            1.25,
+            0.9615,
+            0.9615
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e0c088",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.7212,
+            1.7308
+          ],
+          "size": [
+            0.8654,
+            0.7692,
+            0.8654
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e0c088",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.5288,
+            1.9231
+          ],
+          "size": [
+            1.4423,
+            0.5769,
+            1.1538
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a6aa0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -1.1154,
+            1.7788
+          ],
+          "size": [
+            0.5769,
+            0.0192,
+            0.4808
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d0b078",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.4808,
+            -1.6827,
+            0.2404
+          ],
+          "size": [
+            0.3846,
+            0.9615,
+            0.4808
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e0c088",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.4808,
+            -1.6827,
+            0.2404
+          ],
+          "size": [
+            0.3846,
+            0.9615,
+            0.4808
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e0c088",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "sphinx",
+      "variant": null,
+      "category": "Desert",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_obelisk": {
+      "kind": "obelisk",
+      "name": "Obelisk",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.707,
+      "height": 4.3,
+      "width": 1.0,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.15
+          ],
+          "size": [
+            1.0,
+            1.0,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#c8b88a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            2.1
+          ],
+          "size": [
+            0.6,
+            0.6,
+            3.6
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e0c088",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            0.0,
+            0.0,
+            4.1
+          ],
+          "size": [
+            0.6,
+            0.6,
+            0.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.305,
+            1.2
+          ],
+          "size": [
+            0.2,
+            0.01,
+            0.08
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8885a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.305,
+            1.7
+          ],
+          "size": [
+            0.2,
+            0.01,
+            0.08
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8885a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.305,
+            2.2
+          ],
+          "size": [
+            0.2,
+            0.01,
+            0.08
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8885a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.305,
+            2.7
+          ],
+          "size": [
+            0.2,
+            0.01,
+            0.08
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8885a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.305,
+            3.2
+          ],
+          "size": [
+            0.2,
+            0.01,
+            0.08
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8885a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "obelisk",
+      "variant": null,
+      "category": "Desert",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_dune": {
+      "kind": "dune",
+      "name": "Sand dune",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 2.404,
+      "height": 1.6,
+      "width": 4.0,
+      "parts": [
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            0.8
+          ],
+          "size": [
+            4.0,
+            2.6667,
+            1.6
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8cc8a",
+          "glow": false,
+          "cut": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.8,
+            0.4,
+            0.8
+          ],
+          "size": [
+            2.0,
+            1.4667,
+            1.0667
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d8b878",
+          "glow": false,
+          "cut": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "dune",
+      "variant": null,
+      "category": "Desert",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_saguaro": {
+      "kind": "saguaro",
+      "name": "Saguaro cactus",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.745,
+      "height": 2.95,
+      "width": 1.46,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            1.4
+          ],
+          "size": [
+            0.5,
+            0.5,
+            2.8
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            2.8
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.42,
+            0.0,
+            1.3
+          ],
+          "size": [
+            0.3,
+            0.3,
+            0.3
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.58,
+            0.0,
+            1.75
+          ],
+          "size": [
+            0.3,
+            0.3,
+            1.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.58,
+            0.0,
+            2.25
+          ],
+          "size": [
+            0.3,
+            0.3,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.42,
+            0.0,
+            1.0
+          ],
+          "size": [
+            0.3,
+            0.3,
+            0.3
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.58,
+            0.0,
+            1.35
+          ],
+          "size": [
+            0.3,
+            0.3,
+            0.8
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.58,
+            0.0,
+            1.75
+          ],
+          "size": [
+            0.3,
+            0.3,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "saguaro",
+      "variant": null,
+      "category": "Desert",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_barrel_cactus": {
+      "kind": "barrel_cactus",
+      "name": "Barrel cactus",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.473,
+      "height": 0.65,
+      "width": 0.688,
+      "parts": [
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            0.2868
+          ],
+          "size": [
+            0.6691,
+            0.6691,
+            0.5735
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.325,
+            0.0,
+            0.2868
+          ],
+          "size": [
+            0.0382,
+            0.0382,
+            0.4779
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2298,
+            0.2298,
+            0.2868
+          ],
+          "size": [
+            0.0382,
+            0.0382,
+            0.4779
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.325,
+            0.2868
+          ],
+          "size": [
+            0.0382,
+            0.0382,
+            0.4779
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2298,
+            0.2298,
+            0.2868
+          ],
+          "size": [
+            0.0382,
+            0.0382,
+            0.4779
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.325,
+            0.0,
+            0.2868
+          ],
+          "size": [
+            0.0382,
+            0.0382,
+            0.4779
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2298,
+            -0.2298,
+            0.2868
+          ],
+          "size": [
+            0.0382,
+            0.0382,
+            0.4779
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0,
+            -0.325,
+            0.2868
+          ],
+          "size": [
+            0.0382,
+            0.0382,
+            0.4779
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2298,
+            -0.2298,
+            0.2868
+          ],
+          "size": [
+            0.0382,
+            0.0382,
+            0.4779
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            0.5926
+          ],
+          "size": [
+            0.1912,
+            0.1912,
+            0.1147
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "barrel_cactus",
+      "variant": null,
+      "category": "Desert",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_desert_skull": {
+      "kind": "desert_skull",
+      "name": "Cow skull",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.494,
+      "height": 0.55,
+      "width": 1.336,
+      "parts": [
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            0.1874
+          ],
+          "size": [
+            0.5205,
+            0.7288,
+            0.3748
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe6d0",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -0.4164,
+            -0.1041,
+            0.3748
+          ],
+          "size": [
+            0.1041,
+            0.1041,
+            0.5205
+          ],
+          "rot": [
+            0,
+            -60,
+            0
+          ],
+          "color": "#efe6d0",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.4164,
+            -0.1041,
+            0.3748
+          ],
+          "size": [
+            0.1041,
+            0.1041,
+            0.5205
+          ],
+          "rot": [
+            0,
+            60,
+            0
+          ],
+          "color": "#efe6d0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.1041,
+            -0.3123,
+            0.229
+          ],
+          "size": [
+            0.1041,
+            0.0416,
+            0.0833
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.1041,
+            -0.3123,
+            0.229
+          ],
+          "size": [
+            0.1041,
+            0.0416,
+            0.0833
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "desert_skull",
+      "variant": null,
+      "category": "Desert",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_boulder__sand": {
+      "kind": "boulder",
+      "name": "Boulder",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.11,
+      "height": 1.0,
+      "width": 1.8,
+      "parts": [
+        {
+          "shape": "rock",
+          "pos": [
+            -0.1,
+            0.0,
+            0.5
+          ],
+          "size": [
+            1.6,
+            1.3,
+            1.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9a764",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            0.6,
+            -0.3,
+            0.25
+          ],
+          "size": [
+            0.6,
+            0.6,
+            0.5
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9a764",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "boulder",
+      "variant": "sand",
+      "category": "Nature",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_wind",
+  "textures": {},
+  "particles": [],
+  "created": 0,
+  "designed_by": "ready",
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      3.0
+    ],
+    "pyramid": [
+      4.5,
+      12.0
+    ]
+  }
+}

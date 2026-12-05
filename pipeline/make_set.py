@@ -158,7 +158,7 @@ STYLES = catalog.SET_STYLES   # how a new set is made (A base / B palette / C ju
 
 
 def legacy_judge(pic, indoor, ollama, log=print):
-    """Style C: (score 1-10 or None, what to change) - the vision model compares the new set with the Legacy Cafe
+    """Style C: (score 1-10 or None, what to change) - the vision model compares the new set with the Cafe
     (inside) or Park (outside) picture, the quality bar."""
     import base64
     ref = ROOT / "sets" / ("_cafe.png" if indoor else "_park.png")
@@ -175,7 +175,7 @@ def legacy_judge(pic, indoor, ollama, log=print):
                           images=[base64.b64encode(p.read_bytes()).decode("ascii") for p in (ref, Path(pic))])
         return max(1, min(10, int(float(r.get("score", 0))))), str(r.get("fix") or "")[:300]
     except Exception as exc:
-        log(f"[set] Legacy comparison skipped ({exc.__class__.__name__})")
+        log(f"[set] Cafe/Park comparison skipped ({exc.__class__.__name__})")
         return None, ""
 
 
@@ -264,7 +264,7 @@ def create_set(idea="", where=None, light=None, seed=None, name=None, ai=None, c
         cm = comfy_mode or cfg["comfy"]["mode"]
         recipe = set_bases.create(idea, where, light, seed, name, ollama=cfg["ollama"] if use_ai else None, log=log,
                                   comfy_cfg=cfg["comfy"] if cm != "off" else None)
-        comfy_mode = "off"                       # flat colours like the Legacy sets: no AI textures
+        comfy_mode = "off"                       # flat colours like the Cafe / Park: no AI textures
     if style in ("palette", "judged"):
         import imported
         imported.PACK_PREFER = None              # one pack per set: the first imported match picks it (palette)
@@ -350,10 +350,10 @@ def create_set(idea="", where=None, light=None, seed=None, name=None, ai=None, c
                 if score is not None:
                     recipe["look_score"] = score
                     log(f"[set] looks like '{place[:60]}'? {score}/10" + (f" - {problem}" if problem else ""))
-                if style == "judged":            # C: and is it as good as the Legacy sets?
+                if style == "judged":            # C: and is it as good as the Cafe / Park?
                     ls, fix = legacy_judge(ROOT / "sets" / f"{recipe['id']}.png", recipe.get("indoor"), o, log)
                     if ls is not None:
-                        log(f"[set] as good as Legacy {'Cafe' if recipe.get('indoor') else 'Park'}? {ls}/10"
+                        log(f"[set] as good as the {'Cafe' if recipe.get('indoor') else 'Park'}? {ls}/10"
                             + (f" - {fix}" if fix else ""))
                         if score is None or ls < score:
                             score, problem = ls, (fix or problem)

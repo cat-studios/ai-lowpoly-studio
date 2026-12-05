@@ -38,6 +38,9 @@ def handle(h, method, parts):
             if chosen == "auto":           # pick (or plan) the set from the title first
                 chosen, place = autodirect.auto_set(b.get("title"), b.get("scene_policy", "reuse"), o,
                                                    template=b.get("template"))
+            if str(chosen).startswith("new:"):       # a ready-made place / game map that fits wins over a new set
+                got = autodirect.match_set(chosen[4:], sets, "new")
+                chosen = chosen if got.startswith("new:") else got
             if str(chosen).startswith("new:"):
                 s = {"name": chosen[4:], "description": chosen[4:], "marks": autodirect.GENERIC_MARKS}
             else:

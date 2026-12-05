@@ -98,7 +98,7 @@ def report(root):
                                                  f"sprite(s)",
                    "bytes": gb, "files": len(gen), "action": "trash",
                    "note": "Generated sets (with their previews, 3D views and textures) and every made 3D prop and "
-                           "2D sprite move to the trash, so new videos make fresh ones. Built-in Legacy Cafe/Park, "
+                           "2D sprite move to the trash, so new videos make fresh ones. The built-in Cafe / Park, "
                            "your imported models, characters and finished videos stay. Older videos that used them "
                            "can't be re-rendered until the trash is restored."})
     cb, cf = _size(root / "build" / "tts_cache") if (root / "build" / "tts_cache").is_dir() else (0, 0)

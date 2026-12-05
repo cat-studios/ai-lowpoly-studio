@@ -1,0 +1,1671 @@
+{
+  "id": "r_pirate_ship",
+  "name": "Pirate Ship",
+  "description": "On the deck of a pirate ship: the mast and sails, the wheel, cannons, barrels and the sea.",
+  "words": "pirate pirates ship boat sail sailing captain treasure sea ocean voyage island parrot cannon navy",
+  "theme": "ready:r_pirate_ship",
+  "style": "ready",
+  "ready": true,
+  "indoor": false,
+  "light": "sunset",
+  "night": false,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#3a8ac0"
+    ],
+    "wall": "#bfe6ff",
+    "trim": "#5a3a22",
+    "accent": "#c84a3a",
+    "fog": "#ffcfa8",
+    "water": "#3a8ac0"
+  },
+  "floor": "sand",
+  "fog": [
+    16.0,
+    48.0
+  ],
+  "props": [
+    {
+      "kind": "base_sea",
+      "pos": [
+        0.0,
+        22.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "base_deck",
+      "pos": [
+        0.0,
+        2.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_ship_mast",
+      "pos": [
+        0.0,
+        4.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_ship_wheel",
+      "pos": [
+        2.4,
+        2.4
+      ],
+      "rot": -0.3491,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_cannon",
+      "pos": [
+        -3.0,
+        1.4
+      ],
+      "rot": 1.5708,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_cannon",
+      "pos": [
+        -3.0,
+        3.6
+      ],
+      "rot": 1.5708,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "barrel",
+      "pos": [
+        3.4,
+        0.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "barrel",
+      "pos": [
+        3.6,
+        1.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_rope_coil",
+      "pos": [
+        -1.6,
+        0.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_treasure_chest",
+      "pos": [
+        1.4,
+        4.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_ship_railing",
+      "pos": [
+        -3.9,
+        2.4
+      ],
+      "rot": 1.5708,
+      "z": 0.0,
+      "scale": 2.4
+    },
+    {
+      "kind": "st_ship_railing",
+      "pos": [
+        3.9,
+        3.2
+      ],
+      "rot": 1.5708,
+      "z": 0.0,
+      "scale": 2.4
+    },
+    {
+      "kind": "st_pirate_flag",
+      "pos": [
+        3.4,
+        6.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "crate",
+      "pos": [
+        -1.8,
+        5.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "base_sea": {
+      "kind": "base_sea",
+      "name": "base sea",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            0.02
+          ],
+          "size": [
+            80,
+            30,
+            0.04
+          ],
+          "color": "#3a8ac0"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -14.8,
+            0.05
+          ],
+          "size": [
+            80,
+            0.6,
+            0.02
+          ],
+          "color": "#ffffff",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -11.869,
+            -4.799,
+            0.06
+          ],
+          "size": [
+            2.438,
+            0.12,
+            0.01
+          ],
+          "color": "#48acf0",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            11.795,
+            -9.608,
+            0.06
+          ],
+          "size": [
+            1.405,
+            0.12,
+            0.01
+          ],
+          "color": "#48acf0",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            3.875,
+            7.032,
+            0.06
+          ],
+          "size": [
+            1.108,
+            0.12,
+            0.01
+          ],
+          "color": "#48acf0",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            3.707,
+            -0.315,
+            0.06
+          ],
+          "size": [
+            2.604,
+            0.12,
+            0.01
+          ],
+          "color": "#48acf0",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -12.958,
+            -0.261,
+            0.06
+          ],
+          "size": [
+            2.023,
+            0.12,
+            0.01
+          ],
+          "color": "#48acf0",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            3.583,
+            -3.081,
+            0.06
+          ],
+          "size": [
+            2.12,
+            0.12,
+            0.01
+          ],
+          "color": "#48acf0",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.669,
+            5.632,
+            0.06
+          ],
+          "size": [
+            2.168,
+            0.12,
+            0.01
+          ],
+          "color": "#48acf0",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -6.88,
+            2.235,
+            0.06
+          ],
+          "size": [
+            1.453,
+            0.12,
+            0.01
+          ],
+          "color": "#48acf0",
+          "glow": true
+        }
+      ],
+      "exact": true,
+      "height": 0.1,
+      "radius": 0.0,
+      "by": "base",
+      "source": "base",
+      "place": "wall"
+    },
+    "base_deck": {
+      "kind": "base_deck",
+      "name": "base deck",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            0.02
+          ],
+          "size": [
+            8.4,
+            16.0,
+            0.04
+          ],
+          "color": "#8a5a3a"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -3,
+            0,
+            0.045
+          ],
+          "size": [
+            0.04,
+            16.0,
+            0.01
+          ],
+          "color": "#67432b"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -1.5,
+            0,
+            0.045
+          ],
+          "size": [
+            0.04,
+            16.0,
+            0.01
+          ],
+          "color": "#67432b"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            0.045
+          ],
+          "size": [
+            0.04,
+            16.0,
+            0.01
+          ],
+          "color": "#67432b"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.5,
+            0,
+            0.045
+          ],
+          "size": [
+            0.04,
+            16.0,
+            0.01
+          ],
+          "color": "#67432b"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            3,
+            0,
+            0.045
+          ],
+          "size": [
+            0.04,
+            16.0,
+            0.01
+          ],
+          "color": "#67432b"
+        }
+      ],
+      "exact": true,
+      "height": 0.05,
+      "radius": 0.0,
+      "by": "base",
+      "source": "base",
+      "place": "floor"
+    },
+    "st_ship_mast": {
+      "kind": "ship_mast",
+      "name": "Ship mast with sail",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.501,
+      "height": 6.25,
+      "width": 3.0,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0124,
+            3.0
+          ],
+          "size": [
+            0.2,
+            0.2,
+            6.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0124,
+            4.8
+          ],
+          "size": [
+            2.6,
+            0.1,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0124,
+            2.9
+          ],
+          "size": [
+            3.0,
+            0.1,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.1376,
+            3.9
+          ],
+          "size": [
+            2.6,
+            0.1,
+            1.8
+          ],
+          "rot": [
+            -8,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0876,
+            5.6
+          ],
+          "size": [
+            1.4,
+            0.1,
+            0.9
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0124,
+            6.0
+          ],
+          "size": [
+            0.6,
+            0.6,
+            0.5
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "ship_mast",
+      "variant": "cream",
+      "category": "Pirate",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_ship_wheel": {
+      "kind": "ship_wheel",
+      "name": "Ship's wheel",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.751,
+      "height": 1.6,
+      "width": 1.263,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.1005,
+            0.0792,
+            0.3774
+          ],
+          "size": [
+            0.1509,
+            0.1509,
+            0.7547
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1005,
+            -0.034,
+            0.8679
+          ],
+          "size": [
+            0.0755,
+            0.0755,
+            0.2264
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1005,
+            -0.1094,
+            0.8679
+          ],
+          "size": [
+            0.6792,
+            0.6792,
+            0.0453
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1005,
+            -0.117,
+            0.8679
+          ],
+          "size": [
+            0.5283,
+            0.5283,
+            0.0528
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#3a2a20",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1005,
+            -0.1245,
+            0.8679
+          ],
+          "size": [
+            0.1208,
+            0.1208,
+            0.0604
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2164,
+            -0.1094,
+            0.8679
+          ],
+          "size": [
+            0.8302,
+            0.0377,
+            0.0377
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1236,
+            -0.1094,
+            1.0921
+          ],
+          "size": [
+            0.8302,
+            0.0377,
+            0.0377
+          ],
+          "rot": [
+            0,
+            -45,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1005,
+            -0.1094,
+            1.1849
+          ],
+          "size": [
+            0.8302,
+            0.0377,
+            0.0377
+          ],
+          "rot": [
+            0,
+            -90,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3247,
+            -0.1094,
+            1.0921
+          ],
+          "size": [
+            0.8302,
+            0.0377,
+            0.0377
+          ],
+          "rot": [
+            0,
+            -135,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "ship_wheel",
+      "variant": null,
+      "category": "Pirate",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_cannon": {
+      "kind": "cannon",
+      "name": "Cannon",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.082,
+      "height": 0.95,
+      "width": 1.323,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.2437,
+            0.1587,
+            0.2486
+          ],
+          "size": [
+            0.6962,
+            0.9946,
+            0.2984
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.6216,
+            -0.1396,
+            0.1989
+          ],
+          "size": [
+            0.3978,
+            0.3978,
+            0.0796
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1343,
+            -0.1396,
+            0.1989
+          ],
+          "size": [
+            0.3978,
+            0.3978,
+            0.0796
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.6216,
+            0.5068,
+            0.1989
+          ],
+          "size": [
+            0.3978,
+            0.3978,
+            0.0796
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1343,
+            0.5068,
+            0.1989
+          ],
+          "size": [
+            0.3978,
+            0.3978,
+            0.0796
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.2437,
+            -0.0402,
+            0.5967
+          ],
+          "size": [
+            0.3978,
+            0.3978,
+            1.3924
+          ],
+          "rot": [
+            80,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.2437,
+            -0.7165,
+            0.7161
+          ],
+          "size": [
+            0.4575,
+            0.4575,
+            0.0995
+          ],
+          "rot": [
+            80,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.2437,
+            0.656,
+            0.5172
+          ],
+          "size": [
+            0.2984,
+            0.2984,
+            0.2984
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.3531,
+            -0.0402,
+            0.1193
+          ],
+          "size": [
+            0.2188,
+            0.2188,
+            0.2188
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.552,
+            -0.0402,
+            0.1193
+          ],
+          "size": [
+            0.2188,
+            0.2188,
+            0.2188
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "cannon",
+      "variant": null,
+      "category": "Pirate",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_rope_coil": {
+      "kind": "rope_coil",
+      "name": "Coil of rope",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.475,
+      "height": 0.24,
+      "width": 0.672,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0384
+          ],
+          "size": [
+            0.672,
+            0.672,
+            0.0768
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9a764",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.1152
+          ],
+          "size": [
+            0.576,
+            0.576,
+            0.0768
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b07a3e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.192
+          ],
+          "size": [
+            0.48,
+            0.48,
+            0.0768
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9a764",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.192
+          ],
+          "size": [
+            0.192,
+            0.192,
+            0.096
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "rope_coil",
+      "variant": null,
+      "category": "Pirate",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_treasure_chest": {
+      "kind": "treasure_chest",
+      "name": "Treasure chest",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.451,
+      "height": 0.52,
+      "width": 0.583,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0073,
+            0.1604
+          ],
+          "size": [
+            0.5832,
+            0.3888,
+            0.311
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0073,
+            0.3159
+          ],
+          "size": [
+            0.3888,
+            0.3888,
+            0.5832
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1944,
+            0.0073,
+            0.1604
+          ],
+          "size": [
+            0.0486,
+            0.3985,
+            0.3207
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1944,
+            0.0073,
+            0.1604
+          ],
+          "size": [
+            0.0486,
+            0.3985,
+            0.3207
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1944,
+            0.0073,
+            0.3159
+          ],
+          "size": [
+            0.4082,
+            0.4082,
+            0.0486
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1944,
+            0.0073,
+            0.3159
+          ],
+          "size": [
+            0.4082,
+            0.4082,
+            0.0486
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.192,
+            0.2964
+          ],
+          "size": [
+            0.0778,
+            0.0292,
+            0.0972
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.2085,
+            0.2867
+          ],
+          "size": [
+            0.0194,
+            0.0058,
+            0.0292
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "treasure_chest",
+      "variant": null,
+      "category": "Treasure",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_ship_railing": {
+      "kind": "ship_railing",
+      "name": "Ship railing",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.201,
+      "height": 0.95,
+      "width": 2.4,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.9
+          ],
+          "size": [
+            2.4,
+            0.1,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.05
+          ],
+          "size": [
+            2.4,
+            0.1,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -1.1,
+            0.0,
+            0.45
+          ],
+          "size": [
+            0.07,
+            0.07,
+            0.8
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.825,
+            0.0,
+            0.45
+          ],
+          "size": [
+            0.07,
+            0.07,
+            0.8
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.55,
+            0.0,
+            0.45
+          ],
+          "size": [
+            0.07,
+            0.07,
+            0.8
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.275,
+            0.0,
+            0.45
+          ],
+          "size": [
+            0.07,
+            0.07,
+            0.8
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.45
+          ],
+          "size": [
+            0.07,
+            0.07,
+            0.8
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.275,
+            0.0,
+            0.45
+          ],
+          "size": [
+            0.07,
+            0.07,
+            0.8
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.55,
+            0.0,
+            0.45
+          ],
+          "size": [
+            0.07,
+            0.07,
+            0.8
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.825,
+            0.0,
+            0.45
+          ],
+          "size": [
+            0.07,
+            0.07,
+            0.8
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            1.1,
+            0.0,
+            0.45
+          ],
+          "size": [
+            0.07,
+            0.07,
+            0.8
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "ship_railing",
+      "variant": null,
+      "category": "Pirate",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_pirate_flag": {
+      "kind": "pirate_flag",
+      "name": "Pirate flag",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.491,
+      "height": 2.5,
+      "width": 0.98,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.46,
+            0.0,
+            1.25
+          ],
+          "size": [
+            0.06,
+            0.06,
+            2.5
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.04,
+            0.0,
+            2.15
+          ],
+          "size": [
+            0.9,
+            0.03,
+            0.6
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.04,
+            -0.02,
+            2.2
+          ],
+          "size": [
+            0.2,
+            0.01,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.04,
+            -0.02,
+            2.0
+          ],
+          "size": [
+            0.34,
+            0.01,
+            0.06
+          ],
+          "rot": [
+            0,
+            35,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.04,
+            -0.02,
+            2.0
+          ],
+          "size": [
+            0.34,
+            0.01,
+            0.06
+          ],
+          "rot": [
+            0,
+            -35,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "pirate_flag",
+      "variant": null,
+      "category": "Pirate",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_waves",
+  "textures": {},
+  "particles": [],
+  "created": 0,
+  "designed_by": "ready",
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      3.0
+    ],
+    "mast": [
+      0.0,
+      2.4
+    ],
+    "wheel": [
+      2.4,
+      1.05
+    ]
+  }
+}

@@ -81,8 +81,8 @@ def _new_prop_def(kind):
 
 def set_layout(sid):
     """A scene's props for the map editor: where each one stands (metres), turned (radians), scaled, and how it looks."""
-    path = SV.SETS_DIR / f"{sid}.json"
-    if not path.exists():
+    path = setgen.recipe_path(sid)                  # a ready-made place too (saved as your own copy in sets/)
+    if not path:
         raise ValueError("no such set")
     rec = json.loads(path.read_text(encoding="utf-8-sig"))
     custom = rec.get("custom_props") or {}
@@ -108,14 +108,16 @@ def set_layout(sid):
 
 
 def save_set_layout(sid, body):
-    """Save the edited positions. The old recipe is copied to sets/.trash first."""
-    path = SV.SETS_DIR / f"{sid}.json"
-    if not path.exists():
+    """Save the edited positions. The old recipe is copied to sets/.trash first. A ready-made place is saved as your
+    own copy in sets/<id>.json (it wins over the ready one; the repo's file is never written - a pull would clash)."""
+    src = setgen.recipe_path(sid)
+    if not src:
         raise ValueError("no such set")
-    rec = json.loads(path.read_text(encoding="utf-8-sig"))
+    rec = json.loads(src.read_text(encoding="utf-8-sig"))
+    path = SV.SETS_DIR / f"{sid}.json"
     trash = SV.SETS_DIR / ".trash"
     trash.mkdir(exist_ok=True)
-    shutil.copy2(path, trash / f"layout-{sid}-{SV.stamp()}.json")
+    shutil.copy2(src, trash / f"layout-{sid}-{SV.stamp()}.json")
     old = rec.get("props", [])
     custom = rec.get("custom_props") or {}
     out = []
@@ -154,11 +156,11 @@ def map_source(arg, query):
 
 
 def list_sets():
-    """All sets, no categories - newest first."""
+    """All sets, newest first; `kind` = the Sets page tab (ready / map / pattern / made)."""
     out = []
     for sid, s in catalog.all_sets().items():
-        img = SV.SETS_DIR / (f"_{sid}.png" if s.get("builtin") else f"{sid}.png")
-        rec, js = {}, SV.SETS_DIR / f"{sid}.json"
+        img = setgen.preview_path(sid)
+        rec, js = {}, setgen.recipe_path(sid) or SV.SETS_DIR / f"{sid}.json"
         if js.exists():
             try:
                 rec = json.loads(js.read_text(encoding="utf-8-sig"))
@@ -167,7 +169,9 @@ def list_sets():
         indoor = rec.get("indoor", sid == "cafe")
         light = rec.get("light") or ("night" if rec.get("night") else "day")
         out.append({"id": sid, "name": s["name"], "description": rec.get("description") or s["description"],
-                    "marks": list(s["marks"]), "builtin": sid in catalog.SETS,
+                    "marks": list(s["marks"]), "builtin": sid in catalog.SETS, "kind": s.get("kind") or "made",
+                    "ready": s.get("kind") == "ready" and sid not in catalog.SETS,
+                    "edited": bool(rec.get("ready")) and (SV.SETS_DIR / f"{sid}.json").exists(),
                     "has_3d": (SV.SETS_DIR / f"{sid}.glb").exists(),
                     "preview": f"/setimg/{img.name}?v={int(img.stat().st_mtime)}" if img.exists() else None,
                     "props": len(rec.get("props", [])), "textures": list((rec.get("textures") or {}).keys()),
@@ -175,8 +179,36 @@ def list_sets():
                     "ambience": rec.get("ambience") or "",
                     "map": (rec.get("map") or {}).get("source") or "",      # made from a Source map (bsp_set.py)
                     "updated": rec.get("created") or (js.stat().st_mtime if js.exists() else 0)})
-    out.sort(key=lambda s: -s["updated"])
+    order = {"ready": 0, "map": 1, "pattern": 2, "made": 3}
+    # ready places A-Z, the rest newest first
+    out.sort(key=lambda s: (order.get(s["kind"], 3), s["name"].lower() if s["kind"] == "ready" else "",
+                            0 if s["kind"] == "ready" else -float(s["updated"] or 0)))
     return out
+
+
+def trash_made():
+    """Sets page -> Made sets -> 🧹 (the user, 2026-12-05: "remove the currently generated sets to clean it up"):
+    every generated set (kind made - not the ready places, maps, pattern worlds or her room) -> sets/.trash/
+    cleared-made-<stamp>/ with its preview, 3D file and textures. Nothing is deleted for good; videos made in them
+    can be re-rendered only after moving the files back."""
+    import home
+    if any(j.status in ("queued", "running") and j.kind in ("set", "render", "preview") for j in SV.JOBS.values()):
+        raise ValueError("a set or a video is being made - try again when it's done")
+    dest = SV.SETS_DIR / ".trash" / f"cleared-made-{SV.stamp()}"
+    moved = []
+    for sid, s in catalog.all_sets().items():
+        if s.get("kind") != "made" or sid in catalog.SETS or sid == home.HOME_ID:
+            continue
+        js = SV.SETS_DIR / f"{sid}.json"
+        if not js.exists():
+            continue
+        dest.mkdir(parents=True, exist_ok=True)
+        for f in (js, SV.SETS_DIR / f"{sid}.png", SV.SETS_DIR / f"{sid}.glb", SV.SETS_DIR / sid):
+            if f.exists():
+                f.replace(dest / f.name)
+        moved.append(sid)
+    logs.event(f"SETS CLEARED: {len(moved)} made set(s) -> {dest.name if moved else '-'}")
+    return {"ok": True, "moved": len(moved), "folder": str(dest.relative_to(SV.ROOT)) if moved else ""}
 
 
 def set_job(args, title):
@@ -331,6 +363,11 @@ def handle(h, method, parts):
                 args += ["--style", b["style"]]               # how it's made (set styles A, B, C, classic)
             title = f"New set: {b['idea'][:30]}" if b.get("idea") else "New random set"
             return h.send_json(SV.submit(set_job(args, title)).to_dict())
+        if method == "POST" and arg == "trash_made":     # 🧹 move every set the studio generated to sets/.trash
+            return h.send_json(trash_made())
+        if method == "POST" and arg == "unhide":         # bring back hidden ready places / the Cafe / Park
+            setgen.unhide()
+            return h.send_json({"ok": True})
         if not re.fullmatch(r"[a-z0-9_]{1,80}", arg or ""):
             raise ValueError("bad set id")
         if method == "GET" and sub == "model.glb":      # the 3D file for the 3D view
@@ -340,17 +377,18 @@ def handle(h, method, parts):
         if method == "POST" and sub == "3d":            # make the 3D file (pipeline/set_export.py)
             if arg in catalog.SETS:
                 raise ValueError("the built-in sets have no 3D file yet")
-            if not (SV.SETS_DIR / f"{arg}.json").exists():
+            if not setgen.recipe_path(arg):
                 raise ValueError("no such set")
             cmd = [sys.executable, "-u", str(SV.PIPE / "set_export.py"), arg]
             return h.send_json(SV.submit(SV.Job("set", f"3D view: {arg}", cmd)).to_dict())
         if method == "PUT" and not sub:                 # ✏️ name, description, light, ambience (the Sets page)
             if arg in catalog.SETS:
-                raise ValueError("the built-in Legacy sets are made in code - their details can't be edited")
-            f = SV.SETS_DIR / f"{arg}.json"
-            if not f.exists():
+                raise ValueError("the built-in Cafe and Park are made in code - their details can't be edited")
+            src = setgen.recipe_path(arg)            # a ready place: saved as your own copy in sets/
+            if not src:
                 return h.fail("no such set", 404)
-            rec, b = json.loads(f.read_text(encoding="utf-8-sig")), h.body_json() or {}
+            f = SV.SETS_DIR / f"{arg}.json"
+            rec, b = json.loads(src.read_text(encoding="utf-8-sig")), h.body_json() or {}
             if isinstance(b.get("name"), str) and b["name"].strip():
                 rec["name"] = b["name"].strip()[:60]
             if isinstance(b.get("description"), str):
@@ -373,6 +411,8 @@ def handle(h, method, parts):
         if method == "POST" and sub == "regenerate":    # the regenerate popup: rebuild this set with the chosen settings
             if arg in catalog.SETS:
                 raise ValueError("the original sets are built in - they can't be regenerated")
+            if (setgen.load_all().get(arg) or {}).get("ready"):
+                raise ValueError("a ready-made place is built by hand - move things with the layout editor instead")
             if not (SV.SETS_DIR / f"{arg}.json").exists():
                 raise ValueError("no such set")
             b = h.body_json()
@@ -394,6 +434,10 @@ def handle(h, method, parts):
             if arg in catalog.SETS:          # hand-made sets live in code: just hide them
                 setgen.hide(arg)
                 return h.send_json({"ok": True})
+            if (setgen.READY_DIR / f"{arg}.json").exists():     # a ready-made place: hidden (the repo keeps it); your
+                setgen.hide(arg)                                 # edited copy, if any, goes to the trash below
+                if not (SV.SETS_DIR / f"{arg}.json").exists():
+                    return h.send_json({"ok": True})
             trash = SV.SETS_DIR / ".trash"
             trash.mkdir(exist_ok=True)
             when = SV.stamp()

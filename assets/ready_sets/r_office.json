@@ -1,0 +1,2536 @@
+{
+  "id": "r_office",
+  "name": "Office",
+  "description": "An open-plan office: desks with computers, a cubicle, a printer, a water cooler and plants.",
+  "words": "office work job boss meeting email desk computer coworker monday corporate business deadline spreadsheet interview",
+  "theme": "ready:r_office",
+  "style": "ready",
+  "ready": true,
+  "indoor": true,
+  "light": "day",
+  "night": false,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#9aa4b0",
+      "#8a94a0"
+    ],
+    "wall": "#eef0f4",
+    "trim": "#5a6a80",
+    "accent": "#3a8fe0",
+    "fog": "#eef2f8"
+  },
+  "floor": "checker",
+  "fog": [
+    12.0,
+    30.0
+  ],
+  "props": [
+    {
+      "kind": "base_whiteboard_l13",
+      "pos": [
+        -1.3,
+        3.94
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "base_window_r19",
+      "pos": [
+        1.9,
+        3.94
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "base_lamps",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_office_desk",
+      "pos": [
+        1.6,
+        2.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_monitor",
+      "pos": [
+        1.6,
+        2.75
+      ],
+      "rot": 0.0,
+      "z": 0.75,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_keyboard",
+      "pos": [
+        1.6,
+        2.4
+      ],
+      "rot": 0.0,
+      "z": 0.75,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_office_chair__black",
+      "pos": [
+        1.6,
+        1.85
+      ],
+      "rot": 3.1416,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_cubicle__blue",
+      "pos": [
+        -2.5,
+        1.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_filing_cabinet__grey",
+      "pos": [
+        -3.6,
+        3.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_water_cooler",
+      "pos": [
+        -0.4,
+        3.55
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_printer",
+      "pos": [
+        3.4,
+        1.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_monstera",
+      "pos": [
+        3.6,
+        3.3
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_photocopier",
+      "pos": [
+        -3.8,
+        2.0
+      ],
+      "rot": 1.5708,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_wall_clock__black",
+      "pos": [
+        0.4,
+        3.86
+      ],
+      "rot": 0.0,
+      "z": 3.4,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "base_whiteboard_l13": {
+      "kind": "base_whiteboard_l13",
+      "name": "base whiteboard l13",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            2.9
+          ],
+          "size": [
+            2.36,
+            0.05,
+            1.26
+          ],
+          "color": "#8c5a3c"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -0.03,
+            2.9
+          ],
+          "size": [
+            2.2,
+            0.02,
+            1.1
+          ],
+          "color": "#f4f4f0"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.176,
+            -0.045,
+            3.23
+          ],
+          "size": [
+            1.584,
+            0.01,
+            0.09
+          ],
+          "color": "#5a8fe0"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.176,
+            -0.045,
+            2.922
+          ],
+          "size": [
+            1.276,
+            0.01,
+            0.09
+          ],
+          "color": "#e05a5a"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.176,
+            -0.045,
+            2.614
+          ],
+          "size": [
+            0.968,
+            0.01,
+            0.09
+          ],
+          "color": "#3a3a40"
+        }
+      ],
+      "exact": true,
+      "height": 3.45,
+      "radius": 0.0,
+      "by": "base",
+      "source": "base",
+      "place": "wall"
+    },
+    "base_window_r19": {
+      "kind": "base_window_r19",
+      "name": "base window r19",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            2.7
+          ],
+          "size": [
+            2.24,
+            0.06,
+            1.64
+          ],
+          "color": "#ffffff"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -0.04,
+            2.7
+          ],
+          "size": [
+            2.0,
+            0.02,
+            1.4
+          ],
+          "color": "#bfe6ff",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -0.06,
+            2.7
+          ],
+          "size": [
+            0.06,
+            0.03,
+            1.4
+          ],
+          "color": "#ffffff"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -0.06,
+            2.7
+          ],
+          "size": [
+            2.0,
+            0.03,
+            0.06
+          ],
+          "color": "#ffffff"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -0.12,
+            1.88
+          ],
+          "size": [
+            2.4,
+            0.24,
+            0.07
+          ],
+          "color": "#ffffff"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.4,
+            -0.05,
+            2.28
+          ],
+          "size": [
+            1.1,
+            0.01,
+            0.35
+          ],
+          "color": "#8fd18a",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.44,
+            -0.05,
+            3.008
+          ],
+          "size": [
+            0.6,
+            0.01,
+            0.168
+          ],
+          "color": "#ffffff",
+          "glow": true
+        }
+      ],
+      "exact": true,
+      "height": 3.4,
+      "radius": 0.0,
+      "by": "base",
+      "source": "base",
+      "place": "wall"
+    },
+    "base_lamps": {
+      "kind": "base_lamps",
+      "name": "base lamps",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -2.2,
+            1.2,
+            4.85
+          ],
+          "size": [
+            1.4,
+            0.3,
+            0.08
+          ],
+          "color": "#d8dde5"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -2.2,
+            1.2,
+            4.78
+          ],
+          "size": [
+            1.3,
+            0.22,
+            0.04
+          ],
+          "color": "#ffffff",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2,
+            1.2,
+            4.85
+          ],
+          "size": [
+            1.4,
+            0.3,
+            0.08
+          ],
+          "color": "#d8dde5"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2,
+            1.2,
+            4.78
+          ],
+          "size": [
+            1.3,
+            0.22,
+            0.04
+          ],
+          "color": "#ffffff",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            2.4,
+            1.2,
+            4.85
+          ],
+          "size": [
+            1.4,
+            0.3,
+            0.08
+          ],
+          "color": "#d8dde5"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            2.4,
+            1.2,
+            4.78
+          ],
+          "size": [
+            1.3,
+            0.22,
+            0.04
+          ],
+          "color": "#ffffff",
+          "glow": true
+        }
+      ],
+      "exact": true,
+      "height": 5.0,
+      "radius": 0.0,
+      "by": "base",
+      "source": "base",
+      "place": "wall"
+    },
+    "st_office_desk": {
+      "kind": "office_desk",
+      "name": "Office desk",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.923,
+      "height": 1.3,
+      "width": 1.651,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.7635
+          ],
+          "size": [
+            1.6508,
+            0.8254,
+            0.0516
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.7738,
+            0.0,
+            0.3714
+          ],
+          "size": [
+            0.0516,
+            0.7841,
+            0.7429
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.7738,
+            0.0,
+            0.3714
+          ],
+          "size": [
+            0.0516,
+            0.7841,
+            0.7429
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.4643,
+            0.0,
+            0.3714
+          ],
+          "size": [
+            0.5159,
+            0.7222,
+            0.7222
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.1032,
+            0.8048
+          ],
+          "size": [
+            0.0516,
+            0.0413,
+            0.0516
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.1032,
+            1.0833
+          ],
+          "size": [
+            0.7222,
+            0.0413,
+            0.4333
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0805,
+            1.0833
+          ],
+          "size": [
+            0.6603,
+            0.0041,
+            0.3714
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#7ac8ff",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.1857,
+            0.8048
+          ],
+          "size": [
+            0.4643,
+            0.1548,
+            0.0206
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.5675,
+            -0.1032,
+            0.846
+          ],
+          "size": [
+            0.1032,
+            0.1032,
+            0.1238
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "office_desk",
+      "variant": null,
+      "category": "Office",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_monitor": {
+      "kind": "monitor",
+      "name": "Computer monitor",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.313,
+      "height": 0.52,
+      "width": 0.624,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.0104
+          ],
+          "size": [
+            0.2496,
+            0.1872,
+            0.0208
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0312,
+            0.1248
+          ],
+          "size": [
+            0.052,
+            0.0416,
+            0.2288
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.3328
+          ],
+          "size": [
+            0.624,
+            0.0416,
+            0.3744
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0218,
+            0.3328
+          ],
+          "size": [
+            0.572,
+            0.0042,
+            0.3224
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#7ac8ff",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "monitor",
+      "variant": null,
+      "category": "Tech",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_keyboard": {
+      "kind": "keyboard",
+      "name": "Keyboard",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.203,
+      "height": 0.03,
+      "width": 0.386,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.0129
+          ],
+          "size": [
+            0.3857,
+            0.1286,
+            0.0257
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.0274
+          ],
+          "size": [
+            0.36,
+            0.1029,
+            0.0051
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "keyboard",
+      "variant": null,
+      "category": "Tech",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_office_chair__black": {
+      "kind": "office_chair",
+      "name": "Office chair",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.385,
+      "height": 1.18,
+      "width": 0.61,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.0203,
+            0.0,
+            0.4883
+          ],
+          "size": [
+            0.5086,
+            0.5086,
+            0.0814
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0203,
+            0.2441,
+            0.8647
+          ],
+          "size": [
+            0.4883,
+            0.0712,
+            0.6307
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0203,
+            0.0,
+            0.3052
+          ],
+          "size": [
+            0.061,
+            0.061,
+            0.3662
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2848,
+            0.0,
+            0.6307
+          ],
+          "size": [
+            0.0407,
+            0.3052,
+            0.0407
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2441,
+            0.0,
+            0.6307
+          ],
+          "size": [
+            0.0407,
+            0.3052,
+            0.0407
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1322,
+            0.0,
+            0.0712
+          ],
+          "size": [
+            0.3052,
+            0.0509,
+            0.0407
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0268,
+            0.1451,
+            0.0712
+          ],
+          "size": [
+            0.3052,
+            0.0509,
+            0.0407
+          ],
+          "rot": [
+            0,
+            0,
+            72
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1438,
+            0.0897,
+            0.0712
+          ],
+          "size": [
+            0.3052,
+            0.0509,
+            0.0407
+          ],
+          "rot": [
+            0,
+            0,
+            144
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1438,
+            -0.0897,
+            0.0712
+          ],
+          "size": [
+            0.3052,
+            0.0509,
+            0.0407
+          ],
+          "rot": [
+            0,
+            0,
+            216
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0268,
+            -0.1451,
+            0.0712
+          ],
+          "size": [
+            0.3052,
+            0.0509,
+            0.0407
+          ],
+          "rot": [
+            0,
+            0,
+            288
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.2747,
+            0.0,
+            0.0305
+          ],
+          "size": [
+            0.061,
+            0.061,
+            0.061
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0708,
+            0.2806,
+            0.0305
+          ],
+          "size": [
+            0.061,
+            0.061,
+            0.061
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.259,
+            0.1734,
+            0.0305
+          ],
+          "size": [
+            0.061,
+            0.061,
+            0.061
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.259,
+            -0.1734,
+            0.0305
+          ],
+          "size": [
+            0.061,
+            0.061,
+            0.061
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0708,
+            -0.2806,
+            0.0305
+          ],
+          "size": [
+            0.061,
+            0.061,
+            0.061
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "office_chair",
+      "variant": "black",
+      "category": "Furniture",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_cubicle__blue": {
+      "kind": "cubicle",
+      "name": "Office cubicle",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.964,
+      "height": 1.5,
+      "width": 1.63,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.015,
+            0.485,
+            0.75
+          ],
+          "size": [
+            1.6,
+            0.06,
+            1.5
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#7a9ac0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.785,
+            -0.015,
+            0.75
+          ],
+          "size": [
+            0.06,
+            1.0,
+            1.5
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#7a9ac0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.015,
+            0.085,
+            0.74
+          ],
+          "size": [
+            1.5,
+            0.7,
+            0.04
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.015,
+            0.385,
+            1.0
+          ],
+          "size": [
+            0.5,
+            0.04,
+            0.32
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.015,
+            0.365,
+            1.0
+          ],
+          "size": [
+            0.46,
+            0.004,
+            0.28
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#7ac8ff",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.415,
+            0.455,
+            1.2
+          ],
+          "size": [
+            0.2,
+            0.004,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.165,
+            0.455,
+            1.25
+          ],
+          "size": [
+            0.2,
+            0.004,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "cubicle",
+      "variant": "blue",
+      "category": "Office",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_filing_cabinet__grey": {
+      "kind": "filing_cabinet",
+      "name": "Filing cabinet",
+      "looks": "",
+      "place": "wall",
+      "on": "floor",
+      "radius": 0.398,
+      "height": 1.3,
+      "width": 0.5,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.01,
+            0.65
+          ],
+          "size": [
+            0.5,
+            0.6,
+            1.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.292,
+            0.2
+          ],
+          "size": [
+            0.44,
+            0.01,
+            0.27
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.292,
+            0.51
+          ],
+          "size": [
+            0.44,
+            0.01,
+            0.27
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.292,
+            0.82
+          ],
+          "size": [
+            0.44,
+            0.01,
+            0.27
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.292,
+            1.13
+          ],
+          "size": [
+            0.44,
+            0.01,
+            0.27
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.3,
+            0.28
+          ],
+          "size": [
+            0.16,
+            0.02,
+            0.03
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.3,
+            0.59
+          ],
+          "size": [
+            0.16,
+            0.02,
+            0.03
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.3,
+            0.9
+          ],
+          "size": [
+            0.16,
+            0.02,
+            0.03
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.3,
+            1.21
+          ],
+          "size": [
+            0.16,
+            0.02,
+            0.03
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "filing_cabinet",
+      "variant": "grey",
+      "category": "Office",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_water_cooler": {
+      "kind": "water_cooler",
+      "name": "Water cooler",
+      "looks": "",
+      "place": "wall",
+      "on": "floor",
+      "radius": 0.256,
+      "height": 1.5,
+      "width": 0.346,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0153,
+            0.5085
+          ],
+          "size": [
+            0.3458,
+            0.3458,
+            1.0169
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0153,
+            1.2712
+          ],
+          "size": [
+            0.3051,
+            0.3051,
+            0.4576
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fd4ee",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0153,
+            1.0475
+          ],
+          "size": [
+            0.122,
+            0.122,
+            0.061
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fd4ee",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.061,
+            -0.1678,
+            0.7627
+          ],
+          "size": [
+            0.0508,
+            0.0407,
+            0.0508
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.061,
+            -0.1678,
+            0.7627
+          ],
+          "size": [
+            0.0508,
+            0.0407,
+            0.0508
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.1678,
+            0.5593
+          ],
+          "size": [
+            0.2034,
+            0.0203,
+            0.1017
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "water_cooler",
+      "variant": null,
+      "category": "Office",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_printer": {
+      "kind": "printer",
+      "name": "Printer",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.347,
+      "height": 0.34,
+      "width": 0.5,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.03,
+            0.15
+          ],
+          "size": [
+            0.5,
+            0.42,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.07,
+            0.32
+          ],
+          "size": [
+            0.4,
+            0.2,
+            0.04
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.21,
+            0.1
+          ],
+          "size": [
+            0.36,
+            0.06,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f6f0dc",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.18,
+            -0.182,
+            0.24
+          ],
+          "size": [
+            0.06,
+            0.004,
+            0.04
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "printer",
+      "variant": null,
+      "category": "Office",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_monstera": {
+      "kind": "monstera",
+      "name": "Monstera",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.521,
+      "height": 1.4,
+      "width": 1.109,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0123,
+            0.0015,
+            0.2391
+          ],
+          "size": [
+            0.4781,
+            0.4781,
+            0.4781
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0123,
+            0.0015,
+            0.4973
+          ],
+          "size": [
+            0.5164,
+            0.5164,
+            0.0574
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1449,
+            0.0342,
+            0.7889
+          ],
+          "size": [
+            0.0239,
+            0.0239,
+            0.5738
+          ],
+          "rot": [
+            0,
+            18.0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.3022,
+            0.0669,
+            1.0519
+          ],
+          "size": [
+            0.4016,
+            0.0765,
+            0.306
+          ],
+          "rot": [
+            20,
+            30,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1573,
+            0.0493,
+            0.765
+          ],
+          "size": [
+            0.0239,
+            0.0239,
+            0.5259
+          ],
+          "rot": [
+            0,
+            -18.0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.3022,
+            0.0971,
+            1.0041
+          ],
+          "size": [
+            0.4016,
+            0.0765,
+            0.306
+          ],
+          "rot": [
+            20,
+            -30,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0123,
+            -0.0942,
+            0.8845
+          ],
+          "size": [
+            0.0239,
+            0.0239,
+            0.765
+          ],
+          "rot": [
+            0,
+            0.0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0123,
+            -0.1898,
+            1.2431
+          ],
+          "size": [
+            0.4016,
+            0.0765,
+            0.306
+          ],
+          "rot": [
+            20,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0167,
+            0.0956,
+            0.6694
+          ],
+          "size": [
+            0.0239,
+            0.0239,
+            0.3347
+          ],
+          "rot": [
+            0,
+            30.0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0458,
+            0.1898,
+            0.8128
+          ],
+          "size": [
+            0.4016,
+            0.0765,
+            0.306
+          ],
+          "rot": [
+            20,
+            50,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1405,
+            -0.06,
+            0.6933
+          ],
+          "size": [
+            0.0239,
+            0.0239,
+            0.3825
+          ],
+          "rot": [
+            0,
+            -30.0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.2687,
+            -0.1215,
+            0.8606
+          ],
+          "size": [
+            0.4016,
+            0.0765,
+            0.306
+          ],
+          "rot": [
+            20,
+            -50,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "monstera",
+      "variant": null,
+      "category": "Plants",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_photocopier": {
+      "kind": "photocopier",
+      "name": "Photocopier",
+      "looks": "",
+      "place": "wall",
+      "on": "floor",
+      "radius": 0.646,
+      "height": 1.06,
+      "width": 1.084,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0928,
+            0.0,
+            0.4885
+          ],
+          "size": [
+            0.8793,
+            0.6839,
+            0.977
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0928,
+            0.0,
+            1.0063
+          ],
+          "size": [
+            0.8988,
+            0.7034,
+            0.0586
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3371,
+            -0.1954,
+            1.0453
+          ],
+          "size": [
+            0.2931,
+            0.1954,
+            0.0293
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#7ac8ff",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.4445,
+            0.0,
+            0.6839
+          ],
+          "size": [
+            0.1954,
+            0.4885,
+            0.0391
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f6f0dc",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0928,
+            -0.3439,
+            0.3908
+          ],
+          "size": [
+            0.6839,
+            0.0098,
+            0.4885
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "photocopier",
+      "variant": null,
+      "category": "Office",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_wall_clock__black": {
+      "kind": "wall_clock",
+      "name": "Wall clock",
+      "looks": "",
+      "place": "wall",
+      "on": "wall",
+      "radius": 0.287,
+      "height": 0.4,
+      "width": 0.4,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0055,
+            0.2
+          ],
+          "size": [
+            0.4,
+            0.4,
+            0.05
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.0205,
+            0.2
+          ],
+          "size": [
+            0.34,
+            0.34,
+            0.006
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0255,
+            0.25
+          ],
+          "size": [
+            0.014,
+            0.004,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.04,
+            -0.0255,
+            0.2
+          ],
+          "size": [
+            0.08,
+            0.004,
+            0.014
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.0275,
+            0.2
+          ],
+          "size": [
+            0.025,
+            0.025,
+            0.006
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.14,
+            -0.0245,
+            0.2
+          ],
+          "size": [
+            0.02,
+            0.004,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1212,
+            -0.0245,
+            0.27
+          ],
+          "size": [
+            0.02,
+            0.004,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.07,
+            -0.0245,
+            0.3212
+          ],
+          "size": [
+            0.02,
+            0.004,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0245,
+            0.34
+          ],
+          "size": [
+            0.02,
+            0.004,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.07,
+            -0.0245,
+            0.3212
+          ],
+          "size": [
+            0.02,
+            0.004,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1212,
+            -0.0245,
+            0.27
+          ],
+          "size": [
+            0.02,
+            0.004,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.14,
+            -0.0245,
+            0.2
+          ],
+          "size": [
+            0.02,
+            0.004,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1212,
+            -0.0245,
+            0.13
+          ],
+          "size": [
+            0.02,
+            0.004,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.07,
+            -0.0245,
+            0.0788
+          ],
+          "size": [
+            0.02,
+            0.004,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0,
+            -0.0245,
+            0.06
+          ],
+          "size": [
+            0.02,
+            0.004,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.07,
+            -0.0245,
+            0.0788
+          ],
+          "size": [
+            0.02,
+            0.004,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1212,
+            -0.0245,
+            0.13
+          ],
+          "size": [
+            0.02,
+            0.004,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "wall_clock",
+      "variant": "black",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_room",
+  "textures": {},
+  "particles": [],
+  "created": 0,
+  "designed_by": "ready",
+  "room": [
+    10.0,
+    8.0
+  ],
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      2.2
+    ],
+    "desk": [
+      1.6,
+      1.08
+    ],
+    "water_cooler": [
+      -0.4,
+      2.69
+    ]
+  }
+}
