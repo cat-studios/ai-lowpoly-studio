@@ -96,9 +96,13 @@ def thing_name(show):
             break
         cut.append(w)
     ws = cut or ws
-    keep = [w for i, w in enumerate(ws) if w not in PW.DESCRIBING or i == len(ws) - 1 or w == "with"] or ws
+    keep = [w for w in ws if w not in PW.DESCRIBING or w == "with"] or ws      # "can tiny" -> can
     while keep and keep[0] == "with":
         keep.pop(0)
+    if "with" in keep:            # "bed with wheels" stays; a longer "with ..." goes ("clipboard with notes on top",
+        i = keep.index("with")    # "milk can with cloud shape" - cut to "clipboard_with" / "...cloud_shap", 2026-12-05)
+        if len(keep) - i - 1 != 1 or len("_".join(keep)) > 24:
+            keep = keep[:i]
     name = ""
     for w in keep:
         if len(name) + len(w) + 1 > 24:
@@ -201,8 +205,10 @@ def apply(lines, beats, visuals, log=print):
             do_text = (v.get("do") or "").lower()
             if same and same in stage:
                 name = same                            # still beside her
-            elif (_small(name) and (HOLD_DO.search(do_text) or not do_text)) or \
-                    (HOLD_DO.search(do_text) and not _big(name)):
+            elif not label.strip() and ((_small(name) and (HOLD_DO.search(do_text) or not do_text)) or
+                                        (HOLD_DO.search(do_text) and not _big(name))):
+                # (only her hands hold things: on a co-star's line it comes on beside them - production "clouds
+                # milked": ratboy's [hold: drone] never showed, 2026-12-05)
                 add.append(f"hold: {name.replace('_', ' ')}")
                 held = True
                 if not same:

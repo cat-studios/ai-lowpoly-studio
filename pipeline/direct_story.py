@@ -253,6 +253,123 @@ def labelled(asked):
     return re.sub(r"[^a-z0-9_]+", "", noun)[:24] or "paper", label
 
 
+# ------------------------------------------------------------------ the magnifying glass (2026-12-05)
+# From a cosy life-sim Reel: a magnifier held up shows the germs on a sleeping cat. "[magnify: germs]" or a line of
+# hers about tiny things (germs, cells, atoms, dust mites...) -> she holds up a magnifying glass whose lens shows them
+# (stock prop magnifying_glass, variants = what the lens shows), filmed closeup + push_in; put away at the next line.
+LENSES = ("germs", "cells", "atoms", "bugs", "crystals")
+LENS_FOR = {"germs": "germs", "germ": "germs", "bacteria": "germs", "bacterium": "germs", "virus": "germs",
+            "viruses": "germs", "microbes": "germs", "microbe": "germs", "cells": "cells", "cell": "cells",
+            "blood": "cells", "atoms": "atoms", "atom": "atoms", "molecules": "atoms", "molecule": "atoms",
+            "mites": "bugs", "mite": "bugs", "lice": "bugs", "fleas": "bugs", "flea": "bugs", "bugs": "bugs",
+            "crystals": "crystals", "crystal": "crystals", "snowflake": "crystals", "snowflakes": "crystals",
+            "salt": "crystals", "sugar": "crystals"}
+SURE_LENS = {"germs", "germ", "bacteria", "bacterium", "virus", "viruses", "microbes", "microbe", "atoms", "atom",
+             "molecules", "molecule", "mites", "mite", "lice", "fleas", "flea"}
+LENS_CUES = set("tiny microscopic invisible little zoom closer magnified covered crawling full".split())
+MAX_MAGNIFY = 2
+NOT_CELL = re.compile(r"\b(?:cell ?phones?|prison cells?|solar cells?|cell towers?|blood (?:type|moon|orange))\b")
+
+
+def lens_of(text):
+    """What a magnifier would show for this line ("your bed is full of germs" -> germs), else None. Cells / sugar /
+    salt / blood / bugs / crystals only with a tiny-things cue - "a sugar rush" isn't a look through a lens."""
+    t = NOT_CELL.sub(" ", text.lower())
+    ws = re.findall(r"[a-z]+", t)
+    for j, w in enumerate(ws):
+        v = LENS_FOR.get(w)
+        if not v:
+            continue
+        if w in SURE_LENS or LENS_CUES & set(ws[max(0, j - 5):j + 3]) or "up close" in t:
+            return v
+    return None
+
+
+def magnifiers(shots, cast, text_of=lambda s: s.get("line", ""), auto=True):
+    """Her lines about tiny things get a magnifying glass held up, its lens showing them (MAX_MAGNIFY a video, never
+    the hook, another speaker's line, a cutaway / show / held-thing line); "[magnify: x]" always, "[magnify: off]"
+    never."""
+    groups, order = {}, []
+    for k, s in enumerate(shots):
+        g = s.get("beat_group", f"s{k}")
+        if g not in groups:
+            order.append(g)
+        groups.setdefault(g, []).append(k)
+    made = 0
+    for gi, g in enumerate(order):
+        idx = groups[g]
+        asked = next((shots[k]["magnify"] for k in idx if shots[k].get("magnify")), None)
+        if asked in ("off", "none", "no"):
+            continue
+        if not asked and (not auto or made >= MAX_MAGNIFY or gi == 0):
+            continue
+        if any(shots[k].get("speaker") or shots[k].get("cutaway") or shots[k].get("show")
+               or shots[k].get("hold_thing") for k in idx):
+            continue
+        if any(e.get("do") == "hold" for k in idx for e in shots[k].get("events") or []):
+            continue
+        if asked:
+            lens = LENS_FOR.get(asked) or (asked if asked in LENSES else None) or lens_of(asked) or "germs"
+        else:
+            lens = lens_of(" ".join(text_of(shots[k]) for k in idx))
+        if not lens:
+            continue
+        who = f"{lens}_magnifier"        # the last word is the thing (magnifier_germs matched the germ prop)
+        cast[who] = {"type": "thing", "looks": f"a magnifying glass, its lens showing {lens}", "held": True,
+                     "magnifier": lens}
+        shots[idx[0]].setdefault("events", []).append({"who": who, "do": "hold"})
+        for j, k in enumerate(idx):           # (medium: the lens too small) - the first beat pushes in, the others
+            if shots[k].get("_set_cam"):      # keep a close camera of their own (a template's tilted / floor angles)
+                continue
+            if j == 0:
+                shots[k]["camera"], shots[k]["move"] = "closeup", "push_in"
+            elif shots[k].get("camera") not in CLOSE_CAMS:
+                shots[k]["camera"], shots[k]["move"] = "closeup", "static"
+            if shots[k].get("action") in ("point", "walk_to", "run_to", "sneak_to"):
+                shots[k]["action"] = "idle"
+                for key in ("at", "to"):
+                    shots[k].pop(key, None)
+        if gi + 1 < len(order):
+            shots[groups[order[gi + 1]][0]].setdefault("events", []).append({"who": who, "do": "vanish"})
+        made += 1
+    for s in shots:
+        s.pop("magnify", None)
+
+
+# ------------------------------------------------------------------ silly hats (2026-12-05)
+# "[hat: propeller]" puts a hat on her (blender_hats) from that line on, "[hat: off]" takes it off.
+HAT_WORDS = {"propeller": "propeller", "beanie": "propeller", "propeller_beanie": "propeller", "silly": "propeller",
+             "party": "party", "party_hat": "party", "birthday": "party", "cone": "party",
+             "crown": "crown", "king": "crown", "queen": "crown", "princess": "crown", "tiara": "crown",
+             "top": "top", "top_hat": "top", "tophat": "top", "fancy": "top", "gentleman": "top", "magician": "top",
+             "cowboy": "cowboy", "western": "cowboy", "stetson": "cowboy",
+             "wizard": "wizard", "witch": "wizard", "magic": "wizard", "sorcerer": "wizard",
+             "chef": "chef", "cook": "chef", "baker": "chef", "toque": "chef",
+             "bow": "bow", "ribbon": "bow"}
+
+
+def hat_kind(word):
+    """"propeller beanie" -> propeller, "a tiny crown" -> crown, "off" -> "", anything else -> None."""
+    w = re.sub(r"[^a-z_ ]+", "", str(word or "").lower()).strip()
+    if w in ("off", "none", "no", "remove", "away"):
+        return ""
+    if w.replace(" ", "_") in HAT_WORDS:
+        return HAT_WORDS[w.replace(" ", "_")]
+    return next((HAT_WORDS[x] for x in w.split()[::-1] if x in HAT_WORDS), None)
+
+
+def hats(shots):
+    """Carry each asked hat on to the following shots until another hat or "off"."""
+    cur = None
+    for s in shots:
+        if "hat" in s:
+            k = hat_kind(s.pop("hat"))
+            if k is not None:
+                cur = k or None
+        if cur:
+            s["hat"] = cur
+
+
 def held_things(shots, cast, text_of=lambda s: s.get("line", "")):
     """She picks up the small thing a line is about ("look at this cup") and holds it out for that line; it's put
     away (vanishes) at the next line. At most MAX_HOLDS per video, never on a cutaway line, never a thing the script
@@ -277,8 +394,9 @@ def held_things(shots, cast, text_of=lambda s: s.get("line", "")):
         words = re.findall(r"[a-z']+", " ".join(text_of(shots[k]) for k in idx).lower())
         thing, label = None, None
         if asked:                                        # "[hold: bag of nuts]" - the script asked for it
-            thing, label = labelled(asked) or package_of(asked) or (
-                re.sub(r"[^a-z0-9_]+", "", asked.lower().replace(" ", "_"))[:24], None)
+            import visual_plan                           # whole words, describing words out ("milk can with cloud
+            thing, label = labelled(asked) or package_of(asked) or (     # shap" was cut mid-word, 2026-12-05)
+                visual_plan.thing_name(asked) or re.sub(r"[^a-z0-9_]+", "", asked.lower().replace(" ", "_"))[:24], None)
         for j, w in enumerate(words if not thing else []):   # a holdable noun with "this/my/holding..." before it
             pk = package_of(" ".join(words[j:j + 4])) if w in PACKAGES else None
             if pk and not BIG_WORDS & set(words[max(0, j - 2):j]):
@@ -1123,7 +1241,7 @@ def conversations(shots, mains):
             if first.get("camera") in ("closeup", "macro", "dramatic", "back", "tiny"):
                 first["camera"] = "medium"
         run += 1
-CLOSE_CAMS = ("closeup", "macro", "dramatic", "selfie", "pov", "fisheye")   # too tight to follow a walk (the camera ends up in her hair)
+CLOSE_CAMS = ("closeup", "macro", "dramatic", "selfie", "pov", "fisheye", "dutch", "worm", "top")   # too tight to follow a walk (the camera ends up in her hair)
 
 
 # "Number 5: the blue whale, ..." / "Step 2: the big question" / "Clue 3: ..." / "Myth: ..." -> a section header at

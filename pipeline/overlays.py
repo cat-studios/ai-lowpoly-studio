@@ -24,9 +24,17 @@ KINDS = {"meter": "meter", "bar": "meter", "battery": "meter", "count": "count",
          "tag": "tag", "label": "label", "bubble": "bubble", "sticker": "sticker",
          "header": "header", "heading": "header", "section": "header", "chapter": "header",
          "arrow": "arrow", "pov": "pov", "dialog": "dialog", "popup": "dialog", "alert": "dialog",
-         "card": "card", "title_card": "card", "interstitial": "card"}
+         "card": "card", "title_card": "card", "interstitial": "card",
+         "hp": "hp", "health": "hp", "healthbar": "hp", "risk": "gauge", "gauge": "gauge", "dial": "gauge"}
 HUD_RX = re.compile(r"\b(meter|bar|battery|count|counter|score|tag|label|bubble|sticker|header|heading|section|"
-                    r"chapter|arrow|pov|dialog|popup|alert|card|title_card|interstitial)\s*:\s*([^,\]]+)", re.I)
+                    r"chapter|arrow|pov|dialog|popup|alert|card|title_card|interstitial|hp|health|healthbar|risk|gauge|"
+                    r"dial)\s*:\s*([^,\]]+)", re.I)
+# over a character's head (2026-12-05, from a cosy life-sim Reel): "[hp: 100]" / "[hp: ratboy 40]" a green "HP : 100"
+# bar, "[risk: high]" / "[gauge: fear 70]" a half-circle dial with a needle; they follow the head on screen
+# (Blender writes where it is: timing shots' "head") and stay until changed or "off"
+HEAD_KINDS = ("hp", "gauge")
+LEVELS = {"none": 0, "zero": 0, "tiny": 10, "low": 20, "some": 35, "medium": 50, "mid": 50, "moderate": 50,
+          "high": 80, "very high": 90, "huge": 90, "max": 100, "extreme": 100, "maximum": 100}
 METER_MAX = 999        # a meter can go past 100 % ("FEAR 140%", "200%"): the bar runs out past its track
 POV_SECONDS = 4.0      # the POV card at the start (it replaces the title card)
 OFF = ("off", "none", "hide")
@@ -38,7 +46,7 @@ boredom bored mess messy cringe heat pain sadness embarrassment awkward drama su
 STICKER_WORDS = {"boom": "BOOM!", "pop": "POP!", "boing": "BOING!", "jump": "HOP!", "coin": "CHING!", "ding": "DING!",
                  "tada": "TA-DA!", "whoosh": "WHOOSH!", "hiss": "HSSS!", "stomp": "THUD!", "laser": "ZAP!",
                  "fail": "WOMP WOMP", "buzz": "BZZT!", "meow": "NYA!", "click": "CLICK!", "sparkle": "SHINE!"}
-CLOSE = ("closeup", "dramatic", "macro", "selfie", "pov", "fisheye")      # her face fills the middle there: the name sign goes lower
+CLOSE = ("closeup", "dramatic", "macro", "selfie", "pov", "fisheye", "dutch", "worm", "top")      # her face fills the middle there: the name sign goes lower
 STICKER_COLORS = ["#ffe14d", "#6fe3ff", "#ff8ad8", "#9dff6a"]
 TWEEN = 0.6            # seconds a meter / counter takes to reach its new number
 STEPS = 6
@@ -69,6 +77,31 @@ def parse(inner):
             if m.group(1).lower() == "battery":
                 item["look"] = "battery"         # a big battery icon at the top ("YOU 12%" -> 100%)
             items.append(item)
+        elif kind in HEAD_KINDS:                 # "[hp: 100]", "[hp: ratboy 40]", "[risk: high]", "[gauge: fear 70]"
+            b = re.sub(r"[_\s]+", " ", body).strip().lower()
+            who, name, val = None, ("RISK" if m.group(1).lower() == "risk" else "") if kind == "gauge" else "HP", None
+            if b in OFF:
+                items.append({"kind": kind, "who": None, "name": name, "value": None})
+                continue
+            n = re.match(r"^(.*?)\s*(-?\d[\d.]*)\s*%?$", b)
+            if n:
+                rest, val = n.group(1).strip(), float(n.group(2))
+            else:
+                lv = next((k for k in sorted(LEVELS, key=len, reverse=True) if b.endswith(k)), None)
+                if lv is None:
+                    continue
+                rest, val = b[:-len(lv)].strip(), float(LEVELS[lv])
+            if rest.endswith(" off") or rest in OFF:
+                val = None
+            if rest:                               # the first word: whose head ("ratboy 40"), else the dial's name
+                words = rest.split()
+                if kind == "hp" or len(words) > 1:
+                    who = re.sub(r"[^a-z0-9_]", "", words[0]) or None
+                    words = words[1:]
+                if kind == "gauge" and words:
+                    name = " ".join(words).upper()[:10]
+            items.append({"kind": kind, "who": who, "name": name or "RISK",
+                          "value": None if val is None else max(0.0, min(100.0 if kind == "gauge" else 999.0, val))})
         elif kind == "dialog":                   # "[dialog: Shut down? / All open windows will be closed.]"
             parts = [re.sub(r"\s+", " ", x.replace("_", " ")).strip() for x in re.split(r"\s*[/|]\s*", body, maxsplit=1)]
             if parts[0]:
@@ -166,6 +199,7 @@ def events(shots, timing, res, total, stop_at, stickers=(), lead_default=0.15, s
     headers = []                       # [(time, text, sub)] - text "" = off
     batteries = {}                     # name -> [(time, value)]: the big battery icon
     pov_bottom = 0
+    heads = {}                         # (kind, who) -> [(time, value or None, name)]: HP bars / risk dials over a head
     for a, b, lead, hud, cam in tl:
         at = a + min(lead, 0.4)
         for h in hud:
@@ -203,7 +237,10 @@ def events(shots, timing, res, total, stop_at, stickers=(), lead_default=0.15, s
                 stickers = list(stickers) + [(h["text"].upper(), at + 0.25)]
             elif k == "card":                    # a hard cut: from the shot's very start, not after the lead
                 lines += _card(h["text"], W, H, a, min(b, a + CARD_SECONDS), rng)
+            elif k in HEAD_KINDS:
+                heads.setdefault((k, h.get("who") or "main"), []).append((at, h.get("value"), h.get("name")))
     lines += _headers(headers, W, H, stop_at, header_colors)
+    lines += head_hud(heads, timing, W, H, stop_at)
     y = round(H * 0.165)
     pov_end = min(stop_at, POV_SECONDS) if pov_bottom else 0
     early = [t for pts in list(meters.values()) + list(counts.values()) for t, _ in pts[:1]] + [t for t, _ in tags[:1]]
@@ -294,6 +331,107 @@ def events(shots, timing, res, total, stop_at, stickers=(), lead_default=0.15, s
                      f"\\c{_c(col)}&\\fscx30\\fscy30\\t(0,110,\\fscx115\\fscy115)\\t(110,200,\\fscx100\\fscy100)"
                      f"\\fad(0,180){size}}}{_esc(text)}")
     return lines
+
+
+def _head_at(timing, who, t):
+    """(x, y) in pixels-as-shares of the point over `who`'s head at time t (from Blender's samples in the shot), or
+    None when it isn't known (a storyboard, an older render, off screen)."""
+    fps = timing["fps"]
+    for tm in timing["shots"]:
+        a = (tm["f0"] - 1) / fps
+        if a <= t < a + tm["n"] / fps:
+            pts = ((tm.get("head") or {}).get(who) or (tm.get("head") or {}).get("main") if who == "main"
+                   else (tm.get("head") or {}).get(who))
+            if not pts:
+                return None
+            fr = (t - a) * fps
+            best = min(pts, key=lambda p: abs(p[0] - fr))
+            return best[1], best[2]
+    return None
+
+
+HEAD_STEP = 0.125      # the HUD moves with the head in steps this long (Blender samples every 3 frames)
+
+
+def head_hud(heads, timing, W, H, stop_at):
+    """The ASS lines for every HP bar / risk dial: each stays from its time to the next change of it ("off" = gone),
+    its number sliding over TWEEN, drawn every HEAD_STEP at the head's place (a dial sits over an HP bar of the
+    same head). Without head positions: centred near the top."""
+    out = []
+    has_hp = {who for (k, who) in heads if k == "hp"}
+    for (kind, who), pts in heads.items():
+        for k, (t0, v, name) in enumerate(pts):
+            t1 = pts[k + 1][0] if k + 1 < len(pts) else stop_at
+            if v is None or t1 <= t0:
+                continue
+            prev = next((p[1] for p in reversed(pts[:k]) if p[1] is not None), None)
+            frm = v if prev is None else prev
+            t = t0
+            while t < t1 - 1e-3:
+                te = min(t1, t + HEAD_STEP)
+                u = min(1.0, (t - t0) / TWEEN) if frm != v else 1.0
+                val = frm + (v - frm) * u
+                at = _head_at(timing, who, (t + te) / 2)
+                if at is None:
+                    ax, ay = W / 2, H * 0.2
+                else:
+                    ax = min(max(at[0], 0.2), 0.8) * W
+                    ay = min(max(at[1], 0.17 if kind == "hp" else 0.12), 0.62) * H
+                if kind == "gauge" and who in has_hp:
+                    ay -= H * 0.05                     # over the HP bar
+                out += (_hp if kind == "hp" else _gauge)(round(ax), round(ay), val, name, W, H, t, te)
+                t = te
+    return out
+
+
+def _hp(x, y, v, name, W, H, a, b):
+    """"HP : 100" over a green bar, centred on x, the bar's bottom at y."""
+    bw, bh = round(W * 0.2), max(3, round(H * 0.012))
+    col = "#5fe36a" if v >= 50 else "#ffd23f" if v >= 25 else "#ff5a5a"
+    fill = max(0, round(bw * min(v, 100) / 100))
+    out = [f"Dialogue: 4,{_t(a)},{_t(b)},Hud,,0,0,0,,{{\\an7\\pos({x - bw // 2},{y - bh})\\p1\\bord1"
+           f"\\3c&H00FFFFFF&\\1c&H00303030&}}{_rect(bw, bh)}{{\\p0}}"]
+    if fill:
+        out.append(f"Dialogue: 5,{_t(a)},{_t(b)},Hud,,0,0,0,,{{\\an7\\pos({x - bw // 2},{y - bh})\\p1\\bord0"
+                   f"\\1c{_c(col)}&}}{_rect(fill, bh)}{{\\p0}}")
+    out.append(f"Dialogue: 5,{_t(a)},{_t(b)},Hud,,0,0,0,,{{\\an2\\pos({x},{y - bh - max(1, H // 200)})"
+               f"\\fscx90\\fscy90}}{_esc(name or 'HP')} : {round(v)}")
+    return out
+
+
+def _arc(cx, cy, r, a0, a1, n=12):
+    import math
+    return [(round(cx + r * math.cos(a0 + (a1 - a0) * i / n), 1), round(cy - r * math.sin(a0 + (a1 - a0) * i / n), 1))
+            for i in range(n + 1)]
+
+
+def _poly(pts):
+    return "m " + " ".join(f"{p[0]} {p[1]}" + (" l" if i == 0 else "") for i, p in enumerate(pts))
+
+
+def _gauge(x, y, v, name, W, H, a, b):
+    """A white half-circle dial (green -> yellow -> red band round the rim), a needle for v (0 = left, 100 = right)
+    and its name under the pivot, the dial's flat bottom at y."""
+    import math
+    r = round(H * 0.045)
+    out = []
+    disc = _arc(0, 0, r, 0, math.pi, 16)
+    out.append(f"Dialogue: 4,{_t(a)},{_t(b)},Hud,,0,0,0,,{{\\an7\\pos({x},{y})\\p1\\bord1\\3c&H00302020&"
+               f"\\1c&H00F4F4F4&}}{_poly(disc)}{{\\p0}}")
+    for k, col in enumerate(("#5fe36a", "#ffd23f", "#ff5a5a")):        # the coloured band, right (high) = red
+        a0, a1 = math.pi * (1 - (k + 1) / 3), math.pi * (1 - k / 3)
+        band = _arc(0, 0, r * 0.92, a0, a1, 5) + list(reversed(_arc(0, 0, r * 0.72, a0, a1, 5)))
+        out.append(f"Dialogue: 5,{_t(a)},{_t(b)},Hud,,0,0,0,,{{\\an7\\pos({x},{y})\\p1\\bord0\\1c{_c(col)}&}}"
+                   f"{_poly(band)}{{\\p0}}")
+    ang = math.pi * (1 - min(100.0, max(0.0, v)) / 100)
+    tip = (round(r * 0.85 * math.cos(ang), 1), round(-r * 0.85 * math.sin(ang), 1))
+    side = (round(r * 0.08 * math.cos(ang + math.pi / 2), 1), round(-r * 0.08 * math.sin(ang + math.pi / 2), 1))
+    needle = [(side[0], side[1]), tip, (-side[0], -side[1])]
+    out.append(f"Dialogue: 6,{_t(a)},{_t(b)},Hud,,0,0,0,,{{\\an7\\pos({x},{y})\\p1\\bord0\\1c&H00302020&}}"
+               f"{_poly(needle)}{{\\p0}}")
+    out.append(f"Dialogue: 6,{_t(a)},{_t(b)},Hud,,0,0,0,,{{\\an2\\pos({x},{y - 1})\\bord0\\shad0"
+               f"\\c&H00302020&\\fscx75\\fscy75}}{_esc((name or 'RISK').title())}")
+    return out
 
 
 def _fit(s, size, W):

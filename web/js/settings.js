@@ -47,7 +47,7 @@ const S_TABS = {
   ]],
   text: ["🔤 Text & branding", [
     ["Captions", [
-      ["captions.style", "Caption look", "select", { options: ["pixel", "boxed", "highlight", "gradient"], labels: { pixel: "Pixel - 2 UPPERCASE words, colour-cycled (classic)", boxed: "Boxed subtitles - sentences on a dark box", highlight: "Highlight - a few words, one key word yellow", gradient: "Gradient - small subtitles, letters cyan to pink to yellow" } }, "The kind of video can bring its own (POV and Talk show use their own). A video keeps the look it was first made with - change it per video in ✏️ Edit → Text."],
+      ["captions.style", "Caption look", "select", { options: ["pixel", "boxed", "highlight", "gradient", "game"], labels: { game: "Game - one small word, yellow to orange, watermark under it", pixel: "Pixel - 2 UPPERCASE words, colour-cycled (classic)", boxed: "Boxed subtitles - sentences on a dark box", highlight: "Highlight - a few words, one key word yellow", gradient: "Gradient - small subtitles, letters cyan to pink to yellow" } }, "The kind of video can bring its own (POV and Talk show use their own). A video keeps the look it was first made with - change it per video in ✏️ Edit → Text."],
       ["captions.mode", "Words at a time", "select", { options: ["words", "line", "off"] }, "words = a few words at a time mid-screen (how many: the Create page's caption style), line = the whole line."],
       ["captions.font", "Font", "font", {}, "Any font installed in Windows."],
       ["captions.effect", "Entrance effect", "select", { options: () => META.effects }],
@@ -61,6 +61,9 @@ const S_TABS = {
       ["captions.hud_kinds.pov", "  ↳ POV card at the start (\"POV: ...\" in a box, instead of the title)", "bool"],
       ["captions.hud_kinds.dialog", "  ↳ Dialog boxes (\"Shut down? / All open windows will be closed.\" in desktop videos)", "bool"],
       ["captions.hud_kinds.card", "  ↳ Title cards (a hard cut to one big red word on black, \"NOVEMBER\")", "bool"],
+      ["captions.hud_kinds.hp", "  ↳ HP bars over a head (\"HP : 100\" with a green bar - [hp: 100])", "bool"],
+      ["captions.hud_kinds.gauge", "  ↳ Risk dials over a head (a half-circle dial with a needle - [risk: high])", "bool"],
+      ["captions.hud_kinds.pickup", "  ↳ Pickup rings (a glowing game ring + name tag under things shown beside her)", "bool", {}, "Drawn in the 3D frames, so switching it re-renders them."],
       ["captions.hud_kinds.tag", "  ↳ Corner tag (\"BOSS: ME\")", "bool", {}, "Off by default - it didn't fit the videos."],
       ["captions.stickers", "Sound words as comic stickers", "bool", {}, "Every sound effect shows its word on screen (BOOM!, WHOOSH!, NYA!), tilted, in its own colour, near the action."],
       ["captions.clean_punct", "No commas or dashes in captions", "bool", {}, "Takes commas and long dashes (— –) out of the on-screen words. Hyphens inside a word stay, and the voice still pauses where they were."],
@@ -81,7 +84,7 @@ const S_TABS = {
     ]],
     ["Branding", [
       ["branding.watermark", "Watermark", "text", { placeholder: "@yourhandle" }, "Small text in a corner for the whole video."],
-      ["branding.watermark_corner", "Watermark corner", "select", { options: ["bottom-right", "bottom-left", "top-right", "top-left"] }],
+      ["branding.watermark_corner", "Watermark corner", "select", { options: ["bottom-right", "bottom-left", "top-right", "top-left", "under-captions"] }],
       ["branding.end_text", "End card text", "text", { placeholder: "FOLLOW FOR MORE" }, "Shown over the last seconds."],
       ["branding.end_seconds", "End card length (s)", "range", { min: 1, max: 5, step: 0.5 }],
     ]],

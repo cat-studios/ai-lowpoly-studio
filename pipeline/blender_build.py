@@ -600,6 +600,9 @@ class VRoidRig:
         for b in self.blush:
             b.scale = (max(1e-4, p.get("blush", 0.0)),) * 3
             b.keyframe_insert("scale", frame=fr)
+        if getattr(self, "hats", None):
+            import blender_hats
+            blender_hats.write(self.hats, p.get("hat"), fr)
         em = p.get("emote")
         for n, h in getattr(self, "emotes", {}).items():
             h.scale = (max(1e-4, em[1] if em and em[0] == n else 0.0),) * 3
@@ -722,7 +725,8 @@ def build_emotes(rig):
     return out
 
 
-EMOTE_SCALE = {"medium": 1.7, "wide": 2.6, "side": 1.8, "low": 1.5, "high": 2.2, "tiny": 3.5, "back": 1.8}
+EMOTE_SCALE = {"medium": 1.7, "wide": 2.6, "side": 1.8, "low": 1.5, "high": 2.2, "tiny": 3.5, "back": 1.8,
+               "dutch": 1.3, "worm": 1.4, "top": 1.6}
 
 
 def emote_amount(t, T):
@@ -740,6 +744,8 @@ if _model:
     RIG = VRoidRig(_model, EP.get("character"))
     B_HEAD = BONES["head"]
     RIG.emotes = build_emotes(RIG)
+    import blender_hats                 # "[hat: propeller]": silly hats on her head
+    RIG.hats = blender_hats.build(RIG, types.SimpleNamespace(**globals()))
 else:
     print("[build] character: placeholder")
     RIG = build_catgirl(EP.get("character"))
@@ -1700,9 +1706,10 @@ def apply_expression(p, name):
 
 # camera -> (its x, y offset from her as in CAMS - which is defined after the pose loop runs -, how much of the way
 # her head turns to it)
-LENS_LOOK = {"side": ((5.0, -1.5), 0.75), "high": ((0.0, -3.0), 0.0), "dramatic": ((1.2, -1.6), 0.6),
+LENS_LOOK = {"side": ((5.0, -1.5), 0.75), "high": ((0.0, -2.3), 0.0), "dramatic": ((1.2, -1.6), 0.6),
              "low": ((0.8, -2.8), 0.5), "pov": ((0.0, -1.45), 0.0), "face_off": ((3.0, -0.4), 0.0),
-             "fisheye": ((0.05, -0.7), 0.6)}
+             "fisheye": ((0.05, -0.7), 0.6), "dutch": ((0.9, -2.4), 0.6), "worm": ((0.35, -3.2), 0.3),
+             "top": ((0.0, -0.55), 0.0)}
 
 
 def look_at_lens(p, cam, t, T):
@@ -1722,6 +1729,10 @@ def look_at_lens(p, cam, t, T):
         p["nod"] += 0.22 * e                     # she looks down at you
     elif cam == "fisheye":
         p["nod"] -= 0.18 * e                     # chin up a little to the lens just above her eyes
+    elif cam == "top":
+        p["nod"] -= 0.5 * e                      # she looks right up at the camera above her
+    elif cam == "worm":
+        p["nod"] += 0.25 * e                     # and down at the one on the floor
 
 
 def secondary(p, tg, talk_t):
@@ -2381,6 +2392,8 @@ for who, tr in TRACKS.items():
             if speaks and not shot.get("talk_to") and s["anim"] not in MOVE_ANIMS:
                 look_at_lens(p, shot.get("camera"), t, T)
             SM.apply(p)
+            if who == PRIMARY:
+                p["hat"] = shot.get("hat")
             if who == PRIMARY and shot.get("emote"):
                 p["emote"] = (shot["emote"], emote_amount(t, T) * EMOTE_SCALE.get(shot.get("camera"), 1.0))
             if isinstance(R, VRoidRig):
@@ -2433,7 +2446,7 @@ CAMS = {
     "closeup":  ((0.0, -2.0, 1.55),          "head", 40),
     "side":     ((5.0, -1.5, 1.6),           "body", 30),
     "low":      ((0.8, -2.8, 0.35),          "head", 22),
-    "high":     ((0.0, -3.0, 6.0),           "body", 26),
+    "high":     ((0.0, -2.3, 4.3),           "body", 28),     # was 6.7 m away: two specks in the snow (2026-12-05)
     "dramatic": ((1.2, -1.6, 1.45),          "head", 50),
     "back":     ((-1.2, 3.5, 2.0),           "head", 30),
     "macro":    ((0.05, -0.8, 1.6),          "head", 85),     # eye close-up (the reference's eye shots)
@@ -2446,7 +2459,14 @@ CAMS = {
     # and the two in profile face to face (with someone else; alone = her profile)
     "fisheye":  ((0.05, -0.7, 1.78),         "head", 14),     # a little above her eyes: the reference's wink angle
     "face_off": ((3.0, -0.4, 1.45),          "head", 35),
+    # from a cosy life-sim Reel (2026-12-05): tilted, from the floor, and close from right above her
+    "dutch":    ((0.9, -2.4, 1.3),           "head", 32),     # tilted (CAM_ROLL), off to her side
+    "worm":     ((0.35, -3.2, 0.4),          "head", 26),     # from near the floor, wide lens looking up - far enough
+    #                                                                (3.2 m) that it never looks up her skirt: from
+    #                                                                1.6 m / 12 cm it did (dev storyboard, 2026-12-05)
+    "top":      ((0.0, -0.55, 3.2),          "body", 24),     # close, looking straight down on her
 }
+CAM_ROLL = {"dutch": 0.3}      # radians the picture is tilted (the sign changes shot by shot)
 def _blockers(fr):
     """(x, y, radius, is_cast) of what can stand in a camera's way at frame fr: floor props and the cast."""
     out = [(x, y, r, False) for x, y, r in OBST]
@@ -2586,7 +2606,7 @@ GLIDE = bool(EP.get("glide"))
 # f-stop by camera: the closer the shot, the softer the background (renders are small - wide open to show at all)
 FSTOPS = {"closeup": 1.2, "macro": 1.0, "dramatic": 1.2, "fisheye": 2.0, "selfie": 1.4, "pov": 1.4,
           "medium": 1.8, "side": 1.8, "low": 1.8, "high": 2.2, "lead": 1.8, "back": 1.8, "face_off": 1.6,
-          "wide": 4.0, "tiny": 8.0, "silhouette": 4.0}
+          "wide": 4.0, "tiny": 8.0, "silhouette": 4.0, "dutch": 1.4, "worm": 1.4, "top": 2.0}
 GLIDE_SHARE = 0.14             # how far it slides: this share of the camera's distance, each way
 SHOT_CAMS = []
 CAM_POS = {}         # frame -> camera position (particles fill the space the camera sees)
@@ -2768,9 +2788,20 @@ for si, shot in enumerate(SHOTS):
             print(f"[cam] no depth of field: {e}")
     cam = bpy.data.objects.new(f"cam{si}_{name}", cd)
     scene.collection.objects.link(cam)
-    con = cam.constraints.new("TRACK_TO")
-    con.target = aim_obj
-    con.track_axis, con.up_axis = "TRACK_NEGATIVE_Z", "UP_Y"
+    if name in CAM_ROLL:
+        # a tilted camera: TRACK_TO keeps the horizon level, so it starts turned at her and rolled, and a DAMPED_TRACK
+        # (the smallest turn that keeps her centred) keeps the roll
+        look = Vector((0, 0, 1.45 if aim == "head" else 0.9)) * SP["cam_scale"] - off
+        roll = CAM_ROLL[name] * (1 if si % 2 == 0 else -1)
+        cam.rotation_mode = "QUATERNION"
+        cam.rotation_quaternion = look.to_track_quat("-Z", "Y") @ Quaternion((0, 0, 1), roll)
+        con = cam.constraints.new("DAMPED_TRACK")
+        con.target = aim_obj
+        con.track_axis = "TRACK_NEGATIVE_Z"
+    else:
+        con = cam.constraints.new("TRACK_TO")
+        con.target = aim_obj
+        con.track_axis, con.up_axis = "TRACK_NEGATIVE_Z", "UP_Y"
     move = shot.get("move", "static")
     glide_k = 1.0
     if move == "static" and GLIDE and not cut:
@@ -2931,6 +2962,33 @@ r.image_settings.file_format = "PNG"
 r.image_settings.color_mode = "RGB"
 os.makedirs(FRAMES_DIR, exist_ok=True)
 r.filepath = os.path.join(FRAMES_DIR, "f_")
+
+# where the main characters' heads are on screen (2026-12-05: HP bars / risk dials drawn over a head by
+# overlays.py): every HEAD_EVERY frames, [frame in the shot, x, y] as shares of the frame (y from the top), a point a
+# little over the top of the head (ears). Only when the episode asks (run_episode sets _head_track).
+HEAD_EVERY = 3
+if EP.get("_head_track") and SHOT_CAMS and not EP.get("_no_render"):
+    try:
+        from bpy_extras.object_utils import world_to_camera_view
+        _who = [w for w in TRACKS if getattr(TRACKS[w].get("rig"), "aim_head", None) is not None]
+        for cam, f0, f1 in SHOT_CAMS:
+            si = next((k for k, s in enumerate(shot_info) if s["f0"] == f0), None)
+            if si is None:
+                continue
+            heads = {}
+            for fr in sorted(set(list(range(f0, f1 + 1, HEAD_EVERY)) + [f1])):
+                scene.frame_set(fr)
+                for w in _who:
+                    tr = TRACKS[w]
+                    p = tr["rig"].aim_head.matrix_world.translation + Vector((0, 0, 0.24 * tr.get("cam_scale", 1.0)))
+                    v = world_to_camera_view(scene, cam, p)
+                    if v.z > 0:
+                        heads.setdefault(w, []).append([fr - f0, round(v.x, 4), round(1 - v.y, 4)])
+            if heads:
+                shot_info[si]["head"] = heads
+        scene.frame_set(1)
+    except Exception as e:
+        print(f"[hud] no head positions: {e}")
 
 with open(os.path.join(os.path.dirname(argv[0]), "timing.json"), "w", encoding="utf-8") as fh:
     json.dump({"fps": FPS, "total_frames": TOTAL, "shots": shot_info}, fh, indent=2)

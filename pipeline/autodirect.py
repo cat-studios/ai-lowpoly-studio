@@ -142,7 +142,7 @@ DAY_LIGHTS = ("day", "sunset", "night", "dawn")   # times of day; the mood light
 def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse", speakers=None, beat_words=0,
            beat_sets=None, walk_every=0, wipe_every=0, move_every=0, opening="hook", title="", story_fx=True,
            camera=None, weather=None, light=None, line_voice=None, loop_end=False, calm=False, topic=True,
-           stroll=False, vibe=False, montage_end=False, places=None, fisheye=False, couch=False):
+           stroll=False, vibe=False, montage_end=False, places=None, fisheye=False, couch=False, cams=None):
     """weather / light / line_voice / loop_end / calm: a template's mood ("Deep theory": rain, night, a slower calm
     voice on every line, the last line back in the opening's place and framing, no gasps or comic face close-ups).
     walk_every: every Nth beat she walks, with the camera following her (0 = never), never within WALK_GAP shots
@@ -323,7 +323,8 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
             if i == len(lines) - 1 and action in ("idle", "wave") and "action" not in d:
                 action, cam, move = "nod", "wide", "orbit"
             if cam is None or cam == prev_cam:
-                cam = next(c for c in CAM_CYCLE[i % len(CAM_CYCLE):] + CAM_CYCLE if c != prev_cam)
+                cyc = [c for c in (cams or ()) if c in catalog.CAMERAS] or CAM_CYCLE     # a template's own cycle
+                cam = next(c for c in cyc[i % len(cyc):] + cyc if c != prev_cam)
             shot.update(action=action, camera=cam, move=move, expression=expr)
             walked = any(s.get("action") in catalog.MOVE_ANIMS for s in shots[-WALK_GAP:])
             if walk_every and i % walk_every == walk_every - 1 and action in ("idle", "wave", "nod") \
@@ -539,7 +540,9 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
     if story_fx:
         story_weather(shots, f"{title} {script}", set_name)
         vices(shots, cast)
+        magnifiers(shots, cast)
         held_things(shots, cast)
+    hats(shots)                                 # "[hat: propeller]" stays on until "[hat: off]"
     place_signs(shots, cast, auto=story_fx)     # "[sign: PRAGUE / 1601]" and a sign where the story moves on
     if story_fx:
         if not calm:

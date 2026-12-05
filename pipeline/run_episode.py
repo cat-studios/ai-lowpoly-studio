@@ -670,7 +670,8 @@ def highlight_marks(words, phrases):
 
 
 HUD_KINDS = {"meter": True, "count": True, "tag": False, "label": True, "bubble": True, "header": True,
-             "arrow": True, "pov": True, "dialog": True, "card": True}
+             "arrow": True, "pov": True, "dialog": True, "card": True, "hp": True, "gauge": True,
+             "pickup": True}
 
 
 def hud_shots(shots, cap):
@@ -695,7 +696,28 @@ CAPTION_STYLES = {
     # (the user, 2026-12-03, from a polished duo Reel)
     "gradient": {"uppercase": False, "group": 5, "cycle": [], "size": 0.032, "position": 0.11, "outline": 1,
                  "color": "#ffffff", "shadow_color": "#1a1020", "gradient": ["#7fe8ff", "#ff8fd0", "#ffe27a"]},
+    # one small lowercase word at a time, two thirds down, yellow at the top of the letters fading to orange at the
+    # bottom (`vgrad`: bands drawn with clips), a dark outline, your watermark centred under it (2026-12-05, from a
+    # cosy life-sim Reel the user sent)
+    "game": {"uppercase": False, "group": 1, "cycle": [], "size": 0.03, "position": 0.31, "outline": 2,
+             "color": "#ffd23a", "shadow_color": "#2a1608", "vgrad": ["#fff39a", "#ffc928", "#ff8f1c"],
+             "mark_under": True},
 }
+
+
+def vgrad_lines(line, y_bottom, fs, stops, res):
+    """One caption Dialogue line drawn as len(stops) copies, each clipped to a horizontal band of the letters and
+    coloured with its stop: a top-to-bottom gradient ASS can't do itself. The bands cover the text's height (about
+    fs above `y_bottom`); the first runs up to the top of the frame, the last down to the bottom."""
+    parts = line.split(",", 9)                 # Dialogue: Layer, Start, End, Style, Name, ML, MR, MV, Effect, Text
+    head, text = ",".join(parts[:9]), parts[9]
+    n, top, span = len(stops), y_bottom - fs * 1.05, fs * 1.05
+    out = []
+    for i, c in enumerate(stops):
+        y0 = 0 if i == 0 else round(top + span * i / n)
+        y1 = res[1] if i == n - 1 else round(top + span * (i + 1) / n)
+        out.append(f"{head},{{\\clip(0,{y0},{res[0]},{y1})\\c{ass_color(c, c)}&}}{text}")
+    return out
 
 
 def gradient_text(text, stops):
@@ -811,6 +833,9 @@ def phone_lines(ep, shots, timing, res, font):
     return phone.ass_lines(sp, texts, res[0], res[1], font, name, prof.get("text_color") or "#ff8fb8")
 
 
+CLOSE_CAPTION_CAMS = ("closeup", "dramatic", "macro", "selfie", "pov", "fisheye", "dutch", "worm", "top")   # captions sit lower on these
+
+
 def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
     """stickers: [(WORD, seconds)] comic sound words (overlays.sound_stickers); the shots' "hud" overlays too."""
     cap = caption_look(cap)
@@ -906,7 +931,7 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
         shot_end = (tm["f0"] - 1 + tm["n"]) / fps
         # close shots: her face fills the middle of the frame, so the words sit lower, over her shoulders
         # (not on the call screen: its "is speaking" line and End call button fill the bottom)
-        low = round(res[1] * 0.15) if shot.get("camera") in ("closeup", "dramatic", "macro", "selfie", "pov", "fisheye") \
+        low = round(res[1] * 0.15) if shot.get("camera") in CLOSE_CAPTION_CAMS \
             and on_screen[si] != "call" else 0
         if cap["mode"] == "line":
             end = min(shot_end, start + shot["talk"] + 0.4)
@@ -981,7 +1006,11 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
             if parts and cap.get("gradient") and not big:      # gradient style: the letters take the colours
                 parts = [gradient_text(" ".join(words[k] for k in chunk if words[k]), cap["gradient"])]
             if parts:
-                lines.append(f"Dialogue: 0,{ass_time(t)},{ass_time(end)},Caption,,0,0,{low},,{efx}{' '.join(parts)}")
+                ln = f"Dialogue: 0,{ass_time(t)},{ass_time(end)},Caption,,0,0,{low},,{efx}{' '.join(parts)}"
+                if cap.get("vgrad") and not big:          # game style: yellow -> orange down the letters
+                    lines += vgrad_lines(ln, res[1] - (low or round(res[1] * cap["position"])), gbase, cap["vgrad"], res)
+                else:
+                    lines.append(ln)
             t += dur
     if cap.get("hud", True) or stickers:            # game overlays: meters, counters, tags, signs, bubbles, stickers
         stop = total - float(brand.get("end_seconds", 2.0)) if brand.get("end_text") else total
@@ -993,6 +1022,17 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
     if brand.get("watermark"):
         top = brand.get("watermark_corner", "bottom-right").startswith("top")
         tag = "{\\an9}" if top and brand["watermark_corner"].endswith("right") else "{\\an7}" if top else ""
+        if brand.get("watermark_corner") == "under-captions" or (cap.get("mark_under") and not top):
+            # centred just under the captions (the game caption style, or picked in Settings) - shot by shot, as
+            # close shots put the captions lower
+            for si, (shot, tm) in enumerate(zip(shots, timing["shots"])):
+                low = round(res[1] * 0.15) if shot.get("camera") in CLOSE_CAPTION_CAMS and on_screen[si] != "call" else 0
+                y = res[1] - (low or round(res[1] * cap["position"])) + round(res[1] * 0.014)
+                a, b = (tm["f0"] - 1) / fps, (tm["f0"] - 1 + tm["n"]) / fps
+                lines.append(f"Dialogue: 2,{ass_time(a)},{ass_time(b)},Mark,,0,0,0,,"
+                             f"{{\\an8\\pos({res[0] // 2},{min(res[1] - 4, y)})}}{ass_text(brand['watermark'])}")
+            brand = dict(brand, watermark="")
+    if brand.get("watermark"):
         lines.append(f"Dialogue: 2,{ass_time(0)},{ass_time(total)},Mark,,0,0,0,,{tag}{ass_text(brand['watermark'])}")
     if brand.get("end_text"):
         s = max(0.0, total - float(brand.get("end_seconds", 2.0)))
@@ -2179,6 +2219,9 @@ def main():
     for k in ("dof", "glide"):
         if look0.get(k):
             ep[k] = True
+    kinds = {**HUD_KINDS, **(cfg["captions"].get("hud_kinds") or {}), **((ep.get("captions") or {}).get("hud_kinds") or {})}
+    if kinds.get("pickup"):          # glowing pickup rings + name tags under demo things (blender_cast, in the frames)
+        ep["pickup_rings"] = True
     ep.setdefault("render_res", [cfg["render"]["width"], cfg["render"]["height"]])
     ep.setdefault("fps", cfg["render"]["fps"])
     if args.preview:
@@ -2189,6 +2232,8 @@ def main():
         print("  her room: a short shot there at the " + ("start and end" if sum(1 for s in ep["shots"] if s.get("bookend")) > 1
                                                      else "start" if ep["shots"][0].get("bookend") else "end"))
     embed_set(ep)
+    if any(h.get("kind") in overlays.HEAD_KINDS for s in ep["shots"] for h in s.get("hud") or []):
+        ep["_head_track"] = True              # Blender writes where the heads are on screen (HP bar, risk dial)
     resolve_cutaways(ep)
     resolve_animations(ep)
     resolve_cast(ep, cfg)
@@ -2381,6 +2426,8 @@ def main():
                 f.replace(frames_dir / f"f_{offset + n:04d}.png")
             for k, i in enumerate(idxs):
                 merged["shots"][i] = {"f0": tm["shots"][k]["f0"] + offset, "n": tm["shots"][k]["n"], "set": sid}
+                if tm["shots"][k].get("head"):          # head positions on screen (relative frames: no offset)
+                    merged["shots"][i]["head"] = tm["shots"][k]["head"]
             merged["fps"] = tm["fps"]
             offset += tm["total_frames"]
             print(f"  scene {gi + 1}/{len(segs)}: {sid} ({tm['total_frames']} frames)")

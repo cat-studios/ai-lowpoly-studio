@@ -85,7 +85,10 @@ def dur_frames(e, verb, dist=None):
 
 TAKEN = []      # (position, radius) of cast members that have already landed somewhere
 CUT = {}        # shot index -> cutaway subject {target, center, h, r, moving} (blender_build points a camera at it)
-DEMO_H = 0.9    # a demo model's height beside her (she is ~1.66 m)
+DEMO_H = 0.9    # a demo model's height beside her at most (she is ~1.66 m)
+DEMO_MIN = 0.42  # ...and at least (a bee, a coin)
+DEMO_GROW = 2.0  # a small thing is shown this much bigger than it is, between the two (2026-12-05: a tiny can was a
+                 # 0.9 m barrel - production "What if clouds could be milked?")
 FOCUS = {}      # shot index -> where something arrives in that shot (cameras frame her and it together)
 
 
@@ -499,6 +502,26 @@ def debris(name, at, colors, f_hit, count=12):
             o.keyframe_insert("scale", frame=fr)
 
 
+def measured(root):
+    """(height, radius) of what was really built under `root` (at scale 1) - an imported / Made 3D model's listed
+    width can be far off (a snow globe listed 5 cm tall and 30 cm wide got a 1.8 m black shadow at x6). None when
+    nothing has geometry."""
+    B.bpy.context.view_layer.update()
+    inv = root.matrix_world.inverted()
+    lo, hi = [1e9] * 3, [-1e9] * 3
+    for o in root.children_recursive:
+        if o.type != "MESH" or not o.data.vertices:
+            continue
+        m = inv @ o.matrix_world
+        for c in o.bound_box:
+            p = m @ Vector(c)
+            for i in range(3):
+                lo[i], hi[i] = min(lo[i], p[i]), max(hi[i], p[i])
+    if hi[2] <= lo[2]:
+        return None
+    return hi[2] - max(0.0, lo[2]), max(0.05, max(abs(lo[0]), abs(hi[0]), abs(lo[1]), abs(hi[1])))
+
+
 def animate_thing(who, info, side):
     d = info.get("def")
     root = B.blender_sets.make_thing(who, info.get("prop", who), d, B.types.SimpleNamespace(
@@ -506,16 +529,24 @@ def animate_thing(who, info, side):
         setup_world=B.setup_world, add_sun=B.add_sun, scene=B.scene))
     radius = float((d or {}).get("radius", 0.8))
     height = float((d or {}).get("height", 1.0))
+    try:
+        got = measured(root) if d and (d.get("model") or d.get("parts")) else None
+    except Exception:
+        got = None
+    if got and got[0] > 0.01:
+        height, radius = got
     size = float(info.get("scale", 0) or 0) or min(1.0, 2.2 / max(radius, 0.01), 3.5 / max(height, 0.01))
     if not info.get("scale") and height * size < 0.55:     # tiny things (a pizza, a phone) are shown bigger
         size = 0.55 / max(height, 0.01)
     if info.get("held") and not info.get("scale"):
         # in her hand ("look at this cup"): hand-sized, 15-35 cm - the "show tiny things bigger" rule made it 5.5x
-        size = min(0.42 if (d or {}).get("sign") else 0.35, max(0.15, height)) / max(height, 0.01)   # (writing: up to 42 cm)
+        size = min(0.42 if (d or {}).get("sign") or info.get("magnifier") else 0.35,
+                   max(0.15, height)) / max(height, 0.01)     # (writing / a magnifier's lens: up to 42 cm)
     if info.get("demo") and not info.get("scale"):
         # a model of the thing she's talking about, beside her (a planet, a volcano, a bee): DEMO_H tall, whatever
         # its real size - a 1:1 Mars would fill the set, a 1:1 bee would be a speck
-        size = max(0.2, min(6.0, DEMO_H / max(height, 0.01), 0.9 / max(radius, 0.01)))
+        want = max(DEMO_MIN, min(DEMO_H, height * DEMO_GROW))
+        size = max(0.2, min(6.0, want / max(height, 0.01), 0.6 / max(radius, 0.01) if height * 1.5 < radius else 99))
     if d and d.get("explainer") and not info.get("scale"):
         # an explainer object is a demonstration model beside her: about her height, whatever its real size
         size = max(0.25, min(4.0, 1.5 / max(height, 0.01), 1.3 / max(radius, 0.01)))
@@ -664,6 +695,11 @@ def animate_thing(who, info, side):
         explain_moves(who, root, d, size, plan)
     if info.get("demo") or info.get("place_sign"):      # a demo model / a place sign: framed with her
         demo_focus(plan)
+    if info.get("demo") and B.EP.get("pickup_rings") and not info.get("place_sign"):
+        try:
+            pickup_ring(who, info, root, radius, size)
+        except Exception as ex:
+            print(f"[cast] {who}: no pickup ring ({ex})")
     for f, n, verb, p0, p1 in plan:
         if verb == "crash_in":
             debris(who, p1, colors, f + n)
@@ -850,6 +886,95 @@ def attach_to_hand(root, shadow, starts, others):
             con.influence = v
             con.keyframe_insert("influence", frame=fr)
 
+
+
+# ------------------------------------------------------------------ pickup rings (2026-12-05)
+# From a cosy life-sim Reel: things on the floor sit in a glowing game "pickup" ring with their name on a dark tag
+# under them. Demo things beside her (show_topic, place_objects) get one when the episode has "pickup_rings"
+# (run_episode: Settings captions.hud_kinds.pickup). Parented to the thing, so they pop in / vanish with it.
+PICKUP_COLOR = "#ffe24a"
+PICKUP_TAG = 0.1            # the name's letter height, metres
+
+
+def pickup_name(who, info):
+    n = str(info.get("pickup_name") or who).replace("_", " ").strip()
+    n = " ".join(w for w in n.split() if not w.isdigit()) or n
+    return (n[:18].rstrip() + "…" if len(n) > 19 else n).title()
+
+
+def faint_glow(name, colour, alpha):
+    """An unlit colour you can see through (alpha), blended - the ring's inner glow."""
+    import bpy
+    m = bpy.data.materials.new(name)
+    if m.node_tree is None:
+        m.use_nodes = True
+    N, L = m.node_tree.nodes, m.node_tree.links
+    N.clear()
+    out, em, tr, mix = (N.new(t) for t in ("ShaderNodeOutputMaterial", "ShaderNodeEmission",
+                                            "ShaderNodeBsdfTransparent", "ShaderNodeMixShader"))
+    em.inputs["Color"].default_value = (*B.hexcol(colour)[:3], 1.0)
+    mix.inputs["Fac"].default_value = alpha
+    L.new(tr.outputs[0], mix.inputs[1])
+    L.new(em.outputs[0], mix.inputs[2])
+    L.new(mix.outputs[0], out.inputs["Surface"])
+    for attr, v in (("surface_render_method", "BLENDED"), ("blend_method", "BLEND")):
+        try:
+            setattr(m, attr, v)
+        except Exception:
+            pass
+    return m
+
+
+def pickup_ring(who, info, root, radius, size):
+    import bpy
+    inv = 1.0 / max(size, 1e-4)
+    R = max(0.28, min(1.1, radius * size * 1.15))            # world metres
+    glow = B.mat(PICKUP_COLOR, unlit=True)                   # bright and unlit, like a game marker
+    bpy.ops.mesh.primitive_torus_add(major_radius=R, minor_radius=0.028, major_segments=28, minor_segments=4)
+    ring = bpy.context.active_object
+    ring.name = f"pickup_ring_{who}"
+    ring.data.materials.clear()
+    ring.data.materials.append(glow)
+    ring.parent = root
+    ring.location = (0, 0, 0.03 * inv)
+    ring.scale = (inv, inv, inv * 0.35)
+    bpy.ops.mesh.primitive_circle_add(vertices=28, radius=R * 0.97, fill_type="NGON")
+    disc = bpy.context.active_object                         # a faint glow inside the ring
+    disc.name = f"pickup_disc_{who}"
+    disc.data.materials.append(faint_glow(f"pickup_glow_{who}", PICKUP_COLOR, 0.25))
+    disc.parent = root
+    disc.location = (0, 0, 0.02 * inv)
+    disc.scale = (inv, inv, inv)
+    try:
+        disc.visible_shadow = ring.visible_shadow = False
+    except Exception:
+        pass
+    # the name on a dark tag, in front of the ring, always turned to the camera (blender_build's billboards)
+    cu = bpy.data.curves.new(f"pickup_name_{who}", "FONT")
+    cu.body = pickup_name(who, info)
+    cu.align_x, cu.align_y = "CENTER", "CENTER"
+    cu.size = PICKUP_TAG
+    try:
+        cu.font = bpy.data.fonts.load("C:/Windows/Fonts/ariblk.ttf", check_existing=True)
+    except Exception:
+        pass
+    txt = bpy.data.objects.new(f"pickup_name_{who}", cu)
+    B.scene.collection.objects.link(txt)
+    txt.data.materials.append(B.mat("#ffffff"))
+    txt.parent = root
+    txt.location = (0, -R * inv, 0.16 * inv)
+    txt.rotation_euler = (math.radians(90), 0.0, 0.0)
+    txt.scale = (inv, inv, inv)
+    txt["billboard"] = True
+    w = len(cu.body) * PICKUP_TAG * 0.78 + 0.07             # (a text's dimensions are 0 until it's drawn)
+    bpy.ops.mesh.primitive_plane_add(size=1.0)
+    tag = bpy.context.active_object                          # the dark tag, just behind the letters
+    tag.name = f"pickup_tag_{who}"
+    tag.data.materials.append(B.mat("#1a1530"))
+    tag.parent = txt
+    tag.location = (0, 0, -0.004)
+    tag.scale = (w, PICKUP_TAG * 1.7, 1)
+    return ring
 
 
 def demo_focus(plan):

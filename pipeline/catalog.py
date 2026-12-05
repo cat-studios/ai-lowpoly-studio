@@ -80,6 +80,9 @@ CAMERAS = {
     "pov": "Through YOUR eyes: close, from below, she looks down at you (POV videos)",
     "fisheye": "Fisheye: right at her face with a wide bulging lens (winks, teasing)",
     "face_off": "Two-shot in profile: the two face each other side-on, close (needs someone with her)",
+    "dutch": "Tilted: off to her side with the picture at an angle (drama, chaos)",
+    "worm": "Worm's-eye: from the floor right in front of her, looking up",
+    "top": "Top-down: close, straight above her, she looks up at you",
 }
 
 MOVES = {

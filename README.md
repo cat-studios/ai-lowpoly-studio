@@ -345,6 +345,29 @@ two can be a tag scene somewhere else (`[@ a tea room]`), where a cigarette gets
 write the touches yourself too: `[pat]`, `[poke]`, `[cuddle]`, `[arm_around]`, `[lap_sit]`, `[kiss]`. For the soft
 pink glow, pick the **Dreamy Pink** look.
 
+## Cosy explainer videos (game HUD, magnifier, hats)
+**Cosy explainer** (🎮 in Custom Video's kinds) answers an everyday question ("Is it safe to sleep with your cat?")
+like a cosy life-sim game: each point in its own little place, fast cuts (a new shot every couple of words), one
+word at a time in yellow-to-orange game captions with your watermark under them, tilted / floor / top-down angles.
+For crisp, colourful frames pick the **Cosy Game** look (sharp pixels at 360x640, richer colour). All the pieces
+also work in any video:
+```
+[hp: 100]                   an HP bar over her head ("HP : 100"); [hp: 60] later drains it, [hp: off] hides it
+[hp: ratboy 40]             ...over someone else's head (a co-star or cast person)
+[risk: high]                a half-circle risk dial with a needle over her head (low / medium / high / a number)
+[gauge: fear 70]            the same dial with your own name
+[magnify: germs]            she holds up a magnifying glass full of germs (or cells, atoms, bugs, crystals)
+[hat: propeller]            a silly hat from this line on: propeller, party, crown, top, cowboy, wizard, chef, bow
+[hat: off]                  ...and off again
+[dutch] [worms_eye] [top_down]   a tilted camera, one from near the floor looking up, one right above her
+```
+Her lines about germs, bacteria, dust mites or atoms get the magnifying glass by themselves (twice a video at most;
+`[magnify: off]` stops it). Things that appear beside her stand in a glowing **pickup ring** with their name on a
+dark tag, like an item in a game (Settings → Text & branding → *Pickup rings*; the video editor's Text tab can switch
+it off for one video - that one re-renders the 3D frames). The caption look **Game** (Settings → Text & branding →
+Caption look) is the yellow one-word style on its own; the watermark corner **under-captions** puts your
+handle right under them in any style.
+
 ## Adult videos
 The writer writes for adults (there's no switch): casual swearing, drinks and bars, smoking and vaping, dark humour
 and horror are fine, and so are flirting, teasing, innuendo and crude meme jokes ("No Nut November").
