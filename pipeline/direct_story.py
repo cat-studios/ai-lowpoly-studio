@@ -370,6 +370,63 @@ def hats(shots):
             s["hat"] = cur
 
 
+def visual_plan_vague(name):
+    import visual_plan
+    return visual_plan.is_vague(name)
+
+
+# Selfie shots: her right hand holds the phone at the lens, so anything "in her hand" sat in front of the lens and
+# filled the screen (production "Do you know where earthquakes start?", 2026-12-05: a held "model" was a giant orange
+# figure over the first two shots). POV / fisheye are just as close.
+NO_HOLD_CAMS = {"selfie", "pov", "fisheye"}
+
+
+def no_close_holds(shots, cast):
+    """No held things on selfie / POV / fisheye shots: those holds (and their put-aways) go, and a cast thing left
+    with nothing to do goes too."""
+    dropped = set()
+    for s in shots:
+        if s.get("camera") in NO_HOLD_CAMS and s.get("events"):
+            for e in s["events"]:
+                if e.get("do") == "hold":
+                    dropped.add(e.get("who"))
+    if not dropped:
+        return
+    for s in shots:
+        if s.get("events"):
+            s["events"] = [e for e in s["events"] if not (e.get("who") in dropped and (
+                e.get("do") in ("hold", "vanish") or s.get("camera") in NO_HOLD_CAMS))]
+    for w in dropped:
+        if not any(e.get("who") == w for s in shots for e in s.get("events") or []):
+            cast.pop(w, None)
+
+
+# A meter is a big moment, not every line: production "Do you know where earthquakes start?" (2026-12-05) changed
+# its MYSTERY meter on 5 of 6 lines (9, 6, 3, 1, 0) - it didn't mean anything. At most this many readings of one meter
+# a video: the first, the last and the one in the middle.
+MAX_METER_STEPS = 3
+
+
+def limit_meters(shots):
+    readings = {}
+    for k, s in enumerate(shots):
+        for h in s.get("hud") or []:
+            if isinstance(h, dict) and h.get("kind") == "meter" and h.get("value") is not None:
+                readings.setdefault(str(h.get("name", "")).lower(), []).append(k)
+    for name, ks in readings.items():
+        ks = sorted(set(ks))
+        if len(ks) <= MAX_METER_STEPS:
+            continue
+        keep = {ks[0], ks[len(ks) // 2], ks[-1]}
+        for k in ks:
+            if k in keep:
+                continue
+            shots[k]["hud"] = [h for h in shots[k]["hud"] if not (isinstance(h, dict) and h.get("kind") == "meter"
+                                                                  and str(h.get("name", "")).lower() == name)]
+            if not shots[k]["hud"]:
+                shots[k].pop("hud")
+
+
 def held_things(shots, cast, text_of=lambda s: s.get("line", "")):
     """She picks up the small thing a line is about ("look at this cup") and holds it out for that line; it's put
     away (vanishes) at the next line. At most MAX_HOLDS per video, never on a cutaway line, never a thing the script
@@ -408,7 +465,7 @@ def held_things(shots, cast, text_of=lambda s: s.get("line", "")):
             if noun and HOLD_CUES & set(words[max(0, j - 4):j]):
                 thing = noun
                 break
-        if not thing:
+        if not thing or visual_plan_vague(thing):
             continue
         if not asked and (thing in cast or any(e.get("who") == thing for s in shots for e in s.get("events") or [])):
             continue
@@ -1341,6 +1398,17 @@ def place_objects(shots, cast):
     """Things the visual plan brings on ("+bag appear object"): a demo model beside her (blender_cast sizes it DEMO_H
     and frames her with it) instead of an arrival's spot - production 2026-12-04, "Why did everyone love cheese on a
     banana?": planned things landed small and far behind her. Two on stage at once go on her two sides."""
+    import propwords as PW
+    from visual_plan import FURNITURE
+    furn = {w for w, i in (cast.items() if isinstance(cast, dict) else ())
+            if isinstance(i, dict) and i.get("type") != "person" and not i.get("actor") and PW.head(w) in FURNITURE}
+    furn = {w for w in furn if any(e.get("who") == w and e.get("kind") == "thing" and e.get("do") == "appear"
+                                   for s in shots for e in s.get("events") or [])}
+    for s in shots:          # the set's own furniture is never a thing beside her (a talk show desk landed on her)
+        if furn and s.get("events"):
+            s["events"] = [e for e in s["events"] if e.get("who") not in furn]
+    for w in furn:
+        cast.pop(w, None)
     side_of = {}                                   # who -> the side it stands on while it's on stage
     for s in shots:
         for e in s.get("events") or []:

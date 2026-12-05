@@ -176,6 +176,24 @@ def _do_word(do):
     return None, False
 
 
+# the set's own furniture is never brought on as a thing beside her (production 2026-12-05: a "talk show desk" landed on
+# her in a talk show set that has its desk; "chair with nameplate" beside it)
+FURNITURE = set("""desk table chair stool bench sofa couch armchair bed door window wall floor ceiling counter shelf
+bookshelf cabinet cupboard wardrobe dresser rug carpet curtain stairs staircase stage podium fireplace""".split())
+
+
+# words that don't say what the thing is: "[hold: model]" became a big orange figure in her selfie (production
+# "Do you know where earthquakes start?", 2026-12-05)
+VAGUE = set("""model models figure figures thing things object objects item items stuff prop props piece pieces part
+parts example examples sample samples shape shapes""".split())
+
+
+def is_vague(name):
+    """True when no word of the name says what the thing is ("model", "a thing", "figure")."""
+    ws = [w for w in re.findall(r"[a-z]+", str(name or "").lower()) if w not in STOP]
+    return not ws or all(w in VAGUE for w in ws)
+
+
 def apply(lines, beats, visuals, log=print):
     """The script with each line's plan visuals written in as bracket words (see the module notes)."""
     if not lines or not visuals:
@@ -199,6 +217,12 @@ def apply(lines, beats, visuals, log=print):
         held = arrived = False
         if name and _is_body(name):
             log(f"  [plan] line {li + 1}: '{show}' is part of her - not brought on")
+            name = ""
+        if name and is_vague(name):
+            log(f"  [plan] line {li + 1}: '{show}' doesn't say what it is - not brought on")
+            name = ""
+        if name and PW.head(name) in FURNITURE:
+            log(f"  [plan] line {li + 1}: '{show}' is furniture - the set has its own, not brought on")
             name = ""
         if name and not has_cast and not PW.not_a_thing(name):
             same = next((t for t in made if PW.head(t) == PW.head(name)), None)

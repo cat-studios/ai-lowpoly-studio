@@ -90,6 +90,8 @@ DEMO_MIN = 0.42  # ...and at least (a bee, a coin)
 DEMO_GROW = 2.0  # a small thing is shown this much bigger than it is, between the two (2026-12-05: a tiny can was a
                  # 0.9 m barrel - production "What if clouds could be milked?")
 FOCUS = {}      # shot index -> where something arrives in that shot (cameras frame her and it together)
+LIVE = []       # demo things beside her: (position, radius, first frame, last frame) while they're on stage
+PERSON_R = 0.45  # a main character's own room on the floor (a thing comes no closer than this + its radius)
 
 
 def hidden(c, radius, h):
@@ -189,6 +191,78 @@ def spot(e, fr, side, radius, claim=True):
                   f"{best.y:.1f}), clearance {_gap(best, h, radius):.2f} m")
     if claim:
         TAKEN.append((best.copy(), radius))
+    return best
+
+
+def _people(f0, f1):
+    """Where the main characters stand from frame f0 to f1: her every half second, co-stars at each shot's start."""
+    pts = [her(f) for f in range(f0, f1 + 1, max(1, B.FPS // 2))] + [her(f1)]
+    tracks = getattr(B, "TRACKS", {}) or {}
+    for si, sh in enumerate(getattr(B, "shot_info", []) or []):
+        if sh["f0"] > f1 or sh["f0"] + sh["n"] <= f0:
+            continue
+        for who in tracks:
+            if who == getattr(B, "PRIMARY", None):
+                continue
+            try:
+                p = B._pos_at(who, si)
+            except Exception:
+                p = None
+            if p is not None:
+                pts.append(Vector((p.x, p.y, 0.0)))
+    return pts
+
+
+def _clash(c, r, f0, f1, people, mine):
+    """Why a demo thing of radius r can't stand at c from f0 to f1 ("" = free): on someone, in the set's furniture,
+    or on another thing that is there at the same time (things that left already don't count)."""
+    if any((c - p).length < r + PERSON_R for p in people):
+        return "on a character"
+    if any(math.hypot(c.x - ox, c.y - oy) < r + orad + 0.1 for ox, oy, orad in B.OBST):
+        return "in the set's furniture"
+    if any((c - p).length < r + r2 + 0.25 for p, r2, a, b in LIVE if a <= f1 and f0 <= b):
+        return "on another thing"
+    if any((c - p).length < r + r2 + 0.25 for p, r2 in TAKEN if (p, r2) not in mine):
+        return "on a cast member"
+    return ""
+
+
+def demo_spot(who, e, f0, f1, r):
+    """Where a demo thing stands (show_topic / place_objects chose a spot beside her, `to`): that spot when it's
+    free for as long as the thing is on stage, else the nearest free one beside her, in the shot. Production
+    2026-12-05 ("Guess how many ideas are in one essay"): a talk show desk landed on her - she stood inside it for
+    five shots - and beach balls / a scarecrow / a scoreboard stood on top of each other at the same two spots."""
+    to = e["to"]
+    asked = Vector((float(to[0]), float(to[1]), 0.0))
+    h = her(f0)
+    people = _people(f0, f1)
+    mine = [(p, r2) for p, r2, a, b in LIVE]
+    why = _clash(asked, r, f0, f1, people, mine)
+    best = asked
+    if why:
+        s = 1.0 if asked.x >= h.x else -1.0
+        a = 0.75 + r
+        cands = [(s * a, 0.3), (s * a, 1.0), (-s * a, 0.3), (-s * a, 1.0), (s * (a + 0.6), 0.6),
+                 (-s * (a + 0.6), 0.6), (s * a * 0.8, 1.8), (-s * a * 0.8, 1.8), (s * (a + 1.2), 1.2),
+                 (-s * (a + 1.2), 1.2), (0.0, 1.7 + r)]
+        best, room, fallback = None, -1e9, asked
+        for dx, dy in cands:
+            if abs(dx) - r * 0.8 > 0.34 * (dy + 4):          # most of it in a medium shot
+                continue
+            c = h + Vector((dx, dy, 0.0))
+            if not _clash(c, r, f0, f1, people, mine):
+                best = c
+                break
+            gap = min([(c - p).length - r - PERSON_R for p in people] +
+                      [math.hypot(c.x - ox, c.y - oy) - r - orad for ox, oy, orad in B.OBST] +
+                      [(c - p).length - r - r2 for p, r2, a2, b2 in LIVE if a2 <= f1 and f0 <= b2] + [9.0])
+            if gap > room:
+                fallback, room = c, gap
+        if best is None:
+            best = fallback
+        print(f"[cast] {who}: its spot beside her was {why} - moved to ({best.x:.1f}, {best.y:.1f})")
+    LIVE.append((best.copy(), r, f0, f1))
+    TAKEN.append((best.copy(), r))
     return best
 
 
@@ -565,7 +639,11 @@ def animate_thing(who, info, side):
     for f, e in evs:
         verb = e.get("do", "enter")
         f = max(f, cur)
-        tgt = spot(e, f, side, r) if (verb in ("enter", "crash_in", "fall", "appear") or e.get("to")) else pos.copy()
+        if info.get("demo") and verb == "appear" and isinstance(e.get("to"), (list, tuple)) and len(e["to"]) >= 2:
+            f_end = next((f2 for f2, e2 in evs if f2 > f and e2.get("do") in ("vanish", "exit", "hold")), B.TOTAL)
+            tgt = demo_spot(who, e, f, f_end, r)
+        else:
+            tgt = spot(e, f, side, r) if (verb in ("enter", "crash_in", "fall", "appear") or e.get("to"))                 else pos.copy()
         if verb == "fly_by":
             frm = e.get("from") or ("left" if side > 0 else "right")
             sgn = -1 if frm == "left" else 1
@@ -695,7 +773,8 @@ def animate_thing(who, info, side):
         explain_moves(who, root, d, size, plan)
     if info.get("demo") or info.get("place_sign"):      # a demo model / a place sign: framed with her
         demo_focus(plan)
-    if info.get("demo") and B.EP.get("pickup_rings") and not info.get("place_sign"):
+    if info.get("demo") and B.EP.get("pickup_rings") and not info.get("place_sign") and not holds:
+        # (never on something she holds: the ring and its name tag sat round her head in a close-up)
         try:
             pickup_ring(who, info, root, radius, size)
         except Exception as ex:
