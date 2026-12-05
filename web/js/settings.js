@@ -198,6 +198,8 @@ const S_TABS = {
       ["idle.co_star_chance", "👯 Another main character joins, in %", "range", { min: 0, max: 100, step: 5 }, "This often one of your other main characters (the Characters page) is in the video with her and they talk to each other - Duo vibe and Conversation videos need one. 0 = never."],
       ["idle.guest_chance", "⭐ A regular joins, in %", "range", { min: 0, max: 100, step: 10 }, "This often one of your ⭐ regulars (Assets → Actors) is in the video - the one whose role fits the topic (Business Man for money, Beach Dude for the ocean...), else any of them. 0 = just her."],
       ["idle.new_set_chance", "New set, in %", "range", { min: 0, max: 100, step: 10 }, "This often a video gets a brand-new set; the rest use a set you have that fits the place. 100 = always new (slower, fills the Sets page)."],
+      ["idle.calendar", "📅 Put finished videos on the post calendar", "select", { options: ["", "instagram"], labels: { "": "No", instagram: "Yes - Instagram, at the next free time slot" } }, "Each finished auto-made video gets a post on the 📅 Calendar with the AI's caption and your posting defaults (trial reel etc.). It goes live at its time unless you change or cancel it there. Time slots: Settings → 📸 Instagram → Post calendar."],
+      ["idle.calendar_skip_warn", "  ↳ Not when the check found a problem", "bool", {}, "A video whose check after the render warns (she's missing, a lost cutaway...) stays off the calendar - you look at it first."],
     ]],
     ["📅 Weekly plan (fresh ideas → videos → Postiz drafts)", [
       ["plan.on", "Make videos every week by themselves", "bool", {}, "On the day and hour below the studio picks fresh ideas (starred first, a mix of kinds), makes one video from each, and - with Postiz set up - leaves each as a DRAFT (never posted). ▶ Run it now: Ideas page."],
@@ -210,6 +212,8 @@ const S_TABS = {
       ["plan.co_star_chance", "👯 Another main character joins, in %", "range", { min: 0, max: 100, step: 5 }, "This often one of your other main characters is in a weekly video with her. 0 = never."],
       ["plan.guest_chance", "⭐ A regular joins, in %", "range", { min: 0, max: 100, step: 10 }, "This often one of your ⭐ regulars is in a weekly video - the one whose role fits the topic, else any of them. 0 = just her."],
       ["plan.new_set_chance", "New set, in %", "range", { min: 0, max: 100, step: 10 }, "This often a weekly video gets a brand-new set; the rest use a fitting set you have."],
+      ["plan.calendar", "📅 Put finished videos on the post calendar", "select", { options: ["", "instagram"], labels: { "": "No", instagram: "Yes - Instagram, at the next free time slot" } }, "Each finished weekly video gets a post on the 📅 Calendar with the AI's caption and your posting defaults (trial reel etc.). It goes live at its time unless you change or cancel it there. Time slots: Settings → 📸 Instagram → Post calendar."],
+      ["plan.calendar_skip_warn", "  ↳ Not when the check found a problem", "bool", {}, "A video whose check after the render warns (she's missing, a lost cutaway...) stays off the calendar - you look at it first."],
     ]],
   ]],
   ai: ["🧠 AI models", [

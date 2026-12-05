@@ -80,5 +80,46 @@ class Calendar(unittest.TestCase):
         self.assertNotEqual(a["id"], b["id"])
 
 
+
+class AutoMadeToCalendar(unittest.TestCase):
+    def setUp(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "web"))
+        import server  # noqa: F401
+        import schedule_web
+        self.W = schedule_web
+        self.tmp = tempfile.TemporaryDirectory()
+        self.out = Path(self.tmp.name)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def run_it(self, ep, check=None, items=()):
+        f = self.out / "ep.json"
+        f.write_text(__import__("json").dumps(ep), encoding="utf-8")
+        if check is not None:
+            (self.out / "v_check.json").write_text(__import__("json").dumps({"issues": check}), encoding="utf-8")
+        added = []
+        with mock.patch.object(self.W.SV, "OUTPUT", self.out),                 mock.patch.object(schedule, "items", return_value=list(items)),                 mock.patch.object(schedule, "add", side_effect=lambda v, p, at, spec: added.append((v, p, spec)) or {"at": 0}),                 mock.patch.object(self.W, "_posted", return_value=None),                 mock.patch.object(self.W, "spec_for", return_value={"caption": "c", "auto": True}):
+            self.W._after_render(f, "v")
+        return added
+
+    def test_marked_episode_goes_on_the_calendar(self):
+        self.assertEqual(self.run_it({"to_calendar": "instagram"}, check=[{"level": "info"}]),
+                         [("v", "instagram", {"caption": "c", "auto": True})])
+
+    def test_not_marked_warned_or_already_there(self):
+        self.assertEqual(self.run_it({}), [])
+        self.assertEqual(self.run_it({"to_calendar": "instagram"}, check=[{"level": "warn", "what": "x"}]), [])
+        self.assertEqual(len(self.run_it({"to_calendar": "instagram", "calendar_skip_warn": False},
+                                         check=[{"level": "warn", "what": "x"}])), 1)
+        self.assertEqual(self.run_it({"to_calendar": "instagram"}, items=[{"id": "a"}]), [])
+
+    def test_weekly_spec_carries_the_platform(self):
+        import weekly
+        self.assertEqual(weekly.calendar_for({"calendar": "instagram"}), "instagram")
+        self.assertIsNone(weekly.calendar_for({"calendar": "myspace"}))
+        self.assertIsNone(weekly.calendar_for({}))
+
+
 if __name__ == "__main__":
     unittest.main()

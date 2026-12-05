@@ -97,6 +97,13 @@ def regulars():
         return []
 
 
+def calendar_for(plan):
+    """Settings `calendar` ("" / "instagram"): the platform auto-made videos go on the post calendar for, else None."""
+    import schedule
+    want = str(plan.get("calendar") or "").strip().lower()
+    return want if want in schedule.PLATFORMS else None
+
+
 def spec_for(plan, db, base, postiz_on, rank=None):
     """The batch spec: ideas (rank = kinds to take first; default = best by Stats), brain rot by chance, a regular
     guest by chance (`guest_chance`, the one who fits the topic) and a reused set most of the time (`new_set_chance`)."""
@@ -108,6 +115,7 @@ def spec_for(plan, db, base, postiz_on, rank=None):
     return {"ideas": roll_brainrot(items, plan.get("brainrot_chance", 0)),
             "length": str(plan.get("length") or "medium"), "note": "", "model": "", "regulars": [],
             "render": True, "drafts": bool(plan.get("drafts", True)) and postiz_on,
+            "calendar": calendar_for(plan), "calendar_skip_warn": bool(plan.get("calendar_skip_warn", True)),
             "weekly": datetime.now().strftime("%Y-%m-%d"), "base": base}
 
 
