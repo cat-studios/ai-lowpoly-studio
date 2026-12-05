@@ -135,5 +135,27 @@ class WriterTest(unittest.TestCase):
         self.assertNotIn("[phone: lock]", llm.writer_system("Why is the sky blue?", "funny", ""))
 
 
+class LockOpening(unittest.TestCase):
+    def test_no_title_over_the_clock(self):
+        import run_episode
+        self.assertTrue(run_episode.opens_on_lock([{"phone": "lock"}, {"line": "x"}]))
+        self.assertFalse(run_episode.opens_on_lock([{"line": "x"}, {"phone": "lock"}]))
+        self.assertFalse(run_episode.opens_on_lock([]))
+
+
+class FeatureTestCaptions(unittest.TestCase):
+    def test_overlays_on_whatever_the_settings(self):
+        from unittest import mock
+        import feature_tests
+        with mock.patch.object(feature_tests.S, "load_settings",
+                               return_value={"captions": {"hud": False, "hud_kinds": {"meter": False}, "size": 7}}):
+            c = feature_tests.test_captions({"template": "pov"})
+        self.assertTrue(c["hud"])
+        self.assertTrue(all(c["hud_kinds"].values()))
+        self.assertIn("dialog", c["hud_kinds"])
+        self.assertEqual(c["size"], 7)
+        self.assertEqual(c["style"], "highlight")
+
+
 if __name__ == "__main__":
     unittest.main()

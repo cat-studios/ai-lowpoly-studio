@@ -141,6 +141,24 @@ def co_star(active):
     return None, None
 
 
+def test_captions(t):
+    """The test's own captions: your global ones with every game overlay switched on (a test is there to show
+    them - your Settings may have them off) and the kind's own caption look."""
+    import templates
+    cap = json.loads(json.dumps(S.load_settings().get("captions") or {}))
+    cap["hud"] = True
+    cap["stickers"] = True
+    cap["hud_kinds"] = {k: True for k in list((cap.get("hud_kinds") or {})) + list(HUD_KINDS)}
+    style = templates.TEMPLATES.get(t.get("template") or "", {}).get("caption_style")
+    if style:
+        cap["style"] = style
+    return cap
+
+
+HUD_KINDS = ("meter", "count", "tag", "label", "bubble", "header", "arrow", "pov", "dialog", "card", "hp", "gauge",
+             "pickup")
+
+
 def make(name, t, base, active, co, render=True):
     script = t["script"]
     co_stars = []
@@ -156,7 +174,9 @@ def make(name, t, base, active, co, render=True):
         "scene_policy": "reuse", "template": t["template"]})
     eid = f"zz_test_{name}"
     ep = {"title": t["title"], "set": d["set"], "start": d["start"], "shots": d["shots"], "script": script,
-          "template": t["template"], "feature_test": t["look"]}
+          "template": t["template"], "feature_test": t["look"], "captions": test_captions(t)}
+    if t["template"] == "cosy_explainer" or "rings" in t.get("look", ""):
+        ep["rings"] = True
     if co_stars:
         ep["co_stars"] = co_stars
     if d.get("cast"):
