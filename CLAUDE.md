@@ -1403,6 +1403,32 @@ browser-checked in dev; never run against the live API - no token in dev or prod
   (`igreply.forget(username)`, CLI `forget`, `POST /api/autoreply/forget`, Settings 🗑 Delete someone's data). Keep the
   policy true when changing what igreply stores or sends.
 
+## Post calendar + feature-test fixes (2026-12-05; `tests/test_schedule.py`; browser-checked in dev; never posted live)
+- The user: "the post button should read post to instagram... we do need a calendar scheduler", "keep Postiz until I add
+  the other social medias... add a scheduler like Postiz for Instagram and anything else we add in the future".
+- `pipeline/schedule.py`: `PLATFORMS` (instagram -> `igpost.py <key> --spec <json>`, job kind instagram; a new platform =
+  one entry with its own posting script), `output/schedule.json` items {id, video, platform, at, spec, status
+  waiting|posting|posted|failed|cancelled|missed, job, error, permalink}. `cfg` = Settings `schedule {times ["12:00",
+  "18:00"], days ["Mon"...]}` (list rows; names or 0-6), `next_slot` (>= `LEAD` 10 min ahead, `SLOT_GAP` 30 min from
+  that platform's waiting posts, local time), `add` / `move` (also brings back cancelled / missed / failed) / `update`
+  (spec) / `cancel` (kept), `tick(start_job, job_state)`: due -> a job (`schedule_web._start`), posting -> posted /
+  failed by the job's status ("gone" = the server restarted: failed, "check Instagram before posting it again"), more
+  than `LATE_HOURS` 12 late = missed. `month(y, m)` adds the studio's straight-away posts from output/instagram.json.
+- `web/schedule_web.py`: `/api/schedule` (GET month + upcoming + platforms + next slot, `slot`, `video/<key>`, POST add,
+  PUT {at, spec}, POST `<id>/now`, DELETE = cancel); `loop()` thread (every 30 s) started in `server.main`.
+- UI: the Videos button is "📸 Instagram" (was 📸 Post); its box has 📅 When (next slot) + 📅 Schedule beside 📸 Post now;
+  cards show a 📅 chip (`list_videos` `scheduled`); page 📅 Calendar (`web/js/calendar.js`: month grid Monday first, item
+  dialog: caption, time, post now, cancel; Coming up list). Gotcha: `.empty` is a global class (grid-column 1/-1) - the
+  calendar's blank cells are `cal-blank`.
+- Production feature tests reviewed (13 renders): every game overlay was off in the user's Settings (`captions.hud`
+  false, all `hud_kinds` false), so the battery, HP bar, risk dial, alert box and POV card never showed -
+  `feature_tests.test_captions` now switches them all on for test episodes (+ the kind's caption style). A video opening
+  on the phone's lock screen draws no title card (`run_episode.opens_on_lock`: it sat on the clock). Her round glasses
+  in close-ups are her model's own (`J_Opt_C_Glasses_01`), not a bug. `blender_build` lacked `import types` (built-in
+  Cafe / Park crashed: show_it, headers, signs, walk_talk) - fixed earlier the same day.
+- `direct_story.SHOW_STOP` gained describing words (single, double, whole, only, same, other, last, first, next...):
+  "Every single time" brought on an imported "Flower Single" (keyword test video `zz_test_keyword_gravity`).
+
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no
   procedural tail on actor rigs); speaking people are always Actors - role match, else a generic actor in new colours
@@ -2318,6 +2344,7 @@ too. CLI `python pipeline/review.py episodes/<id>.json` (needs the build folder)
 | `pipeline/ideas.py` | Trending sources → family-friendly ideas (`gather`, `BLOCK`, `pick_ideas`), the ideas DB `assets/ideas/ideas.json`, `mark_used`. |
 | `pipeline/series.py` | A series job: `llm.series_titles`, then each episode through the studio's own API (`call`, `slug`, `LENGTHS` are reused by batch). |
 | `pipeline/weekly.py` | Weekly plan: `due()`, `pick()` (fresh ideas, starred first, mixed kinds); `server.plan_loop` submits the batch (+ Postiz drafts). |
+| `pipeline/schedule.py`, `web/schedule_web.py`, `web/js/calendar.js` | 📅 The post calendar: scheduled posts per platform (Instagram now), the clock thread, the Calendar page. |
 | `pipeline/stats.py` | 📊 Stats: Instagram Graph API fetch (token from Settings), title matching to videos, typed views, `summary()` averages. |
 | `pipeline/missed_places.py` | Places videos asked for that no ready place / map fitted (counted, merged, shown on Sets -> Made sets). |
 | `pipeline/home.py` | Her room (set `home`, a hand-built ready place): `load` (the room + souvenirs), `collect` (a souvenir after each render), `place` (shelf, then floor), `use_ready` (an old AI-made room -> the hand-built one). |

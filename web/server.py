@@ -914,6 +914,9 @@ class Handler(BaseHTTPRequestHandler):
         if head == "autoreply":        # 📸 Instagram comment-keyword auto-reply (web/autoreply_web.py)
             import autoreply_web
             return autoreply_web.handle(self, method, parts[1:])
+        if head == "schedule":         # 📅 the post calendar (web/schedule_web.py, pipeline/schedule.py)
+            import schedule_web
+            return schedule_web.handle(self, method, parts[1:])
         if head == "cloud":            # cloud AI (OpenRouter): model list + key check (web/cloud_web.py)
             import cloud_web
             return cloud_web.handle(self, method, parts[1:])
@@ -1055,6 +1058,8 @@ def main():
     threading.Thread(target=idle_loop, daemon=True).start()      # idle auto-make (Settings -> Idle auto-make)
     import autoreply_web
     threading.Thread(target=autoreply_web.loop, daemon=True).start()   # Instagram keyword DMs (Settings -> 📸 Instagram)
+    import schedule_web
+    threading.Thread(target=schedule_web.loop, daemon=True).start()    # 📅 scheduled posts go out at their time
     watchdog.start(args.port)                                     # logs/hang-*.txt if it ever stops answering
     try:
         srv.serve_forever()

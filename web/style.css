@@ -865,3 +865,24 @@ a.check-chip { text-decoration: none; }
 .id-src.off { opacity: .6; border-style: dashed; }
 @media (max-width: 960px) { .id-top { grid-template-columns: 1fr; } }
 @media (max-width: 760px) { .id-src-btns { grid-template-columns: 1fr 1fr; } }
+
+/* 📅 Calendar page (web/js/calendar.js) */
+.cal-bar { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+.cal-bar b { min-width: 150px; text-align: center; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cal-head { font-size: 12px; opacity: .7; text-align: center; padding: 2px 0; }
+.cal-day { min-height: 86px; border: 1px solid var(--line, #3334); border-radius: 8px; padding: 4px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.cal-day.cal-blank { border: none; }
+.cal-day.today { outline: 2px solid var(--accent, #b48cff); }
+.cal-n { font-size: 12px; opacity: .7; }
+.cal-item { font-size: 11px; text-align: left; padding: 2px 5px; border-radius: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.cal-item.st-posted { background: #2e7d4a33; }
+.cal-item.st-failed, .cal-item.st-missed { background: #c0392b33; }
+.cal-item.st-cancelled { opacity: .5; text-decoration: line-through; }
+.cal-item.st-posting { background: #f1c40f33; }
+.cal-row { margin: 3px 0; }
+.cal-row .cal-item { font-size: 13px; white-space: normal; }
+@media (max-width: 760px) {
+  .cal-day { min-height: 54px; padding: 2px; }
+  .cal-item { font-size: 9px; padding: 1px 3px; }
+}

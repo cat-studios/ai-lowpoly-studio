@@ -1,0 +1,239 @@
+"""📅 The post calendar: posts waiting for their time, for every place the studio posts to itself.
+
+Instagram is the first (igpost.py); another platform joins by adding an entry to PLATFORMS with the script that posts
+one video (`<script> <video key> --spec <json file>`, exit code 0 = posted). Postiz keeps its own calendar for the
+platforms it posts to (drafts only, see postiz.py).
+
+Store `output/schedule.json` = {"items": [...]}; an item = {id, video, platform, at (unix time), spec, status, made,
+job?, posted_at?, error?, permalink?}. status: waiting -> posting -> posted | failed; cancelled (kept, shown greyed);
+missed = its time passed while the studio was off for more than LATE_HOURS (you pick a new time).
+web/schedule_web.py runs `tick()` every 30 s from a server thread and starts the posting jobs.
+"""
+import datetime
+import json
+import sys
+import threading
+import time
+import uuid
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+PIPE = ROOT / "pipeline"
+STORE = ROOT / "output" / "schedule.json"
+SPECS = ROOT / "build" / "schedule"
+sys.path.insert(0, str(PIPE))
+import settings as S  # noqa: E402
+
+PLATFORMS = {
+    "instagram": {"label": "Instagram", "icon": "📸", "script": "igpost.py", "kind": "instagram"},
+}
+LATE_HOURS = 12          # a post whose time passed while the studio was off still goes out up to this late
+SLOT_GAP = 30 * 60       # two posts on one platform are never closer than this (seconds) when the slot is picked
+LEAD = 10 * 60           # the next slot is at least this far ahead
+DAY_NAMES = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+STATUSES = ("waiting", "posting", "posted", "failed", "cancelled", "missed")
+_LOCK = threading.RLock()
+
+
+def cfg():
+    c = S.load_settings().get("schedule") or {}
+    times = []
+    raw = c.get("times") or ["12:00", "18:00"]
+    if isinstance(raw, str):
+        raw = raw.replace(",", " ").split()
+    for t in raw:
+        try:
+            h, m = (int(x) for x in str(t).strip().split(":"))
+            if 0 <= h < 24 and 0 <= m < 60:
+                times.append((h, m))
+        except ValueError:
+            continue
+    days = []
+    raw = c.get("days")
+    if isinstance(raw, str):
+        raw = raw.replace(",", " ").split()
+    for d in raw if raw is not None else range(7):
+        w = str(d).strip().lower()[:3]
+        if w.isdigit() and 0 <= int(w) < 7:
+            days.append(int(w))
+        elif w in DAY_NAMES:
+            days.append(DAY_NAMES.index(w))
+    return {"times": sorted(set(times)) or [(18, 0)], "days": sorted(set(days)) or list(range(7))}
+
+
+def load():
+    try:
+        d = json.loads(STORE.read_text(encoding="utf-8-sig"))
+        return d if isinstance(d.get("items"), list) else {"items": []}
+    except Exception:
+        return {"items": []}
+
+
+def save(db):
+    STORE.parent.mkdir(parents=True, exist_ok=True)
+    S.write_json(STORE, db)
+
+
+def items(platform=None, video=None, active_only=False):
+    out = [i for i in load()["items"] if (not platform or i.get("platform") == platform)
+           and (not video or i.get("video") == video)
+           and (not active_only or i.get("status") in ("waiting", "posting"))]
+    return sorted(out, key=lambda i: i.get("at") or 0)
+
+
+def next_slot(platform="instagram", now=None, db=None):
+    """The next free time slot (Settings -> 📅 Post calendar: times of day + weekdays, local time), like Postiz's."""
+    now = time.time() if now is None else now
+    c = cfg()
+    taken = [i["at"] for i in (db or load())["items"]
+             if i.get("platform") == platform and i.get("status") in ("waiting", "posting")]
+    day = datetime.datetime.fromtimestamp(now).date()
+    for k in range(120):
+        d = day + datetime.timedelta(days=k)
+        if d.weekday() not in c["days"]:
+            continue
+        for h, m in c["times"]:
+            at = datetime.datetime(d.year, d.month, d.day, h, m).timestamp()
+            if at >= now + LEAD and all(abs(at - t) >= SLOT_GAP for t in taken):
+                return at
+    return now + 86400
+
+
+def _find(db, iid):
+    for i in db["items"]:
+        if i.get("id") == iid:
+            return i
+    raise ValueError("no such scheduled post")
+
+
+def add(video, platform, at, spec):
+    if platform not in PLATFORMS:
+        raise ValueError(f"the studio can't post to {platform}")
+    if not (ROOT / "output" / f"{video}.mp4").exists() or "/" in video or "\\" in video:
+        raise ValueError("no such video")
+    with _LOCK:
+        db = load()
+        at = float(at) if at else next_slot(platform, db=db)
+        if at < time.time() - 60:
+            raise ValueError("that time has already passed")
+        item = {"id": uuid.uuid4().hex[:10], "video": video, "platform": platform, "at": at,
+                "spec": dict(spec or {}), "status": "waiting", "made": time.time()}
+        db["items"].append(item)
+        save(db)
+    return item
+
+
+def move(iid, at):
+    with _LOCK:
+        db = load()
+        i = _find(db, iid)
+        if i["status"] not in ("waiting", "missed", "failed", "cancelled"):
+            raise ValueError(f"it is {i['status']} - it can't move now")
+        if float(at) < time.time() - 60:
+            raise ValueError("that time has already passed")
+        i.update(at=float(at), status="waiting")
+        i.pop("error", None)
+        save(db)
+    return i
+
+
+def update(iid, spec):
+    with _LOCK:
+        db = load()
+        i = _find(db, iid)
+        if i["status"] == "posting":
+            raise ValueError("it is being posted right now")
+        i["spec"].update({k: v for k, v in (spec or {}).items()})
+        save(db)
+    return i
+
+
+def cancel(iid):
+    with _LOCK:
+        db = load()
+        i = _find(db, iid)
+        if i["status"] in ("posting", "posted"):
+            raise ValueError(f"it is already {i['status']}")
+        i["status"] = "cancelled"
+        save(db)
+    return i
+
+
+def command(item):
+    """The posting job's command (its spec written to build/schedule/<id>.json)."""
+    p = PLATFORMS[item["platform"]]
+    SPECS.mkdir(parents=True, exist_ok=True)
+    f = SPECS / f"{item['id']}.json"
+    f.write_text(json.dumps(item.get("spec") or {}), encoding="utf-8")
+    return [sys.executable, "-u", str(PIPE / p["script"]), item["video"], "--spec", str(f)]
+
+
+def tick(start_job, job_state, now=None, log=print):
+    """One round of the calendar: posts whose time came start a job (`start_job(item) -> job id`); posting ones
+    take their job's outcome (`job_state(job id) -> "done" | "failed" | None` (still running) | "gone")."""
+    now = time.time() if now is None else now
+    with _LOCK:
+        db = load()
+        changed = False
+        for i in db["items"]:
+            st = i.get("status")
+            if st == "posting":
+                state = job_state(i.get("job"))
+                if state is None:
+                    continue
+                if state == "done":
+                    i.update(status="posted", posted_at=now)
+                    rec = _posted_record(i)
+                    if rec.get("permalink"):
+                        i["permalink"] = rec["permalink"]
+                else:
+                    i.update(status="failed", error="the posting job failed - its log is in the job panel"
+                             if state == "failed" else "the studio restarted while it was posting - check Instagram "
+                                                       "before posting it again")
+                changed = True
+            elif st == "waiting" and (i.get("at") or 0) <= now:
+                if now - i["at"] > LATE_HOURS * 3600:
+                    i.update(status="missed", error="its time passed while the studio was off - pick a new time")
+                    changed = True
+                    continue
+                try:
+                    i["job"] = start_job(i)
+                    i["status"] = "posting"
+                    log(f"[schedule] {i['platform']}: posting {i['video']} (job {i['job']})")
+                except Exception as exc:
+                    i.update(status="failed", error=f"couldn't start posting ({exc})")
+                changed = True
+        if changed:
+            save(db)
+    return db
+
+
+def _posted_record(item):
+    if item["platform"] != "instagram":
+        return {}
+    try:
+        import igpost
+        return igpost.posted(item["video"]) or {}
+    except Exception:
+        return {}
+
+
+def month(year, mon):
+    """Everything in that month (scheduled posts + the studio's own Instagram posts made with 📸 Post now) by day."""
+    first = datetime.datetime(year, mon, 1)
+    nxt = datetime.datetime(year + (mon == 12), mon % 12 + 1, 1)
+    lo, hi = first.timestamp(), nxt.timestamp()
+    out = [i for i in load()["items"] if lo <= (i.get("at") or 0) < hi]
+    seen = {(i["video"], i.get("platform")) for i in out if i.get("status") == "posted"}
+    try:
+        posts = json.loads((ROOT / "output" / "instagram.json").read_text(encoding="utf-8"))
+    except Exception:
+        posts = {}
+    for key, recs in posts.items():
+        for r in recs if isinstance(recs, list) else []:
+            at = r.get("at") or r.get("posted_at") or 0
+            if lo <= at < hi and (key, "instagram") not in seen:
+                out.append({"id": f"ig-{key}-{int(at)}", "video": key, "platform": "instagram", "at": at,
+                            "status": "posted", "permalink": r.get("permalink"), "direct": True,
+                            "spec": {"trial": r.get("trial")}})
+    return sorted(out, key=lambda i: i["at"])

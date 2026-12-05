@@ -107,9 +107,11 @@ DEFAULTS = {
     # Instagram straight from its API: Stats numbers + the comment-keyword auto-reply (igreply.py)
     "instagram": {"token": "", "user_id": "", "autoreply": False, "reply_every": 3, "public_reply": True,
                   "cta_auto": False, "cta_gift": "text", "cta_message": "",
-                  # 📸 Post on the Videos page (igpost.py): the Post box starts with these
+                  # the Videos page's 📸 Instagram button (igpost.py): the Post box starts with these
                   "trial_reels": True, "graduation": "SS_PERFORMANCE", "share_to_feed": True, "first_comment": True,
                   "cover": "a"},
+    # 📅 the post calendar (schedule.py): the time slots "next free slot" picks from, local time; days 0 = Monday
+    "schedule": {"times": ["12:00", "18:00"], "days": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]},
     # Stats: YouTube numbers. The API key is ideas.youtube_key. client/refresh = optional OAuth for retention numbers
     "youtube": {"channel_id": "", "client_id": "", "client_secret": "", "refresh_token": ""},
     "facts": {"check": True,             # Quick facts / Myth or fact: claims checked on Wikipedia before the render
