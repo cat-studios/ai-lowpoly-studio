@@ -125,9 +125,23 @@ def checks(root, jobs):
         return ("warn" if n else "ok"), (f"{n} page error(s) today (in logs/server-*.log)" if n else "none today"), \
             ("Tell Claude - they're in the server log." if n else "")
 
+    def instagram():
+        import igreply
+        token = igreply.creds()[0]
+        if not token:
+            return "ok", "not set up", ""
+        st = igreply.token_state(token)
+        warn = igreply.token_warning(st)
+        if warn:
+            return ("bad" if "run out -" in warn or "has run out" in warn else "warn"), warn, "Settings → 📸 Instagram."
+        if st.get("never"):
+            return "ok", "token never runs out", ""
+        exp = st.get("expires")
+        return "ok", ("token good until " + time.strftime("%Y-%m-%d", time.localtime(exp)) if exp else "connected"), ""
+
     items = [("Ollama (this PC)", local_ollama), ("Big model server", big_server), ("Cloud AI (OpenRouter)", cloud), ("ComfyUI", comfyui),
              ("Blender", blender), ("ffmpeg", ffmpeg), ("Cloned voice tools", voice), ("Disk space", disk),
-             ("Job queue", queue), ("Ideas", ideas_db), ("Page errors", page_errors)]
+             ("Job queue", queue), ("Instagram", instagram), ("Ideas", ideas_db), ("Page errors", page_errors)]
     with cf.ThreadPoolExecutor(len(items)) as ex:
         out = list(ex.map(lambda it: _check(*it), items))
     order = {"ok": 0, "warn": 1, "bad": 2}
