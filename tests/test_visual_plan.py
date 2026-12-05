@@ -53,7 +53,7 @@ class Apply(unittest.TestCase):
         self.assertIn("point", out[1])
 
     def test_stage_limit(self):
-        vis = [{"show": s, "do": "points", "shot": "thing"} for s in ("a fridge", "a sofa", "a car")]
+        vis = [{"show": s, "do": "points", "shot": "thing"} for s in ("a fridge", "a piano", "a car")]
         out = self.run_it(["One.", "Two.", "Three."], vis)
         self.assertIn("+fridge vanish", out[2])
         self.assertIn("+car appear object", out[2])
@@ -80,7 +80,7 @@ class Apply(unittest.TestCase):
         self.assertNotIn("do:", out[2])
 
     def test_a_new_place_clears_the_stage(self):
-        vis = [{"show": "a fridge", "do": "", "shot": "thing"}, {"show": "a sofa", "do": "", "shot": "thing"},
+        vis = [{"show": "a fridge", "do": "", "shot": "thing"}, {"show": "a piano", "do": "", "shot": "thing"},
                {"show": "a car", "do": "", "shot": "thing"}]
         out = self.run_it(["One.", "Two.", "[@ street] Three."], vis)
         self.assertNotIn("vanish", out[2])
@@ -127,11 +127,11 @@ class Recap(unittest.TestCase):
         self.assertEqual(out[1], "Two here.")
 
     def test_planned_objects_stand_beside_her_demo_sized(self):
-        r = autodirect.direct("[+fridge appear object] One.\n[+sofa appear object] Two.", "cafe")
+        r = autodirect.direct("[+fridge appear object] One.\n[+piano appear object] Two.", "cafe")
         evs = {e["who"]: e for s in r["shots"] for e in s.get("events", []) if e.get("do") == "appear"}
-        self.assertTrue(r["cast"]["fridge"]["demo"] and r["cast"]["sofa"]["demo"])
+        self.assertTrue(r["cast"]["fridge"]["demo"] and r["cast"]["piano"]["demo"])
         self.assertEqual(len(evs["fridge"]["to"]), 2)
-        self.assertNotEqual(evs["fridge"]["to"][0] > 0, evs["sofa"]["to"][0] > 0)     # her two sides
+        self.assertNotEqual(evs["fridge"]["to"][0] > 0, evs["piano"]["to"][0] > 0)     # her two sides
 
     def test_object_word_keeps_a_thing(self):
         r = autodirect.direct("[+robot appear object] Meet my robot.", "cafe")

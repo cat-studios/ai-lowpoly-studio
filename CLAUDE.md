@@ -1301,6 +1301,32 @@ tab", "split up the AI tools tab"; `tests/test_ideas_pull.py`; browser-checked i
   reset the 12-hour clock). `ideas_web.start_fetch` keeps one job per source (a running full fetch covers them);
   `GET /api/ideas` adds `pulled`, `fetching_sources`, `source_state`.
 
+## Things beside her, holds and meters (2026-12-05, production "Guess how many ideas are in one essay" and "Do you
+know where earthquakes start?"; `tests/test_demo_spots.py`; dev storyboard `zz_check_essay_spots`; NOT yet rendered
+in production)
+- **Demo spots**: `place_objects` / `show_topic` give a demo thing a fixed `to` beside her, and `blender_cast.spot`
+  used it unchecked - a talk show desk landed on her (she stood inside it for 5 shots), balls / scarecrows / a
+  scoreboard stacked on the same two spots. `blender_cast.demo_spot(who, e, f0, f1, r)` (for a demo's `appear` with a
+  list `to`; f1 = its next vanish / exit / hold): the asked spot if `_clash` finds nothing - a main character
+  (`_people`: her every half second, co-stars at each shot's start via `_pos_at`, `PERSON_R` 0.45), the set's
+  furniture (`OBST`), another demo thing on stage at the SAME time (`LIVE` spans - things that left don't count), other
+  cast (`TAKEN`) - else the first free spot of a ring beside her (in a medium shot), else the roomiest of them; logged
+  "[cast] x: its spot beside her was ... - moved to".
+- **No furniture things**: `visual_plan.FURNITURE` (desk, table, chair, sofa, bed, counter, shelf, stage...) heads are
+  never brought on by the plan, and `place_objects` drops such `appear ... object` things (events + cast) - the set has
+  its own. `visual_plan.is_vague` (`VAGUE`: model, figure, thing, object, item, prop, piece...) - never a thing or a
+  held thing (`held_things`).
+- **Pickup rings** only in `RING_TEMPLATES` (cosy_explainer) with the Settings switch on, or when the video's editor
+  tick sets episode `rings` (`run_episode.pickup_rings_on`; the episode's `captions.hud_kinds.pickup` is ignored -
+  `remember_look` copies the global captions into every episode). Never on a thing she holds (`blender_cast`: `holds`).
+- **No holds on close cameras** (`direct_story.no_close_holds`, after place_objects): on `NO_HOLD_CAMS` (selfie, pov,
+  fisheye) her hand is at the lens - a held "model" was a giant orange figure over the first shots. Those holds and
+  their put-aways go (and the cast entry when nothing's left). The talk_to_you template tells the writer not to hold
+  things.
+- **Meters** (`direct_story.limit_meters`): at most `MAX_METER_STEPS` 3 readings of one meter a video (first, middle,
+  last; a MYSTERY meter changed on 5 of 6 lines). talk_to_you's writer rule = the first line, once in the middle, the
+  last line; the overlay note = "only when something big changes - two or three times a video".
+
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no
   procedural tail on actor rigs); speaking people are always Actors - role match, else a generic actor in new colours

@@ -373,9 +373,10 @@ also work in any video:
 [dutch] [worms_eye] [top_down]   a tilted camera, one from near the floor looking up, one right above her
 ```
 Her lines about germs, bacteria, dust mites or atoms get the magnifying glass by themselves (twice a video at most;
-`[magnify: off]` stops it). Things that appear beside her stand in a glowing **pickup ring** with their name on a
-dark tag, like an item in a game (Settings → 🎮 On-screen extras → *Pickup rings*; the video editor's Text tab can switch
-it off for one video - that one re-renders the 3D frames). The caption look **Game** (Settings → 💬 Captions & title →
+`[magnify: off]` stops it). In **Cosy explainer** videos, things that appear beside her stand in a glowing **pickup
+ring** with their name on a dark tag, like an item in a game (Settings → 🎮 On-screen extras → *Pickup rings*; other
+kinds of video don't get them, but the video editor's Text tab can switch them on or off for one video - that one
+re-renders the 3D frames). Nothing she holds gets a ring. The caption look **Game** (Settings → 💬 Captions & title →
 Caption look) is the yellow one-word style on its own; the watermark corner **under-captions** puts your
 handle right under them in any style.
 

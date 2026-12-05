@@ -73,7 +73,7 @@ const S_TABS = {
       ["captions.hud_kinds.card", "  ↳ Title cards (a hard cut to one big red word on black, \"NOVEMBER\")", "bool"],
       ["captions.hud_kinds.hp", "  ↳ HP bars over a head (\"HP : 100\" with a green bar - [hp: 100])", "bool"],
       ["captions.hud_kinds.gauge", "  ↳ Risk dials over a head (a half-circle dial with a needle - [risk: high])", "bool"],
-      ["captions.hud_kinds.pickup", "  ↳ Pickup rings (a glowing game ring + name tag under things shown beside her)", "bool", {}, "Drawn in the 3D frames, so switching it re-renders them."],
+      ["captions.hud_kinds.pickup", "  ↳ Pickup rings (a glowing game ring + name tag under things shown beside her)", "bool", {}, "Only in Cosy explainer videos (or a video whose editor ticks it). Drawn in the 3D frames, so switching it re-renders them."],
       ["captions.hud_kinds.tag", "  ↳ Corner tag (\"BOSS: ME\")", "bool", {}, "Off by default - it didn't fit the videos."],
     ]],
     ["Sound words", [

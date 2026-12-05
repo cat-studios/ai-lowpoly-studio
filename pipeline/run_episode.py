@@ -674,6 +674,23 @@ HUD_KINDS = {"meter": True, "count": True, "tag": False, "label": True, "bubble"
              "pickup": True}
 
 
+RING_TEMPLATES = {"cosy_explainer"}     # the game look the pickup rings came from
+
+
+def pickup_rings_on(ep, cfg):
+    """Pickup rings under demo things: the video's own tick (editor Text tab -> episode "rings") wins; else only in a
+    Cosy explainer with the Settings switch on. On every video they were labels on everything (production 2026-12-05,
+    "Guess how many ideas are in one essay": a ring + name tag under a desk, balls, a scarecrow and the paper in her
+    hand). The episode's captions.hud_kinds.pickup is NOT the video's choice: the first render copies the global
+    captions into every episode (server.remember_look)."""
+    own = ep.get("rings")
+    if own is not None:
+        return bool(own)
+    if ep.get("template") not in RING_TEMPLATES:
+        return False
+    return bool({**HUD_KINDS, **(cfg["captions"].get("hud_kinds") or {})}.get("pickup"))
+
+
 def hud_shots(shots, cap):
     """The shots with only the overlay kinds that are switched on (captions.hud_kinds: Settings, or the video's own
     captions from the editor's Text tab). Old videos with the "BOSS: ME" corner tag lose it on their next render."""
@@ -2219,8 +2236,7 @@ def main():
     for k in ("dof", "glide"):
         if look0.get(k):
             ep[k] = True
-    kinds = {**HUD_KINDS, **(cfg["captions"].get("hud_kinds") or {}), **((ep.get("captions") or {}).get("hud_kinds") or {})}
-    if kinds.get("pickup"):          # glowing pickup rings + name tags under demo things (blender_cast, in the frames)
+    if pickup_rings_on(ep, cfg):     # glowing pickup rings + name tags under demo things (blender_cast, in the frames)
         ep["pickup_rings"] = True
     ep.setdefault("render_res", [cfg["render"]["width"], cfg["render"]["height"]])
     ep.setdefault("fps", cfg["render"]["fps"])

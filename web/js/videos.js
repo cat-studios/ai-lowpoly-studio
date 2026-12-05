@@ -455,6 +455,8 @@ async function openVideoEditor(id) {
     const used = new Set(ep.shots.flatMap((s) => (s.hud || []).map((h) => h.kind)));
     if (Object.values(ep.cast || {}).some((c) => c && c.demo)) used.add("pickup");
     const kinds = { ...(D.captions.hud_kinds || {}), ...((ep.captions || {}).hud_kinds || {}) };
+    // pickup rings: the video's own choice (ep.rings), else only Cosy explainer videos with the Settings switch on
+    kinds.pickup = ep.rings !== undefined ? ep.rings : (ep.template === "cosy_explainer" && (D.captions.hud_kinds || {}).pickup !== false);
     const stick = (ep.captions || {}).stickers ?? D.captions.stickers;
     const rows = EXTRAS.filter(([k]) => used.has(k)).map(([k, l]) =>
       `<label class="check"><input type="checkbox" data-act="extra" data-k="${k}" ${kinds[k] !== false ? "checked" : ""}> ${l}</label>`);
@@ -650,6 +652,7 @@ async function openVideoEditor(id) {
         if (act === "extra") {               // on-screen extras for this video only (captions.hud_kinds / stickers)
           ep.captions = ep.captions || {};
           if (el.dataset.k === "stickers") ep.captions.stickers = el.checked;
+          else if (el.dataset.k === "pickup") ep.rings = el.checked;
           else ep.captions.hud_kinds = { ...(D.captions.hud_kinds || {}), ...(ep.captions.hud_kinds || {}), [el.dataset.k]: el.checked };
           return;
         }

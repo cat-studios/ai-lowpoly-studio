@@ -326,7 +326,8 @@ def writer_system(title, tone="funny", extra="", scenes="auto", explain=False, o
                      "after the verb - [+past_self appear ghost] - or as a dark silhouette with shadow.")
     if _about(OVERLAY_WORDS, t):
         parts.append("On-screen overlays, only for something the video keeps track of: [meter: <name> <0-100>] a "
-                     "bar (write it again later with a new number), [count: <name> <number>], "
+                     "bar (write it again with a new number only when something big changes - two or three times a video, never on "
+                     "every line), [count: <name> <number>], "
                      "[label: <NAME>] a name sign, [bubble: <1-3 words>].")
     if re.search(HEADER_WORDS, t, re.I):
         parts.append("Each new part (a step, an entry, a clue, a round) can start with [header: <PART> / <its name in "

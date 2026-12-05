@@ -149,8 +149,9 @@ TEMPLATES = {
         "title_hint": "something the viewer feels right now (stressed, tired, bored, nervous, sad) that she helps with",
         "script": ("She talks TO THE VIEWER (\"you\") the whole time, like a video call on her phone: warm, calm, "
                    "kind and a little playful. Pick ONE feeling to track and show it with a meter on the first line, "
-                   "e.g. [meter: <feeling> <number>]; then change it on most lines as she helps "
-                   "([meter: <feeling> <lower number>] ... down to almost nothing at the end, or up for a good feeling). "
+                   "e.g. [meter: <feeling> <number>]; then change it only twice more - once in the middle when something really "
+                   "helps, and on the last line ([meter: <feeling> <lower number>], down to almost nothing at the end, "
+                   "or up for a good feeling). Never on every line. Don't make her hold things (her hand holds the phone). "
                    "For a breathing or counting moment use a small bubble: [bubble: in...] then [bubble: ...out]. "
                    "No walking, no cutaways, no other people, no scene changes, no camera words (her phone films "
                    "it all), and she never gives herself a new name. The last line is a kind, warm goodbye to the "
