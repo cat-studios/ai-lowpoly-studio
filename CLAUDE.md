@@ -1331,6 +1331,27 @@ in production)
   and `drop_off_overlays` takes their bracket parts out (`[meter: x 90, happy]` -> `[happy]`; battery / bar = meter).
   The render already hid them (`hud_shots`); now the script doesn't carry them either.
 
+## Fixes from 60 production checks + feature tests (2026-12-05, "do all of those"; `tests/test_fixes_1205.py`)
+- **Cutaways one line off**: 103 cutaways in ~2 days of production renders were dropped as "the line doesn't talk
+  about it" (the writer / plan put them on the line before or after: "Tokyo" on the New York line).
+  `run_episode.relocate_cutaways` (start of `resolve_cutaways`; `_cut_words` = the subject cut, `_says`) moves one to
+  the nearest beat within `CUT_REACH` 2 script lines that names it and has no cutaway, not another speaker's. Offline on
+  200 production episodes: 19 moved, 40 still dropped (nothing near names them).
+- **"She's missing" false alarms** (5 of 60 checks): every flagged shot was a co-star / regular speaking on their own
+  camera. `review.shows_her(shot, ep)` - the picture check skips shots whose speaker isn't her (two-shots kept). The
+  one real one (earth stopped spinning): a POV camera on ratboy's line - `visual_plan.apply` gives no `pov` / `high`
+  to a labelled (someone else's) line.
+- **Wrong facts fixed outside batches**: `factcheck.py <ep> --fix` (`main(fix=)`) also writes `fixed_script` + `fixed`
+  into facts.json (the episode untouched; `fix_lines` = the batch's rewrite; its prompt lost "for kids").
+  `POST /api/factcheck {id, fix: true}`. Custom Video's 🔎 Check facts asks for it and shows "✏ Use the fixed lines (N)"
+  (W.script = the fixed one, back to the Script step - the shots are directed again from it). Random videos
+  (create.js, `FACT_KINDS` = factcheck.TEMPLATES) check + fix before the render and direct again when lines changed.
+- **Feature tests** `pipeline/feature_tests.py` (run in PRODUCTION while the studio runs; `list`, names, `--save-only`,
+  `--port`): 13 hand-written scripts (show_it, headers, pov, talk_show, walk_talk, hug, couch_date, phone, desktop,
+  signs, her_room, cosy_game, things_beside) directed through `/api/autodirect` (no AI cast / scene steps), saved as
+  `episodes/zz_test_<name>.json` with `feature_test` = what to look for, and queued. Co-star tests use your first
+  other character with a model (`{co}` in the script). Dev check: all 13 directed and saved against :8766.
+
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no
   procedural tail on actor rigs); speaking people are always Actors - role match, else a generic actor in new colours

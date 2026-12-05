@@ -32,7 +32,7 @@ import settings as S  # noqa: E402
 # held "acid" and other made-up things)
 TEMPLATES = ("quick_facts", "myth_or_fact", "how_it_works", "deep_theory")
 FIX = (
-    "You fix ONE spoken line of a short, funny video for kids so it is TRUE. You get the line, the fact it states and "
+    "You fix ONE spoken line of a short, funny video so it is TRUE. You get the line, the fact it states and "
     "what Wikipedia says instead. Rewrite the line to say the true thing, in the same cheerful voice, at most 16 "
     'words. Reply JSON {"line": "<the new spoken words only>"}, or {"line": ""} if the line can\'t be made true.')
 
@@ -256,14 +256,24 @@ def build_dir(ep_path):
     return ROOT / "build" / name
 
 
-def main(ep_path):
+def main(ep_path, fix=False):
+    """Check an episode's facts (-> build/<name>/facts.json). `fix` (Custom Video's check, random videos): the
+    contradicted lines are rewritten too, as `fixed_script` + `fixed` in the result - the episode isn't touched."""
     ep = json.loads(Path(ep_path).read_text(encoding="utf-8-sig"))
     res = check_episode(ep, build_dir(ep_path))
     for c in res["claims"]:
         print(f"[{c['verdict']}] {c['claim']}" + (f" - {c['note']}" if c.get("note") else ""))
     if res["status"] != "done":
         sys.exit(f"The fact check couldn't run: {res['error'] or res['status']}")
+    if fix and ep.get("script") and any(c.get("verdict") == "contradicted" for c in res["claims"]):
+        import settings as S
+        o = S.load_settings()["ollama"]
+        script, n = fix_lines(ep["script"], res, o, o["model"])
+        res["fixed_script"], res["fixed"] = (script, n) if n else ("", 0)
+        out = build_dir(ep_path) / "facts.json"
+        out.write_text(json.dumps(res, indent=2, ensure_ascii=False), encoding="utf-8")
+        print(f"{n} line(s) fixed")
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(sys.argv[1], fix="--fix" in sys.argv[2:])

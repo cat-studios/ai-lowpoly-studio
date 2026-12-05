@@ -284,7 +284,7 @@ def handle(h, method, parts):
                 job.result = json.loads(out.read_text(encoding="utf-8"))
             except Exception:
                 job.result = {"status": "error", "error": "no result was written", "claims": []}
-        cmd = [sys.executable, "-u", str(SV.PIPE / "factcheck.py"), str(p)]
+        cmd = [sys.executable, "-u", str(SV.PIPE / "factcheck.py"), str(p)] + (["--fix"] if b.get("fix") else [])
         return h.send_json(SV.submit(SV.Job("factcheck", "Fact check", cmd, facts_done)).to_dict())
 
     if head == "castcards" and method == "POST":  # Custom Video: who and what appears, before the render

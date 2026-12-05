@@ -1307,6 +1307,52 @@ def drop_weak_cutaways(ep, log=print):
         cast.pop(who)
 
 
+def _cut_words(text):
+    """(all words, the subject words) of a cutaway text - the same cut resolve_cutaways makes."""
+    words = re.findall(r"[a-z]+", str(text or "").lower())
+    verbish = lambda w: w.endswith("ing") and len(w) > 4 and w not in ING_NOUNS     # noqa: E731
+    cut_at = next((k for k, w in enumerate(words) if verbish(w)
+                   and any(x not in CUT_SKIP and not verbish(x) for x in words[:k])), len(words))
+    subject = [w for w in words[:cut_at] if w not in CUT_SKIP] or         [w for w in words if w not in CUT_SKIP and not w.endswith("ing")]
+    return words, [w for w in subject if not verbish(w)] or subject
+
+
+def _says(shot, subject):
+    said = {w.rstrip("s") for w in re.findall(r"[a-z]+", str(shot.get("line_src") or shot.get("line") or "").lower())}
+    return any(w.rstrip("s") in said for w in subject if len(w) > 2)
+
+
+CUT_REACH = 2       # a cutaway on the wrong line moves to a beat this many lines away at most that names its thing
+
+
+def relocate_cutaways(ep, log=print):
+    """A cutaway whose line doesn't name its thing moves to the nearest beat (within CUT_REACH script lines) that
+    does and has no cutaway of its own. 103 cutaways in ~2 days of production renders were dropped as "the line
+    doesn't talk about it" - most sat one line off ("Tokyo" on the New York line, 2026-12-05)."""
+    shots = ep["shots"]
+    groups = []                                    # script line number of each shot
+    for k, s in enumerate(shots):
+        g = s.get("beat_group", f"s{k}")
+        groups.append(groups[-1] + (g != shots[k - 1].get("beat_group", f"s{k - 1}")) if k else 0)
+    for i, shot in enumerate(shots):
+        text = str(shot.get("cutaway") or "").strip()
+        if not text:
+            continue
+        _, subject = _cut_words(text)
+        if not subject:
+            continue
+        line = [k for k in range(len(shots)) if groups[k] == groups[i]]
+        if any(_says(shots[k], subject) for k in line):
+            continue                               # its own line names it (resolve_cutaways keeps it)
+        near = sorted((k for k in range(len(shots)) if 0 < abs(groups[k] - groups[i]) <= CUT_REACH),
+                      key=lambda k: (abs(groups[k] - groups[i]), k))
+        to = next((k for k in near if _says(shots[k], subject) and not shots[k].get("cutaway")
+                   and not shots[k].get("speaker")), None)
+        if to is not None:
+            shots[to]["cutaway"] = shot.pop("cutaway")
+            log(f"  cutaway '{text}' moved from shot {i + 1} to shot {to + 1}, where it's said")
+
+
 def resolve_cutaways(ep, log=print):
     """Shots with "cutaway": "<what to show>" show that instead of her (her line plays as a voice-over). The
     subject becomes a cast member (reused if the script already has it) with a matching move, flagged so Blender
@@ -1314,6 +1360,7 @@ def resolve_cutaways(ep, log=print):
     import autodirect
     import catalog
     cast = ep.setdefault("cast", {})
+    relocate_cutaways(ep, log)
     for i, shot in enumerate(ep["shots"]):
         text = str(shot.get("cutaway") or "").strip()
         if not text:
