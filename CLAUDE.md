@@ -1269,6 +1269,29 @@ from dev against the user's Redlib and Arctic Shift, not yet run from production
   `where` "r/<sub>" -> the idea (`pick_ideas`, `add`) -> the Ideas card's source line; links go to the user's Redlib.
   `PER_SOURCE_OF` reddit 45 (others 30).
 
+## Settings page redesign + Ideas pull buttons (2026-12-05, the user: "the settings page is messy", "a maintenance
+tab", "split up the AI tools tab"; `tests/test_ideas_pull.py`; browser-checked in dev, desktop + phone)
+- `web/js/settings.js`: `S_TABS` (17 tabs, every row moved by key - their text unchanged), `S_NAV` (the left menu's
+  groups: Your videos / Making videos / AI & services / This app), `S_INFO` (one line under each heading). The old
+  "🤖 AI tools" tab is split into 🧠 AI models (which AI, Ollama, big server), ☁️ Cloud AI, 🖼 ComfyUI, 🏠 Sets, props &
+  her room (incl. Made 3D), 💡 Ideas & fact check, 📊 Stats accounts; "Text & branding" -> 💬 Captions & title +
+  🎮 On-screen extras; "Render & audio" -> 🔊 Sound & timing + 📼 Video file & branding. Older notes below still say
+  "Settings -> AI tools" / "Text & branding" / "Render & audio" - those rows live in the tabs named here.
+- 🛠 Maintenance (`maintenanceHtml` / `bindMaintenance`): Free up disk space (`drawDisk`), Restart the app, Test Ollama /
+  Check ComfyUI, Reset to defaults (moved off the Save bar). The Save bar is hidden there.
+- Frame (`pageSettings`): `.s-nav` (sticky; `#s-q` 🔎 Find a setting = `settingsSearch` over every tab's label / help /
+  group, results grouped with a jump button to the tab; `#s-pick` = the menu as a select on <= 760 px), `#s-body`,
+  `.s-savebar` (sticky; `settingsDirty` -> "● Unsaved changes"; `saveSettings` keeps the old idle.on rule;
+  beforeunload warns). `S_TAB` in localStorage `lp_stab`. Rows are `.srow` (label + help left, control right; `wide`
+  for list / model pickers; a "  ↳ " label = `sub`, indented), bools are small switches (`.switch.sm`). "Try it on a
+  video" (`previewPanel` / `bindPreview`) sits beside Look / Captions / On-screen extras / Video file (`S_PREVIEW_TABS`).
+- Ideas page: a 🔥 Trending now box - "🔄 Get everything trending" + one button per source (`data-fetch`; switched-off
+  ones dashed but still pull, YouTube without a key disabled, "last pulled" per source) - beside ✍ Your own idea.
+  `POST /api/ideas/fetch {source}` -> `ideas.py fetch <source>` -> `fetch(only=)` / `gather(only=)` (that source even
+  when its switch is off); `db["pulled"]` {source: time} (a full fetch stamps all and `fetched`; one source doesn't
+  reset the 12-hour clock). `ideas_web.start_fetch` keeps one job per source (a running full fetch covers them);
+  `GET /api/ideas` adds `pulled`, `fetching_sources`, `source_state`.
+
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no
   procedural tail on actor rigs); speaking people are always Actors - role match, else a generic actor in new colours

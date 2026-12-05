@@ -406,9 +406,9 @@ def _chat_routed(url, payload, has_images=False):
                   + (f"using local AI for the next {OR_RETRY // 60} min" if local_on() else "local AI is off"))
     if not local_on():
         capped = ai_cfg()[0].get("cloud") and over_limit(ai_cfg()[1])
-        raise LocalOff(f"cloud AI failed ({why}) and local AI is switched off (Settings -> AI tools)" if why else
-                       "today's cloud AI limit is reached and local AI is switched off (Settings -> AI tools)" if capped
-                       else "local AI is switched off and cloud AI isn't set up for this job (Settings -> AI tools)")
+        raise LocalOff(f"cloud AI failed ({why}) and local AI is switched off (Settings -> 🧠 AI models)" if why else
+                       "today's cloud AI limit is reached and local AI is switched off (Settings -> 🧠 AI models)" if capped
+                       else "local AI is switched off and cloud AI isn't set up for this job (Settings -> ☁️ Cloud AI)")
     fell = f"cloud AI ({orr[1]}) failed: {why}" if why else None
     rem = _remote_for(url, has_images)
     if rem:

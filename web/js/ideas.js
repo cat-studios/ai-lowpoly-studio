@@ -32,18 +32,29 @@ async function pageIdeas() {
   d.ideas.forEach((it) => { if (!it.hidden) srcCount[ideaSrc(it)] = (srcCount[ideaSrc(it)] || 0) + 1; });
   app.innerHTML = `
     <div class="assets-head"><div><h2>💡 Ideas</h2>
-      <p class="muted small">What's trending today - Google Trends and Google News (science, tech, health) in the US, UK and
-        Lithuania, Wikipedia, NASA, holidays, Bluesky, Hacker News and YouTube (with a key) - turned into family-friendly video
-        ideas by your AI, plus your own. Switch sources on or off in Settings → AI tools. Tap a title to make it a Custom
-        Video. Ideas are never deleted: hide the ones you don't want.</p></div></div>
-    <div class="panel">
-      <div class="row" style="align-items:end">
-        <label style="flex:3">Your own idea<input type="text" id="id-new" placeholder="e.g. why cats knead blankets"></label>
-        <button id="id-add">➕ Add</button>
-        <button id="id-fetch" class="primary">🔄 Get what's trending now</button></div>
-      <p class="muted small" id="id-status" style="margin:8px 0 0">${d.fetching ? "🔄 Getting today's trending ideas (about a minute)…"
-        : d.fetched ? `Last updated ${ago(d.fetched)}.` : "No trending ideas yet."}</p>
-      <div class="inline-job" id="id-job"></div></div>
+      <p class="muted small">What's trending today - Google Trends and News, Wikipedia, NASA, holidays, Reddit, Bluesky,
+        Hacker News and YouTube - turned into video ideas by your AI, plus your own. Tap a title to make it a Custom Video.
+        Ideas are never deleted: hide the ones you don't want.</p></div></div>
+    <div class="id-top">
+      <div class="panel id-trend"><h3>🔥 Trending now</h3>
+        <div class="id-trend-main"><button id="id-fetch" class="primary">🔄 Get everything trending</button>
+          <span class="muted small" id="id-status">${d.fetching ? "🔄 Getting trending ideas (about a minute)…"
+            : d.fetched ? `Everything last updated ${ago(d.fetched)}.` : "No trending ideas yet."}</span></div>
+        <div class="muted small" style="margin:10px 0 6px">Or pull just one place:</div>
+        <div class="id-src-btns">${Object.entries(d.sources || {}).filter(([k]) => k !== "mine").map(([k, v]) => {
+          const s = (d.source_state || {})[k] || {}, busy = (d.fetching_sources || []).includes(k);
+          const when = (d.pulled || {})[k];
+          const tip = s.needs ? `Needs ${s.needs}` : `${s.on === false ? "Switched off in Settings (this button still pulls it). " : ""}${when ? "Last pulled " + ago(when) : "Never pulled yet"}`;
+          return `<button class="id-src ${s.on === false ? "off" : ""}" data-fetch="${k}" title="${esc(tip)}" ${s.needs || busy ? "disabled" : ""}>
+            <span>${esc(v)}</span><small>${busy ? "pulling…" : s.needs ? "needs a key" : when ? ago(when) : "never"}</small></button>`;
+        }).join("")}</div>
+        <div class="inline-job" id="id-job"></div></div>
+      <div class="panel id-own"><h3>✍ Your own idea</h3>
+        <div class="row" style="align-items:end;margin:0">
+          <label style="flex:1">Idea<input type="text" id="id-new" placeholder="e.g. why cats knead blankets"></label>
+          <button id="id-add">➕ Add</button></div>
+        <p class="muted small" style="margin:8px 0 0">Sources are switched on or off in Settings → 💡 Ideas & fact check.</p></div>
+    </div>
     <div class="asset-toolbar">
       <div class="chips-row">${Object.entries(IDEA_FILTERS).map(([k, v]) => `<button class="chip-btn ${k === IDEA_FILTER ? "on" : ""}" data-if="${k}">${v}</button>`).join("")}</div>
       <div class="chips-row"><button class="chip-btn ${IDEA_REGION ? "" : "on"}" data-ir="">🌍 Everywhere</button>${Object.entries(regions).map(([k, v]) =>
@@ -100,12 +111,18 @@ async function pageIdeas() {
     toast("Idea added"); IDEA_FILTER = "new"; pageIdeas();
   });
   $("#id-new").onkeydown = (e) => { if (e.key === "Enter") $("#id-add").click(); };
-  $("#id-fetch").onclick = guard(async (e) => {
+  const pull = (source) => guard(async (e) => {
     const btn = e.currentTarget;             // gone from the event after the await
     btn.disabled = true;
-    const job = await api("POST", "/api/ideas/fetch");
-    watchJob(job, $("#id-job"), (j) => { toast(j.status === "done" ? "New ideas are in" : "Couldn't get the trends - see the log", j.status !== "done"); if (location.hash === "#ideas") pageIdeas(); });
+    const name = source ? (d.sources || {})[source] || source : "";
+    const job = await api("POST", "/api/ideas/fetch", source ? { source } : {});
+    watchJob(job, $("#id-job"), (j) => {
+      toast(j.status === "done" ? (name ? `New ideas from ${name} are in` : "New ideas are in") : "Couldn't get the trends - see the log", j.status !== "done");
+      if (location.hash === "#ideas") pageIdeas();
+    });
   });
+  $("#id-fetch").onclick = pull("");
+  $$("[data-fetch]").forEach((b) => b.onclick = pull(b.dataset.fetch));
   if (d.fetching) {                         // started by this visit (the ideas were old): look again shortly
     setTimeout(async () => { if (location.hash !== "#ideas") return; const n = await api("GET", "/api/ideas"); if (!n.fetching) pageIdeas(); else $("#id-status") && ($("#id-status").textContent += " ."); }, 8000);
   }
@@ -131,7 +148,7 @@ async function openPlan() {
   openModal({
     title: "📅 Weekly plan",
     body: `<p>${p.on ? `<b>On</b>: every <b>${days[p.day] || p.day}</b> from <b>${p.hour}:00</b>, ${p.count} ${p.length} videos from fresh ideas${p.drafts ? ", each left as a Postiz draft" : ""}.`
-        : "<b>Off.</b> Turn it on in Settings → AI tools → 📅 Weekly plan."}</p>
+        : "<b>Off.</b> Turn it on in Settings → 🌙 Auto-make."}</p>
       <p class="muted small">${st.last_run ? `Last ran ${ago(st.last_run)} (${esc(st.last_week || "")}).` : "Hasn't run yet."} It picks never-used ideas, starred first, a mix of kinds - and drafts are only drafts: you post them yourself.</p>`,
     buttons: [{ label: "▶ Run it now", primary: true, onClick: async () => {
       const r = await api("POST", "/api/plan/run");

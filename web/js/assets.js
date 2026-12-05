@@ -108,7 +108,7 @@ async function audioSfx(box) {
         <div class="row" style="margin-top:8px"><label>Type<select id="n-kind"><option value="oneshot">Sound effect</option><option value="ambience">Ambience loop</option></select></label></div>
         <div class="btns"><button id="n-gen" class="primary">✨ Generate it</button>
           <label class="btn" style="cursor:pointer">⬆ Upload a file instead<input type="file" id="n-file" accept="audio/*" hidden></label></div>
-        <p class="muted small">Generating uses Ollama (if enabled in Settings → AI tools) to design the sound, then synthesises it. You can regenerate or replace it any time from the list.</p></div>
+        <p class="muted small">Generating uses Ollama (if enabled in Settings → 🏠 Sets, props & her room) to design the sound, then synthesises it. You can regenerate or replace it any time from the list.</p></div>
       <div class="panel"><h3>Built-in sounds</h3><button id="x-regen">↻ Regenerate built-in sounds</button><div id="x-job" class="inline-job"></div></div>
     </div></div>`;
   $$("[data-up]", box).forEach((inp) => inp.onchange = guard(async () => {

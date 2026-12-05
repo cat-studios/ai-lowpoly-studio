@@ -352,12 +352,13 @@ def calendar_items(today=None):
     return out
 
 
-def gather(log=print, cfg=None):
-    """Every source switched on in Settings that answers; one that fails is skipped (logged)."""
+def gather(log=print, cfg=None, only=None):
+    """Every source switched on in Settings that answers; one that fails is skipped (logged). `only` = just that
+    source (the Ideas page's button for it - pulled even when its switch is off)."""
     if cfg is None:
         import settings as S
         cfg = S.load_settings().get("ideas") or {}
-    on = lambda src: cfg.get(SOURCES[src][0], True)        # noqa: E731
+    on = (lambda src: src == only) if only else (lambda src: cfg.get(SOURCES[src][0], True))      # noqa: E731
     items, jobs = [], []
     if on("google"):
         jobs += [(f"Google Trends {g}", lambda g=g: google_trends(g)) for g in TREND_REGIONS]
@@ -382,7 +383,7 @@ def gather(log=print, cfg=None):
     if on("youtube") and cfg.get("youtube_key"):
         jobs += [("YouTube popular", lambda: youtube_popular(cfg["youtube_key"]))]
     elif on("youtube"):
-        log("[ideas] YouTube popular: skipped (add a YouTube API key in Settings -> AI tools)")
+        log("[ideas] YouTube popular: skipped (add a YouTube API key in Settings -> 💡 Ideas & fact check)")
     if on("reddit"):
         base = str(cfg.get("redlib_url") or "").strip()
         jobs += [(f"Reddit r/{s}", lambda s=s: reddit_sub(s, base, log)) for s in reddit_subs(cfg)]
@@ -571,17 +572,27 @@ def stale():
     return time.time() - load().get("fetched", 0) > STALE_HOURS * 3600
 
 
-def fetch(log=print):
+def fetch(log=print, only=None):
+    """Read what's trending (every source, or `only` one) and add the AI's ideas. Only a full fetch resets the
+    12-hour clock; each source's last pull is kept in db["pulled"]."""
     import settings as S
     from progress import report
-    report(0.05, "Reading what's trending")
-    items = gather(log)
+    if only and only not in SOURCES or only == "mine":
+        raise SystemExit(f"unknown source {only!r}")
+    report(0.05, f"Reading {SOURCES[only][1]}" if only else "Reading what's trending")
+    items = gather(log, only=only)
     report(0.4, "Picking video ideas")
     o = S.load_settings()["ollama"]
     picked = pick_ideas(items, o, log) if items else []
     db = load()
     new = sum(1 for p in picked if find(db, _id(p["topic"])) is None and add(db, p))
-    db["fetched"] = time.time()
+    now = time.time()
+    pulled = db.setdefault("pulled", {})
+    if only:
+        pulled[only] = now
+    else:
+        db["fetched"] = now
+        pulled.update({k: now for k in SOURCES if k != "mine"})
     save(db)
     report(1.0, "Done")
     log(f"[ideas] {len(picked)} idea(s) picked, {new} new - {len(db['ideas'])} in the database")
@@ -591,6 +602,6 @@ def fetch(log=print):
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     if len(sys.argv) > 1 and sys.argv[1] == "fetch":
-        fetch()
+        fetch(only=sys.argv[2] if len(sys.argv) > 2 else None)
     else:
         print(json.dumps(fresh(), indent=1, ensure_ascii=False))
