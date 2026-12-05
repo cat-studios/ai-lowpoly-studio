@@ -70,5 +70,19 @@ class Earthquake(unittest.TestCase):
         self.assertEqual([s["hud"][0]["value"] for s in shots if s.get("hud")], [9, 3, 0])
 
 
+class OverlaysOff(unittest.TestCase):
+    """The user: "the meter I don't really want" - a switched-off kind is left out of the writer's script too."""
+    def test_switched_off_kinds(self):
+        import llm_lines
+        self.assertEqual(llm_lines.off_overlays({"captions": {"hud_kinds": {"meter": False, "label": True}}}), {"meter"})
+        self.assertIn("meter", llm_lines.off_overlays({"captions": {"hud": False}}))
+
+    def test_brackets_dropped(self):
+        import llm_lines
+        self.assertEqual(llm_lines.drop_off_overlays(["[meter: stress 90, happy] Hi.", "[battery: you 12] Hey.",
+                                                      "[label: X] Ok."], {"meter"}),
+                         ["[happy] Hi.", "Hey.", "[label: X] Ok."])
+
+
 if __name__ == "__main__":
     unittest.main()

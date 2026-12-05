@@ -1326,6 +1326,10 @@ in production)
 - **Meters** (`direct_story.limit_meters`): at most `MAX_METER_STEPS` 3 readings of one meter a video (first, middle,
   last; a MYSTERY meter changed on 5 of 6 lines). talk_to_you's writer rule = the first line, once in the middle, the
   last line; the overlay note = "only when something big changes - two or three times a video".
+- **Switched-off overlays stay out of scripts** (the user: "the meter I don't really want"): `llm_lines.off_overlays()`
+  (Settings `captions.hud` off = all, else `hud_kinds` set False) -> `generate_script` tells the writer never to use them
+  and `drop_off_overlays` takes their bracket parts out (`[meter: x 90, happy]` -> `[happy]`; battery / bar = meter).
+  The render already hid them (`hud_shots`); now the script doesn't carry them either.
 
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no

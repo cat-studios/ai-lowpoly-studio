@@ -9,7 +9,7 @@ import urllib.request
 import llm
 from llm_lines import (  # noqa: F401
     HOOK_STYLES, _LINE_HEAD, _clean_lines, brainrot_rule, fix_self_names, limit_nya,
-    name_rule, pick_hook_style, tidy_writer_lines, writer_system)
+    name_rule, pick_hook_style, tidy_writer_lines, writer_system, off_overlays, drop_off_overlays)
 
 
 # ---- the writer, in steps (2026-11-28, the user: "better writing with only local models or my brother's server").
@@ -343,6 +343,10 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
     if brainrot:
         extra = (extra + " " + brainrot_rule(brainrot)).strip()
     others = [o for o in (others or []) if isinstance(o, dict) and o.get("name")]
+    off = off_overlays()
+    if off:
+        extra = (extra + " Never write these on-screen extras (they're switched off): "
+                 + ", ".join(f"[{k}:]" for k in sorted(off)) + ".").strip()
     system = writer_system(title, tone, extra, scenes, explain, others, hook_style)
     facts, plan = "", None
     if steps:
@@ -434,7 +438,7 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
     if plan and visual and plan.get("visuals"):
         import visual_plan
         out = visual_plan.apply(out, plan["beats"], plan["visuals"], log=log)
-    return out
+    return drop_off_overlays(out, off)
 
 
 def polish_script(url, model, title, lines, tone="funny", temperature=0.4):

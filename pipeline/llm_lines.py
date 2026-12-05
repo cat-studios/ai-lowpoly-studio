@@ -15,6 +15,40 @@ def _bsplit(inner):
     return [x for x in inner[:m.start()].split(",") if x.strip()] + [inner[m.start():]]
 
 
+def off_overlays(cfg=None):
+    """The on-screen extras switched off in Settings (captions.hud off = all of them): the writer isn't asked for
+    them and they're taken out of its script (the user, 2026-12-05: "the meter I don't really want")."""
+    try:
+        if cfg is None:
+            import settings as S
+            cfg = S.load_settings()
+        import overlays
+        cap = cfg.get("captions") or {}
+        kinds = set(overlays.KINDS.values()) - {"sticker"}
+        if cap.get("hud") is False:
+            return kinds
+        return {k for k, v in (cap.get("hud_kinds") or {}).items() if v is False and k in kinds}
+    except Exception:
+        return set()
+
+
+def drop_off_overlays(lines, off):
+    """Lines without the bracket parts of switched-off overlay kinds ("[meter: stress 90, happy]" -> "[happy]")."""
+    if not off:
+        return lines
+    import overlays
+
+    def fix(m):
+        keep = []
+        for part in _bsplit(m.group(1)):
+            k = re.match(r"\s*([a-z_]+)\s*:", part, re.I)
+            if not (k and overlays.KINDS.get(k.group(1).lower()) in off):
+                keep.append(part)
+        inner = ",".join(keep).strip(" ,")
+        return f"[{inner}]" if inner else ""
+    return [re.sub(r"\s{2,}", " ", re.sub(r"\[([^\]]*)\]", fix, ln)).strip() for ln in lines]
+
+
 def _clean_lines(text, keep=(), main=(), people=True):
     """Script lines from the model's answer. "Name: ..." prefixes are dropped (the model likes to label the main
     character) unless the name is in `keep` (co-stars) or is a person the script brings in with "+name" - those
