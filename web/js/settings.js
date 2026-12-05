@@ -541,6 +541,7 @@ function drawSettingsTab(st) {
         <div class="or-info muted small" style="margin-top:4px"></div></div>`;
     else if (type === "igcheck") return `<div class="row small" style="gap:8px;align-items:center;margin:4px 0 8px"><span id="ig-check" class="muted">…</span><button type="button" id="ig-recheck" class="ghost small" title="Check again">🔄</button></div>`;
     else if (type === "igstatus") return `<div class="small" style="margin:4px 0 8px"><div id="ig-status" class="muted">…</div><div class="btns" style="margin:6px 0 0"><button type="button" id="ig-run" class="ghost small">▶ Check comments now</button>
+      <button type="button" id="ig-retry" class="ghost small" title="Keyword comments whose DM failed get another go now">🔁 Retry failed DMs</button>
       <button type="button" id="ig-forget" class="ghost small" title="Someone asked for their data to be deleted (your privacy policy)">🗑 Delete someone's data</button></div>
       <div class="muted small" style="margin-top:4px">Records of answered comments are deleted after 90 days by themselves.</div></div>`;
     else if (type === "zipcheck") return `<div class="row small" style="gap:8px;align-items:center;margin:4px 0 8px"><span id="zip-check" class="muted">…</span><button type="button" id="zip-recheck" class="ghost small" title="Check again">🔄</button></div>`;
@@ -718,6 +719,11 @@ function drawSettingsTab(st) {
     box.innerHTML = `${r.on ? "🟢 On" : "⚪ Off"} · ${r.videos || 0} video(s) with a keyword · ${r.sent || 0} DM(s) sent in all<br>${last}`;
   };
   if ($("#ig-check", body)) { igCheck(); $("#ig-recheck", body).onclick = guard(igCheck); document.addEventListener("settings-saved", igCheck, { once: true }); }
+  if ($("#ig-retry", body)) $("#ig-retry", body).onclick = guard(async (e) => busy(e.currentTarget, "🔁 Retrying…", async () => {
+    const r = await api("POST", "/api/autoreply/retry");
+    toast(r.retried ? `Tried ${r.retried} failed DM(s) again - see the line above` : "No failed DMs to retry");
+    igStatus();
+  }));
   if ($("#ig-forget", body)) $("#ig-forget", body).onclick = guard(async () => {
     const user = await uiPrompt("Delete someone's data", { label: "Their Instagram username", ok: "🗑 Delete" });
     if (!user) return;

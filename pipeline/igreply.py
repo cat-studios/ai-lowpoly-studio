@@ -60,10 +60,25 @@ def creds(c=None):
 
 
 def dm_path(token, uid):
-    """Whose messages endpoint sends a private reply. Instagram login: the account's own id
-    (POST graph.instagram.com/<IG id>/messages - "me" answers 400 "Object with ID 'me' ... does not support this
-    operation", production 2026-12-05); a Facebook page token: "me" = the page."""
-    return uid if token.startswith("IG") or not token else "me"
+    """Whose messages endpoint sends a private reply: the Instagram account's own id
+    (POST <host>/<IG id>/messages, Meta's private-replies docs, for both login kinds). "me" answered 400 "Object with ID
+    'me' ... does not support this operation" in production 2026-12-05 with a Facebook-login ("EAA...") token."""
+    return uid or "me"
+
+
+def retry_failed(now=None):
+    """🔁 Retry failed DMs: keyword comments whose DM failed (not the too-old ones) get their tries back, so the next
+    check sends them again (their public reply isn't repeated). -> how many."""
+    now = time.time() if now is None else now
+    db = load()
+    n = 0
+    for r in (db.get("replied") or {}).values():
+        if not r.get("ok") and r.get("why") != "older than 7 days" and now - (r.get("at") or 0) < DM_DAYS * 86400:
+            r["tries"] = 0
+            n += 1
+    if n:
+        save(db, now=now)
+    return n
 
 
 def graph(token):
@@ -362,7 +377,7 @@ def run_once(log=print, dry=False, now=None):
                 break
             msg = gift_text(key, ep, cta, log)
             rec = {"at": now, "video": key, "user": who, "word": cta["word"],
-                   "tries": (before or {}).get("tries", 1) + 1 if before else 1}
+                   "tries": before.get("tries", 1) + 1 if before else 1}
             if before and before.get("public"):
                 rec["public"] = True                        # a retried DM: the public reply is already there
             if dry:

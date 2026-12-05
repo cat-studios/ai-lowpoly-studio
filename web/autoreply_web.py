@@ -77,6 +77,12 @@ def handle(h, method, parts):
         n = igreply.forget(b.get("user"))
         logs.event(f"INSTAGRAM deleted {n} record(s) of a person who asked")
         return h.send_json({"ok": True, "deleted": n})
+    if method == "POST" and arg == "retry":            # 🔁 Retry failed DMs, then check at once
+        n = igreply.retry_failed()
+        logs.event(f"INSTAGRAM retrying {n} failed DM(s)")
+        if n:
+            run("retry")
+        return h.send_json({**state(), "ok": True, "retried": n})
     if method == "POST" and arg == "run":
         run("by hand")
         return h.send_json(state())
