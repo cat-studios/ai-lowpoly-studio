@@ -61,7 +61,8 @@ def pick(db, n, rank=()):
         name_problem = lambda *a: ""         # noqa: E731
     # never a brand, franchise or a trending person's name (older ideas came before the ideas filter learned that)
     pool = [it for it in db.get("ideas", []) if not it.get("hidden") and not it.get("used")
-            and not name_problem(f"{it.get('topic', '')}. {it.get('angle', '')}", it.get("trend") or "")]
+            and not name_problem(f"{it.get('topic', '')}. {it.get('angle', '')}", it.get("trend") or "",
+                                     subject=it.get("topic", ""))]
     pool.sort(key=lambda it: (not it.get("starred"), -float(it.get("added") or it.get("time") or 0)))
     by_kind, order = {}, []
     for it in pool:

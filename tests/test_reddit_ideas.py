@@ -111,5 +111,49 @@ class Subs(unittest.TestCase):
         self.assertFalse(any(k.startswith("reddit_") and k != "reddit_subs" for k in settings.DEFAULTS["ideas"]))
 
 
+class PullMore(unittest.TestCase):
+    """Production 2026-12-05: 24 Reddit posts -> 3 ideas, a full fetch lost 15 to "about the catgirl herself"."""
+    def test_catgirl_in_the_angle_is_fine(self):
+        self.assertEqual(ideas.name_problem("Europa Clipper's long way out. The catgirl explains the trip.", "",
+                                            subject="Europa Clipper's long way out"), "")
+        self.assertTrue(ideas.name_problem("Catgirl dating tips. x", "", subject="Catgirl dating tips"))
+
+    def test_adult_words_pass_for_reddit_only(self):
+        post = {"text": "My friend wants to sleep over, does he want sex?", "source": "reddit"}
+        self.assertIsNone(ideas.blocked(post))
+        self.assertEqual(ideas.blocked(post | {"source": "bluesky"}), "sex")
+        self.assertEqual(ideas.blocked({"text": "The brutal murder of", "source": "reddit"}), "murder")
+
+    def test_week_tops_up_a_quiet_day(self):
+        day = [{"text": f"d{i}"} for i in range(3)]
+        week = [{"text": "d1"}] + [{"text": f"w{i}"} for i in range(50)]
+        with mock.patch.object(ideas, "_redlib_page", side_effect=[day, week]):
+            got = ideas.redlib_top("whatif", BASE)
+        self.assertEqual(len(got), ideas.REDDIT_MAX_SUB)
+        self.assertEqual([g["text"] for g in got[:4]], ["d0", "d1", "d2", "w0"])
+
+    def test_one_source_is_not_capped(self):
+        many = [{"text": f"What if {i}", "source": "reddit", "region": "WW"} for i in range(150)]
+        cfg = {k: False for k, _ in ideas.SOURCES.values() if k} | {"reddit": True}
+        with mock.patch.object(ideas, "reddit_sub", return_value=many):
+            self.assertEqual(len(ideas.gather(lambda m: 0, cfg | {"reddit_subs": ["whatif"]}, only="reddit")), 150)
+            self.assertEqual(len(ideas.gather(lambda m: 0, cfg | {"reddit_subs": ["whatif"]})), ideas.PER_SOURCE_OF["reddit"])
+
+    def test_bad_batch_asked_again(self):
+        good = {"ideas": [{"item": 0, "topic": "Moon cheese", "angle": "The catgirl tastes it", "template": "what_if"}]}
+        with mock.patch("llm.chat_json", side_effect=[ValueError("bad json"), good]) as cj:
+            out = ideas.pick_ideas([{"text": "What if the moon was cheese", "source": "reddit", "region": "WW"}],
+                                   {"url": "", "model": ""}, log=lambda m: 0, generous=True)
+        self.assertEqual(cj.call_count, 2)
+        self.assertEqual([o["topic"] for o in out], ["Moon cheese"])
+        self.assertIn("at least half", cj.call_args[0][3])
+
+    def test_times_and_sentence_starts_are_not_names(self):
+        self.assertEqual(ideas.name_problem("3am stress wakeups. Why you wake at 3am", "", subject="3am stress wakeups"), "")
+        self.assertEqual(ideas.name_problem("Relationship dynamics. Why couples argue", "Why do couples fight?"), "")
+        self.assertTrue(ideas.name_problem("Life with Jensen today", "How does Jensen Huang stay calm"))
+        self.assertTrue(ideas.name_problem("The RTX5090 heat", ""))
+
+
 if __name__ == "__main__":
     unittest.main()

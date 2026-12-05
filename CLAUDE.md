@@ -1267,7 +1267,16 @@ from dev against the user's Redlib and Arctic Shift, not yet run from production
   AskReddit = what-if / would-you-rather titles only (its top of the day often has none -> Arctic Shift), at most
   `REDDIT_PER_SUB` 12. NSFW posts are KEPT (the user's choice) - `BLOCK` words still apply to every source. Items carry
   `where` "r/<sub>" -> the idea (`pick_ideas`, `add`) -> the Ideas card's source line; links go to the user's Redlib.
-  `PER_SOURCE_OF` reddit 45 (others 30).
+  `PER_SOURCE_OF` reddit 90 (others 30; a one-source pull isn't capped).
+- **Pulling more** (production 2026-12-05: a Reddit pull of 24 posts gave 3 ideas, a full fetch lost 15 good ones):
+  `name_problem(text, trend, subject=)` checks "catgirl" in the SUBJECT only (an idea's topic - its angle often says "the
+  catgirl explains...", which dropped Europa Clipper, the ISS docking...; also in `weekly.pick`); times (3am, 10pm) and
+  decades aren't model numbers; a sentence's first word isn't a "name from the trending item". `blocked(it)` = the
+  BLOCK word, except `ADULT_OK` (sex, porn, drugs) for Reddit posts. `redlib_top` = today's top topped up from the
+  week's (`REDDIT_PER_SUB` 25 a page, `REDDIT_MAX_SUB` 40 a subreddit; Arctic Shift 40 too). `PICK` tells the AI to
+  keep EVERY Reddit item that could work and never to mention the catgirl in topic / angle; `pick_ideas(generous=)`
+  (a one-source pull) asks for at least half; a batch whose answer fails is asked once more (cooler) unless the AI is
+  off. Live in dev with the user's two subreddits: 80 posts -> 71 after the words -> 23 ideas in 26 s.
 
 ## Settings page redesign + Ideas pull buttons (2026-12-05, the user: "the settings page is messy", "a maintenance
 tab", "split up the AI tools tab"; `tests/test_ideas_pull.py`; browser-checked in dev, desktop + phone)
