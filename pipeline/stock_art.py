@@ -196,6 +196,98 @@ DESIGNS = {"painting_hills": d_hills, "painting_sunset_sea": d_sunset_sea, "pain
            "painting_mountain": d_mountain, "painting_fish_bowl": d_fish_bowl}
 
 
+# --------------------------------------------------------------------------- magnifier lenses (2026-12-05)
+# What a magnifying glass shows (stock prop magnifying_glass, variants): a round picture, L x L, bright - from a
+# cosy life-sim Reel where a magnifier full of colourful germs is held up to a sleeping cat
+L = 40
+
+
+def lens_canvas(c):
+    return [[hexrgb(c)] * L for _ in range(L)]
+
+
+def _blob(px, rng, cx, cy, r, c, dark, spikes=0):
+    disc(px, cx, cy, r, c)
+    disc(px, cx - r * 0.3, cy - r * 0.3, max(1, r * 0.35), "#ffffff" if r > 2 else c)    # a shine
+    for k in range(spikes):
+        a = k * math.tau / spikes + rng.uniform(-0.2, 0.2)
+        for d in (r + 0.6, r + 1.4):
+            put(px, round(cx + math.cos(a) * d), round(cy + math.sin(a) * d), dark)
+    put(px, round(cx + r * 0.3), round(cy + r * 0.2), dark)
+
+
+def d_lens_germs():
+    import random
+    rng = random.Random(4)
+    px = lens_canvas("#dff6ea")
+    cols = [("#7be04f", "#2f7a1c"), ("#c86bff", "#5b1f8a"), ("#ff6fae", "#8a1f4e"), ("#ffd23f", "#8a6a10"),
+            ("#4fd0ff", "#1c5a7a"), ("#ff8a3d", "#8a3a10")]
+    spots = [(10, 10, 5), (27, 9, 4), (19, 20, 6), (8, 27, 4), (30, 25, 5), (20, 33, 3), (33, 14, 2), (14, 35, 2),
+             (4, 17, 2), (26, 34, 3)]
+    for i, (x, y, r) in enumerate(spots):
+        c, d = cols[i % len(cols)]
+        _blob(px, rng, x, y, r, c, d, spikes=6 if r >= 4 else 0)
+    return px
+
+
+def d_lens_cells():
+    import random
+    rng = random.Random(7)
+    px = lens_canvas("#ffe4ea")
+    for x, y, r in ((11, 12, 7), (28, 11, 6), (19, 27, 8), (34, 30, 5), (5, 30, 5)):
+        disc(px, x, y, r, "#ff9fb2")
+        disc(px, x, y, r - 1.2, "#ffc2cf")
+        disc(px, x + rng.uniform(-1.5, 1.5), y + rng.uniform(-1.5, 1.5), max(1.5, r * 0.32), "#b04a8a")
+    return px
+
+
+def d_lens_atoms():
+    px = lens_canvas("#17204a")
+    for cx, cy in ((13, 14), (28, 27)):
+        for k in range(28):                                       # three orbit rings
+            for tilt in (0.0, 1.05, 2.1):
+                a = k * math.tau / 28
+                x, y = 9 * math.cos(a), 3.2 * math.sin(a)
+                put(px, round(cx + x * math.cos(tilt) - y * math.sin(tilt)),
+                    round(cy + x * math.sin(tilt) + y * math.cos(tilt)), "#6fb8ff")
+        disc(px, cx, cy, 2.2, "#ff5a5a")
+        disc(px, cx + 1, cy, 1.2, "#ffd23f")
+        for a in (0.4, 2.5, 4.4):                                 # electrons
+            disc(px, round(cx + 9 * math.cos(a)), round(cy + 3.2 * math.sin(a)), 1.0, "#ffffff")
+    return px
+
+
+def d_lens_bugs():
+    px = lens_canvas("#efe2c4")
+    for x, y, s in ((12, 12, 1.0), (27, 17, 1.3), (15, 29, 1.1), (31, 31, 0.8)):
+        disc(px, x, y, 3.2 * s, "#8a7a66")
+        disc(px, x + 3 * s, y - 1, 1.6 * s, "#6a5a48")
+        for k in (-1, 0, 1):                                      # legs
+            for d in (1, 2, 3):
+                put(px, round(x - 1 + k * 2), round(y - 3 * s - d * 0.8), "#4a3a2a")
+                put(px, round(x - 1 + k * 2), round(y + 3 * s + d * 0.8), "#4a3a2a")
+        put(px, round(x + 3.6 * s), round(y - 1.5), "#ffffff")
+    return px
+
+
+def d_lens_crystals():
+    px = lens_canvas("#bfe6ff")
+    for x, y, r, c in ((12, 13, 7, "#ffffff"), (28, 12, 5, "#e2f6ff"), (20, 28, 8, "#f4fbff"), (34, 30, 4, "#ffffff")):
+        for k in range(6):                                        # a six-armed flake / crystal
+            a = k * math.tau / 6
+            for d in range(int(r) + 1):
+                put(px, round(x + d * math.cos(a)), round(y + d * math.sin(a)), c)
+                if d == int(r * 0.6):
+                    put(px, round(x + d * math.cos(a + 0.5)), round(y + d * math.sin(a + 0.5)), c)
+        disc(px, x, y, 1.2, "#8fd0ff")
+    return px
+
+
+LENSES = {"lens_germs": d_lens_germs, "lens_cells": d_lens_cells, "lens_atoms": d_lens_atoms, "lens_bugs": d_lens_bugs,
+          "lens_crystals": d_lens_crystals}
+DESIGNS.update(LENSES)
+
+
 def write_png(path, px):
     raw = b"".join(b"\x00" + bytes(v for p in row for v in p) for row in px)
     chunk = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xffffffff)

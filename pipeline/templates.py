@@ -184,6 +184,34 @@ TEMPLATES = {
         "caption_style": "highlight",
         "direct": {"beat_words": 5, "walk_every": 0, "move_every": 0, "wipe_every": 0, "camera": "pov"},
     },
+    # from a cosy life-sim Reel the user sent (2026-12-05): an everyday question answered point by point, each point in
+    # its own little place, game HUD over her head (HP bar, risk dial), a magnifier full of germs, a silly hat,
+    # quick cuts, tilted / floor / top-down angles and one-word yellow game captions
+    "cosy_explainer": {
+        "name": "Cosy explainer",
+        "icon": "🎮",
+        "about": "An everyday question (is it OK to sleep with your cat? how dirty is your phone?) answered like a "
+                 "cosy life-sim game: a new little place for each point, an HP bar and a risk dial over her head, a "
+                 "magnifying glass full of germs, a silly hat, fast cuts and one-word game captions.",
+        "title_starts": ["Is it safe to", "Is it bad to", "How dirty is your", "What happens if you", "Should you"],
+        "title_hint": "an everyday habit or worry about home, pets, food, sleep or cleaning that everyone has wondered "
+                      "about",
+        "script": ("A cosy life-sim style EXPLAINER of 3-4 points, each with a real fact. Line 1 is the hook and "
+                   "starts with [hat: propeller] [hp: 100] (a silly hat and her HP bar, full). Every point starts in "
+                   "its OWN little place: [@ <a cosy place that fits the point: a bedroom, a kitchen, a bathroom, a "
+                   "garden...>]. Show the risk with a dial over her head: [risk: low], [risk: medium] or [risk: high] "
+                   "on the line that says how risky it is, and let the HP bar drop when something bad comes up "
+                   "([hp: 60]) and fill back at the end ([hp: 100]). For tiny things (germs, bacteria, dust mites, "
+                   "cells) put [magnify: germs] (or cells, bugs, atoms, crystals) at the start of that line - she "
+                   "holds up a magnifying glass showing them. Short punchy lines (5-12 words). Camera words are "
+                   "welcome here: [dutch] (tilted, when something goes wrong), [worms_eye] (from the floor), "
+                   "[top_down] (from right above her). The last line is the verdict with a cosy twist."),
+        "tone": "cosy, curious and a little dramatic",
+        "lines": (8, 12),
+        "caption_style": "game",
+        "direct": {"beat_words": 2, "walk_every": 0, "move_every": 2, "wipe_every": 0,
+                   "cams": ["closeup", "dutch", "medium", "worm", "closeup", "top", "dramatic", "low", "medium"]},
+    },
     # from a reference Reel (2026-12-03): an AI talk show host plays a game with "the guests" - a pun, an awkward
     # silence, a creepy-cute ending ("Nobody leave.") - on a dark stage with a spotlight
     "talk_show": {
@@ -397,7 +425,7 @@ def get(tid):
 
 
 MOOD_KEYS = ("camera", "weather", "light", "line_voice", "loop_end", "calm", "stroll", "vibe", "montage_end",
-             "places", "fisheye", "couch")   # kept with beats off too
+             "places", "fisheye", "couch", "cams")   # kept with beats off too
 
 
 def pacing(tid, beats_on=True):

@@ -27,7 +27,7 @@ FX = {
     "rain":        dict(shape="streak", colors=["#bcd6ff", "#9fc2f2"], n=120, box=(9, 8, 4.5), vel=(0.6, 0, -11), wob=0.0,
                         size=(0.012, 0.012, 0.32), unlit=True, near=2.2),
     "snow":        dict(shape="ico", colors=["#ffffff", "#eef4ff"], n=150, box=(9, 8, 4.0), vel=(0.2, 0, -0.9), wob=0.35,
-                        size=(0.05,) * 3, unlit=True),
+                        size=(0.05,) * 3, unlit=True, near=2.0),   # flakes by the lens were big white hexagons (2026-12-05)
     "droplets":    dict(shape="uv", colors=["#d6ecff", "#bfe0ff", "#eaf6ff"], n=90, box=(7, 7, 3.5), vel=(0, 0, 0.15),
                         wob=0.25, size=(0.06,) * 3, unlit=True, rand_size=0.6),
     "bubbles":     dict(shape="uv", colors=["#cfefff", "#e6f8ff"], n=70, box=(7, 7, 4.0), vel=(0, 0, 0.9), wob=0.3,
@@ -63,8 +63,11 @@ FX = {
                         vel=(0, 0, -0.5), wob=0.25, size=(0.12, 0.02, 0.12), unlit=False, spin=5.0),
     "candy":       dict(shape="ico", colors=["#ffb3d9", "#b3f0ff", "#fff3a0", "#c9b3ff", "#b3ffc9"], n=60, box=(7, 6, 3.5),
                         vel=(0, 0, 0.1), wob=0.5, size=(0.06,) * 3, unlit=False, spin=2.0),
-    "puffs":       dict(shape="ico", colors=["#ffffff", "#eef2ff", "#dfe6f5"], n=25, box=(9, 8, 3.5),
-                        vel=(0.3, 0, 0.1), wob=0.3, size=(0.45,) * 3, unlit=True, rand_size=0.4),
+    # drifting clouds: a layer behind her, up in the air (2026-12-05: drifting between the lens and her, 1 m white balls
+    # filled close-ups - production "What if clouds could be milked?")
+    "puffs":       dict(shape="ico", colors=["#ffffff", "#eef2ff", "#dfe6f5"], n=18, box=(24, 8, 6.0),
+                        vel=(0.4, 0, 0.0), wob=0.3, size=(1.5, 1.5, 0.8), unlit=True, rand_size=0.5, depth=(18, 30),
+                        floor=5.0),
     "sprinkles":   dict(shape="cube", colors=["#ff5fa2", "#5fd6ff", "#ffe04a", "#7dff8a", "#c77dff"], n=110, box=(7, 6, 3.5),
                         vel=(0, 0, -0.7), wob=0.2, size=(0.05, 0.012, 0.012), unlit=False, spin=5.0),
     "pixels":      dict(shape="cube", colors=["#ff4d6d", "#ffd23a", "#3ad0ff", "#7aff6a", "#c86aff"], n=120, box=(7, 7, 4.0),
@@ -279,7 +282,7 @@ def build(ns):
                 if depth:                     # far background layer (stars), behind her as seen from the camera
                     mid = c + fwd * (depth[0] + depth[1]) / 2
                     size = Vector((bw, bw, bh))
-                    corner = Vector((mid.x - bw / 2, mid.y - bw / 2, -4.0))
+                    corner = Vector((mid.x - bw / 2, mid.y - bw / 2, spec.get("floor", -4.0)))
                 else:                         # the space between the camera and a bit behind her
                     span = dist + 2.4
                     mid = Vector((cam.x, cam.y, 0.0)) + fwd * (1.8 + span / 2)
@@ -295,7 +298,7 @@ def build(ns):
                 k = 0.45 + 0.55 * abs(math.sin(t * 3.1 + ph)) if spec.get("twinkle") else 1.0
                 # nothing right in front of the lens: at low res a raindrop a metre away is a thick bar, and on a
                 # close-up the whole box sits by the camera (production zz_test_deep_theory: rain buried every shot)
-                near = (o.location - cam).length < spec.get("near", 1.2) and not depth
+                near = (o.location - cam).length < max(spec.get("near", 1.6), 6 * max(s)) and not depth   # big puffs: further (2026-12-05)
                 o.scale = tuple(s * k) if on and not near else (1e-4, 1e-4, 1e-4)
                 o.keyframe_insert("location", frame=fr)
                 o.keyframe_insert("scale", frame=fr)

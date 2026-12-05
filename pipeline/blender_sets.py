@@ -651,14 +651,22 @@ def picture_part(r, name, part):
     """A picture on a stock prop: a plane looking at the camera (-y) showing the image, sharp pixels, lit like the
     set. The plane's own UVs fill it with the whole picture."""
     w, _, h = (float(v) for v in part.get("size", (0.4, 0.004, 0.5)))
-    bpy.ops.mesh.primitive_plane_add(size=1.0)
-    o = bpy.context.active_object
+    if part.get("round"):              # a round picture (a magnifier's lens): a disc, the picture mapped across it
+        bpy.ops.mesh.primitive_circle_add(vertices=24, radius=0.5, fill_type="NGON")
+        o = bpy.context.active_object
+        uv = o.data.uv_layers.new(name="UVMap")
+        for loop in o.data.loops:
+            co = o.data.vertices[loop.vertex_index].co
+            uv.data[loop.index].uv = (co.x + 0.5, co.y + 0.5)
+    else:
+        bpy.ops.mesh.primitive_plane_add(size=1.0)
+        o = bpy.context.active_object
     o.name = name
     o.parent = r
     o.location = tuple(part.get("pos", (0, 0, h / 2)))
     o.rotation_euler = (math.radians(90), 0.0, 0.0)          # the plane's face (+z) turned to the camera (-y)
     o.scale = (max(0.001, w), max(0.001, h), 1.0)
-    m = image_mat(str(PROJECT / part["image"]), lit=True)
+    m = image_mat(str(PROJECT / part["image"]), lit=not part.get("glow"))
     for n in m.node_tree.nodes:
         if n.type == "TEX_IMAGE":
             n.interpolation = "Closest"                      # pixel art stays pixel art

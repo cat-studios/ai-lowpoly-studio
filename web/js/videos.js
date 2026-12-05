@@ -324,7 +324,7 @@ document.addEventListener("click", async (e) => {
 
 const VE_TABS = [["scenes", "🎬 Scenes"], ["shots", "🎞 Shots"], ["look", "🎨 Look & filters"], ["text", "🔤 Text"],
   ["brand", "🏷 Watermark & end"], ["sound", "🎵 Music & sound"], ["things", "👥 Who & what appears"]];
-const VE_CORNERS = ["top-left", "top-right", "bottom-left", "bottom-right"];
+const VE_CORNERS = ["top-left", "top-right", "bottom-left", "bottom-right", "under-captions"];
 const VE_MODES = ["words", "line"];
 const VE_HEX = (c) => "#" + c.map((v) => Math.round(v * 255).toString(16).padStart(2, "0")).join("");
 const VE_RGB = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
@@ -364,7 +364,7 @@ async function openVideoEditor(id) {
   const choicesFor = (obj, k) => {
     if (obj === "look" && k === "tint") return META.tints;
     if (obj === "captions" && k === "mode") return VE_MODES;
-    if (obj === "captions" && k === "style") return ["pixel", "boxed", "highlight", "gradient"];
+    if (obj === "captions" && k === "style") return ["pixel", "boxed", "highlight", "gradient", "game"];
     if (obj === "captions" && k === "effect") return META.effects;
     if (obj === "captions" && k === "font" && fontNames.length) return fontNames;
     if (obj === "branding" && k === "watermark_corner") return VE_CORNERS;
@@ -449,9 +449,11 @@ async function openVideoEditor(id) {
     <div style="${VE_GRID}">${fieldRows("captions", D.captions, ep.captions || {})}</div>`;
   // on-screen extras in THIS video (the user, 2026-11-28: switch off the ones that don't make sense, then re-render)
   const EXTRAS = [["meter", "📊 Meters"], ["count", "🔢 Counters"], ["label", "🪧 Name signs"], ["bubble", "💬 Speech bubbles"],
-    ["header", "📑 Section headers"], ["arrow", "⬇️ Arrow labels"], ["pov", "🎴 POV card"], ["dialog", "🗔 Dialog boxes"], ["card", "🟥 Title cards (one big word)"], ["tag", "🏷 Corner tag (BOSS: ME)"]];
+    ["header", "📑 Section headers"], ["arrow", "⬇️ Arrow labels"], ["pov", "🎴 POV card"], ["dialog", "🗔 Dialog boxes"], ["card", "🟥 Title cards (one big word)"], ["tag", "🏷 Corner tag (BOSS: ME)"],
+    ["hp", "💚 HP bars"], ["gauge", "🎛 Risk dials"], ["pickup", "💫 Pickup rings under things (re-renders the 3D frames)"]];
   const drawExtras = () => {
     const used = new Set(ep.shots.flatMap((s) => (s.hud || []).map((h) => h.kind)));
+    if (Object.values(ep.cast || {}).some((c) => c && c.demo)) used.add("pickup");
     const kinds = { ...(D.captions.hud_kinds || {}), ...((ep.captions || {}).hud_kinds || {}) };
     const stick = (ep.captions || {}).stickers ?? D.captions.stickers;
     const rows = EXTRAS.filter(([k]) => used.has(k)).map(([k, l]) =>

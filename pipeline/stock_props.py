@@ -763,10 +763,16 @@ def b_magnet(v):
             box(-.06, 0, .27, .05, .05, .04, P["metal"]), box(.06, 0, .27, .05, .05, .04, P["metal"])]
 
 
+LENSES = ("plain", "germs", "cells", "atoms", "bugs", "crystals")     # what the magnifier's lens shows
+
+
 def b_magnifying_glass(v):
-    return [cyl(0, 0, .25, .17, .17, .025, P["black"], rot=(90, 0, 0)),
-            cyl(0, -.002, .25, .13, .13, .028, "#cfeeff", rot=(90, 0, 0), glow=True),
-            cyl(.07, 0, .1, .03, .03, .17, P["wood_d"], rot=(0, -35, 0), main=True)]
+    out = [cyl(0, 0, .25, .17, .17, .025, P["black"], rot=(90, 0, 0)),
+           cyl(0, -.002, .25, .13, .13, .028, "#cfeeff", rot=(90, 0, 0), glow=True),
+           cyl(.07, 0, .1, .03, .03, .17, P["wood_d"], rot=(0, -35, 0), main=True)]
+    if v in LENSES[1:]:          # the lens full of germs / cells / atoms... (stock_art lens_<v>), round and bright
+        out.append(dict(pic(0, -.018, .25, .15, .15, f"lens_{v}"), round=True, glow=True))
+    return out
 
 
 def b_ladder(v):
@@ -1271,7 +1277,7 @@ STOCK = {
     "magnet": _e("Magnet", ["magnet", "horseshoe magnet", "fridge magnet"], .29, b_magnet, "Science", "scatter", "table",
                  (), ("chick", "field", "school", "fishing", "electro", "neodymium", "babe")),
     "magnifying_glass": _e("Magnifying glass", ["magnifying glass", "magnifier", "loupe", "magnifying lens"], .35,
-                           b_magnifying_glass, "Science", "scatter", "table"),
+                           b_magnifying_glass, "Science", "scatter", "table", LENSES),
     "ladder": _e("Ladder", ["ladder", "step ladder", "stepladder"], 2.0, b_ladder, "Tools", "near", "floor",
                  ("yellow", "metal", "wood"), ("career", "rope", "fish", "social", "corporate", "snake")),
     "toolbox": _e("Toolbox", ["toolbox", "tool box", "toolkit", "tool kit", "tools"], .28, b_toolbox, "Tools", "scatter",

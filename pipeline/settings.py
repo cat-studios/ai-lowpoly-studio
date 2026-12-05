@@ -59,7 +59,8 @@ DEFAULTS = {
         # each kind on its own (Settings -> Text & branding, and per video in the editor's Text tab); the corner tag
         # ("BOSS: ME") is off: the user, 2026-11-28 - "it really doesn't fit"
         "hud_kinds": {"meter": True, "count": True, "tag": False, "label": True, "bubble": True, "header": True,
-                      "arrow": True, "pov": True, "dialog": True, "card": True},
+                      "arrow": True, "pov": True, "dialog": True, "card": True, "hp": True, "gauge": True,
+                                    "pickup": True},
         "hook_pop": True,                # the first line's key word pops up big as it's said (the hook)
         "word_sizes": True,              # small words smaller, each line's key word bigger + in the highlight colour
         "clean_punct": True,             # no commas or dashes (em/en dash) in the captions; the voice keeps its pauses
@@ -193,6 +194,12 @@ LOOK_PRESETS = {
                     "white": [1.0, 0.97, 1.0], "grain": 0, "scanlines": False, "vignette": False, "color_bits": 8,
                     "dither": False, "bloom": 0.65, "tint": "pink", "sharp_pixels": False,
                     "hd_res": [540, 960], "samples": 16},
+    # crisp, colourful and detailed (the user, 2026-12-05, from a cosy life-sim Reel): sharp pixels at a higher
+    # render size (360x640: the textures and props read), richer colour, a touch of glow, no haze / lines / grain
+    "Cosy Game": {"blur": 0.0, "fringe": 0, "saturation": 1.14, "contrast": 1.06, "black": [0.02, 0.02, 0.03],
+                  "white": [1.0, 1.0, 1.0], "grain": 2, "scanlines": False, "vignette": False, "color_bits": 8,
+                  "dither": False, "bloom": 0.15, "tint": "none", "sharp_pixels": True,
+                  "hd_res": [360, 640], "samples": 4},
 }
 TINTS = ["none", "warm", "cool", "purple", "sunset", "pink", "sepia", "noir", "gameboy"]
 CAPTION_EFFECTS = ["none", "pop", "bounce", "fade"]

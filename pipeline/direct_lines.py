@@ -142,6 +142,14 @@ def parse_directions(line, marks):
     for fm in list(re.finditer(r"\bfire\s*:\s*([^,\]]+)", inner, re.I))[::-1]:
         d.setdefault("fire", []).insert(0, fm.group(1).strip().lower())     # "fire: window", "fire: off"
         inner = inner[:fm.start()] + inner[fm.end():]
+    ht = re.search(r"\b(?:hat|cap|wearing)\s*:\s*([^,\]]+)", inner, re.I)
+    if ht:                                   # "[hat: propeller]" ... "[hat: off]" (direct_story.hats carries it on)
+        d["hat"] = ht.group(1).strip().lower()
+        inner = inner[:ht.start()] + inner[ht.end():]
+    mg = re.search(r"\b(?:magnify|magnifier|magnifying_glass|zoom)\s*:\s*([^,\]]+)", inner, re.I)
+    if mg:                                   # "[magnify: germs]": a magnifying glass held up, its lens full of germs
+        d["magnify"] = mg.group(1).strip().lower()                 # (direct_story.magnifiers)
+        inner = inner[:mg.start()] + inner[mg.end():]
     hd = re.search(r"\b(?:hold|holding|holds|show_off)\s*:\s*([^,\]]+)", inner, re.I)
     if hd:                                   # "[hold: bag of nuts]": that thing in her hand, held up (label on it)
         d["hold_thing"] = hd.group(1).strip()
@@ -309,8 +317,11 @@ CAM_WORDS = {    # -> camera ("[mid, wave]" asked the animation maker to invent 
     **dict.fromkeys("mid mid_shot midshot medium_shot waist full full_shot two_shot".split(), "medium"),
     **dict.fromkeys("close close_up closeshot close_shot face closer closerup closer_up".split(), "closeup"),
     **dict.fromkeys("wide_shot long long_shot establishing far_shot".split(), "wide"),
-    **dict.fromkeys("overhead top_down birds_eye aerial".split(), "high"),
-    **dict.fromkeys("low_angle worms_eye".split(), "low"),
+    **dict.fromkeys("overhead aerial".split(), "high"),
+    **dict.fromkeys("top_down topdown birds_eye birdseye from_above".split(), "top"),
+    **dict.fromkeys("low_angle".split(), "low"),
+    **dict.fromkeys("worms_eye worm_eye wormseye from_the_floor floor_cam".split(), "worm"),
+    **dict.fromkeys("tilt tilted tilted_angle canted dutch_angle dutch_tilt".split(), "dutch"),
     **dict.fromkeys("phone phone_cam front_camera facecam face_cam video_call vlog".split(), "selfie"),
     **dict.fromkeys("extreme_closeup extreme_close_up eyes".split(), "macro"),
     **dict.fromkeys("first_person your_eyes viewer viewer_pov".split(), "pov"),

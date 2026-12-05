@@ -1195,6 +1195,62 @@ rendered in production)
   within `LENS_NEAR` 1.8 m and inside the frame's width, or (thin but tall, r < 0.35) right on the line to her
   (r + 0.2) - the guitar filled a side shot of her room.
 
+## Cosy life-sim round (2026-12-05, from a cosy life-sim Reel the user sent; "Yes, all of them"; `tests/test_life_sim.py`;
+dev storyboards `zz_check_hud`, `zz_check_magnify`, `zz_check_pickup`, `zz_check_hats`, `zz_check_cosy` at 540x960
+(scratch `bigsb.py`); HUD + captions burned on storyboard stills; NOT yet rendered in production)
+- **Fixes from production "What if clouds could be milked?"** (per-shot grid of its frames): Made 3D demo things were
+  huge (their def's radius / height said nothing about the model) - `blender_cast.measured(root)` = the built meshes'
+  bbox, demo size `want = max(DEMO_MIN 0.42, min(DEMO_H 0.9, height x DEMO_GROW 2))`; sky `puffs` filled close-ups -
+  now a far layer (`blender_fx` spec `depth` (18, 30) m behind her, `floor` z 5, never hidden as `near`); snowflakes
+  by the lens (`near` scales with particle size: max(near, 6 x size)); `visual_plan.thing_name` keeps whole words
+  (describing words out, a one-word "with" tail kept when it fits 24 chars: "milk can with cloud shap" was cut
+  mid-word) and `held_things` runs an asked `[hold:]` through it; a co-star's line never puts the thing in HER hand
+  (`apply`: hold only without a `Name:` label - it comes on instead); `CAMS["high"]` (0, -2.3, 4.3) (6.7 m away = two
+  specks). Not fixed: the writer's nonsense lines ("WWMPP").
+- **Game captions** `CAPTION_STYLES["game"]` (one word, 0.03 H, at 0.31 H, outline 2): `vgrad` = a top-to-bottom
+  yellow -> orange gradient made by `run_episode.vgrad_lines` (len(stops) copies of the Dialogue line, each
+  `\clip`ped to a horizontal band of the letters - ASS has no vertical gradient); `mark_under`. Watermark corner
+  `under-captions` (or `mark_under` with a bottom corner): a Mark line per shot centred just under that shot's
+  caption position (close cameras' low captions too), else the old single corner line.
+- **HP bars / risk dials over a head** (`overlays` kinds `hp` (hp/health/healthbar) and `gauge` (risk/gauge/dial),
+  `HEAD_KINDS`; `[hp: 100]`, `[hp: ratboy 40]`, `[risk: high]` (`LEVELS`), `[gauge: fear 70]`, `off`): `events()`
+  gathers `heads[(kind, who)]` -> `head_hud`: drawn every `HEAD_STEP` 0.125 s at the head's place (x 0.2-0.8 W, y
+  clamped), values tween over TWEEN, a dial sits higher when that head has an HP bar; `_hp` (bar + "HP : n"),
+  `_gauge` (half disc, green / yellow / red band, needle, name). Head places come from Blender:
+  `timing.shots[i].head = {who: [[rel_frame, x, y]]}` (`world_to_camera_view` of aim_head + 0.24 m x cam_scale,
+  every 3 frames, only when `EP["_head_track"]` - run_episode sets it when a shot's hud has a HEAD_KIND - and not for
+  `_no_render`); multi-scene merges carry it; no data (storyboards, old renders) = centred near the top.
+  `hud_kinds.hp/gauge` (Settings + editor ticks).
+- **Magnifier** (`direct_story.magnifiers`, before `held_things`): `[magnify: germs]` (`direct_lines`: magnify /
+  magnifier / zoom:) or her line with a `LENS_FOR` word (`lens_of`: germs / atoms / mites always, cells / sugar /
+  crystals... only with `LENS_CUES`; `NOT_CELL` cell phone...) -> cast `<lens>_magnifier` {held, `magnifier`} (the
+  LAST word picks the stock prop: `magnifier_germs` matched the germ prop), hold / vanish at the next line, first beat
+  closeup + push_in (medium: the lens was too small), `MAX_MAGNIFY` 2, never the hook / others' lines. Stock
+  `magnifying_glass` variants `LENSES` (plain, germs, cells, atoms, bugs, crystals) add a `pic` part with `round`
+  + `glow`: `stock_art` `LENSES` (40x40 `lens_<v>.png`), `blender_sets.picture_part` round = a 24-gon disc with
+  UVs, `glow` = unlit. Held size up to 42 cm (`blender_cast`, like writing).
+- **Pickup rings** (`captions.hud_kinds.pickup`, default on -> run_episode `ep["pickup_rings"]` so the picture key
+  changes): `blender_cast.pickup_ring` for every `demo` thing (not place signs): a glowing unlit torus + a faint
+  BLENDED disc (`faint_glow`) parented to the thing (pops in / vanishes with it), a white Arial Black name
+  (`pickup_name`, title case, <= 18 chars) on a dark plate, `billboard` (blender_build's per-shot LOCKED_TRACK). A
+  text's dimensions are 0 before it's drawn - the plate is sized from the letter count. Editor Text tab tick when
+  the cast has a demo thing (re-renders the frames).
+- **Hats** (`pipeline/blender_hats.py`; shot `hat`; `[hat: propeller]` -> `direct_story.hats` carries it until
+  `[hat: off]`, `hat_kind` / `HAT_WORDS`): propeller (four-colour cap by face angle, stem, spinning blades), party,
+  crown, top, cowboy, wizard, chef, bow - primitives on an empty attached to the head bone at the crown (`crown_of`:
+  the highest vertex within 3.5 cm of the head's middle, between the ears); `VRoidRig.write` -> `blender_hats.write`
+  (shown / hidden by scale, the propeller spun). Main character only, VRoid rigs only.
+- **Cameras** `dutch` ((0.9, -2.4, 1.3) head 32 mm, `CAM_ROLL` 0.3 rad, sign alternating per shot: TRACK_TO keeps the
+  horizon, so a tilted camera starts turned + rolled and uses DAMPED_TRACK), `worm` ((0.35, -3.2, 0.4) head 26 mm -
+  from 1.6 m / 12 cm it looked up her skirt), `top` ((0, -0.55, 3.2) body 24 mm; she looks up: `look_at_lens`).
+  CAM_WORDS tilt / dutch_angle, worms_eye, top_down / birds_eye (overhead / aerial stay `high`); in CLOSE_CAMS,
+  CLOSE_CAPTION_CAMS, overlays.CLOSE, FSTOPS, EMOTE_SCALE, LENS_LOOK.
+- **Template `cosy_explainer`** (🎮, game captions, beat_words 2, move_every 2, pacing `cams` = its own camera cycle -
+  `direct(cams=)`, a `MOOD_KEY`): hat + HP at the hook, a `[@ place]` per point, `[risk:]`, HP drops and refills,
+  `[magnify:]`, camera words welcome. In `ideas.TEMPLATE_IDS`.
+- **Look preset "Cosy Game"**: sharp pixels, `hd_res` [360, 640] (samples 4), saturation 1.14, contrast 1.06, bloom
+  0.15, grain 2, no scanlines / vignette / tint. Never forced by the template; N64 Haze stays the default.
+
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no
   procedural tail on actor rigs); speaking people are always Actors - role match, else a generic actor in new colours
@@ -2066,6 +2122,7 @@ too. CLI `python pipeline/review.py episodes/<id>.json` (needs the build folder)
 | `pipeline/picture_colors.py` | voice-venv (Pillow): sky/middle/ground colours and palette of a picture (scene from a picture). |
 | `pipeline/blender_lights.py` | The mood lights' lights (stage spotlight, desk lamp, backstage, sun shafts for `rays`), following her, on while their light is current. |
 | `pipeline/blender_puff.py` | Cartoon smoke puffs (shot `puff`) blown from her mouth. |
+| `pipeline/blender_hats.py` | Silly hats on her head (shot `hat`): built on the head bone, shown per shot, the propeller spun. |
 | `pipeline/blender_fire.py` | Fire: flames on cast things / set props / the ground (shot `fire`, fire-named cast things). |
 | `pipeline/blender_fx.py` | Particle effects `FX` (rain, snow, droplets, bubbles, dust, specks, sparkles, embers, petals, leaves, confetti, beams, stars, speed_lines, fireflies, hearts, music_notes, coins, candy, puffs, sprinkles, pixels, bolts, bats, paws). Shared mesh per shape, per-object colour, world-space motion wrapped in a box between each shot's camera (`CAM_POS`) and her. Shot `particles` or the set's default. Runs after the cameras. `effective()` applies `assets/fx_overrides.json`. |
 | `pipeline/fx_preview.py` | Looping preview clips of the effects → `assets/fx_previews/<fx>.mp4/.jpg` (stars/fireflies on a night set). |
