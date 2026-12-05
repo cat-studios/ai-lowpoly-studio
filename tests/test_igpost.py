@@ -93,6 +93,22 @@ class Post(unittest.TestCase):
         upd.assert_called_once()
         self.assertEqual(igpost.posted("v")["media_id"], "M1")
 
+    def test_facebook_login_token_gets_the_cover_picture_too(self):
+        sent = []
+        pic = igpost.OUT / "v_cover.jpg"
+        pic.write_bytes(b"j")
+        with mock.patch("postiz.cover_for", return_value=(pic, 2500, "a")), \
+                mock.patch("igreply.creds", return_value=("EAAtoken", "1")), mock.patch("zipline.configured", return_value=True), \
+                mock.patch("zipline.upload", return_value="https://z/u/c.jpg") as up, \
+                mock.patch("igreply._json_call", side_effect=lambda p, t, b: sent.append(b) or {"id": "C1", "uri": "u"}), \
+                mock.patch.object(igpost, "_rupload"), mock.patch.object(igpost, "wait_ready"), \
+                mock.patch("igreply._call", return_value={}), mock.patch("stats.update"):
+            igpost.post("v", {"caption": "c"}, log=lambda *_: None, sleep=lambda s: None)
+        self.assertEqual(sent[0]["cover_url"], "https://z/u/c.jpg")
+        self.assertNotIn("thumb_offset", sent[0])
+        self.assertEqual(sent[0]["upload_type"], "resumable")
+        up.assert_called_once()                       # only the cover: the video goes by the resumable upload
+
     def test_processing_error(self):
         with mock.patch("igreply._call", return_value={"status_code": "ERROR", "status": "bad"}):
             with self.assertRaises(igpost.PostError):
