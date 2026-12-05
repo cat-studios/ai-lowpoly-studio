@@ -514,7 +514,7 @@ def _add(recipe, kind, pos, rot_deg=0.0, v=None, s=1.0, z=0.0):
 
 
 FLOOR_DETAIL = {"planks": "wood", "checker": "tile", "checker_small": "tile_small", "metal": "metal",
-                "grass": "grass", "sand": "sand", "snow": "snow", "road": "asphalt"}
+                "grass": "grass", "sand": "sand", "snow": "snow", "road": "asphalt", "stone": "stone", "dirt": "sand"}
 # light -> (fill [colour, sun strength], outdoor rim colour, rim watts)
 RIG_LIGHT = {"day": (["#b8ccff", 0.55], "#fff2d6", 1200.0),
              "sunset": (["#8f9cff", 0.5], "#ffa060", 1400.0),
@@ -582,8 +582,18 @@ def recipe(pid):
             parts += [SB.box((x, 0, 0.045), (0.04, 16.0, 0.01), SB._shade(c, 0.75)) for x in (-3, -1.5, 0, 1.5, 3)]
             SB._piece(rec, "base_deck", parts, (0.0, 2.0), 0.05, 0.0)
             rec["custom_props"]["base_deck"]["place"] = "floor"
-    dz = 0.0
-    for t in p["things"]:
+    place_things(rec, p["things"], marks)
+    rec["marks"] = marks
+    return rec
+
+
+def place_things(rec, things, marks=None, tag=None):
+    """T / W / on() things into the recipe (wall things against that wall); a thing with `mark` adds a walk-to mark
+    in front of it to `marks`. `tag` = a key set True on every prop added (home.py: "season")."""
+    rec.setdefault("props", [])
+    rec.setdefault("custom_props", {})
+    start = len(rec["props"])
+    for t in things:
         if "wall" in t:
             d = SP.stock_def(t["kind"], t["kind"], "", t["v"])
             depth = max(0.04, min(0.4, d.get("width", 0.3) * 0.3))
@@ -595,13 +605,91 @@ def recipe(pid):
                 pos, rot = (HW - 0.08 - depth / 2, t["x"]), 90.0
             _add(rec, t["kind"], pos, rot, t["v"], t["s"], t["z"])
             continue
-        _add(rec, t["kind"], t["pos"], t["rot"], t["v"], t["s"], t["z"] + dz)
-        if t.get("mark"):
+        _add(rec, t["kind"], t["pos"], t["rot"], t["v"], t["s"], t["z"])
+        if t.get("mark") and marks is not None:
             x, y = t["pos"]
             d = rec["custom_props"].get(_stock_key(t["kind"], t["v"])) if t["kind"] in SP.STOCK else None
             r = float((d or {}).get("radius") or 0.8) * t["s"]
             marks[t["mark"]] = [round(x, 2), round(y - min(2.0, r + 0.6), 2)]
-    rec["marks"] = marks
+    if tag:
+        for pr in rec["props"][start:]:
+            pr[tag] = True
+    return rec
+
+
+# --------------------------------------------------------------------------- variants
+# A ready place is used by many videos; each video gets one of VARIANTS of it (picked from its title, so a re-render
+# is the same): as built / mirrored left-right with other furniture colours / other wall colours / both. Her room and
+# your edited copies are never varied.
+VARIANTS = 4
+WALL_HUES = (28, -36, 50)          # degrees the walls' / trim's hue turns
+
+
+def _hue(hexc, deg, sat=1.0):
+    import colorsys
+    h = hexc.lstrip("#")
+    r, g, b = (int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
+    hh, ll, ss = colorsys.rgb_to_hls(r, g, b)
+    r, g, b = colorsys.hls_to_rgb((hh + deg / 360.0) % 1.0, ll, min(1.0, ss * sat))
+    return "#%02x%02x%02x" % tuple(round(v * 255) for v in (r, g, b))
+
+
+def variant_of(title, sid):
+    import hashlib
+    return int(hashlib.md5(f"{sid}|{title}".encode("utf-8")).hexdigest(), 16) % VARIANTS
+
+
+def vary(rec, n):
+    """Variant n of a ready place's recipe (changed in place): 1 / 3 = mirrored left-right (marks too - left and right
+    swap names) and the stock furniture in its next colour variant; 2 / 3 = the walls and trim another colour."""
+    import stock_props as SPm
+    n = int(n) % VARIANTS
+    if not n or rec.get("home"):
+        return rec
+    rec["variant"] = n
+    if n in (1, 3):
+        for p in rec.get("props") or []:
+            x, y = p["pos"][:2]
+            p["pos"] = [round(-x, 3), y]
+            p["rot"] = round(-float(p.get("rot") or 0.0), 4)
+        marks = {}
+        for k, v in (rec.get("marks") or {}).items():
+            k2 = {"left": "right", "right": "left"}.get(k, k)
+            marks[k2] = [round(-v[0], 3), v[1]]
+        rec["marks"] = marks
+        for k, d in list((rec.get("custom_props") or {}).items()):
+            sid = (d or {}).get("stock")
+            vs = (SPm.STOCK.get(sid) or {}).get("variants") or []
+            if sid and len(vs) > 1 and not k.startswith(("souv", "base_")):
+                cur = d.get("variant") if d.get("variant") in vs else vs[0]
+                rec["custom_props"][k] = SPm.stock_def(sid, d.get("kind") or sid, d.get("looks", ""),
+                                                       vs[(vs.index(cur) + 1) % len(vs)])
+    if n in (2, 3) and rec.get("indoor"):
+        pal = rec.setdefault("palette", {})
+        deg = WALL_HUES[(n + len(rec.get("id", ""))) % len(WALL_HUES)]
+        for key in ("wall", "trim"):
+            if isinstance(pal.get(key), str) and pal[key].startswith("#"):
+                pal[key] = _hue(pal[key], deg, 1.05)
+    return rec
+
+
+def dress_made(rec):
+    """The ready places' finish for a set the studio made or a game map (2026-12-05, "the new look for made sets"):
+    the light setup (fill + rim), soft contact shadows under its floor things, and code-made floor / wall materials
+    where ComfyUI gave that surface no texture. Nothing a recipe already says is changed; never pattern worlds or
+    air sets (no ground); a map only gets the lights (its surfaces are the map's own colours)."""
+    if rec.get("ready") or rec.get("air") or rec.get("theme") == "opart" or rec.get("pattern"):
+        return rec
+    light = rec.get("shot_light") or rec.get("light") or ("night" if rec.get("night") else "day")
+    fill, rim_col, rim_w = RIG_LIGHT.get(light, RIG_LIGHT["day"])
+    lamp = (rec.get("palette") or {}).get("light") or "#ffe9a8"
+    rec.setdefault("lights", {"fill": list(fill), "rim": [lamp if rec.get("indoor") else rim_col, rim_w]})
+    if rec.get("map"):
+        return rec
+    rec.setdefault("contact_shadows", True)
+    if "materials" not in rec:
+        rec["materials"] = {"floor": FLOOR_DETAIL.get(rec.get("floor"), "plaster" if rec.get("indoor") else "grass"),
+                            "wall": "plaster"}
     return rec
 
 

@@ -187,7 +187,9 @@ Four tabs, each with previews and walkable places:
   👁 Show hidden places again brings them back.
 - **🗺 Game maps** - sets cut from Garry's Mod / Source maps (below). Picked first too, like ready places.
 - **🌀 Pattern worlds** - the trippy op-art voids (below), made and used like any set.
-- **🎲 Made sets** - everything the studio generated, newest first, with the Generate panels. **🧹 Move all made sets
+- **🎲 Made sets** - everything the studio generated, newest first, with the Generate panels. "📋 Places your
+  videos wanted" lists the places videos asked for that no ready place fitted, most asked first - build those next,
+  or 🎲 Make it. **🧹 Move all made sets
   to the trash** clears them out (to `sets/.trash/cleared-made-<time>/`; ready places, maps, pattern worlds and her
   room stay). Videos made in a removed set can't be rendered again until its files are moved back.
 - **How it's made** (also in Custom Video's Scenes step and Settings → AI tools):
@@ -405,6 +407,13 @@ side so you see the arm and the thing.
   shelf, then on the floor along the walls - 10 at most. Sets → Ready places → 🏠 Her room & souvenirs lists them
   (✕ takes one out); switch collecting off in Settings. If you had the old AI-made room, that popup offers
   "Use the hand-built room" (the old one goes to the trash, the souvenirs come along).
+  Each souvenir has a little card with the name of the video it came from, and the room's picture is redrawn when one
+  comes or goes. The room dresses up for the time of year: a Christmas tree and wreath in December, hearts for
+  Valentine's, flowers in spring, balloons for Cat Day in August, pumpkins and bats for Halloween (Settings → "Her room decorates itself
+  for the time of year").
+  **Start / end in her room** (Settings → "Start or end every video in her room", or per video in the editor's Text tab): a
+  short silent shot of her in her room opens the video (a look round under the title) and / or closes it (a wave
+  under the end card).
 - **Her own reaction sounds**: a little gasp when she's surprised, a giggle when she laughs, "hmm" when she
   thinks, "yay", "aww" or "nya" - in her own voice, just before the line (up to 3 per video; Settings → Render &
   audio → "Her own reaction sounds" switches them all off; the six switches under it turn off single ones, e.g.
@@ -832,7 +841,12 @@ video re-renders when you switch them.
 Ready places have their own light setup: a soft fill light from the other side, a rim light behind her that makes
 her stand out from the background, and soft shadows under the furniture. Their floors and walls have small
 textures drawn in code (wood planks, tiles with grout, brick, stone, grass, sand...) - soft and blurry like N64
-textures, in the place's own colours.
+textures, in the place's own colours. Sofas, beds, cushions and rugs get a woven fabric texture.
+Each video sees a ready place in one of four versions (as built, mirrored with other furniture colours, other wall
+colours, or both - Settings → Sets → "Vary the ready places"); a re-render keeps its version. Made sets and game maps
+get the same lights (and, for made sets, the shadows and textures) - Settings → "Ready-place finish for made sets".
+The gliding camera slides less, or not at all, when a prop would come into the way, and cameras keep clear of tall
+things right in front of the lens.
 
 Presets: N64 Haze (default), Clean Retro, VHS Tape, PS1 Crunch, Game Boy, Dreamy Pastel, Spooky Night, Toy Box (crisp big pixels, full colour, none of the haze),
 HD Anime (rendered at 540×960 with smooth edges and a soft glow - slower to render; her model's textures are still

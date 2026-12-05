@@ -442,6 +442,8 @@ async function openVideoEditor(id) {
   const drawText = () => `<label>Video language<select data-act="lang">${pairOpts([["", `Settings default (${langName(META.settings.language)})`],
       ...Object.entries(cat().languages || {})], ep.language || "")}</select></label>
     ${(ep.language || META.settings.language || "en") !== "en" ? `<div class="btns"><button data-act="trans">🌐 Check translation</button></div>` : ""}
+    <label>A shot in her room (🏠 My Room)<select data-act="bookend">${pairOpts([["__default", `Settings default (${({ "": "no", end: "end", start: "start", both: "start and end" })[(META.settings.home || {}).bookend || ""]})`],
+      ["", "No"], ["end", "At the end - she waves bye"], ["start", "At the start"], ["both", "Start and end"]], ep.home_bookend === undefined ? "__default" : ep.home_bookend)}</select></label>
     ${drawExtras()}
     <p class="muted small" style="margin-top:0">Subtitles and the title card. Tick to change for this video.</p>
     <div style="${VE_GRID}">${fieldRows("captions", D.captions, ep.captions || {})}</div>`;
@@ -642,6 +644,7 @@ async function openVideoEditor(id) {
         if (act === "ovr") { toggleOvr(el.dataset.obj, el.dataset.k, el.checked); return draw(m); }
         if (act === "val") { if (!el.disabled) setObj(el.dataset.obj, el.dataset.k, readVal(el)); return; }
         if (act === "lang") { if (el.value) ep.language = el.value; else delete ep.language; return draw(m); }
+        if (act === "bookend") { if (el.value === "__default") delete ep.home_bookend; else ep.home_bookend = el.value; return; }
         if (act === "extra") {               // on-screen extras for this video only (captions.hud_kinds / stickers)
           ep.captions = ep.captions || {};
           if (el.dataset.k === "stickers") ep.captions.stickers = el.checked;

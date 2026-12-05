@@ -36,6 +36,88 @@ SPOTS = [(-0.95, 3.7, SHELF_Z), (0.95, 3.7, SHELF_Z), (-0.32, 3.7, SHELF_Z), (0.
          (-1.7, -0.2, 0.0), (1.7, -0.3, 0.0)]
 
 
+LABEL_INK, LABEL_CARD = "#3a2a3a", "#fbf3e2"
+LABEL_STOP = {"a", "an", "the", "of", "on", "in", "to", "and", "or", "for", "with", "at", "by", "from", "if", "your",
+              "my", "is", "are"}
+SHELF_FRONT = 3.54            # the shelves' front face (y): the souvenirs' little labels hang there
+
+# --------------------------------------------------------------------------- seasons
+# Her room decorates itself for the time of year (Settings home.seasons): (name, (month, day) from, (month, day) to,
+# things in ready_sets' T / W format). Checked when the room is loaded - at render - so a video made on 3 December has
+# the tree up. The spots are left of the shelf (and the back wall over it), away from the souvenirs' spots.
+SEASONS = [
+    ("christmas", (12, 1), (1, 6), [("T", "christmas_tree", -1.85, 3.35, {"s": 0.85}),
+                                     ("T", "gift_pile", -1.75, 2.85, {"s": 0.55}),
+                                     ("W", "wreath", 0.0, 1.85, {}), ("T", "snowman_plush", 3.5, 1.75, {})]),
+    ("valentines", (2, 7), (2, 15), [("T", "heart", -1.85, 3.3, {"v": "pink", "s": 1.2}),
+                                     ("T", "balloon", -2.3, 3.05, {"v": "red"}),
+                                     ("T", "balloon", -1.45, 3.4, {"v": "pink"}),
+                                     ("T", "vase_flowers", 3.45, 1.75, {})]),
+    ("spring", (3, 20), (4, 25), [("T", "flower_basket", -1.6, 3.25, {}), ("T", "sunflower", -2.1, 3.45, {}),
+                                  ("T", "vase_flowers", 3.45, 1.75, {})]),
+    ("cat_day", (8, 6), (8, 10), [("W", "party_garland", 0.0, 2.0, {}), ("T", "balloon", -1.85, 3.3, {"v": "pink"}),
+                                  ("T", "balloon", -1.45, 3.4, {"v": "yellow"}), ("T", "cake_stand", -2.25, 3.1, {})]),
+    ("halloween", (10, 15), (11, 1), [("T", "jack_o_lantern", -1.85, 3.3, {"s": 1.4}),
+                                      ("T", "pumpkin", -2.3, 3.0, {}), ("T", "pumpkin", -1.4, 3.35, {"s": 0.8}),
+                                      ("W", "bat_swarm", 1.6, 2.6, {}), ("T", "candle_set", 3.45, 1.75, {})]),
+]
+
+
+def _in(day, a, b):
+    """(month, day) inside a..b - a range may run over New Year (12/1 .. 1/6)."""
+    return a <= day <= b if a <= b else day >= a or day <= b
+
+
+def season_of(today=None):
+    t = today or time.localtime()
+    day = (t.tm_mon, t.tm_mday) if hasattr(t, "tm_mon") else (t.month, t.day)
+    return next((s for s in SEASONS if _in(day, s[1], s[2])), None)
+
+
+def seasons_on():
+    return bool((S.load_settings().get("home") or {}).get("seasons", True))
+
+
+def decorate(rec, today=None):
+    """Take the old season's things out and put up this one's (none outside the seasons / when switched off)."""
+    import ready_sets as RS
+    rec["props"] = [p for p in rec.get("props") or [] if not p.get("season")]
+    rec.pop("season", None)
+    s = season_of(today) if seasons_on() else None
+    if s:
+        things = [RS.T(k, x, y, **o) if kind == "T" else RS.W(k, x, y, **o) for kind, k, x, y, o in s[3]]
+        RS.place_things(rec, things, tag="season")
+        rec["season"] = s[0]
+    return rec
+
+
+def label_text(sv):
+    """What a souvenir's label says: the video it came from, in two short lines ("Top 5 fast / animals")."""
+    t = " ".join(str(sv.get("from") or sv["kind"].replace("_", " ")).split())
+    words = t.split()
+    out = []
+    for w in words:
+        if len(" ".join(out + [w])) > 26:
+            break
+        out.append(w)
+    while len(out) > 1 and out[-1].lower().strip(",.:;!?-") in LABEL_STOP:      # not "... animals on"
+        out.pop()
+    words = out or [t[:26]]
+    if len(" ".join(words)) <= 12:
+        return " ".join(words)
+    half = max(1, (len(words) + 1) // 2)
+    return " ".join(words[:half]) + " / " + " ".join(words[half:]) if len(words) > 1 else words[0]
+
+
+def label_def(kind, text, w=0.5, h=0.12):
+    """A little cream card with the video's name on it (the sign text of blender_sets.sign_text)."""
+    return {"kind": kind, "name": "souvenir label", "by": "stock", "exact": True, "on": "floor", "complex": False,
+            "size_checked": True, "height": h, "width": w, "radius": w / 2,
+            "parts": [{"shape": "box", "pos": [0, 0, h / 2], "size": [w, 0.012, h], "color": LABEL_CARD}],
+            "sign": {"text": text, "color": LABEL_INK, "x": 0.0, "y": -0.008, "z": h / 2, "w": round(w * 0.9, 3),
+                     "h": round(h * 0.78, 3)}}
+
+
 def path():
     """Your copy (written here). Reading goes through load()."""
     return ROOT / "sets" / f"{HOME_ID}.json"
@@ -68,15 +150,18 @@ def exists():
     return True
 
 
-def load():
+def load(today=None):
     """Her room as it should be now: your edited copy as it is; a copy that only adds souvenirs = the hand-built room
-    (fresh from the repo) with those souvenirs placed; no copy = the hand-built room."""
+    (fresh from the repo) with those souvenirs placed; no copy = the hand-built room. Either way dressed for the time
+    of year (decorate) - not an older AI-made room (the seasons' spots are the hand-built room's)."""
     mine = _read(path()) if path().exists() else None
     if mine and not (mine.get("ready") and mine.get("souvenirs_only")):
-        return mine
+        if mine.get("ready"):
+            decorate(mine, today)
+        return place(mine) if mine.get("souvenirs") else mine
     rec = ready_recipe()
     rec.update(home=True, souvenirs=(mine or {}).get("souvenirs") or [], souvenirs_only=True)
-    return place(rec)
+    return place(decorate(rec, today))
 
 
 def save(rec):
@@ -100,7 +185,7 @@ def use_ready(log=print):
             f.replace(dest / f.name)
     rec = ready_recipe()
     rec.update(home=True, souvenirs=old.get("souvenirs") or [], souvenirs_only=True)
-    save(place(rec))
+    save(place(decorate(rec)))
     log(f"Her room is the hand-built one now ({len(rec['souvenirs'])} souvenir(s) kept; the old room is in "
         f"sets/.trash/{dest.name}).")
     return rec
@@ -145,7 +230,7 @@ def place(rec):
     """Souvenir props in the room: the old ones are taken out and the list is laid out again, newest first."""
     rec["props"] = [p for p in rec.get("props") or [] if not p.get("souvenir")]
     custom = rec.setdefault("custom_props", {})
-    for k in [k for k in custom if k.startswith("souv_")]:
+    for k in [k for k in custom if k.startswith(("souv_", "souvlabel_"))]:
         custom.pop(k)
     taken = [tuple(p.get("pos", (0, 0))[:2]) for p in rec["props"] if _blocks(p, custom)]
     shelf = any(p.get("kind", "").startswith("st_bookshelf_low") for p in rec["props"])
@@ -164,6 +249,15 @@ def place(rec):
         rec["props"].append({"kind": key, "pos": [x, y], "rot": round(rot, 2), "z": z,
                              "scale": round(min(1.0, (SHELF_H if z > 0 else SOUVENIR_H) / max(0.05, h)), 3),
                              "souvenir": True})
+        # its label: the video it came from, on the shelf's front edge / a little card on the floor in front of it
+        lk = "souvlabel_" + sv["kind"]
+        if z > 0:
+            custom[lk] = label_def(lk, label_text(sv))
+            pos, lz = [x, round(SHELF_FRONT - 0.012, 3)], round(SHELF_Z - 0.16, 3)
+        else:
+            custom[lk] = label_def(lk, label_text(sv), w=0.34, h=0.11)
+            pos, lz = [round(x + 0.36 * math.sin(rot), 3), round(y - 0.36 * math.cos(rot), 3)], 0.0
+        rec["props"].append({"kind": lk, "pos": pos, "rot": round(rot, 2), "z": lz, "scale": 1.0, "souvenir": True})
     return rec
 
 

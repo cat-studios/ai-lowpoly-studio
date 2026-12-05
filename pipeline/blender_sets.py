@@ -638,8 +638,11 @@ def p_custom(r, p, d):
         rx, ry, rz = (math.radians(v) for v in part.get("rot", (0, 0, 0)))
         glow = bool(part.get("glow"))
         col = part.get("color", "#9a9180")
-        P(kind, f"{p['kind']}_{i}", tuple(part.get("pos", (0, 0, sz))), (sx, sy, sz), col if glow else shade(col, f),
-          r, unlit=glow, rot=(rx, ry, rz), **kw)
+        o = P(kind, f"{p['kind']}_{i}", tuple(part.get("pos", (0, 0, sz))), (sx, sy, sz), col if glow else shade(col, f),
+              r, unlit=glow, rot=(rx, ry, rz), **kw)
+        if part.get("mat") and not glow and o is not None:     # a stock prop's soft part: woven fabric (blender_detail)
+            import blender_detail
+            blender_detail.apply(o, part["mat"], H.add_fog)
     if d.get("sign"):
         sign_text(r, p, d["sign"])
 

@@ -1157,6 +1157,44 @@ dev storyboard `zz_check_home` with 7 souvenirs; NOT yet rendered in production)
 - `direct_places.HOME_WORDS` lost a bare "bedroom" (her room always exists now - "bedroom" is the Bedroom place);
   "home" / "my room" / "at home" still pick her room. `r_bedroom` lost the words "home my room".
 
+## Room, places and camera polish (2026-12-05, "do them all" after the ideas list; `tests/test_room_extras.py`; dev
+storyboards `zz_check_home`, `zz_check_bookend`, `zz_check_var0-3`, `zz_check_made0-3`, `zz_check_glide`; NOT yet
+rendered in production)
+- **Seasons in her room** (`home.SEASONS`, Settings `home.seasons` default on): christmas 12/1-1/6, valentines
+  2/7-2/15, spring 3/20-4/25, cat_day 8/6-8/10, halloween 10/15-11/1 (`_in` runs over New Year). `home.load(today)`
+  -> `decorate`: the old `season: True` props out, this season's things in (ready_sets `T` / `W` format, placed by
+  `ready_sets.place_things(rec, things, marks, tag)` - split out of `recipe()`, same output), left of the shelf and
+  on the back wall, away from the souvenir spots. Only the hand-built room and edited copies of it (`ready`), never an
+  old AI room. New stock props: christmas_tree, wreath, snowman_plush, flower_basket (`stock_home.py`).
+- **Souvenir labels**: each souvenir gets a cream card `souvlabel_<kind>` (`label_def`, `sign` text = `label_text`:
+  the video's title, <= 26 chars, two lines with " / ", trailing `LABEL_STOP` words cut) - on the shelf's front edge
+  (`SHELF_FRONT`) under a shelf souvenir, 0.36 m in front of a floor one. Also `souvenir: True` (tests filter
+  `souvlabel_`). Her room's picture is redrawn after a souvenir comes (`run_episode` runs set_preview.py home) or is
+  taken out (Sets page ✕ -> a preview job).
+- **Bookends** (`run_episode.home_bookends`, after resolve_scenes; Settings `home.bookend` "" / start / end / both,
+  episode `home_bookend` wins, video editor Text tab select): a silent shot of her in her room (`bookend: True`,
+  `BOOKEND_S` start 1.3 s wide push_in look_around / end 1.6 s medium wave), the next shot keeps its own set + start
+  mark. Not when the video is set in her room, desktop / phone videos, her room hidden, or twice.
+- **Missed places** (`pipeline/missed_places.py`, `build/missed_places.json`): `direct_places.match_set` calls
+  `record(place)` when no ready place / map fits; `key_of` (filler words out, sorted), `_find` merges similar ones
+  (Jaccard >= 0.5), `seed` fills it once from your made sets, `top` drops ones a ready place fits now, `hide`.
+  Off under unittest unless `STUDIO_MISSES_TESTS`. Sets -> Made sets -> "📋 Places your videos wanted" (`GET
+  /api/sets/missed`, `POST /api/sets/missed/hide {key}`, 🎲 Make it = /api/sets/generate).
+- **Ready-place variants** (`ready_sets.vary(rec, n)`, `VARIANTS` 4, `variant_of(title, sid)` = md5; Settings
+  `sets.ready_variants`, episode `set_variant` wins, 0 = as built): 1 / 3 mirrored (props, rot, marks; left / right
+  swap names) + stock furniture in its next colour variant, 2 / 3 wall + trim hue turned (`WALL_HUES`). In
+  `embed_set` for ready recipes only - not her room, not your copy in `sets/`.
+- **Made sets / maps get the ready look** (`ready_sets.dress_made`, Settings `sets.made_look`): `lights` (RIG_LIGHT)
+  for both, made sets also `contact_shadows` + `materials` (FLOOR_DETAIL, + stone / dirt); never ready / air / opart;
+  a recipe's own values kept.
+- **Fabric on soft things** (`stock_props.SOFT` main parts, `ALL_FABRIC` every part -> part `mat: "fabric"`;
+  `blender_sets.p_custom` -> `blender_detail.apply`); the fabric pattern is stronger.
+- **Cameras and props** (`blender_build`): the glide checks both ends of its slide (`glide_k` 1 / 0.5 / 0, logged
+  "[cam] shot N: the glide is shorter / off"); flat things under `FLAT_H` 0.08 m (rugs) are no obstacles; `OBST_H`
+  keeps heights; a prop >= `LENS_H` 0.5 m tall blocks the view when it's within r + `LENS_GAP` 0.4 m of the lens, or
+  within `LENS_NEAR` 1.8 m and inside the frame's width, or (thin but tall, r < 0.35) right on the line to her
+  (r + 0.2) - the guitar filled a side shot of her room.
+
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no
   procedural tail on actor rigs); speaking people are always Actors - role match, else a generic actor in new colours
@@ -2072,6 +2110,7 @@ too. CLI `python pipeline/review.py episodes/<id>.json` (needs the build folder)
 | `pipeline/series.py` | A series job: `llm.series_titles`, then each episode through the studio's own API (`call`, `slug`, `LENGTHS` are reused by batch). |
 | `pipeline/weekly.py` | Weekly plan: `due()`, `pick()` (fresh ideas, starred first, mixed kinds); `server.plan_loop` submits the batch (+ Postiz drafts). |
 | `pipeline/stats.py` | 📊 Stats: Instagram Graph API fetch (token from Settings), title matching to videos, typed views, `summary()` averages. |
+| `pipeline/missed_places.py` | Places videos asked for that no ready place / map fitted (counted, merged, shown on Sets -> Made sets). |
 | `pipeline/home.py` | Her room (set `home`, a hand-built ready place): `load` (the room + souvenirs), `collect` (a souvenir after each render), `place` (shelf, then floor), `use_ready` (an old AI-made room -> the hand-built one). |
 | `pipeline/animlib.py`, `animgen.py` | Animations as data (pose vocabulary `ARM`/`HEAD`/`BODY`, `library()`), and the maker: Ollama writes one, `check_render` + vision score, `ensure(word)` for unknown bracket words. |
 | `pipeline/set_bases.py` | Set style A: 12 hand-built bases with palettes, wall pieces and slots; `dress()` (one AI call), `_Picker`, `palette_pass` (style B). |

@@ -374,6 +374,14 @@ def handle(h, method, parts):
             return h.send_json(SV.submit(set_job(args, title)).to_dict())
         if method == "POST" and arg == "trash_made":     # 🧹 move every set the studio generated to sets/.trash
             return h.send_json(trash_made())
+        if arg == "missed":                               # places videos wanted that no ready place fits
+            import missed_places
+            if method == "GET":
+                sets = catalog.all_sets()
+                missed_places.seed(sets)
+                return h.send_json({"places": missed_places.top(20, sets)})
+            if method == "POST" and sub == "hide":
+                return h.send_json({"ok": missed_places.hide(str((h.body_json() or {}).get("key") or ""))})
         if method == "POST" and arg == "unhide":         # bring back hidden ready places / the Cafe / Park
             setgen.unhide()
             return h.send_json({"ok": True})
@@ -477,5 +485,7 @@ def handle(h, method, parts):
             return h.send_json({"ok": True, "souvenirs": len(home.use_ready(log=lambda m: None).get("souvenirs") or [])})
         if method == "DELETE" and arg == "souvenir" and len(parts) > 2:
             home.remove(parts[2])
+            cmd = [sys.executable, "-u", str(SV.PIPE / "set_preview.py"), home.HOME_ID]      # her room's picture again
+            SV.submit(SV.Job("set", "Her room's picture", cmd))
             return h.send_json({"ok": True})
     return h.fail("unknown API call", 404)

@@ -100,7 +100,9 @@ DEFAULTS = {
                    "design": True, "design_model": "",
                    "daily_limit": 2.0},     # dollars a day; reached = local AI until midnight (0 = no limit)
     "server": {"pin": ""},                 # optional PIN for phones on your network (empty = no PIN)
-    "home": {"souvenirs": True},
+    # her room: souvenirs from the videos, decorations for the time of year, and (bookend "start" / "end" / "both")
+    # a short silent shot of her there at the start or the end of every video - the channel's signature
+    "home": {"souvenirs": True, "seasons": True, "bookend": ""},
     "instagram": {"token": "", "user_id": ""},   # Stats: your posts' numbers (Graph API, read only)
     # Stats: YouTube numbers. The API key is ideas.youtube_key. client/refresh = optional OAuth for retention numbers
     "youtube": {"channel_id": "", "client_id": "", "client_secret": "", "refresh_token": ""},
@@ -126,7 +128,9 @@ DEFAULTS = {
     "sets": {"style": "base",            # how new sets are made: base (hand-built, A) / palette / judged / classic
              "use_ollama": True,           # let Ollama design new sets (falls back to pure random)
              "look_check": True,           # the picture model checks new sets (and redesigns ones that don't fit)
-             "prop_check": True},          # ...and new props (a redesign, then a drawn picture) - slower, better
+             "prop_check": True,           # ...and new props (a redesign, then a drawn picture) - slower, better
+             "ready_variants": True,       # each video sees a ready place a little differently (mirrored / colours)
+             "made_look": True},           # made sets + game maps get the ready places' lights, shadows, materials
     # the Ideas page's trend sources (pipeline/ideas.py): each can be switched off; keys are optional
     "ideas": {"google_trends": True, "google_news": True, "wikipedia": True, "did_you_know": True,
               "on_this_day": True, "nasa": True, "holidays": True, "bluesky": True, "hackernews": True,

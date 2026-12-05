@@ -109,7 +109,7 @@ def draw(kind, seed=7):
     elif kind == "fabric":                 # a woven criss-cross
         for y in range(h):
             for x in range(w):
-                px[y][x] = 0.95 + 0.05 * ((x // 2 + y // 2) % 2) + rng.uniform(-0.02, 0.02)
+                px[y][x] = 0.9 + 0.1 * ((x // 2 + y // 2) % 2) + rng.uniform(-0.03, 0.03)
     else:                                  # grass / sand / snow / asphalt / sugar: speckles over soft patches
         amp, patch = {"grass": (0.14, 0.1), "sand": (0.07, 0.06), "snow": (0.035, 0.04),
                       "asphalt": (0.12, 0.05), "sugar": (0.08, 0.04)}[kind]

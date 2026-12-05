@@ -878,5 +878,61 @@ MORE = {
                      "scatter", "table", (), ("birthday", "cake", "wax", "light", "vigil")),
 }
 
+
+# --------------------------------------------------------------------------- seasons (her room's decorations, home.py)
+def b_christmas_tree(v):
+    c = _c(v, {"white": "#e8eef2", "pink": P["pink_l"]}, P["green_d"])
+    out = [box(0, 0, .14, .42, .42, .28, P["red"]), cyl(0, 0, .32, .08, .08, .2, P["brown"])]
+    for k, (z, w) in enumerate(((.62, 1.05), (1.05, .82), (1.43, .58), (1.75, .34))):
+        out.append(cone(0, 0, z, w, w, .55, c, main=True))
+    cols = [P["red"], P["gold"], P["sky"], P["pink"], P["white"]]
+    for k in range(14):                       # baubles round the cones, more of them low down
+        a = k * 2.4
+        z = .5 + (k / 14) * 1.25
+        r = .48 * (1 - (z - .4) / 1.6) + .06
+        out.append(sph(r * math.cos(a), r * math.sin(a) - .02, z, .09, .09, .09, cols[k % 5],
+                       glow=k % 3 == 0))
+    out.append(pyr(0, 0, 2.1, .2, .06, .2, P["gold"], glow=True))         # the star
+    return out
+
+
+def b_wreath(v):
+    c = _c(v, {"gold": P["gold"]}, P["green_d"])
+    out = []
+    for k in range(12):
+        a = 2 * math.pi * k / 12
+        out.append(sph(.22 * math.cos(a), 0, .3 + .22 * math.sin(a), .16, .08, .16, c, main=True))
+    out += [sph(.22 * math.cos(a), -.03, .3 + .22 * math.sin(a), .05, .05, .05, P["red"]) for a in (.6, 2.2, 3.8, 5.3)]
+    out.append(box(0, -.03, .1, .16, .03, .1, P["red"]))                    # the bow
+    return out
+
+
+def b_snowman_plush(v):
+    return [sph(0, 0, .14, .28, .26, .26, P["white"], main=True), sph(0, 0, .36, .2, .19, .19, P["white"]),
+            cone(.0, -.11, .36, .03, .07, .03, P["orange"], rot=(90, 0, 0)),
+            sph(-.04, -.08, .4, .025, .02, .025, P["black"]), sph(.04, -.08, .4, .025, .02, .025, P["black"]),
+            cyl(0, 0, .48, .17, .17, .03, P["red"]), cyl(0, 0, .54, .1, .1, .1, P["red"]),
+            box(0, -.02, .27, .24, .2, .04, P["red"])]                  # scarf
+
+
+def b_flower_basket(v):
+    out = [cyl(0, 0, .09, .4, .32, .18, P["wood"]), box(0, 0, .3, .04, .04, .34, P["wood"], rot=(0, 90, 0))]
+    cols = [P["pink"], P["yellow"], P["white"], P["red"], "#b48ae8"]
+    out += [sph(.12 * math.cos(k * 1.3), .1 * math.sin(k * 1.3), .22, .1, .1, .08, cols[k % 5], main=k == 0)
+            for k in range(7)]
+    return out
+
+
+MORE.update({
+    "christmas_tree": _e("Christmas tree", ["christmas tree", "xmas tree", "holiday tree", "decorated tree"], 2.2,
+                         b_christmas_tree, "Party", "near", "floor", ("green", "white", "pink")),
+    "wreath": _e("Wreath", ["wreath", "christmas wreath", "holiday wreath", "door wreath"], .6, b_wreath, "Party",
+                 "wall", "wall", ("green", "gold"), ("laurel", "flower")),
+    "snowman_plush": _e("Snowman plush", ["snowman plush", "toy snowman", "plush snowman", "snowman toy"], .58,
+                        b_snowman_plush, "Toys", "near"),
+    "flower_basket": _e("Flower basket", ["flower basket", "basket of flowers", "easter basket", "spring basket"], .5,
+                        b_flower_basket, "Plants", "near", "floor"),
+})
+
 import stock_props as _stock  # noqa: E402
 _stock.add_more(MORE, __name__)

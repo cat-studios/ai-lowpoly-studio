@@ -1818,9 +1818,13 @@ def _obstacles():
             continue
         d = custom.get(kind) or {}
         r = float(d.get("radius") or 0) or float(table.get(d.get("kind") or kind, 0.0) or 0.0)
+        h = float(d.get("height") or 0) * float(p.get("scale") or 1.0)
+        if d and 0 < h < FLAT_H:            # a rug / mat: walked on, never in the way (2026-12-05)
+            continue
         if r > 0:
             out.append((float(p["pos"][0]), float(p["pos"][1]), r))
-            h = float(d.get("height") or 0) * float(p.get("scale") or 1.0)
+            if h:
+                OBST_H[out[-1]] = h
             if h >= TALL_H and not d.get("parts") == [] and not kind.startswith("base_"):
                 TALL_PROPS.add(out[-1])
     return out
@@ -1830,6 +1834,11 @@ def _obstacles():
 # on the line to her (production zz_test_fire_ghost: a 1.5 m floor lamp filled half of the ghost's close-ups)
 TALL_H = 1.2
 TALL_PROPS = set()
+FLAT_H = 0.08                  # flatter floor things (rugs) don't count as obstacles
+OBST_H = {}                    # (x, y, r) -> height, where known
+LENS_H = 0.5                   # a prop this tall right in front of the lens fills the frame (a guitar by a side camera)
+LENS_GAP = 0.4
+LENS_NEAR = 1.8                # ...or this near the lens inside the frame's width (~0.25 x distance each side)
 OBST = _obstacles()
 
 
@@ -2459,6 +2468,17 @@ def _view_blocked(cam, tgt, fr=None):
         if (p - t).length < 0.3:                         # that's the speaker herself (a cast person speaking)
             continue
         tree = (ox, oy, r) in PARK_TREES or (ox, oy, r) in TALL_PROPS   # at head height: in the way beside her too
+        if not cast and OBST_H.get((ox, oy, r), 1.0) >= LENS_H and (p - c).length < LENS_NEAR:
+            if (p - c).length < r + LENS_GAP:
+                return True                              # right in front of the lens, whatever its size
+            u = (p - c).dot(seg) / max(seg.length_squared, 1e-6)
+            if 0 < u < 0.85 and (c + seg * u - p).length < r + 0.25 * u * seg.length:
+                return True                              # near the lens and inside the frame's width: it fills the frame
+        if not cast and not tree and r < 0.35 and OBST_H.get((ox, oy, r), 0.0) >= LENS_H                 and (p - t).length > r + 0.35:
+            # thin but tall (a guitar, a floor lamp's pole, 2026-12-05): in the way when it's right on the line to her
+            u = (p - c).dot(seg) / max(seg.length_squared, 1e-6)
+            if 0.05 < u < 0.85 and (c + seg * u - p).length < r + 0.2:
+                return True
         if not cast and not tree and (r < 0.35 or (p - t).length < r + 0.35):   # small props, the furniture she stands at
             continue
         if tree and (p - c).length < r + 0.6:                       # a tree beside the lens fills half the frame
@@ -2752,8 +2772,29 @@ for si, shot in enumerate(SHOTS):
     con.target = aim_obj
     con.track_axis, con.up_axis = "TRACK_NEGATIVE_Z", "UP_Y"
     move = shot.get("move", "static")
+    glide_k = 1.0
     if move == "static" and GLIDE and not cut:
         move = "glide"
+        # the slide's two ends checked like the still spot (a prop, a tree, a cast member, a map wall): a shorter slide,
+        # else none (2026-12-05: a glide could pass right by a prop)
+        side = Vector((-off.y, off.x, 0.0))
+        if side.length > 1e-6:
+            span = GLIDE_SHARE * Vector((off.x, off.y, 0.0)).length
+            fm = (f0 + f1) // 2
+            for k in (1.0, 0.5, 0.0):
+                ends = [off + side.normalized() * span * k * sg for sg in (-1, 1)]
+                bad = any(_view_blocked(center + e, loc_of[fr], fr) for e in ends for fr in (f0, fm, f1))
+                if not bad and MAP_BVH is not None:
+                    bad = any((_wall_clear([(center, loc_of[fm], fm)], e) - e).length > 0.05 for e in ends)
+                if not bad:
+                    glide_k = k
+                    break
+            else:
+                glide_k = 0.0
+            if glide_k < 1.0:
+                print(f"[cam] shot {si + 1} ({name}): the glide is {'shorter' if glide_k else 'off'} - something in the way")
+            if not glide_k:
+                move = "static"
     if move == "static":
         cam.location = center + off
         for fr in range(f0, f1 + 1):
@@ -2776,7 +2817,7 @@ for si, shot in enumerate(SHOTS):
             elif move == "glide":            # sideways across her, one way on even shots, back on odd ones
                 side = Vector((-o.y, o.x, 0.0))
                 if side.length > 1e-6:
-                    span = GLIDE_SHARE * Vector((o.x, o.y, 0.0)).length * (1 if si % 2 == 0 else -1)
+                    span = GLIDE_SHARE * glide_k * Vector((o.x, o.y, 0.0)).length * (1 if si % 2 == 0 else -1)
                     o = o + side.normalized() * lerp(-span, span, smooth(u))
             elif move == "shake":
                 o += Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1))) * 0.06
