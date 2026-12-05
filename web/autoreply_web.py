@@ -72,6 +72,11 @@ def handle(h, method, parts):
     if method == "POST" and arg == "renew":            # Settings: 🔁 Renew the token now
         st = igreply.renew_token(force=True, log=lambda m: logs.event(f"INSTAGRAM {m}"))
         return h.send_json({"ok": not st.get("error"), "error": st.get("error"), "expires": st.get("expires")})
+    if method == "POST" and arg == "forget":           # someone asked for their data to be deleted (privacy policy)
+        b = h.body_json()
+        n = igreply.forget(b.get("user"))
+        logs.event(f"INSTAGRAM deleted {n} record(s) of a person who asked")
+        return h.send_json({"ok": True, "deleted": n})
     if method == "POST" and arg == "run":
         run("by hand")
         return h.send_json(state())

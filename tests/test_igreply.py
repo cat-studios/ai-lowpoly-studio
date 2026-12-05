@@ -97,5 +97,19 @@ class RunOnce(unittest.TestCase):
             self.assertTrue(igreply.run_once(log=lambda *_: None)["errors"])
 
 
+class Privacy(unittest.TestCase):
+    def test_old_records_forgotten_and_forget_one_person(self):
+        now = time.time()
+        db = {"replied": {"a": {"at": now - 100 * 86400, "user": "old"}, "b": {"at": now, "user": "Fan"},
+                          "c": {"at": now, "user": "other"}}, "runs": []}
+        written = {}
+        with mock.patch.object(igreply.S, "write_json", side_effect=lambda p, d: written.update(d)):
+            igreply.save(db, now=now)
+            self.assertEqual(set(written["replied"]), {"b", "c"})          # past KEEP_DAYS: gone
+            with mock.patch.object(igreply, "load", return_value=written):
+                self.assertEqual(igreply.forget("@fan"), 1)
+            self.assertEqual(set(written["replied"]), {"c"})
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1398,6 +1398,10 @@ browser-checked in dev; never run against the live API - no token in dev or prod
   `instagram.token` into the raw `config/settings.json` (Settings' 💾 Save sends MASK, so it keeps the file's newest).
   `autoreply_web.loop` calls it every minute (cheap; also when the auto-reply is off); `POST /api/autoreply/renew`;
   `check()` returns `expires` / `renewed` / `renewable` -> the igcheck line + 🔁 Renew now.
+- **Privacy** (`docs/privacy.html`, GDPR / Lithuania; `docs/meta-app-review.md` for Meta's App Review): it promises
+  answered-comment records go after 90 days (`igreply.KEEP_DAYS`, pruned in `save`) and deletion on request
+  (`igreply.forget(username)`, CLI `forget`, `POST /api/autoreply/forget`, Settings 🗑 Delete someone's data). Keep the
+  policy true when changing what igreply stores or sends.
 
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no
