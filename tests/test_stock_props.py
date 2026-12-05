@@ -41,7 +41,7 @@ class Stock(unittest.TestCase):
     def test_matching_is_loose_but_not_silly(self):
         self.assertEqual(SP.match("shiny_old_red_alarm_clock"), "alarm_clock")
         self.assertEqual(SP.match("coins"), "coin_stack")
-        for k in ("pizza_oven", "phone_booth", "orion", "rain", "dog"):
+        for k in ("pizza_oven", "orion", "rain", "dog"):
             self.assertIsNone(SP.match(k), k)
 
     def test_variants_and_colours(self):

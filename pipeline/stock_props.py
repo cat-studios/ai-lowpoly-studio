@@ -1414,6 +1414,32 @@ VARIANT_WORDS = {
 }
 
 
+def add_more(more, mod=""):
+    """Adds another stock file's props (safe to call twice with the same dict)."""
+    for sid, e in more.items():
+        if STOCK.get(sid, e) is not e:
+            raise ValueError(f"stock prop id {sid} is in {mod} and already in the catalogue")
+        STOCK[sid] = e
+
+
+def _merge_more():
+    """The other stock files (2026-12-05: home, town, nature, fantasy) add their props here. They import this module
+    for the helpers; one imported first is still loading here (no MORE yet) and adds itself at its end (add_more)."""
+    import importlib
+    for mod in ("stock_home", "stock_town", "stock_nature", "stock_fantasy"):
+        try:
+            more = getattr(importlib.import_module(mod), "MORE", None)
+        except ModuleNotFoundError as exc:
+            if exc.name != mod:
+                raise
+            continue
+        if more is not None:
+            add_more(more, mod)
+
+
+_merge_more()
+
+
 def match(kind, looks=""):
     """The stock prop id for a thing's name, or None. The thing's OWN word (propwords.head: the last word, or the
     one before "of") must be in one of the entry's phrases, and every word of that phrase must be in the name -
@@ -1493,8 +1519,9 @@ def stock_def(sid, kind=None, looks="", variant=None):
                 p["color"] = colour
     x0, x1, y0, y1, z0, z1 = _measure(parts)
     f = e["height"] / max(1e-6, z1 - z0)
+    ws -= {w for ph in e["words"] for w in PW.words(ph)} | set(sid.split("_"))   # its own name: "toy blocks"
     tiny = {"tiny", "mini", "miniature", "pocket"} | (set() if sid in ("robot", "rocket") else {"toy"})
-    f *= 0.25 if ws & tiny else \
+    f *=0.25 if ws & tiny else \
         0.55 if ws & {"small", "little"} else 1.8 if ws & {"giant", "huge", "enormous", "massive"} else 1.0
     cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
     for p in parts:
