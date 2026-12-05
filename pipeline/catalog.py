@@ -84,6 +84,7 @@ CAMERAS = {
 
 MOVES = {
     "static": "Camera stays still",
+    "glide": "Slowly slide sideways",
     "push_in": "Slowly move closer",
     "pull_out": "Slowly move away",
     "orbit": "Circle around",

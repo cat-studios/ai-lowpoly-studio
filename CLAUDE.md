@@ -1111,8 +1111,15 @@ production)
   `blender_sets.contact_shadows`: under every floor thing (bottom < 8 cm, >= 25 cm tall, footprint <= 4.5 m) a
   BLENDED black disc 22 cm past its edges, dark to 2/3 of the radius then fading (`CONTACT_ALPHA` 0.45; the
   gradient's mapping is flat in z - the disc's top face is generated z = 1, which made it fully clear).
-- Not done yet from the same plan: DOF + a gliding camera option, code-made materials (wood, tiles, brick, fabric,
-  grass).
+- **Background blur + gliding camera** (Settings -> Look `look.dof`, `look.glide`, default off; storyboard
+  `zz_check_dof`): `run_episode` copies them from the merged look into the episode (`ep["dof"]`, `ep["glide"]` - so
+  the picture key changes; the rest of the look is ffmpeg). Blender: `DOF` -> every shot camera `dof.use_dof`,
+  `focus_object` = its aim (her, the pair's middle, a cutaway's target), `FSTOPS` by camera (closeup 1.2 ... wide 4,
+  tiny 8: the renders are small, so wide open to show). `GLIDE` turns `static` shots (not cutaways) into move `glide`
+  (also a `catalog.MOVES` word): the camera slides sideways across her, `GLIDE_SHARE` 0.14 of its distance each way,
+  alternating direction per shot. Not checked against props: a glide can pass close to one (the clear-view check is
+  for the static spot).
+- Not done yet from the same plan: code-made materials (wood, tiles, brick, fabric, grass).
 
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no

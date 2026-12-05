@@ -820,6 +820,15 @@ when she actually says it (the voice engines report when every word is spoken); 
 white then yellow. Where a new line starts, the picture dips to black for a moment (a quick dark flash, like the
 reference Reels; Settings -> "Dark flash between lines", or `"line_flash": false` in an episode's look).
 
+Two camera options (Settings -> Look, both off unless you switch them on; an episode's look can set them too):
+**Background blur** (`"dof": true`) - the camera focuses on her and the background goes soft, most in close-ups and
+hardly at all in wide shots. **Gliding camera** (`"glide": true`) - shots where the camera would stand still slowly
+slide sideways instead (a script or shot can also ask for the move `glide`). Both change the rendered picture, so a
+video re-renders when you switch them.
+
+Ready places have their own light setup: a soft fill light from the other side, a rim light behind her that makes
+her stand out from the background, and soft shadows under the furniture.
+
 Presets: N64 Haze (default), Clean Retro, VHS Tape, PS1 Crunch, Game Boy, Dreamy Pastel, Spooky Night, Toy Box (crisp big pixels, full colour, none of the haze),
 HD Anime (rendered at 540×960 with smooth edges and a soft glow - slower to render; her model's textures are still
 small, so close-ups stay a little soft) - globally

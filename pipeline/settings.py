@@ -33,6 +33,8 @@ DEFAULTS = {
         "tint": "none",                  # none, warm, cool, purple, sepia, noir, gameboy, sunset
         "sharp_pixels": False,           # True = crisp nearest-neighbour pixels, no blur at all
         "line_flash": True,              # a quick dark flash at the cut where a new line starts (reference Reels)
+        "dof": False,                    # background blur: the camera focuses on her (stronger in close-ups)
+        "glide": False,                  # shots that would stand still slowly slide sideways instead
     },
     "captions": {
         "style": "pixel",                # pixel / boxed / highlight (run_episode.CAPTION_STYLES)
