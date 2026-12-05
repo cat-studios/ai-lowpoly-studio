@@ -2560,6 +2560,14 @@ def _wall_clear(views, off, reach=1.0, spins=(0.0,)):
 
 rng = random.Random(3)
 first_cam = None
+# camera options from the look (run_episode copies them in): background blur, a slow slide instead of standing still
+DOF = bool(EP.get("dof"))
+GLIDE = bool(EP.get("glide"))
+# f-stop by camera: the closer the shot, the softer the background (renders are small - wide open to show at all)
+FSTOPS = {"closeup": 1.2, "macro": 1.0, "dramatic": 1.2, "fisheye": 2.0, "selfie": 1.4, "pov": 1.4,
+          "medium": 1.8, "side": 1.8, "low": 1.8, "high": 2.2, "lead": 1.8, "back": 1.8, "face_off": 1.6,
+          "wide": 4.0, "tiny": 8.0, "silhouette": 4.0}
+GLIDE_SHARE = 0.14             # how far it slides: this share of the camera's distance, each way
 SHOT_CAMS = []
 CAM_POS = {}         # frame -> camera position (particles fill the space the camera sees)
 for si, shot in enumerate(SHOTS):
@@ -2731,12 +2739,21 @@ for si, shot in enumerate(SHOTS):
     cd = bpy.data.cameras.new(f"cam{si}")
     cd.lens = lens
     cd.clip_start, cd.clip_end = 0.05, 300
+    if DOF:
+        try:
+            cd.dof.use_dof = True
+            cd.dof.focus_object = aim_obj
+            cd.dof.aperture_fstop = FSTOPS.get(name, 2.0)
+        except Exception as e:
+            print(f"[cam] no depth of field: {e}")
     cam = bpy.data.objects.new(f"cam{si}_{name}", cd)
     scene.collection.objects.link(cam)
     con = cam.constraints.new("TRACK_TO")
     con.target = aim_obj
     con.track_axis, con.up_axis = "TRACK_NEGATIVE_Z", "UP_Y"
     move = shot.get("move", "static")
+    if move == "static" and GLIDE and not cut:
+        move = "glide"
     if move == "static":
         cam.location = center + off
         for fr in range(f0, f1 + 1):
@@ -2756,6 +2773,11 @@ for si, shot in enumerate(SHOTS):
             elif move == "follow":
                 base = loc_of[fr].copy()
                 base.z = 0
+            elif move == "glide":            # sideways across her, one way on even shots, back on odd ones
+                side = Vector((-o.y, o.x, 0.0))
+                if side.length > 1e-6:
+                    span = GLIDE_SHARE * Vector((o.x, o.y, 0.0)).length * (1 if si % 2 == 0 else -1)
+                    o = o + side.normalized() * lerp(-span, span, smooth(u))
             elif move == "shake":
                 o += Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1))) * 0.06
             cam.location = base + o

@@ -9,6 +9,8 @@ const S_TABS = {
       ["render.height", "Render height", "range", { min: 256, max: 768, step: 32 }, "Keep 9:16 with the width (216×384, 288×512…)."],
       ["look.sharp_pixels", "Razor-sharp pixels", "bool", {}, "Turns off the softness for crisp PS1-style pixels."],
       ["look.line_flash", "Dark flash between lines", "bool", {}, "A quick dip to black where each new line starts (not between the beats of one line)."],
+      ["look.dof", "Background blur", "bool", {}, "The camera focuses on her and the background goes soft - most in close-ups, hardly in wide shots."],
+      ["look.glide", "Gliding camera", "bool", {}, "Shots where the camera would stand still slowly slide sideways instead."],
       ["look.blur", "Pixel softness", "range", { min: 0, max: 4, step: 0.1 }, "Blur after the pixel upscale."],
       ["look.color_bits", "Colour depth (bits)", "range", { min: 2, max: 8, step: 1 }, "5 = N64-style 15-bit colour, 8 = full colour."],
       ["look.dither", "Dithering", "bool", {}, "Checkerboard dithering when reducing colours."],

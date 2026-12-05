@@ -2127,6 +2127,11 @@ def main():
     if look0.get("hd_res") and not ep.get("render_res"):       # a smooth look (HD Anime): bigger, anti-aliased
         ep["render_res"] = list(look0["hd_res"])
         ep["samples"] = int(look0.get("samples") or 8)
+    # camera options from the look (2026-12-05): they change the frames, so they go into the episode Blender reads
+    # (and the picture key) - the rest of the look is the ffmpeg pass
+    for k in ("dof", "glide"):
+        if look0.get(k):
+            ep[k] = True
     ep.setdefault("render_res", [cfg["render"]["width"], cfg["render"]["height"]])
     ep.setdefault("fps", cfg["render"]["fps"])
     if args.preview:
