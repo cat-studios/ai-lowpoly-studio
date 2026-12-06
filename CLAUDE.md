@@ -1501,6 +1501,12 @@ browser-checked in dev; never run against the live API - no token in dev or prod
   Facebook once `facebook.page_id` is set; Auto-make calendar selects gained Facebook / both; Calendar Post now
   uses the platform's icon.
 
+- **Couch date alone** (production `your_snowflake_judge_keeps_resetting_120613481`, idle auto-make, 2026-12-06): a
+  regular guest is a cast person, not a seated main character, so she sat alone and `seated()` crashed on `_side`
+  None (`float(None)`). Every `_side` read uses `or 1` now; `batch.PAIR_KINDS` (couch_date, duo_vibe) take one of your
+  other characters (`autopick.co_star_ids`) as the co-star - a regular only satisfies Conversation - else the classic
+  kind.
+
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no
   procedural tail on actor rigs); speaking people are always Actors - role match, else a generic actor in new colours
