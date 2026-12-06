@@ -1418,7 +1418,11 @@ browser-checked in dev; never run against the live API - no token in dev or prod
   "18:00"], days ["Mon"...]}` (list rows; names or 0-6), `next_slot` (>= `LEAD` 10 min ahead, `SLOT_GAP` 30 min from
   that platform's waiting posts, local time), `add` / `move` (also brings back cancelled / missed / failed) / `update`
   (spec) / `cancel` (kept) / `delete` (off the list, into the file's `deleted` (100 kept), not while posting;
-  `POST /api/schedule/<id>/delete`, 🗑 in the item dialog and on Coming up rows), `tick(start_job, job_state)`: due -> a job (`schedule_web._start`), posting -> posted /
+  `POST /api/schedule/<id>/delete`, 🗑 in the item dialog and on Coming up rows), 🚀 Post everywhere
+  (`schedule_web.POST_ALL` instagram / facebook / youtube - NEVER tiktok, the user 2026-12-07; `post_all_plan` =
+  `_not_ready` / already posted / posting per platform, `post_all` in a thread: a waiting item -> `move` to now, else
+  `add` now with `spec_for` + `everywhere`, then `tick`; `GET|POST /api/schedule/postall`; Videos `data-postall`,
+  `tests/test_post_all.py`), `tick(start_job, job_state)`: due -> a job (`schedule_web._start`), posting -> posted /
   failed by the job's status ("gone" = the server restarted: failed, "check Instagram before posting it again"), more
   than `LATE_HOURS` 12 late = missed. `month(y, m)` adds the studio's straight-away posts from output/instagram.json.
 - `web/schedule_web.py`: `/api/schedule` (GET month + upcoming + platforms + next slot, `slot`, `video/<key>`, POST add,

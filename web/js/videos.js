@@ -189,6 +189,7 @@ function drawVideos() {
         ${!v.previous ? `<button data-igpost="${esc(v.key)}" title="Post it to Instagram as a Reel or trial reel - now or at a time you pick">📸 Instagram</button>` : ""}
         ${!v.previous ? `<button data-fbpost="${esc(v.key)}" title="Post it to your Facebook Page as a video or a Reel - now or at a time you pick">📘 Facebook</button>` : ""}
         ${!v.previous ? `<button data-ytpost="${esc(v.key)}" title="Upload it to your YouTube channel as a Short - now or at a time you pick">▶ YouTube</button>` : ""}
+        ${!v.previous ? `<button data-postall="${esc(v.key)}" title="Post it now to Instagram, Facebook and YouTube at once (not TikTok) with the AI's captions and your posting defaults">🚀 Post everywhere</button>` : ""}
         ${!v.previous ? `<button data-ttpost="${esc(v.key)}" title="Send it to your TikTok inbox as a draft - you add the caption and post it in the TikTok app">🎵 TikTok</button>` : ""}
         ${META.settings.postiz?.url ? `<button data-pz="${esc(v.key)}">📤 Postiz</button>` : ""}
         ${META.settings.zipline?.url ? `<button data-zip="${esc(v.key)}" title="Upload to your Zipline and copy the link">🔗 Link</button>` : ""}
@@ -263,6 +264,29 @@ function drawVideos() {
     if (!r.ok) throw new Error(r.error);
     try { await navigator.clipboard.writeText(r.url); toast("Link copied ✓"); }
     catch { await uiPrompt("Your link", { label: "Copy it from here", value: r.url, ok: "Done" }); }
+  })));
+  $$("[data-postall]").forEach((b) => b.onclick = guard(async (e) => busy(e.currentTarget, "🚀 Checking…", async () => {
+    const video = b.dataset.postall;
+    const r = await api("GET", `/api/schedule/postall?video=${encodeURIComponent(video)}`);
+    const names = { instagram: "📸 Instagram", facebook: "📘 Facebook", youtube: "▶ YouTube" };
+    const plan = r.plan || {};
+    const go = Object.keys(plan).filter((p) => plan[p].go);
+    const rows = Object.keys(plan).map((p) => `<li>${names[p] || esc(p)}: ${plan[p].go
+      ? (plan[p].item ? "posts now (the one waiting on the calendar, with its caption)" : "posts now")
+      : `<span class="muted">skipped - ${esc(plan[p].why)}</span>`}</li>`).join("");
+    if (!go.length) {
+      await openModal({ title: "🚀 Post everywhere", body: `<p>Nowhere to post it right now:</p><ul>${rows}</ul>`,
+        buttons: [{ label: "OK", primary: true, value: null }] });
+      return;
+    }
+    const ok = await openModal({ title: "🚀 Post everywhere", body: `<p>It goes live straight away (TikTok is never included):</p>
+      <ul>${rows}</ul><p class="muted small">Captions are written by the AI with your posting defaults (Settings), like the
+      calendar's auto posts. To change a caption first, use that platform's own button instead.</p>`,
+      buttons: [{ label: "Cancel", value: null }, { label: `🚀 Post to ${go.length}`, primary: true, value: true }] });
+    if (!ok) return;
+    const p = await api("POST", "/api/schedule/postall", { video });
+    if (!p.ok) throw new Error(p.error || "couldn't post");
+    toast(`🚀 Posting to ${go.length} - the jobs start once the captions are written (see the job panel / 📅 Calendar)`);
   })));
   $$("[data-igpost]").forEach((b) => b.onclick = guard(async (e) => busy(e.currentTarget, "✍ Getting ready…", async () => {
     const video = b.dataset.igpost, box = document.getElementById("pz-" + video);

@@ -815,6 +815,10 @@ The "Comment WORD and I'll send you…" trick from growth Reels, built in. Setti
    caption and options you set. The **📅 Calendar** page (top bar) shows the month: waiting, posted (also the ones you
    posted straight away), failed and missed posts; click one to change its time or caption, post it now, cancel it (kept, greyed) or 🗑 delete it (off the calendar; a waiting post also has a 🗑
    in the Coming up list; a posted one stays on the platform).
+   **🚀 Post everywhere** (Videos cards): posts it NOW to Instagram, Facebook and YouTube at once - never TikTok. It
+   first lists which go and which are skipped (not set up, already posted, being posted); a post already waiting on
+   the calendar goes now with its own caption, the others get the AI's captions and your posting defaults. They show
+   on the calendar like any post.
    Cards show "📅 9 Dec, 18:00". The studio has to be running at that time; a post up to 12 hours late still goes
    out when it starts again, an older one is marked missed so you pick a new time. Other platforms join this calendar
    when the studio posts to them itself (Postiz drafts keep their own calendar in Postiz).
