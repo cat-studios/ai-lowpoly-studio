@@ -286,12 +286,22 @@ SECRETS = [("postiz", "api_key"), ("ideas", "youtube_key"), ("ideas", "nasa_key"
            ("zipline", "token")]   # never sent to the browser
 
 
+# Written by the studio itself (🔑 Connect YouTube), never by the Settings page: a page opened before connecting
+# still holds "" and its 💾 Save wiped the new login (production, 2026-12-06).
+SERVER_OWNED = [("youtube", "refresh_token"), ("youtube", "connected_as")]
+
+
 def save_settings(data):
     data = copy.deepcopy(data)
     stored = None
     for group, key in SECRETS:
         g = data.get(group)
         if isinstance(g, dict) and g.get(key) == MASK:          # unchanged secret: keep the stored one
+            stored = stored or load_settings()
+            g[key] = (stored.get(group) or {}).get(key, "")
+    for group, key in SERVER_OWNED:                            # always the stored value
+        g = data.get(group)
+        if isinstance(g, dict):
             stored = stored or load_settings()
             g[key] = (stored.get(group) or {}).get(key, "")
     write_json(SETTINGS_FILE, deep_merge(DEFAULTS, data))
