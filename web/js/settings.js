@@ -556,7 +556,8 @@ function drawSettingsTab(st) {
       <button type="button" id="ig-forget" class="ghost small" title="Someone asked for their data to be deleted (your privacy policy)">🗑 Delete someone's data</button></div>
       <div class="muted small" style="margin-top:4px">Records of answered comments are deleted after 90 days by themselves.</div></div>`;
     else if (type === "zipcheck") return `<div class="row small" style="gap:8px;align-items:center;margin:4px 0 8px"><span id="zip-check" class="muted">…</span><button type="button" id="zip-recheck" class="ghost small" title="Check again">🔄</button></div>`;
-    else if (type === "idlelive") return `<div id="idle-live" class="idle-live small">${idleText(IDLE)}</div>`;
+    else if (type === "idlelive") return `<div id="idle-live" class="idle-live small">${idleText(IDLE)}</div>
+      <div class="row small" style="gap:8px;align-items:center;margin:4px 0 8px"><button type="button" id="idle-now" class="small" title="One auto-make round right now with the settings below - no waiting for a quiet spell. Works with the switch off and leaves it as it is.">▶ Make videos now</button><span class="muted">one round now, with the settings below - the switch stays as it is</span></div>`;
     else if (type === "select") input = `<select data-key="${key}">${options(opts.map(String), String(v), (typeof o.labels === "function" ? o.labels() : o.labels) || {})}</select>`;
     else if (type === "text") input = `<input type="text" data-key="${key}" value="${esc(v)}" placeholder="${esc(o.placeholder || "")}">`;
     else if (type === "password") input = `<input type="password" data-key="${key}" value="${esc(v || "")}" autocomplete="off" placeholder="${v ? "" : "paste your key"}">${v === "__saved__" ? '<span class="pill ok">saved</span>' : ""}`;
@@ -733,6 +734,15 @@ function drawSettingsTab(st) {
     box.innerHTML = `${r.on ? "🟢 On" : "⚪ Off"} · ${r.videos || 0} video(s) with a keyword · ${r.sent || 0} DM(s) sent in all<br>${last}`;
   };
   if ($("#ig-check", body)) { igCheck(); $("#ig-recheck", body).onclick = guard(igCheck); document.addEventListener("settings-saved", igCheck, { once: true }); }
+  if ($("#idle-now", body)) $("#idle-now", body).onclick = guard(async (e) => busy(e.currentTarget, "▶ Starting…", async () => {
+    const n = Math.max(1, Math.min(3, +((META.settings?.idle || {}).count || 1)));
+    if (!await uiConfirm(`Make ${n} video${n > 1 ? "s" : ""} now with your auto-make settings?`, { ok: "▶ Make them" })) return;
+    const r = await api("POST", "/api/idle/run");
+    if (r.error) return toast("Not started: " + r.error, true);
+    IDLE = r; drawIdle();
+    toast("Auto-make started - the batch shows in the jobs at the top right");
+    setTimeout(refreshIdle, 3000);
+  }));
   if ($("#ig-retry", body)) $("#ig-retry", body).onclick = guard(async (e) => busy(e.currentTarget, "🔁 Retrying…", async () => {
     const r = await api("POST", "/api/autoreply/retry");
     toast(r.retried ? `Tried ${r.retried} failed DM(s) again - see the line above` : "No failed DMs to retry");
@@ -815,8 +825,8 @@ let IDLE = null;
 const fmtMin = (sec) => sec < 60 ? "under a minute" : `${Math.ceil(sec / 60)} min`;
 function idleText(i) {
   if (!i) return "";
+  if (i.making) return (i.on ? "🟢 <b>On</b>" : "🟢 <b>Making videos</b> (started by hand; the switch is off)") + " - making a video now (see the jobs at the top right).";
   if (!i.on) return "⚪ <b>Off</b> - nothing is made by itself.";
-  if (i.making) return "🟢 <b>On</b> - making a video now (see the jobs at the top right).";
   if (i.why === "busy") return "🟢 <b>On</b> - waiting: something is rendering or queued. It starts after that and a quiet spell.";
   if (i.why === "not quiet") return `🟢 <b>On</b> - waiting for quiet: the next video starts in about ${fmtMin(i.wait)} if nobody uses the studio.`;
   if (i.why === "low disk") return `🟡 <b>On but paused</b> - only ${i.free_gb} GB free on the disk (needs 15 GB). Free up disk space on Settings → 🛠 Maintenance.`;

@@ -137,6 +137,10 @@ Open items:
     🌙 Auto-make, and a 🌙 pill in the top bar (`#idle-pill`, only while on: auto / making / paused, polled every
     30 s, click = that tab). Settings' 💾 Save always sends the server's current `idle.on` (a page opened earlier
     can't flip it back).
+  - **▶ Make videos now** (2026-12-06, the user: "add option to manually enable auto making"): `server.run_idle_now`
+    = `POST /api/idle/run` -> `run_idle_batch` in a thread (old ideas are fetched first) with the Auto-make settings, no
+    quiet wait, switch on or off (untouched); refused while a round is being set up (`IDLE_NOW`) or making, or on low
+    disk. `idle_info().making` counts the set-up too. Button `#idle-now` under `idlelive` (asks first). `tests/test_idle.py`.
 - **Local / cloud AI** (the user, 2026-11-27: "a way in the settings to enable local ai, and cloud ai"): Settings
   `ai {local, cloud}` + `openrouter {key (secret), text, model, vision, vision_model, design, design_model}`.
   `llm._chat` routes every call: job = "vision" when it has images, else `llm._JOB` (contextvar, `llm.job("design")`

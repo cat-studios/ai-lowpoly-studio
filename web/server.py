@@ -369,9 +369,37 @@ def idle_info():
     st = idle_state(S.load_settings().get("idle") or {}, jobs, time.time(), ACTIVITY["at"],
                     shutil.disk_usage(ROOT).free / 1e9)
     mine = [j for j in jobs if j.kind == "batch" and (j.title or "").startswith("Idle auto-make")]
-    st["making"] = any(j.status in ("queued", "running") for j in mine)
+    st["making"] = any(j.status in ("queued", "running") for j in mine) or IDLE_NOW["starting"]
     st["last"] = max([j.started or 0 for j in mine] + [0]) or None
     return st
+
+
+IDLE_NOW = {"starting": False}                  # a hand-started round is being set up (ideas fetch, picking)
+
+
+def run_idle_now():
+    """POST /api/idle/run (the user, 2026-12-06: "add option to manually enable auto making"): one auto-make round now
+    with the Auto-make settings - no quiet wait, works with the switch off, and doesn't turn it on. Refused while an
+    auto-make round is already being set up or making videos. Runs in a thread: refreshing old ideas can take minutes."""
+    st = idle_info()
+    if st["making"] or IDLE_NOW["starting"]:
+        return {**st, "error": "auto-make is already making videos - see the jobs at the top right"}
+    if st["free_gb"] < IDLE_MIN_FREE_GB:
+        return {**st, "error": f"only {st['free_gb']} GB free on the disk (needs {IDLE_MIN_FREE_GB} GB)"}
+    cfg = S.load_settings().get("idle") or {}
+    IDLE_NOW["starting"] = True
+
+    def go():
+        try:
+            logs.event(f"IDLE AUTO-MAKE started by hand ({max(1, min(3, int(cfg.get('count', 1))))} video(s))")
+            run_idle_batch(cfg)
+        except Exception as exc:
+            logs.event(f"IDLE AUTO-MAKE (by hand) error: {exc.__class__.__name__}: {str(exc)[:200]}")
+        finally:
+            IDLE_NOW["starting"] = False
+
+    threading.Thread(target=go, daemon=True).start()
+    return {**st, "started": True, "making": True}
 
 
 def counts_as_use(path, headers):
@@ -881,6 +909,8 @@ class Handler(BaseHTTPRequestHandler):
                 cfg.setdefault("idle", {})["on"] = bool((self.body_json() or {}).get("on"))
                 S.save_settings(cfg)
                 logs.event(f"IDLE AUTO-MAKE switched {'on' if cfg['idle']['on'] else 'off'}")
+            if method == "POST" and arg == "run":     # ▶ Make videos now: one round right away, switch on or off
+                return self.send_json(run_idle_now())
             return self.send_json(idle_info())
 
 
