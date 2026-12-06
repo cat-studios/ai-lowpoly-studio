@@ -789,8 +789,9 @@ The "Comment WORD and I'll send you…" trick from growth Reels, built in. Setti
    the auto-reply the token needs comments + messages (`instagram_business_manage_comments`,
    `instagram_business_manage_messages`); Stats only needs insights. 🔄 checks it.
 2. **Give a video a keyword**: Custom Video → Script step → 💬 Comment keyword (the word, what they get, your
-   message), or the video editor's Text tab, or switch on "Give every new video a keyword" for random videos,
-   batches, series and auto-make (one word from the title). The last line says it, the end card shows
+   message), or the video editor's Text tab, or switch on "Give new videos a keyword" for random videos,
+   batches, series and auto-make (one word from the title) - only "How many of them" % get one (30 % to start: the
+   same video goes to TikTok and YouTube, where nobody answers the keyword). The last line says it, the end card shows
    "COMMENT WORD", and the Postiz Instagram caption says it too.
 3. **Answer keyword comments** (switch): while the studio runs it reads your recent posts' comments every few
    minutes and DMs everyone who commented the word (Instagram allows one private reply per comment, within 7 days),

@@ -106,7 +106,7 @@ DEFAULTS = {
     "home": {"souvenirs": True, "seasons": True, "bookend": ""},
     # Instagram straight from its API: Stats numbers + the comment-keyword auto-reply (igreply.py)
     "instagram": {"token": "", "user_id": "", "app_id": "", "app_secret": "", "autoreply": False, "reply_every": 3, "public_reply": True,
-                  "cta_auto": False, "cta_gift": "text", "cta_message": "",
+                  "cta_auto": False, "cta_chance": 30, "cta_gift": "text", "cta_message": "",
                   # the Videos page's 📸 Instagram button (igpost.py): the Post box starts with these
                   "trial_reels": True, "graduation": "SS_PERFORMANCE", "share_to_feed": True, "first_comment": True,
                   "cover": "a"},
