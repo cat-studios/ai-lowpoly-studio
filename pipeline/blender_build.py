@@ -1327,7 +1327,7 @@ def _arm_to(p, side, pose, w):
 
 def _near_side(seg):
     """The arm on the other one's side: L when they sit on my left (+x)."""
-    return "L" if seg["a"].get("_side", 1) > 0 else "R"
+    return "L" if (seg["a"].get("_side") or 1) > 0 else "R"     # alone: _side None
 
 
 def seated(p, t, T, seg, hip):
@@ -1346,7 +1346,7 @@ def seated(p, t, T, seg, hip):
         p["bob"] = -(hip - 0.12) + 0.25 * p["bob"]
         p["legL"] = p["legR"] = -1.45
         p["kneeL"] = p["kneeR"] = 1.7
-        p["legs_side"] = SIT_LEGS_SIDE * -float(a.get("_side", 1))     # knees angled away from the other one
+        p["legs_side"] = SIT_LEGS_SIDE * -float(a.get("_side") or 1)   # knees angled away from the other one (alone: None)
     p["knees_in"] = SIT_KNEES_IN
     p["shift"] = 0.0
     p["lean"] -= 0.05
@@ -1365,7 +1365,7 @@ def a_touch(p, t, T, seg):
     """The one touching: the near arm reaches over to the other one (a head pat, a poke on the cheek, an arm round
     the shoulders or the waist, or round the neck on their lap), chest and head turned to them."""
     do = seg["a"].get("_do") or seg["anim"]
-    side = seg["a"].get("_side", 1)
+    side = seg["a"].get("_side") or 1
     near = _near_side(seg)
     w = smooth(min(1.0, t / 0.45))
     _arm_to(p, near, TOUCH_ARMS.get(do, TOUCH_ARMS["cuddle"]), w)
@@ -1390,7 +1390,7 @@ def a_touched(p, t, T, seg):
     """The one being touched: leans into it - the head tips towards the other one, eyes on them (a pat nods the
     head down a little; someone on the lap gets an arm round them)."""
     do = seg["a"].get("_do") or ""
-    side = seg["a"].get("_side", 1)
+    side = seg["a"].get("_side") or 1
     w = smooth(min(1.0, max(0.0, t - 0.25) / 0.45))
     p["turn"] += side * 0.35 * w
     if do == "pat":

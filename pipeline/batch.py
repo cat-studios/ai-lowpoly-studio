@@ -26,6 +26,8 @@ MAX_IDEAS = 10
 ROOT = Path(__file__).resolve().parent.parent
 
 
+PAIR_KINDS = {"couch_date", "duo_vibe"}      # need a co-star (a main character), a regular guest isn't enough
+
 def wait_job(base, jid, limit=40 * 60):
     """A studio job (the scene) through the API: its finished job, or an error."""
     t0 = time.time()
@@ -129,14 +131,21 @@ def main(spec_path):
             br_on = bool(spec.get("brainrot") or idea.get("brainrot"))       # 🧠 brain rot mode (Settings tab)
             regs = list(idea.get("regulars") or spec.get("regulars") or [])  # a guest picked for this video (autopick)
             co = [str(c) for c in (idea.get("co_stars") or spec.get("co_stars") or []) if c]   # another main character
-            if tpl_id in randomvid.NEEDS_CO_STAR and not regs and not co:   # a chat needs someone to talk to
+            if tpl_id in randomvid.NEEDS_CO_STAR and not co:     # a chat needs someone to talk to
                 import autopick
-                import weekly
-                g = autopick.pick_guest(idea.get("topic", ""), weekly.regulars(), 100)
-                if g:
-                    regs = [g["id"]]
-                else:
-                    tpl_id, tpl = templates.DEFAULT, templates.get(templates.DEFAULT)
+                if tpl_id in PAIR_KINDS:                 # seated / dancing as a pair: another MAIN character only
+                    ids = autopick.co_star_ids(spec.get("character") or None)   # (a regular is a cast person - the
+                    if ids:                                                       # couch date sat her alone, 2026-12-06)
+                        co = [random.choice(ids)]
+                    else:
+                        tpl_id, tpl = templates.DEFAULT, templates.get(templates.DEFAULT)
+                elif not regs:
+                    import weekly
+                    g = autopick.pick_guest(idea.get("topic", ""), weekly.regulars(), 100)
+                    if g:
+                        regs = [g["id"]]
+                    else:
+                        tpl_id, tpl = templates.DEFAULT, templates.get(templates.DEFAULT)
             reuse = idea.get("new_set") is False                             # auto-make: a fitting set, not a new one
             policy = "loose" if reuse else "reuse"
             set0 = "auto"
