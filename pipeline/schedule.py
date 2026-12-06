@@ -164,6 +164,25 @@ def cancel(iid):
     return i
 
 
+KEEP_DELETED = 100
+
+
+def delete(iid):
+    """Takes a scheduled post off the calendar altogether (cancel keeps it greyed). Not while it's being posted; a
+    posted one only leaves the calendar - the post itself stays on the platform. The item is kept in the file's
+    "deleted" list (newest KEEP_DELETED), never lost for good."""
+    with _LOCK:
+        db = load()
+        i = _find(db, iid)
+        if i["status"] == "posting":
+            raise ValueError("it is being posted right now - wait until it's done")
+        db["items"] = [x for x in db["items"] if x is not i]
+        db["deleted"] = ((db.get("deleted") if isinstance(db.get("deleted"), list) else [])
+                         + [dict(i, deleted_at=time.time())])[-KEEP_DELETED:]
+        save(db)
+    return i
+
+
 def command(item):
     """The posting job's command (its spec written to build/schedule/<id>.json)."""
     p = PLATFORMS[item["platform"]]

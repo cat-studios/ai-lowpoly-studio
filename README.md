@@ -813,7 +813,8 @@ The "Comment WORD and I'll send you…" trick from growth Reels, built in. Setti
 5. **📅 Schedule** (in the same box): pick a day and time (it starts at the next free **time slot** - Settings →
    📸 Instagram → Post calendar: times of day and weekdays, like Postiz's) and the studio posts it then, with the
    caption and options you set. The **📅 Calendar** page (top bar) shows the month: waiting, posted (also the ones you
-   posted straight away), failed and missed posts; click one to change its time or caption, post it now or cancel it.
+   posted straight away), failed and missed posts; click one to change its time or caption, post it now, cancel it (kept, greyed) or 🗑 delete it (off the calendar; a waiting post also has a 🗑
+   in the Coming up list; a posted one stays on the platform).
    Cards show "📅 9 Dec, 18:00". The studio has to be running at that time; a post up to 12 hours late still goes
    out when it starts again, an older one is marked missed so you pick a new time. Other platforms join this calendar
    when the studio posts to them itself (Postiz drafts keep their own calendar in Postiz).

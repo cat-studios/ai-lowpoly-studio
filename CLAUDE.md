@@ -1417,7 +1417,8 @@ browser-checked in dev; never run against the live API - no token in dev or prod
   waiting|posting|posted|failed|cancelled|missed, job, error, permalink}. `cfg` = Settings `schedule {times ["12:00",
   "18:00"], days ["Mon"...]}` (list rows; names or 0-6), `next_slot` (>= `LEAD` 10 min ahead, `SLOT_GAP` 30 min from
   that platform's waiting posts, local time), `add` / `move` (also brings back cancelled / missed / failed) / `update`
-  (spec) / `cancel` (kept), `tick(start_job, job_state)`: due -> a job (`schedule_web._start`), posting -> posted /
+  (spec) / `cancel` (kept) / `delete` (off the list, into the file's `deleted` (100 kept), not while posting;
+  `POST /api/schedule/<id>/delete`, 🗑 in the item dialog and on Coming up rows), `tick(start_job, job_state)`: due -> a job (`schedule_web._start`), posting -> posted /
   failed by the job's status ("gone" = the server restarted: failed, "check Instagram before posting it again"), more
   than `LATE_HOURS` 12 late = missed. `month(y, m)` adds the studio's straight-away posts from output/instagram.json.
 - `web/schedule_web.py`: `/api/schedule` (GET month + upcoming + platforms + next slot, `slot`, `video/<key>`, POST add,
