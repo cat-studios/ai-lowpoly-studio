@@ -93,53 +93,35 @@ class Post(unittest.TestCase):
         upd.assert_called_once()
         self.assertEqual(igpost.posted("v")["media_id"], "M1")
 
-    def test_facebook_login_token_gets_the_cover_picture_too(self):
+    def run_fb(self, zip_on, rup=None):
         sent = []
         pic = igpost.OUT / "v_cover.jpg"
         pic.write_bytes(b"j")
-        with mock.patch("postiz.cover_for", return_value=(pic, 2500, "a")), \
-                mock.patch("igreply.creds", return_value=("EAAtoken", "1")), mock.patch("zipline.configured", return_value=True), \
-                mock.patch("zipline.upload", return_value="https://z/u/c.jpg") as up, \
-                mock.patch("igreply._json_call", side_effect=lambda p, t, b: sent.append(b) or {"id": "C1", "uri": "u"}), \
-                mock.patch.object(igpost, "_rupload"), mock.patch.object(igpost, "wait_ready"), \
-                mock.patch("igreply._call", return_value={}), mock.patch("stats.update"):
+        link = lambda path, **k: "https://z/u/" + Path(path).name  # noqa: E731
+        with mock.patch("postiz.cover_for", return_value=(pic, 2500, "a")),                 mock.patch("igreply.creds", return_value=("EAAtoken", "1")),                 mock.patch("zipline.configured", return_value=zip_on),                 mock.patch("zipline.upload", side_effect=link),                 mock.patch("igreply._json_call", side_effect=lambda p, t, b: sent.append(b) or {"id": "C1"}),                 mock.patch.object(igpost, "_rupload", side_effect=rup) as r, mock.patch.object(igpost, "wait_ready"),                 mock.patch("igreply._call", return_value={}), mock.patch("stats.update"):
             igpost.post("v", {"caption": "c"}, log=lambda *_: None, sleep=lambda s: None)
-        self.assertEqual(sent[0]["cover_url"], "https://z/u/c.jpg")
-        self.assertNotIn("thumb_offset", sent[0])
+        return sent, r
+
+    def test_facebook_login_token_uses_the_zipline_link(self):
+        # production 2026-12-06: the direct upload failed (ProcessingFailedError), Instagram fetching the link worked
+        sent, r = self.run_fb(True)
+        self.assertTrue(sent[0]["video_url"].endswith(".mp4"))
+        self.assertTrue(sent[0]["cover_url"].endswith("v_cover.jpg"))
+        self.assertNotIn("upload_type", sent[0])
+        r.assert_not_called()
+
+    def test_without_zipline_the_file_is_sent(self):
+        sent, r = self.run_fb(False)
         self.assertEqual(sent[0]["upload_type"], "resumable")
-        up.assert_called_once()                       # only the cover: the video goes by the resumable upload
+        self.assertEqual(sent[0]["thumb_offset"], 2500)
+        self.assertNotIn("cover_url", sent[0])
+        r.assert_called_once()
 
-    def test_upload_failure_retried_without_the_cover_link(self):
-        sent, tries = [], []
-        pic = igpost.OUT / "v_cover.jpg"
-        pic.write_bytes(b"j")
-
+    def test_without_zipline_a_failed_upload_says_so(self):
         def rup(uri, token, path):
-            tries.append(1)
-            if len(tries) == 1:     # production 2026-12-06: {"type":"ProcessingFailedError"} with a cover link
-                raise igpost.PostError('Instagram refused the upload (400): {"type":"ProcessingFailedError"}')
-        with mock.patch("postiz.cover_for", return_value=(pic, 2500, "a")),                 mock.patch("igreply.creds", return_value=("EAAtoken", "1")), mock.patch("zipline.configured", return_value=True),                 mock.patch("zipline.upload", return_value="https://z/u/c.jpg"),                 mock.patch("igreply._json_call", side_effect=lambda p, t, b: sent.append(b) or {"id": "C1", "uri": "u"}),                 mock.patch.object(igpost, "_rupload", side_effect=rup), mock.patch.object(igpost, "wait_ready"),                 mock.patch("igreply._call", return_value={}), mock.patch("stats.update"):
-            igpost.post("v", {"caption": "c"}, log=lambda *_: None, sleep=lambda s: None)
-        self.assertEqual(len(tries), 2)
-        self.assertIn("cover_url", sent[0])
-        self.assertNotIn("cover_url", sent[1])
-        self.assertEqual(sent[1]["thumb_offset"], 2500)
-
-    def test_upload_failure_falls_back_to_a_link(self):
-        sent, tries = [], []
-        pic = igpost.OUT / "v_cover.jpg"
-        pic.write_bytes(b"j")
-
-        def rup(uri, token, path):    # production 2026-12-06: refused with and without the cover link
-            tries.append(1)
             raise igpost.PostError('Instagram refused the upload (400): {"type":"ProcessingFailedError"}')
-        ups = iter(["https://z/u/c.jpg", "https://z/u/v.mp4"])
-        with mock.patch("postiz.cover_for", return_value=(pic, 2500, "a")),                 mock.patch("igreply.creds", return_value=("EAAtoken", "1")),                 mock.patch("zipline.configured", return_value=True),                 mock.patch("zipline.upload", side_effect=lambda *a, **k: next(ups)),                 mock.patch("igreply._json_call", side_effect=lambda p, t, b: sent.append(b) or {"id": "C1"}),                 mock.patch.object(igpost, "_rupload", side_effect=rup), mock.patch.object(igpost, "wait_ready"),                 mock.patch("igreply._call", return_value={}), mock.patch("stats.update"):
-            igpost.post("v", {"caption": "c"}, log=lambda *_: None, sleep=lambda s: None)
-        self.assertEqual(len(tries), 2)                       # the direct upload twice, then the link
-        self.assertEqual(sent[2]["video_url"], "https://z/u/v.mp4")
-        self.assertNotIn("upload_type", sent[2])
-        self.assertNotIn("cover_url", sent[2])
+        with self.assertRaises(igpost.PostError):
+            self.run_fb(False, rup)
 
     def test_processing_error(self):
         with mock.patch("igreply._call", return_value={"status_code": "ERROR", "status": "bad"}):

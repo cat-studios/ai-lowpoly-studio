@@ -245,13 +245,16 @@ def post(key, spec, log=print, sleep=time.sleep):
         spec["thumb_offset"] = ms
     ig_login = token.startswith("IG")
     video_url = None
-    if ig_login:
-        import zipline
-        if not zipline.configured():
-            raise PostError("Instagram has to fetch the video from a public link, and Zipline isn't set up "
-                            "(Settings -> Postiz & Zipline). Add your Zipline address and token, then post again.")
+    import zipline
+    # Instagram fetches the video from a Zipline link whenever Zipline is set up (every kind of token): the direct
+    # upload of a Facebook-login token failed with ProcessingFailedError on a 17.5 MB Reel while the link worked
+    # (production 2026-12-06). Without Zipline a Facebook-login token sends the file itself (rupload).
+    if zipline.configured():
         report(0.15, "Uploading to Zipline")
         video_url = zipline.upload(reel, log=log)
+    elif ig_login:
+        raise PostError("Instagram has to fetch the video from a public link, and Zipline isn't set up "
+                        "(Settings -> Postiz & Zipline). Add your Zipline address and token, then post again.")
     if pic:                                          # cover A / B (with the title) for every kind of token: Instagram
         import zipline                               # fetches it from a link (a Facebook-login post used only the
         if zipline.configured():                     # frame before, production 2026-12-05)
@@ -261,7 +264,7 @@ def post(key, spec, log=print, sleep=time.sleep):
                 log(f"[instagram] cover not linked ({exc}) - using its frame instead")
         else:
             log("[instagram] cover: Zipline isn't set up, so Instagram gets the cover's frame (no title on it)")
-    linked = False                                   # a Facebook-login post that fell back to a Zipline link
+    linked = bool(video_url)                         # already a link: no second fallback
     for attempt in (1, 2, 3):
         try:
             report(0.35, "Sending it to Instagram")
