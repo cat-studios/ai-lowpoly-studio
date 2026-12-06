@@ -61,6 +61,19 @@ class PostEverywhere(unittest.TestCase):
         self.assertEqual(ig[0]["spec"]["caption"], "mine")
         self.assertEqual(ig[0]["status"], "posting")
 
+    def test_scheduled_for_later(self):
+        import time
+        old = schedule.add("v", "facebook", None, {"caption": "mine"})
+        at = time.time() + 7200
+        W.post_all("v", at, log=lambda *a: None)
+        got = {i["platform"]: i for i in schedule.items(video="v")}
+        self.assertEqual(set(got), {"instagram", "facebook"})
+        self.assertTrue(all(i["status"] == "waiting" and i["at"] == at for i in got.values()))   # not posted yet
+        self.assertEqual(got["facebook"]["id"], old["id"])                    # the waiting one moved, caption kept
+        self.assertEqual(got["facebook"]["spec"]["caption"], "mine")
+        with self.assertRaises(ValueError):
+            W.post_all("v", 1000)                                             # in the past
+
     def test_already_posted_skipped(self):
         with mock.patch.object(W, "_posted", side_effect=lambda k, p: {"id": 1} if p == "facebook" else None):
             plan = W.post_all_plan("v")

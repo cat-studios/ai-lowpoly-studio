@@ -1421,7 +1421,8 @@ browser-checked in dev; never run against the live API - no token in dev or prod
   `POST /api/schedule/<id>/delete`, 🗑 in the item dialog and on Coming up rows), 🚀 Post everywhere
   (`schedule_web.POST_ALL` instagram / facebook / youtube - NEVER tiktok, the user 2026-12-07; `post_all_plan` =
   `_not_ready` / already posted / posting per platform, `post_all` in a thread: a waiting item -> `move` to now, else
-  `add` now with `spec_for` + `everywhere`, then `tick`; `GET|POST /api/schedule/postall`; Videos `data-postall`,
+  `add` with `spec_for` + `everywhere`, then `tick` - or `post_all(key, at)` = all on the calendar at that time
+  (📅 Schedule in the box, `data-pawhen` from the next slot); `GET|POST /api/schedule/postall`; Videos `data-postall`,
   `tests/test_post_all.py`), `tick(start_job, job_state)`: due -> a job (`schedule_web._start`), posting -> posted /
   failed by the job's status ("gone" = the server restarted: failed, "check Instagram before posting it again"), more
   than `LATE_HOURS` 12 late = missed. `month(y, m)` adds the studio's straight-away posts from output/instagram.json.
