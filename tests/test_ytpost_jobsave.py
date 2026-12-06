@@ -85,6 +85,18 @@ class Upload(unittest.TestCase):
         self.assertEqual(weekly.calendar_for({"calendar": "all"}), "instagram,facebook,youtube")
 
 
+
+class StaleSave(unittest.TestCase):
+    def test_a_page_opened_before_connecting_keeps_the_login(self):
+        import settings as S
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(S, "SETTINGS_FILE", Path(d) / "s.json"):
+            page = S.public_settings(S.load_settings())          # opened before connecting: no login yet
+            ytpost._store({"refresh_token": "RT1", "connected_as": "Lavender"})
+            page["youtube"]["privacy"] = "unlisted"              # then 💾 Save from that page
+            S.save_settings(page)
+            y = S.load_settings()["youtube"]
+            self.assertEqual((y["refresh_token"], y["connected_as"], y["privacy"]), ("RT1", "Lavender", "unlisted"))
+
 def fake_job(i, status, kind="render", pid=None):
     return SimpleNamespace(id=i, kind=kind, title=f"Render {i}", cmd=["python", Path("x.py")], result={"episode": i},
                            status=status, created=1, started=None, progress=0.5, stage="Rendering",
