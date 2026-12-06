@@ -198,7 +198,7 @@ const S_TABS = {
       ["idle.co_star_chance", "👯 Another main character joins, in %", "range", { min: 0, max: 100, step: 5 }, "This often one of your other main characters (the Characters page) is in the video with her and they talk to each other - Duo vibe and Conversation videos need one. 0 = never."],
       ["idle.guest_chance", "⭐ A regular joins, in %", "range", { min: 0, max: 100, step: 10 }, "This often one of your ⭐ regulars (Assets → Actors) is in the video - the one whose role fits the topic (Business Man for money, Beach Dude for the ocean...), else any of them. 0 = just her."],
       ["idle.new_set_chance", "New set, in %", "range", { min: 0, max: 100, step: 10 }, "This often a video gets a brand-new set; the rest use a set you have that fits the place. 100 = always new (slower, fills the Sets page)."],
-      ["idle.calendar", "📅 Put finished videos on the post calendar", "select", { options: ["", "instagram"], labels: { "": "No", instagram: "Yes - Instagram, at the next free time slot" } }, "Each finished auto-made video gets a post on the 📅 Calendar with the AI's caption and your posting defaults (trial reel etc.). It goes live at its time unless you change or cancel it there. Time slots: Settings → 📸 Instagram → Post calendar."],
+      ["idle.calendar", "📅 Put finished videos on the post calendar", "select", { options: ["", "instagram", "facebook", "instagram,facebook"], labels: { "": "No", instagram: "Yes - Instagram, at the next free time slot", facebook: "Yes - my Facebook Page", "instagram,facebook": "Yes - Instagram and my Facebook Page" } }, "Each finished auto-made video gets a post on the 📅 Calendar with the AI's caption and your posting defaults (trial reel etc.) - one per platform. It goes live at its time unless you change or cancel it there. Time slots: Settings → 📸 Instagram → Post calendar."],
       ["idle.calendar_skip_warn", "  ↳ Not when the check found a problem", "bool", {}, "A video whose check after the render warns (she's missing, a lost cutaway...) stays off the calendar - you look at it first."],
     ]],
     ["🧠 Learning from your numbers", [
@@ -217,7 +217,7 @@ const S_TABS = {
       ["plan.co_star_chance", "👯 Another main character joins, in %", "range", { min: 0, max: 100, step: 5 }, "This often one of your other main characters is in a weekly video with her. 0 = never."],
       ["plan.guest_chance", "⭐ A regular joins, in %", "range", { min: 0, max: 100, step: 10 }, "This often one of your ⭐ regulars is in a weekly video - the one whose role fits the topic, else any of them. 0 = just her."],
       ["plan.new_set_chance", "New set, in %", "range", { min: 0, max: 100, step: 10 }, "This often a weekly video gets a brand-new set; the rest use a fitting set you have."],
-      ["plan.calendar", "📅 Put finished videos on the post calendar", "select", { options: ["", "instagram"], labels: { "": "No", instagram: "Yes - Instagram, at the next free time slot" } }, "Each finished weekly video gets a post on the 📅 Calendar with the AI's caption and your posting defaults (trial reel etc.). It goes live at its time unless you change or cancel it there. Time slots: Settings → 📸 Instagram → Post calendar."],
+      ["plan.calendar", "📅 Put finished videos on the post calendar", "select", { options: ["", "instagram", "facebook", "instagram,facebook"], labels: { "": "No", instagram: "Yes - Instagram, at the next free time slot", facebook: "Yes - my Facebook Page", "instagram,facebook": "Yes - Instagram and my Facebook Page" } }, "Each finished weekly video gets a post on the 📅 Calendar with the AI's caption and your posting defaults (trial reel etc.) - one per platform. It goes live at its time unless you change or cancel it there. Time slots: Settings → 📸 Instagram → Post calendar."],
       ["plan.calendar_skip_warn", "  ↳ Not when the check found a problem", "bool", {}, "A video whose check after the render warns (she's missing, a lost cutaway...) stays off the calendar - you look at it first."],
     ]],
   ]],
@@ -321,6 +321,18 @@ const S_TABS = {
       ["instagram.post_note", "", "note", {}, "Instagram fetches the video from a public link, so posting needs Zipline (Settings → Postiz & Zipline) when you use an Instagram-login token. The token also needs instagram_business_content_publish. Captions use the Postiz hashtag settings."],
     ]],
   ]],
+  facebook: ["📘 Facebook", [
+    ["Your Page", [
+      ["facebook.token_note", "", "note", {}, "Facebook uses the Facebook-login token (it starts with EAA) from 📸 Instagram → Your account. Add these permissions to your Meta app and make a new token once: pages_show_list, pages_manage_posts, pages_read_engagement. The studio renews it like before."],
+      ["facebook.page_id", "Post to the Page", "fbpage", {}, "Picked from the Pages your token can reach. Once a Page is picked here, Facebook leaves the Postiz drafts box - the 📘 Facebook button posts it."],
+    ]],
+    ["📘 Posting (the Videos page's 📘 Facebook button)", [
+      ["facebook.as", "Post it as", "select", { options: ["video", "reel"], labels: { video: "A video post (what Postiz did)", reel: "A Reel" } }, "A video post shows in your Page's feed like the Postiz posts did; a Reel goes to Facebook's Reels feed (3-90 s, vertical). Facebook may show vertical videos as Reels either way. Changeable in the box each time."],
+      ["facebook.first_comment", "Add a first comment", "bool", {}, "The AI's question to the viewers, posted under the post."],
+      ["facebook.cover", "Cover", "select", { options: ["a", "b", "frame", "off"], labels: { a: "Cover A (the picture with the title)", b: "Cover B", frame: "Just its frame (no title)", off: "Facebook picks a frame" } }, "Uploaded to Facebook as the Reel's thumbnail (no Zipline needed)."],
+      ["facebook.post_note", "", "note", {}, "Captions use the Postiz hashtag settings. Time slots are the same as Instagram's (📸 Instagram → Post calendar), counted for each platform on its own."],
+    ]],
+  ]],
   stats: ["📊 Stats accounts", [
     ["YouTube", [
       ["youtube.channel_id", "YouTube channel id", "text", {}, "Starts with UC. YouTube Studio → Settings → Channel → Advanced settings. Uses the YouTube API key from Ideas above (public numbers: views, likes, comments, subscribers)."],
@@ -340,7 +352,7 @@ const S_TABS = {
 const S_NAV = [
   ["Your videos", ["look", "captions", "overlays", "sound", "voice", "output", "brainrot"]],
   ["Making videos", ["sets", "ideas", "auto"]],
-  ["AI & services", ["ai", "cloud", "comfy", "posting", "instagram", "stats"]],
+  ["AI & services", ["ai", "cloud", "comfy", "posting", "instagram", "facebook", "stats"]],
   ["This app", ["phone", "maintenance"]],
 ];
 // one line under each tab's heading
@@ -360,6 +372,7 @@ const S_INFO = {
   comfy: "ComfyUI draws textures, props and pictures, makes music and real 3D models.",
   posting: "Send finished videos to Postiz as drafts, and share links through Zipline.",
   instagram: "Your Instagram account straight from its API: numbers for Stats, and DMs for people who comment your video's keyword.",
+  facebook: "Post finished videos to your Facebook Page (video posts or Reels), now or on the 📅 Calendar.",
   stats: "Read-only accounts for the 📊 Stats page (Instagram is in 📸 Instagram).",
   phone: "Use the studio from your phone or another computer on your Wi-Fi.",
   maintenance: "Free up disk space, restart the app, test the connections, reset settings.",
@@ -555,6 +568,8 @@ function drawSettingsTab(st) {
       <button type="button" id="ig-retry" class="ghost small" title="Keyword comments whose DM failed get another go now">🔁 Retry failed DMs</button>
       <button type="button" id="ig-forget" class="ghost small" title="Someone asked for their data to be deleted (your privacy policy)">🗑 Delete someone's data</button></div>
       <div class="muted small" style="margin-top:4px">Records of answered comments are deleted after 90 days by themselves.</div></div>`;
+    else if (type === "fbpage") input = `<div><select id="fb-page" data-fbpage><option value="${esc(v || "")}">${esc(getPath(st, "facebook.page_name") || v || "Checking your token…")}</option></select>
+        <div class="row small" style="gap:8px;align-items:center;margin-top:4px"><span id="fb-check" class="muted">…</span><button type="button" id="fb-recheck" class="ghost small" title="Check again">🔄</button></div></div>`;
     else if (type === "zipcheck") return `<div class="row small" style="gap:8px;align-items:center;margin:4px 0 8px"><span id="zip-check" class="muted">…</span><button type="button" id="zip-recheck" class="ghost small" title="Check again">🔄</button></div>`;
     else if (type === "idlelive") return `<div id="idle-live" class="idle-live small">${idleText(IDLE)}</div>
       <div class="row small" style="gap:8px;align-items:center;margin:4px 0 8px"><button type="button" id="idle-now" class="small" title="One auto-make round right now with the settings below - no waiting for a quiet spell. Works with the switch off and leaves it as it is.">▶ Make videos now</button><span class="muted">one round now, with the settings below - the switch stays as it is</span></div>`;
@@ -701,6 +716,30 @@ function drawSettingsTab(st) {
     box.innerHTML = r.ok ? `<span class="ok">✓ Connected as ${esc(r.user)}</span>` : r.off ? '<span class="muted">Not set up - add the address and token, then 💾 Save</span>' : `<span class="err">✗ ${esc(r.error)}</span>`;
   };
   if ($("#zip-check", body)) { zipCheck(); $("#zip-recheck", body).onclick = guard(zipCheck); document.addEventListener("settings-saved", zipCheck, { once: true }); }
+  // 📘 Facebook: which Pages the token reaches, and the one it posts to
+  const fbCheck = async () => {
+    const box = $("#fb-check", body), sel = $("#fb-page", body);
+    if (!box) return;
+    box.innerHTML = '<span class="muted">Checking…</span>';
+    const r = await api("GET", "/api/facebook/check").catch((e) => ({ ok: false, error: e.message }));
+    const pages = r.pages || [];
+    const cur = getPath(st, "facebook.page_id") || "";
+    sel.innerHTML = `<option value="">${pages.length === 1 ? "The only Page it reaches" : pages.length ? "Pick your Page" : "No Pages found"}</option>`
+      + pages.map((p) => `<option value="${esc(p.id)}" ${p.id === cur ? "selected" : ""}>${esc(p.name)}</option>`).join("")
+      + (cur && !pages.some((p) => p.id === cur) ? `<option value="${esc(cur)}" selected>${esc(getPath(st, "facebook.page_name") || cur)}</option>` : "");
+    box.innerHTML = r.ok ? `<span class="ok">✓ Posts to ${esc(r.page)}</span>` : `<span class="err">✗ ${esc(r.error)}</span>`;
+  };
+  if ($("#fb-page", body)) {
+    fbCheck();
+    $("#fb-recheck", body).onclick = guard(fbCheck);
+    $("#fb-page", body).onchange = (e) => {
+      const o = e.target.selectedOptions[0];
+      setPath(st, "facebook.page_id", e.target.value);
+      setPath(st, "facebook.page_name", e.target.value ? o.textContent : "");
+      settingsDirty(true);
+    };
+    document.addEventListener("settings-saved", fbCheck, { once: true });
+  }
   // 📸 Instagram: does the token work, and what has the auto-reply done?
   const igCheck = async () => {
     const box = $("#ig-check", body);

@@ -8,6 +8,7 @@ once. State (the last week it ran) in build/weekly_plan.json.
 """
 import json
 import random
+import re
 import time
 from datetime import datetime
 from pathlib import Path
@@ -102,10 +103,14 @@ def regulars():
 
 
 def calendar_for(plan):
-    """Settings `calendar` ("" / "instagram"): the platform auto-made videos go on the post calendar for, else None."""
+    """Settings `calendar` ("" / "instagram" / "facebook" / "instagram,facebook" / "both"): the platform(s) auto-made
+    videos go on the post calendar for ("instagram,facebook"), else None."""
     import schedule
     want = str(plan.get("calendar") or "").strip().lower()
-    return want if want in schedule.PLATFORMS else None
+    if want in ("both", "all"):
+        want = ",".join(schedule.PLATFORMS)
+    plats = [p for p in re.split(r"[,\s+]+", want) if p in schedule.PLATFORMS]
+    return ",".join(dict.fromkeys(plats)) or None
 
 
 def spec_for(plan, db, base, postiz_on, rank=None):

@@ -1,5 +1,5 @@
 // 📅 Calendar page: posts waiting for their time on the post calendar (pipeline/schedule.py, web/schedule_web.py)
-// and what was posted. Schedule a post from the Videos page (📸 Instagram → 📅 Schedule).
+// and what was posted. Schedule a post from the Videos page (📸 Instagram / 📘 Facebook → 📅 Schedule).
 const CAL = { year: null, month: null };
 const CAL_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const CAL_STATUS = { waiting: "📅 waiting", posting: "⏳ posting", posted: "✓ posted", failed: "⚠ failed",
@@ -37,7 +37,7 @@ async function pageCalendar() {
   const monthName = first.toLocaleDateString([], { month: "long", year: "numeric" });
   const up = d.upcoming || [];
   app.innerHTML = `<h2>📅 Calendar</h2>
-    <p class="muted small">Posts the studio publishes by itself at their time (it has to be running then). Schedule one on the Videos page: 📸 Instagram → 📅 Schedule. Time slots: ${esc((d.times || []).join(", "))} (Settings → 📸 Instagram → Post calendar). Postiz drafts keep their own calendar in Postiz.</p>
+    <p class="muted small">Posts the studio publishes by itself at their time (it has to be running then). Schedule one on the Videos page: 📸 Instagram or 📘 Facebook → 📅 Schedule. Time slots: ${esc((d.times || []).join(", "))} (Settings → 📸 Instagram → Post calendar). Postiz drafts keep their own calendar in Postiz.</p>
     <div class="cal-bar"><button data-calm="-1">◀</button><b>${esc(monthName)}</b><button data-calm="1">▶</button><button data-calm="0">Today</button></div>
     <div class="cal-grid">${CAL_DAYS.map((x) => `<div class="cal-head">${x}</div>`).join("")}${cells.join("")}</div>
     <div class="panel" style="margin-top:12px"><h4 style="margin:0 0 6px">Coming up</h4>${up.length ? up.map((it) =>
@@ -61,7 +61,7 @@ async function calItem(it, title, plat) {
     <p class="small">${p.icon} ${esc(p.label)}${it.spec?.trial ? " · 🧪 trial reel" : ""} · ${esc(CAL_STATUS[it.status] || it.status)}${it.direct ? " (posted straight away)" : ""}</p>
     ${it.error ? `<p class="small err">${esc(it.error)}</p>` : ""}
     ${it.permalink ? `<p class="small"><a href="${esc(it.permalink)}" target="_blank" rel="noopener">Open the post</a></p>` : ""}
-    ${it.spec?.caption ? `<label class="muted small">Caption</label><textarea rows="4" data-calcap ${open ? "" : "disabled"} maxlength="2200">${esc(it.spec.caption)}</textarea>` : ""}
+    ${it.spec?.caption ? `<label class="muted small">Caption</label><textarea rows="4" data-calcap ${open ? "" : "disabled"} maxlength="${it.platform === "facebook" ? 5000 : 2200}">${esc(it.spec.caption)}</textarea>` : ""}
     ${open ? `<label class="muted small">When</label><input type="datetime-local" data-calwhen value="${calLocal(it.at)}">`
       : `<p class="small">${esc(new Date(it.at * 1000).toLocaleString())}</p>`}`;
   const buttons = [{ label: "Close", value: null }];
@@ -70,7 +70,7 @@ async function calItem(it, title, plat) {
       if (!await uiConfirm("Take this post off the calendar? (The video stays.)", { ok: "Cancel the post", danger: true })) return false;
       await api("DELETE", `/api/schedule/${it.id}`); toast("Taken off the calendar");
     } });
-    buttons.push({ label: "📸 Post now", onClick: async () => {
+    buttons.push({ label: `${p.icon} Post now`, onClick: async () => {
       if (!await uiConfirm("Post it now? It goes live straight away.", { ok: "Post now" })) return false;
       await api("POST", `/api/schedule/${it.id}/now`); toast("Posting - see the job panel");
     } });

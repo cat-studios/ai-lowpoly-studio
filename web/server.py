@@ -599,7 +599,7 @@ LOGIN_PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 AREAS = {
     "make_web": ("ai", "series", "batch", "scenes", "autodirect", "variation", "remix", "factcheck", "castcards",
                  "preview", "translate"),
-    "videos_web": ("episodes", "render", "videos", "stats", "zipline", "instagram", "postiz"),
+    "videos_web": ("episodes", "render", "videos", "stats", "zipline", "instagram", "facebook", "postiz"),
     "sets_web": ("sets", "themes", "comfy", "home"),
     "assets_web": ("assets", "props", "music", "sfx", "voices"),
     "characters_web": ("characters",),

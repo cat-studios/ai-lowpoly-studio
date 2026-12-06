@@ -1479,6 +1479,28 @@ browser-checked in dev; never run against the live API - no token in dev or prod
   the trophy that had just come stood out of frame). Dev storyboard `zz_check_trophy`.
 - `home.collect` skips episodes with `feature_test` (a test round had filled 8 of the 10 souvenir places).
 
+## Facebook Page posting (2026-12-06, the user: "I also post to my facebook page with Postiz, let's add that"; and
+"can it post facebook reels and facebook videos?" - both; `tests/test_fbpost.py`; browser-checked in dev; never run live)
+- `pipeline/fbpost.py`: the Instagram section's EAA user token (`igreply.creds`) + Page permissions (`PERMS`);
+  `pages` = `GET me/accounts`, `page_id` = Settings `facebook.page_id` else the only Page, `page_token` =
+  `GET <page>?fields=access_token,name` (never stored). Spec `as`: "video" (default - Postiz's Facebook `post_type: post`
+  was a normal video post, and the user's views came from those) = `upload_video` (multipart `source` to
+  graph-video.facebook.com/<page>/videos, published) or "reel" = `video_reels` start -> `_rupload` (rupload
+  .facebook.com/video-upload, `OAuth <page token>`) -> `_finish_reel` (PUBLISHED, description, title). Both:
+  `igpost.reels_copy`, cover via `set_thumbnail` (multipart `<video>/thumbnails`, is_preferred), `wait_published`
+  (status phases), permalink (relative -> facebook.com), first comment `<video>/comments`, `output/facebook.json`,
+  `stats.update(key, {fb_id})`. `problems(info, size, kind)`: Reel 3-90 s, 9:16, >= 540x960, 23-60 fps.
+- `schedule.PLATFORMS["facebook"]` (+ `store` per platform: `posted_records`, `_posted_record`, `month` read each);
+  `schedule_web.spec_for` per platform, `after_render` takes `to_calendar` "instagram,facebook";
+  `weekly.calendar_for` ("both" / list). `/api/facebook/check|prepare|post` (videos_web, job kind facebook).
+- Stats: `fetch_facebook` (in `fetch_all` when there are studio posts) = video fields (likes/comments summaries) +
+  `<video>/video_insights` -> `fb_numbers` (several metric names tried) -> `v["fb"]` with `via: "studio"`;
+  `fetch_postiz` no longer overwrites that.
+- UI: Videos 📘 Facebook box (`data-fbpost`: Post it as, title, text, comment, cover, When), chip / filter; Settings tab
+  📘 Facebook (`fbpage` row: the token's Pages + ✓ line; `facebook.as`, `first_comment`, `cover`); Postiz box drops
+  Facebook once `facebook.page_id` is set; Auto-make calendar selects gained Facebook / both; Calendar Post now
+  uses the platform's icon.
+
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no
   procedural tail on actor rigs); speaking people are always Actors - role match, else a generic actor in new colours
@@ -2394,6 +2416,7 @@ too. CLI `python pipeline/review.py episodes/<id>.json` (needs the build folder)
 | `pipeline/ideas.py` | Trending sources → family-friendly ideas (`gather`, `BLOCK`, `pick_ideas`), the ideas DB `assets/ideas/ideas.json`, `mark_used`. |
 | `pipeline/series.py` | A series job: `llm.series_titles`, then each episode through the studio's own API (`call`, `slug`, `LENGTHS` are reused by batch). |
 | `pipeline/weekly.py` | Weekly plan: `due()`, `pick()` (fresh ideas, starred first, mixed kinds); `server.plan_loop` submits the batch (+ Postiz drafts). |
+| `pipeline/fbpost.py` | 📘 Posting to the Facebook Page (a video post or a Reel) with the Instagram section's EAA token. |
 | `pipeline/schedule.py`, `web/schedule_web.py`, `web/js/calendar.js` | 📅 The post calendar: scheduled posts per platform (Instagram now), the clock thread, the Calendar page. |
 | `pipeline/stats.py` | 📊 Stats: Instagram Graph API fetch (token from Settings), title matching to videos, typed views, `summary()` averages. |
 | `pipeline/missed_places.py` | Places videos asked for that no ready place / map fitted (counted, merged, shown on Sets -> Made sets). |
