@@ -112,6 +112,30 @@ def pages(token=None):
             for p in res.get("data") or [] if p.get("id")]
 
 
+def why_no_pages(token):
+    """No Page came back: say what's missing (the permissions it lacks; a Business system user needs the Page
+    assigned to it too)."""
+    msg = "This token can't reach any Facebook Page"
+    try:
+        have = {p.get("permission") for p in call("GET", "me/permissions", token).get("data") or []
+                if p.get("status") == "granted"}
+        missing = [p for p in PERMS if p not in have]
+        who = str(call("GET", "me", token, fields="name").get("name") or "")
+    except Exception:
+        return msg + " - it needs " + ", ".join(PERMS)
+    if missing:
+        msg += " - the token is missing " + ", ".join(missing)
+    if "system user" in who.lower():
+        msg += (". It's a Business system user's token: in Business settings -> Users -> System users, assign your "
+                "Page to it (Assign assets -> Pages, content + full control), then Generate new token with "
+                + ", ".join(PERMS) + " ticked")
+    elif missing:
+        msg += ". Make a new token with them ticked (and pick your Page when Facebook asks)"
+    else:
+        msg += ". Make a new token and pick your Page when Facebook asks which Pages to allow"
+    return msg
+
+
 def page_id(token=None, c=None):
     """Settings' Page, else the only one the token reaches."""
     c = cfg() if c is None else c
@@ -122,7 +146,7 @@ def page_id(token=None, c=None):
     if len(ps) == 1:
         return ps[0]["id"]
     if not ps:
-        raise FbError("This token can't reach any Facebook Page - it needs " + ", ".join(PERMS))
+        raise FbError(why_no_pages(token))
     raise FbError("This token reaches several Pages - pick yours in Settings -> 📘 Facebook")
 
 
