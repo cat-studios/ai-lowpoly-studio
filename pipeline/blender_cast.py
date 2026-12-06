@@ -90,6 +90,7 @@ DEMO_MIN = 0.42  # ...and at least (a bee, a coin)
 DEMO_GROW = 2.0  # a small thing is shown this much bigger than it is, between the two (2026-12-05: a tiny can was a
                  # 0.9 m barrel - production "What if clouds could be milked?")
 FOCUS = {}      # shot index -> where something arrives in that shot (cameras frame her and it together)
+DEMO_ON = {}    # shot index -> the frame the demo thing framed in it arrived (demo_focus: the newest one wins)
 LIVE = []       # demo things beside her: (position, radius, first frame, last frame) while they're on stage
 PERSON_R = 0.45  # a main character's own room on the floor (a thing comes no closer than this + its radius)
 
@@ -1067,7 +1068,11 @@ def demo_focus(plan):
         for si, info in enumerate(B.shot_info):
             if info["f0"] + info["n"] > t_on and info["f0"] < t_off and not B._is_cutaway(B.SHOTS[si]) \
                     and si not in reading:
-                FOCUS.setdefault(si, where.copy())
+                # the newest thing on stage wins: a cactus still standing there kept the trophy that had just
+                # arrived out of frame (2026-12-06). Other framing (arrivals, explainers) still comes first.
+                if si not in FOCUS or DEMO_ON.get(si, -1) < t_on <= info["f0"] + info["n"] and si in DEMO_ON:
+                    FOCUS[si] = where.copy()
+                    DEMO_ON[si] = t_on
 
 
 def written_in_hand():

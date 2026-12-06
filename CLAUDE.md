@@ -1470,6 +1470,9 @@ browser-checked in dev; never run against the live API - no token in dev or prod
   the pair would be mid-shot, 2.5 m ahead - an empty first second), and its clear-view check runs along that path.
 - `blender_cast.written_in_hand()`: shots where she holds a thing with writing (cast `label` / def `sign`) aren't
   pulled back by `demo_focus` to keep a place sign in frame (ETIQUETTE was unreadable).
+- `blender_cast.demo_focus` (2026-12-06, second round): with two demo things on stage the NEWEST one is framed
+  (`DEMO_ON` = shot -> its arrival frame; each thing ran demo_focus in turn and the first, a cactus, kept the shots -
+  the trophy that had just come stood out of frame). Dev storyboard `zz_check_trophy`.
 
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no
