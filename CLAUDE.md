@@ -1360,7 +1360,9 @@ in production)
 browser-checked in dev; never run against the live API - no token in dev or production yet)
 - `pipeline/igreply.py`: episode `cta {word, gift, message}` (`cta_of`, `norm_word`; gifts `GIFTS` text / facts /
   wallpaper (cover via Zipline) / gif (gif.py + Zipline)); `pick_word(title)` = the longest real word; `auto_cta` =
-  Settings `instagram.cta_auto/cta_gift/cta_message`; `resolve_cta(asked, title)` ("auto" or a dict); `cta_line`.
+  Settings `instagram.cta_auto/cta_gift/cta_message`, only `cta_chance` % (30) of the time (the user, 2026-12-06:
+  TikTok / YouTube don't answer keywords; Custom Video's tick starts on only at 100; `tests/test_cta_chance.py`);
+  `resolve_cta(asked, title)` ("auto" or a dict); `cta_line`.
   `run_once`: `GET <uid>/media` (posts within `POST_DAYS` 45) -> `video_for` (stats `ig_id`, else "COMMENT WORD" in
   the caption, else `stats.match`) over `videos_with_cta()` (rendered episodes with a keyword) -> comments
   (`_paged`) -> `says_word` (whole word, any case) -> private reply `POST <IG id>/messages {recipient: {comment_id}}` (`dm_path`: always the account id - "me" (the old address) got 400 "Object with ID 'me' ... does not support this operation" in production with the user's "EAA..." Facebook-login token; a failed DM is tried again on the next runs, `DM_TRIES` 3, without a second public reply; Settings 🔁 Retry failed DMs = `retry_failed` + `POST /api/autoreply/retry`)

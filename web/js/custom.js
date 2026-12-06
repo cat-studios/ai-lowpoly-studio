@@ -27,7 +27,7 @@ function ctaWord(title) {
 }
 function ctaDefault() {
   const ig = (META.settings || {}).instagram || {};
-  return { on: !!ig.cta_auto, word: "", gift: ig.cta_gift || "text", message: ig.cta_message || "" };
+  return { on: !!ig.cta_auto && Number(ig.cta_chance ?? 30) >= 100, word: "", gift: ig.cta_gift || "text", message: ig.cta_message || "" };
 }
 const cwKey = (W) => JSON.stringify([W.directScript, W.set, W.beats, W.template, W.castAI, W.co_stars, W.character]);
 // an existing video opened from the Videos page: every step filled in, starting on the last one; it keeps its file

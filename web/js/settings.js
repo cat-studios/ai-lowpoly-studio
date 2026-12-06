@@ -309,7 +309,8 @@ const S_TABS = {
       ["instagram.autoreply_status", "", "igstatus"],
     ]],
     ["Keywords on new videos", [
-      ["instagram.cta_auto", "Give every new video a keyword", "bool", {}, "Random videos, batches, series and auto-make pick one word from the title; Custom Video asks you. The last line and the end card say \"Comment WORD...\"."],
+      ["instagram.cta_auto", "Give new videos a keyword", "bool", {}, "Random videos, batches, series and auto-make pick one word from the title; Custom Video asks you. The last line and the end card say \"Comment WORD...\"."],
+      ["instagram.cta_chance", "  ↳ How many of them, in %", "range", { min: 0, max: 100, step: 10 }, "Only Instagram answers the keyword - on TikTok and YouTube \"Comment WORD\" gets no reply - so only this share of auto-made videos get one. 100 = every video (and Custom Video's keyword starts ticked)."],
       ["instagram.cta_gift", "  ↳ What they get", "select", { options: ["text", "facts", "wallpaper", "gif"], labels: { text: "Only my message", facts: "The video's facts with sources (fact videos)", wallpaper: "A phone wallpaper (the cover, via Zipline)", gif: "The video as a GIF (via Zipline)" } }],
       ["instagram.cta_message", "  ↳ The DM's message", "text", { placeholder: "Empty = \"Here you go! 🐾\" + what they asked for" }, "{title} = the video's title, {word} = the keyword."],
     ]],

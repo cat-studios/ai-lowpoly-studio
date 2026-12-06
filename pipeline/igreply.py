@@ -149,9 +149,17 @@ def cta_of(ep):
 
 def auto_cta(title, c=None):
     """The keyword set-up for a video made without you (random, batch, auto-make): Settings instagram.cta_auto on ->
-    {word from the title, the default gift, your default message}; else None."""
+    {word from the title, the default gift, your default message}, but only `cta_chance` % of the time (the user,
+    2026-12-06: "dont make every video have a keyword since tiktok and youtube dont support it" - the same video goes
+    there too, where "Comment WORD" gets no answer); else None."""
     c = c if c is not None else cfg()
     if not c.get("cta_auto"):
+        return None
+    try:
+        chance = max(0.0, min(100.0, float(c.get("cta_chance", 30))))
+    except (TypeError, ValueError):
+        chance = 30.0
+    if random.random() * 100 >= chance:
         return None
     gift = c.get("cta_gift") if c.get("cta_gift") in GIFTS else "text"
     return {"word": pick_word(title), "gift": gift, "message": str(c.get("cta_message") or "").strip()}
