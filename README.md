@@ -875,6 +875,11 @@ Your YouTube channel is uploaded to from the studio too (a vertical video up to 
 - YouTube's free allowance is about **6 uploads a day** (it resets at midnight Pacific time); the box says how many
   are left.
 - Auto-made videos can go on the calendar for YouTube too (Settings → 🌙 Auto-make → calendar).
+- **💬 Link on Discord**: after each upload (now or from the 📅 Calendar) the studio posts the YouTube link with a short
+  AI-written message in a Discord channel. Set it up once: in Discord, Server settings → Integrations → Webhooks → New
+  Webhook → pick the channel → Copy Webhook URL; paste it in Settings → ▶ YouTube → Discord webhook URL, 💾 Save,
+  then 📨 Send a test message. The upload box shows the message to edit (`{title}` = the video's title) and a tick to
+  skip Discord for one video. Private videos aren't announced; it never pings @everyone.
 
 ## 🎵 TikTok drafts
 

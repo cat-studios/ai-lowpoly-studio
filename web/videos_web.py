@@ -382,6 +382,13 @@ def handle(h, method, parts):
                              + "<p>You can close this tab and go back to the studio.</p>")
         if arg == "check" and method == "GET":
             return h.send_json(ytpost.check())
+        if arg == "discord_test" and method == "POST":    # 💬 Settings: send a test message to the webhook
+            try:
+                ytpost.tell_discord("👋 A test from Low Poly Studio - new YouTube videos will be announced here like this:",
+                                    "https://youtube.com/@YouTube")
+                return h.send_json({"ok": True})
+            except ytpost.YtError as exc:
+                return h.send_json({"ok": False, "error": str(exc)})
         if arg == "prepare" and method == "POST":
             b = h.body_json()
             key = str(b.get("video") or "")
@@ -390,6 +397,8 @@ def handle(h, method, parts):
                 raise ValueError("no such video")
             out = {"ok": True, "defaults": ytpost.defaults(), "posted": ytpost.posted(key),
                    "ready": ytpost.configured(), "channel": ytpost.cfg().get("connected_as") or "",
+                   "discord_ready": ytpost.webhook_ok(ytpost.cfg().get("discord_webhook")),
+                   "discord_on": ytpost.discord_on(),
                    "quota": ytpost.quota(), "categories": ytpost.CATEGORIES}
             try:
                 info = igpost_probe(mp4)
@@ -401,7 +410,7 @@ def handle(h, method, parts):
             try:
                 out.update(ytpost.caption(key, log=lambda *a: None))
             except Exception as exc:
-                out.update(title="", caption="", tags=[], comment="", caption_error=str(exc))
+                out.update(title="", caption="", tags=[], comment="", discord="", caption_error=str(exc))
             return h.send_json(out)
         if arg == "post" and method == "POST":
             b = h.body_json()
@@ -409,7 +418,7 @@ def handle(h, method, parts):
             if "/" in key or not (SV.OUTPUT / f"{key}.mp4").exists():
                 raise ValueError("no such video")
             spec = {k: b.get(k) for k in ("title", "caption", "tags", "privacy", "made_for_kids", "comment", "cover",
-                                          "category")}
+                                          "category", "discord")}
             tmp = SV.ROOT / "build" / f"ytpost_{key}.json"
             tmp.parent.mkdir(exist_ok=True)
             tmp.write_text(json.dumps(spec), encoding="utf-8")

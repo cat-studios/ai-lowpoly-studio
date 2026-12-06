@@ -1521,6 +1521,15 @@ run live - no client in dev)
   UI: Settings tab ▶ YouTube (replaced 📊 Stats accounts: channel id, client id / secret, `ytconnect` row, upload
   defaults `youtube {privacy, made_for_kids, first_comment, cover, category}`), Videos ▶ YouTube box (+ quota line),
   chip / filter; the Postiz box drops YouTube once `youtube.connected_as` is set; Auto-make calendar choices `CAL_CHOICES`.
+- **💬 YouTube link on Discord** (the user, 2026-12-06; `tests/test_yt_discord.py`; browser-checked in dev; never sent
+  to a real webhook): Settings `youtube.discord` (on) + `discord_webhook` (a secret; `webhook_ok`: https, discord.com /
+  discordapp.com, /api/webhooks/). `ytpost.caption` asks `postiz.captions` for a youtube AND a discord channel (one AI
+  call) -> `discord`. Spec `discord` = the message ("" = none): the upload box (`data-ytdc` tick + `data-ytdctext`,
+  shown when a webhook is set; `prepare` gives `discord_ready` / `discord_on`), `schedule_web.spec_for` (the AI's text
+  when `discord_on`). `post` -> after the cover / first comment, `tell_discord` (POST `<webhook>?wait=true`, `content`
+  = `discord_message`: text with {title} / {url}, else the link on its own line, <= 2000; `allowed_mentions` none) unless
+  the video is private; a failure is logged + `rec["discord_error"]`, never fails the upload. `POST
+  /api/youtube/discord_test` (+ `ytpost.py --discord-test`) = Settings' 📨 Send a test message (`ytdiscord` row).
 - **Jobs after a restart** (`web/jobsave.py`): `server.save_jobs()` (on submit, move, stop, start, end) -> `save` ->
   `build/jobs_open.json` (running + each lane's line); `jobsave.recover()` in `server.main` moves the last run's open
   jobs to `build/jobs_interrupted.json` (kept until answered, across restarts; nothing is saved before recover ran:

@@ -90,9 +90,10 @@ def spec_for(key, platform):
         try:
             cap = ytpost.caption(key, log=lambda *a: None)
         except Exception:
-            cap = {"title": "", "caption": "", "tags": [], "comment": ""}
+            cap = {"title": "", "caption": "", "tags": [], "comment": "", "discord": ""}
+        dc = (cap.get("discord") or "New video: **{title}**") if ytpost.discord_on() else ""
         return {"title": cap.get("title") or "", "caption": cap.get("caption") or "", "tags": cap.get("tags") or [],
-                "comment": cap.get("comment") if d["first_comment"] else "", "privacy": d["privacy"],
+                "comment": cap.get("comment") if d["first_comment"] else "", "discord": dc, "privacy": d["privacy"],
                 "made_for_kids": d["made_for_kids"], "category": d["category"], "cover": d["cover"], "auto": True}
     if platform == "facebook":
         import fbpost
