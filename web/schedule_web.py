@@ -9,7 +9,8 @@ POST   /api/schedule/<id>/now          post it now
 DELETE /api/schedule/<id>              cancel (kept, greyed)
 POST   /api/schedule/<id>/delete       take it off the calendar altogether
 GET    /api/schedule/postall?video=    🚀 Post everywhere: which platforms would go now and why the others wouldn't
-POST   /api/schedule/postall           {video} post it now to every platform that's ready (Instagram, Facebook, YouTube)
+POST   /api/schedule/postall           {video, at?} post it now (or schedule it at `at`) to every platform that's
+                                        ready (Instagram, Facebook, YouTube)
 `loop()` runs in a server thread: every 30 s schedule.tick starts posting jobs whose time came.
 """
 import threading
@@ -161,12 +162,16 @@ def post_all_plan(key):
     return out
 
 
-def post_all(key, log=print):
-    """Posts it now everywhere that's ready: a post already waiting on the calendar goes now with its own caption,
-    else a new calendar entry for now with the AI's caption and your defaults (as the auto-made ones). Runs in a
-    thread (each caption is an AI call); the posting jobs start at once after that."""
+def post_all(key, at=None, log=print):
+    """Posts it everywhere that's ready, now (`at` None) or at that time (unix s - every platform the same time): a
+    post already waiting on the calendar moves to it with its own caption, else a new calendar entry with the AI's
+    caption and your defaults (as the auto-made ones). Runs in a thread (each caption is an AI call); posting now
+    starts the jobs at once after that, a later time is the calendar's clock's job."""
     if not (SV.OUTPUT / f"{key}.mp4").exists() or "/" in key or "\\" in key:
         raise ValueError("no such video")
+    at = float(at) if at else None
+    if at is not None and at < time.time() - 60:
+        raise ValueError("that time has already passed")
     plan = post_all_plan(key)
     go = [p for p, v in plan.items() if v["go"]]
     if not go:
@@ -174,16 +179,18 @@ def post_all(key, log=print):
 
     def run():
         import logs
+        when = "now" if at is None else time.strftime("%Y-%m-%d %H:%M", time.localtime(at))
         for p in go:
             try:
                 if plan[p]["item"]:
-                    schedule.move(plan[p]["item"], time.time())
+                    schedule.move(plan[p]["item"], at or time.time())
                 else:
-                    schedule.add(key, p, time.time(), dict(spec_for(key, p), everywhere=True))
-                logs.event(f"POST EVERYWHERE {key}: {p} going now")
+                    schedule.add(key, p, at or time.time(), dict(spec_for(key, p), everywhere=True))
+                logs.event(f"POST EVERYWHERE {key}: {p} {'going now' if at is None else 'on the calendar for ' + when}")
             except Exception as exc:
                 logs.event(f"POST EVERYWHERE {key}: {p} not posted ({exc.__class__.__name__}: {str(exc)[:160]})")
-        schedule.tick(_start, _state)
+        if at is None:
+            schedule.tick(_start, _state)
     threading.Thread(target=run, daemon=True).start()
     return plan
 
@@ -213,7 +220,8 @@ def handle(h, method, parts):
     if method == "GET" and arg == "postall":
         return h.send_json({"plan": post_all_plan(q.get("video") or ""), "platforms": list(POST_ALL)})
     if method == "POST" and arg == "postall":
-        return h.send_json({"ok": True, "plan": post_all(str(h.body_json().get("video") or ""))})
+        b = h.body_json()
+        return h.send_json({"ok": True, "plan": post_all(str(b.get("video") or ""), b.get("at"))})
     if method == "GET" and arg == "slot":
         return h.send_json({"at": schedule.next_slot(q.get("platform") or "instagram")})
     if method == "GET" and arg == "video" and len(parts) > 1:

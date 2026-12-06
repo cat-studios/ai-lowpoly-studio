@@ -272,21 +272,37 @@ function drawVideos() {
     const plan = r.plan || {};
     const go = Object.keys(plan).filter((p) => plan[p].go);
     const rows = Object.keys(plan).map((p) => `<li>${names[p] || esc(p)}: ${plan[p].go
-      ? (plan[p].item ? "posts now (the one waiting on the calendar, with its caption)" : "posts now")
+      ? (plan[p].item ? "✓ goes (the post waiting on the calendar, with its caption)" : "✓ goes")
       : `<span class="muted">skipped - ${esc(plan[p].why)}</span>`}</li>`).join("");
     if (!go.length) {
       await openModal({ title: "🚀 Post everywhere", body: `<p>Nowhere to post it right now:</p><ul>${rows}</ul>`,
         buttons: [{ label: "OK", primary: true, value: null }] });
       return;
     }
-    const ok = await openModal({ title: "🚀 Post everywhere", body: `<p>It goes live straight away (TikTok is never included):</p>
-      <ul>${rows}</ul><p class="muted small">Captions are written by the AI with your posting defaults (Settings), like the
-      calendar's auto posts. To change a caption first, use that platform's own button instead.</p>`,
-      buttons: [{ label: "Cancel", value: null }, { label: `🚀 Post to ${go.length}`, primary: true, value: true }] });
-    if (!ok) return;
-    const p = await api("POST", "/api/schedule/postall", { video });
+    const slot = await api("GET", "/api/schedule/slot?platform=instagram").catch(() => ({}));
+    const when = await openModal({ title: "🚀 Post everywhere", body: `<p>Where it goes (TikTok is never included):</p>
+      <ul>${rows}</ul>
+      <label class="muted small">When (for 📅 Schedule - every platform at the same time)</label>
+      <input type="datetime-local" data-pawhen value="${slot.at ? calLocal(slot.at) : ""}">
+      <p class="muted small">Captions are written by the AI with your posting defaults (Settings), like the calendar's auto
+      posts; a post already waiting on the calendar keeps its caption and moves to this time. To change a caption first,
+      use that platform's own button. 📅 Schedule needs the studio running at that time.</p>`,
+      buttons: [{ label: "Cancel", value: null },
+        { label: "📅 Schedule", onClick: (m) => {
+          const v = $("[data-pawhen]", m).value;
+          if (!v) { toast("Pick a day and time first"); return false; }
+          const at = new Date(v).getTime() / 1000;
+          if (at < Date.now() / 1000) { toast("That time has already passed"); return false; }
+          return at;
+        } },
+        { label: `🚀 Post now to ${go.length}`, primary: true, value: "now" }] });
+    if (!when) return;
+    if (when === "now" && !await uiConfirm(`Post it now to ${go.length}? It goes live straight away.`, { ok: "🚀 Post now" })) return;
+    const p = await api("POST", "/api/schedule/postall", { video, at: when === "now" ? null : when });
     if (!p.ok) throw new Error(p.error || "couldn't post");
-    toast(`🚀 Posting to ${go.length} - the jobs start once the captions are written (see the job panel / 📅 Calendar)`);
+    toast(when === "now"
+      ? `🚀 Posting to ${go.length} - the jobs start once the captions are written (see the job panel / 📅 Calendar)`
+      : `📅 Scheduled on ${go.length} for ${new Date(when * 1000).toLocaleString()} - see 📅 Calendar`);
   })));
   $$("[data-igpost]").forEach((b) => b.onclick = guard(async (e) => busy(e.currentTarget, "✍ Getting ready…", async () => {
     const video = b.dataset.igpost, box = document.getElementById("pz-" + video);
