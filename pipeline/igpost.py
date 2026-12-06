@@ -261,16 +261,27 @@ def post(key, spec, log=print, sleep=time.sleep):
                 log(f"[instagram] cover not linked ({exc}) - using its frame instead")
         else:
             log("[instagram] cover: Zipline isn't set up, so Instagram gets the cover's frame (no title on it)")
-    report(0.35, "Sending it to Instagram")
-    created = create_container(uid, token, spec, video_url, log)
-    cid = created.get("id")
-    if not cid:
-        raise PostError(f"Instagram gave no container: {created}")
-    if not ig_login:
-        report(0.45, "Uploading the video")
-        _rupload(created.get("uri") or f"https://rupload.facebook.com/ig-api-upload/{igreply.VERSION}/{cid}", token, reel)
-    report(0.55, "Instagram is processing it")
-    wait_ready(cid, token, log, sleep)
+    for attempt in (1, 2):
+        try:
+            report(0.35, "Sending it to Instagram")
+            created = create_container(uid, token, spec, video_url, log)
+            cid = created.get("id")
+            if not cid:
+                raise PostError(f"Instagram gave no container: {created}")
+            if not ig_login:
+                report(0.45, "Uploading the video")
+                _rupload(created.get("uri") or f"https://rupload.facebook.com/ig-api-upload/{igreply.VERSION}/{cid}",
+                         token, reel)
+            report(0.55, "Instagram is processing it")
+            wait_ready(cid, token, log, sleep)
+            break
+        except PostError as exc:
+            # "Request processing failed" (ProcessingFailedError) on the upload, production 2026-12-06: the posts that
+            # worked had no cover link - once more without it (Instagram then shows the cover's frame)
+            if attempt == 2 or not spec.get("cover_url") or "permission" in str(exc).lower():
+                raise
+            log(f"[instagram] {exc} - trying once more without the cover picture link (the cover's frame instead)")
+            spec.pop("cover_url", None)
     report(0.85, "Publishing")
     media = igreply._json_call(f"{uid}/media_publish", token, {"creation_id": cid}).get("id")
     if not media:
