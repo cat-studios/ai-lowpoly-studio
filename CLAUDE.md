@@ -1622,6 +1622,10 @@ random video; `tests/test_hair_review.py`; its script directed again offline; NO
   ProcessingFailedError, rupload) while the container (with the cover link) was accepted: `post` now runs container +
   upload + processing once more WITHOUT `cover_url` (the cover's `thumb_offset` frame - how the post that worked was
   made) when that fails and a cover link was sent. The link itself answers 200 image/jpeg; the cause isn't proven.
+  It failed the same way without the cover link too (the earth-froze video: 17.5 MB, 53 s; the post that worked was
+  6.3 MB / 21 s - same codecs, moov first, no edit list, decodes clean). So a third try: Instagram FETCHES the Reel
+  copy from a Zipline link (`video_url`, no `upload_type`) instead of the rupload (Facebook-login tokens, Zipline set
+  up). Cause still unproven (Meta's error says nothing more).
 - Not fixed: the requested regular (business_man) never appeared - the writer ignored the note.
 
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)

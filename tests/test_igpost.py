@@ -125,6 +125,22 @@ class Post(unittest.TestCase):
         self.assertNotIn("cover_url", sent[1])
         self.assertEqual(sent[1]["thumb_offset"], 2500)
 
+    def test_upload_failure_falls_back_to_a_link(self):
+        sent, tries = [], []
+        pic = igpost.OUT / "v_cover.jpg"
+        pic.write_bytes(b"j")
+
+        def rup(uri, token, path):    # production 2026-12-06: refused with and without the cover link
+            tries.append(1)
+            raise igpost.PostError('Instagram refused the upload (400): {"type":"ProcessingFailedError"}')
+        ups = iter(["https://z/u/c.jpg", "https://z/u/v.mp4"])
+        with mock.patch("postiz.cover_for", return_value=(pic, 2500, "a")),                 mock.patch("igreply.creds", return_value=("EAAtoken", "1")),                 mock.patch("zipline.configured", return_value=True),                 mock.patch("zipline.upload", side_effect=lambda *a, **k: next(ups)),                 mock.patch("igreply._json_call", side_effect=lambda p, t, b: sent.append(b) or {"id": "C1"}),                 mock.patch.object(igpost, "_rupload", side_effect=rup), mock.patch.object(igpost, "wait_ready"),                 mock.patch("igreply._call", return_value={}), mock.patch("stats.update"):
+            igpost.post("v", {"caption": "c"}, log=lambda *_: None, sleep=lambda s: None)
+        self.assertEqual(len(tries), 2)                       # the direct upload twice, then the link
+        self.assertEqual(sent[2]["video_url"], "https://z/u/v.mp4")
+        self.assertNotIn("upload_type", sent[2])
+        self.assertNotIn("cover_url", sent[2])
+
     def test_processing_error(self):
         with mock.patch("igreply._call", return_value={"status_code": "ERROR", "status": "bad"}):
             with self.assertRaises(igpost.PostError):

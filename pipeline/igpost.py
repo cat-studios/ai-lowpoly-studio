@@ -261,14 +261,15 @@ def post(key, spec, log=print, sleep=time.sleep):
                 log(f"[instagram] cover not linked ({exc}) - using its frame instead")
         else:
             log("[instagram] cover: Zipline isn't set up, so Instagram gets the cover's frame (no title on it)")
-    for attempt in (1, 2):
+    linked = False                                   # a Facebook-login post that fell back to a Zipline link
+    for attempt in (1, 2, 3):
         try:
             report(0.35, "Sending it to Instagram")
             created = create_container(uid, token, spec, video_url, log)
             cid = created.get("id")
             if not cid:
                 raise PostError(f"Instagram gave no container: {created}")
-            if not ig_login:
+            if not video_url:
                 report(0.45, "Uploading the video")
                 _rupload(created.get("uri") or f"https://rupload.facebook.com/ig-api-upload/{igreply.VERSION}/{cid}",
                          token, reel)
@@ -276,12 +277,21 @@ def post(key, spec, log=print, sleep=time.sleep):
             wait_ready(cid, token, log, sleep)
             break
         except PostError as exc:
-            # "Request processing failed" (ProcessingFailedError) on the upload, production 2026-12-06: the posts that
-            # worked had no cover link - once more without it (Instagram then shows the cover's frame)
-            if attempt == 2 or not spec.get("cover_url") or "permission" in str(exc).lower():
+            # "Request processing failed" (ProcessingFailedError) on the upload, production 2026-12-06 - with and
+            # without the cover link. First once more without the cover link (the post that worked had none), then
+            # Instagram fetches the video itself from a Zipline link (video_url) instead of the direct upload.
+            if attempt == 3 or "permission" in str(exc).lower():
                 raise
-            log(f"[instagram] {exc} - trying once more without the cover picture link (the cover's frame instead)")
-            spec.pop("cover_url", None)
+            if spec.get("cover_url"):
+                log(f"[instagram] {exc} - trying once more without the cover picture link (the cover's frame instead)")
+                spec.pop("cover_url", None)
+                continue
+            import zipline
+            if ig_login or linked or not zipline.configured():
+                raise
+            log(f"[instagram] {exc} - trying once more with Instagram fetching the video from a Zipline link")
+            report(0.4, "Uploading to Zipline")
+            video_url, linked = zipline.upload(reel, log=log), True
     report(0.85, "Publishing")
     media = igreply._json_call(f"{uid}/media_publish", token, {"creation_id": cid}).get("id")
     if not media:
