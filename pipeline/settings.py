@@ -120,7 +120,9 @@ DEFAULTS = {
     # Stats: YouTube numbers. The API key is ideas.youtube_key. client/refresh = optional OAuth for retention numbers
     # ▶ uploading (ytpost.py, 🔑 Connect YouTube writes refresh_token + connected_as) uses the same OAuth client
     "youtube": {"channel_id": "", "client_id": "", "client_secret": "", "refresh_token": "", "connected_as": "",
-                "privacy": "public", "made_for_kids": False, "first_comment": True, "cover": "a", "category": "24"},
+                "privacy": "public", "made_for_kids": False, "first_comment": True, "cover": "a", "category": "24",
+                # 💬 after each upload: the link + a short message in a Discord channel (its webhook URL)
+                "discord": True, "discord_webhook": ""},
     # 🎵 TikTok drafts (ttpost.py): the user's own TikTok developer app; 🔑 Connect TikTok writes refresh_token,
     # connected_as and open_id
     "tiktok": {"client_key": "", "client_secret": "", "refresh_token": "", "connected_as": "", "open_id": ""},
@@ -285,7 +287,7 @@ def public_settings(data=None):
 
 
 SECRETS = [("postiz", "api_key"), ("ideas", "youtube_key"), ("ideas", "nasa_key"), ("instagram", "token"), ("instagram", "app_secret"),
-           ("youtube", "client_secret"), ("youtube", "refresh_token"), ("openrouter", "key"),
+           ("youtube", "client_secret"), ("youtube", "refresh_token"), ("youtube", "discord_webhook"), ("openrouter", "key"),
            ("tiktok", "client_secret"), ("tiktok", "refresh_token"),
            ("zipline", "token")]   # never sent to the browser
 

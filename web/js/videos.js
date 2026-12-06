@@ -394,6 +394,9 @@ function drawVideos() {
         <b>Description</b><textarea rows="5" data-ytcap maxlength="5000">${esc(r.caption || "")}</textarea>
         <label class="muted small">Tags (commas)</label><input type="text" data-yttags value="${esc((r.tags || []).join(", "))}">
         <label class="muted small">💬 First comment (empty = none)</label><input type="text" data-ytcom value="${esc(d.first_comment ? (r.comment || "") : "")}" maxlength="300"></div>
+      ${r.discord_ready ? `<div class="pz-cap"><label class="check" title="After the upload - now, or when the calendar uploads it"><input type="checkbox" data-ytdc ${r.discord_on ? "checked" : ""}> 💬 Post the link on Discord</label>
+        <textarea rows="2" data-ytdctext maxlength="1800" placeholder="The message - the YouTube link goes under it">${esc(r.discord || "New video: **{title}**")}</textarea></div>`
+      : `<p class="muted small" style="margin:0 0 6px">💬 To post the link on Discord too, add a channel's webhook in <a href="#settings" data-ytset>Settings → ▶ YouTube</a>.</p>`}
       <div class="pz-cap"><label class="small">Who can see it <select data-ytpriv>${[["public", "Public"], ["unlisted", "Unlisted (only with the link)"], ["private", "Private (only me)"]].map(([k, l]) => `<option value="${k}" ${d.privacy === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>
         <label class="check"><input type="checkbox" data-ytkids ${d.made_for_kids ? "checked" : ""}> Made for kids (YouTube's rule: turns comments off)</label>
         <label class="small">Category <select data-ytcat>${Object.entries(r.categories || {}).map(([k, l]) => `<option value="${k}" ${d.category === k ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>
@@ -401,7 +404,7 @@ function drawVideos() {
       <div class="pz-cap"><b>📅 When</b> <input type="datetime-local" data-ytwhen style="max-width:240px"> <span class="muted small" data-ytwhy>finding the next free time slot…</span></div>
       <div class="btns"><button class="primary" data-ytsched ${r.ready && !(r.problems || []).length ? "" : "disabled"}>📅 Schedule</button><button data-ytgo ${r.ready && !(r.problems || []).length && q.left_uploads ? "" : "disabled"}>▶ Upload now</button><button data-ytx>Cancel</button></div><div class="inline-job" data-ytjob></div>
       <p class="muted small" style="margin:4px 0 0">📅 Schedule puts it on the <a href="#calendar">post calendar</a> - the studio uploads it at that time (it has to be running then). A vertical video up to 3 minutes becomes a Short by itself. Custom covers need a verified channel (youtube.com/verify).</p></div>`;
-    if ($("[data-ytset]", box)) $("[data-ytset]", box).onclick = () => { localStorage.setItem("lp_stab", "youtube"); };
+    $$("[data-ytset]", box).forEach((a) => { a.onclick = () => { localStorage.setItem("lp_stab", "youtube"); }; });
     const ytLocal = (ts) => { const d2 = new Date(ts * 1000); return new Date(d2.getTime() - d2.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
     api("GET", "/api/schedule/slot?platform=youtube").then((s) => {
       if (!box.isConnected) return;
@@ -411,7 +414,8 @@ function drawVideos() {
     const ytSpec = () => ({ title: $("[data-yttitle]", box).value, caption: $("[data-ytcap]", box).value,
       tags: $("[data-yttags]", box).value.split(",").map((t) => t.trim()).filter(Boolean), comment: $("[data-ytcom]", box).value.trim(),
       privacy: $("[data-ytpriv]", box).value, made_for_kids: $("[data-ytkids]", box).checked, category: $("[data-ytcat]", box).value,
-      cover: $("[data-ytcover]", box).value });
+      cover: $("[data-ytcover]", box).value,
+      discord: $("[data-ytdc]", box) && $("[data-ytdc]", box).checked ? ($("[data-ytdctext]", box).value.trim() || "New video: **{title}**") : "" });
     $("[data-ytx]", box).onclick = () => { box.innerHTML = ""; };
     $("[data-ytsched]", box).onclick = guard(async () => {
       const v = $("[data-ytwhen]", box).value;

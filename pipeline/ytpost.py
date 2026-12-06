@@ -16,6 +16,12 @@ verified channel - a failure is only logged) and the first comment (`commentThre
 
 Quota: Google gives 10,000 units a day (Pacific time); an upload costs 1,600, a cover or comment 50 - about 6
 uploads a day. `quota()` keeps today's count in `build/youtube_quota.json`.
+
+Discord (the user, 2026-12-06: "it posts a youtube link and a comment to a discord channel ... after the youtube video
+is posted either now or from schedule"): spec `discord` = the message (the AI's announcement, editable in the box;
+"" = none). After the upload `tell_discord` posts it + the link to Settings `youtube.discord_webhook` (a channel's
+webhook: Server settings -> Integrations -> Webhooks); Discord shows the link as a player. A private video isn't
+announced. A failure is only logged - the video is up.
 """
 import argparse
 import base64
@@ -46,6 +52,7 @@ UPLOAD = "https://www.googleapis.com/upload/youtube/v3"
 SCOPES = ["https://www.googleapis.com/auth/youtube.upload", "https://www.googleapis.com/auth/youtube.force-ssl",
           "https://www.googleapis.com/auth/youtube.readonly", "https://www.googleapis.com/auth/yt-analytics.readonly"]
 UA = {"User-Agent": "LowPolyStudio/1.0"}
+WEBHOOK_HOSTS = ("discord.com", "discordapp.com", "ptb.discord.com", "canary.discord.com")
 SHORT_S = 180                         # a vertical video up to this long is a Short
 DAY_UNITS = 10000
 COST = {"upload": 1600, "thumbnail": 50, "comment": 50}
@@ -280,12 +287,64 @@ def defaults():
 
 
 def caption(video, log=print):
-    """The AI's YouTube title, description (with #shorts) and tags + first comment - the Postiz drafts' writer."""
+    """The AI's YouTube title, description (with #shorts) and tags + first comment + the Discord announcement - the
+    Postiz drafts' writer (one AI call for both)."""
     import postiz
-    out = postiz.captions(video, chans=[{"id": "yt", "identifier": "youtube", "name": "YouTube"}], log=log)
-    yt = out.get("yt") or {}
+    out = postiz.captions(video, chans=[{"id": "yt", "identifier": "youtube", "name": "YouTube"},
+                                        {"id": "dc", "identifier": "discord", "name": "Discord"}], log=log)
+    yt, dc = out.get("yt") or {}, out.get("dc") or {}
     return {"title": yt.get("title") or "", "caption": yt.get("content") or "", "tags": yt.get("tags") or [],
-            "comment": yt.get("comment") or ""}
+            "comment": yt.get("comment") or "", "discord": dc.get("content") or ""}
+
+
+def webhook_ok(url):
+    """A Discord webhook address: https://discord.com/api/webhooks/<id>/<token>."""
+    try:
+        u = urllib.parse.urlparse(str(url or "").strip())
+    except ValueError:
+        return False
+    return u.scheme == "https" and u.hostname in WEBHOOK_HOSTS and u.path.startswith("/api/webhooks/") \
+        and len([p for p in u.path.split("/") if p]) >= 4
+
+
+def discord_on(c=None):
+    """Discord announcements are set up (a webhook) and switched on."""
+    c = cfg() if c is None else c
+    return bool(c.get("discord", True)) and webhook_ok(c.get("discord_webhook"))
+
+
+def discord_message(text, url, title=""):
+    """The message: the text, then the link on its own line (Discord turns it into a player). {title} / {url} work."""
+    text = str(text or "").strip().replace("{title}", title or "")
+    if "{url}" in text:
+        msg = text.replace("{url}", url)
+    else:
+        msg = f"{text}\n{url}" if text else url
+    return msg[:2000]
+
+
+def tell_discord(text, url, title="", c=None, log=print):
+    """Post the message to the Discord webhook. Never mentions @everyone / roles. True when Discord took it."""
+    c = cfg() if c is None else c
+    hook = str(c.get("discord_webhook") or "").strip()
+    if not webhook_ok(hook):
+        raise YtError("no Discord webhook (Settings -> ▶ YouTube -> Discord webhook URL)")
+    body = {"content": discord_message(text, url, title), "allowed_mentions": {"parse": []}}
+    req = urllib.request.Request(hook + ("&" if "?" in hook else "?") + "wait=true", data=json.dumps(body).encode(),
+                                 method="POST", headers={**UA, "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            r.read()
+        return True
+    except urllib.error.HTTPError as exc:
+        try:
+            msg = json.loads(exc.read().decode("utf-8", "replace")).get("message") or exc.reason
+        except Exception:
+            msg = exc.reason
+        hint = " - the webhook was deleted or the address is wrong" if exc.code in (401, 404) else ""
+        raise YtError(f"Discord said no ({exc.code}: {msg}){hint}") from None
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        raise YtError(f"Discord wasn't reachable ({getattr(exc, 'reason', exc)})") from None
 
 
 def video_body(spec):
@@ -378,6 +437,20 @@ def post(key, spec, log=print):
             rec["comment"] = spec["comment"]
         except YtError as exc:
             log(f"[youtube] the first comment failed: {exc}")
+    if str(spec.get("discord") or "").strip():
+        if rec["privacy"] == "private":
+            log("[youtube] not announced on Discord: the video is private")
+        elif not discord_on(c):
+            log("[youtube] not announced on Discord: no webhook set up (Settings -> ▶ YouTube) or it's switched off")
+        else:
+            report(0.95, "Telling Discord")
+            try:
+                tell_discord(spec["discord"], url, rec["title"], c, log)
+                rec["discord"] = True
+                log("[youtube] the link was posted on Discord")
+            except YtError as exc:
+                rec["discord_error"] = str(exc)
+                log(f"[youtube] Discord: {exc}")
     remember(key, rec)
     try:
         import stats
@@ -394,7 +467,13 @@ def main():
     ap.add_argument("video", nargs="?")
     ap.add_argument("--spec", help="JSON file: title, caption, tags, privacy, made_for_kids, comment, cover, category")
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--discord-test", action="store_true", help="send a test message to the Discord webhook")
     a = ap.parse_args()
+    if a.discord_test:
+        tell_discord("👋 A test from Low Poly Studio - new YouTube videos will be announced here like this:",
+                     "https://youtube.com/@YouTube")
+        print("sent")
+        return
     if a.check or not a.video:
         print(json.dumps(check(), indent=1))
         return

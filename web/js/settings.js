@@ -360,6 +360,9 @@ const S_TABS = {
       ["youtube.made_for_kids", "Made for kids", "bool", {}, "YouTube's rule for videos aimed at children (comments off, no personalised ads). Your videos are for adults - leave it off."],
       ["youtube.category", "Category", "select", { options: ["24", "1", "23", "27", "28", "22", "20"], labels: { 24: "Entertainment", 1: "Film & Animation", 23: "Comedy", 27: "Education", 28: "Science & Tech", 22: "People & Blogs", 20: "Gaming" } }],
       ["youtube.first_comment", "Add a first comment", "bool", {}, "The AI's question to the viewers, posted under the video."],
+      ["youtube.discord", "💬 Post the link on Discord", "bool", {}, "After each upload (now or from the 📅 Calendar) the link + a short AI message go to a Discord channel. Untick it in the upload box for one video. Private videos aren't announced."],
+      ["youtube.discord_webhook", "  ↳ Discord webhook URL", "password", {}, "Discord: Server settings → Integrations → Webhooks → New Webhook → pick the channel → Copy Webhook URL. 💾 Save, then send a test."],
+      ["youtube.discordtest", "", "ytdiscord"],
       ["youtube.cover", "Cover", "select", { options: ["a", "b", "off"], labels: { a: "Cover A (the picture with the title)", b: "Cover B", off: "YouTube picks a frame" } }, "Needs a verified channel (youtube.com/verify); Shorts often show a frame anyway."],
       ["youtube.post_note", "", "note", {}, "A vertical video up to 3 minutes becomes a Short by itself. YouTube allows about 6 uploads a day from apps like this one. Titles, descriptions and tags use the Postiz hashtag settings. Once connected, YouTube leaves the Postiz drafts box."],
     ]],
@@ -594,6 +597,7 @@ function drawSettingsTab(st) {
       <div class="muted small" style="margin-top:4px">Records of answered comments are deleted after 90 days by themselves.</div></div>`;
     else if (type === "fbpage") input = `<div><select id="fb-page" data-fbpage><option value="${esc(v || "")}">${esc(getPath(st, "facebook.page_name") || v || "Checking your token…")}</option></select>
         <div class="row small" style="gap:8px;align-items:center;margin-top:4px"><span id="fb-check" class="muted">…</span><button type="button" id="fb-recheck" class="ghost small" title="Check again">🔄</button></div></div>`;
+    else if (type === "ytdiscord") return `<div class="small" style="margin:4px 0 8px"><button type="button" id="yt-dctest" class="small">📨 Send a test message</button> <span id="yt-dcline" class="muted"></span></div>`;
     else if (type === "ytconnect") return `<div class="small" style="margin:4px 0 8px"><div class="row" style="gap:8px;align-items:center"><span id="yt-check" class="muted">…</span><button type="button" id="yt-recheck" class="ghost small" title="Check again">🔄</button></div>
       <div class="btns" style="margin:6px 0 0"><button type="button" id="yt-connect" class="small">🔑 Connect YouTube</button></div>
       <div class="muted small" style="margin-top:4px">Do this on the PC the studio runs on: Google sends you back to it (127.0.0.1). 💾 Save the client id and secret first.</div></div>`;
@@ -767,6 +771,13 @@ function drawSettingsTab(st) {
     });
     document.addEventListener("settings-saved", ytCheck, { once: true });
   }
+  if ($("#yt-dctest", body)) $("#yt-dctest", body).onclick = guard(async () => {
+    if (S_DIRTY) throw new Error("💾 Save your changes first, then test");
+    const line = $("#yt-dcline", body);
+    line.innerHTML = '<span class="muted">Sending…</span>';
+    const r = await api("POST", "/api/youtube/discord_test").catch((e) => ({ ok: false, error: e.message }));
+    line.innerHTML = r.ok ? '<span class="ok">✓ Sent - look in the channel</span>' : `<span class="err">✗ ${esc(r.error)}</span>`;
+  });
   // 🎵 TikTok: connected? and 🔑 Connect (TikTok's consent page in a new tab, back to /api/tiktok/callback/)
   const ttCheck = async () => {
     const box = $("#tt-check", body);
