@@ -62,11 +62,15 @@ class Upload(unittest.TestCase):
     def test_small_video_one_chunk(self):
         self.assertEqual(ttpost.chunks(3 * MB), (3 * MB, 1, [(0, 3 * MB - 1)]))
 
+    def test_up_to_64_mb_is_one_chunk(self):
+        size = 12 * MB + 5                   # production: chunk_size 10 MB for a 12 MB file was "invalid"
+        self.assertEqual(ttpost.chunks(size), (size, 1, [(0, size - 1)]))
+
     def test_last_chunk_takes_the_rest(self):
-        size = 25 * MB + 123
+        size = 95 * MB + 123
         chunk, n, parts = ttpost.chunks(size)
-        self.assertEqual((chunk, n), (10 * MB, 2))
-        self.assertEqual(parts[-1], (10 * MB, size - 1))
+        self.assertEqual((chunk, n), (10 * MB, 9))
+        self.assertEqual(parts[-1], (80 * MB, size - 1))
         self.assertEqual(sum(b - a + 1 for a, b in parts), size)
 
     def test_problems(self):
