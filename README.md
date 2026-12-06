@@ -805,7 +805,9 @@ The "Comment WORD and I'll send you…" trick from growth Reels, built in. Setti
    📸 Post now asks once more, then a job: a Reel-ready copy (moov atom first, no edit lists, AAC 48 kHz; the picture
    is only encoded again if it's over 24 Mbps; 3 s - 15 min, 23-60 fps, <= 300 MB checked first), uploaded to your
    **Zipline** (Instagram fetches the video from a public link - an Instagram-login token can't send the file
-   itself) with cover A/B as the cover, published, the first comment added, and the post linked in Stats so the
+   itself; a Facebook-login "EAA" token sends the file straight to Instagram, and if Instagram refuses that upload
+   ("Request processing failed") it tries once without the cover link, then lets Instagram fetch the video from
+   Zipline instead) with cover A/B as the cover, published, the first comment added, and the post linked in Stats so the
    numbers and the keyword auto-reply find it. Cards show "📸 trial reel" / "📸 posted" (opens the post) and a
    "📸 On Instagram" filter. Defaults in Settings → 📸 Instagram → Posting. The token needs
    `instagram_business_content_publish` too. Instagram allows about 50 API posts a day.
