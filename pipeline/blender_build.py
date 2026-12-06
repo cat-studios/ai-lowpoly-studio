@@ -3015,5 +3015,9 @@ if EP.get("_still"):                  # set preview: one frame from the middle o
     r.filepath = os.path.abspath(EP["_still"])
     bpy.ops.render.render(write_still=True)
 elif not EP.get("_no_render"):
+    if EP.get("_resume_frames"):      # 🔁 an interrupted render carried on: frames already on disk are skipped
+        r.use_overwrite = False
+        r.use_placeholder = False
+        print("[build] carrying on: frames already rendered are kept", flush=True)
     bpy.ops.render.render(animation=True)
 print("[build] done")

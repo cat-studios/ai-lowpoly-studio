@@ -2,11 +2,11 @@
 Stats: how the posted videos did, next to what they were - so you can see which kinds of video work.
 
 Numbers come from two places, each optional:
-  - Instagram (Graph API: your token + Instagram account id in Settings -> Stats; each Reel is matched to its video
+  - Instagram (Graph API: your token + Instagram account id in Settings -> 📸 Instagram; each Reel is matched to its video
     by the title in its caption, or linked by hand on the Stats page).
-  - YouTube (Settings -> Stats: your channel id; the YouTube API key from Settings -> Ideas). Views, likes, comments
+  - YouTube (Settings -> ▶ YouTube: your channel id; the YouTube API key from Settings -> Ideas). Views, likes, comments
     and the channel's subscriber count come from the public Data API. Average view duration / percentage viewed and
-    subscribers gained per video need Analytics: a Google OAuth client plus a refresh token (Settings -> Stats).
+    subscribers gained per video need Analytics: a Google OAuth client plus a refresh token (Settings -> ▶ YouTube -> 🔑 Connect YouTube).
     Each YouTube upload is matched to its video by its title.
   - Postiz (Settings -> Postiz): the videos sent from the studio as drafts, once posted there - Instagram, Facebook
     and YouTube numbers from Postiz's analytics, no extra tokens (Instagram / YouTube above win when both are set).
@@ -73,6 +73,8 @@ def update(key, data):
         post = next((p for p in db.get("posts") or [] if p["id"] == v["ig_id"]), None)
         if post:
             v.update({k: post.get(k) for k in NUMBERS if post.get(k) is not None}, permalink=post.get("permalink"))
+    if data.get("yt_id"):                    # uploaded to YouTube from the studio (ytpost.py): fetch_youtube links it
+        v["yt"] = {**(v.get("yt") or {}), "id": str(data["yt_id"]), "via": "studio"}
     if data.get("fb_id"):                    # posted to the Facebook Page from the studio (fbpost.py)
         v["fb"] = {**(v.get("fb") or {}), "id": str(data["fb_id"]), "via": "studio"}
     for k in NUMBERS:
@@ -118,7 +120,7 @@ def fetch(log=print):
     cfg = S.load_settings().get("instagram") or {}
     token, uid = str(cfg.get("token") or "").strip(), str(cfg.get("user_id") or "").strip()
     if not token or not uid:
-        raise SystemExit("Add your Instagram token and account id in Settings -> Stats first.")
+        raise SystemExit("Add your Instagram token and account id in Settings -> 📸 Instagram first.")
     try:
         media = _get(f"{uid}/media", token, limit=50,
                      fields="id,caption,permalink,timestamp,media_product_type,like_count,comments_count")
@@ -205,7 +207,7 @@ def _yt_videos(api_key, channel):
     ch = _yt_get("channels", api_key, part="contentDetails,statistics", id=channel)
     items = ch.get("items") or []
     if not items:
-        raise SystemExit("YouTube: no channel with that id (it starts with UC; Settings -> Stats)")
+        raise SystemExit("YouTube: no channel with that id (it starts with UC; Settings -> ▶ YouTube)")
     item = items[0]
     subs = _int((item.get("statistics") or {}).get("subscriberCount"))
     uploads = item["contentDetails"]["relatedPlaylists"]["uploads"]
@@ -262,7 +264,7 @@ def fetch_youtube(log=print):
     channel = str(cfg.get("channel_id") or "").strip()
     api_key = str((S.load_settings().get("ideas") or {}).get("youtube_key") or "").strip()
     if not channel or not api_key:
-        raise SystemExit("Add your YouTube channel id (Settings -> Stats) and the YouTube API key (Settings -> Ideas).")
+        raise SystemExit("Add your YouTube channel id (Settings -> ▶ YouTube) and the YouTube API key (Settings -> Ideas).")
     subs, videos = _yt_videos(api_key, channel)
     analytics = {}
     if _yt_analytics_configured(cfg):
@@ -416,7 +418,7 @@ def fetch_postiz(log=print):
         e.update(nums, updated=time.time())
         if plat == "instagram" and not v.get("ig_id") and not v.get("manual"):
             v.update({k: nums[k] for k in NUMBERS if k in nums}, permalink=e.get("url") or v.get("permalink"))
-        elif plat == "youtube" and not (v.get("yt") or {}).get("id"):
+        elif plat == "youtube" and not (v.get("yt") or {}).get("id"):   # (studio uploads have their id)
             v["yt"] = {**(v.get("yt") or {}), **{k: nums.get(k) for k in ("views", "likes", "comments")},
                        "url": e.get("url"), "via": "postiz", "updated": time.time()}
         elif plat == "facebook" and (v.get("fb") or {}).get("via") != "studio":   # the studio's own numbers win
@@ -521,7 +523,7 @@ def connected():
 def fetch_all(log=print):
     """Whatever is connected: Instagram, YouTube, the Facebook Page, Postiz. One failing does not stop the others."""
     if not connected():
-        raise SystemExit("Connect Postiz (Settings -> Postiz), Instagram or YouTube (Settings -> Stats) first.")
+        raise SystemExit("Connect Postiz (Settings -> Postiz), Instagram or YouTube (Settings -> ▶ YouTube) first.")
     errors = []
     for ok, run in ((_ig_configured(), fetch), (_yt_configured(), fetch_youtube), (_fb_configured(), fetch_facebook),
                      (_pz_configured(), fetch_postiz)):

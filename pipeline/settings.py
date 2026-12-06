@@ -118,7 +118,9 @@ DEFAULTS = {
     # 📅 the post calendar (schedule.py): the time slots "next free slot" picks from, local time; days 0 = Monday
     "schedule": {"times": ["12:00", "18:00"], "days": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]},
     # Stats: YouTube numbers. The API key is ideas.youtube_key. client/refresh = optional OAuth for retention numbers
-    "youtube": {"channel_id": "", "client_id": "", "client_secret": "", "refresh_token": ""},
+    # ▶ uploading (ytpost.py, 🔑 Connect YouTube writes refresh_token + connected_as) uses the same OAuth client
+    "youtube": {"channel_id": "", "client_id": "", "client_secret": "", "refresh_token": "", "connected_as": "",
+                "privacy": "public", "made_for_kids": False, "first_comment": True, "cover": "a", "category": "24"},
     "facts": {"check": True,             # Quick facts / Myth or fact: claims checked on Wikipedia before the render
               "contact": ""},            # optional contact in the Wikipedia User-Agent (higher limits); empty = none
     # the weekly plan (pipeline/weekly.py): on that day + hour, fresh ideas -> a batch of videos -> Postiz drafts

@@ -2,12 +2,13 @@
 Videos: episodes (save / load / the video editor), render, the Videos list, stats, Zipline links,
 Postiz drafts.
 
-Mounted by web/server.py under /api/episodes, /api/render, /api/videos, /api/stats, /api/zipline, /api/instagram, /api/facebook, /api/postiz. `h`
+Mounted by web/server.py under /api/episodes, /api/render, /api/videos, /api/stats, /api/zipline, /api/instagram, /api/facebook, /api/youtube, /api/postiz. `h`
 is the request handler (server.Handler); server names are read as SV.<name> when a request comes in.
 """
 import json
 import re
 import sys
+import time
 
 import settings as S
 
@@ -43,6 +44,10 @@ def list_videos():
         ig_posts = json.loads((SV.OUTPUT / "instagram.json").read_text(encoding="utf-8"))
     except Exception:
         ig_posts = {}
+    try:                                         # ▶ uploaded to YouTube from the studio (pipeline/ytpost.py)
+        yt_posts = json.loads((SV.OUTPUT / "youtube.json").read_text(encoding="utf-8"))
+    except Exception:
+        yt_posts = {}
     try:                                         # 📘 posted to the Facebook Page from the studio (pipeline/fbpost.py)
         fb_posts = json.loads((SV.OUTPUT / "facebook.json").read_text(encoding="utf-8"))
     except Exception:
@@ -86,6 +91,7 @@ def list_videos():
                                if isinstance(e, dict)} or None,
                     "instagram": (ig_posts.get(v.stem) or [None])[-1],
                     "facebook": (fb_posts.get(v.stem) or [None])[-1],
+                    "youtube": (yt_posts.get(v.stem) or [None])[-1],
                     "scheduled": waiting.get(v.stem),
                     "zipline": (zip_links.get(v.name) or {}).get("url")
                     if (zip_links.get(v.name) or {}).get("size") == v.stat().st_size else None,
@@ -340,6 +346,72 @@ def handle(h, method, parts):
             return h.send_json(SV.submit(SV.Job("instagram", title, cmd)).to_dict())
         return h.send_json({"error": "unknown"}, 404)
 
+    if head == "youtube":                    # ▶ uploading a video to YouTube (pipeline/ytpost.py)
+        import ytpost
+        if arg == "connect" and method == "GET":        # 🔑 Connect YouTube: Google's consent page (on this PC)
+            redirect = f"http://127.0.0.1:{SV.SERVER_INFO.get('port') or 8765}/api/youtube/callback"
+            try:
+                url, state, verifier = ytpost.auth_url(redirect)
+            except ytpost.YtError as exc:
+                return h.send_json({"ok": False, "error": str(exc)})
+            YT_CONNECT.clear()
+            YT_CONNECT.update(state=state, verifier=verifier, redirect=redirect, at=time.time())
+            return h.send_json({"ok": True, "url": url, "redirect": redirect})
+        if arg == "callback" and method == "GET":       # Google sends the browser back here with a code
+            from urllib.parse import parse_qs, urlparse
+            q = {k: v[0] for k, v in parse_qs(urlparse(h.path).query).items()}
+            ok, msg = False, ""
+            if q.get("error"):
+                msg = f"Google said: {q['error']}"
+            elif not YT_CONNECT or q.get("state") != YT_CONNECT.get("state") or time.time() - YT_CONNECT["at"] > 900:
+                msg = "This sign-in is out of date - press 🔑 Connect YouTube in the studio again."
+            else:
+                try:
+                    got = ytpost.finish_connect(q.get("code", ""), YT_CONNECT["redirect"], YT_CONNECT["verifier"])
+                    ok, msg = True, f"Connected to {got.get('title') or 'your channel'}."
+                except ytpost.YtError as exc:
+                    msg = str(exc)
+                YT_CONNECT.clear()
+            import html as _html
+            return send_page(h, ("✅ " if ok else "❌ ") + _html.escape(msg)
+                             + "<p>You can close this tab and go back to the studio.</p>")
+        if arg == "check" and method == "GET":
+            return h.send_json(ytpost.check())
+        if arg == "prepare" and method == "POST":
+            b = h.body_json()
+            key = str(b.get("video") or "")
+            mp4 = SV.OUTPUT / f"{key}.mp4"
+            if "/" in key or not mp4.exists():
+                raise ValueError("no such video")
+            out = {"ok": True, "defaults": ytpost.defaults(), "posted": ytpost.posted(key),
+                   "ready": ytpost.configured(), "channel": ytpost.cfg().get("connected_as") or "",
+                   "quota": ytpost.quota(), "categories": ytpost.CATEGORIES}
+            try:
+                info = igpost_probe(mp4)
+                out["problems"] = ytpost.problems(info, mp4.stat().st_size)
+                out["notes"] = ytpost.notes(info)
+                out["seconds"] = round(info["seconds"], 1)
+            except Exception as exc:
+                out["problems"] = [f"couldn't read the video ({exc})"]
+            try:
+                out.update(ytpost.caption(key, log=lambda *a: None))
+            except Exception as exc:
+                out.update(title="", caption="", tags=[], comment="", caption_error=str(exc))
+            return h.send_json(out)
+        if arg == "post" and method == "POST":
+            b = h.body_json()
+            key = str(b.get("video") or "")
+            if "/" in key or not (SV.OUTPUT / f"{key}.mp4").exists():
+                raise ValueError("no such video")
+            spec = {k: b.get(k) for k in ("title", "caption", "tags", "privacy", "made_for_kids", "comment", "cover",
+                                          "category")}
+            tmp = SV.ROOT / "build" / f"ytpost_{key}.json"
+            tmp.parent.mkdir(exist_ok=True)
+            tmp.write_text(json.dumps(spec), encoding="utf-8")
+            cmd = [sys.executable, "-u", str(SV.PIPE / "ytpost.py"), key, "--spec", str(tmp)]
+            return h.send_json(SV.submit(SV.Job("youtube", f"YouTube upload: {key}", cmd)).to_dict())
+        return h.send_json({"error": "unknown"}, 404)
+
     if head == "facebook":                   # 📘 posting a video to the Facebook Page as a Reel (pipeline/fbpost.py)
         import fbpost
         if arg == "check" and method == "GET":           # Settings: which Page the token posts to
@@ -426,3 +498,17 @@ def handle(h, method, parts):
 def igpost_probe(mp4):
     import igpost
     return igpost.probe(mp4)
+
+
+YT_CONNECT = {}                              # the one 🔑 Connect YouTube in progress: state, PKCE verifier, redirect
+
+
+def send_page(h, inner):
+    body = ("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'>"
+            "<title>Low Poly Studio</title><body style='font-family:sans-serif;background:#1b1a22;color:#eee;"
+            f"padding:2em'><h2>▶ YouTube</h2><p>{inner}</p></body>").encode()
+    h.send_response(200)
+    h.send_header("Content-Type", "text/html; charset=utf-8")
+    h.send_header("Content-Length", str(len(body)))
+    h.end_headers()
+    h.wfile.write(body)

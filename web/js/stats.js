@@ -32,10 +32,10 @@ async function pageStats() {
     ${rows.map((e) => `<tr><td>${esc(name(e.value))}</td><td>${e.videos}</td><td>${num(e.avg_views)}</td><td>${e.avg_view_pct == null ? "-" : e.avg_view_pct + "%"}</td><td>${num(e.avg_view_secs)}</td><td>${num(e.subs)}</td></tr>`).join("")}</table>` : "";
   app.innerHTML = `<div class="assets-head"><div><h2>📊 Stats</h2>
       <p class="muted small">How your posted videos did, next to what they were - to see which kinds work. Numbers come from Postiz (the videos you
-        sent there, once posted - Instagram, Facebook, YouTube), Instagram and YouTube (Settings → Stats), or you type the views in. Which cover you posted is noted on 🖼 Cover.</p></div></div>
+        sent there, once posted - Instagram, Facebook, YouTube), Instagram and YouTube (Settings → ▶ YouTube), or you type the views in. Which cover you posted is noted on 🖼 Cover.</p></div></div>
     <div class="panel"><div class="row" style="align-items:center;gap:10px">
       <button id="st-fetch" class="primary" ${s.connected ? "" : "disabled"}>🔄 Get the numbers</button>
-      <span class="muted small">${s.connected ? (s.fetched ? `Last fetched ${ago(s.fetched)}.` : "Not fetched yet.") : "Not connected - set up Postiz (Settings → 📤 Postiz), or Instagram (Settings → 📸 Instagram) / YouTube (Settings → Stats)."}</span></div>
+      <span class="muted small">${s.connected ? (s.fetched ? `Last fetched ${ago(s.fetched)}.` : "Not fetched yet.") : "Not connected - set up Postiz (Settings → 📤 Postiz), or Instagram (Settings → 📸 Instagram) / YouTube (Settings → ▶ YouTube)."}</span></div>
       <div class="inline-job" id="st-job"></div></div>
     ${learnedPanel(s.learned, (d, v) => d === "kind" ? tplName(v) : d === "hook_style" ? (HOOK_NAMES[v] || v) : v === "yes" ? "Yes" : v === "no" ? "No" : v)}
     ${s.keyword && s.keyword.asked ? `<div class="panel"><h4>💬 Comment keywords</h4>

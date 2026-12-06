@@ -656,6 +656,14 @@ def flash_filters(times, fps):
     return [box.format(0.55, outer), box.format(0.85, inner)]
 
 
+def _drop_last_frame(folder):
+    """🔁 Before carrying on an interrupted render: the newest frame may be half-written - it is made again."""
+    frames = sorted(Path(folder).glob("f_*.png")) if Path(folder).exists() else []
+    if frames:
+        frames[-1].unlink(missing_ok=True)
+    return len(frames) - 1 if frames else 0
+
+
 def frames_complete(build, frames_dir):
     """The last render's frames are all there (as many as its timing.json says)."""
     try:
@@ -2460,8 +2468,22 @@ def main():
         args.no_render = True
     if not args.no_render:
         key_file.unlink(missing_ok=True)          # a render that fails half-way never leaves a matching key
-        if frames_dir.exists():
-            shutil.rmtree(frames_dir)
+        # 🔁 an interrupted render of this same picture (a reboot, a stop): its frames are kept and Blender renders
+        # only the missing ones (partial.key = the picture being rendered; a scene that finished has done.key)
+        part_file = build / "partial.key"
+        resume = (not args.full_render and not ep.get("_no_render") and part_file.exists()
+                  and part_file.read_text(encoding="utf-8").strip() == pkey)
+        if resume:
+            print("🔁 Carrying on an interrupted render of the same picture - frames already made are kept")
+        else:
+            if frames_dir.exists():
+                shutil.rmtree(frames_dir)
+            for old in build.glob("scene*/done.key"):
+                old.unlink(missing_ok=True)
+            if not ep.get("_no_render"):
+                build.mkdir(parents=True, exist_ok=True)
+                part_file.write_text(pkey, encoding="utf-8")
+        ep["_resume_frames"] = resume
         multi = len(segs) > 1 or segs[0][0] != ep.get("set", "cafe")
         print("Rendering in Blender..." + (f" ({len(segs)} scenes: {' -> '.join(s for s, _ in segs)})" if multi else ""))
         merged, offset = {"fps": None, "total_frames": 0, "shots": [None] * len(ep["shots"])}, 0
@@ -2472,8 +2494,22 @@ def main():
             sub = segment_episode(ep, sid, idxs, gi == 0) if multi else ep
             seg_json.write_text(json.dumps(sub, indent=2), encoding="utf-8")
             seg_frames = seg_dir / "frames" if multi else frames_dir
-            if multi and seg_frames.exists():
+            done_file = seg_dir / "done.key"
+            if multi and resume and done_file.exists() and done_file.read_text(encoding="utf-8").strip() == pkey \
+                    and (seg_dir / "timing.json").exists():
+                tm = json.loads((seg_dir / "timing.json").read_text(encoding="utf-8-sig"))   # finished before the stop
+                for k, i in enumerate(idxs):
+                    merged["shots"][i] = {"f0": tm["shots"][k]["f0"] + offset, "n": tm["shots"][k]["n"], "set": sid}
+                    if tm["shots"][k].get("head"):
+                        merged["shots"][i]["head"] = tm["shots"][k]["head"]
+                merged["fps"] = tm["fps"]
+                offset += tm["total_frames"]
+                print(f"  scene {gi + 1}/{len(segs)}: {sid} - already rendered before the stop")
+                continue
+            if multi and seg_frames.exists() and not resume:
                 shutil.rmtree(seg_frames)
+            if resume:
+                _drop_last_frame(seg_frames)            # the frame being written when it stopped may be broken
             log = seg_dir / "blender.log"
             label = f"Rendering scene {gi + 1}/{len(segs)}" if multi else "Rendering frames"
             _trace("plan", f"Shots sent to Blender{f' (scene {gi + 1}: {sid})' if multi else ''}",
@@ -2504,6 +2540,7 @@ def main():
             for f in sorted(seg_frames.glob("f_*.png")):         # renumber into one continuous sequence
                 n = int(f.stem[2:])
                 f.replace(frames_dir / f"f_{offset + n:04d}.png")
+            done_file.write_text(pkey, encoding="utf-8")         # 🔁 this scene is finished (kept on a resume)
             for k, i in enumerate(idxs):
                 merged["shots"][i] = {"f0": tm["shots"][k]["f0"] + offset, "n": tm["shots"][k]["n"], "set": sid}
                 if tm["shots"][k].get("head"):          # head positions on screen (relative frames: no offset)
@@ -2518,6 +2555,9 @@ def main():
             print(f"Build check done (_no_render: no frames, no video) - {build / 'timing.json'}")
             return
         key_file.write_text(pkey, encoding="utf-8")   # these frames belong to this picture (reused next time)
+        part_file.unlink(missing_ok=True)
+        for old in build.glob("scene*/done.key"):
+            old.unlink(missing_ok=True)
     if not (build / "timing.json").exists():
         sys.exit("No earlier render to reuse (build/<episode>/timing.json is missing) - render it in full first.")
     timing = json.loads((build / "timing.json").read_text(encoding="utf-8-sig"))

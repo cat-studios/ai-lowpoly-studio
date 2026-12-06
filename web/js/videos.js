@@ -141,6 +141,7 @@ const VID_FILTERS = [
   ["unsent", "📭 Not sent yet", (v) => !v.postiz],
   ["instagram", "📸 On Instagram", (v) => !!v.instagram],
   ["facebook", "📘 On Facebook", (v) => !!v.facebook],
+  ["youtube", "▶ On YouTube", (v) => !!v.youtube],
   ["zipline", "🔗 On Zipline", (v) => !!v.zipline],
   ["clean", "✓ Checked, all fine", (v) => Array.isArray(v.check) && !v.check.length],
   ["issues", "⚠️ Has issues", (v) => Array.isArray(v.check) && v.check.length > 0],
@@ -178,12 +179,14 @@ function drawVideos() {
         ${v.postiz ? `<span class="check-chip ${pzState(v) === "posted" ? "ok" : ""}" title="Sent to Postiz: ${esc(Object.entries(v.postiz).map(([p, s]) => `${p} ${s.toLowerCase()}`).join(", "))}">📤 ${pzState(v)}</span>` : ""}
         ${v.instagram ? `<a class="check-chip ok" href="${esc(v.instagram.permalink || "#")}" target="_blank" rel="noopener" title="Posted to Instagram ${esc(new Date(v.instagram.at * 1000).toLocaleString())}">📸 ${v.instagram.trial ? "trial reel" : "posted"}</a>` : ""}
         ${v.facebook ? `<a class="check-chip ok" href="${esc(v.facebook.permalink || "#")}" target="_blank" rel="noopener" title="Posted to ${esc(v.facebook.page || "your Page")} ${esc(new Date(v.facebook.at * 1000).toLocaleString())}">📘 ${v.facebook.as === "reel" ? "reel" : "posted"}</a>` : ""}
-        ${(v.scheduled || []).map((it) => `<a class="check-chip" href="#calendar" title="On the post calendar: ${esc(it.platform)} ${esc(new Date(it.at * 1000).toLocaleString())}">${it.platform === "facebook" ? "📘" : "📅"} ${esc(new Date(it.at * 1000).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }))}</a>`).join("")}
+        ${v.youtube ? `<a class="check-chip ok" href="${esc(v.youtube.url || "#")}" target="_blank" rel="noopener" title="Uploaded to YouTube ${esc(new Date(v.youtube.at * 1000).toLocaleString())} (${esc(v.youtube.privacy || "")})">▶ ${v.youtube.privacy === "public" ? (v.youtube.short ? "short" : "posted") : esc(v.youtube.privacy || "posted")}</a>` : ""}
+        ${(v.scheduled || []).map((it) => `<a class="check-chip" href="#calendar" title="On the post calendar: ${esc(it.platform)} ${esc(new Date(it.at * 1000).toLocaleString())}">${{ facebook: "📘", youtube: "▶" }[it.platform] || "📅"} ${esc(new Date(it.at * 1000).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }))}</a>`).join("")}
         ${v.zipline ? `<a class="check-chip" href="${esc(v.zipline)}" target="_blank" rel="noopener" title="On your Zipline">🔗 Zipline</a>` : ""}</div>
       <div class="btns"><a class="btn" href="${esc(v.url)}" download>⬇ Download</a>
         ${v.episode ? `<button data-redit="${esc(v.episode)}" class="primary">✏️ Edit</button>` : ""}
         ${!v.previous ? `<button data-igpost="${esc(v.key)}" title="Post it to Instagram as a Reel or trial reel - now or at a time you pick">📸 Instagram</button>` : ""}
         ${!v.previous ? `<button data-fbpost="${esc(v.key)}" title="Post it to your Facebook Page as a video or a Reel - now or at a time you pick">📘 Facebook</button>` : ""}
+        ${!v.previous ? `<button data-ytpost="${esc(v.key)}" title="Upload it to your YouTube channel as a Short - now or at a time you pick">▶ YouTube</button>` : ""}
         ${META.settings.postiz?.url ? `<button data-pz="${esc(v.key)}">📤 Postiz</button>` : ""}
         ${META.settings.zipline?.url ? `<button data-zip="${esc(v.key)}" title="Upload to your Zipline and copy the link">🔗 Link</button>` : ""}
         ${v.sheet ? `<button data-sheet="${esc(v.sheet)}" title="One frame from every shot">🎞 Shots</button>` : ""}
@@ -370,14 +373,71 @@ function drawVideos() {
       });
     });
   })));
+  $$("[data-ytpost]").forEach((b) => b.onclick = guard(async (e) => busy(e.currentTarget, "✍ Getting ready…", async () => {
+    const video = b.dataset.ytpost, box = document.getElementById("pz-" + video);
+    const r = await api("POST", "/api/youtube/prepare", { video });
+    const d = r.defaults || {}, q = r.quota || {};
+    const warn = [];
+    if (!r.ready) warn.push('Connect YouTube first: <a href="#settings" data-ytset>Settings → ▶ YouTube → 🔑 Connect YouTube</a>.');
+    for (const p of r.problems || []) warn.push(`YouTube won't take it: ${esc(p)}.`);
+    const prev = r.posted;
+    box.innerHTML = `<div class="panel" style="margin-top:8px"><h4 style="margin:0 0 6px">▶ Upload to YouTube${r.channel ? ` <span class="muted small">— ${esc(r.channel)}</span>` : ""} <span class="muted small">— ${r.seconds ? r.seconds + " s · " : ""}edit anything, then upload</span></h4>
+      ${warn.map((w) => `<p class="small err" style="margin:0 0 6px">⚠ ${w}</p>`).join("")}
+      ${(r.notes || []).map((n) => `<p class="small muted" style="margin:0 0 6px">ℹ ${esc(n)}.</p>`).join("")}
+      ${r.ready && q.left_uploads <= 1 ? `<p class="small err" style="margin:0 0 6px">⚠ ${q.left_uploads ? "This is today's last upload" : "Today's uploads are used up"} (YouTube allows about 6 a day from apps; it starts again at midnight Pacific time). Scheduled ones wait for a day with room.</p>` : ""}
+      ${prev ? `<p class="small" style="margin:0 0 6px">Already uploaded ${esc(new Date(prev.at * 1000).toLocaleString())}${prev.url ? ` - <a href="${esc(prev.url)}" target="_blank" rel="noopener">open it</a>` : ""}. Uploading again makes a second video.</p>` : ""}
+      ${r.caption_error ? `<p class="muted small">The AI text didn't work (${esc(r.caption_error)}) - write your own.</p>` : ""}
+      <div class="pz-cap"><b>Title</b><input type="text" data-yttitle value="${esc(r.title || "")}" maxlength="100">
+        <b>Description</b><textarea rows="5" data-ytcap maxlength="5000">${esc(r.caption || "")}</textarea>
+        <label class="muted small">Tags (commas)</label><input type="text" data-yttags value="${esc((r.tags || []).join(", "))}">
+        <label class="muted small">💬 First comment (empty = none)</label><input type="text" data-ytcom value="${esc(d.first_comment ? (r.comment || "") : "")}" maxlength="300"></div>
+      <div class="pz-cap"><label class="small">Who can see it <select data-ytpriv>${[["public", "Public"], ["unlisted", "Unlisted (only with the link)"], ["private", "Private (only me)"]].map(([k, l]) => `<option value="${k}" ${d.privacy === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+        <label class="check"><input type="checkbox" data-ytkids ${d.made_for_kids ? "checked" : ""}> Made for kids (YouTube's rule: turns comments off)</label>
+        <label class="small">Category <select data-ytcat>${Object.entries(r.categories || {}).map(([k, l]) => `<option value="${k}" ${d.category === k ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>
+        <label class="small">Cover <select data-ytcover>${[["a", "Cover A (with the title)"], ["b", "Cover B"], ["off", "YouTube picks a frame"]].map(([k, l]) => `<option value="${k}" ${d.cover === k ? "selected" : ""}>${l}</option>`).join("")}</select></label></div>
+      <div class="pz-cap"><b>📅 When</b> <input type="datetime-local" data-ytwhen style="max-width:240px"> <span class="muted small" data-ytwhy>finding the next free time slot…</span></div>
+      <div class="btns"><button class="primary" data-ytsched ${r.ready && !(r.problems || []).length ? "" : "disabled"}>📅 Schedule</button><button data-ytgo ${r.ready && !(r.problems || []).length && q.left_uploads ? "" : "disabled"}>▶ Upload now</button><button data-ytx>Cancel</button></div><div class="inline-job" data-ytjob></div>
+      <p class="muted small" style="margin:4px 0 0">📅 Schedule puts it on the <a href="#calendar">post calendar</a> - the studio uploads it at that time (it has to be running then). A vertical video up to 3 minutes becomes a Short by itself. Custom covers need a verified channel (youtube.com/verify).</p></div>`;
+    if ($("[data-ytset]", box)) $("[data-ytset]", box).onclick = () => { localStorage.setItem("lp_stab", "youtube"); };
+    const ytLocal = (ts) => { const d2 = new Date(ts * 1000); return new Date(d2.getTime() - d2.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
+    api("GET", "/api/schedule/slot?platform=youtube").then((s) => {
+      if (!box.isConnected) return;
+      $("[data-ytwhen]", box).value = ytLocal(s.at);
+      $("[data-ytwhy]", box).textContent = "the next free time slot (Settings → 📸 Instagram → Post calendar)";
+    }).catch(() => { $("[data-ytwhy]", box).textContent = ""; });
+    const ytSpec = () => ({ title: $("[data-yttitle]", box).value, caption: $("[data-ytcap]", box).value,
+      tags: $("[data-yttags]", box).value.split(",").map((t) => t.trim()).filter(Boolean), comment: $("[data-ytcom]", box).value.trim(),
+      privacy: $("[data-ytpriv]", box).value, made_for_kids: $("[data-ytkids]", box).checked, category: $("[data-ytcat]", box).value,
+      cover: $("[data-ytcover]", box).value });
+    $("[data-ytx]", box).onclick = () => { box.innerHTML = ""; };
+    $("[data-ytsched]", box).onclick = guard(async () => {
+      const v = $("[data-ytwhen]", box).value;
+      if (!v) throw new Error("Pick a day and time first");
+      const r2 = await api("POST", "/api/schedule", { video, platform: "youtube", at: new Date(v).getTime() / 1000, spec: ytSpec() });
+      toast(`📅 Scheduled for ${new Date(r2.item.at * 1000).toLocaleString()}`);
+      box.innerHTML = "";
+      api("GET", "/api/videos").then((vv) => { VID_ALL = vv; drawVideos(); });
+    });
+    $("[data-ytgo]", box).onclick = guard(async () => {
+      const priv = $("[data-ytpriv]", box).value;
+      if (!await uiConfirm(`Upload this to YouTube now (${priv})?${priv === "public" ? " It goes live straight away." : ""}`, { title: "Upload to YouTube", ok: "▶ Upload now" })) return;
+      const job = await api("POST", "/api/youtube/post", { video, ...ytSpec() });
+      $("[data-ytgo]", box).disabled = true;
+      watchJob(job, $("[data-ytjob]", box), (j) => {
+        if (j.status === "done") { toast("Uploaded to YouTube ✓"); api("GET", "/api/videos").then((v) => { VID_ALL = v; drawVideos(); }); }
+        else toast("Uploading to YouTube failed - see the log", true);
+      });
+    });
+  })));
   $$("[data-pz]").forEach((b) => b.onclick = guard(async (e) => busy(e.currentTarget, "✍ Writing captions…", async () => {
     const video = b.dataset.pz, box = document.getElementById("pz-" + video);
     const r = await api("POST", "/api/postiz/captions", { video });
     if (!r.ok) throw new Error(r.error);
     const caps = r.captions;
     const fbHere = !!META.settings.facebook?.page_id;     // a Page picked in Settings → 📘 Facebook: the 📘 button posts it
-    for (const [id, c] of Object.entries(caps)) if (c.platform === "instagram" || (fbHere && c.platform === "facebook")) delete caps[id];   // the studio posts these itself
-    if (!Object.keys(caps).length) throw new Error(`No channels ticked besides Instagram${fbHere ? " and Facebook" : ""} - those are posted with the 📸 / 📘 buttons; choose others in Settings → 📤 Postiz`);
+    const ytHere = !!META.settings.youtube?.connected_as;  // YouTube connected in Settings → ▶ YouTube: the ▶ button uploads it
+    for (const [id, c] of Object.entries(caps)) if (c.platform === "instagram" || (fbHere && c.platform === "facebook") || (ytHere && c.platform === "youtube")) delete caps[id];   // the studio posts these itself
+    if (!Object.keys(caps).length) throw new Error(`No channels ticked besides the ones the studio posts itself (Instagram${fbHere ? ", Facebook" : ""}${ytHere ? ", YouTube" : ""}) - use their buttons; choose others in Settings → 📤 Postiz`);
     const icon = { instagram: "📸", facebook: "📘", tiktok: "🎵", youtube: "▶", discord: "💬" };
     box.innerHTML = `<div class="panel" style="margin-top:8px"><h4 style="margin:0 0 6px">📤 Drafts for Postiz <span class="muted small">— edit anything, then send</span></h4>
       ${Object.entries(caps).map(([id, c]) => `<div class="pz-cap"><b>${icon[c.platform] || "•"} ${esc(c.name || c.platform)}</b>

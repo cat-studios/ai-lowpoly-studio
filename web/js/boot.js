@@ -13,7 +13,40 @@ window.addEventListener("hashchange", route);
   try { await refreshMeta(); } catch (e) { app.innerHTML = `<p class="err">Can't reach the server: ${esc(e.message)}</p>`; return; }
   route();
   updateQueue();          // reschedules itself: every second while something runs, every 5 s when idle
+  askInterrupted();
 })();
+
+/* ---- 🔁 jobs a restart / reboot stopped (web/jobsave.py): offered again, ticked = resume (asked once a visit) */
+async function askInterrupted(force) {
+  if (!force && sessionStorage.getItem("lp_intr_asked")) return;
+  let r;
+  try { r = await api("GET", "/api/jobs/interrupted"); } catch { return; }
+  const jobs = r.jobs || [];
+  if (!jobs.length) { if (force) toast("Nothing was stopped by a restart"); return; }
+  sessionStorage.setItem("lp_intr_asked", "1");
+  const when = (t) => t ? new Date(t * 1000).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" }) : "";
+  const body = `<p class="small">The studio was restarted while ${jobs.length === 1 ? "this job was" : "these jobs were"} waiting or running. Tick the ones to start again - a render keeps the frames it had already made.</p>
+    <div class="intr-list">${jobs.map((j) => `<label class="check intr-row"><input type="checkbox" data-intr="${esc(j.id)}" ${j.tick ? "checked" : ""}>
+      <span><b>${esc(j.title)}</b><br><span class="muted small">${j.status === "running" ? `was running${j.progress != null ? ` (${Math.round(j.progress * 100)} %${j.stage ? " · " + esc(j.stage) : ""})` : ""}` : "was waiting"}${j.stopped_at ? " · stopped around " + esc(when(j.stopped_at)) : ""}</span>
+      ${j.why ? `<br><span class="small err">⚠ ${esc(j.why)}</span>` : ""}</span></label>`).join("")}</div>`;
+  const ticked = (m) => $$("[data-intr]", m).filter((c) => c.checked).map((c) => c.dataset.intr);
+  await openModal({ title: "🔁 Jobs stopped by a restart", body, buttons: [
+    { label: "Dismiss all", danger: true, left: true, onClick: async () => {
+      if (!await uiConfirm("Forget all of these? (Nothing is deleted - you can start them again yourself.)", { ok: "Dismiss" })) return false;
+      await api("POST", "/api/jobs/interrupted/dismiss", {}); toast("Dismissed");
+    } },
+    { label: "Later", value: null },
+    { label: "▶ Resume ticked", primary: true, onClick: async (m) => {
+      const ids = ticked(m);
+      if (!ids.length) { toast("Tick at least one, or press Later", true); return false; }
+      const x = await api("POST", "/api/jobs/interrupted/resume", { ids });
+      const rest = jobs.length - ids.length;
+      if (rest) await api("POST", "/api/jobs/interrupted/dismiss", { ids: jobs.map((j) => j.id).filter((i) => !ids.includes(i)) });
+      toast(`▶ ${x.jobs.length} job(s) started again${rest ? ` - ${rest} left out` : ""}`);
+      updateQueue();
+    } },
+  ] });
+}
 
 /* ---- the status dot (top bar): every service the studio needs, green / amber / red (web/status_web.py) */
 const STATUS_ICON = { ok: "🟢", warn: "🟡", bad: "🔴" };

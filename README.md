@@ -856,6 +856,34 @@ Your Facebook Page is posted from the studio too, like Instagram (Postiz is stil
 - **Stats** reads the Page's numbers for these posts itself (plays, reactions, comments, shares); Postiz's Facebook
   numbers are used only for posts sent through Postiz.
 
+## ▶ YouTube uploads
+
+Your YouTube channel is uploaded to from the studio too (a vertical video up to 3 minutes becomes a Short by itself).
+- **Set it up once** (Google Cloud, the project you already use for the YouTube key / Stats):
+  1. APIs & Services → Library: enable **YouTube Data API v3** (and **YouTube Analytics API** for Stats' retention numbers).
+  2. OAuth consent screen: add the scopes youtube.upload, youtube.force-ssl, youtube.readonly and
+     yt-analytics.readonly, then **Publish app** (in "Testing" Google throws the connection away after 7 days) - or
+     keep it in Testing and add your Google account as a test user.
+  3. Credentials: an OAuth client of type **Desktop app** (the one you made for Stats is fine). A *Web* client
+     needs the redirect URI `http://127.0.0.1:8765/api/youtube/callback` added to it.
+  4. Settings → ▶ YouTube: paste the client id and secret, 💾 Save, then **🔑 Connect YouTube** on the PC the studio
+     runs on (Google sends you back to 127.0.0.1). Pick the channel and allow it; the page says "Connected".
+  5. Optional: verify the channel (youtube.com/verify) so the cover picture can be the thumbnail.
+- **▶ YouTube** on every video (Videos page): title, description, tags (the AI's, from your hashtag settings), first
+  comment, who can see it, made for kids, category, cover. Then 📅 Schedule or ▶ Upload now. A "▶ posted" chip links to
+  it; filter "▶ On YouTube". Once connected, YouTube leaves the 📤 Postiz drafts box.
+- YouTube's free allowance is about **6 uploads a day** (it resets at midnight Pacific time); the box says how many
+  are left.
+- Auto-made videos can go on the calendar for YouTube too (Settings → 🌙 Auto-make → calendar).
+
+## 🔁 After a restart or reboot
+
+The studio remembers the jobs that are waiting or running. If it's restarted (a reboot, a crash, the app's Restart)
+while some were open, the web app asks next time you open it: **▶ Resume ticked** / Later / Dismiss all. Renders,
+previews and set jobs come ticked; posting (Instagram, Facebook, YouTube, Postiz) and batches / series come unticked
+(a post may already be up, and a batch queues its own renders) - check those first. A render that carries on **keeps
+the frames it already made** and renders only the rest. Nothing starts again without you saying so.
+
 ### 🧠 Learning from the numbers
 📊 Stats → **🧠 What works on your account** scores each video with numbers by how its views rank among yours
 (70 %) and its likes / comments / shares / saves per view (30 %), and shows how each kind of video, hook style,
@@ -1052,6 +1080,8 @@ test video per feature (`zz_test_<name>` on the Videos page; `list` shows what e
 ```powershell
 python pipeline/feature_tests.py
 ```
+- Uploading to YouTube and posting to Facebook from the studio (no live run yet), resuming after a real reboot
+  (checked in dev by stopping a render by hand).
 - Her room's souvenirs in a real video, the weekly plan running by itself (and its Postiz drafts), and getting numbers from
   Instagram (📊 Stats) haven't been run for real yet.
 - The ElevenLabs voice, MDL converters with real game files, and the app on a real phone (only checked at phone
