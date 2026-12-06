@@ -1473,6 +1473,7 @@ browser-checked in dev; never run against the live API - no token in dev or prod
 - `blender_cast.demo_focus` (2026-12-06, second round): with two demo things on stage the NEWEST one is framed
   (`DEMO_ON` = shot -> its arrival frame; each thing ran demo_focus in turn and the first, a cactus, kept the shots -
   the trophy that had just come stood out of frame). Dev storyboard `zz_check_trophy`.
+- `home.collect` skips episodes with `feature_test` (a test round had filled 8 of the 10 souvenir places).
 
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no
