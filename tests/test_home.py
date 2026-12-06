@@ -55,6 +55,9 @@ class Room(unittest.TestCase):
         self.assertAlmostEqual(souv[0]["scale"], home.SHELF_H / 0.9, places=2)
         self.assertIn("souv_cheetah", rec["custom_props"])
 
+    def test_test_videos_leave_no_souvenir(self):
+        self.assertIsNone(home.collect(dict(EP, feature_test="look for x"), log=lambda m: None))
+
     def test_floor_souvenirs_face_the_middle_and_stay_in_the_wide_shot(self):
         rec = home.load()
         rec["souvenirs"] = [{"kind": f"t{i}", "def": {"parts": [1], "height": 0.5}, "time": i} for i in range(10)]

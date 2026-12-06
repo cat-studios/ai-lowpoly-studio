@@ -265,6 +265,8 @@ def collect(ep, log=print):
     """After a render: keep one thing from the video in her room (when souvenirs are on)."""
     if not on() or ep.get("set") == HOME_ID and not ep.get("cast"):
         return None
+    if ep.get("feature_test"):                 # test videos (feature_tests.py) leave nothing on her shelf: 8 of 10
+        return None                            # souvenirs were from them after a test round (2026-12-06)
     sv = souvenir_from(ep)
     if not sv:
         return None
