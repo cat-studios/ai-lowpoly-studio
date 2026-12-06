@@ -1618,6 +1618,10 @@ random video; `tests/test_hair_review.py`; its script directed again offline; NO
 - Instagram "Application does not have permission for this action" on a TRIAL reel with a cover link
   (`igpost.create_container`): tried once more without `cover_url`; a trial reel still refused -> a clear error (untick
   🧪 Trial reel), never posted as a normal Reel. The one live post that worked (2026-12-05) was not a trial.
+  A normal Reel of the same video then failed on the upload itself ("Request processing failed",
+  ProcessingFailedError, rupload) while the container (with the cover link) was accepted: `post` now runs container +
+  upload + processing once more WITHOUT `cover_url` (the cover's `thumb_offset` frame - how the post that worked was
+  made) when that fails and a cover link was sent. The link itself answers 200 image/jpeg; the cause isn't proven.
 - Not fixed: the requested regular (business_man) never appeared - the writer ignored the note.
 
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
