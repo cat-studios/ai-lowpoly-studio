@@ -73,6 +73,8 @@ def update(key, data):
         post = next((p for p in db.get("posts") or [] if p["id"] == v["ig_id"]), None)
         if post:
             v.update({k: post.get(k) for k in NUMBERS if post.get(k) is not None}, permalink=post.get("permalink"))
+    if data.get("fb_id"):                    # posted to the Facebook Page from the studio (fbpost.py)
+        v["fb"] = {**(v.get("fb") or {}), "id": str(data["fb_id"]), "via": "studio"}
     for k in NUMBERS:
         if k in data and str(data[k]).strip() != "":
             v[k] = int(float(data[k]))
@@ -417,7 +419,7 @@ def fetch_postiz(log=print):
         elif plat == "youtube" and not (v.get("yt") or {}).get("id"):
             v["yt"] = {**(v.get("yt") or {}), **{k: nums.get(k) for k in ("views", "likes", "comments")},
                        "url": e.get("url"), "via": "postiz", "updated": time.time()}
-        elif plat == "facebook":
+        elif plat == "facebook" and (v.get("fb") or {}).get("via") != "studio":   # the studio's own numbers win
             v["fb"] = {**nums, "url": e.get("url"), "updated": time.time()}
     db["pz_fetched"] = time.time()
     save(db)
@@ -428,17 +430,101 @@ def fetch_postiz(log=print):
     return calls
 
 
+# ----------------------------------------------------------------------------- Facebook Page (fbpost.py)
+FB_SUM = {"likes": "likes", "comments": "comments"}
+
+
+def fb_numbers(insights, fields):
+    """Reel insights (`<video>/video_insights`) + the video's likes / comments summaries -> {views, likes, comments,
+    shares, reach}. Meta's metric names differ by video kind, so a few are tried for each."""
+    vals = {}
+    for m in insights if isinstance(insights, list) else []:
+        v = ((m.get("values") or [{}])[-1] or {}).get("value")
+        if m.get("name"):
+            vals[m["name"]] = v
+
+    def num(*names):
+        for n in names:
+            v = vals.get(n)
+            if isinstance(v, dict):
+                v = sum(x for x in v.values() if isinstance(x, (int, float)))
+            if isinstance(v, (int, float)):
+                return int(v)
+        return None
+    out = {"views": num("blue_reels_play_count", "fb_reels_total_plays", "total_video_views", "total_video_plays"),
+           "reach": num("post_impressions_unique", "total_video_impressions_unique"),
+           "likes": num("post_video_likes_by_reaction_type", "total_video_reactions_by_type_total")}
+    social = vals.get("post_video_social_actions") or vals.get("total_video_stories_by_action_type")
+    if isinstance(social, dict):
+        out["shares"] = social.get("share")
+        if out["likes"] is None:
+            out["likes"] = social.get("like")
+        out["comments"] = social.get("comment")
+    for k, f in FB_SUM.items():
+        s = ((fields.get(f) or {}).get("summary") or {}).get("total_count")
+        if isinstance(s, int) and out.get(k) is None:
+            out[k] = s
+    return {k: v for k, v in out.items() if v is not None}
+
+
+def _fb_configured():
+    try:
+        import fbpost
+        return fbpost.ready() and bool(fbpost.load())
+    except Exception:
+        return False
+
+
+def fetch_facebook(log=print):
+    """Numbers for the Reels the studio posted to the Facebook Page (output/facebook.json), with the Page's token."""
+    import fbpost
+    db = load()
+    posted = fbpost.load()
+    try:
+        pid, name, pt = fbpost.page_token()
+    except fbpost.FbError as exc:
+        raise SystemExit(f"Facebook: {exc}")
+    n = 0
+    for key, recs in posted.items():
+        rec = (recs or [None])[-1]
+        if not rec or not rec.get("video_id"):
+            continue
+        vid = rec["video_id"]
+        try:
+            fields = fbpost.call("GET", vid, pt, fields="likes.summary(true),comments.summary(true),permalink_url")
+        except fbpost.FbError as exc:
+            log(f"  Facebook: {key}: {exc}")
+            continue
+        try:
+            ins = fbpost.call("GET", f"{vid}/video_insights", pt).get("data") or []
+        except fbpost.FbError as exc:
+            ins = []
+            log(f"  Facebook: no insights for {key} ({exc})")
+        nums = fb_numbers(ins, fields)
+        v = db["videos"].setdefault(key, {})
+        url = fields.get("permalink_url") or rec.get("permalink")
+        if url and url.startswith("/"):
+            url = "https://www.facebook.com" + url
+        v["fb"] = {**(v.get("fb") or {}), **nums, "id": vid, "url": url, "via": "studio", "updated": time.time()}
+        n += 1
+    db["fb_fetched"] = time.time()
+    save(db)
+    log(f"Facebook: numbers for {n} Reel(s) on {name}")
+    return n
+
+
 # ----------------------------------------------------------------------------- all
 def connected():
-    return _ig_configured() or _yt_configured() or _pz_configured()
+    return _ig_configured() or _yt_configured() or _pz_configured() or _fb_configured()
 
 
 def fetch_all(log=print):
-    """Whatever is connected: Instagram, YouTube, Postiz. One failing does not stop the others."""
+    """Whatever is connected: Instagram, YouTube, the Facebook Page, Postiz. One failing does not stop the others."""
     if not connected():
         raise SystemExit("Connect Postiz (Settings -> Postiz), Instagram or YouTube (Settings -> Stats) first.")
     errors = []
-    for ok, run in ((_ig_configured(), fetch), (_yt_configured(), fetch_youtube), (_pz_configured(), fetch_postiz)):
+    for ok, run in ((_ig_configured(), fetch), (_yt_configured(), fetch_youtube), (_fb_configured(), fetch_facebook),
+                     (_pz_configured(), fetch_postiz)):
         if ok:
             try:
                 run(log)

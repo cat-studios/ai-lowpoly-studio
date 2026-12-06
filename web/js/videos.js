@@ -140,6 +140,7 @@ const VID_FILTERS = [
   ["posted", "✅ Posted", (v) => !!v.postiz && Object.values(v.postiz).includes("PUBLISHED")],
   ["unsent", "📭 Not sent yet", (v) => !v.postiz],
   ["instagram", "📸 On Instagram", (v) => !!v.instagram],
+  ["facebook", "📘 On Facebook", (v) => !!v.facebook],
   ["zipline", "🔗 On Zipline", (v) => !!v.zipline],
   ["clean", "✓ Checked, all fine", (v) => Array.isArray(v.check) && !v.check.length],
   ["issues", "⚠️ Has issues", (v) => Array.isArray(v.check) && v.check.length > 0],
@@ -176,11 +177,13 @@ function drawVideos() {
           : '<span class="check-chip ok" title="The check after the render found nothing">✓ checked</span>') : ""}
         ${v.postiz ? `<span class="check-chip ${pzState(v) === "posted" ? "ok" : ""}" title="Sent to Postiz: ${esc(Object.entries(v.postiz).map(([p, s]) => `${p} ${s.toLowerCase()}`).join(", "))}">📤 ${pzState(v)}</span>` : ""}
         ${v.instagram ? `<a class="check-chip ok" href="${esc(v.instagram.permalink || "#")}" target="_blank" rel="noopener" title="Posted to Instagram ${esc(new Date(v.instagram.at * 1000).toLocaleString())}">📸 ${v.instagram.trial ? "trial reel" : "posted"}</a>` : ""}
-        ${(v.scheduled || []).map((it) => `<a class="check-chip" href="#calendar" title="On the post calendar: ${esc(it.platform)} ${esc(new Date(it.at * 1000).toLocaleString())}">📅 ${esc(new Date(it.at * 1000).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }))}</a>`).join("")}
+        ${v.facebook ? `<a class="check-chip ok" href="${esc(v.facebook.permalink || "#")}" target="_blank" rel="noopener" title="Posted to ${esc(v.facebook.page || "your Page")} ${esc(new Date(v.facebook.at * 1000).toLocaleString())}">📘 ${v.facebook.as === "reel" ? "reel" : "posted"}</a>` : ""}
+        ${(v.scheduled || []).map((it) => `<a class="check-chip" href="#calendar" title="On the post calendar: ${esc(it.platform)} ${esc(new Date(it.at * 1000).toLocaleString())}">${it.platform === "facebook" ? "📘" : "📅"} ${esc(new Date(it.at * 1000).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }))}</a>`).join("")}
         ${v.zipline ? `<a class="check-chip" href="${esc(v.zipline)}" target="_blank" rel="noopener" title="On your Zipline">🔗 Zipline</a>` : ""}</div>
       <div class="btns"><a class="btn" href="${esc(v.url)}" download>⬇ Download</a>
         ${v.episode ? `<button data-redit="${esc(v.episode)}" class="primary">✏️ Edit</button>` : ""}
         ${!v.previous ? `<button data-igpost="${esc(v.key)}" title="Post it to Instagram as a Reel or trial reel - now or at a time you pick">📸 Instagram</button>` : ""}
+        ${!v.previous ? `<button data-fbpost="${esc(v.key)}" title="Post it to your Facebook Page as a video or a Reel - now or at a time you pick">📘 Facebook</button>` : ""}
         ${META.settings.postiz?.url ? `<button data-pz="${esc(v.key)}">📤 Postiz</button>` : ""}
         ${META.settings.zipline?.url ? `<button data-zip="${esc(v.key)}" title="Upload to your Zipline and copy the link">🔗 Link</button>` : ""}
         ${v.sheet ? `<button data-sheet="${esc(v.sheet)}" title="One frame from every shot">🎞 Shots</button>` : ""}
@@ -310,13 +313,71 @@ function drawVideos() {
       });
     });
   })));
+  $$("[data-fbpost]").forEach((b) => b.onclick = guard(async (e) => busy(e.currentTarget, "✍ Getting ready…", async () => {
+    const video = b.dataset.fbpost, box = document.getElementById("pz-" + video);
+    const r = await api("POST", "/api/facebook/prepare", { video });
+    const d = r.defaults || {};
+    const prev = r.posted;
+    box.innerHTML = `<div class="panel" style="margin-top:8px"><h4 style="margin:0 0 6px">📘 Post to Facebook${r.page ? ` <span class="muted small">— ${esc(r.page)}</span>` : ""} <span class="muted small">— ${r.seconds ? r.seconds + " s · " : ""}edit anything, then post</span></h4>
+      <div data-fbwarn></div>
+      ${prev ? `<p class="small" style="margin:0 0 6px">Already posted ${esc(new Date(prev.at * 1000).toLocaleString())}${prev.permalink ? ` - <a href="${esc(prev.permalink)}" target="_blank" rel="noopener">open it</a>` : ""}. Posting again makes a second post.</p>` : ""}
+      ${r.caption_error ? `<p class="muted small">The AI text didn't work (${esc(r.caption_error)}) - write your own.</p>` : ""}
+      <div class="pz-cap"><label class="small">Post it as <select data-fbas><option value="video" ${d.as !== "reel" ? "selected" : ""}>A video post (what Postiz did)</option><option value="reel" ${d.as === "reel" ? "selected" : ""}>A Reel</option></select></label>
+        <b>Title</b><input type="text" data-fbtitle value="${esc(r.title || "")}" maxlength="255">
+        <b>Text</b><textarea rows="5" data-fbcap maxlength="5000">${esc(r.caption || "")}</textarea>
+        <label class="muted small">💬 First comment (empty = none)</label><input type="text" data-fbcom value="${esc(d.first_comment ? (r.comment || "") : "")}" maxlength="300">
+        <label class="small">Cover <select data-fbcover>${[["a", "Cover A (with the title)"], ["b", "Cover B"], ["frame", "Just its frame"], ["off", "Facebook picks a frame"]].map(([k, l]) => `<option value="${k}" ${d.cover === k ? "selected" : ""}>${l}</option>`).join("")}</select></label></div>
+      <div class="pz-cap"><b>📅 When</b> <input type="datetime-local" data-fbwhen style="max-width:240px"> <span class="muted small" data-fbwhy>finding the next free time slot…</span></div>
+      <div class="btns"><button class="primary" data-fbsched>📅 Schedule</button><button data-fbgo>📘 Post now</button><button data-fbx>Cancel</button></div><div class="inline-job" data-fbjob></div>
+      <p class="muted small" style="margin:4px 0 0">📅 Schedule puts it on the <a href="#calendar">post calendar</a> - the studio posts it at that time (it has to be running then). 📘 Post now publishes straight away.</p></div>`;
+    const warnBox = $("[data-fbwarn]", box);
+    const check = () => {
+      const kind = $("[data-fbas]", box).value, warn = [];
+      if (!r.ready) warn.push('Facebook needs your Facebook-login token (EAA...) with the Page permissions: <a href="#settings" data-fbset>Settings → 📘 Facebook</a>.');
+      for (const p of (r.problems || {})[kind] || []) warn.push(`Facebook won't take it as ${kind === "reel" ? "a Reel" : "a video post"}: ${esc(p)}.`);
+      warnBox.innerHTML = warn.map((w) => `<p class="small err" style="margin:0 0 6px">⚠ ${w}</p>`).join("");
+      const ok = !warn.length;
+      $("[data-fbsched]", box).disabled = !ok; $("[data-fbgo]", box).disabled = !ok;
+      if ($("[data-fbset]", box)) $("[data-fbset]", box).onclick = () => { localStorage.setItem("lp_stab", "facebook"); };
+    };
+    $("[data-fbas]", box).onchange = check;
+    check();
+    const fbLocal = (ts) => { const d = new Date(ts * 1000); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
+    api("GET", "/api/schedule/slot?platform=facebook").then((s) => {
+      if (!box.isConnected) return;
+      $("[data-fbwhen]", box).value = fbLocal(s.at);
+      $("[data-fbwhy]", box).textContent = "the next free time slot (Settings → 📸 Instagram → Post calendar)";
+    }).catch(() => { $("[data-fbwhy]", box).textContent = ""; });
+    const fbSpec = () => ({ as: $("[data-fbas]", box).value, title: $("[data-fbtitle]", box).value, caption: $("[data-fbcap]", box).value,
+      comment: $("[data-fbcom]", box).value.trim(), cover: $("[data-fbcover]", box).value });
+    $("[data-fbx]", box).onclick = () => { box.innerHTML = ""; };
+    $("[data-fbsched]", box).onclick = guard(async () => {
+      const v = $("[data-fbwhen]", box).value;
+      if (!v) throw new Error("Pick a day and time first");
+      const r2 = await api("POST", "/api/schedule", { video, platform: "facebook", at: new Date(v).getTime() / 1000, spec: fbSpec() });
+      toast(`📅 Scheduled for ${new Date(r2.item.at * 1000).toLocaleString()}`);
+      box.innerHTML = "";
+      api("GET", "/api/videos").then((vv) => { VID_ALL = vv; drawVideos(); });
+    });
+    $("[data-fbgo]", box).onclick = guard(async () => {
+      const reel = $("[data-fbas]", box).value === "reel";
+      if (!await uiConfirm(`Post this to your Facebook Page now as ${reel ? "a Reel" : "a video"}? It goes live straight away.`, { title: "Post to Facebook", ok: "📘 Post now" })) return;
+      const job = await api("POST", "/api/facebook/post", { video, ...fbSpec() });
+      $("[data-fbgo]", box).disabled = true;
+      watchJob(job, $("[data-fbjob]", box), (j) => {
+        if (j.status === "done") { toast("Posted to Facebook ✓"); api("GET", "/api/videos").then((v) => { VID_ALL = v; drawVideos(); }); }
+        else toast("Posting to Facebook failed - see the log", true);
+      });
+    });
+  })));
   $$("[data-pz]").forEach((b) => b.onclick = guard(async (e) => busy(e.currentTarget, "✍ Writing captions…", async () => {
     const video = b.dataset.pz, box = document.getElementById("pz-" + video);
     const r = await api("POST", "/api/postiz/captions", { video });
     if (!r.ok) throw new Error(r.error);
     const caps = r.captions;
-    for (const [id, c] of Object.entries(caps)) if (c.platform === "instagram") delete caps[id];   // Instagram: the 📸 Instagram button (the studio posts it itself)
-    if (!Object.keys(caps).length) throw new Error("No channels ticked besides Instagram - Instagram is posted with the 📸 Instagram button; choose others in Settings → 📤 Postiz");
+    const fbHere = !!META.settings.facebook?.page_id;     // a Page picked in Settings → 📘 Facebook: the 📘 button posts it
+    for (const [id, c] of Object.entries(caps)) if (c.platform === "instagram" || (fbHere && c.platform === "facebook")) delete caps[id];   // the studio posts these itself
+    if (!Object.keys(caps).length) throw new Error(`No channels ticked besides Instagram${fbHere ? " and Facebook" : ""} - those are posted with the 📸 / 📘 buttons; choose others in Settings → 📤 Postiz`);
     const icon = { instagram: "📸", facebook: "📘", tiktok: "🎵", youtube: "▶", discord: "💬" };
     box.innerHTML = `<div class="panel" style="margin-top:8px"><h4 style="margin:0 0 6px">📤 Drafts for Postiz <span class="muted small">— edit anything, then send</span></h4>
       ${Object.entries(caps).map(([id, c]) => `<div class="pz-cap"><b>${icon[c.platform] || "•"} ${esc(c.name || c.platform)}</b>

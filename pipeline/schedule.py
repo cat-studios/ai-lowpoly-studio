@@ -1,6 +1,6 @@
 """📅 The post calendar: posts waiting for their time, for every place the studio posts to itself.
 
-Instagram is the first (igpost.py); another platform joins by adding an entry to PLATFORMS with the script that posts
+Instagram (igpost.py) and the Facebook Page (fbpost.py, since 2026-12-06); another platform joins by adding an entry to PLATFORMS with the script that posts
 one video (`<script> <video key> --spec <json file>`, exit code 0 = posted). Postiz keeps its own calendar for the
 platforms it posts to (drafts only, see postiz.py).
 
@@ -25,7 +25,10 @@ sys.path.insert(0, str(PIPE))
 import settings as S  # noqa: E402
 
 PLATFORMS = {
-    "instagram": {"label": "Instagram", "icon": "📸", "script": "igpost.py", "kind": "instagram"},
+    "instagram": {"label": "Instagram", "icon": "📸", "script": "igpost.py", "kind": "instagram",
+                  "store": "instagram.json"},
+    "facebook": {"label": "Facebook", "icon": "📘", "script": "fbpost.py", "kind": "facebook",
+                 "store": "facebook.json"},
 }
 LATE_HOURS = 12          # a post whose time passed while the studio was off still goes out up to this late
 SLOT_GAP = 30 * 60       # two posts on one platform are never closer than this (seconds) when the slot is picked
@@ -188,7 +191,8 @@ def tick(start_job, job_state, now=None, log=print):
                         i["permalink"] = rec["permalink"]
                 else:
                     i.update(status="failed", error="the posting job failed - its log is in the job panel"
-                             if state == "failed" else "the studio restarted while it was posting - check Instagram "
+                             if state == "failed" else f"the studio restarted while it was posting - check "
+                                                       f"{PLATFORMS.get(i['platform'], {}).get('label', 'it')} "
                                                        "before posting it again")
                 changed = True
             elif st == "waiting" and (i.get("at") or 0) <= now:
@@ -208,32 +212,33 @@ def tick(start_job, job_state, now=None, log=print):
     return db
 
 
-def _posted_record(item):
-    if item["platform"] != "instagram":
-        return {}
+def posted_records(platform):
+    """The studio's own posts on that platform: {video: [{at, permalink, ...}]} (output/<store>)."""
+    store = (PLATFORMS.get(platform) or {}).get("store")
     try:
-        import igpost
-        return igpost.posted(item["video"]) or {}
+        return json.loads((ROOT / "output" / store).read_text(encoding="utf-8")) if store else {}
     except Exception:
         return {}
 
 
+def _posted_record(item):
+    recs = posted_records(item["platform"]).get(item["video"]) or []
+    return recs[-1] if isinstance(recs, list) and recs else {}
+
+
 def month(year, mon):
-    """Everything in that month (scheduled posts + the studio's own Instagram posts made with 📸 Post now) by day."""
+    """Everything in that month (scheduled posts + the studio's own posts made with Post now) by day."""
     first = datetime.datetime(year, mon, 1)
     nxt = datetime.datetime(year + (mon == 12), mon % 12 + 1, 1)
     lo, hi = first.timestamp(), nxt.timestamp()
     out = [i for i in load()["items"] if lo <= (i.get("at") or 0) < hi]
     seen = {(i["video"], i.get("platform")) for i in out if i.get("status") == "posted"}
-    try:
-        posts = json.loads((ROOT / "output" / "instagram.json").read_text(encoding="utf-8"))
-    except Exception:
-        posts = {}
-    for key, recs in posts.items():
-        for r in recs if isinstance(recs, list) else []:
-            at = r.get("at") or r.get("posted_at") or 0
-            if lo <= at < hi and (key, "instagram") not in seen:
-                out.append({"id": f"ig-{key}-{int(at)}", "video": key, "platform": "instagram", "at": at,
-                            "status": "posted", "permalink": r.get("permalink"), "direct": True,
-                            "spec": {"trial": r.get("trial")}})
+    for plat in PLATFORMS:
+        for key, recs in posted_records(plat).items():
+            for r in recs if isinstance(recs, list) else []:
+                at = r.get("at") or r.get("posted_at") or 0
+                if lo <= at < hi and (key, plat) not in seen:
+                    out.append({"id": f"{plat[:2]}-{key}-{int(at)}", "video": key, "platform": plat, "at": at,
+                                "status": "posted", "permalink": r.get("permalink"), "direct": True,
+                                "spec": {"trial": r.get("trial")}})
     return sorted(out, key=lambda i: i["at"])

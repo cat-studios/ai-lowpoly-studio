@@ -110,6 +110,9 @@ DEFAULTS = {
                   # the Videos page's 📸 Instagram button (igpost.py): the Post box starts with these
                   "trial_reels": True, "graduation": "SS_PERFORMANCE", "share_to_feed": True, "first_comment": True,
                   "cover": "a"},
+    # 📘 the Facebook Page (fbpost.py): a video post (as Postiz did) or a Reel, with the Instagram section's Facebook-login token. page_id ""
+    # = the only Page the token reaches; once a Page is picked, Facebook leaves the Postiz drafts box
+    "facebook": {"page_id": "", "page_name": "", "as": "video", "first_comment": True, "cover": "a"},
     # 🧠 learning from the numbers (learn.py): auto-made videos lean towards what does well on your account
     "learn": {"on": True, "explore": 30, "min_videos": 6},
     # 📅 the post calendar (schedule.py): the time slots "next free slot" picks from, local time; days 0 = Monday

@@ -2,7 +2,7 @@
 Videos: episodes (save / load / the video editor), render, the Videos list, stats, Zipline links,
 Postiz drafts.
 
-Mounted by web/server.py under /api/episodes, /api/render, /api/videos, /api/stats, /api/zipline, /api/instagram, /api/postiz. `h`
+Mounted by web/server.py under /api/episodes, /api/render, /api/videos, /api/stats, /api/zipline, /api/instagram, /api/facebook, /api/postiz. `h`
 is the request handler (server.Handler); server names are read as SV.<name> when a request comes in.
 """
 import json
@@ -43,6 +43,10 @@ def list_videos():
         ig_posts = json.loads((SV.OUTPUT / "instagram.json").read_text(encoding="utf-8"))
     except Exception:
         ig_posts = {}
+    try:                                         # 📘 posted to the Facebook Page from the studio (pipeline/fbpost.py)
+        fb_posts = json.loads((SV.OUTPUT / "facebook.json").read_text(encoding="utf-8"))
+    except Exception:
+        fb_posts = {}
     try:                                         # 📅 waiting on the post calendar (pipeline/schedule.py)
         import schedule
         waiting = {}
@@ -81,6 +85,7 @@ def list_videos():
                     "postiz": {p: (e.get("state") or "DRAFT") for p, e in sent.get(v.stem, {}).items()
                                if isinstance(e, dict)} or None,
                     "instagram": (ig_posts.get(v.stem) or [None])[-1],
+                    "facebook": (fb_posts.get(v.stem) or [None])[-1],
                     "scheduled": waiting.get(v.stem),
                     "zipline": (zip_links.get(v.name) or {}).get("url")
                     if (zip_links.get(v.name) or {}).get("size") == v.stat().st_size else None,
@@ -335,6 +340,42 @@ def handle(h, method, parts):
             return h.send_json(SV.submit(SV.Job("instagram", title, cmd)).to_dict())
         return h.send_json({"error": "unknown"}, 404)
 
+    if head == "facebook":                   # 📘 posting a video to the Facebook Page as a Reel (pipeline/fbpost.py)
+        import fbpost
+        if arg == "check" and method == "GET":           # Settings: which Page the token posts to
+            return h.send_json(fbpost.check())
+        if arg == "prepare" and method == "POST":       # the Facebook box: AI text, title, first comment, checks
+            b = h.body_json()
+            key = str(b.get("video") or "")
+            mp4 = SV.OUTPUT / f"{key}.mp4"
+            if "/" in key or not mp4.exists():
+                raise ValueError("no such video")
+            out = {"ok": True, "defaults": fbpost.defaults(), "posted": fbpost.posted(key), "ready": fbpost.ready(),
+                   "page": (S.load_settings().get("facebook") or {}).get("page_name") or ""}
+            try:
+                info = igpost_probe(mp4)
+                out["problems"] = {k: fbpost.problems(info, mp4.stat().st_size, k) for k in fbpost.KINDS}
+                out["seconds"] = round(info["seconds"], 1)
+            except Exception as exc:
+                out["problems"] = [f"couldn't read the video ({exc})"]
+            try:
+                out.update(fbpost.caption(key, log=lambda *a: None))
+            except Exception as exc:
+                out.update(caption="", title="", comment="", caption_error=str(exc))
+            return h.send_json(out)
+        if arg == "post" and method == "POST":           # the user pressed 📘 Post now in that box (a job)
+            b = h.body_json()
+            key = str(b.get("video") or "")
+            if "/" in key or not (SV.OUTPUT / f"{key}.mp4").exists():
+                raise ValueError("no such video")
+            spec = {k: b.get(k) for k in ("as", "caption", "title", "comment", "cover")}
+            tmp = SV.ROOT / "build" / f"fbpost_{key}.json"
+            tmp.parent.mkdir(exist_ok=True)
+            tmp.write_text(json.dumps(spec), encoding="utf-8")
+            cmd = [sys.executable, "-u", str(SV.PIPE / "fbpost.py"), key, "--spec", str(tmp)]
+            return h.send_json(SV.submit(SV.Job("facebook", f"Facebook {'Reel' if spec.get('as') == 'reel' else 'video'}: {key}", cmd)).to_dict())
+        return h.send_json({"error": "unknown"}, 404)
+
     if head == "postiz":                     # drafts on the user's Postiz (nothing is published from here)
         import postiz
         if arg == "channels" and method == "GET":
@@ -380,3 +421,8 @@ def handle(h, method, parts):
             except Exception as exc:
                 return h.send_json({"ok": False, "error": str(exc)})
     return h.fail("unknown API call", 404)
+
+
+def igpost_probe(mp4):
+    import igpost
+    return igpost.probe(mp4)

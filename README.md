@@ -837,9 +837,24 @@ login): tick it, make a NEW token (a token keeps the permissions it was made wit
 Stats says so once and still takes likes and comments.
 
 **Auto-made videos onto the calendar**: Settings → 🌙 Auto-make → "📅 Put finished videos on the post calendar"
-(for idle auto-make and the weekly plan, each its own switch): every finished video gets an Instagram post at the
-next free time slot, with the AI's caption and your posting defaults. With "Not when the check found a problem" a
+(for idle auto-make and the weekly plan, each its own switch): every finished video gets an Instagram post, a Facebook
+Page post or both (one per platform) at the next free time slot, with the AI's caption and your posting defaults. With "Not when the check found a problem" a
 video whose check warns stays off it, for you to look at first. Change or cancel any of them on 📅 Calendar.
+
+## 📘 Facebook Page posting
+
+Your Facebook Page is posted from the studio too, like Instagram (Postiz is still there for the other platforms).
+- **Set it up once** (Settings → 📘 Facebook): Facebook uses the Facebook-login token (it starts with EAA) from
+  Settings → 📸 Instagram. In your Meta app add the permissions **pages_show_list**, **pages_manage_posts** and
+  **pages_read_engagement**, make a new token with them and paste it in. The Page box then lists the Pages the token
+  can reach - pick yours (with one Page it's picked by itself) and 💾 Save. Once a Page is picked, Facebook leaves
+  the 📤 Postiz drafts box.
+- **📘 Facebook** on every video (Videos page): title, text (the AI's, with your hashtag settings), first comment,
+  cover A / B, and **Post it as**: *a video post* (what Postiz sent - it shows in your Page's feed) or *a Reel*
+  (Facebook's Reels feed, 3-90 s, vertical). Then 📅 Schedule (the next free time slot, the same times as Instagram,
+  counted separately) or 📘 Post now. A "📘 posted" chip links to the post; filter "📘 On Facebook".
+- **Stats** reads the Page's numbers for these posts itself (plays, reactions, comments, shares); Postiz's Facebook
+  numbers are used only for posts sent through Postiz.
 
 ### 🧠 Learning from the numbers
 📊 Stats → **🧠 What works on your account** scores each video with numbers by how its views rank among yours

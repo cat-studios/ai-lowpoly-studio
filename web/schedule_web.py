@@ -45,10 +45,9 @@ def _after_render(path, key):
     import logs
     try:
         ep = json.loads(Path(path).read_text(encoding="utf-8-sig"))
-        platform = ep.get("to_calendar")
-        if platform not in schedule.PLATFORMS:
-            return
-        if schedule.items(video=key, platform=platform) or (platform == "instagram" and _posted(key)):
+        plats = [p for p in str(ep.get("to_calendar") or "").split(",") if p in schedule.PLATFORMS]
+        plats = [p for p in plats if not schedule.items(video=key, platform=p) and not _posted(key, p)]
+        if not plats:
             return                                       # already on the calendar / posted: a re-render adds nothing
         skip_warn = ep.get("calendar_skip_warn", True)
         check = SV.OUTPUT / f"{key}_check.json"
@@ -58,10 +57,11 @@ def _after_render(path, key):
                 logs.event(f"CALENDAR {key}: not scheduled - the check after the render found {len(warns)} problem(s) "
                            f"({warns[0].get('what', '')[:80]}); look at it on the Videos page")
                 return
-        spec = spec_for(key, platform)
-        item = schedule.add(key, platform, None, spec)
-        logs.event(f"CALENDAR {key}: on the {platform} calendar for "
-                   + time.strftime("%Y-%m-%d %H:%M", time.localtime(item["at"])))
+        for platform in plats:
+            spec = spec_for(key, platform)
+            item = schedule.add(key, platform, None, spec)
+            logs.event(f"CALENDAR {key}: on the {platform} calendar for "
+                       + time.strftime("%Y-%m-%d %H:%M", time.localtime(item["at"])))
     except Exception as exc:
         try:
             import logs
@@ -70,13 +70,23 @@ def _after_render(path, key):
             pass
 
 
-def _posted(key):
-    import igpost
-    return igpost.posted(key)
+def _posted(key, platform="instagram"):
+    return (schedule.posted_records(platform).get(key) or [None])[-1]
 
 
 def spec_for(key, platform):
-    """What the post says: the AI's caption + first comment and your posting defaults (as the 📸 Instagram box)."""
+    """What the post says: the AI's caption + first comment and your posting defaults (as the 📸 Instagram /
+    📘 Facebook box)."""
+    if platform == "facebook":
+        import fbpost
+        d = fbpost.defaults()
+        try:
+            cap = fbpost.caption(key, log=lambda *a: None)
+        except Exception:
+            cap = {"caption": "", "title": "", "comment": ""}
+        return {"caption": cap.get("caption") or "", "title": cap.get("title") or "",
+                "comment": cap.get("comment") if d["first_comment"] else "", "cover": d["cover"], "as": d["as"],
+                "auto": True}
     import igpost
     d = igpost.defaults()
     try:
@@ -106,7 +116,8 @@ def handle(h, method, parts):
         y, m = int(q.get("year") or now.tm_year), int(q.get("month") or now.tm_mon)
         c = schedule.cfg()
         return h.send_json({"items": schedule.month(y, m), "year": y, "month": m,
-                            "platforms": schedule.PLATFORMS, "next": schedule.next_slot(),
+                            "platforms": {k: {f: v[f] for f in ("label", "icon")} for k, v in schedule.PLATFORMS.items()},
+                            "next": schedule.next_slot(),
                             "times": [f"{a:02d}:{b:02d}" for a, b in c["times"]], "days": c["days"],
                             "upcoming": [i for i in schedule.items(active_only=True)][:30]})
     if method == "GET" and arg == "slot":
