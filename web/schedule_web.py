@@ -8,6 +8,8 @@ PUT    /api/schedule/<id>              {at} move it, and/or {spec} change captio
 POST   /api/schedule/<id>/now          post it now
 DELETE /api/schedule/<id>              cancel (kept, greyed)
 POST   /api/schedule/<id>/delete       take it off the calendar altogether
+GET    /api/schedule/postall?video=    🚀 Post everywhere: which platforms would go now and why the others wouldn't
+POST   /api/schedule/postall           {video} post it now to every platform that's ready (Instagram, Facebook, YouTube)
 `loop()` runs in a server thread: every 30 s schedule.tick starts posting jobs whose time came.
 """
 import threading
@@ -117,6 +119,75 @@ def spec_for(key, platform):
             "cover": d["cover"], "auto": True}
 
 
+POST_ALL = ("instagram", "facebook", "youtube")    # never TikTok (only drafts there - the user, 2026-12-07)
+
+
+def _not_ready(platform):
+    """Why this platform can't post now ("" = it can)."""
+    try:
+        if platform == "instagram":
+            import igreply
+            import zipline
+            token, uid = igreply.creds()
+            if not token or not uid:
+                return "not set up (Settings -> 📸 Instagram)"
+            if token.startswith("IG") and not zipline.configured():
+                return "needs Zipline (Settings -> Postiz & Zipline)"
+            return ""
+        if platform == "facebook":
+            import fbpost
+            return "" if fbpost.ready() else "not set up (Settings -> 📘 Facebook)"
+        if platform == "youtube":
+            import ytpost
+            return "" if ytpost.configured() else "not connected (Settings -> ▶ YouTube)"
+    except Exception as exc:
+        return f"can't check ({exc.__class__.__name__})"
+    return "the studio can't post there"
+
+
+def post_all_plan(key):
+    """{platform: {"go": bool, "why": str, "item": waiting calendar item id or None}} for 🚀 Post everywhere."""
+    out = {}
+    for p in POST_ALL:
+        waiting = [i for i in schedule.items(video=key, platform=p, active_only=True)]
+        posting = [i for i in waiting if i.get("status") == "posting"]
+        why = _not_ready(p)
+        if not why and posting:
+            why = "being posted right now"
+        elif not why and _posted(key, p):
+            why = "already posted"
+        out[p] = {"go": not why, "why": why,
+                  "item": waiting[0]["id"] if waiting and not posting else None}
+    return out
+
+
+def post_all(key, log=print):
+    """Posts it now everywhere that's ready: a post already waiting on the calendar goes now with its own caption,
+    else a new calendar entry for now with the AI's caption and your defaults (as the auto-made ones). Runs in a
+    thread (each caption is an AI call); the posting jobs start at once after that."""
+    if not (SV.OUTPUT / f"{key}.mp4").exists() or "/" in key or "\\" in key:
+        raise ValueError("no such video")
+    plan = post_all_plan(key)
+    go = [p for p, v in plan.items() if v["go"]]
+    if not go:
+        raise ValueError("nowhere to post it: " + "; ".join(f"{p} {v['why']}" for p, v in plan.items()))
+
+    def run():
+        import logs
+        for p in go:
+            try:
+                if plan[p]["item"]:
+                    schedule.move(plan[p]["item"], time.time())
+                else:
+                    schedule.add(key, p, time.time(), dict(spec_for(key, p), everywhere=True))
+                logs.event(f"POST EVERYWHERE {key}: {p} going now")
+            except Exception as exc:
+                logs.event(f"POST EVERYWHERE {key}: {p} not posted ({exc.__class__.__name__}: {str(exc)[:160]})")
+        schedule.tick(_start, _state)
+    threading.Thread(target=run, daemon=True).start()
+    return plan
+
+
 def loop():
     time.sleep(20)
     while True:
@@ -139,6 +210,10 @@ def handle(h, method, parts):
                             "next": schedule.next_slot(),
                             "times": [f"{a:02d}:{b:02d}" for a, b in c["times"]], "days": c["days"],
                             "upcoming": [i for i in schedule.items(active_only=True)][:30]})
+    if method == "GET" and arg == "postall":
+        return h.send_json({"plan": post_all_plan(q.get("video") or ""), "platforms": list(POST_ALL)})
+    if method == "POST" and arg == "postall":
+        return h.send_json({"ok": True, "plan": post_all(str(h.body_json().get("video") or ""))})
     if method == "GET" and arg == "slot":
         return h.send_json({"at": schedule.next_slot(q.get("platform") or "instagram")})
     if method == "GET" and arg == "video" and len(parts) > 1:
