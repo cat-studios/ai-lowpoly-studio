@@ -598,7 +598,7 @@ function drawSettingsTab(st) {
       <div class="btns" style="margin:6px 0 0"><button type="button" id="yt-connect" class="small">🔑 Connect YouTube</button></div>
       <div class="muted small" style="margin-top:4px">Do this on the PC the studio runs on: Google sends you back to it (127.0.0.1). 💾 Save the client id and secret first.</div></div>`;
     else if (type === "ttconnect") return `<div class="small" style="margin:4px 0 8px"><div class="row" style="gap:8px;align-items:center"><span id="tt-check" class="muted">…</span><button type="button" id="tt-recheck" class="ghost small" title="Check again">🔄</button></div>
-      <div class="btns" style="margin:6px 0 0"><button type="button" id="tt-connect" class="small">🔑 Connect TikTok</button></div>
+      <div class="btns" style="margin:6px 0 0"><button type="button" id="tt-connect" class="small">🔑 Connect TikTok</button><button type="button" id="tt-disconnect" class="ghost small" title="Forget the TikTok login (TikTok is asked to remove the studio's access too) - then 🔑 Connect TikTok again">🔌 Disconnect</button></div>
       <div class="muted small" style="margin-top:4px">Do this on the PC the studio runs on: TikTok sends you back to it. In your TikTok app's Login Kit settings, add this redirect URI exactly: <code id="tt-redirect">…</code>. 💾 Save the client key and secret first.</div></div>`;
     else if (type === "zipcheck") return `<div class="row small" style="gap:8px;align-items:center;margin:4px 0 8px"><span id="zip-check" class="muted">…</span><button type="button" id="zip-recheck" class="ghost small" title="Check again">🔄</button></div>`;
     else if (type === "idlelive") return `<div id="idle-live" class="idle-live small">${idleText(IDLE)}</div>
@@ -786,6 +786,12 @@ function drawSettingsTab(st) {
       if (!r.ok) throw new Error(r.error);
       window.open(r.url, "_blank", "noopener");
       toast("Sign in to TikTok in the new tab, then come back and press 🔄");
+    });
+    $("#tt-disconnect", body).onclick = guard(async () => {
+      if (!await uiConfirm("Disconnect TikTok? The studio forgets the login and TikTok removes its access - press 🔑 Connect TikTok to sign in again.", { title: "Disconnect TikTok", ok: "🔌 Disconnect" })) return;
+      const r = await api("POST", "/api/tiktok/disconnect");
+      toast(r.revoked ? "Disconnected ✓ (TikTok removed the access too)" : "Disconnected ✓");
+      ttCheck();
     });
     document.addEventListener("settings-saved", ttCheck, { once: true });
   }

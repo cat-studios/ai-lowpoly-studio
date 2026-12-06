@@ -153,6 +153,26 @@ def _store(values):
     S.write_json(S.SETTINGS_FILE, raw)
 
 
+def disconnect():
+    """🔌 Disconnect (the user, 2026-12-06: to record the connect step again for TikTok's App Review): TikTok is asked
+    to revoke the studio's access (so its consent page shows again), then the login is forgotten here. Never fails:
+    a revoke TikTok refuses still forgets it here."""
+    c = cfg()
+    revoked = False
+    if configured(c):
+        try:
+            _post_form(f"{API}/oauth/revoke/", {"client_key": c["client_key"].strip(),
+                                                "client_secret": c["client_secret"].strip(),
+                                                "token": access_token(c)},
+                       hide=[c.get("client_secret"), c.get("refresh_token")])
+            revoked = True
+        except TtError:
+            pass
+    _store({"refresh_token": "", "connected_as": "", "open_id": ""})
+    S.write_json(TOKEN_CACHE, {})
+    return {"ok": True, "revoked": revoked}
+
+
 def _fp(token):
     return hashlib.sha1(str(token or "").encode()).hexdigest()[:16]
 

@@ -446,6 +446,8 @@ def handle(h, method, parts):
             import html as _html
             return send_page(h, ("✅ " if ok else "❌ ") + _html.escape(msg)
                              + "<p>You can close this tab and go back to the studio.</p>", "🎵 TikTok")
+        if arg == "disconnect" and method == "POST":
+            return h.send_json(ttpost.disconnect())
         if arg == "check" and method == "GET":
             out = ttpost.check()
             out["redirect"] = ttpost.redirect_for(SV.SERVER_INFO.get("port"))
