@@ -131,5 +131,21 @@ class Numbers(unittest.TestCase):
         self.assertEqual(n, {"likes": 9, "comments": 1})
 
 
+
+class NoPages(unittest.TestCase):
+    def test_says_what_is_missing(self):
+        def call(method, path, token, **k):
+            if path == "me/accounts":
+                return {"data": []}
+            if path == "me/permissions":
+                return {"data": [{"permission": "instagram_basic", "status": "granted"},
+                                 {"permission": "pages_show_list", "status": "declined"}]}
+            return {"name": "LowPoly Studio System User"}
+        with mock.patch.object(fbpost, "call", call), mock.patch.object(fbpost, "user_token", lambda: "EAAx"),                 mock.patch.object(fbpost, "cfg", lambda: {}):
+            r = fbpost.check()
+        self.assertFalse(r["ok"])
+        self.assertIn("missing pages_show_list, pages_manage_posts, pages_read_engagement", r["error"])
+        self.assertIn("assign your Page", r["error"])
+
 if __name__ == "__main__":
     unittest.main()
