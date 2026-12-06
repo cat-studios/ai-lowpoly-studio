@@ -139,6 +139,9 @@ def upload(path, c=None, log=print):
 # --------------------------------------------------------------------------- captions
 def _tag(t):
     t = re.sub(r"[^0-9A-Za-z_]", "", str(t).lstrip("#"))
+    # a small model copies the prompt's own instruction in as one tag ("#810specifichashtagsabout...") - real tags are short
+    if len(t) > 30 or "hashtag" in t.lower():
+        return ""
     return f"#{t}" if len(t) >= 2 else ""
 
 

@@ -82,7 +82,7 @@ class Upload(unittest.TestCase):
 
     def test_calendar(self):
         self.assertEqual(schedule.PLATFORMS["youtube"]["script"], "ytpost.py")
-        self.assertEqual(weekly.calendar_for({"calendar": "all"}), "instagram,facebook,youtube")
+        self.assertEqual(weekly.calendar_for({"calendar": "all"}), "instagram,facebook,youtube,tiktok")
 
 
 

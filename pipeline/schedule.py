@@ -30,6 +30,7 @@ PLATFORMS = {
     "facebook": {"label": "Facebook", "icon": "📘", "script": "fbpost.py", "kind": "facebook",
                  "store": "facebook.json"},
     "youtube": {"label": "YouTube", "icon": "▶", "script": "ytpost.py", "kind": "youtube", "store": "youtube.json"},
+    "tiktok": {"label": "TikTok", "icon": "🎵", "script": "ttpost.py", "kind": "tiktok", "store": "tiktok.json"},
 }
 LATE_HOURS = 12          # a post whose time passed while the studio was off still goes out up to this late
 SLOT_GAP = 30 * 60       # two posts on one platform are never closer than this (seconds) when the slot is picked

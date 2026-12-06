@@ -1540,6 +1540,28 @@ run live - no client in dev)
   other characters (`autopick.co_star_ids`) as the co-star - a regular only satisfies Conversation - else the classic
   kind.
 
+## TikTok drafts (2026-12-06, the user: "posting to tiktok app as a draft and then manually posting it there";
+`tests/test_ttpost.py`; browser-checked in dev (Settings tab, Videos box, callback page); never run live - no app in dev)
+- `pipeline/ttpost.py`: the user's own TikTok developer app (Settings `tiktok.client_key` / `client_secret` (secret);
+  Login Kit Desktop + Content Posting API, scopes user.info.basic + video.upload). 🔑 Connect TikTok: `auth_url`
+  (`challenge` = HEX sha256 of the verifier - TikTok's desktop PKCE, not base64) -> `GET /api/tiktok/connect` ->
+  `/api/tiktok/callback/` (`redirect_for(port)`, trailing slash; `videos_web.TT_CONNECT`; `send_page(h, inner,
+  heading)`) -> `finish_connect` (refuses a token without video.upload) -> `_store` refresh_token, connected_as, open_id.
+  `access_token`: 24 h tokens shared by every job process in `build/tiktok_token.json` (keyed by a fingerprint of the
+  refresh token); a refresh that returns a NEW refresh token writes it back. `settings.SERVER_OWNED` has the three
+  tiktok keys (a stale Settings page can't wipe the login).
+- `post`: inbox upload only (never direct posting): `post/publish/inbox/video/init/` FILE_UPLOAD (`chunks`: under 5 MB
+  one chunk, else 10 MB pieces, the last takes the rest) -> PUT with Content-Range -> `post/publish/status/fetch/`
+  until SEND_TO_USER_INBOX (FAILED = fail_reason). `HINTS` for TikTok error codes (5 pending drafts a day:
+  spam_risk_too_many_pending_share; `sent_today`). Drafts take no caption: the AI's (`caption` = `postiz.captions`
+  with a tiktok channel) is kept in `output/tiktok.json` with the record, and the box reuses it once sent.
+- `schedule.PLATFORMS["tiktok"]`, `schedule_web.spec_for` ({caption}), `weekly.calendar_for` "all" includes it,
+  `jobsave.ASK_FIRST`, `server.AREAS` head `tiktok`, `list_videos` `tiktok`. UI: Videos 🎵 TikTok box (caption + 📋
+  Copy, When, 🎵 Send now / 📅 Schedule), "🎵 in inbox" chip, filter; Settings tab 🎵 TikTok (`ttconnect` row shows the
+  exact redirect URI to register); CAL_CHOICES gained TikTok / All four; the Postiz box drops TikTok once connected.
+- Sandbox until TikTok's App Review approves the app: only sandbox target users can connect.
+- `postiz._tag` drops tags over 30 letters or containing "hashtag" (the local model wrote "#810specifichashtagsabout...").
+
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no
   procedural tail on actor rigs); speaking people are always Actors - role match, else a generic actor in new colours
@@ -2456,6 +2478,7 @@ too. CLI `python pipeline/review.py episodes/<id>.json` (needs the build folder)
 | `pipeline/series.py` | A series job: `llm.series_titles`, then each episode through the studio's own API (`call`, `slug`, `LENGTHS` are reused by batch). |
 | `pipeline/weekly.py` | Weekly plan: `due()`, `pick()` (fresh ideas, starred first, mixed kinds); `server.plan_loop` submits the batch (+ Postiz drafts). |
 | `pipeline/ytpost.py` | ▶ YouTube uploads: OAuth connect, resumable upload, thumbnail, first comment, daily quota. |
+| `pipeline/ttpost.py` | 🎵 TikTok drafts: OAuth connect (PKCE, rotating refresh token), chunked inbox upload, status. |
 | `pipeline/fbpost.py` | 📘 Posting to the Facebook Page (a video post or a Reel) with the Instagram section's EAA token. |
 | `pipeline/schedule.py`, `web/schedule_web.py`, `web/js/calendar.js` | 📅 The post calendar: scheduled posts per platform (Instagram now), the clock thread, the Calendar page. |
 | `pipeline/stats.py` | 📊 Stats: Instagram Graph API fetch (token from Settings), title matching to videos, typed views, `summary()` averages. |

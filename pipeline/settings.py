@@ -121,6 +121,9 @@ DEFAULTS = {
     # ▶ uploading (ytpost.py, 🔑 Connect YouTube writes refresh_token + connected_as) uses the same OAuth client
     "youtube": {"channel_id": "", "client_id": "", "client_secret": "", "refresh_token": "", "connected_as": "",
                 "privacy": "public", "made_for_kids": False, "first_comment": True, "cover": "a", "category": "24"},
+    # 🎵 TikTok drafts (ttpost.py): the user's own TikTok developer app; 🔑 Connect TikTok writes refresh_token,
+    # connected_as and open_id
+    "tiktok": {"client_key": "", "client_secret": "", "refresh_token": "", "connected_as": "", "open_id": ""},
     "facts": {"check": True,             # Quick facts / Myth or fact: claims checked on Wikipedia before the render
               "contact": ""},            # optional contact in the Wikipedia User-Agent (higher limits); empty = none
     # the weekly plan (pipeline/weekly.py): on that day + hour, fresh ideas -> a batch of videos -> Postiz drafts
@@ -283,12 +286,14 @@ def public_settings(data=None):
 
 SECRETS = [("postiz", "api_key"), ("ideas", "youtube_key"), ("ideas", "nasa_key"), ("instagram", "token"), ("instagram", "app_secret"),
            ("youtube", "client_secret"), ("youtube", "refresh_token"), ("openrouter", "key"),
+           ("tiktok", "client_secret"), ("tiktok", "refresh_token"),
            ("zipline", "token")]   # never sent to the browser
 
 
 # Written by the studio itself (🔑 Connect YouTube), never by the Settings page: a page opened before connecting
 # still holds "" and its 💾 Save wiped the new login (production, 2026-12-06).
-SERVER_OWNED = [("youtube", "refresh_token"), ("youtube", "connected_as")]
+SERVER_OWNED = [("youtube", "refresh_token"), ("youtube", "connected_as"),
+                ("tiktok", "refresh_token"), ("tiktok", "connected_as"), ("tiktok", "open_id")]
 
 
 def save_settings(data):
