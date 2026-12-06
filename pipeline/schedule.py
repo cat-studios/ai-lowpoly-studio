@@ -1,6 +1,6 @@
 """📅 The post calendar: posts waiting for their time, for every place the studio posts to itself.
 
-Instagram (igpost.py) and the Facebook Page (fbpost.py, since 2026-12-06); another platform joins by adding an entry to PLATFORMS with the script that posts
+Instagram (igpost.py), the Facebook Page (fbpost.py) and YouTube (ytpost.py, both since 2026-12-06); another platform joins by adding an entry to PLATFORMS with the script that posts
 one video (`<script> <video key> --spec <json file>`, exit code 0 = posted). Postiz keeps its own calendar for the
 platforms it posts to (drafts only, see postiz.py).
 
@@ -29,6 +29,7 @@ PLATFORMS = {
                   "store": "instagram.json"},
     "facebook": {"label": "Facebook", "icon": "📘", "script": "fbpost.py", "kind": "facebook",
                  "store": "facebook.json"},
+    "youtube": {"label": "YouTube", "icon": "▶", "script": "ytpost.py", "kind": "youtube", "store": "youtube.json"},
 }
 LATE_HOURS = 12          # a post whose time passed while the studio was off still goes out up to this late
 SLOT_GAP = 30 * 60       # two posts on one platform are never closer than this (seconds) when the slot is picked

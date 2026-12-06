@@ -107,7 +107,9 @@ def calendar_for(plan):
     videos go on the post calendar for ("instagram,facebook"), else None."""
     import schedule
     want = str(plan.get("calendar") or "").strip().lower()
-    if want in ("both", "all"):
+    if want == "both":                    # the older setting: Instagram + Facebook
+        want = "instagram,facebook"
+    elif want == "all":
         want = ",".join(schedule.PLATFORMS)
     plats = [p for p in re.split(r"[,\s+]+", want) if p in schedule.PLATFORMS]
     return ",".join(dict.fromkeys(plats)) or None

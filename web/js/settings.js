@@ -2,6 +2,10 @@
 /* Low Poly Studio - Settings page, which AI does what, idle auto-make. */
 
 /* ------------------------------------------------------------------ SETTINGS */
+// 📅 auto-made videos onto the post calendar: which platforms (Settings -> 🌙 Auto-make; weekly.calendar_for)
+const CAL_CHOICES = [["", "No"], ["instagram", "Yes - Instagram"], ["facebook", "Yes - my Facebook Page"], ["youtube", "Yes - YouTube"],
+  ["instagram,facebook", "Instagram + Facebook"], ["instagram,youtube", "Instagram + YouTube"], ["facebook,youtube", "Facebook + YouTube"],
+  ["instagram,facebook,youtube", "All three"]];
 const S_TABS = {
   look: ["🎨 Look", [
     ["Pixels", [
@@ -198,7 +202,7 @@ const S_TABS = {
       ["idle.co_star_chance", "👯 Another main character joins, in %", "range", { min: 0, max: 100, step: 5 }, "This often one of your other main characters (the Characters page) is in the video with her and they talk to each other - Duo vibe and Conversation videos need one. 0 = never."],
       ["idle.guest_chance", "⭐ A regular joins, in %", "range", { min: 0, max: 100, step: 10 }, "This often one of your ⭐ regulars (Assets → Actors) is in the video - the one whose role fits the topic (Business Man for money, Beach Dude for the ocean...), else any of them. 0 = just her."],
       ["idle.new_set_chance", "New set, in %", "range", { min: 0, max: 100, step: 10 }, "This often a video gets a brand-new set; the rest use a set you have that fits the place. 100 = always new (slower, fills the Sets page)."],
-      ["idle.calendar", "📅 Put finished videos on the post calendar", "select", { options: ["", "instagram", "facebook", "instagram,facebook"], labels: { "": "No", instagram: "Yes - Instagram, at the next free time slot", facebook: "Yes - my Facebook Page", "instagram,facebook": "Yes - Instagram and my Facebook Page" } }, "Each finished auto-made video gets a post on the 📅 Calendar with the AI's caption and your posting defaults (trial reel etc.) - one per platform. It goes live at its time unless you change or cancel it there. Time slots: Settings → 📸 Instagram → Post calendar."],
+      ["idle.calendar", "📅 Put finished videos on the post calendar", "select", { options: CAL_CHOICES.map(([k]) => k), labels: Object.fromEntries(CAL_CHOICES) }, "Each finished auto-made video gets a post on the 📅 Calendar with the AI's caption and your posting defaults (trial reel etc.) - one per platform. It goes live at its time unless you change or cancel it there. Time slots: Settings → 📸 Instagram → Post calendar."],
       ["idle.calendar_skip_warn", "  ↳ Not when the check found a problem", "bool", {}, "A video whose check after the render warns (she's missing, a lost cutaway...) stays off the calendar - you look at it first."],
     ]],
     ["🧠 Learning from your numbers", [
@@ -217,7 +221,7 @@ const S_TABS = {
       ["plan.co_star_chance", "👯 Another main character joins, in %", "range", { min: 0, max: 100, step: 5 }, "This often one of your other main characters is in a weekly video with her. 0 = never."],
       ["plan.guest_chance", "⭐ A regular joins, in %", "range", { min: 0, max: 100, step: 10 }, "This often one of your ⭐ regulars is in a weekly video - the one whose role fits the topic, else any of them. 0 = just her."],
       ["plan.new_set_chance", "New set, in %", "range", { min: 0, max: 100, step: 10 }, "This often a weekly video gets a brand-new set; the rest use a fitting set you have."],
-      ["plan.calendar", "📅 Put finished videos on the post calendar", "select", { options: ["", "instagram", "facebook", "instagram,facebook"], labels: { "": "No", instagram: "Yes - Instagram, at the next free time slot", facebook: "Yes - my Facebook Page", "instagram,facebook": "Yes - Instagram and my Facebook Page" } }, "Each finished weekly video gets a post on the 📅 Calendar with the AI's caption and your posting defaults (trial reel etc.) - one per platform. It goes live at its time unless you change or cancel it there. Time slots: Settings → 📸 Instagram → Post calendar."],
+      ["plan.calendar", "📅 Put finished videos on the post calendar", "select", { options: CAL_CHOICES.map(([k]) => k), labels: Object.fromEntries(CAL_CHOICES) }, "Each finished weekly video gets a post on the 📅 Calendar with the AI's caption and your posting defaults (trial reel etc.) - one per platform. It goes live at its time unless you change or cancel it there. Time slots: Settings → 📸 Instagram → Post calendar."],
       ["plan.calendar_skip_warn", "  ↳ Not when the check found a problem", "bool", {}, "A video whose check after the render warns (she's missing, a lost cutaway...) stays off the calendar - you look at it first."],
     ]],
   ]],
@@ -333,12 +337,20 @@ const S_TABS = {
       ["facebook.post_note", "", "note", {}, "Captions use the Postiz hashtag settings. Time slots are the same as Instagram's (📸 Instagram → Post calendar), counted for each platform on its own."],
     ]],
   ]],
-  stats: ["📊 Stats accounts", [
-    ["YouTube", [
-      ["youtube.channel_id", "YouTube channel id", "text", {}, "Starts with UC. YouTube Studio → Settings → Channel → Advanced settings. Uses the YouTube API key from Ideas above (public numbers: views, likes, comments, subscribers)."],
-      ["youtube.client_id", "YouTube Analytics: OAuth client id (optional)", "text", {}, "For retention numbers (average % watched, seconds watched, subscribers per video). Google Cloud → your project → Credentials → OAuth client ID (Desktop app), with YouTube Analytics API enabled."],
-      ["youtube.client_secret", "YouTube Analytics: OAuth client secret (optional)", "password", {}],
-      ["youtube.refresh_token", "YouTube Analytics: refresh token (optional)", "password", {}, "Made once with the OAuth Playground (developers.google.com/oauthplayground, scope youtube.readonly and yt-analytics.readonly, your own OAuth client). Read only."],
+  youtube: ["▶ YouTube", [
+    ["Your channel", [
+      ["youtube.channel_id", "YouTube channel id", "text", {}, "Starts with UC. YouTube Studio → Settings → Channel → Advanced settings. Filled in by itself when you connect. Stats also uses the YouTube API key from 💡 Ideas & fact check (public numbers: views, likes, comments, subscribers)."],
+      ["youtube.client_id", "Google OAuth client id", "text", {}, "Google Cloud → your project → APIs & Services → Credentials → your OAuth client (Desktop app). The project needs YouTube Data API v3 (and YouTube Analytics API for retention numbers) enabled."],
+      ["youtube.client_secret", "Google OAuth client secret", "password", {}, "Stored only on this PC, never shown again."],
+      ["youtube.connect", "", "ytconnect"],
+    ]],
+    ["▶ Uploading (the Videos page's ▶ YouTube button)", [
+      ["youtube.privacy", "Who can see new uploads", "select", { options: ["public", "unlisted", "private"], labels: { public: "Public", unlisted: "Unlisted (only with the link)", private: "Private (only me)" } }, "Changeable in the upload box each time."],
+      ["youtube.made_for_kids", "Made for kids", "bool", {}, "YouTube's rule for videos aimed at children (comments off, no personalised ads). Your videos are for adults - leave it off."],
+      ["youtube.category", "Category", "select", { options: ["24", "1", "23", "27", "28", "22", "20"], labels: { 24: "Entertainment", 1: "Film & Animation", 23: "Comedy", 27: "Education", 28: "Science & Tech", 22: "People & Blogs", 20: "Gaming" } }],
+      ["youtube.first_comment", "Add a first comment", "bool", {}, "The AI's question to the viewers, posted under the video."],
+      ["youtube.cover", "Cover", "select", { options: ["a", "b", "off"], labels: { a: "Cover A (the picture with the title)", b: "Cover B", off: "YouTube picks a frame" } }, "Needs a verified channel (youtube.com/verify); Shorts often show a frame anyway."],
+      ["youtube.post_note", "", "note", {}, "A vertical video up to 3 minutes becomes a Short by itself. YouTube allows about 6 uploads a day from apps like this one. Titles, descriptions and tags use the Postiz hashtag settings. Once connected, YouTube leaves the Postiz drafts box."],
     ]],
   ]],
   phone: ["📱 Phone & PIN", [
@@ -352,7 +364,7 @@ const S_TABS = {
 const S_NAV = [
   ["Your videos", ["look", "captions", "overlays", "sound", "voice", "output", "brainrot"]],
   ["Making videos", ["sets", "ideas", "auto"]],
-  ["AI & services", ["ai", "cloud", "comfy", "posting", "instagram", "facebook", "stats"]],
+  ["AI & services", ["ai", "cloud", "comfy", "posting", "instagram", "facebook", "youtube"]],
   ["This app", ["phone", "maintenance"]],
 ];
 // one line under each tab's heading
@@ -373,11 +385,11 @@ const S_INFO = {
   posting: "Send finished videos to Postiz as drafts, and share links through Zipline.",
   instagram: "Your Instagram account straight from its API: numbers for Stats, and DMs for people who comment your video's keyword.",
   facebook: "Post finished videos to your Facebook Page (video posts or Reels), now or on the 📅 Calendar.",
-  stats: "Read-only accounts for the 📊 Stats page (Instagram is in 📸 Instagram).",
+  youtube: "Upload finished videos to your YouTube channel as Shorts, now or on the 📅 Calendar - and its numbers for 📊 Stats.",
   phone: "Use the studio from your phone or another computer on your Wi-Fi.",
   maintenance: "Free up disk space, restart the app, test the connections, reset settings.",
 };
-let S_TAB = localStorage.getItem("lp_stab") || "look";
+let S_TAB = ({ stats: "youtube" })[localStorage.getItem("lp_stab")] || localStorage.getItem("lp_stab") || "look";   // the old 📊 Stats accounts tab is ▶ YouTube now
 let S_Q = "";                 // the "Find a setting" box
 let S_DIRTY = false;          // changes not saved yet
 let S_EPS = [];               // rendered episodes for "Preview the look"
@@ -570,6 +582,9 @@ function drawSettingsTab(st) {
       <div class="muted small" style="margin-top:4px">Records of answered comments are deleted after 90 days by themselves.</div></div>`;
     else if (type === "fbpage") input = `<div><select id="fb-page" data-fbpage><option value="${esc(v || "")}">${esc(getPath(st, "facebook.page_name") || v || "Checking your token…")}</option></select>
         <div class="row small" style="gap:8px;align-items:center;margin-top:4px"><span id="fb-check" class="muted">…</span><button type="button" id="fb-recheck" class="ghost small" title="Check again">🔄</button></div></div>`;
+    else if (type === "ytconnect") return `<div class="small" style="margin:4px 0 8px"><div class="row" style="gap:8px;align-items:center"><span id="yt-check" class="muted">…</span><button type="button" id="yt-recheck" class="ghost small" title="Check again">🔄</button></div>
+      <div class="btns" style="margin:6px 0 0"><button type="button" id="yt-connect" class="small">🔑 Connect YouTube</button></div>
+      <div class="muted small" style="margin-top:4px">Do this on the PC the studio runs on: Google sends you back to it (127.0.0.1). 💾 Save the client id and secret first.</div></div>`;
     else if (type === "zipcheck") return `<div class="row small" style="gap:8px;align-items:center;margin:4px 0 8px"><span id="zip-check" class="muted">…</span><button type="button" id="zip-recheck" class="ghost small" title="Check again">🔄</button></div>`;
     else if (type === "idlelive") return `<div id="idle-live" class="idle-live small">${idleText(IDLE)}</div>
       <div class="row small" style="gap:8px;align-items:center;margin:4px 0 8px"><button type="button" id="idle-now" class="small" title="One auto-make round right now with the settings below - no waiting for a quiet spell. Works with the switch off and leaves it as it is.">▶ Make videos now</button><span class="muted">one round now, with the settings below - the switch stays as it is</span></div>`;
@@ -716,6 +731,27 @@ function drawSettingsTab(st) {
     box.innerHTML = r.ok ? `<span class="ok">✓ Connected as ${esc(r.user)}</span>` : r.off ? '<span class="muted">Not set up - add the address and token, then 💾 Save</span>' : `<span class="err">✗ ${esc(r.error)}</span>`;
   };
   if ($("#zip-check", body)) { zipCheck(); $("#zip-recheck", body).onclick = guard(zipCheck); document.addEventListener("settings-saved", zipCheck, { once: true }); }
+  // ▶ YouTube: connected? and 🔑 Connect (Google's consent page in a new tab, back to /api/youtube/callback)
+  const ytCheck = async () => {
+    const box = $("#yt-check", body);
+    if (!box) return;
+    box.innerHTML = '<span class="muted">Checking…</span>';
+    const r = await api("GET", "/api/youtube/check").catch((e) => ({ ok: false, error: e.message }));
+    box.innerHTML = r.ok ? `<span class="ok">✓ Connected to ${esc(r.title)}</span><span class="muted"> · ${r.quota ? `${r.quota.uploads} upload(s) today, room for about ${r.quota.left_uploads} more` : ""}</span>`
+      : `<span class="err">✗ ${esc(r.error)}</span>`;
+  };
+  if ($("#yt-check", body)) {
+    ytCheck();
+    $("#yt-recheck", body).onclick = guard(ytCheck);
+    $("#yt-connect", body).onclick = guard(async () => {
+      if (S_DIRTY) throw new Error("💾 Save your changes first, then connect");
+      const r = await api("GET", "/api/youtube/connect");
+      if (!r.ok) throw new Error(r.error);
+      window.open(r.url, "_blank", "noopener");
+      toast("Sign in with Google in the new tab, then come back and press 🔄");
+    });
+    document.addEventListener("settings-saved", ytCheck, { once: true });
+  }
   // 📘 Facebook: which Pages the token reaches, and the one it posts to
   const fbCheck = async () => {
     const box = $("#fb-check", body), sel = $("#fb-page", body);

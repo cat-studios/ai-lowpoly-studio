@@ -1501,6 +1501,39 @@ browser-checked in dev; never run against the live API - no token in dev or prod
   Facebook once `facebook.page_id` is set; Auto-make calendar selects gained Facebook / both; Calendar Post now
   uses the platform's icon.
 
+## YouTube uploads + jobs after a restart (2026-12-06, the user: "add youtube... and after a reboot things rendering
+can be restarted"; they chose "Ask me first"; `tests/test_ytpost_jobsave.py`; browser-checked in dev; YouTube never
+run live - no client in dev)
+- `pipeline/ytpost.py`: OAuth (installed-app, PKCE, loopback): Settings `youtube.client_id` / `client_secret`
+  (secret) -> `auth_url(redirect)` (`SCOPES` upload, force-ssl, readonly, yt-analytics.readonly - the Stats retention
+  fetch keeps working; access_type offline, prompt consent) -> `GET /api/youtube/connect` (state + verifier in
+  `videos_web.YT_CONNECT`, 15 min; redirect `http://127.0.0.1:<port>/api/youtube/callback`) -> `/callback` page ->
+  `finish_connect` writes ONLY `youtube.refresh_token`, `connected_as` (+ `channel_id` when empty) into the raw
+  config/settings.json (`_store`). `access_token` (cached). Upload = resumable (`upload`: POST
+  `upload/youtube/v3/videos?uploadType=resumable&part=snippet,status` -> PUT the mp4 from `igpost.reels_copy`),
+  `video_body` (title <= 100, no < >, tags without #, `privacyStatus`, `selfDeclaredMadeForKids`, category),
+  `thumbnails/set` (cover A / B; needs a verified channel - a failure is logged, not fatal), first comment
+  `commentThreads`. Quota `build/youtube_quota.json` by Pacific day (`QUOTA_DAY` 10,000; upload 1,600, others 50):
+  `quota()` -> `left_uploads`, `spend`. `notes(info)`: not a Short (> 180 s / not vertical). Record
+  `output/youtube.json` (url youtube.com/shorts/<id>), `stats.update(key, {yt_id})` -> `v["yt"]` (`via: studio`).
+  `schedule.PLATFORMS["youtube"]`, `schedule_web.spec_for` youtube, `weekly.calendar_for` ("both" = Instagram +
+  Facebook, "all" = every platform). API `/api/youtube/check|connect|callback|prepare|post` (job kind youtube).
+  UI: Settings tab ▶ YouTube (replaced 📊 Stats accounts: channel id, client id / secret, `ytconnect` row, upload
+  defaults `youtube {privacy, made_for_kids, first_comment, cover, category}`), Videos ▶ YouTube box (+ quota line),
+  chip / filter; the Postiz box drops YouTube once `youtube.connected_as` is set; Auto-make calendar choices `CAL_CHOICES`.
+- **Jobs after a restart** (`web/jobsave.py`): `server.save_jobs()` (on submit, move, stop, start, end) -> `save` ->
+  `build/jobs_open.json` (running + each lane's line); `jobsave.recover()` in `server.main` moves the last run's open
+  jobs to `build/jobs_interrupted.json` (kept until answered, across restarts; nothing is saved before recover ran:
+  `_READY`). `GET /api/jobs/interrupted` (`tick` false for `ASK_FIRST`: posting, postiz, batch, series),
+  `POST .../resume {ids}` (an old pid still alive as a Python -> `kill_old` first; `server.revive` = a new Job with the
+  same command, "(resumed)", a render keeps its `on_done`), `POST .../dismiss {ids?}`. `boot.js askInterrupted` asks
+  once a visit. Never resumed without the user.
+- **Kept frames** (`run_episode`): `build/<name>/partial.key` = the picture key being rendered (written when the
+  frames are cleared); a re-run with the same key keeps the frames (`ep["_resume_frames"]` -> Blender
+  `r.use_overwrite = False`), drops the newest one (`_drop_last_frame`: may be half-written), and a multi-scene
+  render skips scenes with `scene*/done.key` == the key. Success removes partial / done keys. Dev check: 60 of 180
+  frames removed -> 119 kept (old times), the rest rendered.
+
 - **Couch date alone** (production `your_snowflake_judge_keeps_resetting_120613481`, idle auto-make, 2026-12-06): a
   regular guest is a cast person, not a seated main character, so she sat alone and `seated()` crashed on `_side`
   None (`float(None)`). Every `_side` read uses `or 1` now; `batch.PAIR_KINDS` (couch_date, duo_vibe) take one of your
@@ -2422,6 +2455,7 @@ too. CLI `python pipeline/review.py episodes/<id>.json` (needs the build folder)
 | `pipeline/ideas.py` | Trending sources → family-friendly ideas (`gather`, `BLOCK`, `pick_ideas`), the ideas DB `assets/ideas/ideas.json`, `mark_used`. |
 | `pipeline/series.py` | A series job: `llm.series_titles`, then each episode through the studio's own API (`call`, `slug`, `LENGTHS` are reused by batch). |
 | `pipeline/weekly.py` | Weekly plan: `due()`, `pick()` (fresh ideas, starred first, mixed kinds); `server.plan_loop` submits the batch (+ Postiz drafts). |
+| `pipeline/ytpost.py` | ▶ YouTube uploads: OAuth connect, resumable upload, thumbnail, first comment, daily quota. |
 | `pipeline/fbpost.py` | 📘 Posting to the Facebook Page (a video post or a Reel) with the Instagram section's EAA token. |
 | `pipeline/schedule.py`, `web/schedule_web.py`, `web/js/calendar.js` | 📅 The post calendar: scheduled posts per platform (Instagram now), the clock thread, the Calendar page. |
 | `pipeline/stats.py` | 📊 Stats: Instagram Graph API fetch (token from Settings), title matching to videos, typed views, `summary()` averages. |
@@ -2446,6 +2480,7 @@ too. CLI `python pipeline/review.py episodes/<id>.json` (needs the build folder)
 | `web/cloud_web.py` | Cloud AI (OpenRouter) for Settings: `/api/cloud/models` (picker list, cached), `/api/cloud/check` (key + credit). The calls themselves: `llm._chat` → `openrouter_chat`. |
 | `web/trace_web.py`, `web/js/logs.js`, `pipeline/studiotrace.py` | The 🔎 Logs page: every AI prompt / answer, picture prompt, voice line, Blender / ffmpeg run, step and log line per job (and the app's own AI calls). |
 | `web/status_web.py` | The status dot in the top bar: `GET /api/status` = parallel checks (Ollama, big server, ComfyUI, Blender, ffmpeg, cloned voice tools, disk, job queue, ideas DB, page errors), each ok/warn/bad with a fix. |
+| `web/jobsave.py` | 🔁 Open jobs saved while the studio runs; after a restart offered again (resume / dismiss). |
 | `web/proctree.py` | A job's process tree: `tree`, `suspend` / `resume` (pause), `kill` (stop) - the job panel's ⏸ / ⏹. |
 | `web/make_icons.py` | Makes the PWA icons (voice-venv / Pillow). |
 | `web/imported_web.py` | `/api/imported` (upload, models list, delete). |

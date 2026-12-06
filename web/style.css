@@ -893,3 +893,7 @@ a.check-chip { text-decoration: none; }
 .st-bar.learn i.up { background: #3fb871; opacity: 1; }
 .st-bar.learn i.down { background: #d9534f; opacity: .9; }
 @media (max-width: 760px) { .st-bar.learn { grid-template-columns: minmax(0, 9em) 1fr auto; } .st-bar.learn .muted { display: none; } }
+
+/* 🔁 jobs stopped by a restart (boot.js askInterrupted) */
+.intr-list { display: grid; gap: 8px; max-height: 50vh; overflow: auto; margin-top: 8px; }
+.intr-row { align-items: flex-start; gap: 8px; }

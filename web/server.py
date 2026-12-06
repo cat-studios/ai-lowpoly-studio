@@ -109,7 +109,33 @@ def submit(job):
     with LANE_LOCK:
         LANES[lane_of(job)].append(job)
         LANE_LOCK.notify_all()
+    save_jobs()
     return job
+
+
+def save_jobs():
+    """🔁 Keep the open jobs on disk (web/jobsave.py): after a reboot the studio offers them again."""
+    try:
+        import jobsave
+        with LANE_LOCK:
+            lanes = {k: list(v) for k, v in LANES.items()}
+        jobsave.save(list(JOBS.values()), lanes)
+    except Exception as exc:
+        print(f"[jobs] {exc}")
+
+
+def revive(e):
+    """A job the restart stopped, as a new job with the same command (a render keeps its calendar step)."""
+    on_done = None
+    res = dict(e.get("result") or {})
+    if e.get("kind") == "render" and res.get("episode"):
+        import schedule_web
+        p = EPISODES / f"{res['episode']}.json"
+        name = Path(str(res.get("video") or "")).stem or slug(p.stem)
+        on_done = lambda j: schedule_web.after_render(p, name)      # noqa: E731
+    title = e.get("title") or e.get("kind") or "job"
+    return Job(e.get("kind") or "other", title if title.endswith("(resumed)") else f"{title} (resumed)",
+               list(e.get("cmd") or []), on_done, res)
 
 
 def worker(lane):
@@ -140,6 +166,7 @@ def move_job(job, to):
             raise ValueError("move it to first, up, down or last")
         lane.insert(max(0, min(len(lane) - 1, j)), lane.pop(i))
     logs.event(f"JOB MOVED {job.title} -> {to}")
+    save_jobs()
 
 
 def stop_job(job):
@@ -151,6 +178,7 @@ def stop_job(job):
             lane.remove(job)
             job.stopped, job.status, job.ended = True, "failed", time.time()
             job.log.append("⏹ Taken out of the line - it never started.")
+            save_jobs()
             return
     if job.status != "running":                    # it finished meanwhile (the ⏹ question was open): nothing to do
         return
@@ -199,6 +227,7 @@ def run_job(job):
                                 stderr=subprocess.STDOUT,
                                 text=True, encoding="utf-8", errors="replace", creationflags=NO_WINDOW)
         job.proc = proc
+        save_jobs()                                    # running now (with its pid)
         for line in proc.stdout:
             line = line.rstrip()
             if line.startswith("PROGRESS "):           # progress bar update, not shown in the log
@@ -232,6 +261,7 @@ def run_job(job):
         job.status = "failed"
     job.proc, job.paused_at = None, None
     job.ended = time.time()
+    save_jobs()
     logs.job_finished(job)
     try:
         import studiotrace
@@ -599,7 +629,7 @@ LOGIN_PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 AREAS = {
     "make_web": ("ai", "series", "batch", "scenes", "autodirect", "variation", "remix", "factcheck", "castcards",
                  "preview", "translate"),
-    "videos_web": ("episodes", "render", "videos", "stats", "zipline", "instagram", "facebook", "postiz"),
+    "videos_web": ("episodes", "render", "videos", "stats", "zipline", "instagram", "facebook", "youtube", "postiz"),
     "sets_web": ("sets", "themes", "comfy", "home"),
     "assets_web": ("assets", "props", "music", "sfx", "voices"),
     "characters_web": ("characters",),
@@ -980,6 +1010,25 @@ class Handler(BaseHTTPRequestHandler):
         if head == "jobs":
             if not arg:
                 return self.send_json([JOBS[j].to_dict(log_from=10**9) for j in reversed(JOB_ORDER)][:20])
+            if arg == "interrupted":                         # 🔁 jobs a restart stopped (web/jobsave.py)
+                import jobsave
+                if method == "GET":
+                    return self.send_json({"jobs": jobsave.interrupted()})
+                b = self.body_json() or {}
+                ids = set(b["ids"]) if isinstance(b.get("ids"), list) else None
+                if method == "POST" and sub == "dismiss":
+                    n = len(jobsave.take(ids))
+                    logs.event(f"INTERRUPTED JOBS dismissed: {n}")
+                    return self.send_json({"ok": True, "dismissed": n})
+                if method == "POST" and sub == "resume":
+                    started = []
+                    for e in jobsave.take(ids or set()):
+                        if jobsave.alive(e.get("pid")):          # its old process somehow still runs: stop it first
+                            jobsave.kill_old(e["pid"])
+                        started.append(submit(revive(e)).to_dict(log_from=10**9))
+                    logs.event(f"INTERRUPTED JOBS resumed: {len(started)}")
+                    return self.send_json({"ok": True, "jobs": started})
+                return self.fail("unknown", 404)
             if method == "POST" and sub == "retry":        # run a failed job again, same command and settings
                 old = JOBS.get(arg)
                 if not old:
@@ -1079,6 +1128,13 @@ def main():
                 raise
             time.sleep(1)
     logs.event(f"server started on {host}:{args.port} (logs in {logs.LOGS})")
+    try:                                             # 🔁 jobs the last run left open (a reboot): asked about in the app
+        import jobsave
+        n = jobsave.recover()
+        if n:
+            logs.event(f"INTERRUPTED JOBS: {n} job(s) were stopped by the restart - the app asks whether to resume them")
+    except Exception as exc:
+        print(f"[jobs] couldn't read the last run's jobs: {exc}")
     if not (sfxlib.BUILTIN / "boom.wav").exists():    # a fresh install: synthesise the built-in sounds once
         submit(Job("sfx", "Make the built-in sound effects (first start)", [sys.executable, "-u", str(PIPE / "sfx.py")]))
     print(f"Low Poly Studio running at http://127.0.0.1:{args.port}  (Ctrl+C to stop)")

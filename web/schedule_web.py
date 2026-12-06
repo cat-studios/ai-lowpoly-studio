@@ -77,6 +77,16 @@ def _posted(key, platform="instagram"):
 def spec_for(key, platform):
     """What the post says: the AI's caption + first comment and your posting defaults (as the 📸 Instagram /
     📘 Facebook box)."""
+    if platform == "youtube":
+        import ytpost
+        d = ytpost.defaults()
+        try:
+            cap = ytpost.caption(key, log=lambda *a: None)
+        except Exception:
+            cap = {"title": "", "caption": "", "tags": [], "comment": ""}
+        return {"title": cap.get("title") or "", "caption": cap.get("caption") or "", "tags": cap.get("tags") or [],
+                "comment": cap.get("comment") if d["first_comment"] else "", "privacy": d["privacy"],
+                "made_for_kids": d["made_for_kids"], "category": d["category"], "cover": d["cover"], "auto": True}
     if platform == "facebook":
         import fbpost
         d = fbpost.defaults()
