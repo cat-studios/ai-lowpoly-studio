@@ -58,6 +58,17 @@ class Connect(unittest.TestCase):
                 self.assertEqual(pf.call_count, 1)
 
 
+class Disconnect(unittest.TestCase):
+    def test_forgets_the_login(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(S, "SETTINGS_FILE", Path(d) / "s.json"),                 mock.patch.object(ttpost, "TOKEN_CACHE", Path(d) / "tok.json"):
+            ttpost._store(dict(CFG, connected_as="lav"))
+            with mock.patch.object(ttpost, "access_token", return_value="AT"),                     mock.patch.object(ttpost, "_post_form", side_effect=ttpost.TtError("no")):
+                self.assertEqual(ttpost.disconnect(), {"ok": True, "revoked": False})
+            t = S.load_settings()["tiktok"]
+            self.assertEqual((t["refresh_token"], t["connected_as"], t["client_key"]), ("", "", "ck"))
+            self.assertFalse(ttpost.configured())
+
+
 class Upload(unittest.TestCase):
     def test_small_video_one_chunk(self):
         self.assertEqual(ttpost.chunks(3 * MB), (3 * MB, 1, [(0, 3 * MB - 1)]))
