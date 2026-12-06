@@ -1603,6 +1603,23 @@ at 540x960; NOT yet rendered in production)
   middle, cameras from her side.
 - `postiz._tag` drops tags over 30 letters or containing "hashtag" (the local model wrote "#810specifichashtagsabout...").
 
+## Hair video review (2026-12-06, production "What happens if you don't wash your hair for a month?", an idle
+random video; `tests/test_hair_review.py`; its script directed again offline; NOT yet rendered in production)
+- Place: a random batch item's 🎲 place card is drawn apart from its topic ("a busy train station" -> r_train for
+  hair). `batch.py` now tries `autodirect.auto_set(title, "loose")` first; an existing set that fits wins over the card.
+- "The real answer:" / "Recap:" became cast (`+the_real_answer enter`) and Made 3D rainbow blobs: `llm_lines.fix_label`
+  says a <= 4-word label ending in `SPOKEN_HEADS` (answer, recap, twist, summary, truth, lesson...) with a dash
+  ("Recap - oil, bugs"), so it is no "Name:" any more; `visual_plan.NOT_SHOWN` gained those headings, `VAGUE` bundle /
+  bunch; `propgen.made_3d` refuses `is_junk` / `not_a_thing` names.
+- Comparisons ("basically a greasy factory", "a bit like a bakery"): `visual_plan.is_metaphor(text, name)` (`SIMILE`
+  words, the head within 4 words after) - skipped by `apply`, `show_topic` and `limit_things` (older scripts).
+- Keyword: `igreply.pick_word` prefers a word after a/the/your (HAIR, not HAPPENS), more `STOP` words (happens,
+  don't, month...); the text gift reads "a little secret" ("I'll send you it!").
+- Instagram "Application does not have permission for this action" on a TRIAL reel with a cover link
+  (`igpost.create_container`): tried once more without `cover_url`; a trial reel still refused -> a clear error (untick
+  🧪 Trial reel), never posted as a normal Reel. The one live post that worked (2026-12-05) was not a trial.
+- Not fixed: the requested regular (business_man) never appeared - the writer ignored the note.
+
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no
   procedural tail on actor rigs); speaking people are always Actors - role match, else a generic actor in new colours

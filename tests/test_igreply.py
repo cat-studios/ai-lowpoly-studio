@@ -26,7 +26,7 @@ class Keywords(unittest.TestCase):
         self.assertIsNone(igreply.resolve_cta(None, "x"))
         with mock.patch.object(igreply, "cfg", return_value={"cta_auto": False}):
             self.assertIsNone(igreply.resolve_cta("auto", "What is a volcano?"))
-        with mock.patch.object(igreply, "cfg", return_value={"cta_auto": True, "cta_gift": "facts"}):
+        with mock.patch.object(igreply, "cfg", return_value={"cta_auto": True, "cta_chance": 100, "cta_gift": "facts"}):
             self.assertEqual(igreply.resolve_cta("auto", "What is a volcano?"),
                              {"word": "VOLCANO", "gift": "facts", "message": ""})
         c = igreply.resolve_cta({"word": "lava!", "gift": "nope"}, "t")

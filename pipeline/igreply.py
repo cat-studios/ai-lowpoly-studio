@@ -41,9 +41,14 @@ PUBLIC = ["Sent! Check your DMs 📩", "Just sent it to you 🐾", "In your DMs 
           "Sent it over! 🐱"]
 GIFTS = {"text": "only your message", "facts": "the facts from the video, with sources",
          "wallpaper": "a phone wallpaper (the cover picture)", "gif": "the video as a GIF"}
-GIFT_WORDS = {"facts": "the facts with sources", "wallpaper": "the wallpaper", "gif": "the GIF", "text": "it"}
+GIFT_WORDS = {"facts": "the facts with sources", "wallpaper": "the wallpaper", "gif": "the GIF",
+              "text": "a little secret"}         # ("I'll send you it!" - production 2026-12-06)
 STOP = set("""the a an and or of to in on at for with is are was were be you your my me i we it this that what why how
-when where who which do does did can could would should will if than then so just not no yes""".split())
+when where who which do does did can could would should will if than then so just not no yes don doesn didn won isn
+aren happens happen happened really actually every ever never still about into from there their they them our its
+much many more most some any make makes made get gets got going goes went thing things stuff people
+second seconds minute minutes hour hours day days week weeks month months year years time times""".split())
+DETERMINERS = {"a", "an", "the", "your", "my", "our", "their", "his", "her", "its", "this", "that", "these", "those"}
 
 
 class IgError(Exception):
@@ -131,11 +136,19 @@ def norm_word(w):
 
 
 def pick_word(title):
-    """A keyword from the title: its longest real word, capitals ("What is inside a volcano?" -> VOLCANO)."""
-    words = [w for w in re.findall(r"[A-Za-z]+", str(title or "")) if w.lower() not in STOP and len(w) >= 3]
-    if not words:
+    """A keyword from the title, capitals: a thing it names (a word after a/the/your: "What is inside a volcano?" ->
+    VOLCANO, "What happens if you don't wash your hair for a month?" -> HAIR, not HAPPENS), else its longest real
+    word."""
+    toks = re.findall(r"[A-Za-z]+", str(title or ""))
+    cands = [(i, w) for i, w in enumerate(toks) if w.lower() not in STOP and len(w) >= 3]
+    if not cands:
         return "CAT"
-    return norm_word(max(words, key=lambda w: (min(len(w), 10), -words.index(w))))
+
+    def score(iw):
+        i, w = iw
+        noun = i > 0 and toks[i - 1].lower() in DETERMINERS
+        return (noun, min(len(w), 10), -i)
+    return norm_word(max(cands, key=score)[1])
 
 
 def cta_of(ep):
