@@ -263,9 +263,10 @@ def problems(info, size):
 
 
 def chunks(size, chunk=CHUNK):
-    """-> (chunk_size, count, [(first, last)]) by TikTok's rules: under 5 MB one chunk; else chunk_size pieces and
-    the last one takes the rest."""
-    if size < 5 * MB:
+    """-> (chunk_size, count, [(first, last)]) by TikTok's rules: up to 64 MB the whole file is one chunk with
+    chunk_size = its size (production 2026-12-06: a 12 MB video sent as chunk_size 10 MB, 1 chunk -> 400 "The chunk
+    size is invalid"); bigger ones in chunk_size pieces, the last one takes the rest (up to 128 MB)."""
+    if size <= 64 * MB:
         return size, 1, [(0, size - 1)]
     chunk = max(5 * MB, min(64 * MB, chunk))
     count = max(1, size // chunk)
