@@ -77,6 +77,13 @@ def _posted(key, platform="instagram"):
 def spec_for(key, platform):
     """What the post says: the AI's caption + first comment and your posting defaults (as the 📸 Instagram /
     📘 Facebook box)."""
+    if platform == "tiktok":
+        import ttpost
+        try:
+            cap = ttpost.caption(key, log=lambda *a: None)
+        except Exception:
+            cap = {"caption": ""}
+        return {"caption": cap.get("caption") or "", "auto": True}
     if platform == "youtube":
         import ytpost
         d = ytpost.defaults()

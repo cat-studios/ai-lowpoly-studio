@@ -106,7 +106,7 @@ class Calendar(unittest.TestCase):
         self.assertEqual(weekly.calendar_for({"calendar": "both"}), "instagram,facebook")
         self.assertEqual(weekly.calendar_for({"calendar": "instagram,facebook"}), "instagram,facebook")
         self.assertEqual(weekly.calendar_for({"calendar": "facebook"}), "facebook")
-        self.assertIsNone(weekly.calendar_for({"calendar": "tiktok"}))
+        self.assertIsNone(weekly.calendar_for({"calendar": "myspace"}))
 
     def test_posts_made_straight_away_show_on_the_month(self):
         with tempfile.TemporaryDirectory() as d:

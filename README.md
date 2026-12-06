@@ -876,11 +876,29 @@ Your YouTube channel is uploaded to from the studio too (a vertical video up to 
   are left.
 - Auto-made videos can go on the calendar for YouTube too (Settings → 🌙 Auto-make → calendar).
 
+## 🎵 TikTok drafts
+
+The studio sends a finished video to your **TikTok inbox as a draft**; TikTok shows a notification in the app, and
+there you add the caption, pick a sound and post it. (TikTok doesn't let apps fill in a draft's caption, so the box
+gives you the AI's caption to copy.)
+- **Set it up once** at developers.tiktok.com:
+  1. Manage apps → create an app; add the products **Login Kit** (platform **Desktop**) and **Content Posting API**,
+     scopes **user.info.basic** and **video.upload**.
+  2. Login Kit → redirect URI: exactly what Settings → 🎵 TikTok shows, e.g. `http://127.0.0.1:8765/api/tiktok/callback/`.
+  3. Until TikTok approves the app (App Review) it runs in **Sandbox**: add your TikTok account as a sandbox
+     **target user**. Only those accounts can connect; the drafts still arrive in your real TikTok app.
+  4. Settings → 🎵 TikTok: paste the client key and secret, 💾 Save, then **🔑 Connect TikTok** on the PC the studio
+     runs on; the page says "Connected".
+- **🎵 TikTok** on every video (Videos page): the caption to copy (📋), then 📅 Schedule or 🎵 Send now. A
+  "🎵 in inbox" chip shows it went; filter "🎵 Sent to TikTok". Once connected, TikTok leaves the 📤 Postiz drafts box.
+- TikTok lets **5 drafts wait in your inbox per day** - post or delete them in the app to send more.
+- Auto-made videos can go on the calendar for TikTok too (Settings → 🌙 Auto-make → calendar).
+
 ## 🔁 After a restart or reboot
 
 The studio remembers the jobs that are waiting or running. If it's restarted (a reboot, a crash, the app's Restart)
 while some were open, the web app asks next time you open it: **▶ Resume ticked** / Later / Dismiss all. Renders,
-previews and set jobs come ticked; posting (Instagram, Facebook, YouTube, Postiz) and batches / series come unticked
+previews and set jobs come ticked; posting (Instagram, Facebook, YouTube, TikTok, Postiz) and batches / series come unticked
 (a post may already be up, and a batch queues its own renders) - check those first. A render that carries on **keeps
 the frames it already made** and renders only the rest. Nothing starts again without you saying so.
 

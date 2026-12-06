@@ -46,7 +46,7 @@ class Calendar(unittest.TestCase):
         with self.assertRaises(ValueError):
             schedule.add("nope", "instagram", None, {})
         with self.assertRaises(ValueError):
-            schedule.add("v", "tiktok", None, {})
+            schedule.add("v", "myspace", None, {})
         it = schedule.add("v", "instagram", None, {"caption": "hi", "trial": True})
         self.assertEqual(it["status"], "waiting")
         with self.assertRaises(ValueError):

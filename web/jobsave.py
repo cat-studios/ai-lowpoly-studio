@@ -22,7 +22,7 @@ import settings as S
 ROOT = Path(__file__).resolve().parent.parent
 OPEN = ROOT / "build" / "jobs_open.json"
 INTERRUPTED = ROOT / "build" / "jobs_interrupted.json"
-ASK_FIRST = {"instagram", "facebook", "youtube", "postiz", "batch", "series"}
+ASK_FIRST = {"instagram", "facebook", "youtube", "tiktok", "postiz", "batch", "series"}
 _LOCK = threading.Lock()
 _READY = {"on": False}                # nothing is saved before recover() has read the last run's file
 

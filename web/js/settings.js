@@ -5,7 +5,8 @@
 // 📅 auto-made videos onto the post calendar: which platforms (Settings -> 🌙 Auto-make; weekly.calendar_for)
 const CAL_CHOICES = [["", "No"], ["instagram", "Yes - Instagram"], ["facebook", "Yes - my Facebook Page"], ["youtube", "Yes - YouTube"],
   ["instagram,facebook", "Instagram + Facebook"], ["instagram,youtube", "Instagram + YouTube"], ["facebook,youtube", "Facebook + YouTube"],
-  ["instagram,facebook,youtube", "All three"]];
+  ["instagram,facebook,youtube", "Instagram + Facebook + YouTube"], ["tiktok", "Yes - TikTok (a draft in its inbox)"],
+  ["instagram,facebook,youtube,tiktok", "All four"]];
 const S_TABS = {
   look: ["🎨 Look", [
     ["Pixels", [
@@ -337,6 +338,16 @@ const S_TABS = {
       ["facebook.post_note", "", "note", {}, "Captions use the Postiz hashtag settings. Time slots are the same as Instagram's (📸 Instagram → Post calendar), counted for each platform on its own."],
     ]],
   ]],
+  tiktok: ["🎵 TikTok", [
+    ["Your TikTok app", [
+      ["tiktok.client_key", "Client key", "text", {}, "developers.tiktok.com → Manage apps → your app → Credentials. The app needs the products Login Kit (platform Desktop) and Content Posting API, and the scopes user.info.basic and video.upload."],
+      ["tiktok.client_secret", "Client secret", "password", {}, "Stored only on this PC, never shown again."],
+      ["tiktok.connect", "", "ttconnect"],
+    ]],
+    ["How it posts", [
+      ["tiktok.post_note", "", "note", {}, "🎵 TikTok on a video sends it to your TikTok inbox as a draft: TikTok shows a notification in the app, and there you add the caption (the studio gives you one to copy), pick a sound and post it. TikTok lets 5 drafts wait in the inbox per day. Until TikTok approves your app it runs in Sandbox mode: only the accounts added as target users in the sandbox can connect - the drafts still arrive in your real app. Once connected, TikTok leaves the Postiz drafts box."],
+    ]],
+  ]],
   youtube: ["▶ YouTube", [
     ["Your channel", [
       ["youtube.channel_id", "YouTube channel id", "text", {}, "Starts with UC. YouTube Studio → Settings → Channel → Advanced settings. Filled in by itself when you connect. Stats also uses the YouTube API key from 💡 Ideas & fact check (public numbers: views, likes, comments, subscribers)."],
@@ -364,7 +375,7 @@ const S_TABS = {
 const S_NAV = [
   ["Your videos", ["look", "captions", "overlays", "sound", "voice", "output", "brainrot"]],
   ["Making videos", ["sets", "ideas", "auto"]],
-  ["AI & services", ["ai", "cloud", "comfy", "posting", "instagram", "facebook", "youtube"]],
+  ["AI & services", ["ai", "cloud", "comfy", "posting", "instagram", "facebook", "youtube", "tiktok"]],
   ["This app", ["phone", "maintenance"]],
 ];
 // one line under each tab's heading
@@ -386,6 +397,7 @@ const S_INFO = {
   instagram: "Your Instagram account straight from its API: numbers for Stats, and DMs for people who comment your video's keyword.",
   facebook: "Post finished videos to your Facebook Page (video posts or Reels), now or on the 📅 Calendar.",
   youtube: "Upload finished videos to your YouTube channel as Shorts, now or on the 📅 Calendar - and its numbers for 📊 Stats.",
+  tiktok: "Send finished videos to your TikTok inbox as drafts, now or on the 📅 Calendar - you post them in the TikTok app.",
   phone: "Use the studio from your phone or another computer on your Wi-Fi.",
   maintenance: "Free up disk space, restart the app, test the connections, reset settings.",
 };
@@ -585,6 +597,9 @@ function drawSettingsTab(st) {
     else if (type === "ytconnect") return `<div class="small" style="margin:4px 0 8px"><div class="row" style="gap:8px;align-items:center"><span id="yt-check" class="muted">…</span><button type="button" id="yt-recheck" class="ghost small" title="Check again">🔄</button></div>
       <div class="btns" style="margin:6px 0 0"><button type="button" id="yt-connect" class="small">🔑 Connect YouTube</button></div>
       <div class="muted small" style="margin-top:4px">Do this on the PC the studio runs on: Google sends you back to it (127.0.0.1). 💾 Save the client id and secret first.</div></div>`;
+    else if (type === "ttconnect") return `<div class="small" style="margin:4px 0 8px"><div class="row" style="gap:8px;align-items:center"><span id="tt-check" class="muted">…</span><button type="button" id="tt-recheck" class="ghost small" title="Check again">🔄</button></div>
+      <div class="btns" style="margin:6px 0 0"><button type="button" id="tt-connect" class="small">🔑 Connect TikTok</button></div>
+      <div class="muted small" style="margin-top:4px">Do this on the PC the studio runs on: TikTok sends you back to it. In your TikTok app's Login Kit settings, add this redirect URI exactly: <code id="tt-redirect">…</code>. 💾 Save the client key and secret first.</div></div>`;
     else if (type === "zipcheck") return `<div class="row small" style="gap:8px;align-items:center;margin:4px 0 8px"><span id="zip-check" class="muted">…</span><button type="button" id="zip-recheck" class="ghost small" title="Check again">🔄</button></div>`;
     else if (type === "idlelive") return `<div id="idle-live" class="idle-live small">${idleText(IDLE)}</div>
       <div class="row small" style="gap:8px;align-items:center;margin:4px 0 8px"><button type="button" id="idle-now" class="small" title="One auto-make round right now with the settings below - no waiting for a quiet spell. Works with the switch off and leaves it as it is.">▶ Make videos now</button><span class="muted">one round now, with the settings below - the switch stays as it is</span></div>`;
@@ -751,6 +766,28 @@ function drawSettingsTab(st) {
       toast("Sign in with Google in the new tab, then come back and press 🔄");
     });
     document.addEventListener("settings-saved", ytCheck, { once: true });
+  }
+  // 🎵 TikTok: connected? and 🔑 Connect (TikTok's consent page in a new tab, back to /api/tiktok/callback/)
+  const ttCheck = async () => {
+    const box = $("#tt-check", body);
+    if (!box) return;
+    box.innerHTML = '<span class="muted">Checking…</span>';
+    const r = await api("GET", "/api/tiktok/check").catch((e) => ({ ok: false, error: e.message }));
+    if (r.redirect && $("#tt-redirect", body)) $("#tt-redirect", body).textContent = r.redirect;
+    box.innerHTML = r.ok ? `<span class="ok">✓ Connected to ${esc(r.name)}</span><span class="muted"> · ${r.today || 0} draft(s) sent in the last 24 hours (5 can wait in the inbox)</span>`
+      : `<span class="err">✗ ${esc(r.error)}</span>`;
+  };
+  if ($("#tt-check", body)) {
+    ttCheck();
+    $("#tt-recheck", body).onclick = guard(ttCheck);
+    $("#tt-connect", body).onclick = guard(async () => {
+      if (S_DIRTY) throw new Error("💾 Save your changes first, then connect");
+      const r = await api("GET", "/api/tiktok/connect");
+      if (!r.ok) throw new Error(r.error);
+      window.open(r.url, "_blank", "noopener");
+      toast("Sign in to TikTok in the new tab, then come back and press 🔄");
+    });
+    document.addEventListener("settings-saved", ttCheck, { once: true });
   }
   // 📘 Facebook: which Pages the token reaches, and the one it posts to
   const fbCheck = async () => {
