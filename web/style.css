@@ -880,7 +880,8 @@ a.check-chip { text-decoration: none; }
 .cal-item.st-failed, .cal-item.st-missed { background: #c0392b33; }
 .cal-item.st-cancelled { opacity: .5; text-decoration: line-through; }
 .cal-item.st-posting { background: #f1c40f33; }
-.cal-row { margin: 3px 0; }
+.cal-row { margin: 3px 0; display: flex; gap: 4px; align-items: center; }
+.cal-del { padding: 2px 7px; font-size: 13px; flex: none; }
 .cal-row .cal-item { font-size: 13px; white-space: normal; }
 @media (max-width: 760px) {
   .cal-day { min-height: 54px; padding: 2px; }

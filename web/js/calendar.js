@@ -41,7 +41,7 @@ async function pageCalendar() {
     <div class="cal-bar"><button data-calm="-1">◀</button><b>${esc(monthName)}</b><button data-calm="1">▶</button><button data-calm="0">Today</button></div>
     <div class="cal-grid">${CAL_DAYS.map((x) => `<div class="cal-head">${x}</div>`).join("")}${cells.join("")}</div>
     <div class="panel" style="margin-top:12px"><h4 style="margin:0 0 6px">Coming up</h4>${up.length ? up.map((it) =>
-      `<div class="cal-row"><button class="cal-item st-${esc(it.status)}" data-cal="${esc(it.id)}">${esc(new Date(it.at * 1000).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }))} ${icon(it)} ${esc(name(it))}${it.spec?.trial ? " · 🧪 trial" : ""}</button></div>`).join("")
+      `<div class="cal-row"><button class="cal-item st-${esc(it.status)}" data-cal="${esc(it.id)}">${esc(new Date(it.at * 1000).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }))} ${icon(it)} ${esc(name(it))}${it.spec?.trial ? " · 🧪 trial" : ""}</button>${it.status === "waiting" ? `<button class="cal-del" data-caldel="${esc(it.id)}" title="Delete this scheduled post">🗑</button>` : ""}</div>`).join("")
       : '<p class="muted small" style="margin:0">Nothing scheduled.</p>'}</div>`;
   $$("[data-calm]").forEach((b) => b.onclick = () => {
     const k = +b.dataset.calm;
@@ -50,7 +50,20 @@ async function pageCalendar() {
     pageCalendar();
   });
   const all = Object.fromEntries([...(d.items || []), ...up].map((it) => [it.id, it]));
+  $$("[data-caldel]").forEach((b) => b.onclick = guard(async () => {
+    const it = (d.upcoming || []).find((x) => x.id === b.dataset.caldel);
+    if (it && await calDelete(it)) pageCalendar();
+  }));
   $$("[data-cal]").forEach((b) => b.onclick = guard(() => calItem(all[b.dataset.cal], name(all[b.dataset.cal]), plat)));
+}
+
+async function calDelete(it) {
+  const msg = it.status === "posted"
+    ? "Take this post off the calendar? It stays on the platform - only the calendar entry goes."
+    : "Delete this scheduled post? It won't be posted. (The video stays.)";
+  if (!await uiConfirm(msg, { ok: "🗑 Delete", danger: true })) return false;
+  await api("POST", `/api/schedule/${it.id}/delete`); toast("Deleted from the calendar");
+  return true;
 }
 
 async function calItem(it, title, plat) {
@@ -65,6 +78,9 @@ async function calItem(it, title, plat) {
     ${open ? `<label class="muted small">When</label><input type="datetime-local" data-calwhen value="${calLocal(it.at)}">`
       : `<p class="small">${esc(new Date(it.at * 1000).toLocaleString())}</p>`}`;
   const buttons = [{ label: "Close", value: null }];
+  if (!it.direct && it.status !== "posting") buttons.unshift({ label: "🗑 Delete", danger: true, left: true, onClick: async () => {
+    if (!await calDelete(it)) return false;
+  } });
   if (open) {
     if (it.status === "waiting") buttons.unshift({ label: "✕ Cancel this post", danger: true, left: true, onClick: async () => {
       if (!await uiConfirm("Take this post off the calendar? (The video stays.)", { ok: "Cancel the post", danger: true })) return false;

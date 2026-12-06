@@ -56,6 +56,20 @@ class Calendar(unittest.TestCase):
         schedule.move(it["id"], it["at"] + 3600)                            # a cancelled one comes back
         self.assertEqual(schedule.items(active_only=True)[0]["at"], it["at"] + 3600)
 
+    def test_delete(self):
+        a = schedule.add("v", "instagram", None, {"caption": "a"})
+        b = schedule.add("v", "instagram", None, {"caption": "b"})
+        schedule.delete(a["id"])
+        self.assertEqual([i["id"] for i in schedule.items()], [b["id"]])
+        self.assertEqual(schedule.load()["deleted"][0]["id"], a["id"])     # kept aside, never lost for good
+        with self.assertRaises(ValueError):
+            schedule.delete(a["id"])
+        db = schedule.load()
+        db["items"][0]["status"] = "posting"
+        schedule.save(db)
+        with self.assertRaises(ValueError):
+            schedule.delete(b["id"])                                        # not while it's being posted
+
     def test_tick_posts_due_ones(self):
         it = schedule.add("v", "instagram", None, {"caption": "hi"})
         started = []

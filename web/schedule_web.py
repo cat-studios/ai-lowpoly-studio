@@ -7,6 +7,7 @@ POST   /api/schedule                   {video, platform, at (unix s, empty = nex
 PUT    /api/schedule/<id>              {at} move it, and/or {spec} change caption etc.
 POST   /api/schedule/<id>/now          post it now
 DELETE /api/schedule/<id>              cancel (kept, greyed)
+POST   /api/schedule/<id>/delete       take it off the calendar altogether
 `loop()` runs in a server thread: every 30 s schedule.tick starts posting jobs whose time came.
 """
 import threading
@@ -147,6 +148,8 @@ def handle(h, method, parts):
         item = schedule.add(str(b.get("video") or ""), str(b.get("platform") or "instagram"), b.get("at"),
                             b.get("spec") or {})
         return h.send_json({"ok": True, "item": item})
+    if method == "POST" and len(parts) == 2 and parts[1] == "delete":
+        return h.send_json({"ok": True, "item": schedule.delete(arg)})
     if method == "POST" and len(parts) == 2 and parts[1] == "now":
         item = schedule.move(arg, time.time())
         schedule.tick(_start, _state)
