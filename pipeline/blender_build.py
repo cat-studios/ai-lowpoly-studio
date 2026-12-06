@@ -2022,17 +2022,26 @@ CUDDLE_SLOT = 0.25                                # ... snuggled up (an arm roun
 SEAT_FRONT = 0.05                                 # hips this far in front of the seat's middle
 LAP_UP, LAP_FWD, LAP_TURN, LAP_SIDE = 0.15, 0.2, 0.9, 0.17   # on someone's lap: higher, forward, sideways
 SEATS = {}                                        # shot index -> (centre, yaw, height, half width)
+NOT_SEAT = {"cat", "dog", "pet", "flower", "sea", "river", "doll", "dollhouse", "bird", "hamster", "toy", "mini",
+            "high", "baby", "bunk", "car", "side"}    # "cat_bed" was her bed in a storyboard (2026-12-06)
 SEAT_ORDER = [PRIMARY] + [c["id"] for c in CO_STARS]
 
 
-def seat_place(kind, near):
+def seat_place(kind, near, only=None):
     """(centre, yaw, seat height, half its width) of the seat nearest `near`: a set prop whose name has a seat
-    word ("sofa", "imp_pink_couch", "comfy_bed_pc"), the asked-for word first. None of them: the floor where she is."""
-    words = [w for w in [str(kind or "")] + list(SEAT_H) if w in SEAT_H]
+    word ("sofa", "imp_pink_couch", "comfy_bed_pc", "st_office_chair__blue"), the asked-for word first. None of them:
+    the floor where she is - or None with `only` (just those words: a sit / lie down shot's "on")."""
+    words = list(only) if only else [w for w in [str(kind or "")] + list(SEAT_H) if w in SEAT_H]
+    if not EP.get("set_recipe") and EP.get("set") in BUILTIN_THINGS:     # the built-in park's bench
+        for w in words:
+            if w in BUILTIN_THINGS[EP["set"]] and w in BUILTIN_SEAT:
+                return (Vector((*BUILTIN_THINGS[EP["set"]][w], 0.0)), 0.0, BUILTIN_SEAT[w], SEAT_HALF.get(w, 0.45))
     best = None
     for pr in (EP.get("set_recipe") or {}).get("props") or []:
-        k = str(pr.get("kind", ""))
+        k = str(pr.get("kind", "")).split("__")[0]
         parts = k.replace("imp_", "").replace("_pc", "").split("_")
+        if NOT_SEAT & set(parts):
+            continue                                 # a cat bed, a flower bed, a doll's chair: not for her
         w = next((w for w in words if w in parts), None)
         if not w or not pr.get("pos"):
             continue
@@ -2040,12 +2049,12 @@ def seat_place(kind, near):
         rank = (words.index(w), (c - near).length)
         if best is None or rank < best[0]:
             sc = float(pr.get("scale", 1.0) or 1.0)
-            h = BUILTIN_SEAT[k] * sc if k in BUILTIN_SEAT else SEAT_H[w]
+            h = BUILTIN_SEAT[k] * sc if k in BUILTIN_SEAT else SEAT_H.get(w, LIE_ON.get(w, 0.45))
             best = (rank, (c, float(pr.get("rot", 0.0) or 0.0), h + float(pr.get("z", 0.0) or 0.0),
                            SEAT_HALF.get(w, 0.45) * (sc if k in BUILTIN_SEAT else 1.0)))
     if best:
         return best[1]
-    return (near.copy(), 0.0, 0.0, 1.0)
+    return None if only else (near.copy(), 0.0, 0.0, 1.0)
 
 
 def seat_act(who, si, shot, speaks, acts, pos):
@@ -2173,10 +2182,33 @@ def build_track(who, start_pos):
             at_xy = point_target(a.get("at"), p1) if anim == "point" and speaks else None
             on = None
             if anim == "lie_down" and speaks and a.get("on") and LIE_ON.get(a["on"], 0.45) > 0:
-                tgt = point_target(a["on"], p1)          # the set's nearest bed / sofa (else she lies where she is)
-                mk = MARKS.get(a["on"])                  # a mark named "bed" stands BESIDE the bed: not on it
-                if tgt is not None and not (mk and (tgt - Vector((*mk, 0.0))).length < 1e-3):
-                    on = (tgt, LIE_ON.get(a["on"], 0.45))
+                st = seat_place(a["on"], p1, only=[a["on"]])     # the set's nearest bed / sofa (stock / imported too)
+                if st:
+                    on = (st[0], LIE_ON.get(a["on"], 0.45) + float(st[2] - SEAT_H.get(a["on"], st[2])))
+                    # along the bed (its long side is its own y), facing the room's middle; the cameras come round
+                    # to that side (from the bed's foot the storyboard saw only the top of her head, 2026-12-06)
+                    b_ = st[1]
+                    yw_ = b_ + math.pi / 2
+                    if Vector((math.cos(b_), math.sin(b_), 0.0)).dot(-st[0]) < 0:
+                        yw_ = b_ - math.pi / 2
+                    a = {**a, "_yaw": yw_}
+                    y1 = yw_
+                    if who == PRIMARY:
+                        SEATS[si] = (st[0], yw_, on[1], st[3])
+                else:
+                    tgt = point_target(a["on"], p1)      # (else she lies where she is)
+                    mk = MARKS.get(a["on"])              # a mark named "bed" stands BESIDE the bed: not on it
+                    if tgt is not None and not (mk and (tgt - Vector((*mk, 0.0))).length < 1e-3):
+                        on = (tgt, LIE_ON.get(a["on"], 0.45))
+            if anim == "sit" and speaks and a.get("on") and not shot.get("seat"):
+                st = seat_place(a["on"], p1, only=[a["on"]])     # sit ON the set's chair / sofa / bench
+                if st:
+                    c_, yw_, h_, _half = st
+                    at_ = c_ + Vector((math.sin(yw_), -math.cos(yw_), 0.0)) * SEAT_FRONT
+                    a = {**a, "anim": "idle", "_seat": h_, "_yaw": yw_, "_side": None, "_look": 0.0, "_sit_at": at_}
+                    anim, y1 = "idle", yw_
+                    if who == PRIMARY:
+                        SEATS[si] = st                   # the cameras turn with the chair
             for pn, q0, q1, w0, w1 in _pieces(anim, n, p0, p1, yaw, y1):
                 segs.append(dict(f0=frame, n=pn, anim=anim, a=a, p0=q0, p1=q1, y0=w0, y1=w1, shot=si, alt0=a0,
                                  alt1=alt, expr=expr, listener=not speaks, _at_xy=at_xy, _on=on))
@@ -2370,6 +2402,8 @@ for who, tr in TRACKS.items():
             p["loc"] = s["p0"].copy()
             p["yaw"] = lerp_angle(s["y0"], s["y1"], smooth(t / 0.3)) if s["anim"] not in MOVE_ANIMS else s["y0"]
             ANIMS[s["anim"]](p, t, T, s)
+            if s["a"].get("_sit_at") is not None:
+                p["loc"] = s["a"]["_sit_at"].copy()     # on the chair (pos stays where she stood: she gets up there)
             seat_now = s["a"].get("_seat") is not None
             if seat_now:
                 seated(p, t, T, s, hip_r)

@@ -1,0 +1,120 @@
+"""Fewer, better things per video and sitting / lying on real furniture (production review, 2026-12-06).
+python -m unittest discover tests"""
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "pipeline"))
+import direct_lines  # noqa: E402
+import direct_story  # noqa: E402
+import run_episode  # noqa: E402
+import visual_plan as V  # noqa: E402
+
+
+class ThingNames(unittest.TestCase):
+    def test_what_happens_to_it_is_not_its_name(self):
+        self.assertEqual(V.thing_name("snowflake flickers off"), "snowflake")
+        self.assertEqual(V.thing_name("the snowflake melts"), "snowflake")
+        self.assertEqual(V.thing_name("snowflakes glow softly"), "snowflakes")
+        self.assertEqual(V.thing_name("controller with five"), "controller")
+        self.assertEqual(V.thing_name("a bed with a speaker"), "bed_with_speaker")
+        self.assertEqual(V.key_of("bed_with_speaker"), "bed")             # matched as a bed (was a speaker)
+        self.assertEqual(V.key_of("globe_with_moon"), "globe")            # (was the moon)
+        import propwords
+        self.assertEqual(propwords.head("globe with moon"), "globe")
+
+    def test_size_words_alone_are_nothing(self):
+        self.assertEqual(V.thing_name("tiny"), "")
+        self.assertEqual(V.thing_name("something small"), "")
+
+    def test_junk(self):
+        for n in ("tiny", "meter_stress_9", "counter_reads_6", "five_tools", "bag_contents", "keep", "dot",
+                  "grimy_pub", "model"):
+            self.assertTrue(V.is_junk(n), n)
+        for n in ("snowflake", "rubber_duck", "lemon", "globe", "volcano", "firefly_jar"):
+            self.assertFalse(V.is_junk(n), n)
+        self.assertFalse(V.is_junk("hole", "What happens if you fall into a black hole?"))   # the title's thing
+
+    def test_same_thing(self):
+        self.assertEqual(V.key_of("snowflakes_glow_softly"), V.key_of("snowflake_melts"))
+        self.assertEqual(V.key_of("nose_snowflake"), "snowflake")
+
+    def test_a_bed_with_wheels_is_not_the_sets_bed(self):
+        self.assertTrue(V.is_furniture("bed"))
+        self.assertFalse(V.is_furniture("bed_with_wheels"))
+
+
+def appear(who, **kw):
+    return {"who": who, "do": "appear", "kind": "thing", **kw}
+
+
+class LimitThings(unittest.TestCase):
+    def test_keeps_four_real_different_things(self):
+        names = ["snowflake", "snowflake_flickers_off", "counter_reads_6", "tiny", "moon", "lemon", "rubber_duck",
+                 "globe", "volcano"]
+        shots = [{"line": f"line {i}", "events": [appear(n)]} for i, n in enumerate(names)]
+        shots[4]["action"], shots[4]["at"] = "point", "moon"
+        cast = {n: {"type": "thing", "looks": n} for n in names}
+        cast["mom"] = {"type": "person"}
+        drop = dict(direct_story.limit_things(shots, cast))
+        self.assertEqual([w for w in cast if w != "mom"], ["snowflake", "moon", "lemon", "rubber_duck"])
+        self.assertIn("same thing", drop["snowflake_flickers_off"])
+        self.assertIn("says nothing", drop["tiny"])
+        self.assertIn("already", drop["globe"])
+        self.assertFalse(any(e["who"] in drop for s in shots for e in s.get("events") or []))
+        self.assertEqual(shots[4]["action"], "point")                   # the kept moon is still pointed at
+
+    def test_balloons_signs_and_drinks_stay(self):
+        shots = [{"events": [{"who": w, "do": "hold"}]} for w in ("balloons", "beer", "tiny")]
+        cast = {"balloons": {"type": "thing", "held": True}, "beer": {"type": "thing", "held": True, "vice": "drink"},
+                "tiny": {"type": "thing", "held": True}}
+        direct_story.limit_things(shots, cast)
+        self.assertEqual(set(cast), {"balloons", "beer"})
+
+
+class Sitting(unittest.TestCase):
+    def test_tired_and_rest_are_not_sitting(self):
+        self.assertIsNone(direct_lines.action_of("I spent the rest of the day there"))
+        self.assertNotEqual(direct_lines.action_of("I'm so tired."), "sit")
+        self.assertEqual(direct_lines.action_of("Let me sit down"), "sit")
+
+    def run_on(self, furniture, shots, couch_ok=True):
+        ep = {"set": "s1", "shots": shots}
+        with mock.patch.object(run_episode, "set_furniture", side_effect=lambda sid: furniture.get(sid, set())), \
+                mock.patch.object(run_episode, "set_exists", return_value=couch_ok), \
+                mock.patch.object(run_episode, "embed_set"):
+            run_episode.furniture_poses(ep, log=lambda *a: None)
+        return ep
+
+    def test_on_the_sets_furniture_or_standing(self):
+        shots = [{"line": "Let me sit", "action": "sit", "beat_group": 0},
+                 {"line": "Time to sleep", "action": "lie_down", "beat_group": 1},
+                 {"line": "lying on the grass", "action": "lie_down", "beat_group": 2, "set": "s2"},
+                 {"line": "sit down", "action": "sit", "beat_group": 3, "set": "s2"}]
+        self.run_on({"s1": {"office", "chair", "bed"}, "s2": set()}, shots)
+        self.assertEqual((shots[0]["action"], shots[0]["on"]), ("sit", "chair"))
+        self.assertEqual((shots[1]["action"], shots[1]["on"]), ("lie_down", "bed"))
+        self.assertEqual(shots[2]["action"], "lie_down")                # the line asks for the floor
+        self.assertNotIn("on", shots[2])
+        self.assertEqual(shots[3]["action"], "idle")                    # nothing to sit on: she stands
+
+    def test_couch_date_without_a_sofa_moves(self):
+        shots = [{"line": "hi", "seat": "sofa", "beat_group": 0}, {"line": "tea", "set": "s2", "beat_group": 1}]
+        ep = self.run_on({"s1": {"shelf"}, "s2": set()}, shots)
+        self.assertEqual(shots[0]["set"], run_episode.COUCH_SET)
+        self.assertEqual(ep["set"], run_episode.COUCH_SET)
+        self.assertEqual(shots[1]["set"], "s2")
+
+    def test_pet_beds_are_not_hers(self):
+        with mock.patch.object(run_episode, "embed_set",
+                               side_effect=lambda sub: sub.update(set_recipe={"props": [{"kind": "st_cat_bed__pink"},
+                                                                                        {"kind": "st_office_chair"}]})):
+            f = run_episode.set_furniture("x")
+        self.assertNotIn("bed", f)
+        self.assertIn("chair", f)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -44,9 +44,15 @@ def singular(w):
     return w
 
 
+def without_with(ws):
+    """'bed with wheels' -> bed: what comes after "with" is a detail of the thing, not the thing."""
+    return ws[:ws.index("with")] if "with" in ws[1:] else ws
+
+
 def head(kind):
-    """The thing itself: the last word, or the word before "of" ("cup of coffee" -> cup, "bag of nuts" -> bag)."""
-    ws = words(kind)
+    """The thing itself: the last word, or the word before "of" / "with" ("cup of coffee" -> cup, "bag of nuts" -> bag,
+    "bed with speaker" -> bed: it was matched as a speaker, production 2026-12-06)."""
+    ws = without_with(words(kind))
     if "of" in ws[1:]:
         ws = ws[:ws.index("of")]
     return singular(ws[-1]) if ws else ""
@@ -55,7 +61,7 @@ def head(kind):
 def core_words(kind):
     """The name's words minus describing ones (colours, sizes, looks, materials), singular. Never empty when the
     name has a word: the head always stays. A KEEP word stays when it's part of a compound ("ice cream")."""
-    ws = words(kind)
+    ws = without_with(words(kind))
     if "of" in ws[1:]:                        # "cup of coffee": the thing + what's in it
         k = ws.index("of")
         ws = ws[:k] + ws[k + 1:]

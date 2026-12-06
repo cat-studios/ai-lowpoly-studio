@@ -66,7 +66,8 @@ ACTION_WORDS = [
     ("spin", re.compile(r"\b(spin|spinning|twirl\w*)\b", re.I)),
     ("jump", re.compile(r"\b(jump\w*|hop|hopping|bounce\w*)\b", re.I)),
     ("stretch", re.compile(r"\b(stretch\w*|yawn\w*|wake up|woke up|good morning)\b", re.I)),
-    ("sit", re.compile(r"\b(sit|sitting|sat down|take a seat|rest|tired)\b", re.I)),
+    # (not "rest" / "tired": "the rest of the day", "so tired." sat her on the floor - production 2026-12-06)
+    ("sit", re.compile(r"\b(sit|sits|sitting|sat down|sit down|take a seat|have a seat)\b", re.I)),
     ("look_around", re.compile(r"\b(look around|where is|where's|where did|looking for|searching)\b", re.I)),
     ("think", re.compile(r"\b(think|thinking|hmm+|wonder|ponder|maybe)\b", re.I)),
     ("nod", re.compile(r"\b(yes|yeah|sure|agree|nod\w*|exactly)\b", re.I)),

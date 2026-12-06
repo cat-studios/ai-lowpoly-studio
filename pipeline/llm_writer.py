@@ -437,7 +437,7 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
     out = limit_nya(fix_self_names(out, character))
     if plan and visual and plan.get("visuals"):
         import visual_plan
-        out = visual_plan.apply(out, plan["beats"], plan["visuals"], log=log)
+        out = visual_plan.apply(out, plan["beats"], plan["visuals"], log=log, title=title)
     return drop_off_overlays(out, off)
 
 

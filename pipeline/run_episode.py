@@ -2080,6 +2080,92 @@ def segment_episode(ep, sid, idxs, first):
     return sub
 
 
+# Sitting and lying need something to sit / lie on (the user, 2026-12-06: "people laying on the floor instead of bed
+# and sitting on floor instead of a chair"). Before Blender each sit / lie down shot gets the set's own furniture
+# (shot "on": Blender puts her on the nearest one); a set without any keeps her standing - unless the line is about
+# the floor ("on the grass", "a picnic blanket").
+LIE_FURNITURE = ["bed", "sofa", "couch", "futon", "mattress", "bench", "hammock"]
+SIT_FURNITURE = ["chair", "armchair", "sofa", "couch", "loveseat", "settee", "bench", "stool", "throne", "swing", "bed"]
+FLOOR_WORDS = re.compile(r"\b(floor|ground|grass|lawn|rug|carpet|sand|beach|blanket|picnic|snow|dirt|mat|"
+                         r"cushion|beanbag|bean bag)\b", re.I)
+BUILTIN_FURNITURE = {"park": {"bench"}, "cafe": set()}
+NOT_SEAT = {"cat", "dog", "pet", "flower", "sea", "river", "doll", "dollhouse", "bird", "hamster", "toy", "mini",
+            "high", "baby", "bunk", "car", "side"}      # the same list as blender_build.NOT_SEAT
+COUCH_SET = "r_living_room"                 # a ready place with a couch, for couch dates set where there's none
+
+
+def set_furniture(sid):
+    """The furniture words of a set's props ("st_office_chair__blue" -> office, chair)."""
+    import catalog
+    if sid in catalog.SETS:
+        return set(BUILTIN_FURNITURE.get(sid, set()))
+    sub = {"set": sid}
+    try:
+        embed_set(sub)
+    except (SystemExit, Exception):
+        return set()
+    out = set()
+    for pr in (sub.get("set_recipe") or {}).get("props") or []:
+        k = str(pr.get("kind", "")).split("__")[0]
+        for pre in ("imp_", "st_", "souv_"):
+            if k.startswith(pre):
+                k = k[len(pre):]
+        parts = [w for w in k.replace("_pc", "").split("_") if w]
+        if not NOT_SEAT & set(parts):            # a cat bed / flower bed / toy chair isn't her furniture
+            out.update(parts)
+    return out
+
+
+def furniture_poses(ep, log=print):
+    """Each sit / lie down shot -> the set's furniture to do it on (shot "on"), else the floor when the line says so,
+    else standing (idle). Couch-date shots (shot "seat") have their own seat."""
+    have, said = {}, {}
+    for s in ep["shots"]:
+        g = s.get("beat_group")
+        said[g] = f"{said.get(g, '')} {s.get('line_src') or s.get('line') or ''}"
+    stood = 0
+    couch = {"sofa", "couch", "loveseat", "settee", "bench", "bed"}
+    moved = 0
+    for s in ep["shots"]:                             # a couch date where there's no sofa (a supermarket, a pirate
+        if not s.get("seat") or s.get("cutaway"):     # ship - 2026-12-06): it moves to the living room
+            continue
+        sid = s.get("set") or ep.get("set", "cafe")
+        if sid not in have:
+            have[sid] = set_furniture(sid)
+        if not have[sid] & couch and sid != COUCH_SET and set_exists(COUCH_SET):
+            for x in ep["shots"]:                     # every shot names its set before one of them moves
+                x.setdefault("set", ep.get("set", "cafe"))
+            s["set"] = COUCH_SET
+            moved += 1
+    if moved and ep["shots"][0].get("set") == COUCH_SET:
+        ep["set"] = COUCH_SET
+        ep.pop("set_recipe", None)
+        embed_set(ep)
+    if moved:
+        log(f"  {moved} couch shot(s) moved to {COUCH_SET}: that set has no sofa")
+    for s in ep["shots"]:
+        act = s.get("action")
+        if act not in ("sit", "lie_down") or s.get("seat") or s.get("cutaway"):
+            continue
+        sid = s.get("set") or ep.get("set", "cafe")
+        if sid not in have:
+            have[sid] = set_furniture(sid)
+        wants = ([s["on"]] if s.get("on") else []) + (LIE_FURNITURE if act == "lie_down" else SIT_FURNITURE)
+        got = next((w for w in wants if w in have[sid]), None)
+        if got:
+            s["on"] = got
+            continue
+        s.pop("on", None)
+        text = said.get(s.get("beat_group")) if s.get("beat_group") is not None else s.get("line")
+        if FLOOR_WORDS.search(text or ""):
+            continue                                  # "lying on the grass": the floor is right
+        s["action"] = "idle"
+        stood += 1
+    if stood:
+        log(f"  {stood} sit / lie down shot(s) stand instead: nothing to sit or lie on in that set")
+    return stood
+
+
 def embed_set(ep):
     """Generated sets (sets/<id>.json) travel inside the resolved episode so Blender can build them."""
     import catalog
@@ -2324,6 +2410,7 @@ def main():
         ep["_head_track"] = True              # Blender writes where the heads are on screen (HP bar, risk dial)
     resolve_cutaways(ep)
     resolve_animations(ep)
+    furniture_poses(ep)                       # sit on a chair / lie on a bed the set has - never on the bare floor
     resolve_cast(ep, cfg)
     drop_weak_cutaways(ep)
     if not args.preview:                          # facts stated in the video, checked on Wikipedia (review.py reports them)

@@ -20,7 +20,8 @@ import catalog
 import propwords as PW
 
 MAX_ON_STAGE = 2          # things standing beside her at once (more crowded the frame and blocked cameras)
-MAX_THINGS = 7            # new things a video (each is a prop to find or make)
+MAX_THINGS = 4            # new things a video (each is a prop to find or make; 7 put a model on nearly every line -
+                          # the user, 2026-12-06: "too many models being summoned that don't exactly fit")
 MAX_NEW_DO = 2            # made-up actions (animgen makes each - about a minute)
 HEAD = re.compile(r"^\s*((?:\[[^\]]*\]\s*)*)((?:[A-Za-z][\w ]{0,30}:\s+)?)(.*)$")
 SHOTS = {"her": "", "face": "closeup", "thing": "medium", "object": "medium", "pov": "pov", "top": "high",
@@ -57,6 +58,18 @@ CUT_AT = {"to", "over", "on", "in", "at", "from", "into", "onto", "against", "un
 HEAPS = {"mess", "pile", "stack", "heap", "bunch", "tangle", "ball", "load", "lot", "lots", "set", "pair"}
 ING_OK = {"building", "ring", "string", "spring", "painting", "ceiling", "pudding", "swing", "wing", "charging",
           "sleeping", "washing", "ironing", "fishing", "cutting", "baking", "drawing", "earring", "measuring"}
+# the plan describes what happens to the thing ("snowflake flickers off", "counter reads 6", "hole drawn as circle"):
+# the name ends where that starts (production 2026-12-06: a Made 3D model was made for each of those phrases)
+STATE = set("""off up down out open opened closed shut away apart again back loose inside upside sideways half
+drawn made broken torn shown frozen done gone seen blown grown thrown worn written hidden fallen stuck lit
+reads read says shows displays glows glow flickers flicker melts melt shrinks shrink grows grow spins spin falls fall
+breaks break opens closes shines shine sparkles sparkle floats float flies fly burns burn explodes explode turns
+moves move drops drop bounces bounce rolls roll cracks crack pops pop blinks blink beeps beep rings buzzes buzz
+starts stops resets reset wakes wake sleeps runs jumps appears appear vanishes vanish disappears disappear fades
+fade lights hums hum shakes shake wobbles wobble leaks leak drips drip changes change becomes become sits stands
+lies hangs hang tilts tilt cools warms heats fills empties""".split())
+NUMBERS = set("""zero one two three four five six seven eight nine ten eleven twelve hundred thousand million billion
+first second third fourth fifth half dozen""".split())
 # her own body is never a separate thing ("her giant paw blocking the inch")
 SPLIT = re.compile(r"\s*(?:,|;|/|\+|&|\bthen\b|\band\b|\bor\b|\bplus\b|\bnext to\b)\s*", re.I)
 BODY = {"paw", "paws", "tail", "tails", "whisker", "whiskers", "fur"}
@@ -77,7 +90,8 @@ def thing_name(show):
     (sizes, colours, looks) and the plan's description after the noun (a participle, a preposition) out, cut on a
     word boundary to the 24 characters the director keeps. It is also what the thing will look like."""
     show = SPLIT.split(str(show or ""))[0]           # "candle, then bag" / "a mug and a spoon": the first thing
-    ws = [w for w in _words(show) if (w not in STOP or w in CUT_AT) and w not in FILLER]
+    ws = [w for w in _words(show) if (w not in STOP or w in CUT_AT) and w not in FILLER
+          and not w.isdigit() and w not in NUMBERS]   # "five tools" / "meter stress 9": counts aren't the thing
     while ws and ws[0] in CUT_AT:
         ws.pop(0)
     while len(ws) > 1 and ((ws[0].endswith("ed") and len(ws[0]) > 4) or
@@ -92,17 +106,24 @@ def thing_name(show):
     cut = []
     for i, w in enumerate(ws):
         participle = i and ((w.endswith("ed") and len(w) > 4) or (w.endswith("ing") and w not in ING_OK))
-        if i and (w in CUT_AT or participle):
+        adverb = w.endswith("ly") and len(w) > 4
+        if i and (w in CUT_AT or w in STATE or participle or adverb):
             break
         cut.append(w)
     ws = cut or ws
-    keep = [w for w in ws if w not in PW.DESCRIBING or w == "with"] or ws      # "can tiny" -> can
+    # "can tiny" -> can; only size / look words ("tiny", "small") = no thing at all (production 2026-12-06: "small"
+    # was a pirate ship and a small plate, "tiny" a Made 3D can).
+    keep = [w for w in ws if (w not in PW.DESCRIBING and w not in STATE) or w == "with"]
     while keep and keep[0] == "with":
         keep.pop(0)
+    while keep and keep[-1] == "with":
+        keep.pop()
+    if not keep:
+        return ""
     if "with" in keep:            # "bed with wheels" stays; a longer "with ..." goes ("clipboard with notes on top",
-        i = keep.index("with")    # "milk can with cloud shape" - cut to "clipboard_with" / "...cloud_shap", 2026-12-05)
-        if len(keep) - i - 1 != 1 or len("_".join(keep)) > 24:
-            keep = keep[:i]
+        i = keep.index("with")    # "milk can with cloud shape" - cut to "clipboard_with" / "...cloud_shap", 2026-12-05).
+        if len(keep) - i - 1 != 1 or len("_".join(keep)) > 24:   # The matchers read "X with Y" as X (propwords.head:
+            keep = keep[:i]                                       # "bed with speaker" was a speaker, 2026-12-06)
     name = ""
     for w in keep:
         if len(name) + len(w) + 1 > 24:
@@ -194,7 +215,72 @@ def is_vague(name):
     return not ws or all(w in VAGUE for w in ws)
 
 
-def apply(lines, beats, visuals, log=print):
+# on-screen overlays and plan words, never a model ("meter stress 9" became a Made 3D model in a selfie video)
+NOT_SHOWN = set("""meter meters gauge gauges healthbar hp bar bars battery batteries counter counters score scores
+tool tools contents content blend result results reaction reactions moment moments
+pub bar restaurant shop store cafe school office hospital city town village street kitchen room market""".split())
+_VOCAB = None
+
+
+def is_furniture(name):
+    """A plain desk / bed / chair (the set has its own) - not a "bed with wheels" (a gadget the story is about)."""
+    ws = PW.words(name)
+    return PW.head(name) in FURNITURE and "with" not in ws[1:]
+
+
+def vocab():
+    """Words for things the studio can show: the director's show words, hand-held things, animals with a body,
+    every stock prop's words and the last word of your imported models' names (never the Made 3D pack - those were
+    made for whatever the plan said, "keep", "drive", "hole shrinks")."""
+    global _VOCAB
+    if _VOCAB is None:
+        out = set()
+        try:
+            import direct_story
+            out |= direct_story.SHOW_WORDS | direct_story.HOLDABLE | direct_story._animal_words()
+            out |= direct_story.SHEETS | direct_story.BOOKS | set(direct_story.PACKAGES)
+            out |= direct_story._imported_words()
+        except Exception:
+            pass
+        try:
+            import stock_props
+            for e in stock_props.STOCK.values():
+                for ph in e.get("words") or []:
+                    out.update(ph if isinstance(ph, (list, tuple)) else str(ph).split())
+        except Exception:
+            pass
+        _VOCAB = {PW.singular(w) for w in out} | out
+    return _VOCAB
+
+
+def key_of(name):
+    """What a thing is, for "is this the same thing again?": the main word of its cleaned name, singular
+    ("snowflakes glow softly" = "snowflake melts" = "snowflake")."""
+    raw = str(name or "").replace("_", " ")
+    return PW.singular(PW.head((thing_name(raw) or raw).replace("_", " ")))
+
+
+OVERLAYS = {"meter", "gauge", "healthbar", "hp"}       # the game overlays' words: drawn on screen, never a model
+
+
+def is_junk(name, title=""):
+    """True when a planned / asked thing's name can't be shown: empty, vague, an overlay word, or one word the studio
+    knows no thing for ("tiny", "keep", "dot", "drive" - 2026-12-06)."""
+    ws = [w for w in re.findall(r"[a-z]+", str(name or "").lower().replace("_", " ")) if w not in STOP]
+    if not ws or is_vague(name) or OVERLAYS & set(ws) or not thing_name(str(name).replace("_", " ")):
+        return True
+    ws = re.findall(r"[a-z]+", thing_name(str(name).replace("_", " ")).replace("_", " "))
+    k = key_of(name)
+    if k in NOT_SHOWN or k in STATE or k in NUMBERS or k in PW.DESCRIBING:
+        return True
+    if len(ws) == 1:                    # one word the studio knows no thing for: only when the title is about it
+        v = vocab()
+        tw = {PW.singular(w) for w in re.findall(r"[a-z]+", str(title or "").lower())}
+        return bool(v) and k not in v and ws[0] not in v and k not in tw
+    return False
+
+
+def apply(lines, beats, visuals, log=print, title=""):
     """The script with each line's plan visuals written in as bracket words (see the module notes)."""
     if not lines or not visuals:
         return lines
@@ -218,14 +304,14 @@ def apply(lines, beats, visuals, log=print):
         if name and _is_body(name):
             log(f"  [plan] line {li + 1}: '{show}' is part of her - not brought on")
             name = ""
-        if name and is_vague(name):
+        if name and is_junk(name, title):
             log(f"  [plan] line {li + 1}: '{show}' doesn't say what it is - not brought on")
             name = ""
-        if name and PW.head(name) in FURNITURE:
+        if name and is_furniture(name):
             log(f"  [plan] line {li + 1}: '{show}' is furniture - the set has its own, not brought on")
             name = ""
         if name and not has_cast and not PW.not_a_thing(name):
-            same = next((t for t in made if PW.head(t) == PW.head(name)), None)
+            same = next((t for t in made if key_of(t) == key_of(name)), None)
             do_text = (v.get("do") or "").lower()
             if same and same in stage:
                 name = same                            # still beside her

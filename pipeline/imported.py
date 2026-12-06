@@ -1280,11 +1280,11 @@ def match(kind, looks="", setting=""):
       category the thing's own name is in; inside a room a street/vehicle/tree model is only used when the thing
       asked for is one (a van crashing into a shop is fine, a "light" in a cafe is not the traffic light)."""
     global PACK_PREFER                      # set below: the first match picks the set's pack (style B)
-    kw = _ordered_words(kind)
+    import propwords
+    kw = _ordered_words(" ".join(propwords.without_with(propwords.words(kind))))   # "bed with speaker" = a bed
     if not kw:
         return None
     head, lt = kw[-1], words(looks)
-    import propwords
     core = set(propwords.core_words(kind)) | {kw[-1]}
     cats = category_map()
     want_cats, indoor = _setting_cats(setting)
