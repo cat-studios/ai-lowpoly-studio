@@ -682,7 +682,7 @@ MORE = {
     "control_console": _e("Control console", ["control console", "control panel", "computer console",
                                               "mission control", "ship console", "dashboard", "controls"], 1.65,
                           b_control_console, "Sci-fi", "near", "floor", ("grey", "white", "dark"),
-                          ("car", "game", "admin", "web", "user", "solar")),
+                          ("car", "game", "admin", "web", "user", "solar", "remote", "tv")),
     "big_screen": _e("Big screen", ["big screen", "viewscreen", "main screen", "wall screen", "radar screen",
                                     "giant screen"], 1.7, b_big_screen, "Sci-fi", "wall", "wall"),
     "captain_chair": _e("Captain's chair", ["captain chair", "captains chair", "captain's chair", "command chair",

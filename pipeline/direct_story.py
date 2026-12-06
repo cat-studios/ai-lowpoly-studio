@@ -372,7 +372,71 @@ def hats(shots):
 
 def visual_plan_vague(name):
     import visual_plan
-    return visual_plan.is_vague(name)
+    return visual_plan.is_junk(name)
+
+
+# ------------------------------------------------------------------ how many things a video summons
+# The user (2026-12-06, after a day of auto-made videos): "too many models being summoned that don't exactly fit".
+# The visual plan, show_topic and held things each brought their own - 4 to 8 a video, a new one on nearly every line,
+# many named after what happens to them ("snowflake melts", "snowflake flickers off", "counter reads 6", "tiny"),
+# each one a Made 3D model or a loose imported match. limit_things (in direct, before place_objects) keeps the first
+# MAX_VIDEO_THINGS real things; a name that says nothing is dropped, and the same thing again under another name
+# ("snowflakes", "nose snowflake") is the one already made.
+MAX_VIDEO_THINGS = 4
+KEEP_THINGS = ("vice", "magnifier", "place_sign", "label", "explainer", "actor")
+
+
+def limit_things(shots, cast, title="", cap=MAX_VIDEO_THINGS, log=None):
+    """Drop junk-named, repeated and extra things brought on beside her / into her hand (see above). Things the
+    script itself names with a verb of its own (+van crash_in), people, signs, drinks and labelled packages stay."""
+    import visual_plan
+    if not isinstance(cast, dict):
+        return []
+    first = {}
+    for i, s in enumerate(shots):
+        for e in s.get("events") or []:
+            who = e.get("who")
+            info = cast.get(who)
+            if who in first or not isinstance(info, dict) or info.get("type") == "person":
+                continue
+            if any(info.get(k) for k in KEEP_THINGS) or info.get("style") or "balloon" in str(who):
+                continue                                 # (balloons hold her up while she floats)
+            if info.get("demo") or info.get("held") or (e.get("do") == "appear" and e.get("kind") == "thing") \
+                    or e.get("do") == "hold":
+                first[who] = i
+    kept, keys, drop = [], {}, []
+    for who in sorted(first, key=first.get):
+        name = who.replace("_", " ")
+        k = visual_plan.key_of(name)
+        if visual_plan.is_junk(name, title):
+            drop.append((who, "says nothing about what it is"))
+        elif k in keys:
+            drop.append((who, f"the same thing as {keys[k]}"))
+        elif len(kept) >= cap:
+            drop.append((who, f"{cap} things already in this video"))
+        else:
+            kept.append(who)
+            keys[k] = who
+    gone = {w for w, _ in drop}
+    if not gone:
+        return []
+    spots = [e.get("to") for s in shots for e in s.get("events") or [] if e.get("who") in gone and e.get("to")]
+    for s in shots:
+        if s.get("events"):
+            s["events"] = [e for e in s["events"] if e.get("who") not in gone]
+            if not s["events"]:
+                s.pop("events")
+        at = s.get("at")
+        if (isinstance(at, str) and at in gone) or (isinstance(at, list) and at in spots):
+            s.pop("at", None)
+            if s.get("action") == "point":
+                s["action"] = "idle"
+    for w in gone:
+        cast.pop(w, None)
+    if log:
+        for w, why in drop:
+            log(f"  [things] {w.replace('_', ' ')}: left out - {why}")
+    return drop
 
 
 # Selfie shots: her right hand holds the phone at the lens, so anything "in her hand" sat in front of the lens and
@@ -465,7 +529,7 @@ def held_things(shots, cast, text_of=lambda s: s.get("line", "")):
             if noun and HOLD_CUES & set(words[max(0, j - 4):j]):
                 thing = noun
                 break
-        if not thing or visual_plan_vague(thing):
+        if not thing or (not label and visual_plan_vague(thing)):     # writing on it = a real thing (a permit)
             continue
         if not asked and (thing in cast or any(e.get("who") == thing for s in shots for e in s.get("events") or [])):
             continue
@@ -581,7 +645,8 @@ helicopter train car truck bus bicycle bike tractor
 octopus squid jellyfish shark whale dolphin fish crab lobster starfish turtle frog snake lizard spider bee ant beetle
 butterfly snail worm bird owl penguin parrot duck chicken eagle bat cat kitten dog puppy fox wolf bear panda koala
 rabbit mouse hamster horse cow pig sheep goat lion tiger elephant giraffe zebra monkey gorilla camel kangaroo sloth
-hedgehog squirrel deer moose hippo rhino crocodile goldfish""".split())
+hedgehog squirrel deer moose hippo rhino crocodile goldfish
+cable cables wire wires charger plug socket outlet keyboard headphones speaker""".split())
 SHOW_STOP = set("""world place thing things stuff part side back front home life time way day night people water air
 light body mind head heart face self lot bit kind sort end start top bottom base set pack piece model version low poly
 free simple small large big new old one two three left right
@@ -1438,9 +1503,9 @@ def place_objects(shots, cast):
     and frames her with it) instead of an arrival's spot - production 2026-12-04, "Why did everyone love cheese on a
     banana?": planned things landed small and far behind her. Two on stage at once go on her two sides."""
     import propwords as PW
-    from visual_plan import FURNITURE
+    from visual_plan import is_furniture
     furn = {w for w, i in (cast.items() if isinstance(cast, dict) else ())
-            if isinstance(i, dict) and i.get("type") != "person" and not i.get("actor") and PW.head(w) in FURNITURE}
+            if isinstance(i, dict) and i.get("type") != "person" and not i.get("actor") and is_furniture(w)}
     furn = {w for w in furn if any(e.get("who") == w and e.get("kind") == "thing" and e.get("do") == "appear"
                                    for s in shots for e in s.get("events") or [])}
     for s in shots:          # the set's own furniture is never a thing beside her (a talk show desk landed on her)

@@ -893,6 +893,19 @@ gives you the AI's caption to copy.)
   "🎵 in inbox" chip shows it went; filter "🎵 Sent to TikTok". Once connected, TikTok leaves the 📤 Postiz drafts box.
 - TikTok lets **5 drafts wait in your inbox per day** - post or delete them in the app to send more.
 - Auto-made videos can go on the calendar for TikTok too (Settings → 🌙 Auto-make → calendar).
+- **🔌 Disconnect** (Settings → 🎵 TikTok) asks TikTok to take the studio's access back and forgets the login - then
+  🔑 Connect TikTok again (e.g. to record the connect step for App Review).
+
+## Fewer things on screen, real furniture to sit and lie on
+
+- A video brings on **at most 4 things** (balloons, drinks, smokes, magnifiers, signs, labelled papers and
+  actors don't count). The same thing twice ("snowflake", "snowflake melts") is one thing, and names that say nothing
+  ("tiny", "five tools", "counter reads 6", "grimy pub") are never brought on. A "bed with a speaker" is matched as
+  a bed, not a speaker.
+- **Sitting and lying** happen on the set's own furniture: she sits ON a chair / sofa / bench and lies ON a bed or
+  sofa (along it, filmed from the side). A set without any keeps her standing - unless the line says the floor
+  ("lying on the grass", "on the rug"). Pet beds and cat trees don't count. "Tired" / "the rest of the day" no longer
+  make her sit. A couch date in a set with no sofa moves to the Living Room.
 
 ## 🔁 After a restart or reboot
 

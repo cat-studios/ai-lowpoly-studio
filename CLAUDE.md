@@ -1560,6 +1560,36 @@ run live - no client in dev)
   Copy, When, 🎵 Send now / 📅 Schedule), "🎵 in inbox" chip, filter; Settings tab 🎵 TikTok (`ttconnect` row shows the
   exact redirect URI to register); CAL_CHOICES gained TikTok / All four; the Postiz box drops TikTok once connected.
 - Sandbox until TikTok's App Review approves the app: only sandbox target users can connect.
+- `chunks`: up to 64 MB = ONE chunk with chunk_size = the file size (a 12 MB video sent as a 10 MB chunk was 400
+  "The chunk size is invalid"); bigger = 10 MB pieces, the last takes the rest. 🔌 Disconnect (`ttpost.disconnect`,
+  `POST /api/tiktok/disconnect`): `/v2/oauth/revoke/` (a failure is ignored), then refresh_token / connected_as /
+  open_id cleared and the token cache emptied.
+
+## Fewer things, real furniture (2026-12-06, the user: "too many models being summoned that don't exactly fit, also
+people laying on the floor instead of bed and sitting on floor instead of a chair"; `tests/test_things_and_seats.py`;
+production's 12-06 scripts directed again offline (things per video 4-9 -> 1-4); dev storyboard `zz_check_furniture`
+at 540x960; NOT yet rendered in production)
+- `visual_plan`: `MAX_THINGS` 4; `thing_name` drops counts (`NUMBERS`, digits), cuts at `STATE` verbs ("snowflake
+  flickers off"), -ly adverbs, and returns "" for size / look words only ("tiny"); "X with Y" keeps one word of Y
+  (`bed_with_wheels`). `is_junk(name, title)` (vague, `OVERLAYS` meter / hp..., `NOT_SHOWN` places / tools / contents,
+  a single word outside `vocab()` - show words, holdables, papers / books / packages, animals, stock words, imported
+  models' last words minus the Made 3D pack - unless in the title); `key_of` = the singular head = one thing;
+  `is_furniture` (a FURNITURE head without a "with" detail).
+- `propwords.without_with` / `head` / `core_words` and `imported.match` read "X with Y" as X ("bed with speaker" was
+  matched as a speaker, "globe with moon" as the moon).
+- `direct_story.limit_things` (before `place_objects`): things in order of arrival, junk / the same key / past
+  `MAX_VIDEO_THINGS` 4 out (events, `at`, a point at them -> idle, the cast entry). `KEEP_THINGS` (vice, magnifier,
+  place_sign, label, explainer, actor), styled cast, balloons and people never count. `held_things` keeps a labelled
+  thing ("paper" with writing) whatever the junk check says.
+- `direct_lines` sit = sit / sits / sitting / sat down / sit down / take a seat / have a seat (not rest / tired).
+- `run_episode.furniture_poses` (after `resolve_animations`): sit / lie_down shots get `on` = the set's furniture
+  (`set_furniture`: prop kinds' words minus `imp_` / `st_` / `souv_` / `__variant`, `NOT_SEAT` pet / toy things out;
+  `BUILTIN_FURNITURE` park bench), else the floor when the beat group says `FLOOR_WORDS`, else idle. Couch-date `seat`
+  shots in a set without sofa / couch / bench / bed move to `COUCH_SET` r_living_room.
+- Blender: `seat_place(kind, near, only=)` (built-in park bench, stock / imported kinds, `NOT_SEAT`; None with `only`
+  when nothing fits). A sit shot with `on` = `seated()` on that seat (`_seat`, `_yaw`, `_sit_at` overrides `loc` each
+  frame), `SEATS[si]` turns the cameras with it. A lie_down with `on` lies along the bed's long axis facing the room's
+  middle, cameras from her side.
 - `postiz._tag` drops tags over 30 letters or containing "hashtag" (the local model wrote "#810specifichashtagsabout...").
 
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)

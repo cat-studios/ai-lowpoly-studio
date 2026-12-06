@@ -115,7 +115,7 @@ class Recap(unittest.TestCase):
         last = max(s.get("beat_group", 0) for s in r["shots"])
         cuts = [s.get("cutaway") for s in r["shots"] if s.get("beat_group") == last and s.get("cutaway")]
         self.assertGreaterEqual(len(cuts), 3)
-        self.assertIn("bed with wheels", cuts)
+        self.assertLessEqual(len([w for w, c in r["cast"].items() if c.get("type") == "thing"]), 4)   # a video's cap
         self.assertEqual(r["cast"]["outlet_robot"]["type"], "thing")      # a robot gadget, not a person
 
     def test_first_thing_only_and_medium_on_arrival(self):
