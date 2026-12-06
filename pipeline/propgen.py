@@ -750,6 +750,14 @@ def made_3d(kind, looks, comfy_cfg, log=print):
         on = False
     if not on or not comfy_cfg or _preview():
         return None
+    try:                         # vague words ("bundle", "recap", "the real answer") came out as rainbow blobs,
+        import visual_plan       # production 2026-12-06 - only things the studio can name are modelled
+        import propwords
+        if visual_plan.is_junk(kind) or propwords.not_a_thing(kind.replace("_", " ")):
+            log(f"[3d] '{kind}' isn't a thing a model can show - no 3D model made")
+            return None
+    except ImportError:
+        pass
     import tempfile
     import imported
     import model3d

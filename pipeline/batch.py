@@ -157,6 +157,17 @@ def main(spec_path):
                 # checks them); with reuse also any made set that fits loosely
                 got = autodirect.match_set(rnd["scene"], catalog.all_sets(), "loose" if reuse else "new")
                 set0 = got if not got.startswith("new:") else set0
+                # the card's place was drawn at random, apart from the topic ("a busy train station" for a hair
+                # video, production 2026-12-06): a place that fits the TITLE comes first when one exists
+                try:
+                    fit, place = autodirect.auto_set(title, "loose")
+                except Exception as exc:
+                    fit, place = "", ""
+                    print(f"  (no place from the title: {exc.__class__.__name__})")
+                if fit and not str(fit).startswith("new:"):
+                    print(f"  place: {fit} fits '{title}' ({place}) - not the card's '{rnd['scene']}'")
+                    set0 = fit
+                    rnd = dict(rnd, scene=place or rnd["scene"])
             extra = (randomvid.extra(rnd) if rnd else
                      ((f"The video's angle: {idea['angle']}." if idea.get("angle") else "")
                       + (f" {spec['note']}" if spec.get("note") else "")))

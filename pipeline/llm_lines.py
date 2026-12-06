@@ -143,6 +143,11 @@ NOT_SPEAKERS = {"narrator", "character", "main character", "host", "me", "i", "s
 SEQ_WORDS = {"first", "then", "next", "finally", "so", "also", "plus", "after", "later", "meanwhile", "now", "suddenly",
              "but", "and", "last", "lastly", "second", "third", "one", "two", "three", "result", "spoiler", "bonus",
              "verdict", "reality", "truth", "lesson", "moral", "proof", "tip", "fun", "today", "tonight", "tomorrow"}
+# a label that ends in one of these is a heading she says, never a person ("The real answer:", "Recap:" came on as
+# made-3D blobs, production 2026-12-06): said with a dash, so it isn't a "Name:" any more
+SPOKEN_HEADS = {"answer", "recap", "twist", "summary", "conclusion", "verdict", "truth", "lesson", "moral", "result",
+                "reason", "catch", "problem", "solution", "spoiler", "update", "warning", "takeaway", "secret",
+                "explanation", "reality", "proof", "hint", "tldr", "science", "fact", "facts", "point", "bottom"}
 # a speech / stage verb ends it ("Lavender shrugs:", "Manager says:", "The ticket says:") = the words before it
 LABEL_VERBS = {"says", "said", "say", "asks", "asked", "shrugs", "sighs", "whispers", "yells", "shouts", "notices",
                "speaks", "peeks", "laughs", "adds", "replies", "grins", "nods", "gasps", "explains", "thinks",
@@ -205,6 +210,8 @@ def fix_label(line, main=()):
         return h + " ".join(w.capitalize() for w in who) + ": " + rest
     if words[0] == "the" and " ".join(words[1:]) in NOT_SPEAKERS:   # "The twist:", "The answer:"
         return drop(heads) + rest
+    if len(words) <= 4 and words[-1] in SPOKEN_HEADS:               # "The real answer:", "Recap:" - said, no label
+        return drop(heads) + label + " - " + rest
     return line
 
 

@@ -206,7 +206,7 @@ bookshelf cabinet cupboard wardrobe dresser rug carpet curtain stairs staircase 
 # words that don't say what the thing is: "[hold: model]" became a big orange figure in her selfie (production
 # "Do you know where earthquakes start?", 2026-12-05)
 VAGUE = set("""model models figure figures thing things object objects item items stuff prop props piece pieces part
-parts example examples sample samples shape shapes""".split())
+parts example examples sample samples shape shapes bundle bundles bunch bunches""".split())
 
 
 def is_vague(name):
@@ -218,7 +218,9 @@ def is_vague(name):
 # on-screen overlays and plan words, never a model ("meter stress 9" became a Made 3D model in a selfie video)
 NOT_SHOWN = set("""meter meters gauge gauges healthbar hp bar bars battery batteries counter counters score scores
 tool tools contents content blend result results reaction reactions moment moments
-pub bar restaurant shop store cafe school office hospital city town village street kitchen room market""".split())
+pub bar restaurant shop store cafe school office hospital city town village street kitchen room market
+answer answers recap twist summary truth lesson reason reasons secret problem solution point idea ideas question
+questions theory science explanation fact facts verdict conclusion""".split())    # headings, not things (2026-12-06)
 _VOCAB = None
 
 
@@ -280,6 +282,25 @@ def is_junk(name, title=""):
     return False
 
 
+SIMILE = re.compile(r"\b(like|basically|literally|practically|essentially|pretty much|kind of|sort of|as if|"
+                    r"as though|turns? into|turned into|reminds? me of)\b", re.I)
+
+
+def is_metaphor(text, name):
+    """'Your scalp is basically a greasy factory', 'smells a bit like a bakery': the thing is a comparison, not
+    something on screen (production 2026-12-06: a factory stood beside her in a hair video). True when the thing's
+    head word comes within four words after a comparison word."""
+    head = PW.head(str(name or "").replace("_", " "))
+    if not head:
+        return False
+    t = re.sub(r"\[[^\]]*\]", " ", str(text or "")).lower()
+    for m in SIMILE.finditer(t):
+        rest = re.findall(r"[a-z']+", t[m.end():])[:4]
+        if any(w == head or PW.singular(w) == head for w in rest):
+            return True
+    return False
+
+
 def apply(lines, beats, visuals, log=print, title=""):
     """The script with each line's plan visuals written in as bracket words (see the module notes)."""
     if not lines or not visuals:
@@ -306,6 +327,9 @@ def apply(lines, beats, visuals, log=print, title=""):
             name = ""
         if name and is_junk(name, title):
             log(f"  [plan] line {li + 1}: '{show}' doesn't say what it is - not brought on")
+            name = ""
+        if name and is_metaphor(text, name):
+            log(f"  [plan] line {li + 1}: '{show}' is a comparison in the line - not brought on")
             name = ""
         if name and is_furniture(name):
             log(f"  [plan] line {li + 1}: '{show}' is furniture - the set has its own, not brought on")

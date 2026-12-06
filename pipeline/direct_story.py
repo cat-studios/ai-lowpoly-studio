@@ -408,8 +408,12 @@ def limit_things(shots, cast, title="", cap=MAX_VIDEO_THINGS, log=None):
     for who in sorted(first, key=first.get):
         name = who.replace("_", " ")
         k = visual_plan.key_of(name)
+        g = shots[first[who]].get("beat_group")
+        said = " ".join(s.get("line", "") for s in shots if g is not None and s.get("beat_group") == g)             or shots[first[who]].get("line", "")
         if visual_plan.is_junk(name, title):
             drop.append((who, "says nothing about what it is"))
+        elif not cast[who].get("held") and visual_plan.is_metaphor(said, name):
+            drop.append((who, "a comparison in the line ('basically a factory'), not a thing"))
         elif k in keys:
             drop.append((who, f"the same thing as {keys[k]}"))
         elif len(kept) >= cap:
@@ -866,6 +870,9 @@ def show_topic(shots, cast, title="", every=DEMO_EVERY, cap=MAX_TOPIC):
         if not found:
             continue
         phrase, who, noun = found
+        import visual_plan
+        if visual_plan.is_metaphor(" ".join(s.get("line", "") for s in ss), noun):
+            continue                                  # "a bit like a bakery": a comparison, not a thing to show
         if who in cast and not cast[who].get("demo"):
             continue                                  # the script brings it in itself
         taken.append(noun)

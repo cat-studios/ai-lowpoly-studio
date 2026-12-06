@@ -193,6 +193,40 @@ def wait_ready(cid, token, log=print, sleep=time.sleep):
         waited += POLL
 
 
+NO_PERMISSION = "does not have permission"
+
+
+def create_container(uid, token, spec, video_url=None, log=print):
+    """POST <uid>/media. "Application does not have permission for this action" (production 2026-12-06, a trial reel
+    with a cover link): tried once more with the cover as a frame instead of a link; if a trial reel is still refused,
+    it says so plainly - it is never quietly posted as a normal Reel (that would go to every follower)."""
+    try:
+        return igreply._json_call(f"{uid}/media", token, container_body(spec, video_url))
+    except igreply.IgError as exc:
+        if NO_PERMISSION not in str(exc):
+            raise
+        first = exc
+    if spec.get("cover_url"):
+        log("[instagram] Instagram refused it (no permission) - trying again with the cover's frame instead of the "
+            "cover picture")
+        spec2 = {k: v for k, v in spec.items() if k != "cover_url"}
+        try:
+            got = igreply._json_call(f"{uid}/media", token, container_body(spec2, video_url))
+            spec.pop("cover_url", None)
+            log("[instagram] that worked: the cover picture link was the problem - the Reel uses the cover's frame")
+            return got
+        except igreply.IgError as exc:
+            if NO_PERMISSION not in str(exc):
+                raise
+            first = exc
+    if spec.get("trial"):
+        raise PostError(f"{first}. Instagram doesn't let this app post TRIAL reels (Meta's API only allows them for "
+                        "some accounts / apps). Untick \"🧪 Trial reel\" in the 📸 Instagram box (or Settings -> 📸 Instagram "
+                        "-> Post as trial reels) and post it as a normal Reel.") from None
+    raise PostError(f"{first}. The token lacks a permission Instagram needs to post - make a new token with "
+                    "instagram_content_publish (Settings -> 📸 Instagram).") from None
+
+
 def post(key, spec, log=print, sleep=time.sleep):
     """Publish output/<key>.mp4 as a Reel. spec = {caption, trial, graduation, share_to_feed, comment, cover}."""
     token, uid = igreply.creds()
@@ -228,7 +262,7 @@ def post(key, spec, log=print, sleep=time.sleep):
         else:
             log("[instagram] cover: Zipline isn't set up, so Instagram gets the cover's frame (no title on it)")
     report(0.35, "Sending it to Instagram")
-    created = igreply._json_call(f"{uid}/media", token, container_body(spec, video_url))
+    created = create_container(uid, token, spec, video_url, log)
     cid = created.get("id")
     if not cid:
         raise PostError(f"Instagram gave no container: {created}")
