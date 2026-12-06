@@ -460,6 +460,8 @@ side so you see the arm and the thing.
 - **📅 Weekly plan** (Settings → 🌙 Auto-make): pick a day and hour, and every week the studio makes that many videos
   from fresh ideas by itself (starred first, a mix of kinds) and leaves each one as a **Postiz draft** - you post
   them. The PC and the studio need to be on; ▶ Run it now on the Ideas page (📅 Weekly plan).
+- **▶ Make videos now** (Settings → 🌙 Auto-make, under the status line): one auto-make round right away with
+  those settings - no waiting for the studio to be quiet. It works with the switch off and leaves the switch as it is.
 - **Videos made without you** (the weekly plan and 🌙 Auto-make) now:
   - bring in one of your ⭐ regulars now and then (*A regular joins, in %*): the one whose role fits the topic
     (Business Man for money, Beach Dude for the ocean, the dragon for myths...), else any of them;

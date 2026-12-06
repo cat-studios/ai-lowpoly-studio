@@ -53,5 +53,39 @@ class CountsAsUse(unittest.TestCase):
         self.assertFalse(server.counts_as_use("/api/episodes", {"User-Agent": "python-requests/2.34.2"}))
 
 
+class MakeNow(unittest.TestCase):
+    """▶ Make videos now (POST /api/idle/run): one round right away, switch on or off, never two at once."""
+    def setUp(self):
+        from unittest import mock
+        self.ran = []
+        self.done = __import__("threading").Event()
+
+        def fake(cfg):
+            self.ran.append(cfg)
+            self.done.set()
+        patches = [mock.patch.object(server, "run_idle_batch", fake),
+                   mock.patch.object(server, "idle_info", lambda: dict(self.info)),
+                   mock.patch.object(server.S, "load_settings", lambda: {"idle": {"on": False, "count": 2}}),
+                   mock.patch.object(server.logs, "event", lambda *a, **k: None)]
+        for x in patches:
+            x.start()
+            self.addCleanup(x.stop)
+        server.IDLE_NOW["starting"] = False
+        self.info = {"on": False, "making": False, "free_gb": 200.0}
+
+    def test_starts_with_the_switch_off(self):
+        r = server.run_idle_now()
+        self.assertTrue(r.get("started"))
+        self.assertTrue(self.done.wait(5))
+        self.assertEqual(self.ran, [{"on": False, "count": 2}])
+
+    def test_not_twice_and_not_on_a_full_disk(self):
+        self.info["making"] = True
+        self.assertIn("error", server.run_idle_now())
+        self.info.update(making=False, free_gb=3.0)
+        self.assertIn("error", server.run_idle_now())
+        self.assertEqual(self.ran, [])
+
+
 if __name__ == "__main__":
     unittest.main()
