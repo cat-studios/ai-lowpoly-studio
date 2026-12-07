@@ -794,6 +794,10 @@ The "Comment WORD and I'll send you…" trick from growth Reels, built in. Setti
    batches, series and auto-make (one word from the title) - only "How many of them" % get one (30 % to start: the
    same video goes to TikTok and YouTube, where nobody answers the keyword). The last line says it, the end card shows
    "COMMENT WORD", and the Postiz Instagram caption says it too.
+   Such a video also gets a **copy without the keyword** (💬 + copy without keyword on its card): no "Comment
+   WORD..." line, no "COMMENT WORD" end card - made from the same frames in a few seconds after the render.
+   Instagram gets the full video; Facebook, YouTube, TikTok and Postiz drafts get the copy, and their descriptions
+   never ask for the keyword.
 3. **Answer keyword comments** (switch): while the studio runs it reads your recent posts' comments every few
    minutes and DMs everyone who commented the word (Instagram allows one private reply per comment, within 7 days),
    plus a short "Sent! Check your DMs 📩" under their comment (optional). What they get: your message, the video's

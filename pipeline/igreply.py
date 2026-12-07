@@ -195,6 +195,48 @@ def cta_line(cta):
     return f"Comment {cta['word']} and I'll send you {GIFT_WORDS.get(cta['gift'], 'it')}!"
 
 
+NOKW = "_nokw"         # output/<key>_nokw.mp4 = the same video without the keyword line + "COMMENT WORD" end card
+
+
+def keyword_shots(ep):
+    """Indices of the shots of the script line that asks for the keyword ("Comment VOLCANO and I'll send you..."):
+    the whole beat group of a line saying "comment" and the word. [] when there's no keyword or no such line."""
+    c = cta_of(ep)
+    if not c:
+        return []
+    shots = ep.get("shots") or []
+    groups = {}
+    for i, s in enumerate(shots):
+        groups.setdefault(s.get("beat_group", f"_{i}"), []).append(i)
+    out = []
+    for idx in groups.values():
+        text = " ".join(str(shots[i].get("line_src") or shots[i].get("line") or "") for i in idx)
+        if re.search(r"\bcomment", text, re.I) and says_word(text, c["word"]):
+            out += idx
+    return sorted(out) if len(out) < len(shots) else []
+
+
+def file_for(key, platform, out=None):
+    """The mp4 to post: Instagram (whose comments the auto-reply answers) gets output/<key>.mp4; every other
+    platform the copy without the keyword when the render made one (the user, 2026-12-07)."""
+    out = Path(out) if out else ROOT / "output"
+    if platform != "instagram" and "/" not in str(key):
+        clean = out / f"{key}{NOKW}.mp4"
+        if clean.exists():
+            return clean
+    return out / f"{key}.mp4"
+
+
+def scrub_keyword(text, word):
+    """Text for a platform without the auto-reply: sentences asking to comment the keyword are taken out."""
+    text = str(text or "")
+    if not word:
+        return text
+    parts = re.split(r"(?<=[.!?])\s+|\n", text)
+    keep = [x for x in parts if not (re.search(r"\bcomment", x, re.I) and says_word(x, word))]
+    return re.sub(r"[ \t]{2,}", " ", " ".join(k for k in keep if k.strip())).strip() if len(keep) != len(parts) else text
+
+
 def says_word(text, word):
     """Does a comment say the keyword? Whole word, any case, emojis and punctuation around it are fine."""
     return bool(word) and word in re.findall(r"[A-Z0-9]+", str(text or "").upper())

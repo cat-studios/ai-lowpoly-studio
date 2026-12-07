@@ -610,6 +610,57 @@ def _file_refs(obj, out):
     return out
 
 
+def keyword_frames(main_build, build, timing0, kept, ep, fps):
+    """Frames for the copy without the comment keyword (igreply.NOKW): every kept shot takes the main render's
+    frames for that shot; a shot that grew (the new last line holds for the end card) repeats its last frame.
+    Writes build/frames + build/timing.json. Hard links where the disk allows them (no extra space)."""
+    src_dir, frames_dir = main_build / "frames", build / "frames"
+    if frames_dir.exists():
+        shutil.rmtree(frames_dir)
+    frames_dir.mkdir(parents=True)
+    shots, k = [], 1
+    for j, i in enumerate(kept):
+        old = timing0["shots"][i]
+        n = max(1, round(float(ep["shots"][j].get("duration", 2.0)) * fps))
+        for f in range(n):
+            src = src_dir / f"f_{old['f0'] + min(f, old['n'] - 1):04d}.png"
+            dst = frames_dir / f"f_{k:04d}.png"
+            try:
+                os.link(src, dst)
+            except OSError:
+                shutil.copyfile(src, dst)
+            k += 1
+        shots.append({**old, "f0": k - n, "n": n})
+    timing = {**timing0, "shots": shots, "total_frames": k - 1}
+    (build / "timing.json").write_text(json.dumps(timing, indent=2), encoding="utf-8")
+    return timing
+
+
+def keyword_copy(episode, ep, name, log=print):
+    """After a full render: a video with a comment keyword also gets output/<name>_nokw.mp4 (no "Comment WORD..."
+    line, no "COMMENT WORD" end card) for the platforms without the auto-reply; a video without one loses an old
+    copy (to output/.trash). Never fails the render."""
+    import igreply
+    out = ROOT / "output" / f"{name}{igreply.NOKW}.mp4"
+    if not igreply.cta_of(ep):
+        if out.exists():
+            (ROOT / "output" / ".trash").mkdir(exist_ok=True)
+            out.replace(ROOT / "output" / ".trash" / f"{out.stem}-{time.strftime('%Y%m%d-%H%M%S')}.mp4")
+        return None
+    report(0.996, "Making the copy without the comment keyword")
+    try:
+        r = subprocess.run([sys.executable, str(Path(__file__).resolve()), str(episode), "--no-keyword"],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=1800)
+        last = [x for x in (r.stdout + r.stderr).splitlines() if x.strip() and not x.startswith("PROGRESS")]
+        if r.returncode == 0 and out.exists():
+            log(f"Copy without the comment keyword -> {out}")
+            return out
+        log("  (no copy without the keyword: " + (last[-1] if last else f"exit {r.returncode}")[:200] + ")")
+    except Exception as exc:
+        log(f"  (no copy without the keyword: {exc.__class__.__name__}: {str(exc)[:160]})")
+    return None
+
+
 def picture_key(ep):
     """The fingerprint of the 3D render: the resolved episode minus sound/text-only fields, the Blender code, the
     animation library + effect overrides, and every file the episode points to (path, date, size)."""
@@ -2353,6 +2404,8 @@ def main():
     ap.add_argument("--say", metavar="TEXT", help="voice test: speak TEXT in a character's voice")
     ap.add_argument("--character", help="character id for --say (default: active character)")
     ap.add_argument("--out", type=Path, help="output file for --say")
+    ap.add_argument("--no-keyword", action="store_true", help="make output/<name>_nokw.mp4 from the last full "
+                    "render: without the comment keyword line and its end card (for platforms without the auto-reply)")
     ap.add_argument("--preview", choices=sorted(PREVIEW), help="quick look before the full render: storyboard "
                     "(one still per shot, no voice) or rough (small moving video with the voice, plain look); "
                     "nothing new is made (sets, props, animations) - stand-ins are used")
@@ -2378,6 +2431,21 @@ def main():
             args.no_tts = True
         args.no_render = False
         ep.pop("_no_render", None)
+    kw_kept = None
+    if args.no_keyword:                           # the copy without the comment keyword (keyword_copy)
+        import igreply
+        drop = set(igreply.keyword_shots(ep))
+        kw_kept = [i for i in range(len(ep["shots"])) if i not in drop]
+        kw_main = ROOT / "build" / name
+        try:
+            kw_timing = json.loads((kw_main / "timing.json").read_text(encoding="utf-8-sig"))
+        except Exception:
+            sys.exit("No full render of this video to copy (build/<name>/timing.json is missing).")
+        if len(kw_timing["shots"]) != len(ep["shots"]) or not frames_complete(kw_main, kw_main / "frames"):
+            sys.exit("The last render doesn't match the episode's shots any more - render it again first.")
+        ep["shots"] = [ep["shots"][i] for i in kw_kept]
+        ep.pop("cta", None)
+        name = name + igreply.NOKW
     build = ROOT / "build" / (name + ("__preview" if args.preview else ""))
     audio_dir, frames_dir = build / "audio", build / "frames"
     audio_dir.mkdir(parents=True, exist_ok=True)
@@ -2404,7 +2472,7 @@ def main():
     if args.preview:
         ep["render_res"], ep["fps"] = list(PREVIEW[args.preview]["res"]), PREVIEW[args.preview]["fps"]
         preview_sets(ep)
-    resolve_scenes(ep, None if args.preview else args.episode)
+    resolve_scenes(ep, None if args.preview or args.no_keyword else args.episode)
     if home_bookends(ep, cfg):
         print("  her room: a short shot there at the " + ("start and end" if sum(1 for s in ep["shots"] if s.get("bookend")) > 1
                                                      else "start" if ep["shots"][0].get("bookend") else "end"))
@@ -2416,7 +2484,7 @@ def main():
     furniture_poses(ep)                       # sit on a chair / lie on a bed the set has - never on the bare floor
     resolve_cast(ep, cfg)
     drop_weak_cutaways(ep)
-    if not args.preview:                          # facts stated in the video, checked on Wikipedia (review.py reports them)
+    if not args.preview and not args.no_keyword:  # facts stated in the video, checked on Wikipedia (review.py reports them)
         import factcheck as FC
         if FC.applies(ep, cfg):
             FC.check_episode(ep, build)
@@ -2550,6 +2618,9 @@ def main():
     expected = sum(round(float(s.get("duration", 2.0)) * int(ep.get("fps", 24))) for s in ep["shots"])
     # the picture unchanged since the last render (only sound / text changed): its frames are reused, no Blender
     key_file, pkey = build / "picture.key", picture_key(ep)
+    if args.no_keyword:                           # the main render's frames, cut and held (no Blender)
+        keyword_frames(kw_main, build, kw_timing, kw_kept, ep, int(kw_timing["fps"]))
+        args.no_render = True
     if (not args.no_render and not args.full_render and not ep.get("_no_render") and key_file.exists()
             and key_file.read_text(encoding="utf-8").strip() == pkey and frames_complete(build, frames_dir)):
         print("The picture is the same as the last render (only sound or text changed) - reusing its frames, "
@@ -2884,6 +2955,9 @@ def main():
         report(1.0, "Done")
         print(f"Rough preview done in {time.time() - t0:.0f}s -> {out}  ({total / fps:.1f}s video)")
         return
+    if args.no_keyword:
+        print(f"Copy without the comment keyword done in {time.time() - t0:.0f}s -> {out}  ({total / fps:.1f}s video)")
+        return
 
     # 4. contact sheet: middle of every shot from the FINISHED video (filter + captions), for review
     picks = "+".join(f"eq(n\\,{round(((s['f0'] - 1 + s['n'] / 2) / fps) * 30)})" for s in timing["shots"])
@@ -2926,6 +3000,8 @@ def main():
         print(f"Check: {len(issues)} thing(s) to look at" if issues else "Check: nothing found")
     except Exception as exc:
         print(f"  (no check: {exc.__class__.__name__}: {str(exc)[:160]})")
+
+    keyword_copy(args.episode, ep, name)          # Instagram gets this one; the other platforms the copy
 
     report(1.0, "Done")
     print(f"Done in {time.time() - t0:.0f}s -> {out}  ({total / fps:.1f}s video)")

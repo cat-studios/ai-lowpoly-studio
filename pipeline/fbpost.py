@@ -332,7 +332,8 @@ def post(key, spec, log=print, sleep=time.sleep):
     token = user_token()
     if not token:
         raise FbError("Add your Facebook-login token first (Settings -> 📸 Instagram)")
-    mp4 = OUT / f"{key}.mp4"
+    import igreply
+    mp4 = igreply.file_for(key, "facebook", OUT)         # without the comment keyword when there's such a copy
     if not mp4.exists():
         raise FbError(f"no video {key}")
     kind = spec.get("as") if spec.get("as") in KINDS else defaults()["as"]
@@ -343,7 +344,7 @@ def post(key, spec, log=print, sleep=time.sleep):
     if bad:
         raise FbError(f"Facebook won't take this video as a {what}: " + "; ".join(bad))
     try:
-        reel = igpost.reels_copy(key, mp4, log)
+        reel = igpost.reels_copy(mp4.stem, mp4, log)
     except igpost.PostError as exc:
         raise FbError(str(exc)) from None
     pid, pname, pt = page_token(token)
