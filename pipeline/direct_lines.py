@@ -140,6 +140,10 @@ def parse_directions(line, marks):
     if sg:                                   # "[sign: PRAGUE / 1601]": a real sign beside her (direct_story.place_signs)
         d["sign"] = re.sub(r"[\"“”']", "", sg.group(1)).strip()
         inner = inner[:sg.start()] + inner[sg.end():]
+    fr = re.search(r"\b(?:frame|framed|portrait|painting)\s*:\s*([^,\]]+)", inner, re.I)
+    if fr:                                   # "[frame: the printing press / 1440]": a framed picture, full screen
+        d["frame"] = re.sub(r"[\"“”']", "", fr.group(1)).strip()      # (direct_story.framed_pictures)
+        inner = inner[:fr.start()] + inner[fr.end():]
     for fm in list(re.finditer(r"\bfire\s*:\s*([^,\]]+)", inner, re.I))[::-1]:
         d.setdefault("fire", []).insert(0, fm.group(1).strip().lower())     # "fire: window", "fire: off"
         inner = inner[:fm.start()] + inner[fm.end():]

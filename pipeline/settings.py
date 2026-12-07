@@ -104,6 +104,9 @@ DEFAULTS = {
     # her room: souvenirs from the videos, decorations for the time of year, and (bookend "start" / "end" / "both")
     # a short silent shot of her there at the start or the end of every video - the channel's signature
     "home": {"souvenirs": True, "seasons": True, "bookend": ""},
+    # her cat (pet.py): only in her room; she picks it up / pats it, it reacts and gets its own shots
+    "pet": {"on": True, "name": "Mochi", "pattern": "tabby", "fur": "#e8954a", "patch": "#fff4e6", "eyes": "#6fd26a",
+            "collar": "#e0457a", "size": 1.0, "chatty": "normal"},
     # Instagram straight from its API: Stats numbers + the comment-keyword auto-reply (igreply.py)
     "instagram": {"token": "", "user_id": "", "app_id": "", "app_secret": "", "autoreply": False, "reply_every": 3, "public_reply": True,
                   "cta_auto": False, "cta_chance": 30, "cta_gift": "text", "cta_message": "",

@@ -1456,6 +1456,13 @@ def resolve_cutaways(ep, log=print):
         subject = [w for w in subject if not verbish(w)] or subject
         # it must show what the line is about: "[cutaway: a blue whale swimming] Scientists say it swells up..."
         # (a whale as a comparison, in a video about sleep) - no shared word with the line = no cutaway
+        whole0 = re.sub(r"[^a-z0-9_]+", "", "_".join(words))[:24]
+        own = cast.get(whole0) if isinstance(cast.get(whole0), dict) else {}
+        if own.get("frame") or own.get("pet"):      # a framed picture / her cat: the director chose it on purpose
+            ev = {"who": whole0, "do": "appear", "cutaway": True}
+            shot["events"] = [e for e in shot.get("events", []) or [] if e.get("who") != whole0] + [ev]
+            log(f"  cutaway (shot {i + 1}): {text} -> {whole0}")
+            continue
         group = shot.get("beat_group")
         said = " ".join(str(s.get("line_src") or s.get("line") or "") for s in ep["shots"]
                         if s is shot or (group is not None and s.get("beat_group") == group)).lower()
@@ -1655,6 +1662,70 @@ def place_sign_def(who, text):
                      "h": round(h * 0.8, 3)}}
 
 
+FRAME_DIR = ROOT / "assets" / "frames"          # the paintings in framed-picture cutaways (gitignored, reused)
+FRAME_PX = (60, 76)                             # pixel-art size: sharp, chunky, like the rest of the look
+FRAME_PROMPT = ("a painting of {x}, classic oil painting, rich warm colours, simple clear composition, the whole "
+                "subject in view, plain background, no frame")
+FRAME_FALLBACK = ("hills", "flowers", "abstract", "fish_bowl", "cat_portrait")
+FRAME_GOLD, FRAME_DARK, PLATE = "#c9a03c", "#6b4a1e", "#d8b75a"
+
+
+def frame_picture(subject, cfg, log=print):
+    """The painting for a framed picture of `subject`: Z-Image (ComfyUI) once, kept in assets/frames/ and shrunk to
+    FRAME_PX; offline / previews = one of the stock paintings. A path relative to the project."""
+    key = hashlib.md5(str(subject).lower().strip().encode()).hexdigest()[:12]
+    out = FRAME_DIR / f"{key}.png"
+    if out.exists():
+        return str(out.relative_to(ROOT)).replace("\\", "/")
+    fallback = f"assets/stock/art/painting_{FRAME_FALLBACK[int(key, 16) % len(FRAME_FALLBACK)]}.png"
+    ccfg = (cfg or {}).get("comfy") or {}
+    if os.environ.get("STUDIO_PREVIEW") or ccfg.get("mode", "auto") == "off":
+        return fallback
+    try:
+        import comfy
+        st = comfy.status(ccfg.get("url", "http://127.0.0.1:8666"))
+        if not st["ok"] or not st["models"]:
+            return fallback
+        model = next((m for m in st["models"] if m["name"] == ccfg.get("checkpoint")), None) or st["models"][0]
+        FRAME_DIR.mkdir(parents=True, exist_ok=True)
+        raw = out.with_name(out.stem + "_full.png")
+        raw.write_bytes(comfy.txt2img(st["url"], FRAME_PROMPT.format(x=subject), model, 512, 640,
+                                      steps=int(ccfg.get("steps", 20)), cfg=float(ccfg.get("cfg", 6.5))))
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(raw),
+                        "-vf", f"scale={FRAME_PX[0]}:{FRAME_PX[1]}:flags=area", str(out)], check=True)
+        log(f"  framed picture: painted '{subject}'")
+        return str(out.relative_to(ROOT)).replace("\\", "/")
+    except Exception as e:
+        log(f"  framed picture: couldn't paint '{subject}' ({e}) - a stock painting instead")
+        return fallback
+
+
+def frame_def(who, info, cfg, log=print):
+    """A painting on an easel with a brass year plate - built, never designed (cutaways fill the screen with it)."""
+    fr = info.get("frame") or {}
+    img = frame_picture(fr.get("picture") or who.replace("_", " "), cfg, log)
+    w, h, z = 0.9, 1.14, 1.0                         # the picture: width, height, centre height (about the middle
+    #                                                  of the whole thing: the cutaway camera aims at its middle)
+    b = 0.09                                         # the gilded border
+    parts = [{"shape": "box", "pos": [0, 0.03, z], "size": [w + 2 * b, 0.05, h + 2 * b], "color": FRAME_GOLD},
+             {"shape": "box", "pos": [0, 0.0, z], "size": [w + 0.03, 0.03, h + 0.03], "color": FRAME_DARK},
+             {"shape": "box", "image": img, "pos": [0, -0.02, z], "size": [w, 0.004, h], "color": "#ffffff"},
+             # the easel: two front legs, a back leg, a ledge under the frame
+             {"shape": "box", "pos": [-0.38, 0.1, 0.8], "size": [0.06, 0.06, 1.62], "rot": [-6, 0, 0], "color": FRAME_DARK},
+             {"shape": "box", "pos": [0.38, 0.1, 0.8], "size": [0.06, 0.06, 1.62], "rot": [-6, 0, 0], "color": FRAME_DARK},
+             {"shape": "box", "pos": [0, 0.4, 0.7], "size": [0.06, 0.06, 1.45], "rot": [22, 0, 0], "color": FRAME_DARK},
+             {"shape": "box", "pos": [0, -0.02, z - h / 2 - b - 0.03], "size": [w + 0.3, 0.16, 0.06], "color": FRAME_DARK}]
+    d = {"kind": who, "name": who.replace("_", " "), "parts": parts, "height": round(z + h / 2 + b, 3),
+         "radius": 0.6, "width": w + 2 * b, "exact": True, "on": "floor", "complex": False, "size_checked": True,
+         "frame": True}
+    plate = str(fr.get("plate") or "").strip()
+    if plate:                                        # the brass plate on the ledge: "1477"
+        pz = z - h / 2 - b - 0.11
+        parts.append({"shape": "box", "pos": [0, -0.05, pz], "size": [0.42, 0.03, 0.15], "color": PLATE})
+        d["sign"] = {"text": plate, "color": "#2b1d08", "x": 0.0, "y": -0.07, "z": pz, "w": 0.36, "h": 0.11}
+    return d
+
+
 def resolve_cast(ep, cfg, log=print):
     """Fill in what Blender needs for the rest of the cast: a look for people, a 3D prop for things
     (from the prop library, a built-in prop, or designed now by Ollama - a simple stand-in when it's offline)."""
@@ -1684,6 +1755,19 @@ def resolve_cast(ep, cfg, log=print):
         if info.get("sign_text") and not info.get("def") and not info.get("model_id"):
             info["type"], info["def"] = "thing", place_sign_def(who, info["sign_text"])
             log(f"  cast: {who} (a sign saying '{info['sign_text']}')")
+            cast[who] = info
+            continue
+        if info.get("frame") and not info.get("def") and not info.get("model_id"):
+            info["type"], info["def"] = "thing", frame_def(who, info, cfg, log)
+            log(f"  cast: {who} (a framed picture of {info['frame'].get('picture')}"
+                + (f", plate '{info['frame'].get('plate')}')" if info["frame"].get("plate") else ")"))
+            cast[who] = info
+            continue
+        if info.get("pet") and not info.get("def") and not info.get("model_id"):
+            import pet
+            info["type"], info["def"] = "thing", pet.cat_def(cfg.get("pet") or {})
+            info.setdefault("scale", 1.0)          # real size (blender_cast shows small things bigger otherwise)
+            log(f"  cast: {who} (her cat)")
             cast[who] = info
             continue
         if info.get("label") and not info.get("def") and not info.get("model_id"):
@@ -2476,6 +2560,8 @@ def main():
     if home_bookends(ep, cfg):
         print("  her room: a short shot there at the " + ("start and end" if sum(1 for s in ep["shots"] if s.get("bookend")) > 1
                                                      else "start" if ep["shots"][0].get("bookend") else "end"))
+    import pet
+    pet.add_to_episode(ep, cfg)               # her cat, only in her room (Settings -> Sets, props & her room)
     embed_set(ep)
     if any(h.get("kind") in overlays.HEAD_KINDS for s in ep["shots"] for h in s.get("hud") or []):
         ep["_head_track"] = True              # Blender writes where the heads are on screen (HP bar, risk dial)

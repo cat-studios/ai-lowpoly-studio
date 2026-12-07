@@ -898,3 +898,5 @@ a.check-chip { text-decoration: none; }
 /* 🔁 jobs stopped by a restart (boot.js askInterrupted) */
 .intr-list { display: grid; gap: 8px; max-height: 50vh; overflow: auto; margin-top: 8px; }
 .intr-row { align-items: flex-start; gap: 8px; }
+.pet-prev { display: flex; gap: 14px; align-items: center; padding: 8px 10px; border-radius: 8px; background: rgba(255, 255, 255, .04); margin-bottom: 6px; }
+.pet-prev svg { flex: none; background: rgba(255, 255, 255, .05); border-radius: 10px; }

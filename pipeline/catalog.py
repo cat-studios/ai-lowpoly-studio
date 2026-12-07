@@ -67,6 +67,7 @@ CAMERAS = {
     "wide": "Whole scene",
     "medium": "Knees up",
     "closeup": "Head and shoulders",
+    "waist": "Waist up - the talking shot",
     "side": "From the side",
     "low": "Low heroic angle",
     "high": "From above",

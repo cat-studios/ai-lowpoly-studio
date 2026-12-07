@@ -36,7 +36,7 @@ class SteadyCameras(unittest.TestCase):
     def test_far_angles_only_where_a_line_starts(self):
         for g, ss in self.lines().items():
             for a, s in zip(ss, ss[1:]):          # mid-line: the same camera carries on, or a punch in / out
-                if not direct_story._special_cam(s) and s["camera"] != a["camera"]:
+                if not direct_story._special_cam(s) and s["camera"] != a["camera"]                         and s.get("action") not in direct_story.ROOMY:     # (a wave pulls back to medium)
                     self.assertIn(s["camera"], direct_story.PUNCH, (g, s["line"], s["camera"]))
 
     def test_a_camera_holds_a_few_words(self):

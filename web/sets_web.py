@@ -475,6 +475,12 @@ def handle(h, method, parts):
 
     if head == "home":                            # her room: make it, list / remove its souvenirs
         import home
+        if method == "POST" and arg == "pet":     # her cat's parts for the Settings preview (the settings sent)
+            import pet
+            b = h.body_json() or {}
+            d = pet.cat_def(b.get("pet") if isinstance(b.get("pet"), dict) else b)
+            return h.send_json({"parts": d["parts"], "height": d["height"], "who": d["kind"],
+                                "patterns": list(pet.PATTERNS)})
         if method == "GET":
             rec = home.load()
             return h.send_json({"exists": True, "on": home.on(), "old": home.old_room(),

@@ -553,6 +553,8 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
                     and not s.get("speaker") and s.get("action") not in catalog.MOVE_ANIMS and not s.get("cutaway"):
                 s["camera"], s["move"] = "fisheye", "static"
     conversations(shots, {"main"} | set((speakers or {}).values()))
+    # a framed painting with a year plate, full screen, on a line that says a year (or "[frame: ...]")
+    direct_story.framed_pictures(shots, cast, title, auto=story_fx and camera not in catalog.CAMERAS and not vibe)
     if story_fx:
         if topic and camera not in catalog.CAMERAS and not stroll and not vibe:   # (selfie / walking / dancing duo)
             show_topic(shots, cast, title)
@@ -613,6 +615,9 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
     tidy_events(shots, cast)
     apply_styles(shots, cast)
     used = {e["who"] for s in shots for e in s.get("events", [])}
+    cuts = {re.sub(r"[^a-z0-9_]+", "", "_".join(re.findall(r"[a-z]+", str(s.get("cutaway") or "").lower())))[:24]
+            for s in shots if s.get("cutaway")}
+    used |= {k for k, v in cast.items() if isinstance(v, dict) and v.get("frame") and k in cuts}   # framed pictures
     return {"start": start,
             "shots": shots,
             "cast": {k: v for k, v in cast.items() if k in used}}
