@@ -63,6 +63,13 @@ SLOTS = {
               "0.5*sgn(sin(2*PI*1600*t))*exp(-60*t)", ""),
     "sparkle": ("Sparkle / magic", "oneshot", "sparkle magic shiny glitter sparkly", 1.2,
                 "0.25*sin(2*PI*(2000+800*sin(2*PI*9*t))*t)*exp(-2.5*t)+0.2*sin(2*PI*3100*t)*exp(-4*t)", ""),
+    # structural cues (run_episode.cue_events): no trigger words - placed by the video's shape, not its words
+    "cue_open": ("Cue: opening hit", "oneshot", "", 0.4,
+                 "sin(2*PI*(110-60*t)*t)*exp(-14*t)+0.6*(random(0)*2-1)*exp(-40*t)", "lowpass=f=2500,volume=1.3"),
+    "riser": ("Cue: riser (into the turn)", "oneshot", "", 1.0,
+              "(0.5*(random(0)*2-1)+0.5*sin(2*PI*(180+500*t*t)*t))*pow(t,2)", "highpass=f=150"),
+    "cue_boom": ("Cue: low boom (after the punchline)", "oneshot", "", 1.0,
+                 "sin(2*PI*(62-22*t)*t)*exp(-3.2*t)+0.35*(random(0)*2-1)*exp(-6*t)", "lowpass=f=400,volume=1.6"),
     # quiet background loops (20 s), picked by set theme
     "amb_arcade": ("Ambience: arcade bleeps", "ambience", "", 20.0,
                    "0.12*sgn(sin(2*PI*(440+220*floor(mod(t*3,4)))*t))*lt(mod(t,1.7),0.12)"

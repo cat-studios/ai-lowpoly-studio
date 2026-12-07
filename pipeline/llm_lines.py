@@ -233,6 +233,14 @@ AUDIENCE_RULE = ("The audience is ADULTS: casual swearing is fine where it's fun
                  "group of people), and so are drinks, bars, parties, smoking or vaping, dark or edgy humour, horror "
                  "and spooky stuff. Flirting, teasing, innuendo, double meanings and crude internet-meme humour "
                  "(\"No Nut November\", \"down bad\", \"horny jail\") are fine.")
+# Lines that sound like people (the reel-factory guide's "robotic vs human", 2026-12-08): the local model wrote
+# textbook sentences ("I do not know where they are"), names in every line and explanations of what's on screen.
+SPEECH_RULE = ("HOW PEOPLE TALK (every line is said out loud): use contractions (it's, don't, gonna); start late and "
+               "react first (\"Wait. Where's the cake?\"); ask questions as statements (\"You checked the car?\"); "
+               "never explain what the viewer already knows or sees, never \"as you know\", never say the other "
+               "person's name; one thought a line with the punch word LAST; specific beats general (\"two rings and "
+               "a dog collar\", not \"a lot of stuff\"); mix it up - a one-word answer next to a full sentence. "
+               "Nobody says what they feel - they react.")
 ENDING_RULE = ("The LAST line lands the punchline and, where it fits, echoes the first line's words or idea, so the "
                "video loops back to its start when people replay it.")
 
@@ -317,6 +325,7 @@ def writer_system(title, tone="funny", extra="", scenes="auto", explain=False, o
         "- First person, natural spoken English, max 14 words a line.\n"
         "- She never describes herself in the third person or narrates what she does (\"Lavender runs over...\") - "
         "she just talks.",
+        SPEECH_RULE,
         AUDIENCE_RULE,
         "The FIRST line is the hook - at most 8 words, a surprising claim, a bold question or a 'wait, what?' "
         "moment about the title. Never open with a greeting, her name or \"Today we...\". " + hook_rule(hook_style),

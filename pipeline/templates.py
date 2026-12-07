@@ -415,6 +415,16 @@ MADE_UP = {"mini_story", "talk_to_you", "pov", "talk_show", "walk_talk", "gadget
            "fake_lore", "couch_date"}
 
 
+# List kinds keep their own shape (entries, rounds, clues); everything else is planned as one game with one turn
+# (llm_writer.game_rule - the reel-factory guide, 2026-12-08)
+LIST_KINDS = {"quick_facts", "top_five", "myth_or_fact", "this_or_that", "guess_what"}
+
+
+def wants_game(tid):
+    """Plan this kind as one game, the ending first and an over-the-top middle?"""
+    return str(tid or DEFAULT) not in LIST_KINDS
+
+
 def wants_facts(tid):
     """Should the writer research the title first?"""
     return str(tid or DEFAULT) not in MADE_UP

@@ -1227,6 +1227,93 @@ def sfx_events(ep, timing, sx):
             # two sounds at once is noise ("boing" + "pop" on one reveal): the arrival's sound wins
             out = [o for o in out if abs(o[1] - at) > 0.35]
             out.append((snd, at, float(sx.get("volume", 0.55)) * 1.2))
+    return out + cue_events(ep, timing, sx, out)
+
+
+def speech_spans(ep, timing):
+    """When someone is talking: one span per script line (a beat group's shots joined) -
+    [{k0, k1 (shot indexes), start, end (s), text, speaker}] in order."""
+    fps = float(timing["fps"])
+    out = []
+    for k, (s, t) in enumerate(zip(ep["shots"], timing["shots"])):
+        text = str(s.get("line_src") or s.get("line") or "").strip()
+        talk = float(s.get("talk") or 0.0)
+        if not t or not text or talk <= 0:
+            continue
+        t0 = (t["f0"] - 1) / fps
+        lead = float(s.get("lead", AUDIO_LEAD))
+        g = s.get("beat_group")
+        if out and g is not None and out[-1]["group"] == g and out[-1]["k1"] == k - 1:
+            out[-1].update(k1=k, end=t0 + lead + talk, text=out[-1]["text"] + " " + text)
+            continue
+        out.append({"k0": k, "k1": k, "group": g, "start": t0 + lead, "end": t0 + lead + talk, "text": text,
+                    "speaker": s.get("speaker") or "main"})
+    return out
+
+
+# One set of sound cues on the video's structure, the same every video so they become part of the show (the
+# reel-factory guide, 2026-12-08): a hit before the first word, a whoosh into a new place, a riser into the turn, a
+# low boom after the punchline. Trigger words only ever put sounds on words. Settings sfx.cues switches each one;
+# episode "cues": false = none. A cue never lands within CUE_GAP of another sound.
+CUE_GAP = 0.35
+CUE_VOLUME = {"cue_open": 0.9, "whoosh": 0.7, "riser": 0.45, "cue_boom": 0.9}
+RISER_S = 1.0                    # the riser's length: it ends as the turn's first word starts
+MAX_PLACE_CUES = 3
+TURN_RX = re.compile(r"(?i)^\W*(?:[\w']+\W+){0,3}?(but|actually|except|turns out|instead|plot twist|nope|wrong|"
+                     r"the truth|the real|the catch|here's the thing)\b")
+
+
+def turn_line(spans):
+    """Which spoken line is the turn: the first from a third of the way in (never the last) that opens with a turn
+    word ("But...", "Actually...", "Turns out..."); None when none does."""
+    n = len(spans)
+    for i in range(max(1, int(n * 0.35)), n - 1):
+        if TURN_RX.search(re.sub(r"\[[^\]]*\]", "", spans[i]["text"])):
+            return i
+    return None
+
+
+def cue_events(ep, timing, sx, others=()):
+    """[(slot, seconds, volume)] for the structural cues (see CUE_VOLUME)."""
+    cues = sx.get("cues")
+    cues = cues if isinstance(cues, dict) else {}
+    if ep.get("cues") is False or not any(cues.get(k, True) for k in ("hook", "place", "turn", "punch")):
+        return []
+    spans = speech_spans(ep, timing)
+    if not spans:
+        return []
+    fps = float(timing["fps"])
+    vol = float(sx.get("volume", 0.55))
+    out = []
+
+    def add(slot, at):
+        if at < 0 or not sfxlib.path_for(slot) or any(abs(o[1] - at) < CUE_GAP for o in list(others) + out):
+            return False
+        out.append((slot, round(at, 3), round(vol * CUE_VOLUME.get(slot, 1.0), 3)))
+        return True
+
+    if cues.get("hook", True) and spans[0]["start"] >= 0.4:         # before the first word, never on it
+        add("cue_open", 0.02)
+    if cues.get("turn", True):
+        k = turn_line(spans)
+        if k is not None:
+            add("riser", max(spans[k - 1]["start"] + 0.3, spans[k]["start"] - RISER_S))
+    if cues.get("punch", True):
+        try:
+            import igreply
+            kw = set(igreply.keyword_shots(ep))
+        except Exception:
+            kw = set()
+        said = [sp for sp in spans if sp["k0"] not in kw]
+        if len(said) >= 2:
+            add("cue_boom", said[-1]["end"] + 0.05)
+    if cues.get("place", True):
+        prev, n = None, 0
+        for s, t in zip(ep["shots"], timing["shots"]):
+            sid = s.get("set") or ep.get("set", "cafe")
+            if t and prev is not None and sid != prev and n < MAX_PLACE_CUES:
+                n += add("whoosh", (t["f0"] - 1) / fps - 0.3)
+            prev = sid
     return out
 
 
@@ -2500,7 +2587,7 @@ def main():
     AUDIO_LEAD, TAIL_PAD = float(cfg["audio"]["lead"]), float(cfg["audio"]["tail_pad"])
 
     ffmpeg = tool("ffmpeg", "FFMPEG")
-    if not (sfxlib.BUILTIN / "boom.wav").exists():      # first run: synthesise the built-in effects
+    if any(not (sfxlib.BUILTIN / f"{n}.wav").exists() for n in sfxlib.SLOTS):   # first run / new built-in sounds
         sfxlib.generate_builtin(ffmpeg)
     if args.say:
         return say(args.say, args.character, args.out or ROOT / "output" / "voice_test.wav", ffmpeg)
