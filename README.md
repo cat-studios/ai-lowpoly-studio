@@ -797,7 +797,10 @@ The "Comment WORD and I'll send you…" trick from growth Reels, built in. Setti
    minutes and DMs everyone who commented the word (Instagram allows one private reply per comment, within 7 days),
    plus a short "Sent! Check your DMs 📩" under their comment (optional). What they get: your message, the video's
    facts with sources, the cover as a phone wallpaper or the video as a GIF (the last two need Zipline for the link).
-   Nobody gets two DMs for one comment; your own comments are skipped. ▶ Check comments now runs it at once.
+   Nobody gets two DMs for one comment; your own comments are skipped. Replies under a comment count too
+   (someone answering MONEY under your first comment). Instagram never shows apps comments from accounts you've
+   restricted (and holds back some others): when it counts more comments than it lets the studio read, the status
+   line says so in red - those people get no DM. ▶ Check comments now runs it at once.
 4. **📸 Instagram** (Videos page, every video): Instagram is posted from the studio itself, not through Postiz (the Postiz
    drafts box leaves Instagram out). The box shows the AI's caption (with the keyword line and hashtags) and first
    comment to edit, 🧪 Trial reel (ticked by default: shown to people who don't follow you first; Instagram shares a

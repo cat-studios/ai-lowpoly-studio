@@ -1365,7 +1365,10 @@ browser-checked in dev; never run against the live API - no token in dev or prod
   `resolve_cta(asked, title)` ("auto" or a dict); `cta_line`.
   `run_once`: `GET <uid>/media` (posts within `POST_DAYS` 45) -> `video_for` (stats `ig_id`, else "COMMENT WORD" in
   the caption, else `stats.match`) over `videos_with_cta()` (rendered episodes with a keyword) -> comments
-  (`_paged`) -> `says_word` (whole word, any case) -> private reply `POST <IG id>/messages {recipient: {comment_id}}` (`dm_path`: always the account id - "me" (the old address) got 400 "Object with ID 'me' ... does not support this operation" in production with the user's "EAA..." Facebook-login token; a failed DM is tried again on the next runs, `DM_TRIES` 3, without a second public reply; Settings 🔁 Retry failed DMs = `retry_failed` + `POST /api/autoreply/retry`)
+  (`_paged`, + the replies under them: `REPLY_FIELDS` / `with_replies`; `unseen_count` = the post's `comments_count`
+  minus what came back -> summary `unseen` + a red Settings line: production 2026-12-07, a MONEY comment counted but
+  never returned - Meta leaves out restricted accounts' comments, and the 2026-12-05 GRAVITY test post was deleted)
+  -> `says_word` (whole word, any case) -> private reply `POST <IG id>/messages {recipient: {comment_id}}` (`dm_path`: always the account id - "me" (the old address) got 400 "Object with ID 'me' ... does not support this operation" in production with the user's "EAA..." Facebook-login token; a failed DM is tried again on the next runs, `DM_TRIES` 3, without a second public reply; Settings 🔁 Retry failed DMs = `retry_failed` + `POST /api/autoreply/retry`)
   (one per comment, `DM_DAYS` 7 - older ones are recorded as not sent) + optional public `POST <cid>/replies`
   (`PUBLIC` texts), `MAX_PER_RUN` 40, `GAP` 1.2 s; every answered comment id in `assets/stats/replies.json`
   (`replied`, `runs`) so it is never answered twice; own comments skipped. `graph(token)`: "IG..." tokens ->

@@ -92,6 +92,31 @@ class RunOnce(unittest.TestCase):
             self.assertEqual(r2["replied"], 0)
             self.assertEqual(len(dms), 1)
 
+    def test_replies_read_and_hidden_ones_counted(self):
+        # production 2026-12-07: the MONEY post had comments_count 2 but /comments gave only her own first comment
+        now = time.time()
+        stamp = time.strftime("%Y-%m-%dT%H:%M:%S+0000", time.gmtime(now - 3600))
+        ep = {"title": "Money", "cta": {"word": "MONEY", "gift": "text", "message": ""}}
+        db, dms = {"replied": {}, "runs": []}, []
+
+        def fake_call(method, path, token, **p):
+            if path.endswith("/media"):
+                return {"data": [{"id": "p1", "caption": "Comment MONEY", "timestamp": stamp, "comments_count": 4}]}
+            if path.endswith("/comments"):
+                return {"data": [{"id": "c1", "text": "Your guess?", "timestamp": stamp, "username": "me",
+                                  "replies": {"data": [{"id": "r1", "text": "money!", "timestamp": stamp,
+                                                        "username": "fan"}]}}]}
+            return {"id": "r"}
+        with mock.patch.object(igreply, "cfg", return_value={"token": "t", "user_id": "u", "username": "me"}), \
+                mock.patch.object(igreply, "videos_with_cta", return_value={"money": (ep, igreply.cta_of(ep))}), \
+                mock.patch.object(igreply, "_call", side_effect=fake_call), \
+                mock.patch.object(igreply, "_json_call", side_effect=lambda path, tok, body: dms.append(body) or {}), \
+                mock.patch.object(igreply, "load", return_value=db), mock.patch.object(igreply, "save"), \
+                mock.patch.object(igreply, "GAP", 0), mock.patch("stats.load", return_value={"videos": {}}):
+            r = igreply.run_once(log=lambda *_: None, now=now)
+        self.assertEqual(dms[0]["recipient"], {"comment_id": "r1"})     # the reply under her comment got the DM
+        self.assertEqual(r["unseen"], 2)                                 # 4 counted, 2 shown
+
     def test_dm_goes_to_the_account_id_and_a_failed_one_is_retried(self):
         self.assertEqual(igreply.dm_path("IGabc", "178"), "178")       # Instagram login: never "me"
         self.assertEqual(igreply.dm_path("EAAB", "178"), "178")        # a Facebook-login token too (production)

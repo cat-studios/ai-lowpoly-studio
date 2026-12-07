@@ -860,7 +860,7 @@ function drawSettingsTab(st) {
     if (!box) return;
     const r = await api("GET", "/api/autoreply").catch((e) => ({ error: e.message }));
     if (r.error && !r.last) { box.innerHTML = `<span class="err">${esc(r.error)}</span>`; return; }
-    const last = r.last ? `Last check ${esc(new Date(r.last.at * 1000).toLocaleString())}: ${r.last.replied || 0} keyword comment(s) answered${(r.last.errors || []).length ? ` - <span class="err">${esc(r.last.errors[0])}</span>` : ""}${r.last.note ? ` (${esc(r.last.note)})` : ""}.` : "Not run yet.";
+    const last = r.last ? `Last check ${esc(new Date(r.last.at * 1000).toLocaleString())}: ${r.last.replied || 0} keyword comment(s) answered${(r.last.errors || []).length ? ` - <span class="err">${esc(r.last.errors[0])}</span>` : ""}${r.last.note ? ` (${esc(r.last.note)})` : ""}.${r.last.unseen ? `<br><span class="err">⚠ Instagram counts ${r.last.unseen} more comment(s) than it lets the studio read - comments from accounts you've restricted (and some Instagram holds back) never reach apps, so they get no DM.</span>` : ""}` : "Not run yet.";
     box.innerHTML = `${r.on ? "🟢 On" : "⚪ Off"} · ${r.videos || 0} video(s) with a keyword · ${r.sent || 0} DM(s) sent in all<br>${last}`;
   };
   if ($("#ig-check", body)) { igCheck(); $("#ig-recheck", body).onclick = guard(igCheck); document.addEventListener("settings-saved", igCheck, { once: true }); }
