@@ -28,6 +28,7 @@ WEB = ROOT / "web"
 mimetypes.add_type("application/manifest+json", ".webmanifest")
 mimetypes.add_type("image/svg+xml", ".svg")
 mimetypes.add_type("model/gltf-binary", ".glb")
+mimetypes.add_type("font/woff2", ".woff2")
 PIPE = ROOT / "pipeline"
 sys.path.insert(0, str(PIPE))
 import catalog  # noqa: E402
@@ -598,7 +599,7 @@ import hashlib  # noqa: E402
 import hmac  # noqa: E402
 
 PUBLIC_PATHS = ("/login", "/manifest.webmanifest", "/favicon.ico", "/favicon.svg", "/apple-touch-icon.png",
-                "/static/style.css", "/static/icons/")
+                "/static/style.css", "/static/icons/", "/static/fonts/")
 
 
 def current_pin():
@@ -611,7 +612,7 @@ def pin_token(pin):
 
 LOGIN_PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#17141f">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#111113">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="/manifest.webmanifest"><title>Low Poly Studio</title>
 <link rel="stylesheet" href="/static/style.css"></head><body>

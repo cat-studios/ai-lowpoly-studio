@@ -1779,6 +1779,32 @@ in 41 s, a new angle every 2 words: wide, shake, dramatic, close-up, side in 3 s
   -> Story sound cues), episode `cues: false`. New built-in slots in `sfx.SLOTS` (no trigger words); `run_episode`
   synthesises any missing built-in at the start of a render (it only checked boom.wav).
 
+## The web app's look (2026-12-08, an "unslop" redesign the user ran on the whole app; browser-checked in dev, desktop
++ phone; the user chose: tone the Create page's magic down, replace ALL emoji, dark only)
+- **Colours** (`web/style.css` `:root`): graphite surfaces `--deep / --bg / --panel / --panel2 / --raised`, hairlines
+  `--line` (text at 8 %) / `--line-strong`, three text roles `--text / --text2 / --muted`, ONE accent `--accent`
+  lavender (her colour; `--accent-ink` for text, `--on-accent` on it, `--accent-soft` for selections), `--accent2`
+  amber = warnings only, `--good` / `--bad`. No hue gradients, glows or coloured shadows; the colour belongs to the
+  videos, set pictures and models. `--ease` is the one easing curve.
+- **Type**: Inter (UI), JetBrains Mono (numbers, times, logs: `.mono`, `.val`, `tabular-nums`), VT323 for page titles
+  only (`main > h2:first-child`, `.assets-head h2`, `.s-head h2`, `.page-title`) - the studio's one signature. Fonts are
+  in `web/fonts/` (OFL licences beside them, served from `/static/fonts/`, public for the login page; `.woff2` type
+  in server.py) so the app works offline on the LAN. Weights 400 / 500 only; no uppercase tracked labels.
+- **Icons**: the page code still writes emoji in its labels ("🎲 Make..."). `web/js/icons.js` (loaded before core.js)
+  watches the DOM (MutationObserver) and swaps each emoji in a text node for a lucide line icon
+  (`web/js/icons_data.js`: `EMOJI_ICON` emoji -> name, `ICON_SVG` the paths, ISC licence `icons.LICENSE`); unknown
+  emoji are dropped, `<option>` text / title / placeholder / aria-label only lose them, arrows (→ ← ↳...) stay as
+  text, colour dots (🟢🟡🔴) become dots in the semantic colour. A new emoji = an entry in both maps (paths from
+  lucide.dev). Gotcha found on the way: writing an attribute that didn't change woke the observer forever (a tooltip
+  with "→" froze the page) - `_iconAttrs` only writes on a real change. Server-side emoji (job titles, log lines) are
+  swapped too when shown.
+- **Create page**: a "Create" title, one line saying what the studio does, Brain rot mode on the right, four quiet
+  cards (Random first, with an accent edge) each with a 12 x 12 pixel-art picture (`create.js` `PIXEL_ART` /
+  `pixelIcon`) - the page's one bit of colour. `sparkle()` does nothing now (callers kept), `mwMagic` = a small ring
+  + its text for 0.6 s; no card dealing with rotation, no shimmer / pulse / bob, no 3D button shadows.
+- **Motion**: only a slow pulse on things that are running (the queue dot, a running job in Logs, the 🌙 pill while
+  making), a sliding bar for a job without a percentage, short fades / rises for dialogs and popup steps.
+
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no
   procedural tail on actor rigs); speaking people are always Actors - role match, else a generic actor in new colours
@@ -2709,6 +2735,7 @@ too. CLI `python pipeline/review.py episodes/<id>.json` (needs the build folder)
 | Path | What |
 |---|---|
 | `web/server.py` | Stdlib HTTP server + job queue, REST API, Range-capable media, optional PIN (cookie; localhost exempt). Queue `LANES` = `render` (videos) / `scene` (set jobs: make_set, previews, 3D views, starter sets) / `other` (props, fx, music, sfx, imports, character previews, Postiz, GIF, voice tests); one job at a time per lane, `lane_of()` picks it from the job kind. `remember_look`, `AREAS` / `ROUTES` (most `/api/<head>` areas live in `web/*_web.py`), `POST /api/jobs/<id>/retry`, `POST /api/server/restart` (starts a detached copy that waits for the port). |
+| `web/js/icons.js`, `icons_data.js`, `web/fonts/` | Emoji in labels -> lucide line icons at run time; the three fonts (Inter, JetBrains Mono, VT323) with their licences. See "The web app's look". |
 | `web/js/*.js`, `style.css`, `index.html` | Vanilla SPA (no build), one file per page (see Code split: load order matters only for load-time code). Pages: Create (four buttons + the Custom Video popup), Ideas, Sets, Assets (tabs Props / Sprites / Imported / Actors / Animations / Effects / Music / Sounds; `#audio` still routes to Music/Sounds), Videos, Stats, Characters, GIF, Settings. Dialogs: `openModal({title, body, buttons, wide, onOpen})`, `uiConfirm()`, `uiPrompt()` - use these, never `prompt()`/`confirm()`. Mobile layout ≤760 px; PWA manifest + icons (`web/make_icons.py`). Create-page state is `CS`. |
 | `web/js/actors.js`, `actors_web.py` | Assets → Actors tab UI (loaded after the page files; generic actors grouped first) and `/api/actors` (+ `guests`/`keep`, `POST /api/actors/<id>/model` = VRoid upload → `assets/actors/rigs/`, previews at `/actorimg/`). |
 | `web/make_web.py` | `/api/ai` (titles, script), `series`, `batch`, `scenes`, `autodirect`, `variation`, `remix`, `factcheck`, `castcards`, `preview`, `translate`. |

@@ -31,12 +31,12 @@ async function pageIdeas() {
   const srcCount = {};
   d.ideas.forEach((it) => { if (!it.hidden) srcCount[ideaSrc(it)] = (srcCount[ideaSrc(it)] || 0) + 1; });
   app.innerHTML = `
-    <div class="assets-head"><div><h2>💡 Ideas</h2>
+    <div class="assets-head"><div><h2>Ideas</h2>
       <p class="muted small">What's trending today - Google Trends and News, Wikipedia, NASA, holidays, Reddit, Bluesky,
         Hacker News and YouTube - turned into video ideas by your AI, plus your own. Tap a title to make it a Custom Video.
         Ideas are never deleted: hide the ones you don't want.</p></div></div>
     <div class="id-top">
-      <div class="panel id-trend"><h3>🔥 Trending now</h3>
+      <div class="panel id-trend"><h3>Trending now</h3>
         <div class="id-trend-main"><button id="id-fetch" class="primary">🔄 Get everything trending</button>
           <span class="muted small" id="id-status">${d.fetching ? "🔄 Getting trending ideas (about a minute)…"
             : d.fetched ? `Everything last updated ${ago(d.fetched)}.` : "No trending ideas yet."}</span></div>
@@ -49,7 +49,7 @@ async function pageIdeas() {
             <span>${esc(v)}</span><small>${busy ? "pulling…" : s.needs ? "needs a key" : when ? ago(when) : "never"}</small></button>`;
         }).join("")}</div>
         <div class="inline-job" id="id-job"></div></div>
-      <div class="panel id-own"><h3>✍ Your own idea</h3>
+      <div class="panel id-own"><h3>Your own idea</h3>
         <div class="row" style="align-items:end;margin:0">
           <label style="flex:1">Idea<input type="text" id="id-new" placeholder="e.g. why cats knead blankets"></label>
           <button id="id-add">➕ Add</button></div>

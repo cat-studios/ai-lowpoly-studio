@@ -24,7 +24,7 @@ async function audioMusic(box) {
         <input type="range" id="m-vol" min="0" max="0.5" step="0.01" value="${st.audio.music_volume}"><span class="val mono" id="m-volv">${Math.round(st.audio.music_volume * 100)}%</span>
         <div class="help muted small">Quiet background bed under the voice (5% recommended). Fades in and out automatically.</div></div>
       <p class="muted small" style="margin:8px 0 0">Only use music you have the rights to (royalty-free / licensed for social media).</p></div>
-    <div class="panel"><h3>✨ Generate music</h3>
+    <div class="panel"><h3>Generate music</h3>
       <label>Style (genre, mood, instruments)<input type="text" id="mg-style" value="cheerful retro chiptune, video game, cute, upbeat"></label>
       <div class="chips" id="mg-chips">${["cheerful retro chiptune, video game, cute, upbeat", "lofi chill hip hop, soft piano, relaxed", "spooky halloween, music box, eerie", "epic orchestral adventure, heroic", "cute kawaii pop, bubbly synths", "funky bass groove, comedic", "dreamy ambient synth pads, calm", "fast 8-bit boss battle, intense"].map((s) => `<span class="chip">${esc(s)}</span>`).join("")}</div>
       <div class="row" style="margin-top:10px">

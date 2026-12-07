@@ -432,7 +432,7 @@ async function openCustomWizard() {
           const pill = (k, txt) => `<button class="cw-pill" data-goto="${k}">${txt}</button>`;
           const mus = W.music === "__default" ? "my usual music" : W.music === "__none" ? "no music" : W.music.split("/").pop();
           const amb = W.ambience === "__default" ? "usual ambience" : W.ambience === "__none" ? "no ambience" : W.ambience === "auto" ? "ambience per scene" : W.ambience;
-          box.innerHTML = frame("Ready when you are!", `
+          box.innerHTML = frame("Ready to render", `
             <div class="cw-sum-title">“${esc(W.title)}”</div>
             <div class="mw-sum cw-sum">
               ${pill(0, `${t.icon || "🎬"} ${esc(t.name || "")}`)}${pill(0, `⭐ ${esc(titleCase(W.character || META.settings.active_character))}${W.co_stars.length ? " + " + esc(W.co_stars.map(titleCase).join(", ")) : ""}${(W.regulars || []).length ? " + " + esc(W.regulars.map(titleCase).join(", ")) : ""}`)}
@@ -459,7 +459,7 @@ async function openCustomWizard() {
               <div class="btns" style="justify-content:center"><button id="cw-facts-go" class="small-btn">🔎 Check facts</button></div>
               <div id="cw-facts-job"></div><div id="cw-facts"></div></div>
             <div class="cw-go">
-              <button id="cw-render" class="primary cw-render">▶ ${W.editId ? "Render it again!" : "Render my video!"}</button>
+              <button id="cw-render" class="primary cw-render">▶ ${W.editId ? "Render again" : "Render the video"}</button>
               <div class="btns" style="justify-content:center"><button id="cw-save">💾 Save without rendering</button></div></div>`, "");
           wire();
           $("#cw-fresh", box).onchange = (e) => { W.fresh = e.target.checked; };

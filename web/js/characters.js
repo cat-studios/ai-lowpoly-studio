@@ -102,7 +102,7 @@ function drawCharacter(info) {
     toast(`Uploading ${f.name}…`);
     const job = await api("POST", `/api/characters/${p.id}/model`, undefined, { body: f, headers: { "X-Filename": encodeURIComponent(f.name) } });
     watchJob(job, $("#c-import"), (j) => {
-      if (j.status === "done") { toast("Model imported!"); pageCharacters(); } else toast("Import failed - see the log", true);
+      if (j.status === "done") { toast("Model imported"); pageCharacters(); } else toast("Import failed - see the log", true);
     });
   });
 }

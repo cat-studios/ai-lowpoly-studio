@@ -42,7 +42,7 @@ async function renderEpisode({ fresh = false } = {}) {
     if (j.status !== "done") { toast("Render failed - see the log", true); return reject(new Error("render failed - see the log")); }
     CS.result = { video: j.result.video + "?t=" + Date.now(), sheet: j.result.sheet + "?t=" + Date.now() };
     showResult(CS.result.video, CS.result.sheet);
-    toast("Video ready!");
+    toast("Video ready");
     resolve(j);
   }));
 }
@@ -66,18 +66,21 @@ async function pageCreate() {
   for (const s of setsList) if (META.catalog.sets[s.id]) META.catalog.sets[s.id].preview = s.preview;
   app.innerHTML = `
   <section class="panel create-hero">
-    <h2 class="hero-title">✨ What shall we make today?</h2>
-    <label class="check brainrot-check" title="Short chaotic lines, fast cuts, one word at a time, with the words from Settings → Brain rot mode">
-      <input type="checkbox" id="br-on" ${brainrotOn() ? "checked" : ""}> 🧠 Brain rot mode</label>
+    <div class="hero-head">
+      <div><h2 class="hero-title page-title">Create</h2>
+        <p class="hero-sub">The studio writes the script, builds the set, voices every line and renders a vertical Reel</p></div>
+      <label class="check brainrot-check" title="Short chaotic lines, fast cuts, one word at a time, with the words from Settings → Brain rot mode">
+        <input type="checkbox" id="br-on" ${brainrotOn() ? "checked" : ""}> Brain rot mode</label>
+    </div>
     <div class="hero-btns">
-      <button id="make-all" class="hero-btn" style="--d:0"><span class="hb-ico make-roll">🎲</span><b>Make a Random Video</b>
-        <small>Pick fun cards - the studio writes, builds and renders it all</small></button>
-      <button id="make-series" class="hero-btn" style="--d:1"><span class="hb-ico">📺</span><b>Make a Series</b>
-        <small>One idea, 1-4 episodes, each made and rendered for you</small></button>
-      <button id="make-batch" class="hero-btn" style="--d:2"><span class="hb-ico">🎬</span><b>Make a Batch</b>
-        <small>Several ideas at once - one video each, queued to render</small></button>
-      <button id="make-custom" class="hero-btn" style="--d:3"><span class="hb-ico">🪄</span><b>Custom Video</b>
-        <small>Step by step: your idea, your look, your script, your scenes</small></button>
+      <button id="make-all" class="hero-btn hb-main" style="--d:0"><span class="hb-ico">${pixelIcon("die")}</span><b>Make a Random Video</b>
+        <small>Pick a few cards, the studio does the rest</small></button>
+      <button id="make-series" class="hero-btn" style="--d:1"><span class="hb-ico">${pixelIcon("tv")}</span><b>Make a Series</b>
+        <small>One idea, 1-4 episodes, each made and rendered</small></button>
+      <button id="make-batch" class="hero-btn" style="--d:2"><span class="hb-ico">${pixelIcon("clap")}</span><b>Make a Batch</b>
+        <small>Several ideas at once, one video each</small></button>
+      <button id="make-custom" class="hero-btn" style="--d:3"><span class="hb-ico">${pixelIcon("wand")}</span><b>Custom Video</b>
+        <small>Step by step: idea, look, script, scenes, shots</small></button>
     </div>
     <div class="hero-foot"><span id="make-status" class="muted small"></span></div>
     <div class="make-bar"><i id="make-fill"></i></div>
@@ -97,7 +100,6 @@ async function pageCreate() {
     if (r.how === "render") await renderEpisode({ fresh: r.fresh });
     else { await saveEpisode(); toast("Saved ✓"); }
   });
-  $$(".hero-btn").forEach((b) => b.addEventListener("click", (ev) => sparkle(b, ev)));
   $("#br-on").onchange = (e) => { localStorage.setItem("lp_brainrot", e.target.checked ? "1" : "0"); toast(e.target.checked ? "Brain rot mode on" : "Brain rot mode off"); };
   if (CS.openWiz) { CS.openWiz = false; $("#make-custom").click(); }     // "Open in Custom Video" from the Videos page
   $("#make-batch").onclick = guard(() => openBatchPicker());
@@ -271,11 +273,10 @@ function mwPick(list, n, not = []) {
   return out;
 }
 
-function mwMagic(box, text) {        // the little show between steps (~0.9 s)
+function mwMagic(box, text) {        // a short pause with a working ring between the popup's steps
   return new Promise((res) => {
-    box.innerHTML = `<div class="mw-magic"><div class="mw-orbit">${Array.from("✨⭐💫🌟✨").map((c, i) =>
-      `<span style="--i:${i}">${c}</span>`).join("")}</div><div class="mw-wand">🪄</div><p>${esc(text)}</p></div>`;
-    setTimeout(res, matchMedia("(prefers-reduced-motion: reduce)").matches ? 150 : 950);
+    box.innerHTML = `<div class="mw-magic"><div class="mw-orbit"></div><p>${esc(text)}</p></div>`;
+    setTimeout(res, matchMedia("(prefers-reduced-motion: reduce)").matches ? 150 : 600);
   });
 }
 
@@ -296,7 +297,7 @@ async function openMakeWizard() {
       const showStep = async (i) => {
         if (i >= MW_STEPS.length) return lastStep();
         const st = MW_STEPS[i];
-        await mwMagic(box, i === 0 ? "Shuffling the ideas…" : ["Mixing the magic…", "Rolling the dice…", "Sprinkling stardust…", "Asking the stars…"][i % 4]);
+        await mwMagic(box, i === 0 ? "Picking ideas…" : ["Dealing three cards…", "Picking the next cards…"][i % 2]);
         const deal = (not = []) => (st.key === "topic" && trendCards.length
           ? [...mwPick(trendCards, 1, not), ...mwPick(st.cards, 2, not)].sort(() => Math.random() - 0.5) : mwPick(st.cards, 3, not));
         let shown = deal();
@@ -314,10 +315,10 @@ async function openMakeWizard() {
         draw();
       };
       const lastStep = async () => {
-        await mwMagic(box, "Almost there…");
+        await mwMagic(box, "Last step…");
         box.innerHTML = `<div class="mw-step">
           <div class="mw-dots">${MW_STEPS.map(() => '<i class="done"></i>').join("")}<i class="on"></i></div>
-          <h3>✍️ Anything else? <span class="muted small">(optional)</span></h3>
+          <h3>Anything else <span class="muted small">(optional)</span></h3>
           <p class="mw-sum">${MW_STEPS.map((s) => `<span>${s.icon} ${esc(picks[s.key] || "")}</span>`).join("")}</p>
           <textarea id="mw-note" rows="3" placeholder="e.g. she's scared of the dark; end with a twist - or leave it empty"></textarea>
           <div class="btns" style="justify-content:center"><button id="mw-back">← Back</button>
@@ -335,18 +336,26 @@ async function openMakeWizard() {
   });
 }
 
-// a little burst of stars where a button was pressed
-const SPARKS = ["✨", "⭐", "💫", "🌟"];
-function sparkle(el, ev) {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const r = el.getBoundingClientRect();
-  const x = ev?.clientX || r.left + r.width / 2, y = ev?.clientY || r.top + r.height / 2;
-  for (let i = 0; i < 9; i++) {
-    const s = document.createElement("span"), a = Math.random() * Math.PI * 2, d = 30 + Math.random() * 45;
-    s.className = "spark"; s.textContent = SPARKS[i % SPARKS.length];
-    s.style.left = x + "px"; s.style.top = y + "px";
-    s.style.setProperty("--dx", Math.cos(a) * d + "px"); s.style.setProperty("--dy", Math.sin(a) * d + "px");
-    document.body.appendChild(s);
-    setTimeout(() => s.remove(), 750);
-  }
+// Pressed buttons used to throw a burst of stars; the popups still call this, it does nothing now (unslop, 2026-12-08)
+function sparkle() {}
+
+// The Create page's four buttons each carry one tiny pixel-art picture (12 x 12, drawn crisp) - the page's one bit of colour
+const PIXEL_PAL = { L: "#c9aed8", D: "#2a2430", W: "#f3ead8", P: "#ffb3cf", Y: "#e8c06a", B: "#8fb8de" };
+const PIXEL_ART = {
+  die: [".LLLLLLLLLL.", "LWWWWWWWWWWL", "LWDDWWWWDDWL", "LWDDWWWWDDWL", "LWWWWWWWWWWL", "LWWWWDDWWWWL",
+        "LWWWWDDWWWWL", "LWWWWWWWWWWL", "LWDDWWWWDDWL", "LWDDWWWWDDWL", "LWWWWWWWWWWL", ".LLLLLLLLLL."],
+  tv: ["...L....L...", "....L..L....", ".....LL.....", "LLLLLLLLLLLL", "LDDDDDDDDLLL", "LDBBBBBBDLYL",
+       "LDBWBBBBDLLL", "LDBBBBBBDLYL", "LDBBBBBPDLLL", "LDDDDDDDDLLL", "LLLLLLLLLLLL", ".D........D."],
+  clap: ["DWWDDWWDDWWD", "DWWDDWWDDWWD", "............", "LLLLLLLLLLLL", "LWWWWWWWWWWL", "LWDDDDDDDDWL",
+         "LWWWWWWWWWWL", "LWDDDDDWWWWL", "LWWWWWWWWWWL", "LWDDDDDDDWWL", "LWWWWWWWWWWL", "LLLLLLLLLLLL"],
+  wand: [".........Y..", "........YYY.", ".........Y..", ".....P......", "....PPP.....", ".....P..L...",
+         ".......LD...", "......LD....", ".....LD.....", "....LD......", "...LD.......", "..WD........"],
+};
+function pixelIcon(name) {
+  const rows = PIXEL_ART[name] || [];
+  let rects = "";
+  rows.forEach((row, y) => [...row].forEach((c, x) => {
+    if (PIXEL_PAL[c]) rects += `<rect x="${x}" y="${y}" width="1" height="1" fill="${PIXEL_PAL[c]}"/>`;
+  }));
+  return `<svg class="px" viewBox="0 0 12 12" aria-hidden="true">${rects}</svg>`;
 }

@@ -498,7 +498,7 @@ function settingsSearch() {
 }
 
 function previewPanel() {
-  return `<div class="panel"><h3>▶ Try it on a video</h3>
+  return `<div class="panel"><h3>Try it on a video</h3>
     <p class="muted small" style="margin-top:0">Saves, then re-applies the look, captions and branding to a video you've already rendered (fast - no 3D render). Render size and frame rate need a full render.</p>
     <label>Video<select id="s-ep">${S_EPS.map((e) => `<option value="${esc(e.id)}">${esc(e.title || e.id)}</option>`).join("")}</select></label>
     <div class="btns"><button id="s-preview" ${S_EPS.length ? "" : "disabled"}>▶ Preview</button></div>
@@ -515,17 +515,17 @@ function bindPreview(st) {
 }
 
 function maintenanceHtml() {
-  return `<div class="panel"><h3>💾 Free up disk space</h3><div id="s-disk" class="small"><span class="muted">Measuring…</span></div></div>
+  return `<div class="panel"><h3>Free up disk space</h3><div id="s-disk" class="small"><span class="muted">Measuring…</span></div></div>
     <div class="s-maint">
-      <div class="panel"><h3>🔄 Restart the app</h3>
+      <div class="panel"><h3>Restart the app</h3>
         <p class="muted small">Starts the app again with the same settings and loads new code. Anything still running stops.</p>
         <button id="s-restart">🔄 Restart the app</button><div id="s-restart-msg" class="muted small" style="margin-top:6px"></div></div>
-      <div class="panel"><h3>🔌 Test the connections</h3>
+      <div class="panel"><h3>Test the connections</h3>
         <p class="muted small">Saves first, then asks each service if it answers. The status dot at the top checks everything.</p>
         <div class="btns" style="margin:0"><button id="t-ollama">🖥 Test Ollama</button><button id="t-comfy">🖼 Check ComfyUI</button></div>
         <div id="t-out" class="small" style="margin-top:8px"></div></div>
     </div>
-    <div class="panel s-danger"><h3>↩ Reset to defaults</h3>
+    <div class="panel s-danger"><h3>Reset to defaults</h3>
       <p class="muted small">Every setting goes back to its default. Kept: your active character, the Postiz and Zipline connections and the phone PIN.</p>
       <button id="s-reset" class="danger">↩ Reset all settings</button></div>`;
 }
