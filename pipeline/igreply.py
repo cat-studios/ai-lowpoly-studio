@@ -329,6 +329,26 @@ def _paged(token, path, max_pages=5, **params):
     return out
 
 
+REPLY_FIELDS = "replies{id,text,timestamp,username,from}"
+
+
+def with_replies(comments):
+    """Top-level comments + the replies under them (someone answering "MONEY" under your first comment)."""
+    out = []
+    for cm in comments:
+        out.append(cm)
+        out += [r for r in ((cm.get("replies") or {}).get("data") or []) if isinstance(r, dict)]
+    return out
+
+
+def unseen_count(post, comments):
+    """How many comments Instagram counts on the post that its API didn't give us."""
+    try:
+        return max(0, int(post.get("comments_count") or 0) - len(comments))
+    except (TypeError, ValueError):
+        return 0
+
+
 def _ts(s):
     try:
         import calendar
@@ -341,7 +361,7 @@ def run_once(log=print, dry=False, now=None):
     """Read the comments of recent posts and answer the keyword ones. Returns a summary dict (also stored)."""
     c = cfg()
     token, uid = creds(c)
-    summary = {"at": time.time(), "posts": 0, "comments": 0, "replied": 0, "errors": []}
+    summary = {"at": time.time(), "posts": 0, "comments": 0, "replied": 0, "errors": [], "unseen": 0}
     if not token or not uid:
         summary["errors"].append("no Instagram token / account id (Settings -> 📸 Instagram)")
         return summary
@@ -360,7 +380,8 @@ def run_once(log=print, dry=False, now=None):
     public_on = c.get("public_reply", True)
     sent = 0
     try:
-        posts = _call("GET", f"{uid}/media", token, fields="id,caption,timestamp,permalink,username", limit=40)
+        posts = _call("GET", f"{uid}/media", token, fields="id,caption,timestamp,permalink,username,comments_count",
+                      limit=40)
         posts = posts.get("data") or []
     except IgError as exc:
         summary["errors"].append(str(exc))
@@ -377,10 +398,16 @@ def run_once(log=print, dry=False, now=None):
         me = me or str(post.get("username") or "").lower()
         summary["posts"] += 1
         try:
-            comments = _paged(token, f"{post['id']}/comments", fields="id,text,timestamp,username,from", limit=50)
+            comments = with_replies(_paged(token, f"{post['id']}/comments",
+                                           fields="id,text,timestamp,username,from," + REPLY_FIELDS, limit=50))
         except IgError as exc:
             summary["errors"].append(f"{key}: {exc}")
             continue
+        unseen = unseen_count(post, comments)
+        if unseen:                       # production 2026-12-07: a MONEY comment counted (comments_count 2) but never
+            summary["unseen"] += unseen  # handed to apps - Meta leaves out restricted accounts' comments (and others)
+            log(f"[reply] {key}: Instagram counts {post.get('comments_count')} comment(s) but shows the studio "
+                f"{len(comments)} - {unseen} are hidden from apps")
         for cm in comments:
             summary["comments"] += 1
             cid = cm.get("id")
