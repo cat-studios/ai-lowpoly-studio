@@ -602,6 +602,8 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
     direct_story.limit_meters(shots)          # a meter changes 3 times a video at most
     if story_fx:                           # a recap line cuts back to each thing it names
         direct_story.recap_cutaways(shots, cast)
+    if camera not in catalog.CAMERAS and not vibe and not montage_end and not cams:
+        direct_story.steady_cameras(shots)     # one camera a line: beats punch in / out, no angle every 2 words
     for s in shots:
         s.pop("_set_expr", None)
         s.pop("_set_cam", None)

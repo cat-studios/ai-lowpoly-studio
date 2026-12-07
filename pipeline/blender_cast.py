@@ -693,6 +693,9 @@ def animate_thing(who, info, side):
         cap = HOLD_MAX_WRITING if (d or {}).get("sign") or info.get("magnifier") else HOLD_MAX
         size = min(cap, max(HOLD_MIN, big)) / big
         print(f"[cast] {who}: held - {big:.2f} m on its biggest side, shown at {big * size:.2f} m")
+    if (d or {}).get("person") or info.get("actor"):
+        info.pop("demo", None)              # a person played by a model is never a demo thing: a speaking business
+        #                                     man came out 0.9 m tall in the background (production, 2026-12-07)
     if info.get("demo") and not info.get("scale") and not held_ever:
         # a model of the thing she's talking about, beside her (a planet, a volcano, a bee): DEMO_H tall, whatever
         # its real size - a 1:1 Mars would fill the set, a 1:1 bee would be a speck

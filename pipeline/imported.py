@@ -1269,6 +1269,13 @@ COMPOUNDS = ("hot dog", "corn dog", "dog house", "dog bowl", "dog bed", "dog toy
 PACK_LOCK, PACK_PREFER = False, None    # make_set (style B): models for one set come from one pack
 
 
+# Buildings and vehicles: a model whose name has one of these (and the thing asked for doesn't) is that big thing,
+# whatever its other words say - packs name files noun-first ("tower-watch", "house-door", "ship-wheel")
+BIG_NOUNS = {"tower", "house", "building", "castle", "ship", "boat", "bridge", "station", "shop", "store", "tent",
+             "cabin", "hut", "truck", "bus", "train", "plane", "fortress", "temple", "church", "barn", "factory",
+             "lighthouse", "skyscraper"}
+
+
 def match(kind, looks="", setting=""):
     """The imported model for `kind`, as a prop definition (same shape as propgen's), or None.
     - The LAST word of the name is the thing itself ("mail van", "police car", "ice cream truck"): a model must be
@@ -1302,6 +1309,9 @@ def match(kind, looks="", setting=""):
             if any(head in cw.split() and cw in seen_name and cw not in kind.lower().replace("_", " ")
                    for cw in COMPOUNDS):
                 continue                    # "Raw Hot Dog" is food, not a dog (it played the dog in a video)
+            if (BIG_NOUNS & set(seen_name.split())) - set(kw) and head not in BIG_NOUNS:
+                continue                    # Kenney's "tower-watch" is a watchtower, not a watch (a 15 m "watch"
+                #                             filled half the frames of a production video, 2026-12-07)
             if m.get("original_name") and m.get("name"):
                 # renamed by the picture model (Name & describe): what it SEES wins over the file name - the file
                 # "building-structure" is a "Wooden Farm Fence" and was used as a city's buildings; and the thing is

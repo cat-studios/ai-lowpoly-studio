@@ -945,22 +945,29 @@ def walls(pal):
     wl = P("cube", "wall_left", (-hw - 0.1, 0, 2.5), (0.1, hd + 0.2, 2.5), shade(wall, 0.95), None)
     P("cube", "trim_left", (-hw, 0, 0.6), (0.05, hd + 0.2, 0.6), trim, None)
     for w in (wb, wl):
+        w["room_wall"] = True            # blender_build keeps cameras inside these (a camera behind one saw a slab)
         texture_world_uv(w, "walls", size=2.5)
         detail(w, "wall", "walls")
-    dollhouse_walls(hw, hd, shade(wall, 0.9))
+    dollhouse_walls(hw, hd, shade(wall, 0.9), side=shade(wall, 0.95), trim=trim)
 
 
-def dollhouse_walls(hw, hd, colour):
+def dollhouse_walls(hw, hd, colour, side=None, trim=None):
     """The front (camera side) and right walls of a room, seen only from inside: a camera that looks back
     toward the usual camera side (the lead camera on a walk) sees a wall, a camera outside the room looks
     straight through it (back faces culled, no shadows)."""
     y0 = -hd - 1.0                                          # where the floor ends
-    for name, verts in (("wall_front", [(-hw, y0, 0), (hw, y0, 0), (hw, y0, 9), (-hw, y0, 9)]),
-                        ("wall_right", [(hw, y0, 0), (hw, hd, 0), (hw, hd, 9), (hw, y0, 9)])):
+    # the right wall matches the left one (5 m, its shade, a trim): at 9 m tall and plain it stood over the back
+    # wall's top as a bare slab in every shot looking that way (production 2026-12-07)
+    walls_ = [("wall_front", [(-hw, y0, 0), (hw, y0, 0), (hw, y0, 9), (-hw, y0, 9)], colour),
+              ("wall_right", [(hw, y0, 0), (hw, hd, 0), (hw, hd, 5), (hw, y0, 5)], side or colour)]
+    if trim:
+        walls_.append(("trim_right", [(hw - 0.05, y0, 0), (hw - 0.05, hd, 0), (hw - 0.05, hd, 1.2),
+                                      (hw - 0.05, y0, 1.2)], trim))
+    for name, verts, col in walls_:
         me = bpy.data.meshes.new(name)
         me.from_pydata(verts, [], [(0, 3, 2, 1)])             # facing into the room
         me.update()
-        me.materials.append(H.mat(colour))
+        me.materials.append(H.mat(col))
         o = bpy.data.objects.new(name, me)
         H.scene.collection.objects.link(o)
         texture_world_uv(o, "walls", size=2.5)

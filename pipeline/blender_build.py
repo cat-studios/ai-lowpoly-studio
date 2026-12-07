@@ -2607,18 +2607,25 @@ def _clear_view(views, off):
 # behind one sees straight through it - and the fixed camera distances (wide 6 m, tiny 11 m) put cameras behind
 # the walls of small rooms (the user's test). A ray from her head to the camera; a wall in the way pulls the camera
 # in to just inside it, and when that leaves too little room it swings round her to the most open side.
+# Rooms too (2026-12-07): the back and left walls are solid boxes, and side / high / wide cameras that swung round
+# her stood outside them - a flat wall slab filled a third to half of the frame in every indoor production video.
 MAP_BVH = None
-if (EP.get("set_recipe") or {}).get("map"):
+if (EP.get("set_recipe") or {}).get("map") or any(o.get("room_wall") for o in scene.objects):
     from mathutils.bvhtree import BVHTree
     bpy.context.view_layer.update()
     _mv, _mp = [], []
-    for _o in [o for o in scene.objects if o.get("map_mesh") and o.type == "MESH"]:
+    for _o in [o for o in scene.objects if (o.get("map_mesh") or o.get("room_wall")) and o.type == "MESH"]:
         _base = len(_mv)
         _mv += [_o.matrix_world @ v.co for v in _o.data.vertices]
         _mp += [[_base + i for i in poly.vertices] for poly in _o.data.polygons]
     if _mp:
         MAP_BVH = BVHTree.FromPolygons(_mv, _mp)
 WALL_PAD = 0.35            # the camera stays this far inside a wall
+# a room (not a map, not outdoors): half its width - cameras stay SIDE_PAD in from the side walls
+_rr = EP.get("set_recipe") or {}
+ROOM_HW = (float((_rr.get("room") or [14.0, 12.0])[0]) / 2
+           if any(o.get("room_wall") for o in scene.objects) and not _rr.get("map") else 0.0)
+SIDE_PAD = 1.6
 WALL_MIN = 1.6             # less room than this (wide shots): try another side of her
 EYE = 1.2                  # the ray starts at her head height
 
@@ -2698,13 +2705,16 @@ for si, shot in enumerate(SHOTS):
         sp_at, her_at = SP["loc"][fm].copy(), char_loc[fm].copy()
         sp_at.z = her_at.z = 0.0
         best_off = None
-        for da in (0.0, 0.6, -0.6, 1.0, -1.0, 1.4, -1.4):
+        for da in (0.0, 0.5, -0.5, 0.9, -0.9, 1.3, -1.3, 1.7, -1.7):
             a = a0 + da
             o = Vector((off.x * math.cos(a) - off.y * math.sin(a), off.x * math.sin(a) + off.y * math.cos(a), off.z))
             cam_at = sp_at + Vector((o.x, o.y, 0.0))
-            seg = sp_at - cam_at
-            u = max(0.0, min(1.0, (her_at - cam_at).dot(seg) / max(seg.length_squared, 1e-6)))
-            if (cam_at + seg * u - her_at).length > 0.55 or u > 0.97:     # she isn't in the way
+            to_sp, to_her = sp_at - cam_at, her_at - cam_at
+            # she's in the way when she stands nearer the lens than them and inside the frame's width (a vertical
+            # frame is narrow: ~0.3 rad each side) - "0.55 m off the sight line" let her back fill half of their
+            # medium shots (production 2026-12-07)
+            ang = to_sp.angle(to_her) if to_her.length > 0.05 and to_sp.length > 0.05 else 0.0
+            if to_her.length >= to_sp.length * 0.97 or ang > 0.36:
                 best_off = o
                 break
         off = best_off or Vector((off.x * math.cos(a0) - off.y * math.sin(a0),
@@ -2849,8 +2859,15 @@ for si, shot in enumerate(SHOTS):
         off = _wall_clear(views, off, reach=1.3 if move_ in ("push_in", "pull_out") else 1.0,
                           spins=(-0.6, 0.0, 0.6) if move_ == "orbit" else (0.0,))
         if (off - before).length > 0.05:
-            print(f"[cam] shot {si + 1} ({name}): a map wall in the way - camera "
+            print(f"[cam] shot {si + 1} ({name}): a wall in the way - camera "
                   f"{Vector((before.x, before.y, 0)).length:.1f} m -> {Vector((off.x, off.y, 0)).length:.1f} m from her")
+    if ROOM_HW and not cut and abs(center.x + off.x) > ROOM_HW - SIDE_PAD:
+        # inside a room the camera keeps clear of the side walls: 0.5 m from one it looked along the wall, a flat
+        # slab over a third of the frame (every indoor production video, 2026-12-07)
+        lim = max(0.0, ROOM_HW - SIDE_PAD)
+        x = max(-lim, min(lim, center.x + off.x))
+        print(f"[cam] shot {si + 1} ({name}): too near a side wall - camera moved {abs(center.x + off.x - x):.1f} m in")
+        off = Vector((x - center.x, off.y, off.z))
     cd = bpy.data.cameras.new(f"cam{si}")
     cd.lens = lens
     cd.clip_start, cd.clip_end = 0.05, 300

@@ -267,7 +267,8 @@ def key_of(name):
     return PW.singular(PW.head((thing_name(raw) or raw).replace("_", " ")))
 
 
-OVERLAYS = {"meter", "gauge", "healthbar", "hp"}       # the game overlays' words: drawn on screen, never a model
+OVERLAYS = {"meter", "gauge", "healthbar", "hp", "pov", "header", "heading", "battery", "popup", "caption",
+            "subtitle", "hud"}    # on-screen words, never a model ("POV: you are curious" became a Made 3D blob, 2026-12-07)
 
 
 def is_junk(name, title=""):
@@ -367,6 +368,10 @@ def apply(lines, beats, visuals, log=print, title=""):
         elif name and PW.not_a_thing(name):
             log(f"  [plan] line {li + 1}: '{show}' isn't one object - not brought on")
         cam = SHOTS.get(v.get("shot") or "", "")
+        hook = li == 0                  # the hook is the director's close-up push-in: the plan's "high, point" on
+        #                                 line 1 filmed the opening from the ceiling (production 2026-12-07)
+        if hook:
+            cam = ""
         if label.strip() and cam in ("pov", "high"):
             cam = ""                    # someone else's line: the viewer's-eye / top-down shots are hers (a POV on
                                         # ratboy's line filmed him dark, from under a thing - 2026-12-05)
@@ -380,7 +385,7 @@ def apply(lines, beats, visuals, log=print, title=""):
         if anim in SOCIAL and not SOCIAL_SAID.search(text):
             anim = None          # a hug / kiss only when the line says so (production 2026-12-07: "[hug]" on
                                  # "Every hallway memory gone..." - she hugged puppygirl for no reason)
-        if anim and not held and not (own_toks & set(catalog.ANIMS)) and not (is_new and new_do >= MAX_NEW_DO):
+        if anim and not hook and not held and not (own_toks & set(catalog.ANIMS)) and not (is_new and new_do >= MAX_NEW_DO):
             add.append(anim)
             new_do += is_new
         if add:
