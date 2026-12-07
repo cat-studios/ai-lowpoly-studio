@@ -173,7 +173,8 @@ YouTube's popular videos (with a free API key) and the day's top posts from subr
 address in Settings → 💡 Ideas & fact check, where every source can be switched off and the subreddit list
 edited; when Redlib doesn't answer, the free Arctic Shift archive stands in with posts a few days old;
 adult posts are included) - turned into video ideas for an adult audience by your AI (no real people, brands or film/game franchises),
-plus your own ideas. The list refreshes by itself every 12 hours (or press 🔄). Per idea: ✨ Titles (tap a title to
+plus your own ideas. Auto-make, the weekly plan and the 🔥 trending cards use Reddit ideas first (after ⭐ starred
+ones). The list refreshes by itself every 12 hours (or press 🔄). Per idea: ✨ Titles (tap a title to
 make it as a Custom Video), 🪄 Custom Video, 📺 Series, ☆ star, 🙈 hide. Ideas used for a video are marked used, so
 you don't repeat yourself. Trending ideas also show up in Custom Video's first step, among the random video's topic
 cards and in the series popup.

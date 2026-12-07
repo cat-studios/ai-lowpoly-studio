@@ -44,6 +44,9 @@ def due(plan, st, now=None):
     return now.weekday() == day and now.hour >= int(plan.get("hour", 3)) and st.get("last_week") != week_of(now)
 
 
+PREFER_SOURCES = ("reddit",)      # idea sources used before the others (pick, ideas.fresh)
+
+
 def kind_rank():
     """Kinds of video, best first by average views on the Stats page (kinds with 2+ numbers only)."""
     try:
@@ -58,7 +61,7 @@ def kind_rank():
 
 
 def pick(db, n, rank=()):
-    """n ideas: never used or hidden, starred first, then the newest - mixed kinds of video (one of each before
+    """n ideas: never used or hidden, starred first, then Reddit's, then the rest, newest first - mixed kinds of video (one of each before
     a second of any). rank = kinds best first: they're taken first, so with more kinds than slots the weakest drop out."""
     try:
         from ideas import name_problem
@@ -68,19 +71,25 @@ def pick(db, n, rank=()):
     pool = [it for it in db.get("ideas", []) if not it.get("hidden") and not it.get("used")
             and not name_problem(f"{it.get('topic', '')}. {it.get('angle', '')}", it.get("trend") or "",
                                      subject=it.get("topic", ""))]
-    pool.sort(key=lambda it: (not it.get("starred"), -float(it.get("added") or it.get("time") or 0)))
-    by_kind, order = {}, []
-    for it in pool:
-        k = it.get("template") or "what_if"
-        if k not in by_kind:
-            order.append(k)
-        by_kind.setdefault(k, []).append(it)
-    order.sort(key=lambda k: rank.index(k) if k in rank else len(rank))     # unranked kinds keep their order
+    pool.sort(key=lambda it: -float(it.get("added") or it.get("time") or 0))
+    # tiers, each used up before the next: starred, then Reddit (far more unique ideas than the news / trends
+    # sources - the user, 2026-12-07), then the rest; inside a tier, mixed kinds (one of each before a second)
+    tiers = [[it for it in pool if it.get("starred")],
+             [it for it in pool if not it.get("starred") and it.get("source") in PREFER_SOURCES],
+             [it for it in pool if not it.get("starred") and it.get("source") not in PREFER_SOURCES]]
     out = []
-    while len(out) < n and any(by_kind.values()):
-        for k in order:
-            if by_kind[k] and len(out) < n:
-                out.append(by_kind[k].pop(0))
+    for tier in tiers:
+        by_kind, order = {}, []
+        for it in tier:
+            k = it.get("template") or "what_if"
+            if k not in by_kind:
+                order.append(k)
+            by_kind.setdefault(k, []).append(it)
+        order.sort(key=lambda k: rank.index(k) if k in rank else len(rank))     # unranked kinds keep their order
+        while len(out) < n and any(by_kind.values()):
+            for k in order:
+                if by_kind[k] and len(out) < n:
+                    out.append(by_kind[k].pop(0))
     return out
 
 

@@ -85,7 +85,8 @@ class Calendar(unittest.TestCase):
     def test_missed_and_lost_jobs(self):
         a = schedule.add("v", "instagram", None, {})
         b = schedule.add("v", "instagram", None, {})
-        schedule.tick(lambda i: "J", lambda j: None, now=b["at"] + 60)      # both start
+        schedule.tick(lambda i: "J", lambda j: None, now=a["at"] + 60)      # both start (the slots can be
+        schedule.tick(lambda i: "J", lambda j: None, now=b["at"] + 60)      # a day apart - more than LATE_HOURS)
         schedule.tick(lambda i: "J", lambda j: "gone", now=b["at"] + 120)   # the studio restarted meanwhile
         self.assertTrue(all(i["status"] == "failed" for i in schedule.items()))
         c = schedule.add("v", "instagram", None, {})

@@ -603,10 +603,12 @@ def mark_used(iid, episode_id):
 
 
 def fresh(limit=12, region=None):
-    """New ideas for the cards: not hidden, not used, newest trend first (starred ones first)."""
+    """New ideas for the cards: not hidden, not used - starred first, then Reddit's (weekly.PREFER_SOURCES), newest
+    trend first."""
     db = load()
     out = [i for i in db["ideas"] if not i["hidden"] and not i["used"] and (not region or i["region"] == region)]
-    out.sort(key=lambda i: (not i["starred"], -i.get("seen", 0)))
+    prefer = ("reddit",)
+    out.sort(key=lambda i: (not i["starred"], i.get("source") not in prefer, -i.get("seen", 0)))
     return out[:limit]
 
 
