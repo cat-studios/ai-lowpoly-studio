@@ -914,7 +914,7 @@ gives you the AI's caption to copy.)
 
 ## Fewer things on screen, real furniture to sit and lie on
 
-- A video brings on **at most 4 things** (balloons, drinks, smokes, magnifiers, signs, labelled papers and
+- A video brings on **at most 3 things** (balloons, drinks, smokes, magnifiers, signs, labelled papers and
   actors don't count). The same thing twice ("snowflake", "snowflake melts") is one thing, and names that say nothing
   ("tiny", "five tools", "counter reads 6", "grimy pub") are never brought on. A "bed with a speaker" is matched as
   a bed, not a speaker.
@@ -922,6 +922,15 @@ gives you the AI's caption to copy.)
   sofa (along it, filmed from the side). A set without any keeps her standing - unless the line says the floor
   ("lying on the grass", "on the rug"). Pet beds and cat trees don't count. "Tired" / "the rest of the day" no longer
   make her sit. A couch date in a set with no sofa moves to the Living Room.
+
+- Things shown beside her **stay at least two lines** and never pop in and out on the same shot; one that would
+  leave and come back a moment later just stays. Rooms and places ("school hallway") and walls / ceilings are never
+  shown as props.
+- Things in her hand are **hand-sized: at most 30 cm** on their biggest side (signs and papers 42 cm, so they can be
+  read). Balloons stay full size.
+- A **hug** (or any action) that runs over several quick shots of one line plays once, not again on every cut, and
+  the AI plan no longer adds a hug to a line that doesn't talk about one.
+- **Guests walk round** her and the co-stars instead of through them, and never land on top of a co-star.
 
 ## 🔁 After a restart or reboot
 

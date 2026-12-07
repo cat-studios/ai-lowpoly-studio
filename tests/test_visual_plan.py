@@ -105,7 +105,7 @@ class Recap(unittest.TestCase):
                  "So clip it to the headboard with a binder clip.", "Better: an outlet robot that drives to you.",
                  "So the bed gets wheels and drives to the wall!",
                  "A longer cable, a binder clip, an outlet robot, a bed with wheels. Solved."]
-        vis = [{"show": "phone charger", "do": "lies in bed", "shot": "top"},
+        vis = [{"show": "", "do": "lies in bed", "shot": "top"},      # (3 things a video since 2026-12-07)
                {"show": "a long usb cable", "do": "holds it up", "shot": "thing"},
                {"show": "binder clip", "do": "points", "shot": "thing"},
                {"show": "outlet robot", "do": "points at it", "shot": "thing"},
@@ -115,7 +115,7 @@ class Recap(unittest.TestCase):
         last = max(s.get("beat_group", 0) for s in r["shots"])
         cuts = [s.get("cutaway") for s in r["shots"] if s.get("beat_group") == last and s.get("cutaway")]
         self.assertGreaterEqual(len(cuts), 3)
-        self.assertLessEqual(len([w for w, c in r["cast"].items() if c.get("type") == "thing"]), 4)   # a video's cap
+        self.assertLessEqual(len([w for w, c in r["cast"].items() if c.get("type") == "thing"]), 3)   # a video's cap
         self.assertEqual(r["cast"]["outlet_robot"]["type"], "thing")      # a robot gadget, not a person
 
     def test_first_thing_only_and_medium_on_arrival(self):

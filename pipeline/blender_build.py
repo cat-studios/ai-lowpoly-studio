@@ -2219,7 +2219,39 @@ def build_track(who, start_pos):
     for i, s in enumerate(segs):     # env() only ramps at the very start/end; the Smoother blends the rest
         s["prev_same"] = i > 0
         s["next_same"] = i + 1 < len(segs)
+    carry_on(segs)
     return segs
+
+
+def carry_on(segs):
+    """One action over the beats of one line plays ONCE: each beat's shot is its own segment, so a hug on a line cut
+    into three shots opened and closed its arms three times (production 2026-12-07, "What if a whole school
+    vanished overnight?"), and a point over four beats pointed four times. Neighbouring segments with the same
+    action (and target) in the same script line share one clock: "_t0" = seconds already played, "_T" = the whole
+    run's length."""
+    run = []
+
+    def close():
+        if len(run) > 1:
+            tot = sum(x["n"] for x in run) / FPS
+            done = 0.0
+            for x in run:
+                x["_t0"], x["_T"] = done, tot
+                done += x["n"] / FPS
+        run.clear()
+
+    for s in segs:
+        prev = run[-1] if run else None
+        same = (prev is not None and s["anim"] == prev["anim"] and s["anim"] not in MOVE_ANIMS
+                and s["anim"] != "idle" and prev["f0"] + prev["n"] == s["f0"]
+                and s["a"].get("at") == prev["a"].get("at")
+                and SHOTS[s["shot"]].get("beat_group") is not None
+                and SHOTS[s["shot"]].get("beat_group") == SHOTS[prev["shot"]].get("beat_group")
+                and not SHOTS[s["shot"]].get("cutaway"))
+        if not same:
+            close()
+        run.append(s)
+    close()
 
 
 TALK_TURN = 0.65     # a speaker in a conversation turns this much of the way to who they talk to (face still seen)
@@ -2401,7 +2433,7 @@ for who, tr in TRACKS.items():
             p = default_pose()
             p["loc"] = s["p0"].copy()
             p["yaw"] = lerp_angle(s["y0"], s["y1"], smooth(t / 0.3)) if s["anim"] not in MOVE_ANIMS else s["y0"]
-            ANIMS[s["anim"]](p, t, T, s)
+            ANIMS[s["anim"]](p, t + s.get("_t0", 0.0), s.get("_T", T), s)     # (carry_on: one clock per line)
             if s["a"].get("_sit_at") is not None:
                 p["loc"] = s["a"]["_sit_at"].copy()     # on the chair (pos stays where she stood: she gets up there)
             seat_now = s["a"].get("_seat") is not None

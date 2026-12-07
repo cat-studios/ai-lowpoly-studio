@@ -25,6 +25,7 @@ import settings as S  # noqa: E402
 from progress import FrameWatcher, report, quiet  # noqa: E402
 import sfx as sfxlib  # noqa: E402
 import overlays  # noqa: E402
+import propwords as PW  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 BLENDER_DEFAULT = r"C:\Program Files\Blender Foundation\Blender 5.3\blender.exe"
@@ -1412,7 +1413,9 @@ def resolve_cutaways(ep, log=print):
             shot.pop("cutaway", None)
             log(f"  cutaway (shot {i + 1}) '{text}' skipped - the line doesn't talk about it")
             continue
-        if autodirect.is_abstract(subject or words):
+        if autodirect.is_abstract(subject or words) or PW.not_a_thing(" ".join(subject or words)):
+            # (also walls, ceilings, floors: production 2026-12-07's pet door Top 5 cut to "wall", "high wall",
+            # "low wall" and "ceiling")
             shot.pop("cutaway", None)
             log(f"  cutaway (shot {i + 1}) '{text}' skipped - nothing solid to show")
             continue

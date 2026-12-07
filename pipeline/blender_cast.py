@@ -93,6 +93,9 @@ FOCUS = {}      # shot index -> where something arrives in that shot (cameras fr
 DEMO_ON = {}    # shot index -> the frame the demo thing framed in it arrived (demo_focus: the newest one wins)
 LIVE = []       # demo things beside her: (position, radius, first frame, last frame) while they're on stage
 PERSON_R = 0.45  # a main character's own room on the floor (a thing comes no closer than this + its radius)
+HOLD_MIN = 0.12          # a held thing's biggest side at least (a coin is still seen)...
+HOLD_MAX = 0.3           # ...and at most - her hand is ~0.18 m (picked from storyboards 2026-12-07: 0.25 / 0.3 / 0.4 / 0.5)
+HOLD_MAX_WRITING = 0.42  # paper / a sign / a magnifier's lens: big enough to read
 
 
 def hidden(c, radius, h):
@@ -111,14 +114,16 @@ def hidden(c, radius, h):
     return False
 
 
-def _gap(c, h, radius):
-    """Clear space between a spot c (for something of `radius`) and everyone already placed, and her."""
+def _gap(c, h, radius, mains=()):
+    """Clear space between a spot c (for something of `radius`) and everyone already placed, and her (and the
+    co-stars, `mains`)."""
     gaps = [(c - p).length - r - radius for p, r in TAKEN]
+    gaps += [(c - p).length - radius - PERSON_R for p in mains]
     gaps += [math.hypot(c.x - ox, c.y - oy) - r - radius - 0.1 for ox, oy, r in B.OBST]   # furniture too
     return min(gaps + [(c - h).length - radius - 0.45])
 
 
-def _roomiest(h, radius, x0, x1, y0, y1):
+def _roomiest(h, radius, x0, x1, y0, y1, mains=()):
     """The point in the set's area with the most clear space around it, preferring spots in the shot."""
     best, best_score = None, -1e9
     steps = int(round((x1 - x0) / 0.25)) + 1
@@ -126,7 +131,7 @@ def _roomiest(h, radius, x0, x1, y0, y1):
         for j in range(int(round((y1 - y0) / 0.25)) + 1):
             c = Vector((x0 + i * 0.25, y0 + j * 0.25, 0.0))
             in_shot = abs(c.x - h.x) - radius * 0.8 <= 0.34 * (c.y - h.y + 4)
-            score = min(1.5, _gap(c, h, radius)) - (0.0 if in_shot else 1.0)     # 1.5 m of room is enough
+            score = min(1.5, _gap(c, h, radius, mains)) - (0.0 if in_shot else 1.0)     # 1.5 m of room is enough
             far = (c - h).length
             if far > 3.5:
                 # with Mom and a worker already beside her, a neighbour went 9.7 m back - a speck, and the arrival
@@ -155,6 +160,8 @@ def spot(e, fr, side, radius, claim=True):
     if e.get("cutaway"):
         return her(fr) + Vector((0.0, 0.6, 0.0))
     h = her(fr)
+    # the co-stars too (production 2026-12-07: guests landed on / walked through puppygirl - only her spot counted)
+    mains = [p for p in _people(fr, min(getattr(B, "TOTAL", fr), fr + 2 * B.FPS)) if (p - h).length > 0.3]
     xs = [m[0] for m in B.MARKS.values()] + [0.0]
     ys = [m[1] for m in B.MARKS.values()] + [0.0]
     x0, x1, y0, y1 = min(xs) - 0.3, max(xs) + 0.3, min(ys) - 0.3, max(ys) + 0.8
@@ -174,7 +181,8 @@ def spot(e, fr, side, radius, claim=True):
         c = h + Vector((inward * dx, dy, 0.0))
         if not (x0 <= c.x <= x1 and y0 <= c.y <= y1):
             reason = "outside the set's places"
-        elif not (all((c - p).length > r + radius + 0.25 for p, r in TAKEN) and (c - h).length > radius + 0.45):
+        elif not (all((c - p).length > r + radius + 0.25 for p, r in TAKEN) and (c - h).length > radius + 0.45
+                  and all((c - p).length > radius + PERSON_R for p in mains)):
             reason = "someone is there"
         elif not all(math.hypot(c.x - ox, c.y - oy) > r + radius + 0.15 for ox, oy, r in B.OBST):
             reason = "furniture"
@@ -185,11 +193,11 @@ def spot(e, fr, side, radius, claim=True):
             break
         why[reason] = why.get(reason, 0) + 1
     if best is None:     # no clean spot beside her: search the whole area for the roomiest one
-        best = _roomiest(h, radius, x0, x1, y0, y1)
+        best = _roomiest(h, radius, x0, x1, y0, y1, mains)
         if claim:                        # a peek (claim=False) is followed by the real call: warn once
             print(f"[cast] warning: no free spot beside her at ({h.x:.1f}, {h.y:.1f}) for a {radius:.2f} m cast "
                   f"member ({', '.join(f'{n}x {k}' for k, n in why.items())}) - moved to ({best.x:.1f}, "
-                  f"{best.y:.1f}), clearance {_gap(best, h, radius):.2f} m")
+                  f"{best.y:.1f}), clearance {_gap(best, h, radius, mains):.2f} m")
     if claim:
         TAKEN.append((best.copy(), radius))
     return best
@@ -301,6 +309,66 @@ def offstage(target, e, side, fr=None, radius=0.4):
     return target + away * OFF                       # ... else straight out, away from her
 
 
+def detour(p0, p1, f0, n, radius=0.3):
+    """Points a walk p0 -> p1 goes through so it never passes through a main character (her or a co-star) standing
+    there meanwhile: [p0, ..., p1]. Someone right at either end (a hug, standing beside them) doesn't count."""
+    clear = radius + PERSON_R + 0.2
+    pts = [p for p in _people(f0, f0 + max(1, n)) if (p - p0).length > clear and (p - p1).length > clear]
+    path = [p0.copy(), p1.copy()]
+    for _ in range(3):
+        hit = None
+        for i in range(len(path) - 1):
+            a, b = path[i], path[i + 1]
+            ab = Vector((b.x - a.x, b.y - a.y, 0.0))
+            if ab.length < 1e-3:
+                continue
+            for p in pts:
+                if _seg_dist(p, a, b) < clear - 0.05:
+                    u = max(0.0, min(1.0, Vector((p.x - a.x, p.y - a.y, 0.0)).dot(ab) / ab.length_squared))
+                    if hit is None or (i, u) < (hit[0], hit[1]):
+                        hit = (i, u, p, ab)
+        if hit is None:
+            break
+        i, u, p, ab = hit
+        nrm = Vector((-ab.y, ab.x, 0.0)).normalized()
+        off = nrm.dot(Vector((p.x - path[i].x, p.y - path[i].y, 0.0)))
+        if abs(off) < 0.25:
+            if nrm.y < 0:
+                nrm = -nrm                           # right on the line: behind them (not between them and the lens)
+        elif off > 0:
+            nrm = -nrm                               # else round the side of them the walk is already on
+        w = Vector((p.x, p.y, 0.0)) + nrm * (clear + 0.1)
+        w = Vector((*B._clear_of((w.x, w.y)), 0.0))
+        path.insert(i + 1, w)
+    return path
+
+
+def split_walks(segs, radius=0.3):
+    """Each walk of a cast person cut into legs round the main characters (detour)."""
+    out = []
+    for s in segs:
+        if s["anim"] not in B.MOVE_ANIMS or (s["p1"] - s["p0"]).length < 0.3:
+            out.append(s)
+            continue
+        path = detour(s["p0"], s["p1"], s["f0"], s["n"], radius)
+        if len(path) < 3:
+            out.append(s)
+            continue
+        lens = [(path[i + 1] - path[i]).length for i in range(len(path) - 1)]
+        tot = sum(lens) or 1.0
+        cuts = [0] + [round(s["n"] * sum(lens[:i + 1]) / tot) for i in range(len(lens))]
+        cuts[-1] = s["n"]
+        if min(cuts[i + 1] - cuts[i] for i in range(len(lens))) < 1:
+            out.append(s)
+            continue
+        print(f"[cast] a walk goes round someone standing in its way: "
+              f"{' -> '.join(f'({q.x:.1f}, {q.y:.1f})' for q in path)}")
+        for i in range(len(lens)):
+            out.append(dict(s, f0=s["f0"] + cuts[i], n=cuts[i + 1] - cuts[i], p0=path[i].copy(), p1=path[i + 1].copy(),
+                            gone_after=s.get("gone_after") and i == len(lens) - 1, _mid=i < len(lens) - 1))
+    return out
+
+
 # --------------------------------------------------------------------------- people
 def talk_at(who, fr):
     """Seconds into the line when `who` is the speaker of this frame's shot, else None (mouth and gestures)."""
@@ -383,6 +451,7 @@ def animate_person(who, info, side):
         cur = f + segs[-1]["n"]
     if cur <= B.TOTAL:
         segs.append(dict(f0=cur, n=B.TOTAL - cur + 1, anim="idle", p0=pos.copy(), p1=pos.copy(), present=present))
+    segs = split_walks(segs)                      # round her and the co-stars, never through them
     for i, s in enumerate(segs):
         s.setdefault("a", {})
         s["prev_same"] = i > 0                 # the Smoother blends between actions
@@ -408,7 +477,7 @@ def animate_person(who, info, side):
             face = s["hug_yaw"] if "hug_yaw" in s else yaw_to(s["p0"], her(fr), s["y0"])
             p["yaw"] = s["y0"] if s["anim"] in B.MOVE_ANIMS else B.lerp_angle(s["y0"], face, B.smooth(min(1.0, t / 0.4)))
             B.ANIMS[s["anim"]](p, t, T, s)
-            if s["anim"] in B.MOVE_ANIMS and t > T - 0.35:       # turn to her when arriving
+            if s["anim"] in B.MOVE_ANIMS and t > T - 0.35 and not s.get("_mid"):       # turn to her when arriving
                 p["yaw"] = B.lerp_angle(p["yaw"], yaw_to(p["loc"], her(fr), p["yaw"]), B.smooth((t - (T - 0.35)) / 0.35))
             B.apply_expression(p, s.get("expr") or B.ANIM_EXPR.get(s["anim"], "neutral"))
             B.secondary(p, (fr - 1) / B.FPS + 1.7, talk_at(who, fr))
@@ -613,11 +682,18 @@ def animate_thing(who, info, side):
     size = float(info.get("scale", 0) or 0) or min(1.0, 2.2 / max(radius, 0.01), 3.5 / max(height, 0.01))
     if not info.get("scale") and height * size < 0.55:     # tiny things (a pizza, a phone) are shown bigger
         size = 0.55 / max(height, 0.01)
-    if info.get("held") and not info.get("scale"):
-        # in her hand ("look at this cup"): hand-sized, 15-35 cm - the "show tiny things bigger" rule made it 5.5x
-        size = min(0.42 if (d or {}).get("sign") or info.get("magnifier") else 0.35,
-                   max(0.15, height)) / max(height, 0.01)     # (writing / a magnifier's lens: up to 42 cm)
-    if info.get("demo") and not info.get("scale"):
+    held_ever = info.get("held") or any(e.get("do") == "hold" for _f, e in event_frames(who))
+    strings = "balloon" in f"{who} {info.get('prop', '')}"      # balloons float above her hand on strings: full size
+    if held_ever and not info.get("scale") and not strings:
+        # in her hand ("look at this cup"): hand-sized - the "show tiny things bigger" rule made it 5.5x. Measured on
+        # its BIGGEST side (a wide globe, a long sign), and never the demo size: production 2026-12-07 had her hold a
+        # 0.9 m "school building model" (held AND brought on beside her: the demo size won). The user: "catgirl
+        # should not hold large objects ever"
+        big = max(height, 2 * radius, 0.01)
+        cap = HOLD_MAX_WRITING if (d or {}).get("sign") or info.get("magnifier") else HOLD_MAX
+        size = min(cap, max(HOLD_MIN, big)) / big
+        print(f"[cast] {who}: held - {big:.2f} m on its biggest side, shown at {big * size:.2f} m")
+    if info.get("demo") and not info.get("scale") and not held_ever:
         # a model of the thing she's talking about, beside her (a planet, a volcano, a bee): DEMO_H tall, whatever
         # its real size - a 1:1 Mars would fill the set, a 1:1 bee would be a speck
         want = max(DEMO_MIN, min(DEMO_H, height * DEMO_GROW))
@@ -754,7 +830,7 @@ def animate_thing(who, info, side):
     else:
         vis_h, vis_w = height * size, 2 * r
     if holds:
-        attach_to_hand(root, shadow, holds, [f for f, e in evs if e.get("do") != "hold"])
+        attach_to_hand(root, shadow, holds, [f for f, e in evs if e.get("do") != "hold"], 1.0 if strings else size)
     play_clips(root, who, plan, seen_at)
     if any(B.speaker_of(sh) == who and sh.get("line") for sh in B.SHOTS):
         # a person played by an imported model (it moves as a whole) who has lines: the camera frames them when
@@ -937,8 +1013,10 @@ def explain_moves(who, root, d, size, plan):
           + (f", opens at frame {t_open}" if t_open else "") + f", shown in {len(shown)} shots")
 
 
-def attach_to_hand(root, shadow, starts, others):
-    """From each "hold" until the cast member's next event, it follows her right hand (strings stay upright)."""
+def attach_to_hand(root, shadow, starts, others, size=1.0):
+    """From each "hold" until the cast member's next event, it follows her right hand (strings stay upright), at
+    its held size (it was keyed to scale 1 here - the held-size rule never showed: a 1.2 m "school building model"
+    in her hand, production 2026-12-07)."""
     obj, sub = getattr(B.RIG, "hand", (None, ""))
     if obj is None:
         return
@@ -958,7 +1036,7 @@ def attach_to_hand(root, shadow, starts, others):
         keys[min(end, B.TOTAL + 1) - 1] = 1.0
         keys[min(end, B.TOTAL + 1)] = 0.0
         for fr in range(max(1, f), min(end, B.TOTAL + 1)):
-            root.scale = (1.0, 1.0, 1.0)
+            root.scale = (max(size, 1e-4),) * 3
             root.keyframe_insert("scale", frame=fr)
             shadow.hide_render = True
     for fr, v in sorted(keys.items()):
