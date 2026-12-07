@@ -131,6 +131,9 @@ and everything else runs in its own lane.
 
 ## The pages
 
+The app is dark grey with lavender (her colour) as its one highlight, line icons, and page titles in a CRT-style pixel
+font. Its fonts and icons come with it, so it works without internet on your Wi-Fi too.
+
 ### Create
 Four big buttons:
 - **🎲 Make a Random Video** - pick fun cards (kind of video, place, topic, vibe, guest, time, length); the studio

@@ -41,7 +41,7 @@ async function pageLogs() {
     const run = list.jobs.find((j) => j.status === "running") || list.jobs[0];
     LV.sel = run ? { kind: "job", id: run.id } : list.days[0] ? { kind: "app", id: list.days[0] } : null;
   } else LV.sel = { kind, id };
-  app.innerHTML = `<h2>🔎 Logs</h2>
+  app.innerHTML = `<h2>Logs</h2>
     <p class="muted small">Everything that happens while a video, set, prop or anything else is made: every AI prompt and
     its answer (and the pictures it was shown), picture prompts sent to ComfyUI, each voice line, Blender and ffmpeg,
     the steps and every log line. Spot something odd? Tell Claude what you saw here.</p>

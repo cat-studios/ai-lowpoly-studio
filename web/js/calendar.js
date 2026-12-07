@@ -13,7 +13,7 @@ function calLocal(ts) {
 async function pageCalendar() {
   const now = new Date();
   if (CAL.year === null) { CAL.year = now.getFullYear(); CAL.month = now.getMonth() + 1; }
-  app.innerHTML = `<h2>📅 Calendar</h2><p class="muted">Loading…</p>`;
+  app.innerHTML = `<h2>Calendar</h2><p class="muted">Loading…</p>`;
   const [d, vids] = await Promise.all([api("GET", `/api/schedule?year=${CAL.year}&month=${CAL.month}`),
     VID_ALL.length ? Promise.resolve(VID_ALL) : api("GET", "/api/videos").catch(() => [])]);
   const titles = {};
@@ -36,7 +36,7 @@ async function pageCalendar() {
   }
   const monthName = first.toLocaleDateString([], { month: "long", year: "numeric" });
   const up = d.upcoming || [];
-  app.innerHTML = `<h2>📅 Calendar</h2>
+  app.innerHTML = `<h2>Calendar</h2>
     <p class="muted small">Posts the studio publishes by itself at their time (it has to be running then). Schedule one on the Videos page: 📸 Instagram or 📘 Facebook → 📅 Schedule. Time slots: ${esc((d.times || []).join(", "))} (Settings → 📸 Instagram → Post calendar). Postiz drafts keep their own calendar in Postiz.</p>
     <div class="cal-bar"><button data-calm="-1">◀</button><b>${esc(monthName)}</b><button data-calm="1">▶</button><button data-calm="0">Today</button></div>
     <div class="cal-grid">${CAL_DAYS.map((x) => `<div class="cal-head">${x}</div>`).join("")}${cells.join("")}</div>

@@ -32,7 +32,7 @@ async function pageSets(cached = false) {
   }
   const mode = META.settings.comfy.mode;
   const pg = pageSlice("sets", sets, SETS_PAGE);
-  const panels = { ready: `<div class="panel"><h3 style="margin-top:0">🏛 Ready-made places</h3>
+  const panels = { ready: `<div class="panel"><h3 style="margin-top:0">Ready-made places</h3>
       <p class="muted small" style="margin-top:0">Places built by hand for the vertical wide shot - the same every time, no AI. When a video needs a place,
         a ready place (or a game map) that fits is always used first; a new set is only made when none fits. ✏️ Edit and 🗺 Layout save your own copy
         (the original stays for updates); 🗑 hides a place.</p>
@@ -41,11 +41,11 @@ async function pageSets(cached = false) {
       <details class="panel" id="missed-box"><summary><b>📋 Places your videos wanted that no ready place fits</b></summary>
         <p class="muted small" style="margin:6px 0">Each time a video needs a place none of the ready places or maps fits, it's counted here (the
           sets the studio made before are counted too) - the top of the list is what's worth building next. 🎲 Make it = a new made set for it now.</p>
-        <div id="missed-list" class="muted small">Loading…</div><div class="inline-job" id="missed-job"></div></details>`, map: `<div class="panel"><h3 style="margin-top:0">🗺 Set from a game map</h3>
+        <div id="missed-list" class="muted small">Loading…</div><div class="inline-job" id="missed-job"></div></details>`, map: `<div class="panel"><h3 style="margin-top:0">Set from a game map</h3>
       <p class="muted small" style="margin-top:0">Upload a Garry's Mod / Source engine map (<b>.bsp</b>) and pick a spot in it: a region round that spot becomes a set
         she can walk around in. Every surface gets one flat colour (the map's textures are never copied). <b>Only use maps you made yourself, or whose license allows reuse.</b></p>
       <button class="primary" id="mp-go">🗺 Choose a .bsp map…</button><input type="file" id="mp-file" accept=".bsp" hidden>
-      <div class="inline-job" id="mp-job"></div></div>`, pattern: `<div class="panel"><h3 style="margin-top:0">🌀 Trippy pattern world</h3>
+      <div class="inline-job" id="mp-job"></div></div>`, pattern: `<div class="panel"><h3 style="margin-top:0">Trippy pattern world</h3>
       <p class="muted small" style="margin-top:0">A dreamy void: floor and sky covered in a moving op-art pattern that changes every few lines (or on <code>[pattern: rings]</code> in a script). No props - the pattern is the place. Made in seconds, no AI.</p>
       <div class="row" style="align-items:end">
         <label>Pattern<select id="op-kind">${options(["swirl", "rings", "stripes", "checker", "zebra"], "swirl", { swirl: "Marble swirls", rings: "Rippling rings", stripes: "Wavy stripes", checker: "Warped checkerboard", zebra: "Zebra lines" })}</select></label>
@@ -54,7 +54,7 @@ async function pageSets(cached = false) {
         <label>Changes every<select id="op-every">${options(["2", "4", "6", "0"], "4", { 2: "2 lines", 4: "4 lines", 6: "6 lines", 0: "never" })}</select></label>
         <label style="flex:2">Name (optional)<input type="text" id="op-name" placeholder="e.g. Marble Dream"></label>
         <button class="primary" id="op-go">🌀 Make it</button></div>
-      <div class="inline-job" id="op-job"></div></div>`, made: `<div class="panel" style="border-color:var(--accent)"><h3 style="margin-top:0">🖼 Scene from a picture</h3>
+      <div class="inline-job" id="op-job"></div></div>`, made: `<div class="panel" style="border-color:var(--accent)"><h3 style="margin-top:0">Scene from a picture</h3>
       <p class="muted small" style="margin-top:0">Upload a picture of a place and the studio rebuilds it as a low-poly set: the same kind of place, its colours and light, and the things it shows
         (the closest ready-made props, or new ones). Positions are approximate - the set follows the picture's layout in broad strokes.</p>
       <div class="row" style="align-items:end"><label style="flex:2">Extra note (optional)<input type="text" id="sp-idea" placeholder="e.g. make it night, add a fountain"></label>
@@ -83,7 +83,7 @@ async function pageSets(cached = false) {
     <details class="panel" id="props-lib"><summary><b>🧱 ${props.length} AI-made props</b> <span class="muted small">— designed for earlier sets and reused by new ones</span></summary>
       ${props.length ? `<div class="chips">${props.map((p) => `<span class="chip" title="${esc(p.looks)} (${p.parts} parts, ${p.height} m tall)">${esc(p.kind.replace(/_/g, " "))}<button class="chip-x" data-pdel="${esc(p.kind)}" title="Remove from the library (sets that use it keep their copy)">✕</button></span>`).join("")}</div>`
         : `<p class="muted small">None yet - generate a set with Ollama and it will add props here.</p>`}</details>
-    <div class="panel"><h3 style="margin-top:0">🧹 Clean up</h3>
+    <div class="panel"><h3 style="margin-top:0">Clean up</h3>
       <p class="muted small" style="margin-top:0">Move every set the studio generated (this tab's ${counts.made || 0}) to <code>sets/.trash</code> - ready places, game maps, pattern worlds and her room stay.
         Videos made in a removed set can't be rendered again until its files are moved back.</p>
       <button class="danger" id="rs-trash" ${counts.made ? "" : "disabled"}>🧹 Move all ${counts.made || 0} made sets to the trash</button></div>` };

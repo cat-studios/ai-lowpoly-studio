@@ -800,7 +800,7 @@ async function openVideoEditor(id) {
         <button class="danger" data-act="cut-rm" data-i="${i}" title="No cutaway on this shot (she says the line on camera)">🗑</button></div>`).join("");
     return `<p class="muted small" style="margin-top:0">Everyone and everything that comes on in this video. Changes apply when you save and re-render.</p>
       ${rows || '<p class="muted">Nobody else is in this video.</p>'}
-      ${cuts.length ? `<h3 style="margin:14px 0 6px">📷 Cutaways</h3>${cutRows}` : ""}`;
+      ${cuts.length ? `<h3 style="margin:14px 0 6px">Cutaways</h3>${cutRows}` : ""}`;
   };
   const castAct = async (act, name, m) => {
     const info = (ep.cast || {})[name];

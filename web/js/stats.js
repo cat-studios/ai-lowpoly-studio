@@ -30,7 +30,7 @@ async function pageStats() {
   const valueName = (d, v) => d === "kind" ? tplName(v) : d === "hook" ? (HOOK_NAMES[v] || v) : d === "set" ? (META.catalog.sets[v]?.name || v) : v;
   const ytTable = (rows, head, name) => rows.length ? `<table class="st-table"><tr><th>${head}</th><th>Videos</th><th>Avg views</th><th>Avg % watched</th><th>Avg seconds watched</th><th>Subscribers gained</th></tr>
     ${rows.map((e) => `<tr><td>${esc(name(e.value))}</td><td>${e.videos}</td><td>${num(e.avg_views)}</td><td>${e.avg_view_pct == null ? "-" : e.avg_view_pct + "%"}</td><td>${num(e.avg_view_secs)}</td><td>${num(e.subs)}</td></tr>`).join("")}</table>` : "";
-  app.innerHTML = `<div class="assets-head"><div><h2>📊 Stats</h2>
+  app.innerHTML = `<div class="assets-head"><div><h2>Stats</h2>
       <p class="muted small">How your posted videos did, next to what they were - to see which kinds work. Numbers come from Postiz (the videos you
         sent there, once posted - Instagram, Facebook, YouTube), Instagram and YouTube (Settings → ▶ YouTube), or you type the views in. Which cover you posted is noted on 🖼 Cover.</p></div></div>
     <div class="panel"><div class="row" style="align-items:center;gap:10px">
