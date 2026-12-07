@@ -20,8 +20,10 @@ import catalog
 import propwords as PW
 
 MAX_ON_STAGE = 2          # things standing beside her at once (more crowded the frame and blocked cameras)
-MAX_THINGS = 4            # new things a video (each is a prop to find or make; 7 put a model on nearly every line -
+MAX_THINGS = 3            # new things a video (each is a prop to find or make; 7 put a model on nearly every line -
                           # the user, 2026-12-06: "too many models being summoned that don't exactly fit")
+SOCIAL = {"hug", "hug_you", "kiss", "blow_kiss", "cuddle", "pat", "poke", "arm_around", "lap_sit"}
+SOCIAL_SAID = re.compile(r"\b(hugs?|hugg\w*|kiss\w*|cuddl\w*|snuggl\w*|pats?|patting|boop\w*|pok(?:e|es|ing)|hold me|come here)\b", re.I)
 MAX_NEW_DO = 2            # made-up actions (animgen makes each - about a minute)
 HEAD = re.compile(r"^\s*((?:\[[^\]]*\]\s*)*)((?:[A-Za-z][\w ]{0,30}:\s+)?)(.*)$")
 SHOTS = {"her": "", "face": "closeup", "thing": "medium", "object": "medium", "pov": "pov", "top": "high",
@@ -220,7 +222,10 @@ NOT_SHOWN = set("""meter meters gauge gauges healthbar hp bar bars battery batte
 tool tools contents content blend result results reaction reactions moment moments
 pub bar restaurant shop store cafe school office hospital city town village street kitchen room market
 answer answers recap twist summary truth lesson reason reasons secret problem solution point idea ideas question
-questions theory science explanation fact facts verdict conclusion""".split())    # headings, not things (2026-12-06)
+questions theory science explanation fact facts verdict conclusion
+hallway hall corridor classroom bedroom bathroom lobby library gym gymnasium playground campus yard garden park
+home station airport stadium theater theatre museum church factory forest beach ocean sea desert cave
+country""".split())    # headings / places, not things (2026-12-06, -07)
 _VOCAB = None
 
 
@@ -372,6 +377,9 @@ def apply(lines, beats, visuals, log=print, title=""):
             if cam:
                 add.append(cam)
         anim, is_new = _do_word(v.get("do"))
+        if anim in SOCIAL and not SOCIAL_SAID.search(text):
+            anim = None          # a hug / kiss only when the line says so (production 2026-12-07: "[hug]" on
+                                 # "Every hallway memory gone..." - she hugged puppygirl for no reason)
         if anim and not held and not (own_toks & set(catalog.ANIMS)) and not (is_new and new_do >= MAX_NEW_DO):
             add.append(anim)
             new_do += is_new

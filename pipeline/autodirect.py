@@ -598,6 +598,7 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
     direct_story.limit_things(shots, cast, title)   # 4 things a video at most, none named "tiny" / "melts"
     direct_story.place_objects(shots, cast)   # "+x appear object" (the visual plan): beside her, demo-sized
     direct_story.no_close_holds(shots, cast)  # nothing in her hand on selfie / POV shots (it filled the lens)
+    direct_story.settle_things(shots, cast)   # things stay 2 lines at least, no same-shot flashes
     direct_story.limit_meters(shots)          # a meter changes 3 times a video at most
     if story_fx:                           # a recap line cuts back to each thing it names
         direct_story.recap_cutaways(shots, cast)

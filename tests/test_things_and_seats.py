@@ -51,7 +51,7 @@ def appear(who, **kw):
 
 
 class LimitThings(unittest.TestCase):
-    def test_keeps_four_real_different_things(self):
+    def test_keeps_three_real_different_things(self):
         names = ["snowflake", "snowflake_flickers_off", "counter_reads_6", "tiny", "moon", "lemon", "rubber_duck",
                  "globe", "volcano"]
         shots = [{"line": f"line {i}", "events": [appear(n)]} for i, n in enumerate(names)]
@@ -59,10 +59,11 @@ class LimitThings(unittest.TestCase):
         cast = {n: {"type": "thing", "looks": n} for n in names}
         cast["mom"] = {"type": "person"}
         drop = dict(direct_story.limit_things(shots, cast))
-        self.assertEqual([w for w in cast if w != "mom"], ["snowflake", "moon", "lemon", "rubber_duck"])
+        self.assertEqual([w for w in cast if w != "mom"], ["snowflake", "moon", "lemon"])   # 3 a video (2026-12-07)
         self.assertIn("same thing", drop["snowflake_flickers_off"])
         self.assertIn("says nothing", drop["tiny"])
         self.assertIn("already", drop["globe"])
+        self.assertIn("already", drop["rubber_duck"])
         self.assertFalse(any(e["who"] in drop for s in shots for e in s.get("events") or []))
         self.assertEqual(shots[4]["action"], "point")                   # the kept moon is still pointed at
 

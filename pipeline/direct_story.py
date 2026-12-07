@@ -382,7 +382,7 @@ def visual_plan_vague(name):
 # each one a Made 3D model or a loose imported match. limit_things (in direct, before place_objects) keeps the first
 # MAX_VIDEO_THINGS real things; a name that says nothing is dropped, and the same thing again under another name
 # ("snowflakes", "nose snowflake") is the one already made.
-MAX_VIDEO_THINGS = 4
+MAX_VIDEO_THINGS = 3       # was 4 (the user, 2026-12-07: "props spawn too much")
 KEEP_THINGS = ("vice", "magnifier", "place_sign", "label", "explainer", "actor")
 
 
@@ -441,6 +441,70 @@ def limit_things(shots, cast, title="", cap=MAX_VIDEO_THINGS, log=None):
         for w, why in drop:
             log(f"  [things] {w.replace('_', ' ')}: left out - {why}")
     return drop
+
+
+# How long a thing stays (the user, 2026-12-07: "props spawn too much and disappear too quickly"). Production that
+# day: a watch held, then "+watch appear" with its put-away on the SAME shot (a one-frame flash); a dog shown on
+# line 2, gone on line 3, back on line 5, gone on line 6; a school model gone, held, then appearing and vanishing on
+# one shot. settle_things (end of direct, after the passes that add things): an arrival wins over a leave on the same
+# shot; a leave followed by the same thing coming back within REGAP_LINES lines is dropped (it just stays); a thing
+# brought on (not held) stays at least MIN_STAY_LINES script lines.
+MIN_STAY_LINES = 2
+REGAP_LINES = 2
+ON_VERBS = ("appear", "enter", "crash_in", "hold", "fall", "fly_by")
+OFF_VERBS = ("vanish", "exit")
+
+
+def settle_things(shots, cast):
+    """See above. Cast people and cutaway subjects are left alone."""
+    if not isinstance(cast, dict):
+        return
+    order = []
+    for k, s in enumerate(shots):
+        g = s.get("beat_group", f"s{k}")
+        if g not in order:
+            order.append(g)
+    line_of = [order.index(s.get("beat_group", f"s{k}")) for k, s in enumerate(shots)]
+    first_shot = {}
+    for k, li in enumerate(line_of):
+        first_shot.setdefault(li, k)
+
+    def thing(who):
+        info = cast.get(who)
+        return isinstance(info, dict) and info.get("type") != "person" and not any(info.get(k) for k in KEEP_THINGS)
+
+    for s in shots:                                    # 1. on and off on one shot: it stays on
+        evs = s.get("events") or []
+        on = {e.get("who") for e in evs if e.get("do") in ON_VERBS and not e.get("cutaway")}
+        if on & {e.get("who") for e in evs if e.get("do") in OFF_VERBS}:
+            s["events"] = [e for e in evs if not (e.get("do") in OFF_VERBS and e.get("who") in on and thing(e.get("who")))]
+    whos = {e.get("who") for s in shots for e in s.get("events") or [] if thing(e.get("who"))}
+    for who in whos:
+        tl = [(k, e) for k, s in enumerate(shots) for e in s.get("events") or []
+              if e.get("who") == who and not e.get("cutaway")]
+        for (k1, e1), (k2, e2) in zip(tl, tl[1:]):   # 2. gone and back soon: stays
+            if e1.get("do") in OFF_VERBS and e2.get("do") in ON_VERBS and line_of[k2] - line_of[k1] <= REGAP_LINES:
+                shots[k1]["events"].remove(e1)
+                if e2.get("do") != "hold" and e1.get("do") == "vanish":
+                    shots[k2]["events"].remove(e2)
+        tl = [(k, e) for k, s in enumerate(shots) for e in s.get("events") or []
+              if e.get("who") == who and not e.get("cutaway")]
+        for (k1, e1), (k2, e2) in zip(tl, tl[1:]):   # 3. a short stay is made longer
+            if e1.get("do") != "appear" or not cast[who].get("demo") or e2.get("do") not in OFF_VERBS:
+                continue                             # (only the things shown beside her: the script's own come
+                                                     # and go as it says)
+            if line_of[k2] - line_of[k1] >= MIN_STAY_LINES:
+                continue
+            want = line_of[k1] + MIN_STAY_LINES
+            shots[k2]["events"].remove(e2)
+            if want in first_shot:
+                to = first_shot[want]
+                if not any(x.get("who") == who for x in shots[to].get("events") or []):
+                    shots[to].setdefault("events", []).append(e2)
+            # (past the last line: it stays to the end)
+    for s in shots:
+        if "events" in s and not s["events"]:
+            s.pop("events")
 
 
 # Selfie shots: her right hand holds the phone at the lens, so anything "in her hand" sat in front of the lens and

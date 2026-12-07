@@ -1639,6 +1639,41 @@ random video; `tests/test_hair_review.py`; its script directed again offline; NO
   retry) is only for a Facebook-login token without Zipline.
 - Not fixed: the requested regular (business_man) never appeared - the writer ignored the note.
 
+## Props, hugs and guests (2026-12-07, review of 7 production videos; `tests/test_props_hugs_1207.py`; dev storyboards
+`zz_check_hugwalk`, `zz_check_holdsize` at 540x960; NOT yet rendered in production)
+The user: "props spawn too much and disappear too quickly", the hug in "What if a whole school vanished overnight?"
+repeats, "catgirl should not hold large objects ever... maybe 0.5 m, tested and selected", guests walked through
+puppygirl.
+- **Fewer things, longer stays**: `direct_story.MAX_VIDEO_THINGS` and `visual_plan.MAX_THINGS` 3 (were 4).
+  `direct_story.settle_things` (in `direct` after `no_close_holds`): an arrival and a leave of one thing on one shot =
+  it stays (the plan's `+watch appear` after a `[hold: watch]` line was appear + the hold's put-away on one shot - a
+  one-frame flash; 4 of 7 videos had one); a leave followed by the same thing again within `REGAP_LINES` 2 lines =
+  it just stays (a dog on lines 2-3 and 5-6); a demo thing (`demo`, `appear`) stays `MIN_STAY_LINES` 2 lines at least
+  (past the last line = to the end). People, `KEEP_THINGS` (signs, drinks, labels...), cutaway subjects and the
+  script's own verbs (crash_in, enter) are left alone.
+- Places aren't props: `visual_plan.NOT_SHOWN` gained rooms / places (hallway, classroom, library, station...:
+  "school hallway" stood beside her); cutaways of `propwords.not_a_thing` (wall, high wall, ceiling - the pet door
+  Top 5) are dropped in `run_episode.resolve_cutaways`.
+- **Hugs**: the visual plan's `do` "hugs her friend" became `[hug]` on "Every hallway memory gone..." -
+  `visual_plan.SOCIAL` actions (hug, kiss, cuddle, pat, poke...) only when the line says so (`SOCIAL_SAID`).
+  Blender `carry_on(segs)` (end of `build_track`): neighbouring segments with the same action (not idle / moves,
+  same `at`, same `beat_group`, not a cutaway) share one clock (`_t0` + `_T`, used by the frame loop's `ANIMS` call) -
+  each beat's shot restarted the hug (arms open and closed 3 times on one line) and a point over 4 beats pointed 4
+  times. Storyboard: one hug held over medium / side / wide.
+- **Held size** (`blender_cast`): the real bug was `attach_to_hand` keying scale 1.0 while held, so the held size
+  never showed (and a thing both held and `demo` got the 0.9 m demo size) - a 1.2 m "school building model" in her
+  hand. Now a thing with any hold (`held_ever`) is sized on its BIGGEST side (max(height, 2 x radius)) to
+  `HOLD_MIN` 0.12 .. `HOLD_MAX` 0.3 m (`HOLD_MAX_WRITING` 0.42 for signs / papers / a magnifier), never the demo
+  size, and `attach_to_hand(..., size)` keeps that scale; balloons keep full size (strings). Picked from storyboards
+  at caps 0.25 / 0.3 / 0.4 / 0.5 (0.3 = about her head; 0.4 and up read as carrying a box). Logged
+  "[cast] x: held - N m on its biggest side, shown at M m".
+- **Guests round co-stars**: `blender_cast.spot` counts the co-stars (`_people`) as "someone is there" (also
+  `_gap` / `_roomiest`), and `split_walks` -> `detour(p0, p1, f0, n)` cuts a cast person's walk into legs round any
+  main character in the way (her or a co-star; someone at either end - a hug - doesn't count), behind them when
+  they're right on the line (`_mid` legs don't turn to her). Logged "[cast] a walk goes round someone...".
+  Storyboard: Mom from the right to the left of a hugging pair walks behind them. A walk too short in frames to
+  split (2 fps storyboards) stays straight.
+
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no
   procedural tail on actor rigs); speaking people are always Actors - role match, else a generic actor in new colours
@@ -2322,8 +2357,8 @@ too. CLI `python pipeline/review.py episodes/<id>.json` (needs the build folder)
   brings in; a `point` on that line becomes idle (she pointed with the cup hand). Blender: `_held_shots()` -> `HELD`,
   `holding_pose` blends her right arm to (-0.9, 0.15, 0.3, 0.45) = held up in front at chest height (picked from
   storyboards: palm_up_out stuck the arm out sideways, arm_forward / elbow 1.0 brought it to her face) unless the
-  shot's move uses that arm (`RIGHT_ARM_ANIMS`); `blender_cast` keeps a `held` thing 15-35 cm (the "show tiny
-  things bigger" rule made the cup 5.5x).
+  shot's move uses that arm (`RIGHT_ARM_ANIMS`); `blender_cast` keeps a held thing hand-sized (`HOLD_MIN` 0.12 -
+  `HOLD_MAX` 0.3 m on its biggest side since 2026-12-07; the "show tiny things bigger" rule made the cup 5.5x).
 - **Close-up reactions**: expressions `wink` (`Fcl_EYE_Close_R` + MTH/BRW Fun), `blush` (shy smile + two pink discs
   on her cheeks: `VRoidRig.blush`, placed from the `J_Adj_?_FaceEye` bones - 1.25 x eye distance out, 1.75 forward,
   1.15 down - parented to the head bone, scaled in by `face_extras`), `eyeroll` (half lids + the eye bones turned up
