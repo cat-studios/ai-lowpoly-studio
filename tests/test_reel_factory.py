@@ -1,3 +1,4 @@
+import pathlib
 """Ideas from the reel-factory guide (2026-12-08, the user picked parts 1-3): the writer plans one game with the
 ending first and an over-the-top middle, a cold read before the review, people-like lines; the pace check after a
 render; structural sound cues (hit, whoosh, riser, boom).
@@ -196,6 +197,25 @@ class Pace(unittest.TestCase):
         self.assertEqual(p["real_cuts"], 0)
         self.assertTrue(p["quiet"])
         self.assertIn(1, p["long_shots"])                # the first picture runs on for most of the video
+
+
+class PauseDefault(unittest.TestCase):
+    def _load(self, stored):
+        import json, tempfile, settings as S
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as d:
+            f = pathlib.Path(d) / "s.json"
+            f.write_text(json.dumps(stored), encoding="utf-8")
+            with mock.patch.object(S, "SETTINGS_FILE", f):
+                return S.load_settings()["audio"]["tail_pad"]
+
+    def test_old_default_moves(self):
+        self.assertEqual(self._load({"audio": {"tail_pad": 0.6}}), 0.25)
+        self.assertEqual(self._load({}), 0.25)
+
+    def test_picked_value_stays(self):
+        self.assertEqual(self._load({"audio": {"tail_pad": 0.4}}), 0.4)
+        self.assertEqual(self._load({"audio": {"tail_pad": 0.6, "pause_v": 2}}), 0.6)
 
 
 if __name__ == "__main__":

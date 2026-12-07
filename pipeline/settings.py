@@ -72,7 +72,7 @@ DEFAULTS = {
         "end_seconds": 2.0,
     },
     "voice": {"engine": "edge", "name": "en-US-AnaNeural", "rate": "+8%", "pitch": "+15Hz"},
-    "audio": {"lead": 0.15, "tail_pad": 0.6, "music_volume": 0.05, "default_music": "",
+    "audio": {"lead": 0.15, "tail_pad": 0.25, "pause_v": 2, "music_volume": 0.05, "default_music": "",
               "intro": 0.7,               # seconds of calm before the first line (character idles, title shows)
               "reactions": True,          # her own gasps / giggles / "hmm" before fitting lines (autodirect.reactions)
               # each reaction on its own (Settings -> Render & audio): off = that sound is never said
@@ -272,6 +272,9 @@ def load_settings():
     if SETTINGS_FILE.exists():
         data = json.loads(SETTINGS_FILE.read_text(encoding="utf-8-sig"))
     out = deep_merge(DEFAULTS, data)
+    a = out.get("audio") or {}
+    if (data.get("audio") or {}).get("pause_v", 1) < 2 and a.get("tail_pad") == 0.6:
+        a["tail_pad"] = 0.25   # the old default 0.6 s after each line (2026-12-08: 0.25, faster pace); a picked value stays
     o = out.get("ollama") or {}
     for k in ("url", "model", "vision_model", "design_url", "design_model"):
         if isinstance(o.get(k), str):     # typed by hand: " qwen3-coder-next:latest" was "no such model" on the server

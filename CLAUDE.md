@@ -1769,8 +1769,8 @@ in 41 s, a new angle every 2 words: wide, shake, dramatic, close-up, side in 3 s
   (`FIRST_WORD` 0.5), gaps between lines (`LINE_GAP` 0.4), talk share (0.5), median words a second (< 2 = slow),
   cuts vs `real_cuts` (camera / set / speaker / cutaway / move change - one camera over a line's beats isn't a cut),
   `quiet` stretches > 5 s without a real cut, sound, cast event or reaction (up to the last word), pictures held
-  > 4 s (the closing one only past 2x + outro). Default timing gives ~0.75 s gaps, so the pause note shows on every
-  video; Videos cards don't count pace notes ("✓ checked · ⏱ pace").
+  > 4 s (the closing one only past 2x + outro). Default `audio.tail_pad` 0.25 (was 0.6 = ~0.75 s gaps, a pause note on
+  every video; `load_settings` moves a saved 0.6 to 0.25 unless the file has `audio.pause_v` 2) = ~0.4 s gaps; Videos cards don't count pace notes ("✓ checked · ⏱ pace").
 - **Sound cues** (`run_episode.cue_events`, appended by `sfx_events`; `speech_spans(ep, timing)` = one span per
   script line, beats joined): `cue_open` at 0.02 s when the first word is >= 0.4 s in, `riser` (`RISER_S` 1 s) ending
   at the `turn_line` (`TURN_RX` in the first 4 words, from 35 % on, never the last line), `cue_boom` after the last
