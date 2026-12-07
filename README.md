@@ -426,8 +426,8 @@ The check after every render also notes the **pace**. These are aims, not rules:
 - no 5-second stretch without a real cut, a sound or an arrival;
 - no picture held over 4 s.
 
-With the default pauses (an intro of 0.7 s, then 0.6 s after and 0.15 s before each line) the pause note shows on
-every video; shorten them in Settings → Sound & timing if you want it tighter. Pace notes don't count as things to
+The pause after each line is 0.25 s by default (was 0.6 s; a saved 0.6 is moved to 0.25 once, a value you pick
+yourself stays), so lines follow each other in about 0.4 s; change it in Settings → Sound & timing. Pace notes don't count as things to
 look at: the card says "✓ checked · ⏱ pace".
 
 ### Lines and directions
