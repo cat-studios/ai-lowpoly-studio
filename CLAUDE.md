@@ -1690,6 +1690,31 @@ puppygirl.
   Storyboard: Mom from the right to the left of a hugging pair walks behind them. A walk too short in frames to
   split (2 fps storyboards) stays straight.
 
+## Cameras and fixes from 5 production videos (2026-12-07; `tests/test_cameras_1207.py`; dev storyboard
+`zz_check_sauce_cams` (the sauce script, `twin` as puppygirl) in r_kitchen; NOT yet rendered in production)
+The user: "the camera angles should be adjusted" on "Why does her sauce taste better than mine?" (brain rot, 42 shots
+in 41 s, a new angle every 2 words: wide, shake, dramatic, close-up, side in 3 s).
+- `direct_story.steady_cameras` (end of `direct`, not with a template camera, `cams`, vibe or montage): one camera a
+  script line. The line's first beat keeps its camera but far / odd ones (`LINE_START_ONLY`: side, high, low, tiny,
+  wide, back...) not on two lines in a row (and never line 1 from the cycle); later beats keep the same camera until
+  `HOLD_WORDS` 4 words have passed (static - an unseen cut), then punch in / out among `PUNCH` medium / closeup /
+  dramatic; no orbit / pull_out restarting mid-line; `ROOMY` gestures stay medium. `_special_cam` shots keep theirs
+  (brackets, cutaways, shows, events, walks, two-shots, hugs, seats, wink / blush / eye-roll, selfie / pov / fisheye).
+- The visual plan gives line 1 (the hook) no camera or action (`visual_plan.apply` `hook`): "high, point" opened a
+  video from the ceiling and skipped the close-up push-in.
+- The "wall slab": the dollhouse RIGHT wall was 9 m tall, plain, a darker shade - over the back wall's 5 m top it read
+  as a bare block in every shot looking that way. `blender_sets.dollhouse_walls(side=, trim=)`: 5 m, the left wall's
+  shade, a trim strip. Indoor cameras also stay `SIDE_PAD` 1.6 m in from the side walls (`ROOM_HW`, logged "[cam] too
+  near a side wall"); the back / left walls are tagged `room_wall` and join the map-wall check (`MAP_BVH`).
+- A co-star's camera counts Lavender "in the way" when she's nearer the lens and within ~0.36 rad of the sight line
+  (was 0.55 m off the line: her back filled half of puppygirl's medium shots); it swings up to 1.7 rad round.
+- Bugs: "watch" was Kenney's 15 m `tower-watch` (`imported.BIG_NOUNS`: a model named with a building / vehicle word
+  the thing lacks is that big thing); the POV card text "you are curious" became a Made 3D model (`visual_plan.OVERLAYS`
+  + pov, header, battery, popup, caption...); a speaking regular brought on by the plan was a demo thing, 0.9 m tall
+  far back (`place_objects` skips anyone who speaks; `blender_cast` never demo-sizes a person def or an actor).
+- Not fixed (writer): the business man narrating facts, "The next line is always the one where..." repeated, a
+  franchise ("Big Bang Theory set") cutaway.
+
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no
   procedural tail on actor rigs); speaking people are always Actors - role match, else a generic actor in new colours

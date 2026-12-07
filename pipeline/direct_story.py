@@ -1584,6 +1584,7 @@ def place_objects(shots, cast):
             s["events"] = [e for e in s["events"] if e.get("who") not in furn]
     for w in furn:
         cast.pop(w, None)
+    speaking = {x.get("speaker") for x in shots if x.get("speaker")}
     side_of = {}                                   # who -> the side it stands on while it's on stage
     for s in shots:
         for e in s.get("events") or []:
@@ -1594,8 +1595,9 @@ def place_objects(shots, cast):
             if e.get("do") in ("vanish", "exit"):
                 side_of.pop(who, None)
                 continue
-            if e.get("kind") != "thing" or e.get("do") != "appear" or info.get("actor"):
-                continue
+            if (e.get("kind") != "thing" or e.get("do") != "appear" or info.get("actor")
+                    or who in speaking):
+                continue                           # someone who speaks (a regular the plan brought on) isn't a demo
             info["type"], info["demo"] = "thing", True
             if e.get("to"):
                 continue
@@ -1607,3 +1609,70 @@ def place_objects(shots, cast):
             e["to"] = [round(me[0] + side * 1.15, 2), round(me[1] + 0.3, 2)]
             if s.get("action") == "point" and not s.get("at"):
                 s["at"] = e["to"]
+
+
+# One steady camera per script line (production 2026-12-07, "Why does her sauce taste better than mine?": brain rot
+# cut every 2 words and every beat got a different angle - wide, shake, dramatic, close-up, side in 3 seconds; high /
+# tiny / side shots landed mid-sentence; the user: "the camera angles should be adjusted"). Like the reference Reels:
+# a camera holds 1.5-3 s; inside a line the beats only punch in and out (medium <-> close-up <-> dramatic) from the
+# same side; far or odd angles only where a line starts, and not on two lines in a row.
+PUNCH = ("medium", "closeup", "dramatic")
+LINE_START_ONLY = {"side", "high", "low", "tiny", "wide", "silhouette", "back", "macro", "top", "worm", "dutch",
+                   "lead"}
+HOLD_WORDS = 4        # a camera holds at least this many words (~1.5 s) before the line cuts to another framing
+ROOMY = ("wave", "blow_kiss", "clap", "celebrate", "point", "dance", "spin", "stretch", "show_big", "jump",
+         "facepalm", "shrug", "bow")
+
+
+def _special_cam(s):
+    """Shots whose camera means something: the script chose it, a cutaway / shown thing / arrival, a walk, a
+    two-shot, a hug or kiss, a seat, a template's own camera."""
+    return bool(s.get("_set_cam") or s.get("cutaway") or s.get("expression") in ("wink", "blush", "eyeroll") or s.get("show") or s.get("events") or s.get("both")
+                or s.get("hug") or s.get("kiss") or s.get("seat") or s.get("touch") or s.get("stroll")
+                or s.get("action") in catalog.MOVE_ANIMS or s.get("action") in ("hug", "kiss", "lie_down", "sit")
+                or s.get("camera") in ("selfie", "pov", "fisheye", "face_off", "lead"))
+
+
+def steady_cameras(shots):
+    groups, order = {}, []
+    for k, s in enumerate(shots):
+        g = s.get("beat_group")
+        g = ("_", k) if g is None else g
+        if g not in groups:
+            order.append(g)
+        groups.setdefault(g, []).append(k)
+    far_line = -9
+    for li, g in enumerate(order):
+        idx = groups[g]
+        prev_cam, held = None, 0
+        for n, k in enumerate(idx):
+            s = shots[k]
+            words = len(str(s.get("line") or "").split())
+            if _special_cam(s):
+                prev_cam, held = s.get("camera"), words
+                continue
+            cam = s.get("camera") or "medium"
+            if n == 0:
+                if cam in LINE_START_ONLY:
+                    if li - far_line < 2 or li == 0:
+                        cam = "medium"                   # not two far / odd angles on lines in a row
+                    else:
+                        far_line = li
+                elif s.get("move") in ("orbit", "pull_out") and cam in PUNCH:
+                    s["move"] = "static"
+            elif prev_cam and held < HOLD_WORDS:
+                cam = prev_cam                           # too soon for a new framing: the same camera carries on
+                s["move"] = "static"
+            else:
+                choices = [c for c in PUNCH if c != prev_cam] if prev_cam in PUNCH else ["medium"]
+                cam = cam if cam in choices else choices[0]
+                if s.get("move") not in ("static", "push_in"):
+                    s["move"] = "static"
+            if cam != prev_cam:
+                held = 0
+            if cam in ("closeup", "dramatic") and s.get("action") in ROOMY:
+                cam = "medium"                           # a wave or a clap needs her hands in the frame
+            if prev_cam == cam and n:
+                s["move"] = "static"                     # an unseen cut: no move restarting mid-sentence
+            s["camera"] = cam
+            prev_cam, held = cam, held + words

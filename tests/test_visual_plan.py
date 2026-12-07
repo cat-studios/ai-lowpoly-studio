@@ -71,13 +71,14 @@ class Apply(unittest.TestCase):
         self.assertNotIn("fridge", out[1])
 
     def test_not_a_thing_and_new_do_cap(self):
-        vis = [{"show": "rain", "do": "juggles", "shot": "her"}, {"show": "", "do": "yodels", "shot": "her"},
-               {"show": "", "do": "moonwalks", "shot": "her"}]
-        out = self.run_it(["One.", "Two.", "Three."], vis)
-        self.assertNotIn("rain", out[0])
-        self.assertIn("do:juggles", out[0])
-        self.assertIn("do:yodels", out[1])
-        self.assertNotIn("do:", out[2])
+        vis = [{"show": "", "do": "waves", "shot": "high"}, {"show": "rain", "do": "juggles", "shot": "her"},
+               {"show": "", "do": "yodels", "shot": "her"}, {"show": "", "do": "moonwalks", "shot": "her"}]
+        out = self.run_it(["Hook.", "One.", "Two.", "Three."], vis)
+        self.assertEqual(out[0], "Hook.")             # the hook keeps the director's close-up push-in
+        self.assertNotIn("rain", out[1])
+        self.assertIn("do:juggles", out[1])
+        self.assertIn("do:yodels", out[2])
+        self.assertNotIn("do:", out[3])
 
     def test_a_new_place_clears_the_stage(self):
         vis = [{"show": "a fridge", "do": "", "shot": "thing"}, {"show": "a piano", "do": "", "shot": "thing"},
@@ -121,10 +122,12 @@ class Recap(unittest.TestCase):
     def test_first_thing_only_and_medium_on_arrival(self):
         self.assertEqual(V.thing_name("candle, then bag"), "candle")
         self.assertEqual(V.thing_name("a mug and a spoon"), "mug")
-        vis = [{"show": "a fridge", "do": "", "shot": "thing"}, {"show": "the fridge", "do": "", "shot": "thing"}]
-        out = V.apply(["One here.", "Two here."], ["One here.", "Two here."], vis, **QUIET)
-        self.assertIn("medium", out[0])
-        self.assertEqual(out[1], "Two here.")
+        vis = [{"show": "", "do": "", "shot": "her"}, {"show": "a fridge", "do": "", "shot": "thing"},
+               {"show": "the fridge", "do": "", "shot": "thing"}]
+        lines = ["Hook.", "One here.", "Two here."]
+        out = V.apply(lines, lines, vis, **QUIET)
+        self.assertIn("medium", out[1])
+        self.assertEqual(out[2], "Two here.")
 
     def test_planned_objects_stand_beside_her_demo_sized(self):
         r = autodirect.direct("[+fridge appear object] One.\n[+piano appear object] Two.", "cafe")
