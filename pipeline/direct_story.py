@@ -883,6 +883,80 @@ def place_signs(shots, cast, auto=True, cap=MAX_AUTO_SIGNS):
         up = (who, li)
 
 
+# ------------------------------------------------------------------ framed pictures (full-screen cutaways)
+# From a history Reel the user sent (2026-12-07): every few cuts the screen is a framed painting of what she's on
+# about, with a small brass plate under it saying the year ("1477"). "[frame: the printing press / 1440]" asks for
+# one; a line that says a year gets one by itself (story videos), about its thing or the video's topic.
+MAX_FRAMES = 3
+FRAME_GAP = 2         # script lines between two automatic frames at least
+
+
+def frame_parts(asked, line, title):
+    """(what the picture shows, the plate's text) for "[frame: X / 1477]" or a line saying a year."""
+    if asked:
+        bits = [b.strip() for b in re.split(r"\s*[/|]\s*", asked) if b.strip()]
+        subject = bits[0] if bits else ""
+        plate = bits[1] if len(bits) > 1 else (YEAR_RX.search(line).group(1) if YEAR_RX.search(line) else "")
+        if YEAR_RX.fullmatch(subject or ""):
+            subject, plate = "", subject
+    else:
+        y = YEAR_RX.search(line)
+        subject, plate = "", (y.group(1) if y else "")
+    if not subject:
+        found = topic_thing(line, title)
+        subject = found[0] if found else re.sub(r"^(what|why|how|when|who|where)\b.*?\b(if|is|are|did|do|does|was|were)\s+",
+                                                "", str(title or ""), flags=re.I).strip(" ?!.")
+    return subject[:60], str(plate).upper()[:14]
+
+
+def picture_words(line):
+    """What the painting shows, from the line itself ("In 1477 the first book in English was printed in London." ->
+    "the first book in English was printed in London"): brackets, the year and its "in / back in" out."""
+    t = re.sub(r"\[[^\]]*\]", " ", str(line or ""))
+    t = re.sub(r"\b(?:back )?(?:in|around|by|since|during) (?:the )?(?:year )?" + YEAR_RX.pattern, " ", t, flags=re.I)
+    t = YEAR_RX.sub(" ", t)
+    t = re.sub(r"\s+", " ", t).strip(" ,.!?;:-")
+    return t[:90]
+
+
+def framed_pictures(shots, cast, title="", auto=True, cap=MAX_FRAMES):
+    """A framed picture (run_episode.frame_def: a painting of the subject on an easel, a brass plate with the year)
+    as a cutaway on the beat that says the year: "[frame: ...]" anywhere, and - with `auto` - lines that say a year
+    and show nothing else. Never the hook, someone else's line or a line on the phone / desktop."""
+    lines = _groups(shots)
+    made, last = 0, -9
+    for li, idx in enumerate(lines):
+        ss = [shots[k] for k in idx]
+        asked = next((s.pop("frame") for s in ss if "frame" in s), None)
+        for s in ss:
+            s.pop("frame", None)
+        text = " ".join(s.get("line", "") for s in ss)
+        if asked is None:
+            if not auto or li == 0 or made >= cap or li - last <= FRAME_GAP or not YEAR_RX.search(text) \
+                    or any(s.get("cutaway") or s.get("show") or s.get("speaker") or s.get("phone") or s.get("texts")
+                           or any(e.get("do") not in ("vanish", "exit") for e in s.get("events") or []) for s in ss):
+                continue
+        elif asked.strip().lower() in SIGN_OFF:
+            continue
+        subject, plate = frame_parts(asked, text, title)
+        if not subject:
+            continue
+        slug = re.sub(r"[^a-z0-9]+", "_", subject.lower()).strip("_")[:18] or "picture"
+        who = f"frame_{slug}"
+        y = YEAR_RX.search(plate or "") or YEAR_RX.search(text)
+        k = next((k for k in idx if y and y.group(1).lower() in shots[k].get("line", "").lower()), idx[min(1, len(idx) - 1)])
+        if shots[k].get("cutaway"):
+            continue
+        scene = picture_words(text) if not asked or "/" not in asked and not re.sub(YEAR_RX, "", asked).strip()             else subject
+        cast[who] = {"type": "thing", "looks": f"a framed painting of {subject}",
+                     "frame": {"picture": scene or subject, "plate": plate}}
+        shots[k]["cutaway"] = who.replace("_", " ")
+        shots[k].update(camera="medium", move="push_in")      # a slow push into the painting
+        shots[k]["_set_cam"] = True
+        made += 1
+        last = li
+
+
 PHONE_CAMS = ("closeup", "medium")
 
 
@@ -906,8 +980,8 @@ def phone_screens(shots):
 
 def show_topic(shots, cast, title="", every=DEMO_EVERY, cap=MAX_TOPIC):
     """The thing a line is about goes on screen every `every` lines: mostly a model of it standing beside her while
-    she points at it and keeps talking to you (cast `demo`: blender_cast sizes it DEMO_H and frames both), every
-    third one a cutaway instead. Never the hook, someone else's line, a line that already shows something (cutaway,
+    she points at it and keeps talking to you (cast `demo`: blender_cast sizes it DEMO_H and frames both) - that's
+    every third one; the others are cutaways (the thing alone, full screen). Never the hook, someone else's line, a line that already shows something (cutaway,
     explainer, held thing, an arrival), a walk, a place change or a two-shot."""
     import phone
     lines = _groups(shots)
@@ -942,7 +1016,9 @@ def show_topic(shots, cast, title="", every=DEMO_EVERY, cap=MAX_TOPIC):
         taken.append(noun)
         made += 1
         gap = 0
-        if made % 3 == 0:                             # a cutaway now and then: the thing on its own, full frame
+        if made % 3 != 1:                             # mostly a cutaway: the thing on its own, full frame (2026-12-07,
+            #                                           a Reel the user liked showed a thing full screen on most cuts;
+            #                                           models beside her crowded the frame) - every third one beside her
             k = next((k for k in idx if noun in shots[k].get("line", "").lower()), idx[0])
             shots[k]["cutaway"] = phrase
             continue
@@ -1616,7 +1692,7 @@ def place_objects(shots, cast):
 # tiny / side shots landed mid-sentence; the user: "the camera angles should be adjusted"). Like the reference Reels:
 # a camera holds 1.5-3 s; inside a line the beats only punch in and out (medium <-> close-up <-> dramatic) from the
 # same side; far or odd angles only where a line starts, and not on two lines in a row.
-PUNCH = ("medium", "closeup", "dramatic")
+PUNCH = ("waist", "closeup", "dramatic")        # waist up is the talking shot (the user's pick, 2026-12-07)
 LINE_START_ONLY = {"side", "high", "low", "tiny", "wide", "silhouette", "back", "macro", "top", "worm", "dutch",
                    "lead"}
 HOLD_WORDS = 4        # a camera holds at least this many words (~1.5 s) before the line cuts to another framing
@@ -1651,11 +1727,13 @@ def steady_cameras(shots):
             if _special_cam(s):
                 prev_cam, held = s.get("camera"), words
                 continue
-            cam = s.get("camera") or "medium"
+            cam = s.get("camera") or "waist"
+            if cam == "medium" and s.get("action") not in ROOMY:
+                cam = "waist"                            # talking: waist up, her face in the top third
             if n == 0:
                 if cam in LINE_START_ONLY:
                     if li - far_line < 2 or li == 0:
-                        cam = "medium"                   # not two far / odd angles on lines in a row
+                        cam = "waist"                    # not two far / odd angles on lines in a row
                     else:
                         far_line = li
                 elif s.get("move") in ("orbit", "pull_out") and cam in PUNCH:
@@ -1664,13 +1742,13 @@ def steady_cameras(shots):
                 cam = prev_cam                           # too soon for a new framing: the same camera carries on
                 s["move"] = "static"
             else:
-                choices = [c for c in PUNCH if c != prev_cam] if prev_cam in PUNCH else ["medium"]
+                choices = [c for c in PUNCH if c != prev_cam] if prev_cam in PUNCH else ["waist"]
                 cam = cam if cam in choices else choices[0]
                 if s.get("move") not in ("static", "push_in"):
                     s["move"] = "static"
             if cam != prev_cam:
                 held = 0
-            if cam in ("closeup", "dramatic") and s.get("action") in ROOMY:
+            if cam in ("closeup", "dramatic", "waist") and s.get("action") in ROOMY:
                 cam = "medium"                           # a wave or a clap needs her hands in the frame
             if prev_cam == cam and n:
                 s["move"] = "static"                     # an unseen cut: no move restarting mid-sentence

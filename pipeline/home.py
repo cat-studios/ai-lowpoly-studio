@@ -208,7 +208,7 @@ def souvenir_from(ep):
         info = cast.get(who) or {}
         d = info.get("def")
         if info.get("type") == "person" or (d or {}).get("explainer") or (d or {}).get("crowd") \
-                or (d or {}).get("person") or (d or {}).get("nothing") or who == "balloons":
+                or (d or {}).get("person") or (d or {}).get("nothing") or who == "balloons"                 or info.get("pet"):          # her cat lives there already
             continue
         if isinstance(d, dict) and (d.get("parts") or d.get("model") or d.get("sprite")):
             return {"kind": who, "def": d, "from": str(ep.get("title") or "")[:80], "time": int(time.time())}

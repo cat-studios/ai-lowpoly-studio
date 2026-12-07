@@ -1690,6 +1690,41 @@ puppygirl.
   Storyboard: Mom from the right to the left of a hugging pair walks behind them. A walk too short in frames to
   split (2 fps storyboards) stays straight.
 
+## Waist-up shots, framed pictures, her cat (2026-12-07, from a reference Reel the user sent - "Do 1, 2, and 4" + "Make
+sure I can edit the pet, it'll be a cat and make it only show inside her bedroom and make sure it's interactable";
+`tests/test_pet_frames.py`; dev storyboards `zz_check_waist`, `zz_check_pet` at 540x960; NOT yet rendered in production)
+- **Waist-up talking shot**: camera `waist` (`CAMS` (0, -2.15, 1.5), aim `chest` = rig empty `aim_chest` at 0.66 of
+  hips -> head (placeholder rig 1.3 m), 35 mm, FSTOPS 1.6; `catalog.CAMERAS`). `steady_cameras`: a talking beat's
+  camera defaults to waist, medium becomes waist unless the action is `ROOMY` (a wave / clap needs medium), `PUNCH` =
+  waist / closeup / dramatic, far angles at line starts become waist.
+- **Framed pictures** (`direct_story.framed_pictures`, in `direct` before `show_topic`; `MAX_FRAMES` 3, `FRAME_GAP`
+  2 lines): `[frame: the printing press / 1440]` (also framed / portrait / painting; `direct_lines`, `llm_lines.KEYED`)
+  or - with story_fx - a line that says a year (`YEAR_RX`) and shows nothing else, never the hook / others' lines /
+  phone. Cast `frame_<topic>` {thing, `frame {picture, plate}`} (picture = `picture_words(line)`: the line minus
+  brackets and "in 1477"; plate = the year), the beat saying the year gets `cutaway` "frame <topic>", medium + push_in.
+  `autodirect` keeps frame cast entries that a cutaway names (they have no events until render). Render:
+  `run_episode.resolve_cutaways` uses a `frame` / `pet` cast entry as it is (no "the line doesn't name it" check);
+  `frame_def` = a gilded frame + dark backing + picture part (`image`) on an easel + a brass plate with `sign` text;
+  `frame_picture` = Z-Image (`FRAME_PROMPT`) once per subject -> `assets/frames/<md5>.png` (gitignored) shrunk to
+  `FRAME_PX` 60x76 (area), offline / previews = a stock painting (`FRAME_FALLBACK`).
+- **More full-screen things**: `show_topic` makes 2 of every 3 of its things cutaways (only every third stands beside
+  her as a demo) - the Reel cut to the thing itself on most cuts.
+- **Her cat** (`pipeline/pet.py`; Settings `pet {on, name, pattern plain|tabby|tuxedo|calico|siamese|socks, fur,
+  patch, eyes, collar, size 0.6-1.6, chatty quiet|normal|lots}`; Settings -> 🏠 Sets, props & her room -> 🐱 Her cat
+  with a live front view `petpreview` (`drawPet`: `POST /api/home/pet` = `cat_def` parts drawn as SVG)):
+  `cat_def` = a sitting cat built from parts (no AI), `by: "pet"`, ~0.48 m x size. `add_to_episode(ep, cfg)` in
+  run_episode after `home_bookends` (episode `"pet": false` / desktop = none): only shots whose set (carried on) is
+  `home`; cast `pet_<name>` {thing, `pet`, scale 1.0}; `appear` on each stretch's first shot (other sets' Blender
+  passes don't build it); her line naming it (name / my cat / kitty, not "catgirl") = a cutaway + `meow` (the next
+  home shot brings it back), + `PICK_RX` (pick up / hold / cuddle / snuggle) = `hold` for that line (pointing etc.
+  -> idle, close cameras -> waist) and `appear` (set down) on the next, + `PAT_RX` (pet / pat / scratch / good kitty)
+  = `bounce` + meow; surprised / scared / angry lines = bounce, laugh / celebrate = spin (`MAX_REACTS` 3); `chatty`
+  adds 0 / 1 / 2 cutaways of it on middle lines with nothing else. `resolve_cast` builds the def; `home.collect`
+  never makes it a souvenir. Blender: `attach_to_hand(sink=)` holds the cat round its middle (COPY_LOCATION
+  use_offset + a keyed local offset) at `PET_HELD` 0.8 of its size.
+- Storyboards: the frame + "1477" plate reads in its cutaway, the cat sits beside her, gets its own shot, sits in
+  her arms, and isn't in the park. Not done: the cat never blinks or moves its tail (it's one rigid thing).
+
 ## Cameras and fixes from 5 production videos (2026-12-07; `tests/test_cameras_1207.py`; dev storyboard
 `zz_check_sauce_cams` (the sauce script, `twin` as puppygirl) in r_kitchen; NOT yet rendered in production)
 The user: "the camera angles should be adjusted" on "Why does her sauce taste better than mine?" (brain rot, 42 shots
@@ -2636,6 +2671,7 @@ too. CLI `python pipeline/review.py episodes/<id>.json` (needs the build folder)
 | `pipeline/schedule.py`, `web/schedule_web.py`, `web/js/calendar.js` | 📅 The post calendar: scheduled posts per platform (Instagram now), the clock thread, the Calendar page. |
 | `pipeline/stats.py` | 📊 Stats: Instagram Graph API fetch (token from Settings), title matching to videos, typed views, `summary()` averages. |
 | `pipeline/missed_places.py` | Places videos asked for that no ready place / map fitted (counted, merged, shown on Sets -> Made sets). |
+| `pipeline/pet.py` | Her cat: built from parts from Settings `pet`, brought into the shots set in her room (appears, own shots, held, patted, reacts). |
 | `pipeline/home.py` | Her room (set `home`, a hand-built ready place): `load` (the room + souvenirs), `collect` (a souvenir after each render), `place` (shelf, then floor), `use_ready` (an old AI-made room -> the hand-built one). |
 | `pipeline/animlib.py`, `animgen.py` | Animations as data (pose vocabulary `ARM`/`HEAD`/`BODY`, `library()`), and the maker: Ollama writes one, `check_render` + vision score, `ensure(word)` for unknown bracket words. |
 | `pipeline/set_bases.py` | Set style A: 12 hand-built bases with palettes, wall pieces and slots; `dress()` (one AI call), `_Picker`, `palette_pass` (style B). |

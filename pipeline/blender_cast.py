@@ -95,6 +95,7 @@ LIVE = []       # demo things beside her: (position, radius, first frame, last f
 PERSON_R = 0.45  # a main character's own room on the floor (a thing comes no closer than this + its radius)
 HOLD_MIN = 0.12          # a held thing's biggest side at least (a coin is still seen)...
 HOLD_MAX = 0.3           # ...and at most - her hand is ~0.18 m (picked from storyboards 2026-12-07: 0.25 / 0.3 / 0.4 / 0.5)
+PET_HELD = 0.8           # her cat in her arms: a little smaller than on the floor (it filled half a waist shot)
 HOLD_MAX_WRITING = 0.42  # paper / a sign / a magnifier's lens: big enough to read
 
 
@@ -833,7 +834,9 @@ def animate_thing(who, info, side):
     else:
         vis_h, vis_w = height * size, 2 * r
     if holds:
-        attach_to_hand(root, shadow, holds, [f for f, e in evs if e.get("do") != "hold"], 1.0 if strings else size)
+        attach_to_hand(root, shadow, holds, [f for f, e in evs if e.get("do") != "hold"],
+                       1.0 if strings else size * (PET_HELD if (d or {}).get("pet") else 1.0),
+                       sink=0.55 * height * size if (d or {}).get("pet") else 0.0)
     play_clips(root, who, plan, seen_at)
     if any(B.speaker_of(sh) == who and sh.get("line") for sh in B.SHOTS):
         # a person played by an imported model (it moves as a whole) who has lines: the camera frames them when
@@ -1016,7 +1019,7 @@ def explain_moves(who, root, d, size, plan):
           + (f", opens at frame {t_open}" if t_open else "") + f", shown in {len(shown)} shots")
 
 
-def attach_to_hand(root, shadow, starts, others, size=1.0):
+def attach_to_hand(root, shadow, starts, others, size=1.0, sink=0.0):
     """From each "hold" until the cast member's next event, it follows her right hand (strings stay upright), at
     its held size (it was keyed to scale 1 here - the held-size rule never showed: a 1.2 m "school building model"
     in her hand, production 2026-12-07)."""
@@ -1027,6 +1030,8 @@ def attach_to_hand(root, shadow, starts, others, size=1.0):
     con.target = obj
     if sub:
         con.subtarget = sub
+    if sink:                            # held round its middle (her cat in her arms), not standing on her palm
+        con.use_offset = True
     try:
         B.bpy.context.preferences.edit.keyframe_new_interpolation_type = "CONSTANT"
     except Exception:
@@ -1041,6 +1046,11 @@ def attach_to_hand(root, shadow, starts, others, size=1.0):
         for fr in range(max(1, f), min(end, B.TOTAL + 1)):
             root.scale = (max(size, 1e-4),) * 3
             root.keyframe_insert("scale", frame=fr)
+            if sink:
+                root.location = (0.0, -0.06, -sink)
+                root.rotation_euler = (0.0, 0.0, 0.0)
+                root.keyframe_insert("location", frame=fr)
+                root.keyframe_insert("rotation_euler", frame=fr)
             shadow.hide_render = True
     for fr, v in sorted(keys.items()):
         if fr >= 1:

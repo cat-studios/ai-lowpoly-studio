@@ -447,6 +447,12 @@ side so you see the arm and the thing.
   comes or goes. The room dresses up for the time of year: a Christmas tree and wreath in December, hearts for
   Valentine's, flowers in spring, balloons for Cat Day in August, pumpkins and bats for Halloween (Settings → "Her room decorates itself
   for the time of year").
+  **🐱 Her cat** lives there (and only there): it sits beside her, jumps when she's surprised, spins when she laughs and
+  gets its own shots with a meow. Say its name (or "my cat", "kitty") and it gets a shot; "pick up / hold / cuddle"
+  + its name puts it in her arms for that line; "pet / pat / scratch" makes it bounce and meow. Change its name, coat
+  (plain, tabby, tuxedo, calico, siamese, socks), colours, size and how often it gets its own shots in Settings →
+  🏠 Sets, props & her room → 🐱 Her cat - the picture there changes as you pick. Switch it off there, or give one
+  video `"pet": false`.
   **Start / end in her room** (Settings → "Start or end every video in her room", or per video in the editor's Text tab): a
   short silent shot of her in her room opens the video (a look round under the title) and / or closes it (a wave
   under the end card).
@@ -734,6 +740,11 @@ Show something instead of her while she keeps talking (voice-over):
 ```
 The subject moves to match the words (flying = flies across, falling = drops in, marching/walking = comes in,
 otherwise it appears). Each shot has a **📷 Cutaway** field, and the AI scene option can suggest a couple.
+**Framed pictures**: `[frame: the printing press / 1440]` cuts to a painting of it on an easel with a brass plate
+saying "1440". A line that says a year ("In 1477 the first book...") gets one by itself (3 a video at most). The
+painting is drawn once by ComfyUI (kept in `assets/frames/`); without ComfyUI it's one of the stock paintings.
+The things a video talks about are now mostly shown full screen like this (as cutaways) rather than standing beside
+her. Her usual talking shot is waist-up (camera `waist`).
 
 ### Floating (balloons!)
 `[+balloons hold]` gives her balloons (they stay in her hand), `[float_up]` lifts her off the ground - legs dangling

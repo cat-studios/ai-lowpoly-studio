@@ -418,6 +418,7 @@ def build_catgirl(look, cat=True):
     # camera aim points
     R.aim_head = empty("aim_head", R.neck, (0, 0, 0.2))   # follows head when she leans
     R.aim_body = empty("aim_body", R.root, (0, 0, 0.95))
+    R.aim_chest = empty("aim_chest", R.root, (0, 0, 1.3))
     return R
 
 
@@ -541,6 +542,7 @@ class VRoidRig:
         self.aim_head = empty("aim_head")
         attach_to_bone(self.aim_head, self.arm, BONES["head"], Vector((0, 0, head.z + 0.08)))
         self.aim_body = empty("aim_body", self.root, (0, 0, hips.z + 0.05))
+        self.aim_chest = empty("aim_chest", self.root, (0, 0, hips.z + 0.66 * (head.z - hips.z)))   # waist shots
         # procedural tail (the VRoid model has no tail bones) - set "tail": false to disable
         self.tail = []
         if look.get("tail", True):
@@ -2511,6 +2513,8 @@ CAMS = {
     "wide":     ((0.0, -6.0, 2.3),           "body", 28),
     "medium":   ((0.0, -4.0, 1.8),           "body", 30),
     "closeup":  ((0.0, -2.0, 1.55),          "head", 40),
+    # waist up, her face in the top third: the talking shot of the reference Reels (the user's pick, 2026-12-07)
+    "waist":    ((0.0, -2.15, 1.5),          "chest", 35),
     "side":     ((5.0, -1.5, 1.6),           "body", 30),
     "low":      ((0.8, -2.8, 0.35),          "head", 22),
     "high":     ((0.0, -2.3, 4.3),           "body", 28),     # was 6.7 m away: two specks in the snow (2026-12-05)
@@ -2679,7 +2683,7 @@ DOF = bool(EP.get("dof"))
 GLIDE = bool(EP.get("glide"))
 # f-stop by camera: the closer the shot, the softer the background (renders are small - wide open to show at all)
 FSTOPS = {"closeup": 1.2, "macro": 1.0, "dramatic": 1.2, "fisheye": 2.0, "selfie": 1.4, "pov": 1.4,
-          "medium": 1.8, "side": 1.8, "low": 1.8, "high": 2.2, "lead": 1.8, "back": 1.8, "face_off": 1.6,
+          "medium": 1.8, "waist": 1.6, "side": 1.8, "low": 1.8, "high": 2.2, "lead": 1.8, "back": 1.8, "face_off": 1.6,
           "wide": 4.0, "tiny": 8.0, "silhouette": 4.0, "dutch": 1.4, "worm": 1.4, "top": 2.0}
 GLIDE_SHARE = 0.14             # how far it slides: this share of the camera's distance, each way
 SHOT_CAMS = []
@@ -2751,7 +2755,8 @@ for si, shot in enumerate(SHOTS):
         if ((center + o) - near).length < o.length - 0.3:
             center = near.copy()
     center.z = max(0.0, min(loc_of[f0].z, loc_of[f1].z) * 0.85)    # up in the air: the camera comes along
-    aim_obj = srig.aim_head if aim == "head" else srig.aim_body
+    aim_obj = (srig.aim_head if aim == "head" else
+               getattr(srig, "aim_chest", None) or srig.aim_head if aim == "chest" else srig.aim_body)
     both = (bool(shot.get("both")) or name == "face_off") and len(TRACKS) > 1
     if shot.get("stroll") and len(TRACKS) > 1 and not both and name not in ("closeup", "macro", "dramatic"):
         # walking side by side: frame the pair (aimed at her, the one beside her was cut off by the frame's edge)

@@ -164,6 +164,18 @@ const S_TABS = {
       ["home.seasons", "Her room decorates itself for the time of year", "bool", {}, "A tree and presents in December, pumpkins for Halloween, hearts for Valentine's Day, flowers in spring, a party for Cat Day."],
       ["home.bookend", "Start or end every video in her room", "select", { options: ["", "end", "start", "both"], labels: { "": "No", end: "End - she waves bye from her room", start: "Start - a quick shot of her room first", both: "Both" } }, "A short silent shot of her in “My Room” - the channel's signature. The end card shows over the ending one. A video can choose its own in ✏️ Edit."],
     ]],
+    ["🐱 Her cat", [
+      ["pet.preview", "", "petpreview"],
+      ["pet.on", "Her cat lives in her room", "bool", {}, "Only in “My Room” - never in other places. It sits beside her, reacts when she's surprised or laughs, and gets its own shots now and then."],
+      ["pet.name", "Name", "text", { placeholder: "Mochi" }, "Say the name (or “my cat”, “kitty”) in a line and it gets its own shot with a meow. “pick up / hold / cuddle” + its name = in her arms; “pet / pat / scratch” = it bounces and meows."],
+      ["pet.pattern", "Coat", "select", { options: ["plain", "tabby", "tuxedo", "calico", "siamese", "socks"], labels: { plain: "Plain", tabby: "Tabby (stripes)", tuxedo: "Tuxedo (dark with a white chest)", calico: "Calico (patches)", siamese: "Siamese (dark face, ears, paws)", socks: "White socks" } }],
+      ["pet.fur", "Fur colour", "color"],
+      ["pet.patch", "Patch / chest colour", "color"],
+      ["pet.eyes", "Eye colour", "color"],
+      ["pet.collar", "Collar colour", "color"],
+      ["pet.size", "Size", "range", { min: 0.6, max: 1.6, step: 0.1 }, "1 = a normal cat (about 48 cm sitting)."],
+      ["pet.chatty", "Its own shots", "select", { options: ["quiet", "normal", "lots"], labels: { quiet: "Only when she talks about it", normal: "One extra shot a video", lots: "Two extra shots a video" } }],
+    ]],
   ]],
   ideas: ["💡 Ideas & fact check", [
     ["Trending sources", [
@@ -606,6 +618,7 @@ function drawSettingsTab(st) {
       <div class="btns" style="margin:6px 0 0"><button type="button" id="tt-connect" class="small">🔑 Connect TikTok</button><button type="button" id="tt-disconnect" class="ghost small" title="Forget the TikTok login (TikTok is asked to remove the studio's access too) - then 🔑 Connect TikTok again">🔌 Disconnect</button></div>
       <div class="muted small" style="margin-top:4px">Do this on the PC the studio runs on: TikTok sends you back to it. In your TikTok app's Login Kit settings, add this redirect URI exactly: <code id="tt-redirect">…</code>. 💾 Save the client key and secret first.</div></div>`;
     else if (type === "zipcheck") return `<div class="row small" style="gap:8px;align-items:center;margin:4px 0 8px"><span id="zip-check" class="muted">…</span><button type="button" id="zip-recheck" class="ghost small" title="Check again">🔄</button></div>`;
+    else if (type === "petpreview") return `<div class="pet-prev"><svg id="pet-svg" viewBox="-0.3 -0.56 0.6 0.6" width="180" height="180"></svg><p class="muted small" style="margin:0">Her cat from the front - the colours change as you pick them. Save to use it in the next video.</p></div>`;
     else if (type === "idlelive") return `<div id="idle-live" class="idle-live small">${idleText(IDLE)}</div>
       <div class="row small" style="gap:8px;align-items:center;margin:4px 0 8px"><button type="button" id="idle-now" class="small" title="One auto-make round right now with the settings below - no waiting for a quiet spell. Works with the switch off and leaves it as it is.">▶ Make videos now</button><span class="muted">one round now, with the settings below - the switch stays as it is</span></div>`;
     else if (type === "select") input = `<select data-key="${key}">${options(opts.map(String), String(v), (typeof o.labels === "function" ? o.labels() : o.labels) || {})}</select>`;
@@ -670,9 +683,11 @@ function drawSettingsTab(st) {
     if (el.dataset.now && key === "idle.on") setIdle(v, el);       // the 🌙 switch: on/off right away, no Save
     else settingsDirty(true);
     if (/^(ai|openrouter)\./.test(key) && $("#ai-summary")) $("#ai-summary").innerHTML = aiSummary(st);
+    if (/^pet\./.test(key)) drawPet(st);
     const val = el.closest(".srow")?.querySelector(".val");
     if (val) val.textContent = el.value;
   }));
+  if ($("#pet-svg", body)) drawPet(st);
   // Postiz channels
   const pzl = $("#pz-load", body);
   if (pzl) {
@@ -991,3 +1006,26 @@ async function setIdle(on, el) {
 document.getElementById("idle-pill")?.addEventListener("click", () => { S_TAB = "auto"; S_Q = ""; if (location.hash === "#settings") pageSettings(); else location.hash = "#settings"; });
 refreshIdle();
 setInterval(refreshIdle, 30000);
+
+
+// Her cat's front view (pet.py's parts, drawn flat: furthest back first) - redrawn as the colours change
+let PET_T = null;
+function drawPet(st) {
+  clearTimeout(PET_T);
+  PET_T = setTimeout(async () => {
+    const svg = $("#pet-svg");
+    if (!svg) return;
+    let r;
+    try { r = await api("POST", "/api/home/pet", { pet: st.pet || {} }); } catch (e) { return; }
+    const parts = [...r.parts].sort((a, b) => b.pos[1] - a.pos[1]);
+    const h = r.height || 0.5, k = 0.5 / Math.max(0.3, h);
+    svg.innerHTML = `<ellipse cx="0" cy="0" rx="${0.17 * k * h / 0.48}" ry="0.02" fill="rgba(0,0,0,.18)"/>` + parts.map((p) => {
+      const [x, , z] = p.pos, [w, , hh] = p.size, rz = (p.rot || [0, 0, 0])[2] || 0, rx = (p.rot || [0, 0, 0])[0] || 0;
+      const cx = x * k, cy = -z * k, W = w * k, H = (Math.abs(rx) > 45 ? Math.max(w, p.size[1]) : hh) * k;
+      const tf = `transform="rotate(${-rz} ${cx} ${cy})"`;
+      if (p.shape === "sphere" || p.shape === "cylinder" && Math.abs(rx) > 45) return `<ellipse cx="${cx}" cy="${cy}" rx="${W / 2}" ry="${H / 2}" fill="${esc(p.color)}" ${tf}/>`;
+      if (p.shape === "pyramid" || p.shape === "cone") return `<polygon points="${cx - W / 2},${cy + H / 2} ${cx + W / 2},${cy + H / 2} ${cx},${cy - H / 2}" fill="${esc(p.color)}" ${tf}/>`;
+      return `<rect x="${cx - W / 2}" y="${cy - H / 2}" width="${W}" height="${H}" rx="${p.shape === "cylinder" ? W / 3 : 0}" fill="${esc(p.color)}" ${tf}/>`;
+    }).join("");
+  }, 120);
+}

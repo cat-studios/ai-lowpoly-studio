@@ -31,3 +31,4 @@ __pycache__/
 *.blend1
 .trash/
 Thumbs.db
+assets/frames/*
