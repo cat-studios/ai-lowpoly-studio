@@ -99,8 +99,10 @@ def research(title, log=print, url=None, model=None):
 
 
 def plan_script(url, model, title, character, lines, tone, extra="", facts="", temperature=0.5, others=None,
-                visual=True):
+                visual=True, game=True):
     """The story before the words: {"answer", "beats": [one note per line], "punchline"} or None.
+    game: also the one-sentence game, the story in so/but sentences, the ending (asked BEFORE the beats: written
+    first) and the over-the-top middle (game_rule) - off for the list kinds (Top 5, quick facts...).
     others: co-stars ([{"name"}]) - each beat names who says it and they get about half the lines (the plan was one
     character's, so a co-star never spoke: production Duo vibe test, 2026-12-03)."""
     n = int(lines)
@@ -114,15 +116,18 @@ def plan_script(url, model, title, character, lines, tone, extra="", facts="", t
     system = ("You plan the story of a short vertical video (a Reel) where "
               + ("animated characters talk" if names else "one animated character talks to the camera")
               + ". Before anything is written, decide WHAT happens, line by line.\n" + cast_rule
-              + loop_rule(n) +
+              + (game_rule(n) if game else "") + loop_rule(n, game) +
               "Every beat follows from the one before (cause -> effect, or the next step of the answer) and stays on "
               "the title's topic - nothing random, no new people or places unless the notes ask for them.\n"
               "The answer to the title must be true; use the background facts when they're given (for a 'what if', "
               "say the most interesting real consequence, then play it out).\n"
               + (SHOW_RULE if visual else "") + "Reply with JSON only: "
-              '{"answer": "one sentence", "beats": '
+              '{"answer": "one sentence", '
+              + ('"game": "one sentence", "ending": "the last line, written first", ' if game else "") + '"beats": '
               + (f'[{n} items like {{"say": "the beat", "show": "one solid object on screen, or \'\'", '
                  '"do": "what she does, or \'\'", "shot": "her|thing|pov|top|wide"}}]' if visual else '["...", "..."]')
+              + (', "story": "4-6 sentences joined by so / but", "middle": "the over-the-top moment and where it was '
+                 'planted"' if game else "")
               + ', "stakes": "why it matters to the viewer", "question": "the big question", '
               '"head_fake": "what they expect -> what is really true", "punchline": "..."}. '
               f'"beats" is required: {n} of them.')
@@ -145,12 +150,49 @@ def plan_script(url, model, title, character, lines, tone, extra="", facts="", t
     keep = [i for i, b in enumerate(beats) if b]
     beats, visuals = [beats[i] for i in keep], [visuals[i] for i in keep]
     if len(beats) < max(3, n - 2):
-        return (plan_script(url, model, title, character, lines, tone, extra, facts, temperature, others, visual=False)
-                if visual else None)                  # a plain plan still beats no plan
+        return (plan_script(url, model, title, character, lines, tone, extra, facts, temperature, others, visual=False,
+                            game=game) if visual else None)                  # a plain plan still beats no plan
     beats = [PLAN_NOTE_ROLE.sub("", b).strip() or b for b in beats]      # "Stakes: ..." - the role copied in
     return {"answer": str(r.get("answer") or "")[:200], "beats": beats[:n + 1], "visuals": visuals[:n + 1],
             "punchline": str(r.get("punchline") or "")[:160],
-            **{k: str(r.get(k) or "")[:160] for k in ("stakes", "question", "head_fake")}}
+            **{k: str(r.get(k) or "")[:160] for k in ("stakes", "question", "head_fake")},
+            **({k: _plain(r.get(k), m) for k, m in (("game", 200), ("ending", 200), ("story", 600), ("middle", 200))}
+               if game else {})}
+
+
+def _plain(v, most):
+    """A plan field as one plain line (the model sometimes answers a list or an object)."""
+    if isinstance(v, (list, tuple)):
+        v = " ".join(str(x) for x in v)
+    elif isinstance(v, dict):
+        v = " ".join(str(x) for x in v.values())
+    return re.sub(r"\s+", " ", str(v or "")).strip()[:most]
+
+
+# One game, one turn (the reel-factory guide, 2026-12-08; the user picked it): a reel is ONE unusual thing played
+# straight and pushed further each time, planned from its ending backwards, with an over-the-top moment around the
+# middle (a second hook where attention sags). The local model's plans were a list of facts in a row.
+def middle_beats(n):
+    """1-based beat numbers where the over-the-top middle goes (40-60 % of the way)."""
+    n = max(1, int(n))
+    a = max(2, round(n * 0.4))
+    return a, max(a, min(n - 1, round(n * 0.6)))
+
+
+def game_rule(n):
+    a, b = middle_beats(n)
+    return ("Before the beats, decide four things:\n"
+            "- game: the ONE unusual thing in this video, in one sentence (shaped like 'everyone treats <a small "
+            "problem> like <something huge>, except her' - about THIS title). Every beat is a step of that game - played completely "
+            "straight, set up, then repeated bigger, then topped or broken. Anything that isn't a step of it is cut.\n"
+            "- story: the whole video in 4-6 plain sentences joined by 'so' and 'but' (never 'and then'), so a "
+            "stranger could retell why each thing happens.\n"
+            "- ending: write the LAST line FIRST - it lands the game and answers the question the first line asks. "
+            "Then the hook is the question only that ending answers.\n"
+            f"- middle: in beat {a}" + (f" to {b}" if b > a else "") + ", ONE moment that pushes the game much too "
+            "far, played straight, over in a line - not random (it only makes sense in THIS video) and not a second "
+            "twist. Best: mention it in passing in an earlier beat (plant it), then bring it back pushed too far, and "
+            "she answers it in about three words.\n")
 
 
 # Visual-first planning (the user, 2026-12-04, from a Reel where every line put a new thing on screen - a longer
@@ -189,8 +231,8 @@ PLAN_NOTE_ROLE = re.compile(r"(?i)^(the\s+)?(hook|stakes|big question|question|h
 TURN_WORDS = re.compile(r"(?i)\b(but|actually|except|turns out|instead|wrong|surprise|plot twist|nope)\b")
 
 
-def loop_rule(n):
-    """The plan's beat roles for an n-line video."""
+def loop_rule(n, game=False):
+    """The plan's beat roles for an n-line video (game: the ending and the middle come from game_rule)."""
     n = int(n)
     return (f"Return exactly {n} beats - short notes (max 12 words each), one per line of the video, in order. Build "
             "them as a retention loop:\n"
@@ -202,12 +244,30 @@ def loop_rule(n):
             "surprising one\n"
             + ("- after an answer lands, a RE-HOOK: a new, bigger question straight away, so the loop starts again "
                "(one or two in a video this long)\n" if n >= 8 else "")
-            + "- the last beat is the punchline, and it echoes the hook\n"
+            + ("- the over-the-top middle (above) sits in the middle beats\n"
+               "- the last beat is the ending you wrote first, and it echoes the hook\n" if game else
+               "- the last beat is the punchline, and it echoes the hook\n")
             + (f"(Only {n} lines: the stakes and the big question can share a beat.)\n" if n <= 5 else ""))
 
 
 def _stems(text):
     return {w[:5] for w in re.findall(r"[a-z]{3,}", str(text or "").lower()) if w not in Q_STOP}
+
+
+# textbook speech: what nobody says out loud (contractions are how people talk)
+STIFF = re.compile(r"(?i)\b(i am|i do not|do not|does not|did not|cannot|will not|is not|are not|you are|we are|they are|"
+                   r"it is not|that is|let us|as you know|i will|i would like)\b")
+
+
+def stiff_lines(lines):
+    """0-based numbers of lines that read like a textbook (STIFF) or run past 16 words."""
+    out = []
+    for i, ln in enumerate(lines):
+        m = _LINE_HEAD.match(ln)
+        t = m.group(2) if m else ln
+        if STIFF.search(t) or len(t.split()) > 16:
+            out.append(i)
+    return out
 
 
 def score_script(lines, bad, title, beats=(), want=6):
@@ -221,13 +281,14 @@ def score_script(lines, bad, title, beats=(), want=6):
     norm = [re.sub(r"\W+", " ", t.lower()).strip() for t in spoken]
     sc -= 3.0 * (len(norm) - len(set(norm)))
     sc -= sum(1.0 for t in spoken if len(t.split()) > 16)
+    sc -= 0.6 * sum(1 for t in spoken if STIFF.search(t))
     if len(spoken) >= 4:                         # the story loop: a question before the end, a turn in the middle
         sc += 1.5 * any("?" in t for t in spoken[:-1])
         sc += 1.5 * any(TURN_WORDS.search(t) for t in spoken[1:-1])
     return sc
 
 
-def review_script(url, model, title, lines, tone="funny", facts="", beats=(), temperature=0.3):
+def review_script(url, model, title, lines, tone="funny", facts="", beats=(), temperature=0.3, game="", notes=""):
     """The checking pass: only the lines that are wrong (a false fact, off the topic, not following from the line
     before, unclear, broken English, a joke used twice) get a better line; good lines stay exactly as they are.
     (polish_script rewrote every line, and the small model made good lines worse as often as better.)"""
@@ -243,11 +304,16 @@ def review_script(url, model, title, lines, tone="funny", facts="", beats=(), te
               "title's topic, a line that doesn't follow from the one before, an unclear sentence, broken English, "
               "the same joke twice, a line that contradicts an earlier one, a first line that is not a hook, or a "
               "last line that doesn't land on the topic (it should be the punchline and echo the first line - not a "
-              "random new question). For each, write a better line that fits "
+              "random new question), a line no person would say out loud (stiff, textbook, explaining what's "
+              "already clear, no contractions)"
+              + (", a line that isn't a step of the video's game" if game else "")
+              + ", or a line the viewer's notes say confused them. For each, write a better line that fits "
               "between its neighbours (max 14 words, same speaker, first person). Leave every good line alone - "
               "most lines are fine. Reply with JSON only: "
               '{"fixes": [{"n": 3, "why": "...", "line": "..."}]} (an empty list when the script is good).')
     user = (f"Title: {title}\nTone: {tone}\n"
+            + (f"The video's game (every line is a step of it): {game}\n" if game else "")
+            + (f"Notes from a viewer who saw only the video:\n{notes}\n" if notes else "")
             + (f"True background facts:\n{facts[:1200]}\n" if facts else "")
             + ("The plan it follows:\n" + "\n".join(f"{i + 1}. {b}" for i, b in enumerate(beats)) + "\n" if beats else "")
             + "Lines:\n" + "\n".join(f"{i + 1}. {t}" for i, t in enumerate(texts)))
@@ -276,6 +342,72 @@ def review_script(url, model, title, lines, tone="funny", facts="", beats=(), te
         out[i] = heads[i] + nw
         n_fixed += 1
     return out, n_fixed
+
+
+def cold_read(url, model, title, lines, temperature=0.3):
+    """A fresh look with none of the plan: only the title and what's said, like a viewer. Its retelling, the joke as
+    it understood it, and the lines where it got lost, that sounded stiff or didn't belong - None when it fails.
+    (The guide's "cold read": a wrong retelling is a real hole, a bit that isn't a step of the game is cut.)"""
+    texts = []
+    for ln in lines:
+        m = _LINE_HEAD.match(ln)
+        head, t = (m.group(1), m.group(2)) if m else ("", ln)
+        who = re.search(r"([A-Za-z][\w ]{0,30}):\s*$", head)
+        t = re.sub(r"\[[^\]]*\]", "", t).strip()
+        texts.append((who.group(1) + ": " if who else "") + t)
+    system = ("You just watched a short vertical video. You know only its title and what was said. Be honest, like a "
+              "viewer. Reply with JSON only: {\"retell\": \"what happened and why, in 2-3 sentences\", \"joke\": "
+              "\"the joke or the point in one sentence\", \"lost\": [numbers of lines where you got confused or it "
+              "didn't follow], \"stiff\": [numbers of lines no real person would say out loud], \"off\": [numbers of "
+              "lines that don't belong to the main joke], \"surprise\": the number of the line you didn't see coming, "
+              "or 0}. Empty lists are fine.")
+    user = f"Title: {title}\nWhat was said:\n" + "\n".join(f"{i + 1}. {t}" for i, t in enumerate(texts))
+    try:
+        r = llm.chat_json(url, model, system, user, temperature, max_tokens=700)
+    except Exception:
+        return None
+    if not isinstance(r, dict):
+        return None
+
+    def nums(v):
+        out = []
+        for x in v if isinstance(v, list) else []:
+            try:
+                k = int(x)
+            except (TypeError, ValueError):
+                continue
+            if 1 <= k <= len(lines) and k not in out:
+                out.append(k)
+        return out[:5]
+
+    try:
+        surprise = int(r.get("surprise") or 0)
+    except (TypeError, ValueError):
+        surprise = 0
+    return {"retell": _plain(r.get("retell"), 400), "joke": _plain(r.get("joke"), 200),
+            "lost": nums(r.get("lost")), "stiff": nums(r.get("stiff")), "off": nums(r.get("off")),
+            "surprise": surprise if 1 <= surprise <= len(lines) else 0}
+
+
+def cold_notes(cr, game="", stiff=()):
+    """The cold read (+ the lines code found stiff, 0-based) as notes for review_script ("" = nothing to fix)."""
+    parts = []
+    if cr:
+        if cr.get("retell"):
+            parts.append(f"They retold it as: {cr['retell']}")
+        if cr.get("joke") and game:
+            parts.append(f"They thought the joke was: {cr['joke']} (the game is: {game} - if these differ, the lines "
+                         "don't make the game clear)")
+        for key, what in (("lost", "got lost at"), ("off", "felt these don't belong to the joke:"),
+                          ("stiff", "found these stiff:")):
+            if cr.get(key):
+                parts.append(f"They {what} line(s) " + ", ".join(map(str, cr[key])))
+        if not cr.get("surprise"):
+            parts.append("Nothing surprised them - the script may be the careful version; one bolder line helps.")
+    more = sorted({i + 1 for i in stiff} - set((cr or {}).get("stiff") or []))
+    if more:
+        parts.append("These read like a textbook (no contractions, too long): line(s) " + ", ".join(map(str, more)))
+    return "\n".join(parts)
 
 
 def carry_speakers(lines, beats, others):
@@ -330,14 +462,16 @@ def _draft(url, model, system, user, temperature, lines, others, character):
 
 def generate_script(url, model, title, character, set_info, lines=6, tone="funny", extra="", temperature=0.85,
                     others=None, polish=True, scenes="auto", explain=False, brainrot=None, hook_style=None,
-                    steps=True, facts_first=True, visual=True, log=print):
+                    steps=True, facts_first=True, visual=True, game=True, log=print):
     """others: the other main characters in the video, [{"name", "about"}] - they get some lines too.
     scenes: "stay" (one place), "move" (the story travels: 1-3 [@ place] changes) or "auto" (only when it moves).
     brainrot: the words to use (pick_brainrot_words) - the brain rot style is added to the writer's extra notes.
     hook_style: a HOOK_STYLES id (the caller records it on the episode); None = one at random.
     steps: facts -> plan -> two drafts (best kept) -> fix the weak lines (False = one draft + polish, the old way).
     facts_first: look the title up on Wikipedia first (off for made-up kinds: templates.wants_facts).
-    visual: the plan also decides what's seen on each line, and visual_plan.apply writes it in as directions."""
+    visual: the plan also decides what's seen on each line, and visual_plan.apply writes it in as directions.
+    game: plan one game, the ending first and an over-the-top middle, then a cold read before the review
+    (templates.wants_game: off for the list kinds)."""
     if hook_style not in HOOK_STYLES:
         hook_style = pick_hook_style()
     if brainrot:
@@ -352,9 +486,12 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
     if steps:
         if facts_first:
             _, facts = research(title, log, url, model)
-        plan = plan_script(url, model, title, character, lines, tone, extra, facts, others=others, visual=visual)
+        plan = plan_script(url, model, title, character, lines, tone, extra, facts, others=others, visual=visual,
+                           game=game)
         if plan:
             log(f"  [writer] plan: {plan['answer'][:90]}")
+            if plan.get("game"):
+                log(f"  [writer] the game: {plan['game'][:120]}")
     user = (
         f"Video title: {title}\n"
         f"Character: {character.get('name', 'the character')}. {character.get('about', '')}\n"
@@ -377,6 +514,11 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
             + (f" the big question: {plan['question']};" if plan.get("question") else "")
             + (f" the head fake: {plan['head_fake']}." if plan.get("head_fake") else "") + "\n")
            if plan and (plan.get("stakes") or plan.get("question") or plan.get("head_fake")) else "")
+        + ((f"THE GAME (every line is a step of it, played straight): {plan['game']}\n" if plan.get("game") else "")
+           + (f"The story: {plan['story']}\n" if plan.get("story") else "")
+           + (f"The ending (the last line lands this): {plan['ending']}\n" if plan.get("ending") else "")
+           + (f"The over-the-top middle (one line, played straight): {plan['middle']}\n" if plan.get("middle") else "")
+           if plan else "")
         + ("THE PLAN - write exactly one line for each step, in this order:\n"
            + "".join(f"{i + 1}. {b}" + (f" (on screen: {v['show']})" if v.get("show") else "") + "\n"
                      for i, (b, v) in enumerate(zip(plan["beats"], plan.get("visuals") or [{}] * len(plan["beats"]))))
@@ -417,7 +559,14 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
     if len(drafts) > 1:
         log(f"  [writer] 2 drafts scored {drafts[0][0]:.0f} / {drafts[1][0]:.0f} - kept the better one")
     if steps:
-        out, n_fixed = review_script(url, model, title, out, tone, facts, beats)
+        notes = ""
+        cr = cold_read(url, model, title, out)
+        if cr:
+            log(f"  [writer] cold read: {cr['joke'][:90]}" + (f" - lost at {cr['lost']}" if cr["lost"] else "")
+                + (f", stiff {cr['stiff']}" if cr["stiff"] else "") + (f", off {cr['off']}" if cr["off"] else ""))
+        notes = cold_notes(cr, (plan or {}).get("game", ""), stiff_lines(out))
+        out, n_fixed = review_script(url, model, title, out, tone, facts, beats, game=(plan or {}).get("game", ""),
+                                     notes=notes)
         if n_fixed:
             log(f"  [writer] the check rewrote {n_fixed} weak line(s)")
         out, _ = tidy_writer_lines(out, character)

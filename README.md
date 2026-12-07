@@ -392,6 +392,46 @@ heart; alone she blows you a kiss.
 
 ## Writing scripts
 
+### How the AI writer plans a story (one game, one turn)
+
+For every kind except the list kinds (Quick facts, Top 5, Myth or fact, This or that, Guess what), the writer now:
+- picks the video's **game**: the one unusual thing, in one sentence. Every line is a step of it, played straight
+  and pushed further each time.
+- writes the **story** in a few plain "so... but..." sentences.
+- writes the **ending first**, then a hook that asks the question only that ending answers.
+- puts one **over-the-top moment** around the middle. It's set up earlier in passing, then pushed much too far, and
+  she answers it in about three words.
+
+It is also told how people really talk: contractions, reacting first, no explaining, the punch word last. After the
+drafts, a **cold read** looks at the lines like a viewer who knows only the title. It retells the story, names the
+joke, and points out lines that were confusing, stiff or off the joke. The checking pass then fixes only those lines.
+The render log shows "the game:" and "cold read:".
+
+### Story sound cues and the pace check
+
+Settings → Sound & timing → **Story sound cues** adds the same few sounds to every video, timed by the video's
+structure rather than its words. Each one can be switched off:
+- a hit before her first word;
+- a whoosh into a new place;
+- a riser into the turn (a line from a third of the way in that starts "But…", "Actually…", "Turns out…");
+- a low boom after the punchline.
+
+They never land on top of another sound, and never on the keyword line. Swap any of them on Assets → Sounds (the
+"Cue: ..." sounds).
+
+The check after every render also notes the **pace**. These are aims, not rules:
+- her first word by 0.5 s;
+- pauses between lines of 0.4 s or less;
+- someone talking at least half the time;
+- no 5-second stretch without a real cut, a sound or an arrival;
+- no picture held over 4 s.
+
+With the default pauses (an intro of 0.7 s, then 0.6 s after and 0.15 s before each line) the pause note shows on
+every video; shorten them in Settings → Sound & timing if you want it tighter. Pace notes don't count as things to
+look at: the card says "✓ checked · ⏱ pace".
+
+### Lines and directions
+
 One line per shot (long lines are split into several shots when "every few words" is on). Put directions in square
 brackets at the start of a line.
 

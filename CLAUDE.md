@@ -1750,6 +1750,35 @@ in 41 s, a new angle every 2 words: wide, shake, dramatic, close-up, side in 3 s
 - Not fixed (writer): the business man narrating facts, "The next line is always the one where..." repeated, a
   franchise ("Big Bang Theory set") cutaway.
 
+## Reel-factory ideas: one game, cold read, pace, sound cues (2026-12-08, from a reel-making guide the user sent -
+"Parts 1-3" of the plan; `tests/test_reel_factory.py`; writer run live on the local model in dev; NOT yet rendered)
+- **Writer** (`llm_writer`): `plan_script(game=)` adds `game_rule(n)`: the game in one sentence, the story as so / but
+  sentences, the ending written FIRST, and an over-the-top middle in `middle_beats(n)` (40-60 %; plant it earlier,
+  bring it back pushed too far, she answers in ~3 words). The JSON asks `game` and `ending` BEFORE `beats` and
+  `story` / `middle` after (the local model drops `beats` when it comes late); `_plain` flattens lists / objects.
+  `loop_rule(n, game)`. The drafts get "THE GAME / The story / The ending / The over-the-top middle". Off for
+  `templates.LIST_KINDS` (`wants_game`; `/api/ai/script` passes it). The example uses placeholders (the whale lesson).
+- `llm_lines.SPEECH_RULE` in `writer_system` (contractions, react first, questions as statements, no names /
+  explaining, punch word last, specific beats general). `STIFF` / `stiff_lines` (textbook phrases, > 16 words):
+  -0.6 each in `score_script`.
+- **Cold read** (`cold_read`, steps only, before `review_script`): a fresh call with only the title + what's said ->
+  retell, joke, lost / stiff / off line numbers, surprise. `cold_notes` (+ code-found stiff lines) -> review_script
+  `notes=` and `game=` (it also fixes stiff lines and lines that aren't a step of the game; still at most 5 fixes).
+  Live: 18 s (local) for a 7-line script incl. plan + cold read.
+- **Pace** (`review.pace` / `pace_issues`, kind "pace", level info, `res["pace"]` in `_check.json`): first word
+  (`FIRST_WORD` 0.5), gaps between lines (`LINE_GAP` 0.4), talk share (0.5), median words a second (< 2 = slow),
+  cuts vs `real_cuts` (camera / set / speaker / cutaway / move change - one camera over a line's beats isn't a cut),
+  `quiet` stretches > 5 s without a real cut, sound, cast event or reaction (up to the last word), pictures held
+  > 4 s (the closing one only past 2x + outro). Default timing gives ~0.75 s gaps, so the pause note shows on every
+  video; Videos cards don't count pace notes ("✓ checked · ⏱ pace").
+- **Sound cues** (`run_episode.cue_events`, appended by `sfx_events`; `speech_spans(ep, timing)` = one span per
+  script line, beats joined): `cue_open` at 0.02 s when the first word is >= 0.4 s in, `riser` (`RISER_S` 1 s) ending
+  at the `turn_line` (`TURN_RX` in the first 4 words, from 35 % on, never the last line), `cue_boom` after the last
+  line that isn't the keyword line (`igreply.keyword_shots`), `whoosh` 0.3 s before a set change (`MAX_PLACE_CUES`
+  3); never within `CUE_GAP` 0.35 s of another sound. Settings `sfx.cues {hook, place, turn, punch}` (Sound & timing
+  -> Story sound cues), episode `cues: false`. New built-in slots in `sfx.SLOTS` (no trigger words); `run_episode`
+  synthesises any missing built-in at the start of a render (it only checked boom.wav).
+
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no
   procedural tail on actor rigs); speaking people are always Actors - role match, else a generic actor in new colours

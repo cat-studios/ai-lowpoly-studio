@@ -103,6 +103,12 @@ const S_TABS = {
       ["sfx.volume", "Sound effects volume", "range", { min: 0, max: 1, step: 0.05 }],
       ["sfx.ambience_volume", "Ambience volume", "range", { min: 0, max: 1, step: 0.05 }],
     ]],
+    ["Story sound cues", [
+      ["sfx.cues.hook", "💥 A hit before her first word", "bool", {}, "The same few sounds on the video's shape every time, so they become part of the show. Swap any of them on Assets → Sounds (Cue: ...)."],
+      ["sfx.cues.place", "💨 A whoosh into a new place", "bool"],
+      ["sfx.cues.turn", "📈 A riser into the turn (“But…”, “Actually…”)", "bool"],
+      ["sfx.cues.punch", "🔉 A low boom after the punchline", "bool"],
+    ]],
     ["Her reaction sounds", [
       ["audio.reactions", "Her own reaction sounds", "bool", {}, "A little gasp, giggle, “hmm” or “yay” in her own voice just before fitting lines (up to 3 per video). Off = none at all; or switch single ones off below."],
       ["audio.reaction_sounds.gasp", "😮 Gasp (“Huh?!”) on surprised lines", "bool"],

@@ -66,7 +66,8 @@ def handle(h, method, parts):
                                         brainrot=(llm.pick_brainrot_words(br.get("words"), br.get("words_per_video", 3))
                                                   if b.get("brainrot") else None),
                                         hook_style=hook_style,
-                                        facts_first=templates.wants_facts(b.get("template")))
+                                        facts_first=templates.wants_facts(b.get("template")),
+                                        game=templates.wants_game(b.get("template")))
             import igreply
             cta = igreply.resolve_cta(b.get("cta"), b.get("title") or "")
             if cta:                       # the keyword ending ("Comment VOLCANO and I'll send you the wallpaper!")

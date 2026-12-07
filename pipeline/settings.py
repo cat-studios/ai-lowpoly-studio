@@ -84,7 +84,10 @@ DEFAULTS = {
     "sfx": {"auto": True,                 # add effects from trigger words / actions when a shot has none set
             "volume": 0.55,
             "ambience": "auto",           # "auto" = from the set's theme, "" = off, or a slot name
-            "ambience_volume": 0.35},
+            "ambience_volume": 0.35,
+            # structural cues, the same every video (run_episode.cue_events): a hit before the first word, a whoosh
+            # into a new place, a riser into the turn, a low boom after the punchline
+            "cues": {"hook": True, "place": True, "turn": True, "punch": True}},
     "ollama": {"url": "http://127.0.0.1:11434", "model": "eriktonon/deepseek-v4.1-flash-1017:latest",
                "temperature": 0.85,
                "vision_model": "qwen3.5:4b",         # reads pictures (scene from a picture); must support images

@@ -13,6 +13,8 @@ Checks (all cheap; one vision call per 8 shots):
 - cast members squeezed into a spot away from her (Blender's "no free spot" warning)
 - two sound effects at the same moment
 - video and audio of different lengths (a broken encode)
+- the pace (the reel-factory guide's aims): her first word, the pauses between lines, how much of the time someone
+  talks, stretches with nothing new (no real cut, sound or arrival), shots held too long - saved as "pace"
 Run again by hand: python pipeline/review.py episodes/<id>.json
 """
 import base64
@@ -33,8 +35,9 @@ SOUND_GAP = 0.35             # two sounds closer than this play on top of each o
 BATCH = 8                    # shots per picture-model look
 
 
-def _issue(out, level, what, shots=(), fix=""):
-    out.append({"level": level, "what": what, "shots": sorted({int(s) for s in shots}), **({"fix": fix} if fix else {})})
+def _issue(out, level, what, shots=(), fix="", kind=""):
+    out.append({"level": level, "what": what, "shots": sorted({int(s) for s in shots}), **({"fix": fix} if fix else {}),
+                **({"kind": kind} if kind else {})})
 
 
 def cutaway_issues(ep, timing, requested, out):
@@ -118,6 +121,108 @@ def dead_air_issues(ep, timing, mp4, ffmpeg, out):
     if gap:
         _issue(out, "warn", f"The sound goes silent at {gap[0]:.1f} s" + (f" until {gap[1]:.1f} s" if gap[1] else "")
                + " while she should still be talking", fix="Render it again (the sound is mixed again).")
+
+
+# The pace aims (the reel-factory guide, 2026-12-08): aims, not rules - shown as info, never fails anything
+FIRST_WORD = 0.5             # s: the first word inside half a second
+LINE_GAP = 0.4               # s: the pause between one line and the next
+TALK_SHARE = 0.5             # someone talks at least half the running time
+QUIET = 5.0                  # s: no stretch this long without a real cut, a sound or an arrival
+LONG_SHOT = 4.0              # s: one picture held longer (not the last one)
+SLOW_WPS = 2.0               # words a second inside a line - slower reads as dragging
+
+
+def real_cuts(ep):
+    """Shot indexes (1..) where the picture really changes: another camera, place, speaker's camera or a cutaway
+    (one camera kept over a line's beats is the same picture - steady_cameras)."""
+    out = []
+    prev = None
+    for k, s in enumerate(ep["shots"]):
+        cut = bool(s.get("cutaway")) or any(e.get("cutaway") for e in s.get("events") or [])
+        key = (s.get("camera"), s.get("set") or ep.get("set"), s.get("speaker") or "main", cut, s.get("move"))
+        if prev is not None and key != prev:
+            out.append(k)
+        prev = key
+    return out
+
+
+def pace(ep, timing, cfg):
+    """The pace numbers: first word, pauses, talk share, words a second, cuts, quiet stretches, long shots."""
+    import run_episode as R
+    import settings as S
+    fps = float(timing["fps"])
+    tms = timing["shots"]
+    last = max((t for t in tms if t), key=lambda t: t["f0"], default=None)
+    if not last:
+        return {}
+    dur = (last["f0"] - 1 + last["n"]) / fps
+    spans = R.speech_spans(ep, timing)
+    if not spans:
+        return {"seconds": round(dur, 1)}
+    gaps = [round(b["start"] - a["end"], 2) for a, b in zip(spans, spans[1:])]
+    rates = [len(sp["text"].split()) / max(0.1, sp["end"] - sp["start"]) for sp in spans if len(sp["text"].split()) >= 3]
+    cuts = real_cuts(ep)
+    start = lambda k: (tms[k]["f0"] - 1) / fps if k < len(tms) and tms[k] else None     # noqa: E731
+    marks = [0.0] + [start(k) for k in cuts if start(k) is not None]
+    marks += [at for _, at, _ in R.sfx_events(ep, timing, S.deep_merge(cfg["sfx"], ep.get("sfx", {})))]
+    for k, s in enumerate(ep["shots"]):
+        t0 = start(k)
+        if t0 is None:
+            continue
+        marks += [t0 + float(e.get("at") or 0) for e in s.get("events") or []]
+        if s.get("react_at") is not None:
+            marks.append(t0 + float(s["react_at"]))
+    end = spans[-1]["end"]                     # the held ending after the last word is the outro, not dead time
+    marks = sorted(m for m in marks if 0 <= m <= end) + [end]
+    quiet = [(a, b) for a, b in zip(marks, marks[1:]) if b - a > QUIET]
+    pictures = [0] + cuts + [len(ep["shots"])]
+    long = []
+    for a, b in zip(pictures, pictures[1:]):
+        if start(a) is None:
+            continue
+        if b >= len(ep["shots"]):               # the closing shot is held on purpose - unless it's most of the video
+            if dur - start(a) > 2 * LONG_SHOT + float(cfg.get("audio", {}).get("outro", 1.3)):
+                long.append(a)
+        elif start(b) is not None and start(b) - start(a) > LONG_SHOT:
+            long.append(a)
+
+    def shot_at(t):
+        return next((k for k in range(len(tms)) if tms[k] and start(k) <= t < start(k) + tms[k]["n"] / fps), 0)
+
+    return {"seconds": round(dur, 1), "first_word": round(spans[0]["start"], 2),
+            "gap_avg": round(sum(gaps) / len(gaps), 2) if gaps else 0.0, "gaps_over": sum(g > LINE_GAP for g in gaps),
+            "talk_share": round(sum(sp["end"] - sp["start"] for sp in spans) / dur, 2),
+            "words_per_s": round(sorted(rates)[len(rates) // 2], 1) if rates else 0.0,
+            "cuts": len(ep["shots"]) - 1, "real_cuts": len(cuts),
+            "quiet": [[round(a, 1), round(b, 1), shot_at(a) + 1] for a, b in quiet],
+            "long_shots": [k + 1 for k in long]}
+
+
+def pace_issues(ep, timing, cfg, out, res):
+    p = pace(ep, timing, cfg)
+    res["pace"] = p
+    if "first_word" not in p:
+        return
+    miss = []
+    if p["first_word"] > FIRST_WORD:
+        miss.append(f"first word at {p['first_word']:.1f} s (aim: by {FIRST_WORD} s)")
+    if p["gaps_over"]:
+        miss.append(f"pauses between lines {p['gap_avg']:.1f} s on average (aim: {LINE_GAP} s or less)")
+    if p["talk_share"] < TALK_SHARE:
+        miss.append(f"someone talks {p['talk_share'] * 100:.0f} % of the time (aim: half or more)")
+    if 0 < p["words_per_s"] < SLOW_WPS:
+        miss.append(f"{p['words_per_s']:.1f} words a second inside lines (slow)")
+    if miss:
+        _issue(out, "info", "Pace: " + "; ".join(miss),
+               fix="Settings -> Sound & timing: 'Intro before first line', 'Pause before / after each line'. Aims "
+                   "from a reel-making guide - trust your ear.", kind="pace")
+    if p["quiet"]:
+        _issue(out, "info", f"{len(p['quiet'])} stretch(es) over {QUIET:.0f} s with nothing new (no real cut, sound "
+                            "or arrival): " + ", ".join(f"{a}-{b} s" for a, b, _ in p["quiet"]),
+               [k for *_, k in p["quiet"]], "A camera change, a cutaway or a sound there keeps it moving.", kind="pace")
+    if p["long_shots"]:
+        _issue(out, "info", f"{len(p['long_shots'])} picture(s) held over {LONG_SHOT:.0f} s", p["long_shots"],
+               "A cut to her face or a cutaway mid-line.", kind="pace")
 
 
 def shows_her(shot, ep):
@@ -232,16 +337,16 @@ def fact_issues(ep, build, out):
 def check(ep, timing, build, mp4, cfg, requested=(), ffmpeg="ffmpeg", log=print):
     """All the checks -> the issues list (also saved next to the video as <name>_check.json)."""
     out = []
+    res = {"time": time.time(), "issues": out}
     for fn, args in ((cutaway_issues, (ep, timing, list(requested), out)), (cast_issues, (ep, build, out)),
                      (sound_issues, (ep, timing, cfg, out)), (stream_issues, (mp4, out)),
                      (dead_air_issues, (ep, timing, mp4, ffmpeg, out)),
-                     (fact_issues, (ep, build, out)),
+                     (fact_issues, (ep, build, out)), (pace_issues, (ep, timing, cfg, out, res)),
                      (picture_issues, (ep, timing, build, ffmpeg, cfg.get("ollama"), out, log))):
         try:
             fn(*args)
         except Exception as exc:                       # a check that breaks never fails the video
             log(f"  check '{fn.__name__}' couldn't run: {exc.__class__.__name__}: {str(exc)[:120]}")
-    res = {"time": time.time(), "issues": out}
     Path(mp4).with_name(Path(mp4).stem + "_check.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
     return out
 
