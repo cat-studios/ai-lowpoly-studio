@@ -177,6 +177,7 @@ function drawVideos() {
       <div class="muted small">${ago(v.updated)} · ${(v.size / 1048576).toFixed(1)} MB
         ${v.check ? (v.check.length ? `<button class="check-chip ${v.check.some((i) => i.level === "warn") ? "warn" : ""}" data-check="${esc(v.key)}" title="What the check after the render found">⚠️ ${v.check.length} to look at</button>`
           : '<span class="check-chip ok" title="The check after the render found nothing">✓ checked</span>') : ""}
+        ${v.nokw ? `<a class="check-chip" href="${esc(v.nokw)}" target="_blank" rel="noopener" title="A copy without the comment keyword line - Facebook, YouTube, TikTok and Postiz get this one, Instagram the full video">💬 + copy without keyword</a>` : ""}
         ${v.postiz ? `<span class="check-chip ${pzState(v) === "posted" ? "ok" : ""}" title="Sent to Postiz: ${esc(Object.entries(v.postiz).map(([p, s]) => `${p} ${s.toLowerCase()}`).join(", "))}">📤 ${pzState(v)}</span>` : ""}
         ${v.instagram ? `<a class="check-chip ok" href="${esc(v.instagram.permalink || "#")}" target="_blank" rel="noopener" title="Posted to Instagram ${esc(new Date(v.instagram.at * 1000).toLocaleString())}">📸 ${v.instagram.trial ? "trial reel" : "posted"}</a>` : ""}
         ${v.facebook ? `<a class="check-chip ok" href="${esc(v.facebook.permalink || "#")}" target="_blank" rel="noopener" title="Posted to ${esc(v.facebook.page || "your Page")} ${esc(new Date(v.facebook.at * 1000).toLocaleString())}">📘 ${v.facebook.as === "reel" ? "reel" : "posted"}</a>` : ""}

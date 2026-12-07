@@ -390,7 +390,8 @@ def post(key, spec, log=print):
     c = cfg()
     if not configured(c):
         raise YtError("Connect YouTube first (Settings -> ▶ YouTube -> 🔑 Connect YouTube)")
-    mp4 = OUT / f"{key}.mp4"
+    import igreply
+    mp4 = igreply.file_for(key, "youtube", OUT)         # without the comment keyword when there's such a copy
     if not mp4.exists():
         raise YtError(f"no video {key}")
     report(0.05, "Checking the video")

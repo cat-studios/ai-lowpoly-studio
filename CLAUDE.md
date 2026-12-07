@@ -1410,6 +1410,19 @@ browser-checked in dev; never run against the live API - no token in dev or prod
   `instagram.token` into the raw `config/settings.json` (Settings' 💾 Save sends MASK, so it keeps the file's newest).
   `autoreply_web.loop` calls it every minute (cheap; also when the auto-reply is off); `POST /api/autoreply/renew`;
   `check()` returns `expires` / `renewed` / `renewable` -> the igcheck line + 🔁 Renew now.
+- **Copy without the keyword** (the user, 2026-12-07: "make 2 versions so I can post on both platforms"; they chose
+  both the line and the end card; `tests/test_keyword_copy.py`; dev-checked on a copy of `zz_check_react`):
+  `run_episode.keyword_copy` (after the check of every full render, also `--no-render` re-encodes) runs
+  `run_episode.py <ep> --no-keyword` when `igreply.cta_of(ep)`: the episode minus `igreply.keyword_shots` (the beat
+  group saying "comment" + the word) and minus `cta`, name `<name>_nokw` (`igreply.NOKW`), its own build folder;
+  `keyword_frames` hard-links the main render's frames per kept shot and repeats a shot's last frame when it grew
+  (the new last line's outro / end card) + writes timing.json, then the normal voice (cached) + captions + encode;
+  no fact check, sheet, cover, souvenir or check. No keyword any more = an old copy -> output/.trash. Posting:
+  `igreply.file_for(key, platform, out)` = the copy for every platform but Instagram (fbpost, ytpost, ttpost; Postiz
+  drafts when no Instagram channel is ticked); `postiz.cover_for` finds the covers by the video's own name.
+  `postiz.captions` never shows the AI the keyword line and `scrub_keyword` drops any "comment WORD" sentence from the
+  AI's texts (only Instagram's text adds `cta_text`). Videos: the copy isn't its own card (`list_videos` `nokw` ->
+  "💬 + copy without keyword" chip); delete takes it too.
 - **Privacy** (computingcat.com/lowpoly-studio/privacy.html - the site lives outside this repo now; GDPR / Lithuania; `docs/meta-app-review.md` for Meta's App Review): it promises
   answered-comment records go after 90 days (`igreply.KEEP_DAYS`, pruned in `save`) and deletion on request
   (`igreply.forget(username)`, CLI `forget`, `POST /api/autoreply/forget`, Settings 🗑 Delete someone's data). Keep the

@@ -196,7 +196,10 @@ def captions(video, chans=None, log=print):
     c = cfg()
     ep = episode_for(video)
     title = ep.get("title") or video.replace("_", " ")
-    lines = [s.get("line", "") for s in ep.get("shots", []) if s.get("line")]
+    import igreply
+    cta = igreply.cta_of(ep)                      # the comment keyword the Instagram auto-reply answers
+    drop = set(igreply.keyword_shots(ep))        # the AI never sees the keyword line: only Instagram's text asks for it
+    lines = [s.get("line", "") for i, s in enumerate(ep.get("shots", [])) if s.get("line") and i not in drop]
     ai = {}
     try:
         import llm
@@ -204,6 +207,8 @@ def captions(video, chans=None, log=print):
         ai = llm.social_copy(o["url"], o["model"], title, lines) or {}
     except Exception as exc:
         log(f"[postiz] AI captions unavailable ({exc.__class__.__name__}) - using a simple caption")
+    if cta:                                       # ...and if it mentions it anyway, that sentence goes
+        ai = {k: (igreply.scrub_keyword(v, cta["word"]) if isinstance(v, str) else v) for k, v in ai.items()}
     hook = str(ai.get("caption") or f"{title} 🐾").strip()
     platform_tags = {t.lower() for ts in TRENDY.values() for t in ts} | {"#foryou", "#reel", "#short", "#youtubeshorts",
                                                                           "#tiktok", "#instagram", "#explore"}
@@ -214,8 +219,6 @@ def captions(video, chans=None, log=print):
     discord = str(ai.get("discord") or f"New video: **{title}**").strip()
     n = max_tags(c)
     comment = first_comment(c, ai, title)
-    import igreply
-    cta = igreply.cta_of(ep)                      # the comment keyword the Instagram auto-reply answers
     cta_text = igreply.cta_line(cta).replace("I'll send you", "I'll DM you") if cta else ""
     out = {}
     for ch in (chans if chans is not None else channels()):
@@ -293,9 +296,11 @@ def cover_for(video, mp4, c=None):
             ms = None
     if which == "frame":
         return None, ms, ""
-    pic = mp4.with_name(mp4.stem + ("_cover_b.jpg" if which == "b" else "_cover.jpg"))
+    import igreply
+    stem = mp4.stem[:-len(igreply.NOKW)] if mp4.stem.endswith(igreply.NOKW) else mp4.stem   # the copy shares them
+    pic = mp4.with_name(stem + ("_cover_b.jpg" if which == "b" else "_cover.jpg"))
     if which == "b" and not pic.exists():
-        pic, which = mp4.with_name(mp4.stem + "_cover.jpg"), "a"
+        pic, which = mp4.with_name(stem + "_cover.jpg"), "a"
     return (pic if pic.exists() else None), ms, (which if pic.exists() else "")
 
 
@@ -375,11 +380,15 @@ def draft(video, texts=None, log=print, mp4=None, when=None):
     mp4 = the file to upload (default output/<video>.mp4; earlier versions pass their own file).
     when = the date (ISO / datetime) the drafts sit at on Postiz's calendar; None = the next free time slot."""
     c = cfg()
-    mp4 = Path(mp4) if mp4 else ROOT / "output" / f"{video}.mp4"
-    if not mp4.exists():
-        raise PostizError(f"No video output/{video}.mp4")
     chans = {ch["id"]: ch for ch in channels(c)}
     enabled = {k: v for k, v in (c.get("channels") or {}).items() if v.get("enabled") and k in chans}
+    if not mp4:                     # no Instagram among the drafts: the copy without the comment keyword
+        import igreply
+        ig = any(platform_of(chans[k]["identifier"]) == "instagram" for k in enabled)
+        mp4 = igreply.file_for(video, "instagram" if ig else "other", ROOT / "output")
+    mp4 = Path(mp4)
+    if not mp4.exists():
+        raise PostizError(f"No video output/{video}.mp4")
     if not enabled:
         raise PostizError("No channels ticked - choose them in Settings > Postiz")
     from progress import report

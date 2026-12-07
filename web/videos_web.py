@@ -65,6 +65,8 @@ def list_videos():
     except Exception:
         waiting = {}
     for v in sorted(SV.OUTPUT.glob("*.mp4"), key=lambda p: p.stat().st_mtime, reverse=True):
+        if v.stem.endswith("_nokw") and v.with_name(v.stem[:-5] + ".mp4").exists():
+            continue                          # the copy without the comment keyword belongs to its video (a chip)
         sheet = v.with_name(v.stem + "_shots.png")
         ep = by_slug.get(v.stem)
         title, series, batch = "", None, None
@@ -101,6 +103,7 @@ def list_videos():
                     "zipline": (zip_links.get(v.name) or {}).get("url")
                     if (zip_links.get(v.name) or {}).get("size") == v.stat().st_size else None,
                     "sheet": f"/media/{sheet.name}" if sheet.exists() else None,
+                    "nokw": f"/media/{v.stem}_nokw.mp4" if v.with_name(v.stem + "_nokw.mp4").exists() else None,
                     "size": v.stat().st_size, "updated": v.stat().st_mtime})
     return out
 
@@ -149,7 +152,8 @@ def delete_video(key):
     if key.startswith("previous/") and m:        # earlier versions keep their sheet as "<name>_shots-<stamp>.png"
         sheet = mp4.with_name(f"{m.group(1)}_shots-{m.group(2)}.png")
         cover = mp4.with_name(f"{m.group(1)}_cover-{m.group(2)}.jpg")
-    for f in (mp4, sheet, cover, mp4.with_name(mp4.stem + "_check.json"), mp4.with_name(mp4.stem + "_cover_b.jpg")):
+    for f in (mp4, sheet, cover, mp4.with_name(mp4.stem + "_check.json"), mp4.with_name(mp4.stem + "_cover_b.jpg"),
+              mp4.with_name(mp4.stem + "_nokw.mp4")):
         if f.exists():
             f.replace(trash / f"{f.stem}-{SV.stamp()}{f.suffix}")
     labels = load_labels()

@@ -375,7 +375,8 @@ def post(key, spec, log=print):
     c = cfg()
     if not configured(c):
         raise TtError("Connect TikTok first (Settings -> 🎵 TikTok -> 🔑 Connect TikTok)")
-    mp4 = OUT / f"{key}.mp4"
+    import igreply
+    mp4 = igreply.file_for(key, "tiktok", OUT)         # without the comment keyword when there's such a copy
     if not mp4.exists():
         raise TtError(f"no video {key}")
     report(0.05, "Checking the video")
