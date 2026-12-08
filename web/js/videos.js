@@ -186,24 +186,9 @@ function drawVideos() {
         ${v.tiktok ? `<span class="check-chip ok" title="Sent to your TikTok inbox ${esc(new Date(v.tiktok.at * 1000).toLocaleString())} - post it from the TikTok app">🎵 in inbox</span>` : ""}
         ${(v.scheduled || []).map((it) => `<a class="check-chip" href="#calendar" title="On the post calendar: ${esc(it.platform)} ${esc(new Date(it.at * 1000).toLocaleString())}">${{ facebook: "📘", youtube: "▶", tiktok: "🎵" }[it.platform] || "📅"} ${esc(new Date(it.at * 1000).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }))}</a>`).join("")}
         ${v.zipline ? `<a class="check-chip" href="${esc(v.zipline)}" target="_blank" rel="noopener" title="On your Zipline">🔗 Zipline</a>` : ""}</div>
-      <div class="btns"><a class="btn" href="${esc(v.url)}" download>⬇ Download</a>
-        ${v.episode ? `<button data-redit="${esc(v.episode)}" class="primary">✏️ Edit</button>` : ""}
-        ${!v.previous ? `<button data-igpost="${esc(v.key)}" title="Post it to Instagram as a Reel or trial reel - now or at a time you pick">📸 Instagram</button>` : ""}
-        ${!v.previous ? `<button data-fbpost="${esc(v.key)}" title="Post it to your Facebook Page as a video or a Reel - now or at a time you pick">📘 Facebook</button>` : ""}
-        ${!v.previous ? `<button data-ytpost="${esc(v.key)}" title="Upload it to your YouTube channel as a Short - now or at a time you pick">▶ YouTube</button>` : ""}
-        ${!v.previous ? `<button data-postall="${esc(v.key)}" title="Post it now to Instagram, Facebook and YouTube at once (not TikTok) with the AI's captions and your posting defaults">🚀 Post everywhere</button>` : ""}
-        ${!v.previous ? `<button data-ttpost="${esc(v.key)}" title="Send it to your TikTok inbox as a draft - you add the caption and post it in the TikTok app">🎵 TikTok</button>` : ""}
-        ${META.settings.postiz?.url ? `<button data-pz="${esc(v.key)}">📤 Postiz</button>` : ""}
-        ${META.settings.zipline?.url ? `<button data-zip="${esc(v.key)}" title="Upload to your Zipline and copy the link">🔗 Link</button>` : ""}
-        ${v.sheet ? `<button data-sheet="${esc(v.sheet)}" title="One frame from every shot">🎞 Shots</button>` : ""}
-        ${!v.previous && v.episode ? `<button data-guests="${esc(v.episode)}" title="Keep someone from this video as a regular">🎭 Guests</button>` : ""}
-        ${!v.previous && v.episode ? `<button data-vary="${esc(v.episode)}" data-title="${esc(v.title || v.name)}" title="A part 2, or the same idea as another kind of video">🔁 Variation</button>` : ""}
-        ${!v.previous && v.episode ? `<button data-remix="${esc(v.episode)}" data-title="${esc(v.title || v.name)}" title="The same script in another set, look or language">🎛 Remix</button>` : ""}
-        ${v.remix ? `<button data-compare="${esc(v.remix.group)}" title="See the remixes side by side and pick one">⚖️ Compare</button>` : ""}
-        ${!v.previous && (v.cover || v.episode) ? `<button data-cover="${esc(v.key)}" data-ep="${esc(v.episode || "")}" data-img="${esc(v.cover || "")}" data-imgb="${esc(v.cover_b || "")}" data-title="${esc(v.title || v.name)}" title="The cover pictures for posting (A and B)">🖼 Cover</button>` : ""}
-        <button data-rename="${esc(v.key)}" data-title="${esc(v.title || v.name)}">✏️ Rename</button>
-        <button data-delete="${esc(v.key)}" data-title="${esc(v.title || v.name)}" class="danger">🗑 Delete</button></div>
-      <div class="pz-box" id="pz-${esc(v.key)}"></div></div>`).join("")}</div>${pagerHtml("videos", pg, vids.length, true)}`
+      <div class="btns">${v.episode ? `<button data-redit="${esc(v.episode)}" class="primary">✏️ Edit</button>` : ""}
+        <button data-post="${esc(v.key)}" title="Instagram, Facebook, YouTube, TikTok, Postiz - pick in the popup">📤 Post</button>
+        <button data-more="${esc(v.key)}" title="Download, shots, cover, variation, remix, rename, delete">More</button></div></div>`).join("")}</div>${pagerHtml("videos", pg, vids.length, true)}`
     : all.length ? "" : '<p class="muted">No videos yet. Make one on the Create page.</p>'}`;
   bindPager("videos", drawVideos);
   $$("[data-vf]").forEach((b) => b.onclick = () => { VID_FILTER = b.dataset.vf; localStorage.setItem("lp_vidfilter", VID_FILTER); PAGER.videos = 1; drawVideos(); });
@@ -234,9 +219,14 @@ function drawVideos() {
       await pageVideos();
     });
   }
-  $$("[data-cover]").forEach((b) => b.onclick = () => openCover(b.dataset.cover, b.dataset.ep, b.dataset.img, b.dataset.title, b.dataset.imgb));
-  $$("[data-check]").forEach((b) => b.onclick = () => {
-    const v = vids.find((x) => x.key === b.dataset.check);
+  bindVideoActs(app);
+}
+
+// the card's actions - on the page, and again inside the 📤 Post / More popups that hold the buttons now
+function bindVideoActs(root) {
+  $$("[data-cover]", root).forEach((b) => b.onclick = () => openCover(b.dataset.cover, b.dataset.ep, b.dataset.img, b.dataset.title, b.dataset.imgb));
+  $$("[data-check]", root).forEach((b) => b.onclick = () => {
+    const v = VID_ALL.find((x) => x.key === b.dataset.check);
     openModal({
       title: `⚠️ ${v.title || v.name}`,
       body: `<p class="muted small">Checked automatically after the render - the things someone reviewing the video would look for. Shot numbers are in the order 🎞 Shots shows them.</p>
@@ -250,67 +240,99 @@ function drawVideos() {
       } }] : []), { label: "Close" }],
     });
   });
-  $$("[data-guests]").forEach((b) => b.onclick = guard(() => openGuests(b.dataset.guests)));
-  $$("[data-vary]").forEach((b) => b.onclick = () => openVariation(b.dataset.vary, b.dataset.title));
-  $$("[data-remix]").forEach((b) => b.onclick = () => openRemix(b.dataset.remix, b.dataset.title));
-  $$("[data-compare]").forEach((b) => b.onclick = () => openCompare(b.dataset.compare, vids));
-  $$("[data-sheet]").forEach((b) => b.onclick = () => {
-    const card = b.closest(".card");
-    const open = $(".sheet-strip", card);
-    if (open) { open.remove(); return; }
-    card.insertAdjacentHTML("beforeend", `<div class="sheet-strip" style="overflow-x:auto;margin-top:8px;border-radius:8px;background:#000">
-      <img src="${esc(b.dataset.sheet)}?v=${Date.now()}" alt="One frame from every shot" style="height:220px;max-width:none;display:block;image-rendering:pixelated"></div>`);
-  });
-  $$("[data-zip]").forEach((b) => b.onclick = guard(async (e) => busy(e.currentTarget, "🔗 Uploading…", async () => {
+  $$("[data-guests]", root).forEach((b) => b.onclick = guard(() => openGuests(b.dataset.guests)));
+  $$("[data-vary]", root).forEach((b) => b.onclick = () => openVariation(b.dataset.vary, b.dataset.title));
+  $$("[data-remix]", root).forEach((b) => b.onclick = () => openRemix(b.dataset.remix, b.dataset.title));
+  $$("[data-compare]", root).forEach((b) => b.onclick = () => openCompare(b.dataset.compare, VID_ALL));
+  $$("[data-sheet]", root).forEach((b) => b.onclick = () => openModal({ title: "🎞 Shots", wide: true,
+    body: `<div class="sheet-strip" style="overflow-x:auto;border-radius:8px;background:#000">
+      <img src="${esc(b.dataset.sheet)}?v=${Date.now()}" alt="One frame from every shot" style="height:300px;max-width:none;display:block;image-rendering:pixelated"></div>`,
+    buttons: [{ label: "Close", primary: true }] }));
+  $$("[data-zip]", root).forEach((b) => b.onclick = guard(async (e) => busy(e.currentTarget, "🔗 Uploading…", async () => {
     const r = await api("POST", "/api/zipline/link", { video: b.dataset.zip });
     if (!r.ok) throw new Error(r.error);
     try { await copyText(r.url); toast("Link copied ✓"); }
     catch { await uiPrompt("Your link", { label: "Copy it from here", value: r.url, ok: "Done" }); }
   })));
-  $$("[data-postall]").forEach((b) => b.onclick = guard(async (e) => busy(e.currentTarget, "🚀 Checking…", async () => {
-    const video = b.dataset.postall;
-    const r = await api("GET", `/api/schedule/postall?video=${encodeURIComponent(video)}`);
-    const names = { instagram: "📸 Instagram", facebook: "📘 Facebook", youtube: "▶ YouTube" };
+  $$("[data-post]", root).forEach((b) => b.onclick = guard(async (e) => {
+    const video = b.dataset.post, v = VID_ALL.find((x) => x.key === video) || {}, prev = !!v.previous;
+    const names = { instagram: "📸 Instagram", facebook: "📘 Facebook", youtube: "▶ YouTube", tiktok: "🎵 TikTok" };
+    const own = { instagram: "igpost", facebook: "fbpost", youtube: "ytpost", tiktok: "ttpost" };
+    const [r, slot] = prev ? [{ plan: {} }, {}] : await busy(e.currentTarget, "📤 Checking…", () => Promise.all([
+      api("GET", `/api/schedule/postall?all=1&video=${encodeURIComponent(video)}`),
+      api("GET", "/api/schedule/slot?platform=instagram").catch(() => ({}))]));
     const plan = r.plan || {};
-    const go = Object.keys(plan).filter((p) => plan[p].go);
-    const rows = Object.keys(plan).map((p) => `<li>${names[p] || esc(p)}: ${plan[p].go
-      ? (plan[p].item ? "✓ goes (the post waiting on the calendar, with its caption)" : "✓ goes")
-      : `<span class="muted">skipped - ${esc(plan[p].why)}</span>`}</li>`).join("");
-    if (!go.length) {
-      await openModal({ title: "🚀 Post everywhere", body: `<p>Nowhere to post it right now:</p><ul>${rows}</ul>`,
-        buttons: [{ label: "OK", primary: true, value: null }] });
-      return;
-    }
-    const slot = await api("GET", "/api/schedule/slot?platform=instagram").catch(() => ({}));
-    let trial = false;
-    const when = await openModal({ title: "🚀 Post everywhere", body: `<p>Where it goes (TikTok is never included):</p>
-      <ul>${rows}</ul>
-      ${plan.instagram && plan.instagram.go && !plan.instagram.item ? `<label class="check"><input type="checkbox" data-patrial> 🧪 Instagram as a trial reel</label>` : ""}
-      <label class="muted small">When (for 📅 Schedule - every platform at the same time)</label>
-      <input type="datetime-local" data-pawhen value="${slot.at ? calLocal(slot.at) : ""}">
-      <p class="muted small">Captions are written by the AI with your posting defaults (Settings), like the calendar's auto
-      posts; a post already waiting on the calendar keeps its caption and moves to this time. To change a caption first,
-      use that platform's own button. 📅 Schedule needs the studio running at that time.</p>`,
-      onOpen: (m) => { const t = $("[data-patrial]", m); if (t) t.onchange = () => { trial = t.checked; }; },
-      buttons: [{ label: "Cancel", value: null },
+    const rows = Object.keys(plan).map((p) => {
+      const x = plan[p];
+      return `<div class="post-row ${x.go ? "" : "off"}">
+        <label class="check"><input type="checkbox" data-pp="${p}" ${x.go && p !== "tiktok" ? "checked" : ""} ${x.go ? "" : "disabled"}> ${names[p] || esc(p)}</label>
+        <span class="muted small">${x.go ? (x.item ? "waiting on the calendar - moves to this time" : p === "tiktok" ? "a draft in your TikTok inbox" : "ready") : esc(x.why)}</span>
+        ${x.go || x.why === "already posted" ? `<button data-${own[p]}="${esc(video)}" title="Write the caption yourself and see every option">✏️ Caption &amp; options</button>` : ""}</div>`;
+    }).join("");
+    const extra = [META.settings.postiz?.url ? `<button data-pz="${esc(video)}">📤 Postiz drafts</button>` : "",
+      META.settings.zipline?.url ? `<button data-zip="${esc(video)}">🔗 Copy a Zipline link</button>` : ""].join("");
+    let trial = false, chosen = [];
+    const pick = (m) => {
+      chosen = $$("[data-pp]:checked", m).map((x) => x.dataset.pp);
+      if (!chosen.length) { toast("Tick at least one place to post"); return false; }
+      return true;
+    };
+    const when = await openModal({ title: `📤 Post “${(v.title || v.name || video).slice(0, 40)}”`,
+      body: prev ? `<p class="muted">This is an earlier version - it can only go to Postiz as a draft.</p>${extra ? `<div class="btns">${extra}</div>` : ""}`
+        : `<p class="muted small" style="margin-top:0">Tick where it goes. Captions are written by the AI with your posting defaults (Settings) - ✏️ to write your own first.${v.nokw ? " Instagram gets the video with the comment keyword, the others the copy without it." : ""}</p>
+        <div class="post-rows">${rows}</div>
+        ${plan.instagram?.go && !plan.instagram.item ? `<label class="check"><input type="checkbox" data-patrial> 🧪 Instagram as a trial reel</label>` : ""}
+        <label class="muted small">When (for 📅 Schedule - every ticked place at the same time)</label>
+        <input type="datetime-local" data-pawhen value="${slot.at ? calLocal(slot.at) : ""}">
+        ${extra ? `<div class="btns" style="margin-top:10px">${extra}</div>` : ""}`,
+      onOpen: (m, close) => {
+        bindVideoActs(m);
+        const t = $("[data-patrial]", m);
+        if (t) t.onchange = () => { trial = t.checked; };
+        m.addEventListener("click", (ev) => { if (ev.target.closest("[data-igpost],[data-fbpost],[data-ytpost],[data-ttpost],[data-pz],[data-zip]")) setTimeout(() => close(null), 0); });
+      },
+      buttons: prev ? [{ label: "Close", primary: true, value: null }] : [{ label: "Cancel", value: null },
         { label: "📅 Schedule", onClick: (m) => {
-          const v = $("[data-pawhen]", m).value;
-          if (!v) { toast("Pick a day and time first"); return false; }
-          const at = new Date(v).getTime() / 1000;
+          if (!pick(m)) return false;
+          const val = $("[data-pawhen]", m).value;
+          if (!val) { toast("Pick a day and time first"); return false; }
+          const at = new Date(val).getTime() / 1000;
           if (at < Date.now() / 1000) { toast("That time has already passed"); return false; }
           return at;
         } },
-        { label: `🚀 Post now to ${go.length}`, primary: true, value: "now" }] });
+        { label: "📤 Post now", primary: true, onClick: (m) => (pick(m) ? "now" : false) }] });
     if (!when) return;
-    if (when === "now" && !await uiConfirm(`Post it now to ${go.length}? It goes live straight away.`, { ok: "🚀 Post now" })) return;
-    const p = await api("POST", "/api/schedule/postall", { video, at: when === "now" ? null : when, trial });
+    const where = chosen.map((p) => names[p]).join(", ");
+    if (when === "now" && !await uiConfirm(`Post it now to ${where}? It goes live straight away${chosen.includes("tiktok") ? " (TikTok: a draft in your inbox)" : ""}.`, { ok: "📤 Post now" })) return;
+    const p = await api("POST", "/api/schedule/postall", { video, at: when === "now" ? null : when, trial, platforms: chosen });
     if (!p.ok) throw new Error(p.error || "couldn't post");
     toast(when === "now"
-      ? `🚀 Posting to ${go.length} - the jobs start once the captions are written (see the job panel / 📅 Calendar)`
-      : `📅 Scheduled on ${go.length} for ${new Date(when * 1000).toLocaleString()} - see 📅 Calendar`);
-  })));
-  $$("[data-igpost]").forEach((b) => b.onclick = guard(async (e) => busy(e.currentTarget, "✍ Getting ready…", async () => {
-    const video = b.dataset.igpost, box = document.getElementById("pz-" + video);
+      ? `📤 Posting to ${where} - the jobs start once the captions are written (see the job panel / 📅 Calendar)`
+      : `📅 Scheduled for ${new Date(when * 1000).toLocaleString()} - see 📅 Calendar`);
+  }));
+  $$("[data-more]", root).forEach((b) => b.onclick = () => {
+    const v = VID_ALL.find((x) => x.key === b.dataset.more);
+    if (!v) return;
+    const t = esc(v.title || v.name);
+    openModal({ title: v.title || v.name,
+      body: `<div class="more-grid">
+        <a class="btn" href="${esc(v.url)}" download>⬇ Download</a>
+        ${v.sheet ? `<button data-sheet="${esc(v.sheet)}" title="One frame from every shot">🎞 Shots</button>` : ""}
+        ${!v.previous && (v.cover || v.episode) ? `<button data-cover="${esc(v.key)}" data-ep="${esc(v.episode || "")}" data-img="${esc(v.cover || "")}" data-imgb="${esc(v.cover_b || "")}" data-title="${t}" title="The cover pictures for posting (A and B)">🖼 Cover</button>` : ""}
+        ${!v.previous && v.episode ? `<button data-guests="${esc(v.episode)}" title="Keep someone from this video as a regular">🎭 Guests</button>` : ""}
+        ${!v.previous && v.episode ? `<button data-vary="${esc(v.episode)}" data-title="${t}" title="A part 2, or the same idea as another kind of video">🔁 Variation</button>` : ""}
+        ${!v.previous && v.episode ? `<button data-remix="${esc(v.episode)}" data-title="${t}" title="The same script in another set, look or language">🎛 Remix</button>` : ""}
+        ${v.remix ? `<button data-compare="${esc(v.remix.group)}" title="See the remixes side by side and pick one">⚖️ Compare</button>` : ""}
+        <button data-rename="${esc(v.key)}" data-title="${t}">✏️ Rename</button>
+        <button data-delete="${esc(v.key)}" data-title="${t}" class="danger">🗑 Delete</button></div>`,
+      buttons: [{ label: "Close", primary: true }],
+      onOpen: (m, close) => {
+        bindVideoActs(m);
+        m.addEventListener("click", (ev) => { if (ev.target.closest(".more-grid button, .more-grid a")) setTimeout(() => close(null), 0); });
+      } });
+  });
+  $$("[data-igpost]", root).forEach((b) => b.onclick = guard(async (e) => busy(e.currentTarget, "✍ Getting ready…", async () => {
+    const video = b.dataset.igpost, box = vidBox(video, "📸 Instagram");
     const r = await api("POST", "/api/instagram/prepare", { video });
     const d = r.defaults || {};
     const warn = [];
@@ -364,8 +386,8 @@ function drawVideos() {
       });
     });
   })));
-  $$("[data-fbpost]").forEach((b) => b.onclick = guard(async (e) => busy(e.currentTarget, "✍ Getting ready…", async () => {
-    const video = b.dataset.fbpost, box = document.getElementById("pz-" + video);
+  $$("[data-fbpost]", root).forEach((b) => b.onclick = guard(async (e) => busy(e.currentTarget, "✍ Getting ready…", async () => {
+    const video = b.dataset.fbpost, box = vidBox(video, "📘 Facebook");
     const r = await api("POST", "/api/facebook/prepare", { video });
     const d = r.defaults || {};
     const prev = r.posted;
@@ -421,8 +443,8 @@ function drawVideos() {
       });
     });
   })));
-  $$("[data-ytpost]").forEach((b) => b.onclick = guard(async (e) => busy(e.currentTarget, "✍ Getting ready…", async () => {
-    const video = b.dataset.ytpost, box = document.getElementById("pz-" + video);
+  $$("[data-ytpost]", root).forEach((b) => b.onclick = guard(async (e) => busy(e.currentTarget, "✍ Getting ready…", async () => {
+    const video = b.dataset.ytpost, box = vidBox(video, "▶ YouTube");
     const r = await api("POST", "/api/youtube/prepare", { video });
     const d = r.defaults || {}, q = r.quota || {};
     const warn = [];
@@ -481,8 +503,8 @@ function drawVideos() {
       });
     });
   })));
-  $$("[data-ttpost]").forEach((b) => b.onclick = guard(async (e) => busy(e.currentTarget, "✍ Getting ready…", async () => {
-    const video = b.dataset.ttpost, box = document.getElementById("pz-" + video);
+  $$("[data-ttpost]", root).forEach((b) => b.onclick = guard(async (e) => busy(e.currentTarget, "✍ Getting ready…", async () => {
+    const video = b.dataset.ttpost, box = vidBox(video, "🎵 TikTok");
     const r = await api("POST", "/api/tiktok/prepare", { video });
     const warn = [];
     if (!r.ready) warn.push('Connect TikTok first: <a href="#settings" data-ttset>Settings → 🎵 TikTok → 🔑 Connect TikTok</a>.');
@@ -525,8 +547,8 @@ function drawVideos() {
       });
     });
   })));
-  $$("[data-pz]").forEach((b) => b.onclick = guard(async (e) => busy(e.currentTarget, "✍ Writing captions…", async () => {
-    const video = b.dataset.pz, box = document.getElementById("pz-" + video);
+  $$("[data-pz]", root).forEach((b) => b.onclick = guard(async (e) => busy(e.currentTarget, "✍ Writing captions…", async () => {
+    const video = b.dataset.pz, box = vidBox(video, "📤 Postiz drafts");
     const r = await api("POST", "/api/postiz/captions", { video });
     if (!r.ok) throw new Error(r.error);
     const caps = r.captions;
@@ -567,6 +589,17 @@ function drawVideos() {
   })));
 }
 
+// A platform's posting box (📸 / 📘 / ▶ / 🎵 / 📤 Postiz) in its own popup: the handlers fill `box` as before, and
+// emptying it (Cancel, or done) closes the popup
+function vidBox(video, title) {
+  let shut = null;
+  openModal({ title, wide: true, body: `<div class="pz-box" id="pz-${esc(video)}"><p class="muted">Getting ready…</p></div>`,
+    onOpen: (m, close) => { shut = close; } });
+  const box = [...document.querySelectorAll(".pz-box")].filter((x) => x.id === "pz-" + video).pop();
+  new MutationObserver((_, o) => { if (!box.innerHTML.trim()) { o.disconnect(); shut && shut(null); } }).observe(box, { childList: true });
+  return box;
+}
+
 /* ------------------------------------------------------------------ VIDEO EDITOR (Videos page: ✏️ Edit & re-render)
    One place to change a saved video: scenes, shots, look & filters, text, watermark, music & sound, things.
    Saves the episode (web/episode_edit.py) and renders it again. The video being replaced is kept in output/previous/. */
@@ -600,7 +633,7 @@ document.addEventListener("click", async (e) => {
   }
 });
 
-const VE_TABS = [["scenes", "🎬 Scenes"], ["shots", "🎞 Shots"], ["look", "🎨 Look & filters"], ["text", "🔤 Text"],
+const VE_TABS = [["timeline", "▶ Timeline"], ["scenes", "🎬 Scenes"], ["shots", "🎞 Shots"], ["look", "🎨 Look & filters"], ["text", "🔤 Text"],
   ["brand", "🏷 Watermark & end"], ["sound", "🎵 Music & sound"], ["things", "👥 Who & what appears"]];
 const VE_CORNERS = ["top-left", "top-right", "bottom-left", "bottom-right", "under-captions"];
 const VE_MODES = ["words", "line"];
@@ -611,9 +644,10 @@ const VE_GRID = "display:grid;grid-template-columns:repeat(auto-fill,minmax(230p
 async function openVideoEditor(id) {
   // the episode is needed; the lists fall back to empty so one failing request can't stop the editor opening
   const soft = (p, fallback) => p.catch(() => fallback);
-  const [ep, models, music, fonts] = await Promise.all([
+  const [ep, models, music, fonts, TL] = await Promise.all([
     api("GET", `/api/episodes/${id}`), soft(api("GET", "/api/imported/models"), []),
-    soft(api("GET", "/api/music"), []), soft(api("GET", "/api/fonts"), [])]);
+    soft(api("GET", "/api/music"), []), soft(api("GET", "/api/fonts"), []),
+    soft(api("GET", `/api/episodes/${id}/timeline`), {})]);
   const D = META.defaults;
   const setsNow = () => META.catalog.sets;
   const sfxKind = (kind) => Object.keys(META.sfx).filter((k) => META.sfx[k].kind === kind);
@@ -837,12 +871,111 @@ async function openVideoEditor(id) {
     }
     draw(m);
   };
-  const DRAW = { scenes: drawScenes, shots: drawShots, look: drawLook, text: drawText, brand: drawBrand, sound: drawSound, things: drawThings };
+  const shotChange = (el) => {
+    const i = +el.closest("[data-i]").dataset.i, s = ep.shots[i], k = el.dataset.k, v = el.value;
+    if (k === "duration") { if (v) s.duration = +v; else delete s.duration; }
+    else if (k === "set") { if (v) s.set = v; else delete s.set; }
+    else if (k === "sfx") { if (v === "__auto") delete s.sfx; else s.sfx = v; }
+    else if (k === "both") { if (el.checked) s.both = true; else delete s.both; }
+    else if (k === "speaker") { if (!v || v === mainId(ep)) delete s.speaker; else s.speaker = v; }
+    else if (k === "line") { if (v) s.line = v; else delete s.line; }
+    else if (v === "") delete s[k];
+    else s[k] = v;
+    if (k === "action") { if (cat().anims[v]?.moves) s.to = s.to || marksOf(sceneOf(s))[0]; else delete s.to; }
+    if (k === "set" && s.to && !marksOf(sceneOf(s)).includes(s.to)) s.to = marksOf(sceneOf(s))[0];
+  };
 
-  let tab = "scenes";
+  // ▶ Timeline: the last render playing beside a strip of its shots (pictures cut from the shot sheet); the check's
+  // findings sit on their shots; tap a shot = the video jumps there and its fix popup opens
+  const tlShots = () => (TL.shots || []).filter((r) => r.shot !== null && r.shot !== undefined && r.shot < ep.shots.length);
+  const tlIssues = (i) => (TL.issues || []).filter((x) => (x.shots || []).some((n) => ((TL.shots || [])[n - 1] || {}).shot === i));
+  const tile = (t) => TL.sheet && TL.tiles
+    ? `background-image:url('${TL.sheet}');background-size:${TL.tiles * 100}% 100%;background-position:${TL.tiles > 1 ? (t / (TL.tiles - 1)) * 100 : 0}% 0` : "";
+  const drawTimeline = () => {
+    if (!TL.video) return `<p class="muted">This video hasn't been rendered yet - 🎬 Save &amp; re-render, then its shots show here.</p>`;
+    const general = (TL.issues || []).filter((x) => !(x.shots || []).length);
+    return `<div class="tl">
+      <video class="tl-video" src="${esc(TL.video)}" controls playsinline preload="metadata"></video>
+      <div class="tl-side">
+        ${TL.stale ? `<p class="small warn-text">The shots changed since this render - the pictures may not match until you re-render.</p>` : ""}
+        <div class="tl-strip">${tlShots().map((r) => {
+          const s = ep.shots[r.shot], bad = tlIssues(r.shot);
+          return `<button class="tl-shot ${bad.some((x) => x.level === "warn") ? "warn" : bad.length ? "info" : ""}" data-tl="${r.shot}" data-at="${r.start}" data-end="${r.end}"
+            title="${esc(bad.map((x) => x.what).join("\n") || s.line || "")}">
+            <span class="tl-pic" style="${tile(r.tile)}"></span>
+            <span class="tl-num">${r.shot + 1}${bad.length ? " ⚠" : ""}</span>
+            <span class="tl-line">${esc((s.cutaway ? "📷 " + s.cutaway : s.line || "(silent)").slice(0, 40))}</span></button>`;
+        }).join("")}</div>
+        <p class="muted small" style="margin:6px 0 0">Tap a shot to jump there and fix it. Changes show after 🎬 Save &amp; re-render.</p>
+        ${general.length ? `<div class="check-list" style="margin-top:8px">${general.map((x) => `<div class="check-item ${x.level}">${x.level === "warn" ? "⚠️" : "ℹ️"} ${esc(x.what)}</div>`).join("")}</div>` : ""}
+      </div></div>`;
+  };
+  const bindTimeline = (m) => {
+    const vid = $(".tl-video", m);
+    if (!vid) return;
+    const mark = () => {
+      const t = vid.currentTime;
+      $$(".tl-shot", m).forEach((b) => b.classList.toggle("on", t >= +b.dataset.at && t < +b.dataset.end));
+    };
+    vid.addEventListener("timeupdate", mark);
+    $$(".tl-shot", m).forEach((b) => b.onclick = () => {
+      vid.pause();
+      vid.currentTime = +b.dataset.at + 0.05;
+      mark();
+      openShotFix(+b.dataset.tl, m);
+    });
+  };
+  const keysOf = (x) => (Array.isArray(x) ? x : Object.keys(x || {}));    // catalog lists come as lists or dicts
+  const openShotFix = (i, m) => {
+    const s = ep.shots[i];
+    if (!s) return;
+    const bad = tlIssues(i), on = (s.events || []).map((e, k) => [e, k]);
+    openModal({
+      title: `Shot ${i + 1}`, wide: true,
+      body: `${bad.length ? `<div class="check-list" style="margin-bottom:8px">${bad.map((x) => `<div class="check-item ${x.level}">${x.level === "warn" ? "⚠️" : "ℹ️"} ${esc(x.what)}${x.fix ? `<div class="muted small">→ ${esc(x.fix)}</div>` : ""}</div>`).join("")}</div>` : ""}
+        ${shotRow(s, i)}
+        <div class="row" data-i="${i}">
+          <label>Face<select data-act="shot" data-k="expression">${options(keysOf(cat().expressions), s.expression || "neutral")}</select></label>
+          <label>Camera move<select data-act="shot" data-k="move">${options(keysOf(cat().moves), s.move || "static")}</select></label>
+          <label>📷 Cutaway (show this instead of her)<input type="text" data-act="shot" data-k="cutaway" value="${esc(s.cutaway || "")}" placeholder="none"></label>
+        </div>
+        ${on.length ? `<h4 style="margin:10px 0 4px">Comes on / goes in this shot</h4>${on.map(([e, k]) => `<div class="tl-ev">
+          <span>${esc(titleCase(e.who || ""))} <span class="muted small">${esc(e.do || "")}</span></span>
+          <button class="danger" data-ev="${k}" title="Take this out of the shot">🗑</button></div>`).join("")}` : ""}
+        <p class="muted small" style="margin-top:10px">To change who or what plays someone, use 👥 Who &amp; what appears.</p>`,
+      buttons: [{ label: "🗑 Delete this shot", left: true, danger: true, onClick: async () => {
+          if (!(await uiConfirm(`Delete shot ${i + 1}${s.line ? ` (“${s.line.slice(0, 50)}”)` : ""}?`, { title: "Delete shot", ok: "🗑 Delete", danger: true }))) return false;
+          ep.shots.splice(i, 1);
+        } },
+        { label: "Done", primary: true }],
+      onOpen: (pm) => {
+        $$(".shot [data-mv]", pm).forEach((b) => { b.style.display = "none"; });   // moving / deleting: the popup's own buttons
+        pm.addEventListener("change", (e) => { if (e.target.dataset.act === "shot") shotChange(e.target); });
+        pm.addEventListener("input", (e) => { if (e.target.dataset.act === "shot" && e.target.dataset.k === "line") shotChange(e.target); });
+        pm.addEventListener("click", (e) => {
+          const b = e.target.closest("[data-ev]");
+          if (!b) return;
+          s.events.splice(+b.dataset.ev, 1);
+          if (!s.events.length) delete s.events;
+          b.closest(".tl-ev").hidden = true;
+          $$("[data-ev]", pm).forEach((x) => { if (+x.dataset.ev > +b.dataset.ev) x.dataset.ev = +x.dataset.ev - 1; });
+          b.removeAttribute("data-ev");
+        });
+      },
+    }).then(() => draw(m));
+  };
+  const DRAW = { timeline: drawTimeline, scenes: drawScenes, shots: drawShots, look: drawLook, text: drawText, brand: drawBrand, sound: drawSound, things: drawThings };
+
+  let tab = TL.video ? "timeline" : "scenes";
   const draw = (m) => {
     $$("#ve-tabs .tab", m).forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
+    const vid = $(".tl-video", m), at = vid ? vid.currentTime : 0;      // keep the place in the video on a redraw
     $("#ve-body", m).innerHTML = DRAW[tab]();
+    if (tab === "timeline") {
+      bindTimeline(m);
+      const nv = $(".tl-video", m);
+      if (nv && at) nv.addEventListener("loadedmetadata", () => { nv.currentTime = at; }, { once: true });
+    }
   };
 
   const save = (m) => api("POST", `/api/episodes/${id}/apply`, { episode: ep, cast_models: { ...castChoice } });
@@ -918,19 +1051,7 @@ async function openVideoEditor(id) {
       });
       box.addEventListener("change", (e) => {
         const el = e.target, act = el.dataset.act;
-        if (act === "shot") {
-          const i = +el.closest(".shot").dataset.i, s = ep.shots[i], k = el.dataset.k, v = el.value;
-          if (k === "duration") { if (v) s.duration = +v; else delete s.duration; }
-          else if (k === "set") { if (v) s.set = v; else delete s.set; }
-          else if (k === "sfx") { if (v === "__auto") delete s.sfx; else s.sfx = v; }
-          else if (k === "both") { if (el.checked) s.both = true; else delete s.both; }
-          else if (k === "speaker") { if (!v || v === mainId(ep)) delete s.speaker; else s.speaker = v; }
-          else if (v === "") delete s[k];
-          else s[k] = v;
-          if (k === "action") { if (cat().anims[v]?.moves) s.to = s.to || marksOf(sceneOf(s))[0]; else delete s.to; }
-          if (k === "set" && s.to && !marksOf(sceneOf(s)).includes(s.to)) s.to = marksOf(sceneOf(s))[0];
-          return draw(m);
-        }
+        if (act === "shot") { shotChange(el); return draw(m); }
         if (act === "run-scene") {
           const r = runs()[+el.dataset.run];
           for (const i of r.idx) { if (el.value === ep.set) delete ep.shots[i].set; else ep.shots[i].set = el.value; }

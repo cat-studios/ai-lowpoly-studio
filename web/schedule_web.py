@@ -120,7 +120,8 @@ def spec_for(key, platform):
             "cover": d["cover"], "auto": True}
 
 
-POST_ALL = ("instagram", "facebook", "youtube")    # never TikTok (only drafts there - the user, 2026-12-07)
+POST_ALL = ("instagram", "facebook", "youtube")    # 🚀 Post everywhere: never TikTok (only drafts there - the user, 2026-12-07)
+POST_TO = POST_ALL + ("tiktok",)                   # the 📤 Post popup: TikTok only when you tick it (a draft in your inbox)
 
 
 def _not_ready(platform):
@@ -141,15 +142,18 @@ def _not_ready(platform):
         if platform == "youtube":
             import ytpost
             return "" if ytpost.configured() else "not connected (Settings -> ▶ YouTube)"
+        if platform == "tiktok":
+            import ttpost
+            return "" if ttpost.configured() else "not connected (Settings -> 🎵 TikTok)"
     except Exception as exc:
         return f"can't check ({exc.__class__.__name__})"
     return "the studio can't post there"
 
 
-def post_all_plan(key):
-    """{platform: {"go": bool, "why": str, "item": waiting calendar item id or None}} for 🚀 Post everywhere."""
+def post_all_plan(key, platforms=POST_ALL):
+    """{platform: {"go": bool, "why": str, "item": waiting calendar item id or None}} for 🚀 Post everywhere / 📤 Post."""
     out = {}
-    for p in POST_ALL:
+    for p in platforms:
         waiting = [i for i in schedule.items(video=key, platform=p, active_only=True)]
         posting = [i for i in waiting if i.get("status") == "posting"]
         why = _not_ready(p)
@@ -162,7 +166,7 @@ def post_all_plan(key):
     return out
 
 
-def post_all(key, at=None, trial=False, log=print):
+def post_all(key, at=None, trial=False, platforms=None, log=print):
     """Posts it everywhere that's ready, now (`at` None) or at that time (unix s - every platform the same time): a
     post already waiting on the calendar moves to it with its own caption, else a new calendar entry with the AI's
     caption and your defaults (as the auto-made ones). Runs in a thread (each caption is an AI call); posting now
@@ -173,7 +177,7 @@ def post_all(key, at=None, trial=False, log=print):
     at = float(at) if at else None
     if at is not None and at < time.time() - 60:
         raise ValueError("that time has already passed")
-    plan = post_all_plan(key)
+    plan = post_all_plan(key, [p for p in POST_TO if p in platforms] if platforms else POST_ALL)
     go = [p for p, v in plan.items() if v["go"]]
     if not go:
         raise ValueError("nowhere to post it: " + "; ".join(f"{p} {v['why']}" for p, v in plan.items()))
@@ -222,10 +226,13 @@ def handle(h, method, parts):
                             "times": [f"{a:02d}:{b:02d}" for a, b in c["times"]], "days": c["days"],
                             "upcoming": [i for i in schedule.items(active_only=True)][:30]})
     if method == "GET" and arg == "postall":
-        return h.send_json({"plan": post_all_plan(q.get("video") or ""), "platforms": list(POST_ALL)})
+        every = q.get("all") == "1"           # the 📤 Post popup asks about TikTok too
+        return h.send_json({"plan": post_all_plan(q.get("video") or "", POST_TO if every else POST_ALL),
+                            "platforms": list(POST_TO if every else POST_ALL)})
     if method == "POST" and arg == "postall":
         b = h.body_json()
-        return h.send_json({"ok": True, "plan": post_all(str(b.get("video") or ""), b.get("at"), bool(b.get("trial")))})
+        return h.send_json({"ok": True, "plan": post_all(str(b.get("video") or ""), b.get("at"), bool(b.get("trial")),
+                                                            [str(p) for p in b.get("platforms") or []] or None)})
     if method == "GET" and arg == "slot":
         return h.send_json({"at": schedule.next_slot(q.get("platform") or "instagram")})
     if method == "GET" and arg == "video" and len(parts) > 1:

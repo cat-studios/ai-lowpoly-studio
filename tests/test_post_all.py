@@ -53,6 +53,11 @@ class PostEverywhere(unittest.TestCase):
         self.assertEqual(got["instagram"]["spec"]["caption"], "instagram")
         self.assertFalse(got["instagram"]["spec"]["trial"])                  # not a trial reel unless ticked
 
+    def test_only_the_ticked_platforms(self):
+        W.post_all("v", platforms=["tiktok", "facebook", "nowhere"], log=lambda *a: None)
+        self.assertEqual({i["platform"] for i in schedule.items(video="v")}, {"tiktok", "facebook"})
+        self.assertIn("tiktok", W.post_all_plan("v", W.POST_TO))
+
     def test_trial_only_when_ticked(self):
         W.post_all("v", trial=True, log=lambda *a: None)
         self.assertTrue(schedule.items(video="v", platform="instagram")[0]["spec"]["trial"])

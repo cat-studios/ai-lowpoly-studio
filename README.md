@@ -302,12 +302,20 @@ never.
   words ("BOOM" → boom, timed to the word) and actions (jump, surprised, celebrate), or per shot / with `[boom]`.
 
 ### Videos
-Every render, with download and:
-- 🎞 **Shots** - one frame from every shot, in a strip.
-- ✏️ **Edit** - a popup editor for scenes, shots (including light, who says it, what the others do), look and
-  filters, text, watermark, music and sound, and the models used. It saves and re-renders the same video.
-- 📤 **Postiz** - send it as a draft (see below). Earlier versions are kept (tagged "Earlier version") and can be
-  sent too.
+Every render has three buttons - **✏️ Edit**, **📤 Post** and **More** - and everything else opens in a popup:
+- ✏️ **Edit** - a popup editor. It opens on **▶ Timeline**: the video plays beside a strip of its shots (one picture
+  each, from the render), and the check's warnings sit on their shots (⚠). Tap a shot: the video jumps there and a
+  popup fixes it - the words, place, camera and move, action, face, light, sound, a cutaway, what comes on or goes in
+  that shot (🗑 takes one out), or delete the shot. The other tabs: scenes, shots, look and filters, text, watermark,
+  music and sound, and who and what appears. 🎬 Save & re-render makes the same video again.
+- 📤 **Post** - tick where it goes (📸 Instagram, 📘 Facebook, ▶ YouTube, 🎵 TikTok - TikTok as a draft, so it starts
+  unticked), then 📤 Post now or 📅 Schedule at one time for all of them; "✏️ Caption & options" opens one platform's
+  own box (your own caption, trial reel, cover, privacy...). Postiz drafts and a Zipline link are in the same popup.
+  A video with a comment keyword goes to Instagram as it is and everywhere else as the copy without it - by itself.
+- **More** - ⬇ Download, 🎞 Shots, 🖼 Cover, 🎭 Guests, 🔁 Variation, 🎛 Remix, ⚖️ Compare, Rename, Delete.
+- Jobs started from a popup show one line (what it is and how far it got); **Details** opens the job panel in the top
+  bar, the one place that shows the logs.
+- Earlier versions are kept (tagged "Earlier version") and can go to Postiz as drafts.
 - 🖼 **Cover** - two cover pictures (A and B) made with every render; tap which one you posted.
 - **⚠️ / ✓ checked** - the check after every render (is she visible, short cutaways, weak props, sound clashes,
   stream lengths); tap it to see the shots it means.
@@ -881,7 +889,7 @@ The "Comment WORD and I'll send you…" trick from growth Reels, built in. Setti
    caption and options you set. The **📅 Calendar** page (top bar) shows the month: waiting, posted (also the ones you
    posted straight away), failed and missed posts; click one to change its time or caption, post it now, cancel it (kept, greyed) or 🗑 delete it (off the calendar; a waiting post also has a 🗑
    in the Coming up list; a posted one stays on the platform).
-   **🚀 Post everywhere** (Videos cards): posts it to Instagram, Facebook and YouTube at once - never TikTok - with
+   **📤 Post** (Videos cards; it was 🚀 Post everywhere): posts it to the places you tick at once - TikTok only when you tick it - with
    🚀 Post now, or 📅 Schedule at one time for all of them (the box starts at the next free slot). It first lists which
    go and which are skipped (not set up, already posted, being posted); a post already waiting on the calendar moves
    to that time with its own caption, the others get the AI's captions and your posting defaults. Instagram goes
