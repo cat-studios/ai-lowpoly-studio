@@ -884,7 +884,8 @@ The "Comment WORD and I'll send you…" trick from growth Reels, built in. Setti
    **🚀 Post everywhere** (Videos cards): posts it to Instagram, Facebook and YouTube at once - never TikTok - with
    🚀 Post now, or 📅 Schedule at one time for all of them (the box starts at the next free slot). It first lists which
    go and which are skipped (not set up, already posted, being posted); a post already waiting on the calendar moves
-   to that time with its own caption, the others get the AI's captions and your posting defaults. They show
+   to that time with its own caption, the others get the AI's captions and your posting defaults. Instagram goes
+   as a normal Reel unless you tick "🧪 Instagram as a trial reel" in the box (unticked every time). They show
    on the calendar like any post.
    Cards show "📅 9 Dec, 18:00". The studio has to be running at that time; a post up to 12 hours late still goes
    out when it starts again, an older one is marked missed so you pick a new time. Other platforms join this calendar

@@ -699,7 +699,8 @@ def animate_thing(who, info, side):
         # a model of the thing she's talking about, beside her (a planet, a volcano, a bee): DEMO_H tall, whatever
         # its real size - a 1:1 Mars would fill the set, a 1:1 bee would be a speck
         want = max(DEMO_MIN, min(DEMO_H, height * DEMO_GROW))
-        size = max(0.2, min(6.0, want / max(height, 0.01), 0.6 / max(radius, 0.01) if height * 1.5 < radius else 99))
+        # (the floor was 0.2: a 15 m apartment block, the writer's "tiny apartment", stood 3 m tall in a hospital, 2026-12-08)
+        size = max(0.03, min(6.0, want / max(height, 0.01), 0.6 / max(radius, 0.01) if height * 1.5 < radius else 99))
     if d and d.get("explainer") and not info.get("scale"):
         # an explainer object is a demonstration model beside her: about her height, whatever its real size
         size = max(0.25, min(4.0, 1.5 / max(height, 0.01), 1.3 / max(radius, 0.01)))

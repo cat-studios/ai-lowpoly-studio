@@ -2061,6 +2061,16 @@ NOT_SEAT = {"cat", "dog", "pet", "flower", "sea", "river", "doll", "dollhouse", 
 SEAT_ORDER = [PRIMARY] + [c["id"] for c in CO_STARS]
 
 
+def seat_top(d, scale=1.0):
+    """Height of a made / stock prop's seat or mattress: the highest top, under 1.1 m, of the parts over its middle
+    (a hospital bed's mattress is at 0.77 m - she lay at the usual 0.6 m, inside it, 2026-12-08). None = no parts."""
+    tops = [float(p["pos"][2]) + float(p["size"][2]) / 2 for p in (d or {}).get("parts") or []
+            if abs(float(p["pos"][0])) <= float(p["size"][0]) / 2 and abs(float(p["pos"][1])) <= float(p["size"][1]) / 2
+            and not any(abs(float(r)) > 0.05 for r in p.get("rot") or [])]
+    tops = [h for h in tops if 0.1 < h < 1.1]
+    return max(tops) * scale if tops else None
+
+
 def seat_place(kind, near, only=None, facing=False):
     """(centre, yaw, seat height, half its width) of the seat nearest `near`: a set prop whose name has a seat
     word ("sofa", "imp_pink_couch", "comfy_bed_pc", "st_office_chair__blue"), the asked-for word first. None of them:
@@ -2085,7 +2095,9 @@ def seat_place(kind, near, only=None, facing=False):
         rank = (words.index(w), (c - near).length)
         if best is None or rank < best[0]:
             sc = float(pr.get("scale", 1.0) or 1.0)
-            h = BUILTIN_SEAT[k] * sc if k in BUILTIN_SEAT else SEAT_H.get(w, LIE_ON.get(w, 0.45))
+            h = (BUILTIN_SEAT[k] * sc if k in BUILTIN_SEAT else
+                 seat_top(((EP.get("set_recipe") or {}).get("custom_props") or {}).get(pr.get("kind")), sc)
+                 or SEAT_H.get(w, LIE_ON.get(w, 0.45)))
             best = (rank, (c, float(pr.get("rot", 0.0) or 0.0), h + float(pr.get("z", 0.0) or 0.0),
                            SEAT_HALF.get(w, 0.45) * (sc if k in BUILTIN_SEAT else 1.0)))
     if best:
@@ -2457,10 +2469,16 @@ def selfie_pose(p, t, seg):
 SELFIE_ARM = {"armR": -0.85, "raiseR": 0.35, "rotR": 0.0, "elbowR": 0.05}
 
 
+FACE_ANIMS = {"think", "facepalm", "sneeze", "blow_kiss"}     # the right hand to her face: with a thing in it, it hid her
+
+
 def holding_pose(p, t, seg):
-    """Something small in her right hand: forearm out in front, palm up (animlib "palm_up_out"), so it's shown."""
-    if seg["shot"] not in HELD or seg["anim"] in RIGHT_ARM_ANIMS:
+    """Something small in her right hand: forearm out in front, palm up (animlib "palm_up_out"), so it's shown. Her
+    talk gestures go to the left hand and the holding arm stays still (2026-12-08: a pizza box and a badge rose in
+    front of her face with each gesture and on "think")."""
+    if seg["shot"] not in HELD or seg["anim"] in RIGHT_ARM_ANIMS - FACE_ANIMS:
         return
+    p["gesture_side"], p["phone_arm"] = "L", True
     w = smooth(min(1.0, t / 0.3))
     for ch, v in zip(("armR", "raiseR", "rotR", "elbowR"), (-0.9, 0.15, 0.3, 0.45)):
         p[ch] = lerp(p.get(ch, 0.0), v, w)
@@ -2502,7 +2520,7 @@ for who, tr in TRACKS.items():
             apply_expression(p, s["expr"])
             face_extras(p, t, s["expr"])
             ts = (fr - sf0) / FPS - float(shot.get("lead", AUDIO_LEAD))   # first shot has a longer intro
-            p["gesture_side"] = "R" if s["shot"] % 2 == 0 else "L"
+            p.setdefault("gesture_side", "R" if s["shot"] % 2 == 0 else "L")   # holding_pose may have set it
             if who == PRIMARY and shot.get("camera") == "selfie":
                 p["gesture_side"] = "L"          # the right hand holds the phone: she talks with her left -
                 p["gesture_scale"] = 0.35        # a little: at full size her palm filled the side of the frame

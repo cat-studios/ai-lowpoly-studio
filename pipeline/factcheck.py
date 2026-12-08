@@ -162,6 +162,13 @@ def relevant(text, claim, limit=TEXT_LIMIT):
     return "\n\n".join(out)[:limit]
 
 
+# an article about a work, not the thing: "What if the Sun stopped moving?" found the film "Moving Violations"
+# (2026-11-28); the Big Bang was checked against the sitcom "The Big Bang Theory" (2026-12-08)
+NOT_A_SUBJECT_PAGE = re.compile(r"\b(?:is|was) an? (?:\d{4} )?(?:[\w-]+ ){0,3}(?:film|movie|album|song|single|novel|"
+                                r"band|video game|television series|tv series|sitcom|television show|tv show|game show|talk show|reality show|episode|musical|play|"
+                                r"book|comic|manga|anime|rapper|singer|actor|actress|company|brand)\b", re.I)
+
+
 def article(search, claim=""):
     """(url, text) of the Wikipedia article about the claim's subject - the parts about the claim -, or (None, "").
     The first of the top hits whose TITLE shares a word with the claim (the model's search words first, then the
@@ -169,13 +176,14 @@ def article(search, claim=""):
     want = _keywords(claim or search)
     for q in dict.fromkeys(x for x in (search, claim) if x):
         hits = _wiki({"list": "search", "srsearch": q, "srlimit": 3}).get("query", {}).get("search") or []
-        title = next((h["title"] for h in hits if want & _keywords(h["title"])), None)
-        if not title:
-            continue
-        pages = _wiki({"prop": "extracts", "explaintext": 1, "exlimit": 1, "titles": title}).get("query", {}).get("pages") or [{}]
-        text = relevant(pages[0].get("extract") or "", claim or search)
-        if want & _keywords(text):                # an article about something else is no source at all
-            return "https://en.wikipedia.org/wiki/" + urllib.parse.quote(title.replace(" ", "_")), text
+        for title in [h["title"] for h in hits if want & _keywords(h["title"])]:
+            pages = _wiki({"prop": "extracts", "explaintext": 1, "exlimit": 1, "titles": title}).get("query", {}).get("pages") or [{}]
+            full = pages[0].get("extract") or ""
+            if NOT_A_SUBJECT_PAGE.search(full.split("\n", 1)[0][:300]):
+                continue                          # a TV show / film / album named like the subject
+            text = relevant(full, claim or search)
+            if want & _keywords(text):            # an article about something else is no source at all
+                return "https://en.wikipedia.org/wiki/" + urllib.parse.quote(title.replace(" ", "_")), text
     return None, ""
 
 
