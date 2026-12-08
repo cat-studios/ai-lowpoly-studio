@@ -1789,7 +1789,8 @@ night); NOT yet rendered in production)
   0.55) from the fog colour at the horizon (far things still melt into it) up to `top` (None = the fog x `SKY_TOP_DIM`
   0.72). `WORLD_NODES` = (ambient, horizon socket, top socket). A shot's `light` keys both: `LIGHT_KEYS` horizon +
   `SKY_TOP` (day / sunset deep blue-violet / night / dawn; mood lights stay flat). Night / sunset recipes pass a deep
-  top (`blender_sets`). Not changed: the fog colour itself stays the set's, so at night far ground still fades to it.
+  top (`blender_sets`). The fog follows: `add_fog` keeps every fog colour socket in `FOG_COLOURS` and a light
+  change keys them all to its horizon colour (the day's pale fog under a night sky was a bright band).
 - **Lamps at night** (`blender_lights.night_lamps`, after `place_rig`): `lamp_levels` = night 1, sunset 0.45, dawn
   0.3 per shot (the light in force, else the recipe's), `lamp_spots` = glowing (emission-only material) meshes named
   with `LAMP_WORDS` (not `NOT_LAMPS`: moon, lighter, traffic...), merged within 0.8 m, the `MAX_LAMPS` 8 nearest her
