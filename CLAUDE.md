@@ -1449,7 +1449,7 @@ browser-checked in dev; never run against the live API - no token in dev or prod
   PUT {at, spec}, POST `<id>/now`, DELETE = cancel); `loop()` thread (every 30 s) started in `server.main`.
 - UI: the Videos button is "📸 Instagram" (was 📸 Post); its box has 📅 When (next slot) + 📅 Schedule beside 📸 Post now;
   cards show a 📅 chip (`list_videos` `scheduled`); page 📅 Calendar (`web/js/calendar.js`: month grid Monday first, item
-  dialog: caption, time, post now, cancel; Coming up list). Gotcha: `.empty` is a global class (grid-column 1/-1) - the
+  dialog: caption, the platform's own options (`CAL_OPTS`: Instagram trial reel / graduation / grid / cover / first comment, Facebook as / title, YouTube title / privacy / made for kids; saved into `spec` by PUT), time, post now, cancel; Coming up list). Gotcha: `.empty` is a global class (grid-column 1/-1) - the
   calendar's blank cells are `cal-blank`.
 - Production feature tests reviewed (13 renders): every game overlay was off in the user's Settings (`captions.hud`
   false, all `hud_kinds` false), so the battery, HP bar, risk dial, alert box and POV card never showed -
@@ -1781,6 +1781,20 @@ in 41 s, a new angle every 2 words: wide, shake, dramatic, close-up, side in 3 s
 
 ## Her back to the camera after a chair (2026-12-08, production "What if your coming out was a homemade meal?"; dev storyboard `zz_check_chair`; NOT yet re-rendered)
 - A `sit on chair` shot in her room put her on the desk chair (rot pi, facing the wall): the dramatic camera stood in her hair / the wall, and her yaw stayed the chair's for the REST of the video (`build_track` kept `yaw = y1`) - every camera after shot 4 saw her back. Now a one-shot turn (`_yaw`: seat, lie-down, hug) ends with its shot (`yaw_start`), `fix_faces` snaps the next shot's start to the new facing at the cut (`snap`), and a sit picks a seat facing the room (`seat_place(facing=True)`: cos(rot) >= `SEAT_AWAY` 0.35) - the asked kind, then any seat word - before a turned-away one, on which she then sits facing the room.
+
+## Gradient sky + lamps at night (2026-12-08, from a low-poly lighting tutorial Reel the user sent - "Do 1 and 2";
+`tests/test_night_lights.py`; dev storyboard `zz_check_night_lights` (park day -> sunset -> night, living room at
+night); NOT yet rendered in production)
+- **Sky**: `blender_build.setup_world(top=)` - the camera's sky is a gradient (view direction's height 0 -> `SKY_SPAN`
+  0.55) from the fog colour at the horizon (far things still melt into it) up to `top` (None = the fog x `SKY_TOP_DIM`
+  0.72). `WORLD_NODES` = (ambient, horizon socket, top socket). A shot's `light` keys both: `LIGHT_KEYS` horizon +
+  `SKY_TOP` (day / sunset deep blue-violet / night / dawn; mood lights stay flat). Night / sunset recipes pass a deep
+  top (`blender_sets`). Not changed: the fog colour itself stays the set's, so at night far ground still fades to it.
+- **Lamps at night** (`blender_lights.night_lamps`, after `place_rig`): `lamp_levels` = night 1, sunset 0.45, dawn
+  0.3 per shot (the light in force, else the recipe's), `lamp_spots` = glowing (emission-only material) meshes named
+  with `LAMP_WORDS` (not `NOT_LAMPS`: moon, lighter, traffic...), merged within 0.8 m, the `MAX_LAMPS` 8 nearest her
+  start -> a warm shadowless POINT light each, `LAMP_W` 60 W x level, keyed per shot. Logged "[build] lamps on at
+  night: N". Built-in lit windows (night recipes only) are not lamps.
 
 ## The web app's look (2026-12-08, an "unslop" redesign the user ran on the whole app; browser-checked in dev, desktop
 + phone; the user chose: tone the Create page's magic down, replace ALL emoji, dark only)
