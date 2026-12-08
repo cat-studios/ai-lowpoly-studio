@@ -1,0 +1,1305 @@
+{
+  "id": "r_football_pitch",
+  "name": "Football Pitch",
+  "description": "An outdoor football pitch: a goal with its net, bleachers, a corner flag, cones and a ball.",
+  "words": "football soccer pitch field goal match game team sport sports stadium kick penalty striker goalkeeper training",
+  "theme": "ready:r_football_pitch",
+  "style": "ready",
+  "ready": true,
+  "indoor": false,
+  "light": "day",
+  "night": false,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#5aa84a"
+    ],
+    "wall": "#c8d8e0",
+    "trim": "#f2f2ee",
+    "accent": "#f2f2ee",
+    "fog": "#d8ecf8"
+  },
+  "floor": "grass",
+  "fog": [
+    16.0,
+    48.0
+  ],
+  "props": [
+    {
+      "kind": "tree",
+      "pos": [
+        -11.14,
+        11.76
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.38
+    },
+    {
+      "kind": "tree",
+      "pos": [
+        -8.15,
+        9.64
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.52
+    },
+    {
+      "kind": "tree",
+      "pos": [
+        -5.63,
+        10.03
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.38
+    },
+    {
+      "kind": "bush",
+      "pos": [
+        -2.28,
+        11.05
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.16
+    },
+    {
+      "kind": "tree",
+      "pos": [
+        0.43,
+        10.08
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.4
+    },
+    {
+      "kind": "tree",
+      "pos": [
+        3.14,
+        9.8
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.49
+    },
+    {
+      "kind": "tree",
+      "pos": [
+        5.52,
+        9.99
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.32
+    },
+    {
+      "kind": "tree",
+      "pos": [
+        8.71,
+        11.74
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.56
+    },
+    {
+      "kind": "bush",
+      "pos": [
+        10.92,
+        11.77
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.5
+    },
+    {
+      "kind": "hill",
+      "pos": [
+        -6.0,
+        18.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 9.0
+    },
+    {
+      "kind": "hill",
+      "pos": [
+        7.0,
+        20.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 11.0
+    },
+    {
+      "kind": "st_soccer_goal",
+      "pos": [
+        0.6,
+        6.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_bleachers__blue",
+      "pos": [
+        -4.2,
+        4.6
+      ],
+      "rot": 1.0472,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_corner_flag",
+      "pos": [
+        4.6,
+        6.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_traffic_cone",
+      "pos": [
+        -1.6,
+        2.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_traffic_cone",
+      "pos": [
+        -0.4,
+        2.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_traffic_cone",
+      "pos": [
+        0.8,
+        2.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_soccer_ball",
+      "pos": [
+        1.4,
+        -0.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_cooler_box__red",
+      "pos": [
+        -3.0,
+        0.8
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "bench",
+      "pos": [
+        3.8,
+        1.6
+      ],
+      "rot": -1.5708,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_backpack__blue",
+      "pos": [
+        3.2,
+        0.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_oak_tree",
+      "pos": [
+        5.4,
+        8.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "st_soccer_goal": {
+      "kind": "soccer_goal",
+      "name": "Football goal",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 2.145,
+      "height": 2.05,
+      "width": 4.1,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -2.0,
+            -0.58,
+            1.0
+          ],
+          "size": [
+            0.1,
+            0.1,
+            2.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            2.0,
+            -0.58,
+            1.0
+          ],
+          "size": [
+            0.1,
+            0.1,
+            2.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.58,
+            2.0
+          ],
+          "size": [
+            0.1,
+            0.1,
+            4.0
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.62,
+            1.0
+          ],
+          "size": [
+            4.0,
+            0.02,
+            2.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8eef0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -2.0,
+            0.02,
+            1.0
+          ],
+          "size": [
+            0.02,
+            1.2,
+            2.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8eef0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            2.0,
+            0.02,
+            1.0
+          ],
+          "size": [
+            0.02,
+            1.2,
+            2.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8eef0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.02,
+            2.0
+          ],
+          "size": [
+            4.0,
+            1.2,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8eef0",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "soccer_goal",
+      "variant": null,
+      "category": "Sports",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_bleachers__blue": {
+      "kind": "bleachers",
+      "name": "Bleachers",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 2.286,
+      "height": 1.5,
+      "width": 4.027,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.8305,
+            0.2517
+          ],
+          "size": [
+            4.0268,
+            0.5034,
+            0.0805
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.8305,
+            0.1258
+          ],
+          "size": [
+            4.0268,
+            0.0403,
+            0.2517
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.2768,
+            0.6544
+          ],
+          "size": [
+            4.0268,
+            0.5034,
+            0.0805
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.2768,
+            0.3272
+          ],
+          "size": [
+            4.0268,
+            0.0403,
+            0.6544
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.2768,
+            1.057
+          ],
+          "size": [
+            4.0268,
+            0.5034,
+            0.0805
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.2768,
+            0.5285
+          ],
+          "size": [
+            4.0268,
+            0.0403,
+            1.057
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.8305,
+            1.4597
+          ],
+          "size": [
+            4.0268,
+            0.5034,
+            0.0805
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.8305,
+            0.7299
+          ],
+          "size": [
+            4.0268,
+            0.0403,
+            1.4597
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "bleachers",
+      "variant": "blue",
+      "category": "Sports",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_corner_flag": {
+      "kind": "corner_flag",
+      "name": "Corner flag",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.171,
+      "height": 1.5,
+      "width": 0.34,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.15,
+            0.0,
+            0.75
+          ],
+          "size": [
+            0.04,
+            0.04,
+            1.5
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.02,
+            0.0,
+            1.36
+          ],
+          "size": [
+            0.3,
+            0.01,
+            0.24
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "corner_flag",
+      "variant": "orange",
+      "category": "Sports",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_traffic_cone": {
+      "kind": "traffic_cone",
+      "name": "Traffic cone",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.255,
+      "height": 0.73,
+      "width": 0.36,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.015
+          ],
+          "size": [
+            0.36,
+            0.36,
+            0.03
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            0.38
+          ],
+          "size": [
+            0.28,
+            0.28,
+            0.7
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.3
+          ],
+          "size": [
+            0.18,
+            0.18,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.5
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.05
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "traffic_cone",
+      "variant": null,
+      "category": "Street",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_soccer_ball": {
+      "kind": "soccer_ball",
+      "name": "Football",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.148,
+      "height": 0.22,
+      "width": 0.218,
+      "parts": [
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0112,
+            0.0988
+          ],
+          "size": [
+            0.1976,
+            0.1976,
+            0.1976
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            -0.0831,
+            0.0988
+          ],
+          "size": [
+            0.0539,
+            0.0539,
+            0.0539
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0112,
+            0.1931
+          ],
+          "size": [
+            0.0539,
+            0.0539,
+            0.0539
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.082,
+            -0.0171,
+            0.1318
+          ],
+          "size": [
+            0.0539,
+            0.0539,
+            0.0539
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.082,
+            -0.0171,
+            0.1318
+          ],
+          "size": [
+            0.0539,
+            0.0539,
+            0.0539
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0566,
+            -0.0359,
+            0.0422
+          ],
+          "size": [
+            0.0539,
+            0.0539,
+            0.0539
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0566,
+            -0.0359,
+            0.0422
+          ],
+          "size": [
+            0.0539,
+            0.0539,
+            0.0539
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "soccer_ball",
+      "variant": null,
+      "category": "Toys",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_cooler_box__red": {
+      "kind": "cooler_box",
+      "name": "Cooler box",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.382,
+      "height": 0.53,
+      "width": 0.632,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.2038
+          ],
+          "size": [
+            0.6115,
+            0.4077,
+            0.4077
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.4383
+          ],
+          "size": [
+            0.6319,
+            0.4281,
+            0.0612
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.5096
+          ],
+          "size": [
+            0.3465,
+            0.0612,
+            0.0408
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "cooler_box",
+      "variant": "red",
+      "category": "Beach",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_backpack__blue": {
+      "kind": "backpack",
+      "name": "Backpack",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.182,
+      "height": 0.43,
+      "width": 0.297,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0168,
+            0.168
+          ],
+          "size": [
+            0.2966,
+            0.1779,
+            0.3361
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0168,
+            0.3361
+          ],
+          "size": [
+            0.2966,
+            0.1779,
+            0.1384
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.082,
+            0.1186
+          ],
+          "size": [
+            0.2175,
+            0.0395,
+            0.1582
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.1038,
+            0.1779
+          ],
+          "size": [
+            0.1582,
+            0.004,
+            0.0119
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0168,
+            0.4152
+          ],
+          "size": [
+            0.0989,
+            0.0297,
+            0.0297
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "backpack",
+      "variant": "blue",
+      "category": "Travel",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_oak_tree": {
+      "kind": "oak_tree",
+      "name": "Oak tree",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.867,
+      "height": 4.0,
+      "width": 3.169,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.026,
+            0.0,
+            0.9351
+          ],
+          "size": [
+            0.4156,
+            0.4156,
+            1.8701
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a5a3a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.2857,
+            0.0,
+            1.7662
+          ],
+          "size": [
+            0.1455,
+            0.1455,
+            0.7273
+          ],
+          "rot": [
+            0,
+            35,
+            0
+          ],
+          "color": "#8a5a3a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.026,
+            0.0,
+            2.8052
+          ],
+          "size": [
+            2.4935,
+            2.2857,
+            1.8701
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.8571,
+            -0.3117,
+            2.3896
+          ],
+          "size": [
+            1.4545,
+            1.3506,
+            1.2468
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.8052,
+            0.2078,
+            2.4935
+          ],
+          "size": [
+            1.5584,
+            1.4545,
+            1.2468
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.1299,
+            -0.4156,
+            3.4286
+          ],
+          "size": [
+            1.4545,
+            1.3506,
+            1.1429
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "oak_tree",
+      "variant": "green",
+      "category": "Trees",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_wind",
+  "textures": {},
+  "particles": [],
+  "created": 0,
+  "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#b8ccff",
+      0.55
+    ],
+    "rim": [
+      "#fff2d6",
+      1200.0
+    ]
+  },
+  "contact_shadows": true,
+  "materials": {
+    "floor": "grass",
+    "wall": "plaster"
+  },
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      3.0
+    ],
+    "goal": [
+      0.6,
+      4.6
+    ]
+  }
+}

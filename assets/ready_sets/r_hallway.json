@@ -1,0 +1,1718 @@
+{
+  "id": "r_hallway",
+  "name": "Apartment Hallway",
+  "description": "An apartment hallway: neighbours' doors in a row, an elevator, a plant, shoes left out and a painting.",
+  "words": "hallway corridor apartment flat building neighbor neighbour neighbors neighbours door doors landlord elevator lift stairs",
+  "theme": "ready:r_hallway",
+  "style": "ready",
+  "ready": true,
+  "indoor": true,
+  "light": "night",
+  "night": true,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#c8b8a0",
+      "#b0a088"
+    ],
+    "wall": "#e8dcc8",
+    "trim": "#7a5a40",
+    "accent": "#3a6a8a",
+    "fog": "#e0d4c0"
+  },
+  "floor": "checker_small",
+  "fog": [
+    12.0,
+    30.0
+  ],
+  "props": [
+    {
+      "kind": "base_lamps",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_apartment_door__blue",
+      "pos": [
+        -2.8,
+        3.8
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_apartment_door",
+      "pos": [
+        0.0,
+        3.8
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_apartment_door__green",
+      "pos": [
+        2.8,
+        3.8
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_elevator",
+      "pos": [
+        -4.2,
+        2.0
+      ],
+      "rot": 1.5708,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_houseplant__white",
+      "pos": [
+        -1.4,
+        3.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_umbrella_stand",
+      "pos": [
+        1.4,
+        3.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_shoe_pair__red",
+      "pos": [
+        2.6,
+        3.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_shoe_pair",
+      "pos": [
+        -0.3,
+        3.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_rug_long",
+      "pos": [
+        0.0,
+        1.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_painting__night_town",
+      "pos": [
+        1.4,
+        3.84
+      ],
+      "rot": 0.0,
+      "z": 1.5,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_painting__flowers",
+      "pos": [
+        -1.4,
+        3.84
+      ],
+      "rot": 0.0,
+      "z": 1.5,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "base_lamps": {
+      "kind": "base_lamps",
+      "name": "base lamps",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -2.2,
+            1.2,
+            4.85
+          ],
+          "size": [
+            1.4,
+            0.3,
+            0.08
+          ],
+          "color": "#d8dde5"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -2.2,
+            1.2,
+            4.78
+          ],
+          "size": [
+            1.3,
+            0.22,
+            0.04
+          ],
+          "color": "#ffe0a8",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2,
+            1.2,
+            4.85
+          ],
+          "size": [
+            1.4,
+            0.3,
+            0.08
+          ],
+          "color": "#d8dde5"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2,
+            1.2,
+            4.78
+          ],
+          "size": [
+            1.3,
+            0.22,
+            0.04
+          ],
+          "color": "#ffe0a8",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            2.4,
+            1.2,
+            4.85
+          ],
+          "size": [
+            1.4,
+            0.3,
+            0.08
+          ],
+          "color": "#d8dde5"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            2.4,
+            1.2,
+            4.78
+          ],
+          "size": [
+            1.3,
+            0.22,
+            0.04
+          ],
+          "color": "#ffe0a8",
+          "glow": true
+        }
+      ],
+      "exact": true,
+      "height": 5.0,
+      "radius": 0.0,
+      "by": "base",
+      "source": "base",
+      "place": "wall"
+    },
+    "st_apartment_door__blue": {
+      "kind": "apartment_door",
+      "name": "Apartment door",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.655,
+      "height": 2.1,
+      "width": 1.1,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.295,
+            1.05
+          ],
+          "size": [
+            1.1,
+            0.12,
+            2.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.245,
+            1.0
+          ],
+          "size": [
+            0.95,
+            0.06,
+            2.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#2e5aa0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.35,
+            0.195,
+            1.0
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.205,
+            1.6
+          ],
+          "size": [
+            0.2,
+            0.01,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.21,
+            1.5
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.02
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.105,
+            0.01
+          ],
+          "size": [
+            0.8,
+            0.5,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b07a3e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "apartment_door",
+      "variant": "blue",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_apartment_door": {
+      "kind": "apartment_door",
+      "name": "Apartment door",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.655,
+      "height": 2.1,
+      "width": 1.1,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.295,
+            1.05
+          ],
+          "size": [
+            1.1,
+            0.12,
+            2.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.245,
+            1.0
+          ],
+          "size": [
+            0.95,
+            0.06,
+            2.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.35,
+            0.195,
+            1.0
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.205,
+            1.6
+          ],
+          "size": [
+            0.2,
+            0.01,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.21,
+            1.5
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.02
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.105,
+            0.01
+          ],
+          "size": [
+            0.8,
+            0.5,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b07a3e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "apartment_door",
+      "variant": "wood",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_apartment_door__green": {
+      "kind": "apartment_door",
+      "name": "Apartment door",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.655,
+      "height": 2.1,
+      "width": 1.1,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.295,
+            1.05
+          ],
+          "size": [
+            1.1,
+            0.12,
+            2.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.245,
+            1.0
+          ],
+          "size": [
+            0.95,
+            0.06,
+            2.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.35,
+            0.195,
+            1.0
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.205,
+            1.6
+          ],
+          "size": [
+            0.2,
+            0.01,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.21,
+            1.5
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.02
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.105,
+            0.01
+          ],
+          "size": [
+            0.8,
+            0.5,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b07a3e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "apartment_door",
+      "variant": "green",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_elevator": {
+      "kind": "elevator",
+      "name": "Elevator",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.919,
+      "height": 2.3,
+      "width": 1.82,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.11,
+            0.025,
+            1.15
+          ],
+          "size": [
+            1.6,
+            0.2,
+            2.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.43,
+            -0.085,
+            1.05
+          ],
+          "size": [
+            0.62,
+            0.04,
+            2.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.21,
+            -0.085,
+            1.05
+          ],
+          "size": [
+            0.62,
+            0.04,
+            2.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.11,
+            -0.095,
+            1.05
+          ],
+          "size": [
+            0.01,
+            0.04,
+            2.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.11,
+            -0.085,
+            2.22
+          ],
+          "size": [
+            0.5,
+            0.02,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.11,
+            -0.095,
+            2.22
+          ],
+          "size": [
+            0.14,
+            0.005,
+            0.08
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.84,
+            -0.085,
+            1.1
+          ],
+          "size": [
+            0.14,
+            0.04,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.84,
+            -0.115,
+            1.15
+          ],
+          "size": [
+            0.05,
+            0.02,
+            0.05
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffe680",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "elevator",
+      "variant": null,
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_houseplant__white": {
+      "kind": "houseplant",
+      "name": "Houseplant",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.357,
+      "height": 1.15,
+      "width": 0.735,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.2
+          ],
+          "size": [
+            0.4,
+            0.4,
+            0.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.41
+          ],
+          "size": [
+            0.44,
+            0.44,
+            0.05
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.6
+          ],
+          "size": [
+            0.04,
+            0.04,
+            0.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.18,
+            0.0,
+            0.78
+          ],
+          "size": [
+            0.32,
+            0.22,
+            0.2
+          ],
+          "rot": [
+            0,
+            -25,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.09,
+            0.0935,
+            0.88
+          ],
+          "size": [
+            0.32,
+            0.22,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            60
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.09,
+            0.0935,
+            0.78
+          ],
+          "size": [
+            0.32,
+            0.22,
+            0.2
+          ],
+          "rot": [
+            0,
+            25,
+            120
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.18,
+            0.0,
+            0.88
+          ],
+          "size": [
+            0.32,
+            0.22,
+            0.2
+          ],
+          "rot": [
+            0,
+            -25,
+            180
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.09,
+            -0.0935,
+            0.78
+          ],
+          "size": [
+            0.32,
+            0.22,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            240
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.09,
+            -0.0935,
+            0.88
+          ],
+          "size": [
+            0.32,
+            0.22,
+            0.2
+          ],
+          "rot": [
+            0,
+            25,
+            300
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "size": [
+            0.3,
+            0.3,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "houseplant",
+      "variant": "white",
+      "category": "Plants",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_umbrella_stand": {
+      "kind": "umbrella_stand",
+      "name": "Umbrella stand",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.186,
+      "height": 1.1,
+      "width": 0.262,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.2523
+          ],
+          "size": [
+            0.2624,
+            0.2624,
+            0.5046
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0404,
+            0.0,
+            0.7064
+          ],
+          "size": [
+            0.0303,
+            0.0303,
+            0.6055
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0505,
+            0.0202,
+            0.7266
+          ],
+          "size": [
+            0.0303,
+            0.0303,
+            0.6459
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0404,
+            0.0,
+            1.0092
+          ],
+          "size": [
+            0.1009,
+            0.1009,
+            0.1009
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0505,
+            0.0202,
+            1.0495
+          ],
+          "size": [
+            0.1009,
+            0.1009,
+            0.1009
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "umbrella_stand",
+      "variant": null,
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_shoe_pair__red": {
+      "kind": "shoe_pair",
+      "name": "Pair of shoes",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.209,
+      "height": 0.1,
+      "width": 0.27,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.08,
+            -0.015,
+            0.05
+          ],
+          "size": [
+            0.1,
+            0.28,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.08,
+            0.015,
+            0.05
+          ],
+          "size": [
+            0.1,
+            0.28,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.08,
+            -0.015,
+            0.01
+          ],
+          "size": [
+            0.11,
+            0.29,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.08,
+            0.015,
+            0.01
+          ],
+          "size": [
+            0.11,
+            0.29,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "shoe_pair",
+      "variant": "red",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_shoe_pair": {
+      "kind": "shoe_pair",
+      "name": "Pair of shoes",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.209,
+      "height": 0.1,
+      "width": 0.27,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.08,
+            -0.015,
+            0.05
+          ],
+          "size": [
+            0.1,
+            0.28,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.08,
+            0.015,
+            0.05
+          ],
+          "size": [
+            0.1,
+            0.28,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.08,
+            -0.015,
+            0.01
+          ],
+          "size": [
+            0.11,
+            0.29,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.08,
+            0.015,
+            0.01
+          ],
+          "size": [
+            0.11,
+            0.29,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "shoe_pair",
+      "variant": "dark",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_rug_long": {
+      "kind": "rug_long",
+      "name": "Carpet",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.602,
+      "height": 0.02,
+      "width": 2.667,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.0056
+          ],
+          "size": [
+            2.6667,
+            1.7778,
+            0.0111
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a83a36",
+          "glow": false,
+          "mat": "fabric"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.0122
+          ],
+          "size": [
+            2.2222,
+            1.3333,
+            0.0044
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false,
+          "mat": "fabric"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.0156
+          ],
+          "size": [
+            1.8889,
+            1.0,
+            0.0044
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a83a36",
+          "glow": false,
+          "mat": "fabric"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.0178
+          ],
+          "size": [
+            0.5556,
+            0.3333,
+            0.0044
+          ],
+          "rot": [
+            0,
+            0,
+            45
+          ],
+          "color": "#e8b83a",
+          "glow": false,
+          "mat": "fabric"
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "rug_long",
+      "variant": "red",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_painting__night_town": {
+      "kind": "painting",
+      "name": "Painting (night town)",
+      "looks": "",
+      "place": "wall",
+      "on": "wall",
+      "radius": 0.251,
+      "height": 0.6,
+      "width": 0.5,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.006,
+            0.3
+          ],
+          "size": [
+            0.5,
+            0.04,
+            0.6
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.006,
+            0.3
+          ],
+          "size": [
+            0.44,
+            0.024,
+            0.54
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.024,
+            0.3
+          ],
+          "size": [
+            0.4,
+            0.004,
+            0.5
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffffff",
+          "glow": false,
+          "image": "assets/stock/art/painting_night_town.png"
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "painting",
+      "variant": "night_town",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_painting__flowers": {
+      "kind": "painting",
+      "name": "Painting (flowers)",
+      "looks": "",
+      "place": "wall",
+      "on": "wall",
+      "radius": 0.251,
+      "height": 0.6,
+      "width": 0.5,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.006,
+            0.3
+          ],
+          "size": [
+            0.5,
+            0.04,
+            0.6
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.006,
+            0.3
+          ],
+          "size": [
+            0.44,
+            0.024,
+            0.54
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.024,
+            0.3
+          ],
+          "size": [
+            0.4,
+            0.004,
+            0.5
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffffff",
+          "glow": false,
+          "image": "assets/stock/art/painting_flowers.png"
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "painting",
+      "variant": "flowers",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_room",
+  "textures": {},
+  "particles": [],
+  "created": 0,
+  "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#5a64c0",
+      0.3
+    ],
+    "rim": [
+      "#ffe0a8",
+      1500.0
+    ]
+  },
+  "contact_shadows": true,
+  "materials": {
+    "floor": "tile_small",
+    "wall": "plaster"
+  },
+  "room": [
+    10.0,
+    8.0
+  ],
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      2.2
+    ],
+    "door": [
+      -2.8,
+      2.54
+    ]
+  }
+}

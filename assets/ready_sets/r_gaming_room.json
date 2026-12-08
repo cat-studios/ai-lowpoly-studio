@@ -1,0 +1,1755 @@
+{
+  "id": "r_gaming_room",
+  "name": "Gaming Room",
+  "description": "A cluttered gaming room: a desk with two glowing monitors, a gaming chair, a TV with a console, bean bags and LED strips.",
+  "words": "gaming gamer game games streamer streaming stream twitch console pc setup video games esports controller rgb",
+  "theme": "ready:r_gaming_room",
+  "style": "ready",
+  "ready": true,
+  "indoor": true,
+  "light": "night",
+  "night": true,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#4a3a5a",
+      "#3a2e4a"
+    ],
+    "wall": "#2a2440",
+    "trim": "#1a1628",
+    "accent": "#3ff0ff",
+    "fog": "#201a30"
+  },
+  "floor": "planks",
+  "fog": [
+    12.0,
+    30.0
+  ],
+  "props": [
+    {
+      "kind": "st_gaming_desk",
+      "pos": [
+        1.8,
+        3.3
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_gaming_chair__pink",
+      "pos": [
+        1.8,
+        2.5
+      ],
+      "rot": 3.1416,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_side_table",
+      "pos": [
+        -2.4,
+        3.5
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_crt_tv",
+      "pos": [
+        -2.4,
+        3.5
+      ],
+      "rot": 0.0,
+      "z": 0.58,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_game_console__purple",
+      "pos": [
+        -2.0,
+        3.3
+      ],
+      "rot": 0.0,
+      "z": 0.58,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_bean_bag__purple",
+      "pos": [
+        -2.4,
+        1.8
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_bean_bag__blue",
+      "pos": [
+        -1.2,
+        1.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_speaker__black",
+      "pos": [
+        3.8,
+        3.3
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_plush_pile",
+      "pos": [
+        -3.8,
+        0.8
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_rug_round__purple",
+      "pos": [
+        -1.6,
+        1.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_led_strip__pink",
+      "pos": [
+        0.0,
+        3.72
+      ],
+      "rot": 0.0,
+      "z": 2.9,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_led_strip",
+      "pos": [
+        0.0,
+        3.72
+      ],
+      "rot": 0.0,
+      "z": 0.6,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_poster__planet",
+      "pos": [
+        -0.2,
+        3.83
+      ],
+      "rot": 0.0,
+      "z": 1.6,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "st_gaming_desk": {
+      "kind": "gaming_desk",
+      "name": "Gaming desk",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.94,
+      "height": 1.3,
+      "width": 1.726,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.0312,
+            0.0078,
+            0.7696
+          ],
+          "size": [
+            1.664,
+            0.728,
+            0.052
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.7592,
+            0.0078,
+            0.3848
+          ],
+          "size": [
+            0.0624,
+            0.624,
+            0.7696
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.6968,
+            0.0078,
+            0.3848
+          ],
+          "size": [
+            0.0624,
+            0.624,
+            0.7696
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0312,
+            -0.3666,
+            0.7592
+          ],
+          "size": [
+            1.664,
+            0.0104,
+            0.0208
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3ff0ff",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3952,
+            0.1638,
+            1.092
+          ],
+          "size": [
+            0.624,
+            0.0416,
+            0.3744
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3952,
+            0.1378,
+            1.092
+          ],
+          "size": [
+            0.5824,
+            0.0104,
+            0.3328
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#7ac8ff",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3328,
+            0.1638,
+            1.092
+          ],
+          "size": [
+            0.624,
+            0.0416,
+            0.3744
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3328,
+            0.1378,
+            1.092
+          ],
+          "size": [
+            0.5824,
+            0.0104,
+            0.3328
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b08aff",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0312,
+            -0.117,
+            0.8112
+          ],
+          "size": [
+            0.52,
+            0.1664,
+            0.0312
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0312,
+            -0.117,
+            0.8268
+          ],
+          "size": [
+            0.4784,
+            0.1248,
+            0.0052
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ff4fd8",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3848,
+            -0.1378,
+            0.8008
+          ],
+          "size": [
+            0.208,
+            0.2288,
+            0.0104
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3848,
+            -0.0962,
+            0.8216
+          ],
+          "size": [
+            0.0624,
+            0.104,
+            0.0416
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.7488,
+            0.1118,
+            1.04
+          ],
+          "size": [
+            0.2288,
+            0.468,
+            0.52
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.7488,
+            -0.1274,
+            1.04
+          ],
+          "size": [
+            0.0208,
+            0.0104,
+            0.416
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8aff6a",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "gaming_desk",
+      "variant": null,
+      "category": "Gaming",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_gaming_chair__pink": {
+      "kind": "gaming_chair",
+      "name": "Gaming chair",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.431,
+      "height": 1.45,
+      "width": 0.732,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.0148,
+            0.0297
+          ],
+          "size": [
+            0.5939,
+            0.5939,
+            0.0594
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.0148,
+            0.2474
+          ],
+          "size": [
+            0.0693,
+            0.0693,
+            0.3959
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0148,
+            0.485
+          ],
+          "size": [
+            0.5543,
+            0.5444,
+            0.1386
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.2425,
+            0.9799
+          ],
+          "size": [
+            0.5543,
+            0.1386,
+            0.9403
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.1732,
+            0.9799
+          ],
+          "size": [
+            0.198,
+            0.0099,
+            0.7918
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.1831,
+            1.3362
+          ],
+          "size": [
+            0.2969,
+            0.0594,
+            0.1386
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3266,
+            -0.0148,
+            0.6433
+          ],
+          "size": [
+            0.0792,
+            0.3959,
+            0.0594
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3266,
+            -0.0148,
+            0.6433
+          ],
+          "size": [
+            0.0792,
+            0.3959,
+            0.0594
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "gaming_chair",
+      "variant": "pink",
+      "category": "Gaming",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_side_table": {
+      "kind": "side_table",
+      "name": "Side table",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.36,
+      "height": 0.58,
+      "width": 0.509,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.5546
+          ],
+          "size": [
+            0.5088,
+            0.5088,
+            0.0509
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.2798
+          ],
+          "size": [
+            0.0712,
+            0.0712,
+            0.5291
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0254
+          ],
+          "size": [
+            0.346,
+            0.346,
+            0.0509
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "side_table",
+      "variant": null,
+      "category": "Furniture",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_crt_tv": {
+      "kind": "crt_tv",
+      "name": "Old TV",
+      "looks": "",
+      "place": "near",
+      "on": "table",
+      "radius": 0.461,
+      "height": 0.8,
+      "width": 0.695,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0224,
+            0.2915
+          ],
+          "size": [
+            0.695,
+            0.5605,
+            0.5829
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a8a92",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.269,
+            0.3139
+          ],
+          "size": [
+            0.5605,
+            0.0336,
+            0.4484
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.056,
+            -0.2892,
+            0.3251
+          ],
+          "size": [
+            0.426,
+            0.0112,
+            0.3363
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6fb7e8",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.2242,
+            -0.2915,
+            0.1794
+          ],
+          "size": [
+            0.056,
+            0.056,
+            0.0224
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0897,
+            0.0785,
+            0.6502
+          ],
+          "size": [
+            0.0168,
+            0.0168,
+            0.3363
+          ],
+          "rot": [
+            0,
+            -30,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0897,
+            0.0785,
+            0.6502
+          ],
+          "size": [
+            0.0168,
+            0.0168,
+            0.3363
+          ],
+          "rot": [
+            0,
+            30,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "crt_tv",
+      "variant": null,
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_game_console__purple": {
+      "kind": "game_console",
+      "name": "Game console",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.493,
+      "height": 0.12,
+      "width": 0.72,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.06,
+            0.1125,
+            0.06
+          ],
+          "size": [
+            0.6,
+            0.45,
+            0.12
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a63c9",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.24,
+            -0.114,
+            0.06
+          ],
+          "size": [
+            0.09,
+            0.006,
+            0.03
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#7ac8ff",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.21,
+            -0.2625,
+            0.0375
+          ],
+          "size": [
+            0.3,
+            0.15,
+            0.075
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.285,
+            -0.2625,
+            0.0825
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.03
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.135,
+            -0.2625,
+            0.0825
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.03
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "game_console",
+      "variant": "purple",
+      "category": "Tech",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_bean_bag__purple": {
+      "kind": "bean_bag",
+      "name": "Bean bag",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.607,
+      "height": 0.62,
+      "width": 0.858,
+      "parts": [
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            0.2098
+          ],
+          "size": [
+            0.8585,
+            0.8585,
+            0.4197
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a63c9",
+          "glow": false,
+          "mat": "fabric"
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.1717,
+            0.4292
+          ],
+          "size": [
+            0.5723,
+            0.3815,
+            0.3815
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a63c9",
+          "glow": false,
+          "mat": "fabric"
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            -0.0954,
+            0.3434
+          ],
+          "size": [
+            0.4769,
+            0.3815,
+            0.1335
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a63c9",
+          "glow": false,
+          "mat": "fabric"
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "bean_bag",
+      "variant": "purple",
+      "category": "Furniture",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_bean_bag__blue": {
+      "kind": "bean_bag",
+      "name": "Bean bag",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.607,
+      "height": 0.62,
+      "width": 0.858,
+      "parts": [
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            0.2098
+          ],
+          "size": [
+            0.8585,
+            0.8585,
+            0.4197
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false,
+          "mat": "fabric"
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.1717,
+            0.4292
+          ],
+          "size": [
+            0.5723,
+            0.3815,
+            0.3815
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false,
+          "mat": "fabric"
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            -0.0954,
+            0.3434
+          ],
+          "size": [
+            0.4769,
+            0.3815,
+            0.1335
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false,
+          "mat": "fabric"
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "bean_bag",
+      "variant": "blue",
+      "category": "Furniture",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_speaker__black": {
+      "kind": "speaker",
+      "name": "Speaker",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.358,
+      "height": 1.0,
+      "width": 0.4,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.01,
+            0.5
+          ],
+          "size": [
+            0.4,
+            0.36,
+            1.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.175,
+            0.3
+          ],
+          "size": [
+            0.3,
+            0.3,
+            0.02
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.18,
+            0.3
+          ],
+          "size": [
+            0.12,
+            0.12,
+            0.02
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.175,
+            0.75
+          ],
+          "size": [
+            0.14,
+            0.14,
+            0.02
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "speaker",
+      "variant": "black",
+      "category": "Music",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_plush_pile": {
+      "kind": "plush_pile",
+      "name": "Pile of plushies",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.444,
+      "height": 0.5,
+      "width": 0.837,
+      "parts": [
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0163,
+            -0.0136,
+            0.163
+          ],
+          "size": [
+            0.3261,
+            0.2717,
+            0.3261
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false,
+          "mat": "fabric"
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0163,
+            -0.0136,
+            0.3804
+          ],
+          "size": [
+            0.2174,
+            0.1957,
+            0.1957
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0815,
+            -0.0571,
+            0.4674
+          ],
+          "size": [
+            0.0652,
+            0.0543,
+            0.0652
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0489,
+            -0.0571,
+            0.4674
+          ],
+          "size": [
+            0.0652,
+            0.0543,
+            0.0652
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.288,
+            0.0408,
+            0.1304
+          ],
+          "size": [
+            0.2609,
+            0.2174,
+            0.2609
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.288,
+            0.0408,
+            0.3043
+          ],
+          "size": [
+            0.1739,
+            0.163,
+            0.163
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.3098,
+            0.0408,
+            0.1087
+          ],
+          "size": [
+            0.2174,
+            0.1957,
+            0.2174
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.3098,
+            0.0408,
+            0.2717
+          ],
+          "size": [
+            0.1522,
+            0.1413,
+            0.1413
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "plush_pile",
+      "variant": null,
+      "category": "Toys",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_rug_round__purple": {
+      "kind": "rug_round",
+      "name": "Round rug",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.768,
+      "height": 0.02,
+      "width": 2.5,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0063
+          ],
+          "size": [
+            2.5,
+            2.5,
+            0.0125
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#c3a6e8",
+          "glow": false,
+          "mat": "fabric"
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0137
+          ],
+          "size": [
+            1.75,
+            1.75,
+            0.005
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false,
+          "mat": "fabric"
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0175
+          ],
+          "size": [
+            1.0,
+            1.0,
+            0.005
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#c3a6e8",
+          "glow": false,
+          "mat": "fabric"
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "rug_round",
+      "variant": "purple",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_led_strip__pink": {
+      "kind": "led_strip",
+      "name": "LED strip",
+      "looks": "",
+      "place": "wall",
+      "on": "wall",
+      "radius": 1.5,
+      "height": 0.05,
+      "width": 3.0,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.025
+          ],
+          "size": [
+            3.0,
+            0.03,
+            0.05
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ff4fd8",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "led_strip",
+      "variant": "pink",
+      "category": "Gaming",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_led_strip": {
+      "kind": "led_strip",
+      "name": "LED strip",
+      "looks": "",
+      "place": "wall",
+      "on": "wall",
+      "radius": 1.5,
+      "height": 0.05,
+      "width": 3.0,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.025
+          ],
+          "size": [
+            3.0,
+            0.03,
+            0.05
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3ff0ff",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "led_strip",
+      "variant": "cyan",
+      "category": "Gaming",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_poster__planet": {
+      "kind": "poster",
+      "name": "Poster",
+      "looks": "",
+      "place": "wall",
+      "on": "wall",
+      "radius": 0.3,
+      "height": 0.84,
+      "width": 0.6,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0055,
+            0.42
+          ],
+          "size": [
+            0.6,
+            0.01,
+            0.84
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a63c9",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0045,
+            0.57
+          ],
+          "size": [
+            0.44,
+            0.004,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.0065,
+            0.32
+          ],
+          "size": [
+            0.3,
+            0.3,
+            0.004
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0085,
+            0.32
+          ],
+          "size": [
+            0.5,
+            0.004,
+            0.04
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "poster",
+      "variant": "planet",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_room",
+  "textures": {},
+  "particles": [],
+  "created": 0,
+  "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#5a64c0",
+      0.3
+    ],
+    "rim": [
+      "#c0a0ff",
+      1500.0
+    ]
+  },
+  "contact_shadows": true,
+  "materials": {
+    "floor": "wood",
+    "wall": "plaster"
+  },
+  "room": [
+    10.0,
+    8.0
+  ],
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      2.2
+    ],
+    "desk": [
+      1.8,
+      1.76
+    ]
+  }
+}

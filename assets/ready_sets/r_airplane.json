@@ -1,0 +1,1165 @@
+{
+  "id": "r_airplane",
+  "name": "Airplane Cabin",
+  "description": "Inside an airplane cabin: rows of seats either side of the aisle, overhead bins, little windows and a drinks trolley.",
+  "words": "airplane aeroplane plane flight fly flying airline cabin passenger seat window pilot trip holiday travel turbulence jet",
+  "theme": "ready:r_airplane",
+  "style": "ready",
+  "ready": true,
+  "indoor": true,
+  "light": "day",
+  "night": false,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#3a4a7a",
+      "#34446e"
+    ],
+    "wall": "#eef0f2",
+    "trim": "#9aa0a8",
+    "accent": "#e05a4a",
+    "fog": "#eef0f2"
+  },
+  "floor": "checker",
+  "fog": [
+    12.0,
+    30.0
+  ],
+  "props": [
+    {
+      "kind": "base_lamps",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_airplane_seat",
+      "pos": [
+        -2.3,
+        0.8
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_airplane_seat",
+      "pos": [
+        -2.3,
+        2.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_airplane_seat",
+      "pos": [
+        -2.3,
+        3.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_airplane_seat",
+      "pos": [
+        2.3,
+        0.8
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_airplane_seat",
+      "pos": [
+        2.3,
+        2.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_airplane_seat",
+      "pos": [
+        2.3,
+        3.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_drinks_trolley",
+      "pos": [
+        0.0,
+        3.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_overhead_bins",
+      "pos": [
+        -4.72,
+        0.6
+      ],
+      "rot": -1.5708,
+      "z": 2.4,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_overhead_bins",
+      "pos": [
+        4.72,
+        0.6
+      ],
+      "rot": 1.5708,
+      "z": 2.4,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_overhead_bins",
+      "pos": [
+        -4.72,
+        3.2
+      ],
+      "rot": -1.5708,
+      "z": 2.4,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_overhead_bins",
+      "pos": [
+        4.72,
+        3.2
+      ],
+      "rot": 1.5708,
+      "z": 2.4,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_airplane_window",
+      "pos": [
+        -4.85,
+        0.8
+      ],
+      "rot": -1.5708,
+      "z": 1.2,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_airplane_window",
+      "pos": [
+        -4.85,
+        2.2
+      ],
+      "rot": -1.5708,
+      "z": 1.2,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_airplane_window",
+      "pos": [
+        4.85,
+        0.8
+      ],
+      "rot": 1.5708,
+      "z": 1.2,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_airplane_window",
+      "pos": [
+        4.85,
+        2.2
+      ],
+      "rot": 1.5708,
+      "z": 1.2,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_airplane_window",
+      "pos": [
+        -1.6,
+        3.85
+      ],
+      "rot": 0.0,
+      "z": 1.3,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_airplane_window",
+      "pos": [
+        1.6,
+        3.85
+      ],
+      "rot": 0.0,
+      "z": 1.3,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "base_lamps": {
+      "kind": "base_lamps",
+      "name": "base lamps",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -2.2,
+            1.2,
+            4.85
+          ],
+          "size": [
+            1.4,
+            0.3,
+            0.08
+          ],
+          "color": "#d8dde5"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -2.2,
+            1.2,
+            4.78
+          ],
+          "size": [
+            1.3,
+            0.22,
+            0.04
+          ],
+          "color": "#fff8ec",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2,
+            1.2,
+            4.85
+          ],
+          "size": [
+            1.4,
+            0.3,
+            0.08
+          ],
+          "color": "#d8dde5"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2,
+            1.2,
+            4.78
+          ],
+          "size": [
+            1.3,
+            0.22,
+            0.04
+          ],
+          "color": "#fff8ec",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            2.4,
+            1.2,
+            4.85
+          ],
+          "size": [
+            1.4,
+            0.3,
+            0.08
+          ],
+          "color": "#d8dde5"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            2.4,
+            1.2,
+            4.78
+          ],
+          "size": [
+            1.3,
+            0.22,
+            0.04
+          ],
+          "color": "#fff8ec",
+          "glow": true
+        }
+      ],
+      "exact": true,
+      "height": 5.0,
+      "radius": 0.0,
+      "by": "base",
+      "source": "base",
+      "place": "wall"
+    },
+    "st_airplane_seat": {
+      "kind": "airplane_seat",
+      "name": "Airplane seats",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.965,
+      "height": 1.4,
+      "width": 1.837,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.5824,
+            -0.0448,
+            0.336
+          ],
+          "size": [
+            0.5376,
+            0.56,
+            0.1568
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#2e3e6b",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.5824,
+            0.2352,
+            0.84
+          ],
+          "size": [
+            0.5376,
+            0.1344,
+            0.896
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#2e3e6b",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.5824,
+            0.2352,
+            1.3328
+          ],
+          "size": [
+            0.336,
+            0.1456,
+            0.1344
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.5824,
+            0.3136,
+            0.784
+          ],
+          "size": [
+            0.336,
+            0.0224,
+            0.336
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0448,
+            0.336
+          ],
+          "size": [
+            0.5376,
+            0.56,
+            0.1568
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#2e3e6b",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.2352,
+            0.84
+          ],
+          "size": [
+            0.5376,
+            0.1344,
+            0.896
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#2e3e6b",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.2352,
+            1.3328
+          ],
+          "size": [
+            0.336,
+            0.1456,
+            0.1344
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.3136,
+            0.784
+          ],
+          "size": [
+            0.336,
+            0.0224,
+            0.336
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.5824,
+            -0.0448,
+            0.336
+          ],
+          "size": [
+            0.5376,
+            0.56,
+            0.1568
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#2e3e6b",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.5824,
+            0.2352,
+            0.84
+          ],
+          "size": [
+            0.5376,
+            0.1344,
+            0.896
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#2e3e6b",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.5824,
+            0.2352,
+            1.3328
+          ],
+          "size": [
+            0.336,
+            0.1456,
+            0.1344
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.5824,
+            0.3136,
+            0.784
+          ],
+          "size": [
+            0.336,
+            0.0224,
+            0.336
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.8848,
+            -0.0448,
+            0.5264
+          ],
+          "size": [
+            0.0672,
+            0.504,
+            0.0672
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.8848,
+            -0.0448,
+            0.5264
+          ],
+          "size": [
+            0.0672,
+            0.504,
+            0.0672
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0448,
+            0.0336
+          ],
+          "size": [
+            1.68,
+            0.504,
+            0.0672
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "airplane_seat",
+      "variant": "navy",
+      "category": "Vehicles",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_drinks_trolley": {
+      "kind": "drinks_trolley",
+      "name": "Drinks trolley",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.422,
+      "height": 1.2,
+      "width": 0.412,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0077,
+            0.5614
+          ],
+          "size": [
+            0.412,
+            0.721,
+            0.9785
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.3631,
+            0.6129
+          ],
+          "size": [
+            0.3502,
+            0.0103,
+            0.824
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.3652,
+            0.9734
+          ],
+          "size": [
+            0.206,
+            0.0052,
+            0.0618
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1545,
+            -0.3013,
+            0.0361
+          ],
+          "size": [
+            0.0721,
+            0.0721,
+            0.0721
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1545,
+            0.3167,
+            0.0361
+          ],
+          "size": [
+            0.0721,
+            0.0721,
+            0.0721
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1545,
+            -0.3013,
+            0.0361
+          ],
+          "size": [
+            0.0721,
+            0.0721,
+            0.0721
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1545,
+            0.3167,
+            0.0361
+          ],
+          "size": [
+            0.0721,
+            0.0721,
+            0.0721
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.103,
+            0.0077,
+            1.1279
+          ],
+          "size": [
+            0.0618,
+            0.0618,
+            0.1442
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0077,
+            1.1279
+          ],
+          "size": [
+            0.0618,
+            0.0618,
+            0.1442
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.103,
+            0.0077,
+            1.1279
+          ],
+          "size": [
+            0.0618,
+            0.0618,
+            0.1442
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "drinks_trolley",
+      "variant": null,
+      "category": "Vehicles",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_overhead_bins": {
+      "kind": "overhead_bins",
+      "name": "Overhead bins",
+      "looks": "",
+      "place": "wall",
+      "on": "wall",
+      "radius": 1.478,
+      "height": 0.5,
+      "width": 2.913,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0073,
+            0.2816
+          ],
+          "size": [
+            2.9126,
+            0.4854,
+            0.4369
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.2451,
+            0.2816
+          ],
+          "size": [
+            2.9126,
+            0.0097,
+            0.0388
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.7282,
+            -0.2451,
+            0.1845
+          ],
+          "size": [
+            0.2913,
+            0.0097,
+            0.0388
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.7282,
+            -0.2451,
+            0.1845
+          ],
+          "size": [
+            0.2913,
+            0.0097,
+            0.0388
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.1044,
+            0.0291
+          ],
+          "size": [
+            2.9126,
+            0.2913,
+            0.0388
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.3883,
+            -0.0413,
+            0.0097
+          ],
+          "size": [
+            0.0485,
+            0.0485,
+            0.0194
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffe680",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.3883,
+            -0.0413,
+            0.0097
+          ],
+          "size": [
+            0.0485,
+            0.0485,
+            0.0194
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffe680",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "overhead_bins",
+      "variant": null,
+      "category": "Vehicles",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_airplane_window": {
+      "kind": "airplane_window",
+      "name": "Airplane window",
+      "looks": "",
+      "place": "wall",
+      "on": "wall",
+      "radius": 0.272,
+      "height": 0.6,
+      "width": 0.45,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0055,
+            0.3
+          ],
+          "size": [
+            0.45,
+            0.04,
+            0.6
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.0165,
+            0.3
+          ],
+          "size": [
+            0.3,
+            0.42,
+            0.01
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.0185,
+            0.3
+          ],
+          "size": [
+            0.24,
+            0.36,
+            0.01
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.04,
+            -0.0205,
+            0.25
+          ],
+          "size": [
+            0.12,
+            0.01,
+            0.05
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "airplane_window",
+      "variant": null,
+      "category": "Vehicles",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_space",
+  "textures": {},
+  "particles": [],
+  "created": 0,
+  "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#b8ccff",
+      0.55
+    ],
+    "rim": [
+      "#fff8ec",
+      1200.0
+    ]
+  },
+  "contact_shadows": true,
+  "materials": {
+    "floor": "tile",
+    "wall": "plaster"
+  },
+  "room": [
+    10.0,
+    8.0
+  ],
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      2.2
+    ],
+    "seat": [
+      -2.3,
+      0.64
+    ]
+  }
+}

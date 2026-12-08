@@ -3098,6 +3098,7 @@ blender_lights.build(_types.SimpleNamespace(**globals()))
 # a ready place's own fill + rim lights (recipe "lights")
 blender_lights.place_rig(_types.SimpleNamespace(**globals()), (EP.get("set_recipe") or {}).get("lights"))
 blender_lights.night_lamps(_types.SimpleNamespace(**globals()))   # lamps light up at night
+blender_lights.night_windows(_types.SimpleNamespace(**globals()))   # ...and windows go dark
 # Ceiling lamps (a base's / ready place's "base_lamps", the cafe's lamp0-2) hang 1.2 m behind her at 4-5 m: made for
 # the wide shot, but every medium / waist / close camera looking up at her had a shade or a bulb dangling into the
 # top of the frame (production, 2026-12-08: a black chandelier over nearly every shot of a library video). They're

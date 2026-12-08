@@ -487,6 +487,192 @@ PLACES = {
                 T("gumdrop", -1.8, 0.4), T("gumdrop", -3.2, 1.0), T("chocolate_bar", 1.2, -0.6, rot=30)],
         particles=["sparkles"],
     ),
+    # ---------------------------------------------------------------- 2026-12-08: places videos kept asking for
+    "r_study": dict(
+        name="Antique Study", indoor=True, wall_mat="wood", floor="planks", light="night", ambience="amb_room",
+        lamps="",
+        words="study antique old desk lamp quill letter scholar professor detective writer writing fireplace "
+              "victorian mystery dim",
+        description="A dim antique study: a writing desk with a lamp, bookcases, a fireplace, a globe and an "
+                    "armchair.",
+        palette=dict(floor=["#5a3a24", "#4a2e1c"], wall="#4a3a2e", trim="#2e2018", accent="#3a6a4a",
+                     fog="#2a2018", light="#ffc070"),
+        walls=[("pictures", -2.2)],
+        things=[T("writing_desk", 1.6, 2.6, rot=-15, mark="desk"), on("desk_lamp", "writing_desk", 2.1, 2.7),
+                on("quill_inkwell", "writing_desk", 1.3, 2.6), T("office_chair", 1.5, 1.9, rot=165, v="black"),
+                T("bookcase", -3.4, 3.55, v="dark"), T("bookcase", -2.2, 3.55, v="dark"),
+                T("fireplace", 3.7, 3.3, rot=-30, v="stone"), T("armchair", -2.4, 1.3, rot=30, v="red"),
+                T("side_table", -3.4, 0.9), on("globe", "side_table", -3.4, 0.9),
+                on("candle", "side_table", -3.1, 0.8), T("grandfather_clock", 0.2, 3.6),
+                T("rug_round", -0.2, 1.4, v="red", s=1.2)],
+    ),
+    "r_backstage": dict(
+        name="Theatre Backstage", indoor=True, wall_mat="brick", floor="planks", light="sunset", ambience="amb_room",
+        lamps="globe",
+        words="theatre theater backstage stage curtain curtains actor actress play musical rehearsal dressing room "
+              "show performance opening night drama",
+        description="A theatre backstage: red velvet curtains, a dressing table with bulbs, a clothes rail, road "
+                    "cases and a spotlight.",
+        palette=dict(floor=["#3a2a22", "#2e2018"], wall="#5a3a30", trim="#2a1e1a", accent="#c8303a",
+                     fog="#20161a", light="#ffd28a"),
+        walls=[],
+        things=[T("velvet_curtain", -0.6, 3.6), T("velvet_curtain", 1.6, 3.6),
+                T("vanity_mirror", -3.0, 3.4, mark="mirror"), T("director_chair", -3.0, 2.6, rot=180),
+                T("clothes_rail", -3.8, 1.2, rot=90), T("standing_mirror", 3.8, 1.0, rot=-90),
+                T("prop_crate", 3.0, 3.0, rot=-10), T("prop_crate", 3.4, 2.3, rot=15),
+                T("spotlight_stand", 2.2, 1.4, rot=-140), T("mic_stand", 0.9, 2.2), T("ladder", -1.8, 3.5)],
+    ),
+    "r_ruins": dict(
+        name="Ruined Stone Hall", indoor=True, wall_mat="stone", floor="checker", light="sunset", ambience="amb_wind",
+        lamps="",
+        words="ruins ruined ancient temple hall abandoned forgotten crumbling broken roof old civilization "
+              "explorer relic lost empire",
+        description="A ruined stone hall: broken pillars, rubble, a fallen statue, cobwebs and torches.",
+        palette=dict(floor=["#8a867c", "#76726a"], wall="#8f8a7e", trim="#5a564e", accent="#4a7a4a",
+                     fog="#c8b898", light="#ffb060"),
+        walls=[("torches", 0.0)],
+        things=[T("broken_pillar", -3.0, 3.0), T("broken_pillar", 3.0, 3.0, rot=40), T("stone_pillar", -3.8, 1.0),
+                T("rubble_pile", 2.2, 0.6), T("rubble_pile", -1.6, 2.6, rot=60, s=0.8),
+                T("fallen_statue", 1.0, 3.2, rot=-20, mark="statue"), T("treasure_chest", -2.6, 0.2, rot=30),
+                T("fern", 3.6, 1.8), T("fern", -3.6, 3.4), W("cobweb", -4.2, 3.2), W("cobweb", 4.2, 3.4)],
+        particles=["dust"],
+    ),
+    "r_greenhouse": dict(
+        name="Greenhouse", indoor=True, floor="checker_small", light="day", ambience="amb_birds", lamps="",
+        words="greenhouse garden gardening plant plants grow growing seeds seedling flower flowers botany "
+              "botanist nursery pot potted",
+        description="A sunny greenhouse: potting benches full of plants, seed trays, a watering can and big "
+                    "leafy plants.",
+        palette=dict(floor=["#d8d4c8", "#c4c0b4"], wall="#e8f4e0", trim="#6a8a5a", accent="#e86a8a",
+                     fog="#eef8e6", light="#ffffff"),
+        walls=[("window", -2.2), ("window", 2.2)],
+        things=[T("greenhouse_bench", -2.4, 3.4), T("greenhouse_bench", 2.4, 3.4, mark="bench"),
+                T("greenhouse_bench", -3.9, 1.2, rot=90), on("seed_trays", "greenhouse_bench", 2.3, 3.3),
+                T("monstera", 3.8, 1.6), T("potted_cactus", 0.0, 3.6), T("tulips", 2.6, 0.2),
+                T("flower_bush", -2.2, 0.0), T("watering_can", 1.2, 1.0, rot=30, v="green"),
+                T("wheelbarrow", 3.6, 3.0, rot=-30, v="green"), T("hanging_plant", -0.9, 3.4), T("fern", 0.9, 3.5)],
+    ),
+    "r_lighthouse": dict(
+        name="Lighthouse Point", indoor=False, floor="grass", light="sunset", ambience="amb_waves", backdrop="sea",
+        words="lighthouse keeper coast coastal cliff sea shore harbour harbor sailor boat ship storm lonely "
+              "beacon",
+        description="An old lighthouse on a grassy point by the sea, with rocks, a rowboat, an anchor and buoys.",
+        palette=dict(floor=["#7a9a5a"], wall="#c8d8e0", trim="#5a3a22", accent="#d84a3a", accent2="#f2c14e",
+                     fog="#f0c8a8", water="#3a7ab0"),
+        things=[T("lighthouse", 2.4, 6.4, mark="lighthouse"), T("boulder", -3.4, 5.4, v="grey"),
+                T("boulder", 4.6, 4.0, v="dark", s=0.8), T("rowboat", -2.4, 2.4, rot=30, v="blue"),
+                T("anchor", 3.4, 1.4, rot=-20), T("buoy", -4.0, 3.2, v="red"), T("rope_coil", 1.6, 0.0),
+                T("lantern", -1.2, 0.8), T("bench", -3.8, 0.6, rot=90), T("seashells", 0.8, -1.0)],
+    ),
+    "r_rooftop": dict(
+        name="Rooftop at Night", indoor=False, floor="metal", light="night", ambience="amb_city",
+        backdrop="buildings",
+        words="rooftop roof top night city skyline lights stars late hangout secret view building top balcony "
+              "terrace midnight",
+        description="A city rooftop at night: air conditioner units, a water tank, an antenna, string lights and "
+                    "deck chairs.",
+        palette=dict(floor=["#6a6a70"], wall="#3a3a4a", trim="#2a2a30", accent="#ffd36b", accent2="#ff6a8a",
+                     fog="#1e2238"),
+        things=[T("water_tank", -3.2, 5.2), T("ac_unit", 2.8, 3.8, rot=-15), T("ac_unit", 4.0, 2.6, rot=-80),
+                T("antenna_mast", 1.0, 5.8), T("satellite_dish", -4.2, 2.6, rot=40),
+                T("beach_chair", -1.8, 1.4, rot=25, v="blue", mark="chair"), T("beach_chair", -0.6, 2.0, rot=10),
+                T("cooler_box", -1.2, 0.4, v="red"), T("planter_box", 2.4, 0.4), T("string_lights", 0.0, 4.2,
+                                                                                    v="warm"),
+                T("lantern", 1.2, 1.2)],
+    ),
+    "r_laundromat": dict(
+        name="Laundromat", indoor=True, floor="checker_small", light="night", ambience="amb_room", lamps="bar",
+        words="laundromat laundry washing machine wash clothes dryer launderette socks spin cycle detergent "
+              "late night",
+        description="A late-night laundromat: a row of washing machines and dryers, laundry carts and plastic "
+                    "chairs.",
+        palette=dict(floor=["#e8e8e4", "#9ab8c8"], wall="#d8eaf0", trim="#3a8aa0", accent="#ffd36b",
+                     fog="#dde8ec", light="#f4fbff"),
+        walls=[("clock", 0.0)],
+        things=[T("washing_machine", -3.2, 3.55), T("washing_machine", -2.5, 3.55),
+                T("washing_machine", -1.8, 3.55, mark="washer"), T("washing_machine", -1.1, 3.55),
+                T("dryer", 1.1, 3.55), T("dryer", 1.8, 3.55), T("dryer", 2.5, 3.55), T("dryer", 3.2, 3.55),
+                T("laundry_cart", 2.6, 1.6, rot=-20), T("laundry_basket", -2.0, 1.6),
+                T("dining_chair", -3.9, 0.2, rot=-90, v="white"), T("dining_chair", -3.9, 1.0, rot=-90, v="white"),
+                T("vending_machine", 4.2, 0.6, rot=-90, v="blue")],
+    ),
+    "r_gaming_room": dict(
+        name="Gaming Room", indoor=True, floor="planks", light="night", ambience="amb_room", lamps="",
+        words="gaming gamer game games streamer streaming stream twitch console pc setup video games esports "
+              "controller rgb",
+        description="A cluttered gaming room: a desk with two glowing monitors, a gaming chair, a TV with a "
+                    "console, bean bags and LED strips.",
+        palette=dict(floor=["#4a3a5a", "#3a2e4a"], wall="#2a2440", trim="#1a1628", accent="#3ff0ff",
+                     fog="#201a30", light="#c0a0ff"),
+        walls=[],
+        things=[T("gaming_desk", 1.8, 3.3, mark="desk"), T("gaming_chair", 1.8, 2.5, rot=180, v="pink"),
+                T("side_table", -2.4, 3.5), on("crt_tv", "side_table", -2.4, 3.5),
+                on("game_console", "side_table", -2.0, 3.3, v="purple"), T("bean_bag", -2.4, 1.8, v="purple"),
+                T("bean_bag", -1.2, 1.4, v="blue"), T("speaker", 3.8, 3.3, v="black"),
+                T("plush_pile", -3.8, 0.8), T("rug_round", -1.6, 1.6, v="purple"),
+                W("led_strip", 0.0, 2.9, v="pink"), W("led_strip", 0.0, 0.6), W("poster", -0.2, 1.6, v="planet")],
+    ),
+    "r_airplane": dict(
+        name="Airplane Cabin", indoor=True, floor="checker", light="day", ambience="amb_space", lamps="bar",
+        words="airplane aeroplane plane flight fly flying airline cabin passenger seat window pilot trip holiday "
+              "travel turbulence jet",
+        description="Inside an airplane cabin: rows of seats either side of the aisle, overhead bins, little "
+                    "windows and a drinks trolley.",
+        palette=dict(floor=["#3a4a7a", "#34446e"], wall="#eef0f2", trim="#9aa0a8", accent="#e05a4a",
+                     fog="#eef0f2", light="#fff8ec"),
+        walls=[],
+        things=[T("airplane_seat", -2.3, 0.8), T("airplane_seat", -2.3, 2.2, mark="seat"),
+                T("airplane_seat", -2.3, 3.6), T("airplane_seat", 2.3, 0.8), T("airplane_seat", 2.3, 2.2),
+                T("airplane_seat", 2.3, 3.6), T("drinks_trolley", 0.0, 3.2),
+                W("overhead_bins", 0.6, 2.4, side="left"), W("overhead_bins", 0.6, 2.4, side="right"),
+                W("overhead_bins", 3.2, 2.4, side="left"), W("overhead_bins", 3.2, 2.4, side="right"),
+                W("airplane_window", 0.8, 1.2, side="left"), W("airplane_window", 2.2, 1.2, side="left"),
+                W("airplane_window", 0.8, 1.2, side="right"), W("airplane_window", 2.2, 1.2, side="right"),
+                W("airplane_window", -1.6, 1.3), W("airplane_window", 1.6, 1.3)],
+    ),
+    "r_fast_food": dict(
+        name="Fast Food Diner", indoor=True, floor="checker", light="day", ambience="amb_city", lamps="pendant",
+        words="fast food burger burgers fries drive thru drive-thru restaurant diner order counter cashier "
+              "shift job meal nuggets soda menu",
+        description="A fast-food diner: a counter with a register, a fryer and a soda fountain, a menu board and "
+                    "red booths.",
+        palette=dict(floor=["#f2f2ee", "#d84a3a"], wall="#fff4dc", trim="#d84a3a", accent="#f2c94c",
+                     fog="#fff4e4", light="#ffe8c0"),
+        walls=[],
+        things=[T("kitchen_counter", -1.0, 3.0, v="red", mark="counter"), T("kitchen_counter", 0.6, 3.0, v="red"),
+                on("cash_register", "kitchen_counter", -0.6, 2.9), T("deep_fryer", 2.2, 3.5),
+                T("soda_fountain", 3.2, 3.5), W("menu_board", -0.2, 2.6),
+                T("diner_booth", -2.8, 1.2, mark="booth"), T("diner_booth", 3.0, 1.0, v="teal"),
+                on("fries", "diner_booth", -2.9, 1.1), on("burger", "diner_booth", -2.6, 1.3),
+                T("trash_can", 4.2, 2.6), T("houseplant", -4.2, 3.4)],
+    ),
+    "r_hallway": dict(
+        name="Apartment Hallway", indoor=True, floor="checker_small", light="night", ambience="amb_room", lamps="bar",
+        words="hallway corridor apartment flat building neighbor neighbour neighbors neighbours door doors "
+              "landlord elevator lift stairs",
+        description="An apartment hallway: neighbours' doors in a row, an elevator, a plant, shoes left out and a "
+                    "painting.",
+        palette=dict(floor=["#c8b8a0", "#b0a088"], wall="#e8dcc8", trim="#7a5a40", accent="#3a6a8a",
+                     fog="#e0d4c0", light="#ffe0a8"),
+        walls=[],
+        things=[T("apartment_door", -2.8, 3.8, v="blue", mark="door"), T("apartment_door", 0.0, 3.8),
+                T("apartment_door", 2.8, 3.8, v="green"), T("elevator", -4.2, 2.0, rot=90),
+                T("houseplant", -1.4, 3.6, v="white"), T("umbrella_stand", 1.4, 3.6),
+                T("shoe_pair", 2.6, 3.0, v="red"), T("shoe_pair", -0.3, 3.0), T("rug_long", 0.0, 1.6),
+                W("painting", 1.4, 1.5, v="night_town"), W("painting", -1.4, 1.5, v="flowers")],
+    ),
+    "r_football_pitch": dict(
+        name="Football Pitch", indoor=False, floor="grass", light="day", ambience="amb_wind", backdrop="trees",
+        words="football soccer pitch field goal match game team sport sports stadium kick penalty striker "
+              "goalkeeper training",
+        description="An outdoor football pitch: a goal with its net, bleachers, a corner flag, cones and a ball.",
+        palette=dict(floor=["#5aa84a"], wall="#c8d8e0", trim="#f2f2ee", accent="#f2f2ee", accent2="#e05a4a",
+                     fog="#d8ecf8"),
+        things=[T("soccer_goal", 0.6, 6.6, mark="goal"), T("bleachers", -4.2, 4.6, rot=60, v="blue"),
+                T("corner_flag", 4.6, 6.4), T("traffic_cone", -1.6, 2.0), T("traffic_cone", -0.4, 2.6),
+                T("traffic_cone", 0.8, 2.0), T("soccer_ball", 1.4, -0.4), T("cooler_box", -3.0, 0.8, v="red"),
+                T("bench", 3.8, 1.6, rot=-90), T("backpack", 3.2, 0.6, v="blue"), T("oak_tree", 5.4, 8.6)],
+    ),
 }
 
 
