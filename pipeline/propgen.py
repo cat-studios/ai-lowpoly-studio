@@ -1063,6 +1063,8 @@ def look_score(d, ollama, log=print, preview=None):
     except Exception as exc:
         log(f"[props] look check unavailable ({exc.__class__.__name__})")
         return None, ""
+    finally:
+        pic.unlink(missing_ok=True)               # the check render lives in %TEMP%: kept only as the .3d.png
 
 
 def _preview():

@@ -1,0 +1,123 @@
+# web/js — the studio's browser app
+
+## Overview
+
+These are plain browser scripts with no modules and no build step. They share one global scope and `web/index.html` loads them in a fixed order:
+
+1. `icons_data.js` and `icons.js` come first.
+2. Then `core.js`.
+3. Then the page files.
+4. `boot.js` comes last.
+
+Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.hash` to it. The order matters only for code that runs at load time. Every server call goes through `api()` to the `/api/...` routes served by [`web/`](../EGM.md).
+
+## Interface
+
+### Shared core (`core.js`)
+
+| Function | Role |
+|---|---|
+| `$`, `$$`, `esc`, `options`, `ago`, `titleCase`, `fmtDur` | DOM and string helpers. `esc` escapes `&<>"'`. [core.js:esc] |
+| `app`, `META`, `PAGES` | The page root, the server metadata (`refreshMeta` reads `GET /api/meta`) and the page registry. [core.js:app,META,PAGES,refreshMeta] |
+| `api(method, url, body, raw)` | The fetch wrapper. It sends JSON, or a raw `{body, headers}` for uploads. [core.js:api] |
+| `toast`, `guard(fn)`, `busy(btn, label, fn)` | Error and busy handling. `reportError` sends `POST /api/client-error`. [core.js:guard,reportError] |
+| `openModal({title, body, buttons, wide, onOpen})`, `uiConfirm`, `uiPrompt` | Dialogs. Use these, never `prompt()` or `confirm()`. [core.js:openModal,uiConfirm,uiPrompt] |
+| `pageSlice`, `pagerHtml`, `bindPager`, `PAGER` | Lists shown a page at a time. [core.js:pageSlice,pagerHtml,bindPager] |
+| `watchJob(job, box, onDone)` | Polls `GET /api/jobs/<id>?from=N`. [core.js:watchJob] |
+| `updateQueue`, `drawQueue`, `toggleJobPanel`, `drawJobPanel` | The top-bar queue and the job panel (`GET /api/jobs`). Job buttons send `POST /api/jobs/<id>/stop\|pause\|resume\|retry` and `POST /api/jobs/<id>/move {to}`. [core.js:drawJobPanel] |
+| `voiceEditor(box, voice, onChange, {charId})` | The voice picker. Uses `GET /api/voices/edge` and `POST /api/characters/<id>/voice-ref`. [core.js:voiceEditor] |
+| `WHERE`, `LIGHT`, `LIGHT_ICON`, `COMFY_MODES`, `JOB_ICON`, `ENGINES` | Shared label maps. [core.js] |
+
+### Icons (`icons.js`, `icons_data.js`)
+
+- `iconSvg(name, cls)`, `stripEmoji(s)`, `iconify(root)`.
+- A MutationObserver swaps emoji for lucide icons. The data comes from `icons_data.js`: `ICON_SVG`, `EMOJI_ICON` and `EMOJI_DOT`, generated from lucide-static. [icons.js:iconify,watchIcons; icons_data.js:ICON_SVG,EMOJI_ICON,EMOJI_DOT]
+
+### Routing (`boot.js`)
+
+- `route()` reads the first part of the hash, and `create` is the default.
+- The start IIFE calls `refreshMeta`, `route`, `updateQueue` and `askInterrupted`.
+- `askInterrupted` uses `GET /api/jobs/interrupted` and `POST .../resume|dismiss`.
+- `refreshStatus` and `openStatus` use `GET /api/status`. [boot.js:route,askInterrupted,refreshStatus]
+
+### Create and Custom Video (`create.js`, `custom.js`)
+
+- **State:** `CS` holds the Create state (`id`, `ep`, `wiz`, `wizPreset`, `openWiz`). `blankEpisode()` makes an empty episode and `episodeId(title)` makes its id. [create.js:CS,blankEpisode,episodeId]
+- **Episode calls:**
+  - `saveEpisode()` sends `PUT /api/episodes/<id>`.
+  - `renderEpisode({fresh})` sends `POST /api/render`.
+  - `directEpisode(script)` sends `POST /api/autodirect`. [create.js:saveEpisode,renderEpisode,directEpisode]
+- **Pages and popups:** `pageCreate()`, `openMakeWizard()` (the random video), `openSeriesDialog()` (`POST /api/series`), `pixelIcon(name)`, `mwMagic`, `brainrotOn()`. [create.js]
+- **Custom Video:** `openCustomWizard()` is the 8-step popup. It calls:
+  - `/api/ai/titles`, `/api/ai/script`, `/api/scenes/plan` and `/api/sets/generate`;
+  - `/api/autodirect`, `/api/factcheck`, `/api/preview` and `/api/castcards`.
+- **Custom Video helpers:** `cwFromEpisode(ep, id)`, `cwKey`, `cwCards`, `ctaWord`, `ctaDefault` and `showResult(video, sheet)`. [custom.js:openCustomWizard,cwFromEpisode,showResult]
+
+### Shot and cast editors (`editors.js`)
+
+- `drawShots(box, ep, marks, onChange)`, `drawCast`, `syncCast`, `eventsText` and `parseEvents`.
+- `checkTranslation` (`POST /api/translate`).
+- `pickActor`, `pickImportedModel` (both read `GET /api/actors`).
+- `speakersOf`, `mainId`, `langName`. [editors.js]
+
+### Pages
+
+| Page | Functions | Main routes |
+|---|---|---|
+| Ideas | `pageIdeas`, `openPlan`, `openBatchPicker`, `openBatchDialog`, `customFromIdea`, `tplOf` [ideas.js] | `/api/ideas` (+ `/fetch`, `/<id>/titles`), `/api/plan` (+ `/run`), `/api/batch` |
+| Sets | `pageSets(cached)`, `editSet`, `openRegenerate`, `openLayoutEditor`, `openThreeD`, `openHome`, `drawMissed` [sets.js] | `/api/sets` (+ `generate`, `<id>/regenerate`, `<id>/layout`, `<id>/preview`, `<id>/3d`, `from-image`, `from-map`, `pattern`, `missed`, `unhide`, `trash_made`, `starter`), `/api/home` |
+| Map spot picker | `openMapRegion({file\|set\|from_set})` [mappick.js] | `/api/sets/mapview`, `/api/sets/<id>/mapview`, `POST /api/sets/from-map-make` |
+| Assets | `pageAssets(tab)`, `assetsProps`, `assetsStock`, `assetsFx`, `assetsAnims`, `audioMusic`, `audioSfx`, `saveSettingsPatch` [assets.js]; `assetsImported` [imported.js]; `assetsActors`, `actorEditor` [actors.js] | `/api/assets/props\|fx\|stock`, `/api/props`, `/api/anims`, `/api/music`, `/api/sfx`, `/api/imported`, `/api/actors` |
+| Videos | `pageVideos`, `drawVideos`, `openVideoEditor`, `openCover`, `openGuests`, `openVariation`, `openRemix`, `openCompare` [videos.js] | `/api/videos`, `/api/episodes/<id>/apply`, `/api/instagram\|facebook\|youtube\|tiktok/prepare\|post`, `/api/schedule` (+ `/postall`, `/slot`), `/api/postiz/*`, `/api/zipline/link`, `/api/remix`, `/api/variation` |
+| Calendar | `pageCalendar`, `calItem`, `calDelete`, `calLocal` [calendar.js] | `/api/schedule?year&month`, `/api/schedule/<id>` (+ `/now`, `/delete`) |
+| Characters | `pageCharacters`, `drawCharacter` [characters.js] | `/api/characters` (+ `<id>/activate\|say\|model\|preview`) |
+| Settings | `pageSettings`, `drawSettingsTab`, `saveSettings`, `settingsSearch`, `refreshIdle`, `setIdle`, `drawPet`, `S_TABS`, `S_NAV` [settings.js] | `/api/settings`, `/api/idle` (+ `/run`), `/api/storage`, `/api/server/restart`, platform `check` and `connect` routes |
+| Stats | `pageStats`, `learnedPanel` [stats.js] | `/api/stats` (+ `/fetch`, `/<key>`) |
+| Logs | `pageLogs`, `openTrace`, `pollTrace` [logs.js] | `/api/trace`, `/api/trace/<job\|app>/<id>?after=N`, `/traceimg/` |
+| GIF | `pageGif` [gif.js] | `/api/gif` (+ `/upload`, `/convert`) |
+
+## Invariants
+
+- **Errors and polling:**
+  - `api()` throws `Error(data.error || statusText)` on any non-2xx answer. [core.js:api]
+  - `guard` sends only TypeError, ReferenceError, RangeError and SyntaxError to the server. [core.js:isBug]
+  - `watchJob` stops polling only on status `done` or `failed`. [core.js:watchJob]
+- **Create:**
+  - `saveEpisode` refuses an episode with no shots. [create.js:saveEpisode]
+  - A random video always starts a new episode (`CS.id = ''`). [create.js:pageCreate]
+- **Settings:**
+  - 💾 Save never changes `idle.on`: it writes back the server's current value. [settings.js:saveSettings]
+  - Reset keeps `active_character`, `postiz`, `zipline` and `server`. [settings.js:bindMaintenance]
+- **Icons:** `_iconAttrs` writes an attribute only when its value changes, so the icon observer can't loop. [icons.js:_iconAttrs]
+- **Cast:**
+  - `ep.cast` keys always match the `who` of the shots' events. [editors.js:syncCast]
+  - A speaking person can't be played by an imported model. [videos.js:castAct]
+- **Limits:**
+  - A batch holds at most 10 videos. [ideas.js:openBatchPicker]
+  - Map spot sizes are clamped to 3–40 m, and spots only go on floors. [mappick.js:list,onpointerup]
+- **Videos:** posting buttons stay disabled until `prepare` reports ready with no problems. [videos.js:drawVideos]
+
+## Side Effects
+
+- **localStorage:** `lp_stab`, `lp_settab`, `lp_vidfilter` and `lp_brainrot`.
+- **sessionStorage:** `lp_intr_asked`. [settings.js; sets.js; videos.js; create.js; boot.js]
+- **Timers:**
+  - the queue re-polls itself;
+  - `refreshStatus` runs every 120 s and `refreshIdle` every 30 s;
+  - `pollTrace` runs every 1.2–15 s. [core.js:scheduleQueue; boot.js; settings.js; logs.js]
+- **Load-time listeners:**
+  - the icon MutationObserver on `document.body`;
+  - document click and change delegates in `sets.js`, `assets.js`, `characters.js` and `videos.js`;
+  - `window` error handlers that report bugs. [icons.js:watchIcons; core.js:reportError]
+- **Server jobs:** renders, set builds, previews, uploads, imports, and the social posts all start server jobs, and `watchJob` tracks them. Posts to Instagram, Facebook and YouTube are live and ask with `uiConfirm` first. [videos.js:drawVideos]
+- **Deletes:** deletes ask with `uiConfirm`. The server moves the files to `.trash` folders. [sets.js; assets.js; videos.js]
+- **Network:** three.js 0.160 is fetched from unpkg for the 3D map view. [mappick.js:show3d]
+- **Clipboard:** Zipline links, TikTok captions and log events are copied to the clipboard. [videos.js; logs.js]
+
+## Verification
+
+```powershell
+python -m unittest discover tests
+```
+
+There is no JS test runner. Check pages in the dev preview servers (`studio-dev` on :8766 in `.claude/launch.json`).

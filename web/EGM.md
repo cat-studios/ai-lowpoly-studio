@@ -1,0 +1,169 @@
+# web — the studio's HTTP server and API
+
+## Overview
+
+A stdlib-only HTTP server (`server.py`) serves the single-page app, media files, and a JSON API. It also runs a job queue that starts the `pipeline/` scripts as subprocesses.
+
+Each area of the API lives in its own module, `<area>_web.py`. `server.py` sends `/api/<head>` to `<module>.handle(h, method, parts)`. These modules import `server as SV` and read its names (`submit`, `Job`, `queue_render`, `send_json`, `fail`, `body_json`, `body_to_file`, `episode_path`, `slug`, `stamp`) when called.
+
+- **Browser side:** [`./js/EGM.md`](./js/EGM.md).
+- **Server side:** the pipeline modules this server imports and runs, in [`../pipeline/EGM.md`](../pipeline/EGM.md).
+
+## Interface
+
+### Starting the server
+
+```powershell
+python web/server.py [--lan] [--port N]
+```
+
+- `--lan` binds `0.0.0.0`. The env var `LOWPOLY_LAN=1` does the same.
+- Without it the server binds `127.0.0.1`.
+- The port defaults to env `PORT`, else 8765.
+- Env `LOWPOLY_PIN` overrides `settings.server.pin`.
+
+[server.py:main,current_pin]
+
+### Server-level routes ([server.py:Handler.route,Handler.api])
+
+**Login and the app shell**
+
+- `GET|POST /login`: the PIN login page.
+- `GET /`: `web/index.html`.
+- `GET /static/<path>`: files under `web/`.
+- The manifest and icons.
+
+**Media and pictures**
+
+| Path | Folder |
+|---|---|
+| `/media/…` | `output/`, `output/previous`, `output/previews` |
+| `/propimg/` | props |
+| `/stockimg/` | stock prop pictures |
+| `/fxprev/` | effect previews |
+| `/impimg/` | imported model pictures |
+| `/charimg/` | characters |
+| `/actorimg/` | actors |
+| `/setimg/` | sets |
+| `/sfx/` | sounds |
+| `/music/` | music |
+| `/traceimg/` | trace images |
+| `/animimg/` | animation pictures |
+
+Files are served with byte ranges (206/416). [server.py:Handler.send_file]
+
+**API routes that `server.py` handles itself**
+
+| Route | What it does |
+|---|---|
+| `GET /api/meta` | Catalog, characters, settings, defaults, presets and network info. |
+| `GET /api/plan`, `POST /api/plan/run` | The weekly plan. |
+| `GET\|PUT /api/idle`, `POST /api/idle/run` | Auto-make. `PUT` changes only `idle.on`. |
+| `POST /api/server/restart {force}` | Restart the server. |
+| `POST /api/client-error` | Log a browser error. |
+| `GET /api/jobs`, `GET /api/jobs/<id>?from=N` | The job list and one job's log. |
+| `GET /api/jobs/interrupted`, `POST /api/jobs/interrupted/resume\|dismiss` | Jobs left open by a restart. |
+| `POST /api/jobs/<id>/retry\|stop\|pause\|resume`, `POST /api/jobs/<id>/move {to: first\|up\|down\|last}` | Job controls. |
+
+### API area modules ([server.py:AREAS,ROUTES])
+
+| Module | `/api/<head>` | Main routes |
+|---|---|---|
+| `make_web.py` | ai, series, batch, scenes, autodirect, variation, remix, factcheck, castcards, preview, translate | `POST /api/ai/titles\|script`, `POST /api/series`, `POST /api/batch`, `POST /api/scenes/plan`, `POST /api/autodirect`, `POST /api/variation`, `POST /api/remix[/pick]`, `POST /api/factcheck`, `POST /api/castcards`, `POST /api/preview`, `POST /api/translate` [make_web.py:handle] |
+| `videos_web.py` | episodes, render, videos, stats, zipline, instagram, facebook, youtube, tiktok, postiz | `GET/PUT/DELETE /api/episodes/<id>`, `POST /api/episodes/<id>/apply`, `POST /api/render`, `GET /api/videos`, `PUT/DELETE /api/videos/<key>`, `POST /api/videos/delete`, `POST /api/videos/<key>/cover`, `GET/PUT /api/stats`, `POST /api/stats/fetch`, `/api/<platform>/check\|connect\|callback\|prepare\|post`, `/api/postiz/channels\|slot\|captions\|draft`, `/api/zipline/check\|link` [videos_web.py:handle] |
+| `sets_web.py` | sets, themes, comfy, home | `GET /api/sets`, `POST /api/sets/generate\|starter\|from-image\|from-map\|from-map-make\|pattern\|trash_made\|unhide`, `GET /api/sets/mapview`, `/api/sets/missed[/hide]`, `PUT/DELETE /api/sets/<id>`, `GET/PUT /api/sets/<id>/layout`, `POST /api/sets/<id>/regenerate\|preview\|3d`, `GET /api/sets/<id>/model.glb\|map\|mapview`, `GET /api/themes`, `GET /api/comfy/status`, `/api/home[/pet\|ready\|make\|souvenir/<x>]` [sets_web.py:handle] |
+| `assets_web.py` | assets, props, music, sfx, voices | `/api/assets/props[/<kind>[/make3d\|redraw]]`, `/api/assets/props/make3d_all`, `/api/assets/fx[/<name>\|/preview]`, `GET /api/assets/stock`, `GET/DELETE /api/props[/<kind>]`, `/api/music[/generate\|/<name>]`, `/api/sfx[/regenerate\|/slots\|/<slot>[/generate\|/custom]]`, `GET /api/voices/edge` [assets_web.py:handle,assets_api] |
+| `characters_web.py` | characters | `GET /api/characters`, `GET/PUT/DELETE /api/characters/<id>`, `POST /api/characters/<id>/preview\|activate\|model\|voice-ref\|say` [characters_web.py:handle] |
+| `settings_web.py` | settings, ollama, fonts | `GET/PUT /api/settings`, `GET /api/ollama/models[/big][?url=]`, `GET /api/fonts` [settings_web.py:handle] |
+| `actors_web.py` | actors | `GET/POST /api/actors`, `PUT/DELETE /api/actors/<id>`, `POST /api/actors/guests\|keep`, `POST /api/actors/<id>/model` [actors_web.py:handle] |
+| `anims_web.py` | anims | `GET /api/anims`, `POST /api/anims/make\|gifs\|tidy`, `PUT/DELETE /api/anims/<name>` [anims_web.py:handle] |
+| `ideas_web.py` | ideas | `GET /api/ideas[/fresh?n=]`, `POST /api/ideas[/fetch\|/<id>/titles]`, `PUT /api/ideas/<id>`; `start_fetch` [ideas_web.py:handle,start_fetch] |
+| `imported_web.py` | imported | `GET /api/imported[/models\|all\|duplicates]`, `POST /api/imported/upload\|dedupe\|describe\|categorize\|rebuild\|convert\|delete`, `PUT/DELETE /api/imported/model/<id>`, `DELETE /api/imported/pack/<id>` [imported_web.py:handle] |
+| `schedule_web.py` | schedule | `GET /api/schedule[?year&month\|/slot\|/video/<key>\|/postall]`, `POST /api/schedule[/postall\|/<id>/now\|/<id>/delete]`, `PUT/DELETE /api/schedule/<id>`; `after_render`, `spec_for`, `post_all`, `loop` [schedule_web.py:handle] |
+| `autoreply_web.py` | autoreply | `GET /api/autoreply[/check]`, `POST /api/autoreply/renew\|forget\|retry\|run`; `run`, `loop`, `state` [autoreply_web.py:handle] |
+| `cloud_web.py` | cloud | `GET /api/cloud/models[?fresh]`, `GET /api/cloud/check` [cloud_web.py:handle] |
+| `status_web.py` | status | `GET /api/status` → `{level, checks[]}` [status_web.py:handle,checks] |
+| `storage_web.py` | storage | `GET /api/storage`, `POST /api/storage/clean {what: frames\|previous\|trash\|generated}` [storage_web.py:handle,clean] |
+| `trace_web.py` | trace | `GET /api/trace`, `GET /api/trace/job/<id>?after=N`, `GET /api/trace/app/<day>?after=N` (read-only) [trace_web.py:handle] |
+| `gif_web.py` | gif | `GET /api/gif[/file/<name>.gif]`, `POST /api/gif/upload\|convert` [gif_web.py:handle] |
+
+### Helper modules (no routes)
+
+- `episode_edit.apply(path, body)`: the video editor's save. [episode_edit.py:apply]
+- `jobsave.py`: `save`, `recover`, `interrupted`, `take`, `alive`, `kill_old`. [jobsave.py]
+- `proctree.py`: `tree`, `suspend`, `resume`, `kill`. [proctree.py]
+- `logs.py`: `setup`, `request`, `event`, `job_*`, `summary`. [logs.py]
+- `watchdog.py`: `start(port)`, `dump`, `no_quick_edit`. [watchdog.py]
+- `make_icons.py`: a CLI that needs Pillow. [make_icons.py:main]
+- `viewer.html`: the three.js page that loads `/api/sets/<id>/model.glb`. [viewer.html]
+
+### Job queue
+
+- **Lanes:** `render` (kinds render and preview), `scene` (kind set) and `other`. Each lane runs one worker thread. [server.py:LANES,lane_of,worker]
+- **Statuses:** `queued`, `running`, `done` and `failed`. There are also two flags, `stopped` and `paused`. [server.py:Job,run_job]
+- **Progress:** progress comes from stdout lines `PROGRESS <0-1> <stage>`. [server.py:run_job]
+
+## Invariants
+
+- **Queue:**
+  - Each lane runs one job at a time.
+  - The newest 50 jobs are kept, and each job log is capped at 3000 lines.
+  - A stopped job ends as `failed`, and `on_done` runs only on exit 0 when the job wasn't stopped. [server.py:worker,submit,run_job,stop_job]
+- **Ids:**
+  - Episode ids match `[a-z0-9][a-z0-9_-]{0,60}`. [server.py:episode_path,ID_RE]
+  - Set ids match `[a-z0-9_]{1,80}`. [sets_web.py:handle]
+  - Video keys match `[\w.-]+` (an optional `previous/` prefix is allowed). [videos_web.py:video_file]
+- **Uploads:** uploads must be 1 byte to 300 MB. Sets take `.png/.jpg/.jpeg/.webp` or `.bsp`, characters `.vrm`, and imported packs `.zip`. [server.py:MAX_UPLOAD; sets_web.py; characters_web.py; imported_web.py]
+- **PIN:**
+  - The `lp_auth` cookie is `sha256('lowpoly:'+pin)[:32]`.
+  - The PIN is skipped when none is set or the client is localhost.
+  - Without the cookie, `/api` answers 401 and other paths redirect with 303 to `/login`. [server.py:Handler.authorised,pin_token]
+- **Deletes are never permanent:**
+  - Episodes go to `episodes/.trash`, videos to `output/.trash`, and sets, props, actors, characters and animations to their own `.trash`.
+  - Built-in and ready sets are only hidden.
+  - The exception is `POST /api/storage/clean` with `frames` or `trash`, which deletes files for good. [videos_web.py:delete_video; sets_web.py:handle; storage_web.py:clean]
+- **Refused while jobs are busy:** storage clean, `trash_made`, and `restart` without `force`. [storage_web.py:handle; sets_web.py:trash_made; server.py:Handler.api]
+- **Idle auto-make** runs only when all of these hold:
+  - it is switched on;
+  - nothing is queued or running;
+  - nobody has used the studio for `idle.minutes`;
+  - at least 15 GB of disk is free.
+
+  Only browser requests count as use. [server.py:idle_state,counts_as_use]
+- **Post everywhere** covers Instagram, Facebook and YouTube, never TikTok. [schedule_web.py:POST_ALL]
+- **Saved jobs:** `jobsave` saves nothing before `recover()` has run. [jobsave.py:save,recover]
+
+## Side Effects
+
+- **Job processes:**
+  - Each job starts a subprocess (`cwd` = repo root, `CREATE_NO_WINDOW`, env `STUDIO_JOB_ID`).
+  - Stopping or pausing a job acts on its whole process tree (taskkill /T /F, NtSuspendProcess). [server.py:run_job; proctree.py]
+- **Writes:**
+  - `episodes/<id>.json`, `output/labels.json` and `build/series/*.json` (batch specs);
+  - `build/<platform>_<key>.json` (post specs) and `build/jobs_open.json` / `build/jobs_interrupted.json`;
+  - uploads into `build/set_refs/`, `build/maps/`, `assets/...` and `output/gifs/`. [videos_web.py; make_web.py; jobsave.py; sets_web.py]
+- **Before a re-render:** the old mp4, shot sheet and cover are copied to `output/previous/`. [server.py:queue_render]
+- **First render:** the look is saved into the episode. [server.py:remember_look]
+- **Logs:**
+  - `logs/server-YYYY-MM-DD.log`, with secret fields masked;
+  - `logs/jobs/<id>.log`;
+  - `logs/hang-*.txt` from the watchdog. [logs.py; watchdog.py:dump]
+- **Background threads:**
+  - 3 lane workers;
+  - `plan_loop` (every 300 s) and `idle_loop` (every 60 s);
+  - `autoreply_web.loop`, which renews tokens and sends Instagram DMs;
+  - `schedule_web.loop`, which posts due items every 30 s;
+  - the watchdog. [server.py:main; autoreply_web.py:loop; schedule_web.py:loop]
+- **Network:**
+  - Ollama, ComfyUI and OpenRouter (`/models`, `/key`);
+  - the Instagram, Facebook, YouTube and TikTok APIs, Postiz, Zipline and Discord webhooks;
+  - unpkg (three.js) from the browser. [status_web.py; cloud_web.py; videos_web.py]
+- **Restart:** starts a new `server.py`, then calls `os._exit(0)`. [server.py:restart_app]
+
+## Verification
+
+```powershell
+python -m unittest discover tests
+```
+
+A 404 on a new route means the server needs a restart, because it imports the pipeline modules only once. Use the preview servers `studio-dev` (:8766) and `studio-check` (:8767), never :8765.

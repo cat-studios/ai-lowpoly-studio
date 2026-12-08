@@ -169,7 +169,8 @@ async function pageCreate() {
       // nobody reads the check before a random video renders: wrong facts are rewritten first (as in batches)
       status("4/5 Checking the facts on Wikipedia…");
       const id = await saveEpisode();
-      const fj = await waitJob(await api("POST", "/api/factcheck", { id, fix: true }), $("#make-job")).catch(() => null);
+      const job = await api("POST", "/api/factcheck", { id, fix: true });
+      const fj = await new Promise((res) => watchJob(job, $("#make-job"), (j) => res(j.status === "done" ? j : null)));
       if (fj && fj.result && fj.result.fixed) {
         status(`4/5 ${fj.result.fixed} wrong fact${fj.result.fixed > 1 ? "s" : ""} fixed - directing again…`);
         await directEpisode(fj.result.fixed_script);

@@ -267,6 +267,7 @@ def make(name, description="", ollama=None, log=print, tries=2, check=True):
         raise RuntimeError("Ollama is off - animations can't be made")
     description = description or name.replace("_", " ")
     t0, feedback, best, best_strip = time.time(), "", None, None
+    strips = []                                      # check renders in %TEMP%, removed once the best is copied
     for attempt in range(1, tries + 1):
         a = write(name, description, o, feedback, log)
         a.update(by="ai", created=time.time(), request=description,
@@ -275,6 +276,7 @@ def make(name, description="", ollama=None, log=print, tries=2, check=True):
             best = dict(a, checked=None)
             break
         strip = check_render(a, log)
+        strips.append(strip)
         score, problem = vision_check(strip, name, description, o, log)
         if score is None:                            # no vision model: keep it, marked unchecked
             best, best_strip = dict(a, checked=None), strip
@@ -289,6 +291,8 @@ def make(name, description="", ollama=None, log=print, tries=2, check=True):
     if check and best_strip:
         animlib.LIB.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(best_strip, animlib.LIB / f"{name}.png")
+    for s in strips:
+        s.unlink(missing_ok=True)
     log(f"[anims] made '{name}' in {time.time() - t0:.0f}s" + ("" if best.get("checked") else " (not confirmed)"))
     if check:
         preview_gif(saved, log)                    # the Assets card's moving preview

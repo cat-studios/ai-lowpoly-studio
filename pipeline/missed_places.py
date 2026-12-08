@@ -48,6 +48,13 @@ def _load():
         return {}
 
 
+def _save(db):
+    FILE.parent.mkdir(parents=True, exist_ok=True)
+    tmp = FILE.with_suffix(f".{os.getpid()}.tmp")       # a half-written file would read as empty
+    tmp.write_text(json.dumps(db, indent=1), encoding="utf-8")
+    os.replace(tmp, FILE)
+
+
 def record(place):
     """One more video wanted this place. Never raises; off under unit tests."""
     if "unittest" in sys.modules and not os.environ.get("STUDIO_MISSES_TESTS"):
@@ -64,10 +71,7 @@ def record(place):
         p = str(place).strip()[:80]
         if p and p not in e["examples"]:
             e["examples"] = (e["examples"] + [p])[-5:]
-        FILE.parent.mkdir(parents=True, exist_ok=True)
-        tmp = FILE.with_suffix(f".{os.getpid()}.tmp")
-        tmp.write_text(json.dumps(db, indent=1), encoding="utf-8")
-        os.replace(tmp, FILE)
+        _save(db)
     except Exception:
         pass
 
@@ -113,8 +117,7 @@ def seed(sets):
         e["last"] = max(e.get("last", 0), when)
         if name not in e["examples"]:
             e["examples"] = (e["examples"] + [name])[-5:]
-    FILE.parent.mkdir(parents=True, exist_ok=True)
-    FILE.write_text(json.dumps(db, indent=1), encoding="utf-8")
+    _save(db)
     return True
 
 
@@ -122,5 +125,5 @@ def hide(key):
     db = _load()
     if key in db:
         db[key]["hidden"] = True
-        FILE.write_text(json.dumps(db, indent=1), encoding="utf-8")
+        _save(db)
     return key in db
