@@ -237,7 +237,7 @@ function fillEvent(d) {
   $$(".lg-copy", body).forEach((b) => b.onclick = (ev) => {
     ev.preventDefault();
     const t = b.closest(".lg-block").querySelector("pre").textContent;
-    navigator.clipboard?.writeText(t).then(() => toast("Copied"), () => toast("Couldn't copy", true));
+    copyText(t).then(() => toast("Copied"), () => toast("Couldn't copy", true));
   });
   d.appendChild(body);
 }

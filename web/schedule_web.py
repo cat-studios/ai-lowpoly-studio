@@ -162,11 +162,12 @@ def post_all_plan(key):
     return out
 
 
-def post_all(key, at=None, log=print):
+def post_all(key, at=None, trial=False, log=print):
     """Posts it everywhere that's ready, now (`at` None) or at that time (unix s - every platform the same time): a
     post already waiting on the calendar moves to it with its own caption, else a new calendar entry with the AI's
     caption and your defaults (as the auto-made ones). Runs in a thread (each caption is an AI call); posting now
-    starts the jobs at once after that, a later time is the calendar's clock's job."""
+    starts the jobs at once after that, a later time is the calendar's clock's job. A new Instagram post is a trial
+    reel only when `trial` is ticked (unticked by default - the user, 2026-12-08), whatever Settings say."""
     if not (SV.OUTPUT / f"{key}.mp4").exists() or "/" in key or "\\" in key:
         raise ValueError("no such video")
     at = float(at) if at else None
@@ -185,7 +186,10 @@ def post_all(key, at=None, log=print):
                 if plan[p]["item"]:
                     schedule.move(plan[p]["item"], at or time.time())
                 else:
-                    schedule.add(key, p, at or time.time(), dict(spec_for(key, p), everywhere=True))
+                    spec = dict(spec_for(key, p), everywhere=True)
+                    if p == "instagram":
+                        spec["trial"] = bool(trial)
+                    schedule.add(key, p, at or time.time(), spec)
                 logs.event(f"POST EVERYWHERE {key}: {p} {'going now' if at is None else 'on the calendar for ' + when}")
             except Exception as exc:
                 logs.event(f"POST EVERYWHERE {key}: {p} not posted ({exc.__class__.__name__}: {str(exc)[:160]})")
@@ -221,7 +225,7 @@ def handle(h, method, parts):
         return h.send_json({"plan": post_all_plan(q.get("video") or ""), "platforms": list(POST_ALL)})
     if method == "POST" and arg == "postall":
         b = h.body_json()
-        return h.send_json({"ok": True, "plan": post_all(str(b.get("video") or ""), b.get("at"))})
+        return h.send_json({"ok": True, "plan": post_all(str(b.get("video") or ""), b.get("at"), bool(b.get("trial")))})
     if method == "GET" and arg == "slot":
         return h.send_json({"at": schedule.next_slot(q.get("platform") or "instagram")})
     if method == "GET" and arg == "video" and len(parts) > 1:

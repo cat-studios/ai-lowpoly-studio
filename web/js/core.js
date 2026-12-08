@@ -403,3 +403,14 @@ const uiPrompt = (title, { label = "", value = "", placeholder = "", multiline =
       ? `<textarea rows="3" data-pv placeholder="${esc(placeholder)}">${esc(value)}</textarea>`
       : `<input type="text" data-pv value="${esc(value)}" placeholder="${esc(placeholder)}">`}</label>`,
     buttons: [{ label: "Cancel", value: null }, { label: ok, primary: true, onClick: (m) => $("[data-pv]", m).value.trim() || null }] });
+
+// Copy text: navigator.clipboard only exists on https / localhost - the phone opens the studio over plain http on the LAN.
+async function copyText(text) {
+  if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+  const ta = document.createElement("textarea");
+  ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+  document.body.appendChild(ta); ta.select();
+  const ok = document.execCommand("copy");
+  ta.remove();
+  if (!ok) throw new Error("couldn't copy");
+}

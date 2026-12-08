@@ -264,7 +264,7 @@ function drawVideos() {
   $$("[data-zip]").forEach((b) => b.onclick = guard(async (e) => busy(e.currentTarget, "🔗 Uploading…", async () => {
     const r = await api("POST", "/api/zipline/link", { video: b.dataset.zip });
     if (!r.ok) throw new Error(r.error);
-    try { await navigator.clipboard.writeText(r.url); toast("Link copied ✓"); }
+    try { await copyText(r.url); toast("Link copied ✓"); }
     catch { await uiPrompt("Your link", { label: "Copy it from here", value: r.url, ok: "Done" }); }
   })));
   $$("[data-postall]").forEach((b) => b.onclick = guard(async (e) => busy(e.currentTarget, "🚀 Checking…", async () => {
@@ -282,13 +282,16 @@ function drawVideos() {
       return;
     }
     const slot = await api("GET", "/api/schedule/slot?platform=instagram").catch(() => ({}));
+    let trial = false;
     const when = await openModal({ title: "🚀 Post everywhere", body: `<p>Where it goes (TikTok is never included):</p>
       <ul>${rows}</ul>
+      ${plan.instagram && plan.instagram.go && !plan.instagram.item ? `<label class="check"><input type="checkbox" data-patrial> 🧪 Instagram as a trial reel</label>` : ""}
       <label class="muted small">When (for 📅 Schedule - every platform at the same time)</label>
       <input type="datetime-local" data-pawhen value="${slot.at ? calLocal(slot.at) : ""}">
       <p class="muted small">Captions are written by the AI with your posting defaults (Settings), like the calendar's auto
       posts; a post already waiting on the calendar keeps its caption and moves to this time. To change a caption first,
       use that platform's own button. 📅 Schedule needs the studio running at that time.</p>`,
+      onOpen: (m) => { const t = $("[data-patrial]", m); if (t) t.onchange = () => { trial = t.checked; }; },
       buttons: [{ label: "Cancel", value: null },
         { label: "📅 Schedule", onClick: (m) => {
           const v = $("[data-pawhen]", m).value;
@@ -300,7 +303,7 @@ function drawVideos() {
         { label: `🚀 Post now to ${go.length}`, primary: true, value: "now" }] });
     if (!when) return;
     if (when === "now" && !await uiConfirm(`Post it now to ${go.length}? It goes live straight away.`, { ok: "🚀 Post now" })) return;
-    const p = await api("POST", "/api/schedule/postall", { video, at: when === "now" ? null : when });
+    const p = await api("POST", "/api/schedule/postall", { video, at: when === "now" ? null : when, trial });
     if (!p.ok) throw new Error(p.error || "couldn't post");
     toast(when === "now"
       ? `🚀 Posting to ${go.length} - the jobs start once the captions are written (see the job panel / 📅 Calendar)`
@@ -497,7 +500,7 @@ function drawVideos() {
       <div class="btns"><button class="primary" data-ttgo ${r.ready && !(r.problems || []).length ? "" : "disabled"}>🎵 Send now</button><button data-ttsched ${r.ready && !(r.problems || []).length ? "" : "disabled"}>📅 Schedule</button><button data-ttx>Cancel</button></div><div class="inline-job" data-ttjob></div>
       <p class="muted small" style="margin:4px 0 0">📅 Schedule sends it to your inbox at that time (the studio has to be running then); the caption stays on the <a href="#calendar">calendar</a> to copy.</p></div>`;
     if ($("[data-ttset]", box)) $("[data-ttset]", box).onclick = () => { localStorage.setItem("lp_stab", "tiktok"); };
-    $("[data-ttcopy]", box).onclick = guard(async () => { await navigator.clipboard.writeText($("[data-ttcap]", box).value); toast("Caption copied ✓"); });
+    $("[data-ttcopy]", box).onclick = guard(async () => { await copyText($("[data-ttcap]", box).value); toast("Caption copied ✓"); });
     const ttLocal = (ts) => { const d2 = new Date(ts * 1000); return new Date(d2.getTime() - d2.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
     api("GET", "/api/schedule/slot?platform=tiktok").then((s) => {
       if (!box.isConnected) return;
