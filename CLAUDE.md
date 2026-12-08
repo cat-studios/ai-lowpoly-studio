@@ -1896,6 +1896,30 @@ Build the props first... go through the sets to see if any of the new props can 
 - **Pace note on every video**: `review.aims(cfg)` - the first-word and line-gap aims are never stricter than the
   intro / lead / tail_pad settings allow (0.7 s intro = "first word at 0.8 s (aim 0.5 s)" on all 20).
 
+## Videos page: Edit · Post · More, the editor's timeline, no inline logs (2026-12-08, the user: "fixing videos'
+mistakes... almost like a video editor" (they chose timeline + the video playing), "make all the buttons simplified...
+a pop up will show up with options on where to post", "always utilize pop ups", "terminal popups logs in the whole
+project should be removed... only inside the processes menu"; `tests/test_post_all.py`; browser-checked in dev,
+desktop + phone; never posted live)
+- **Cards** (`drawVideos`): ✏️ Edit · 📤 Post (`data-post`) · More (`data-more`); every per-card handler is in
+  `bindVideoActs(root)`, bound on the page and again inside the popups that now hold the buttons. The card's
+  `.pz-box` is gone: `vidBox(video, title)` opens a platform's box (📸 / 📘 / ▶ / 🎵 / 📤 Postiz) in its own popup and
+  closes it when the handler empties the box (Cancel). 🎞 Shots opens in a popup.
+- **📤 Post popup** (replaces 🚀 Post everywhere): `GET /api/schedule/postall?all=1` = `post_all_plan(key, POST_TO)`
+  (POST_ALL + tiktok; `_not_ready` knows TikTok), a tick per platform (TikTok starts unticked), "✏️ Caption & options"
+  per platform, the trial tick, When; `POST /api/schedule/postall {platforms}` -> `post_all(platforms=)` (only those;
+  none = POST_ALL as before). The keyword copy goes to the others by itself (`igreply.file_for`, since 2026-12-07).
+- **▶ Timeline** (the editor's first tab when the video was rendered): `GET /api/episodes/<id>/timeline`
+  (`videos_web.timeline`: video + sheet URLs, `tiles`, per rendered shot `{shot (the episode index; None for 🏠
+  bookends), tile, start, end}` from timing.json + resolved.json, the check's non-pace issues, `stale`). Thumbnails
+  are the shot sheet cut by CSS background-position; the video highlights the shot playing; a tap seeks + opens
+  `openShotFix(i)` (shotRow + face, camera move, cutaway, the shot's events with 🗑, delete) - edits go through the
+  shared `shotChange(el)` (finds its shot by `[data-i]`).
+- `openModal`: Escape / Enter only act on the popup on top (a shot popup over the editor closed both).
+- **No inline logs**: `watchJob` draws one line (status · title · `jobLine(j)`) + **Details** (opens the job panel at
+  that job, `stopPropagation` - a click outside closes the panel); the log `<pre>` under buttons is gone everywhere
+  (49 callers). The job panel and the 🔎 Logs page are the only places with logs.
+
 ## The web app's look (2026-12-08, an "unslop" redesign the user ran on the whole app; browser-checked in dev, desktop
 + phone; the user chose: tone the Create page's magic down, replace ALL emoji, dark only)
 - **Colours** (`web/style.css` `:root`): graphite surfaces `--deep / --bg / --panel / --panel2 / --raised`, hairlines

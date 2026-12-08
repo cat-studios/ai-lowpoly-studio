@@ -186,6 +186,47 @@ def list_previous_videos():
     return out
 
 
+
+def timeline(p):
+    """The last render of an episode, shot by shot, for the video editor's ▶ Timeline: {video, sheet, tiles (the shot
+    sheet has one tile per rendered shot), shots: [{shot (the episode's index), tile, start, end}], issues, stale}.
+    Rendered shots the episode doesn't have (the 🏠 bookends) get shot None; `stale` = the shots changed since."""
+    name = SV.slug(p.stem)
+    vid, sheet = SV.OUTPUT / f"{name}.mp4", SV.OUTPUT / f"{name}_shots.png"
+    out = {"video": None, "sheet": None, "tiles": 0, "shots": [], "issues": [], "stale": False}
+    if not vid.exists():
+        return out
+    v = int(vid.stat().st_mtime)
+    out["video"] = f"/media/{vid.name}?v={v}"
+    if sheet.exists():
+        out["sheet"] = f"/media/{sheet.name}?v={v}"
+    build = SV.ROOT / "build" / name
+    try:
+        timing = json.loads((build / "timing.json").read_text(encoding="utf-8"))
+        rshots = json.loads((build / "resolved.json").read_text(encoding="utf-8-sig")).get("shots") or []
+        ep = json.loads(p.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return out
+    fps = float(timing.get("fps") or 24)
+    tshots = timing.get("shots") or []
+    out["tiles"] = len(tshots)
+    k = 0
+    for t_i, ts in enumerate(tshots):
+        rs = rshots[t_i] if t_i < len(rshots) else {}
+        own = None if rs.get("bookend") else k
+        if own is not None:
+            k += 1
+        start = (float(ts.get("f0", 1)) - 1) / fps
+        out["shots"].append({"shot": own, "tile": t_i, "start": round(start, 3),
+                             "end": round(start + float(ts.get("n", 0)) / fps, 3)})
+    out["stale"] = k != len(ep.get("shots") or []) or vid.stat().st_mtime < p.stat().st_mtime - 5
+    try:
+        chk = json.loads((SV.OUTPUT / f"{name}_check.json").read_text(encoding="utf-8"))
+        out["issues"] = [i for i in chk.get("issues") or [] if i.get("kind") != "pace"]
+    except (OSError, ValueError):
+        pass
+    return out
+
 def handle(h, method, parts):
     head = parts[0]
     arg = parts[1] if len(parts) > 1 else None
@@ -199,6 +240,8 @@ def handle(h, method, parts):
         if method == "POST" and sub == "apply":      # the video editor's save (web/episode_edit.py)
             import episode_edit
             return h.send_json(episode_edit.apply(p, h.body_json()))
+        if method == "GET" and sub == "timeline":   # the video editor's ▶ Timeline tab
+            return h.send_json(timeline(p))
         if method == "GET":
             if not p.exists():
                 return h.fail("no such episode", 404)

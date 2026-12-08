@@ -95,20 +95,20 @@ const COMFY_MODES = { required: "Required (always)", auto: "Only when needed", o
 
 /* ------------------------------------------------------------------ jobs */
 function watchJob(job, box, onDone) {
+  // one status line where the job was started; its log lives in the job panel (the user, 2026-12-08: no little
+  // terminal under every button - the panel already shows it)
   box = box || document.createElement("div");      // its page was left: keep following the job, show it nowhere
-  box.innerHTML = `<div><span class="status ${job.status}">${job.status}</span> · ${esc(job.title)}</div><pre class="log"></pre>`;
-  const pre = $("pre", box), st = $(".status", box);
+  box.innerHTML = `<div class="job-line"><span class="status ${job.status}">${job.status}</span> · ${esc(job.title)}
+    <span class="muted small" data-jl></span> <button class="linklike" data-jopen title="The job panel: progress and the whole log">Details</button></div>`;
+  const st = $(".status", box), line = $("[data-jl]", box);
+  $("[data-jopen]", box).onclick = (e) => { e.stopPropagation(); JOBUI.openLog = job.id; toggleJobPanel(true); };   // (a click outside closes the panel)
   let from = 0;
   const tick = async () => {
     let j;
     try { j = await api("GET", `/api/jobs/${job.id}?from=${from}`); } catch { return setTimeout(tick, 2000); }
-    if (j.log.length) {
-      const stick = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 20;
-      pre.textContent += j.log.join("\n") + "\n";
-      if (stick) pre.scrollTop = pre.scrollHeight;
-    }
     from = j.log_len;
     st.textContent = j.status; st.className = `status ${j.status}`;
+    line.textContent = "· " + jobLine(j);
     updateQueue();
     if (j.status === "done" || j.status === "failed") { onDone && onDone(j); return; }
     setTimeout(tick, 1000);
@@ -362,6 +362,7 @@ function openModal({ title, body = "", wide = false, buttons = [], onOpen } = {}
     const m = $(".modal", wrap);
     let done = false;
     const onKey = (e) => {
+      if ([...document.querySelectorAll(".modal-wrap")].pop() !== wrap) return;   // only the popup on top (a popup over the editor)
       if (e.key === "Escape") { e.preventDefault(); close(null); }
       if (e.key === "Enter" && e.target.tagName === "INPUT" && e.target.type !== "range") {
         const p = buttons.findIndex((b) => b.primary);
