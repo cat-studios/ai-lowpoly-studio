@@ -51,6 +51,11 @@ class PostEverywhere(unittest.TestCase):
         self.assertEqual(set(got), {"instagram", "facebook"})
         self.assertTrue(all(i["status"] == "posting" for i in got.values()))   # the jobs started at once
         self.assertEqual(got["instagram"]["spec"]["caption"], "instagram")
+        self.assertFalse(got["instagram"]["spec"]["trial"])                  # not a trial reel unless ticked
+
+    def test_trial_only_when_ticked(self):
+        W.post_all("v", trial=True, log=lambda *a: None)
+        self.assertTrue(schedule.items(video="v", platform="instagram")[0]["spec"]["trial"])
 
     def test_a_waiting_post_goes_now_with_its_caption(self):
         it = schedule.add("v", "instagram", None, {"caption": "mine"})
