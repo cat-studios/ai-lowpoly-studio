@@ -581,7 +581,7 @@ document.addEventListener("click", async (e) => {
     const title = await uiPrompt("Rename video", { label: "The name shown in the Videos list (the video itself is not changed)",
       value: rn.dataset.title || "", ok: "Rename" });
     if (!title || !title.trim()) return;
-    try { await api("PUT", `/api/videos/${rn.dataset.rename}`, { title: title.trim() }); }
+    try { await api("PUT", `/api/videos/${encodeURIComponent(rn.dataset.rename)}`,{ title: title.trim() }); }
     catch (err) { return toast(err.message, true); }
     toast("Renamed ✓");
     pageVideos();
@@ -590,7 +590,7 @@ document.addEventListener("click", async (e) => {
     const name = del.dataset.title || del.dataset.delete;
     if (!(await uiConfirm(`Delete "${name}"? The video file moves to output/.trash. Its script stays, so you can render it again.`,
       { title: "Delete video", ok: "Delete", danger: true }))) return;
-    try { await api("DELETE", `/api/videos/${del.dataset.delete}`); }
+    try { await api("DELETE", `/api/videos/${encodeURIComponent(del.dataset.delete)}`); }
     catch (err) { return toast(err.message, true); }
     toast("Video moved to the trash");
     pageVideos();
@@ -962,7 +962,6 @@ async function openVideoEditor(id) {
           delete ep.look; return draw(m); }
         if (act === "music") { if (el.value === "__default") delete ep.music; else ep.music = el.value; return draw(m); }
         if (act === "ambience") { ep.ambience = el.value; return; }
-        if (act === "castm") { if (el.value) castChoice[el.dataset.name] = el.value; else delete castChoice[el.dataset.name]; }
       });
       box.addEventListener("input", (e) => {
         const el = e.target;

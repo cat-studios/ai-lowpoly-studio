@@ -122,6 +122,9 @@ def assets_api(h, method, arg, rest):
             n = sum(1 for d in propgen.library().values() if propgen.can_make_real(d))
             cmd = [sys.executable, "-u", str(SV.PIPE / "propgen.py"), "make3d", "all"]
             return h.send_json(SV.submit(SV.Job("props", f"Make {n} props real 3D", cmd)).to_dict())
+        if method == "POST" and sub == "missing":    # pictures for every prop that has none yet
+            cmd = [sys.executable, "-u", str(SV.PIPE / "propgen.py"), "missing"]
+            return h.send_json(SV.submit(SV.Job("props", "Draw missing prop pictures", cmd)).to_dict())
         if not re.fullmatch(r"[a-z0-9_]+", sub or ""):
             raise ValueError("bad prop name")
         lib = propgen.library()
@@ -142,6 +145,8 @@ def assets_api(h, method, arg, rest):
                 d["size_checked"] = True
             if b.get("form") == "3d" and d.get("parts"):      # back to its 3D shapes (Assets: Use the 3D model)
                 d["complex"], d["form"] = False, "3d"
+            if b.get("form") == "shapes":                     # back to its own shapes (the model stays in Made 3D)
+                d.pop("made", None)
             if "verified" in b:                               # ✅ your say over the AI's look score
                 propgen.set_verified(d, bool(b["verified"]))
             propgen._save(d)
@@ -149,14 +154,6 @@ def assets_api(h, method, arg, rest):
         if method == "POST" and rest[1:] == ["make3d"]:       # 🧊 Make it real 3D (TRELLIS 2, model3d.py)
             cmd = [sys.executable, "-u", str(SV.PIPE / "propgen.py"), "make3d", sub]
             return h.send_json(SV.submit(SV.Job("props", f"Make {sub.replace('_', ' ')} real 3D", cmd)).to_dict())
-        if method == "PUT" and len(rest) == 1 and h.body_json().get("form") == "shapes":
-            d = lib[sub]                                       # back to its own shapes (the model stays in Made 3D)
-            d.pop("made", None)
-            propgen._save(d)
-            return h.send_json({"ok": True, "prop": prop_info(sub, d)})
-        if method == "POST" and sub == "missing":    # pictures for every prop that has none yet
-            cmd = [sys.executable, "-u", str(SV.PIPE / "propgen.py"), "missing"]
-            return h.send_json(SV.submit(SV.Job("props", "Draw missing prop pictures", cmd)).to_dict())
         if method == "POST" and rest[1:] == ["redraw"]:
             b = h.body_json()
             cmd = [sys.executable, "-u", str(SV.PIPE / "propgen.py"), "redraw", sub]

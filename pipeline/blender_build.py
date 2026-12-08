@@ -2021,6 +2021,7 @@ BUILTIN_SEAT = {"sofa": 0.58, "bed": 0.6, "bench": 0.55}      # blender_sets' ow
 SEAT_HALF = {"sofa": 0.9, "couch": 0.9, "loveseat": 0.7, "settee": 0.8, "bed": 0.9, "futon": 0.8, "bench": 0.9}
 SEAT_SLOT, KISS_SLOT = 0.31, 0.2                  # each one this far from the middle (side by side / kissing)
 CUDDLE_SLOT = 0.25                                # ... snuggled up (an arm round them, leaning on them)
+SEAT_AWAY = 0.35                                  # cos of a seat's turn from the camera side past which she turns
 SEAT_FRONT = 0.05                                 # hips this far in front of the seat's middle
 LAP_UP, LAP_FWD, LAP_TURN, LAP_SIDE = 0.15, 0.2, 0.9, 0.17   # on someone's lap: higher, forward, sideways
 SEATS = {}                                        # shot index -> (centre, yaw, height, half width)
@@ -2029,7 +2030,7 @@ NOT_SEAT = {"cat", "dog", "pet", "flower", "sea", "river", "doll", "dollhouse", 
 SEAT_ORDER = [PRIMARY] + [c["id"] for c in CO_STARS]
 
 
-def seat_place(kind, near, only=None):
+def seat_place(kind, near, only=None, facing=False):
     """(centre, yaw, seat height, half its width) of the seat nearest `near`: a set prop whose name has a seat
     word ("sofa", "imp_pink_couch", "comfy_bed_pc", "st_office_chair__blue"), the asked-for word first. None of them:
     the floor where she is - or None with `only` (just those words: a sit / lie down shot's "on")."""
@@ -2047,6 +2048,8 @@ def seat_place(kind, near, only=None):
         w = next((w for w in words if w in parts), None)
         if not w or not pr.get("pos"):
             continue
+        if facing and math.cos(float(pr.get("rot", 0.0) or 0.0)) < SEAT_AWAY:
+            continue                                 # turned to a wall / desk: no camera can see her face there
         c = Vector((float(pr["pos"][0]), float(pr["pos"][1]), 0.0))
         rank = (words.index(w), (c - near).length)
         if best is None or rank < best[0]:
@@ -2141,6 +2144,7 @@ def build_track(who, start_pos):
                 if mine in STROLL_WALK and not shot.get("actions") and not close:
                     acts = [{"anim": "walk_to", "to": [pos.x, pos.y - STROLL_SPEED * want], "face": "camera"}]
         hug_with = shot.get("hug")
+        yaw_start = yaw                          # a seat / hug / lie-down turn lasts its shot only (restored below)
         sat = seat_act(who, si, shot, speaks, acts, pos) if shot.get("seat") and not shot.get("cutaway") else None
         if sat:
             acts, pos, yaw = [sat[0]], sat[1], sat[0]["_yaw"]
@@ -2165,6 +2169,7 @@ def build_track(who, start_pos):
         ns = [max(1, round(d * FPS)) for d in durs]
         ns[-1] = max(1, ns[-1] + (round(want * FPS) - sum(ns)))    # every track gets the same frame count
         f0 = frame
+        turned = False
         for a, n in zip(acts, ns):
             anim = a.get("anim", "idle")
             if anim not in ANIMS:
@@ -2203,19 +2208,29 @@ def build_track(who, start_pos):
                     if tgt is not None and not (mk and (tgt - Vector((*mk, 0.0))).length < 1e-3):
                         on = (tgt, LIE_ON.get(a["on"], 0.45))
             if anim == "sit" and speaks and a.get("on") and not shot.get("seat"):
-                st = seat_place(a["on"], p1, only=[a["on"]])     # sit ON the set's chair / sofa / bench
+                # sit ON the set's chair / sofa / bench - one that faces the room: at a desk chair turned to the
+                # wall every camera stood behind her or in the wall (production 2026-12-08), so another seat first
+                st = (seat_place(a["on"], p1, only=[a["on"]], facing=True)
+                      or seat_place(a["on"], p1, only=list(SEAT_H), facing=True)
+                      or seat_place(a["on"], p1, only=[a["on"]]))
                 if st:
                     c_, yw_, h_, _half = st
+                    if math.cos(yw_) < SEAT_AWAY:        # only seats facing away: she sits on it facing the room
+                        yw_ = 0.0
+                        st = (c_, yw_, h_, _half)
                     at_ = c_ + Vector((math.sin(yw_), -math.cos(yw_), 0.0)) * SEAT_FRONT
                     a = {**a, "anim": "idle", "_seat": h_, "_yaw": yw_, "_side": None, "_look": 0.0, "_sit_at": at_}
                     anim, y1 = "idle", yw_
                     if who == PRIMARY:
                         SEATS[si] = st                   # the cameras turn with the chair
+            turned = turned or "_yaw" in a
             for pn, q0, q1, w0, w1 in _pieces(anim, n, p0, p1, yaw, y1):
                 segs.append(dict(f0=frame, n=pn, anim=anim, a=a, p0=q0, p1=q1, y0=w0, y1=w1, shot=si, alt0=a0,
                                  alt1=alt, expr=expr, listener=not speaks, _at_xy=at_xy, _on=on))
                 frame += pn
             pos, yaw = p1, y1
+        if turned:
+            yaw = yaw_start                      # (production 2026-12-08: her back to the camera after a chair)
         if who == PRIMARY:
             shot_info.append({"f0": f0, "n": frame - f0})
     for i, s in enumerate(segs):     # env() only ramps at the very start/end; the Smoother blends the rest
@@ -2267,8 +2282,10 @@ def _pos_at(who, si):
 def fix_faces(segs, who=None):
     """Listeners turn to whoever is speaking in their shot (that speaker's spot at the start of the shot). In a
     conversation (shot "talk_to": another main character) the speaker turns most of the way to them too."""
-    prev = None
+    prev, last = None, None
     for s in segs:
+        snap = last is not None and "_yaw" in last["a"] and last["shot"] != s["shot"] and "_yaw" not in s["a"]
+        last = s
         if prev is not None:
             s["y0"] = prev
         if s["a"].get("_seat") is not None:
@@ -2301,6 +2318,8 @@ def fix_faces(segs, who=None):
                 s["y1"] = yaw_for((tgt.x, tgt.y), s["p0"], s["y0"])
             else:
                 s["y1"] = s["y0"]
+        if snap and s["anim"] not in MOVE_ANIMS:
+            s["y0"] = s["y1"]                    # already turned back at the cut, not turning round on screen
         prev = s["y1"]
 
 

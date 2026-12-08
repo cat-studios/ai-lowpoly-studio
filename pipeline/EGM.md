@@ -1,0 +1,238 @@
+# pipeline — script to finished Reel
+
+## Overview
+
+The pipeline is a set of plain Python modules, Python standard library only (plus `edge-tts`). Some of them are also command-line scripts. Together they turn a short script into a vertical 1080×1920 video, then post it and track how it does:
+
+1. The **writer** (`llm_writer`) writes the script.
+2. The **director** (`autodirect`) turns it into shots.
+3. **`run_episode`** renders the video:
+   - resolves the character, cast, scenes and cutaways;
+   - records the voice;
+   - builds and renders the frames in Blender (`blender_*.py`);
+   - captions and encodes with ffmpeg;
+   - makes the cover and runs the check.
+4. **Posting modules** publish the video or make drafts: Instagram, Facebook, YouTube, TikTok and Postiz.
+
+Modules that run inside Blender (`blender_*.py`, `prepare_character.py`, `*_preview.py`, `imported_probe.py`, `stock_preview.py`) import `bpy`. Every other module runs under the system Python 3. Three helpers run in the separate `tools/voice-venv` Python: `local_tts.py`, `sprite_cut.py` and `picture_colors.py`.
+
+The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports these modules and starts their command-line scripts as jobs.
+
+## Interface
+
+### Render
+
+| Module | Entry points |
+|---|---|
+| `run_episode.py` | CLI `run_episode.py [episode] [--no-tts] [--no-render] [--full-render] [--fresh-voice] [--say TEXT] [--character ID] [--out] [--no-keyword] [--preview storyboard\|rough]` [run_episode.py:main]. Steps: voice and timing → `resolved.json` → Blender per scene → captions and ffmpeg → shot sheet → cover → check → copy without the keyword. Also importable:<br>• `resolve_character`, `resolve_co_stars`, `resolve_cast`, `resolve_scenes`, `resolve_cutaways`, `resolve_animations`<br>• `tts`, `prefetch_local`, `word_starts`, `write_captions` (`CAPTION_STYLES`)<br>• `picture_key`, `frames_complete`, `render_mix`, `keyword_copy`, `embed_set`<br>[run_episode.py:resolve_cast,tts,write_captions,picture_key,render_mix] |
+| `blender_build.py` | `blender -b --factory-startup --python blender_build.py -- resolved.json frames_dir [scene.blend]` [blender_build.py]. Holds `ANIMS`, `CAMS`, `LIGHT_KEYS`, `OBST`, `TRACKS`, `CAST_TRACKS`, `VRoidRig`, `build_track`, `fix_faces` and `seat_place`. It passes its globals to the other Blender modules as one namespace. Per-episode flags: `_no_render`, `_still`, `_export_glb`, `_resume_frames`, `_head_track`, `samples`. |
+| Blender helpers | One module per job:<br>• `blender_sets.build(recipe, helpers)` and `make_thing`: sets and props<br>• `blender_cast.build`: the cast; `spot`, `demo_spot`, `offstage`, `detour`<br>• `blender_fx.build`: particles; `FX`, `effective`<br>• `blender_fire.build`, `blender_puff.build`<br>• `blender_hats.build`/`write`<br>• `blender_lights.build`/`place_rig`<br>• `blender_opart.build`/`animate`<br>• `blender_detail.apply`: material detail<br>• `blender_models.load_model`: obj/fbx/blend/glb<br>[blender_sets.py:build, blender_cast.py:build, blender_fx.py:build, blender_models.py:load_model] |
+| `progress.py` | `report(frac, stage)` prints `PROGRESS <0-1> <stage>`. Also `quiet()` and `FrameWatcher` [progress.py:report] |
+| `studiotrace.py` | `event(kind, title, job=None, **data)`, `source(name)`, `step`, `save_image`, `read`, `prune(days=30)` [studiotrace.py:event,source,read,prune] |
+| `overlays.py`, `desktop.py`, `phone.py` | Screen overlays (HUD, desktop, phone). `parse`/`events` make the HUD's ASS subtitle lines. `filters`/`ass_lines` make the desktop and phone modes [overlays.py:parse,events, desktop.py:filters, phone.py:filters] |
+| `cover.py` | CLI `cover.py <episode> [--shot N]`. Importable: `make`, `candidates`, `pick` [cover.py:make] |
+| `review.py` | CLI `review.py <episode.json>`. Importable: `check(...)` returns the list of issues; also `pace`, `real_cuts` [review.py:check] |
+| `factcheck.py` | CLI `factcheck.py <episode.json> [--fix]`. Importable: `check_episode`, `fix_lines`; `TEMPLATES`, `MAX_CLAIMS` 12 [factcheck.py:main] |
+| `gif.py` | CLI `gif.py <input> [--out --width --fps --colors --dither --max-mb]` prints `GIF=` [gif.py:main] |
+| `sfx.py` | CLI `sfx.py` (synthesises the built-in sounds again). Importable: `SLOTS`, `trigger`, `suggest`, `generate_sound`, `add_custom_slot` [sfx.py:SLOTS] |
+| `music_gen.py` | CLI `music_gen.py --style --seconds --bpm --engine auto\|ace\|synth --name` prints `MUSIC=` [music_gen.py:main] |
+| `local_tts.py` | voice-venv CLI `local_tts.py jobs.json`: Chatterbox, then a faster-whisper check [local_tts.py] |
+
+### Director
+
+| Module | Entry points |
+|---|---|
+| `autodirect.py` | `direct(script, set_name, start, cast, scene_policy, speakers, beat_words, …)` returns `{start, shots, cast}`. It re-exports every name of the three modules below [autodirect.py:direct] |
+| `direct_lines.py` | One line at a time: `parse_directions(line, marks)`, `mood_of`, `action_of`, `cast_kind`, `cast_style`, `tidy_line`, `label_speaker`, `bring_labelled`, `expand_beats_grouped` [direct_lines.py:parse_directions] |
+| `direct_places.py` | `match_set(place, sets, policy)` returns a set id or `new:<place>`. Also `auto_set`, `plan_scenes`, `add_scene_plan`, `add_cast_plan`, `tidy_events`, `is_abstract` [direct_places.py:match_set] |
+| `direct_story.py` | Passes over the finished shots. Among them:<br>• `story_weather`, `held_things`, `show_topic`, `place_signs`, `framed_pictures`<br>• `limit_things`, `settle_things`, `no_close_holds`<br>• `gestures`, `eye_contact`, `face_closeups`, `hugs`, `couch_date`<br>• `walk_and_talk`, `vibe`, `emotes`, `reactions`, `conversations`<br>• `auto_header`, `place_objects`, `steady_cameras`<br>[direct_story.py:show_topic,steady_cameras] |
+| `templates.py` | `TEMPLATES`: 22 kinds of video. Also `DEFAULT` `what_if`, `get`, `as_list`, `pacing(tid, beats_on)`, `wants_game`, `wants_facts`, `MOOD_KEYS` [templates.py:TEMPLATES,pacing] |
+| `visual_plan.py` | `apply(lines, beats, visuals, log, title)`. Also `thing_name`, `key_of`, `is_junk`, `is_vague`, `is_metaphor`, `is_furniture` [visual_plan.py:apply] |
+| `catalog.py` | The shared vocabulary:<br>• `ANIMS`, `EXPRESSIONS`, `CAMERAS`, `MOVES`, `LIGHTS`, `CAST_VERBS`, `PARTICLES`<br>• built-in `SETS`, `SET_STYLES`<br>• `all_sets()`, `set_kind(r)` (ready, map, pattern or made), `as_dict()`<br>[catalog.py:all_sets] |
+| `animlib.py` / `animgen.py` | Animations stored as data: `library`, `validate`, `aliases`. `animgen.ensure(word, line)` and `make`. CLI `animgen.py make <name> [desc] \| gifs [--redo]` [animlib.py:library, animgen.py:ensure] |
+
+### Writer and AI
+
+| Module | Entry points |
+|---|---|
+| `llm.py` | `chat`, `chat_json`, `job(kind)`, `LocalOff`, `openrouter_chat`, `big_server_model`, `spend_today`, `over_limit`; `MAX_TOKENS` 4096. It re-exports `llm_lines`, `llm_sets` and `llm_writer` [llm.py:chat,chat_json] |
+| `llm_writer.py` | `generate_script` runs in this order: research → plan → 2 scored drafts → cold read → review. Also `plan_script`, `score_script`, `review_script`, `polish_script`, `translate_lines`, `generate_titles`, `series_titles`, `rank_titles`, `social_copy` [llm_writer.py:generate_script] |
+| `llm_lines.py` | `writer_system`, `HOOK_STYLES`, `pick_hook_style`, `fix_label`, `tidy_writer_lines`, `limit_nya`, `fix_self_names`, `off_overlays`, `drop_off_overlays` [llm_lines.py:writer_system] |
+| `llm_sets.py` | `design_set` (from text or a picture), `make_coherent`, `make_theme`, `find_cast`, `find_scenes`, `place_for_title` [llm_sets.py:design_set] |
+| `comfy.py` | `find_server`, `status`, `txt2img`, `object_sprite`, `texture_set(mode required\|auto)`, `floor_prompt`, `colour_word` [comfy.py:texture_set] |
+| `model3d.py` | CLI `model3d.py <kind> [looks] [out.glb]`. Importable: `make`, `ready`, `missing_files` (TRELLIS 2 through ComfyUI) [model3d.py:make] |
+| `learn.py` | `model`, `choose`, `rank`, `report`; `DIMS`, `PRIOR` 3 [learn.py:rank] |
+
+### Sets, props and models
+
+| Module | Entry points |
+|---|---|
+| `make_set.py` | CLI `make_set.py --idea --where --light --seed --name --ai --comfy --image --replace --room --floor --theme --style` prints `SET_ID=`. Importable: `create_set(...)` [make_set.py:create_set] |
+| `setgen.py` | `generate_random`, `generate_from_plan`, `generate_air`, `save`, `load_all`, `recipe_path`, `preview_path`, `hide`/`unhide`; `THEMES`, `PROPS`, `READY_DIR` [setgen.py:load_all] |
+| `set_bases.py` | Hand-built set bases: `create(...)`, `pick_base`, `dress`, `palette_pass`; `BASES` (12) [set_bases.py:create] |
+| `ready_sets.py` | CLI `ready_sets.py list \| build [ids] \| recipes [ids]`. Importable: `PLACES`, `recipe`, `place_things`, `vary`, `variant_of`, `dress_made` [ready_sets.py:recipe] |
+| `opart_set.py` | Pattern worlds. CLI `opart_set.py --name --kind --palette --shape --change-every --speed --no-preview` prints `SET_ID=`. Importable: `make_for`, `wants_pattern` [opart_set.py:make_for] |
+| `bsp_convert.py` / `bsp_set.py` / `bsp_view.py` | Sets from Source engine `.bsp` maps:<br>• `bsp_convert.py <bsp> [out_dir] …`<br>• `bsp_set.py <bsp> --name … [--replace id]` prints `SET_ID=`<br>• `bsp_view.py <bsp> [--out]`<br>[bsp_set.py:recipe_for, bsp_view.py:view_data] |
+| `set_preview.py` / `set_export.py` | Set pictures and 3D files. `set_preview.py <id>...` makes the preview picture; `set_export.py <id>` makes the `.glb` [set_preview.py:preview, set_export.py:export] |
+| `home.py` | Her room. CLI `home.py ready\|make\|place`. Importable: `load`, `collect`, `place`, `decorate`, `use_ready` [home.py:load] |
+| `missed_places.py` | `record`, `top`, `seed`, `hide` [missed_places.py:record] |
+| `starter_sets.py` | CLI `starter_sets.py [count]` [starter_sets.py] |
+| `propgen.py` | `design(kind, looks, …)`. Tries in order: imported model, stock prop, library, Made 3D, AI shapes, fallback. Also `fix_def`, `make_real`, `set_verified`, `look_checked`, `add_sprite` (only with `force`). CLI `propgen.py make3d <kind…\|all> \| redraw <kind> \| missing \| <kind> <looks>` [propgen.py:design] |
+| `propwords.py` | `head`, `core_words`, `simple_kind`, `without_with`, `is_group`, `not_a_thing` [propwords.py:not_a_thing] |
+| `stock_props.py` | The stock prop catalogue:<br>• `STOCK`, `_e`, part helpers `box/cyl/sph/cone/pyr/rock/pic`<br>• `match(kind, looks)`, `pick_variant`, `stock_def(sid, kind, looks, variant)`, `find`, `refresh`, `catalogue()`, `add_more`<br>CLI `stock_props.py [list\|previews [id…]\|art\|match <name> [looks]]`<br>`stock_home`, `stock_town`, `stock_nature` and `stock_fantasy` each register a `MORE` dict through `add_more`.<br>[stock_props.py:match,stock_def,add_more, stock_town.py:MORE] |
+| `stock_art.py` / `stock_preview.py` | Pixel-art pictures drawn in code: `make_all`. Blender previews: `-- <out_dir> [id…] [--size N]` [stock_art.py:make_all, stock_preview.py] |
+| `imported.py` | CLI `imported.py import\|list\|previews\|describe\|dedupe\|categorize\|convert\|rebuild\|delete`. Importable:<br>• `match`, `crowd_def`, `person_def`<br>• `load_index`/`save_index`, `IndexBroken`<br>• `import_zip`, `add_made`, `rebuild_index`<br>[imported.py:match,save_index] |
+| Model converters | `mdl_convert.py model.mdl out_dir`, `fbx_ascii.py <in.fbx> <out_dir>`, `imported_probe.py` / `imported_preview.py` (Blender) [mdl_convert.py:convert, fbx_ascii.py:convert] |
+| `sprite_cut.py`, `picture_colors.py` | voice-venv CLIs: `sprite_cut.py <in> <out> [max_px]`, `picture_colors.py <picture> <out.json>` |
+
+### Cast, characters and pets
+
+| Module | Entry points |
+|---|---|
+| `actors.py` | `all_actors`, `get`, `pick`, `regulars`, `side_character`, `role_voice`, `save`, `remove`, `from_cast`, `remember`, `writer_note`; `GENERIC_ID` `generic_human` [actors.py:pick] |
+| `castcards.py` | `cards(ep)` and `card_for`: what plays each cast member. Makes no AI calls [castcards.py:cards] |
+| `pet.py` | `cat_def`, `add_to_episode(ep, cfg)` [pet.py:add_to_episode] |
+| `settings.py` | Settings and character profiles:<br>• `load_settings`, `save_settings`, `public_settings`, `write_json` (atomic)<br>• `load_character`, `save_character`, `speaker_names`, `valid_id`<br>• `LOOK_PRESETS`, `SECRETS`, `SERVER_OWNED`<br>[settings.py:load_settings,public_settings] |
+| `prepare_character.py` / `character_preview.py` | Blender `-- <vrm> [--tex 128] [--decimate 0.5] [--out x.blend]`. Character pictures: `character_preview.py <id>… \| --actor <id>` [prepare_character.py, character_preview.py:preview] |
+| `fonts.py` | `list_fonts` [fonts.py:list_fonts] |
+
+### Making several videos
+
+| Module | Entry points |
+|---|---|
+| `batch.py` | CLI `batch.py <spec.json>`. At most `MAX_IDEAS` 10. Importable: `title_for`, `wait_job`, `drafts` [batch.py:main] |
+| `series.py` | CLI `series.py <spec.json>`. Importable: `call(base, method, path, body)` (sends the header `X-Studio-Job: 1`), `LENGTHS`, `slug` [series.py:call] |
+| `randomvid.py`, `autopick.py` | `randomvid.item(rng, template_ids)`, `CARDS`. `autopick.plan_items`, `pick_kind`, `guest_fit`, `co_star_ids` [randomvid.py:item, autopick.py:plan_items] |
+| `weekly.py` | `due`, `state`, `mark_ran`, `spec_for`, `pick`, `kind_rank`, `roll_brainrot`, `calendar_for` [weekly.py:due,pick] |
+| `ideas.py` | CLI `ideas.py fetch [source]`. Importable: `SOURCES`, `load`, `add`, `mark_used`, `fresh`, `fetch`, `gather`, `pick_ideas`, `name_problem` [ideas.py:fetch] |
+| `feature_tests.py` | CLI `feature_tests.py [list] [names] [--save-only] [--port N]` [feature_tests.py:main] |
+| `fx_preview.py` | CLI `fx_preview.py [effect…]` [fx_preview.py:render] |
+
+### Posting and stats
+
+| Module | Entry points |
+|---|---|
+| `igpost.py` | CLI `igpost.py <video> [--spec json] [--check]`. Importable: `post`, `reels_copy`, `spec_problems`; `PostError` [igpost.py:post] |
+| `igreply.py` | Comment keywords and DM replies. CLI `igreply.py [run [--dry] \| check \| words \| forget <user>]`. Importable:<br>• `run_once`, `retry_failed`, `forget`<br>• `pick_word`, `cta_of`, `keyword_shots`, `file_for`<br>• `renew_token`, `token_state`<br>[igreply.py:run_once] |
+| `fbpost.py` | CLI `fbpost.py <video> [--spec json] [--check]`. Importable: `post`, `pages`, `problems`; `KINDS` `video\|reel` [fbpost.py:post] |
+| `ytpost.py` | CLI `ytpost.py <video> [--spec json] [--check] [--discord-test]`. Importable:<br>• `post`, `auth_url`, `finish_connect`, `access_token`<br>• `quota`, `spend`<br>• `tell_discord`<br>[ytpost.py:post,quota] |
+| `ttpost.py` | CLI `ttpost.py [video] [--spec JSON-file] [--check]`. Importable: `post` (inbox drafts), `auth_url`, `finish_connect`, `disconnect`, `chunks`, `redirect_for` [ttpost.py:post] |
+| `postiz.py` | CLI `postiz.py channels \| captions <video> \| draft <video> [--posts f] [--mp4] [--date ISO]` prints `POSTIZ_RESULT=`. Importable: `draft`, `captions`, `next_slot`, `cover_for` [postiz.py:draft] |
+| `zipline.py` | CLI `zipline.py check \| upload <file> [--fresh]` prints `ZIPLINE_URL=`. Importable: `upload`, `check`, `folder_id`; `CutOff` [zipline.py:upload] |
+| `schedule.py` | `PLATFORMS` (instagram, facebook, youtube, tiktok), `add`, `move`, `update`, `cancel`, `delete`, `next_slot`, `tick`, `month`; `STATUSES` [schedule.py:PLATFORMS,tick] |
+| `stats.py` | CLI `stats.py fetch` (with no argument it prints the summary). Importable: `fetch_all`, `fetch_youtube`, `fetch_facebook`, `fetch_postiz`, `update`, `summary`, `match` [stats.py:fetch_all] |
+
+## Invariants
+
+**Render**
+
+- `run_episode` deletes `picture.key` before a render and writes it only after a good one.
+  - Frames are reused only when the picture key matches and the frames are complete.
+  - A resumed render needs `partial.key` to equal the picture key [run_episode.py:picture_key,frames_complete].
+- `--no-render` and `--no-keyword` exit when `timing.json` is missing or has a different shot count [run_episode.py:main].
+- Voice cache files are written to `.part.wav` and then renamed. The cache key is `sha1(text+voice)[:16]`. A `local` voice falls back to Edge, and Edge falls back to Windows [run_episode.py:tts].
+- These steps never fail a render: the cover, the check (`review.check`), the fact check and the souvenir [review.py:check, factcheck.py:main, cover.py:make].
+- Blender stops with `SystemExit` on an unknown set, animation, mark or camera. The springs take at least `ceil(96/FPS)` substeps a frame [blender_build.py:Smoother].
+- **Holding things.** A held thing is 0.12–0.3 m on its biggest side, or 0.42 m when it has writing. Demo things are 0.42–0.9 m. An arrival path stays 0.9 m (`CROSS_GAP`) away from her [blender_cast.py:build,offstage].
+
+**Director**
+
+- At most 2 walks a video (`MAX_WALKS`).
+- Main characters are never cast.
+- A speaking person is never played by an imported model [autodirect.py:direct, castcards.py:card_for, run_episode.py:resolve_cast].
+- Auto passes never touch the hook, other speakers' lines or cutaways. A camera or expression set in the script wins (shot flags `_set_cam` / `_set_expr`) [direct_story.py:face_closeups,steady_cameras].
+- Ready places and maps are tried first, at a fit of `READY_FIT` 0.34. Made sets need 0.5 (0.25 with `loose`) [direct_places.py:match_set].
+
+**Writer and AI**
+
+- `llm` tries routes in this order: OpenRouter, then the big server (text only), then this PC.
+  - With local AI off, a failure raises `LocalOff`.
+  - `chat_json` returns a dict or raises `ValueError` [llm.py:chat_json].
+- Review and polish fixes are rejected if they drop a `+name`, contain `[`, or run long [llm_writer.py:review_script].
+
+**Sets and props**
+
+- A new set never overwrites another set: `_2`, `_3`… are added to the id [make_set.py:create_set, opart_set.py:save].
+- Your copy in `sets/` wins over a ready place [setgen.py:recipe_path].
+- The imported index is never read as empty. A broken file falls back to the backup, else raises `IndexBroken`. Saves take a cross-process lock and use a three-way merge [imported.py:load_index,save_index].
+- A stock id is unique; `add_more` raises on a clash. Matching needs the name's head word in a phrase, and the longest phrase wins [stock_props.py:add_more,match].
+
+**Posting**
+
+- Postiz posts are always drafts [postiz.py:draft].
+- TikTok only gets inbox drafts [ttpost.py:post].
+- A private YouTube video is never announced on Discord, and Discord mentions are off [ytpost.py:tell_discord].
+- YouTube uploads stop when the quota (Pacific day) runs out [ytpost.py:post].
+- Instagram comments get one answer each. Answer records older than 90 days are dropped on save [igreply.py:run_once].
+- Instagram Reels must be 3 s–15 min, at most 300 MB, 23–60 fps [igpost.py:spec_problems].
+- Facebook Reels must be 3–90 s at 9:16 [fbpost.py:problems].
+- A scheduled post cannot be changed while it is posting. More than 12 h late marks it `missed` [schedule.py:tick].
+
+**Settings and safety**
+
+- Secrets never reach the browser. Masked values are restored on save, and `SERVER_OWNED` keys are kept [settings.py:public_settings].
+- Tokens and keys are left out of error text [igreply.py:graph, stats.py:_why, zipline.py:_req].
+- **Deletes go to `.trash`.** Nothing is hard-deleted. Replaced or deleted things move to `.trash` folders:
+  - actors, props, packs and sets;
+  - an old `home` room;
+  - an old sound, moved only after the new one is made.
+  [actors.py:remove, imported.py:delete_models, make_set.py:backup_set, sfx.py:generate_sound]
+- Trace events never raise, and they are off under unittest [studiotrace.py:event].
+- `missed_places.record` never raises, and it is also off under unittest [missed_places.py:record].
+
+## Side Effects
+
+**Processes started:**
+
+- Blender (`BLENDER` env, else the 5.3 path);
+- ffmpeg/ffprobe (`FFMPEG`);
+- the voice-venv Python;
+- PowerShell `System.Speech` for the Windows voice.
+
+[run_episode.py:tool]
+
+**Network: local AI and tools**
+
+- Ollama `/api/chat`, `/api/tags`, `/api/ps` [llm.py:_chat].
+- OpenRouter [llm.py:openrouter_chat].
+- ComfyUI `/prompt`, `/history`, `/view`, `/upload/image` [comfy.py:txt2img, model3d.py:run].
+
+**Network: fact check, ideas and voices**
+
+- Wikipedia [factcheck.py].
+- The idea sources: Google Trends and News, Wikimedia, NASA, Nager.Date, Bluesky, Hacker News, YouTube, Redlib, Arctic Shift [ideas.py:gather].
+- Edge TTS and ElevenLabs [run_episode.py:tts].
+
+**Network: posting, stats and links**
+
+- Instagram/Facebook Graph [igpost.py, fbpost.py, igreply.py].
+- YouTube Data and Analytics, Google OAuth [ytpost.py, stats.py].
+- TikTok Open API [ttpost.py].
+- Postiz [postiz.py].
+- Zipline [zipline.py].
+- Discord webhooks [ytpost.py:tell_discord].
+- The studio's own HTTP API [batch.py, series.py, feature_tests.py].
+
+**Files written, by folder**
+
+| Folder | Written by |
+|---|---|
+| `build/` | Renders: `build/<name>[__preview]/` (frames, audio, `resolved.json`, `timing.json`, `captions.ass`, `facts.json`, `cover.json`), `tts_cache/`, `translations.json`.<br>AI and tools: `research/`, `remote_down.json`, `cloud_spend.json`, `missed_places.json`.<br>Posting: `youtube_quota.json`, `tiktok_token.json`, `postiz_slots.json`, `weekly_plan.json`, `igpost/`, `schedule/`. |
+| `output/` | Video files: `<name>.mp4`, `_shots.png`, `_cover.jpg`/`_cover_b.jpg`, `_check.json`, `_nokw.mp4`, `previews/`, `gifs/`.<br>Post records: `instagram.json`, `facebook.json`, `youtube.json`, `tiktok.json`, `schedule.json`, `zipline.json`. |
+| `assets/` | `props/`, `anims/`, `actors/`, `imported/` (`index.json`, backups, snapshots, previews), `ideas/ideas.json`, `stats/` (`stats.json`, `replies.json`, `token.json`), `sfx/`, `music/`, `frames/`, `fx_previews/`, `characters/`.<br>Repo-tracked, rebuilt only by their CLIs: `stock/` (previews, art) and `ready_sets/`. |
+| `sets/` | `<id>.json`, `.png`, `.glb`, texture folders, `themes/`, `.hidden.json`, `home.json`, `.trash/`. |
+| `config/settings.json` | Settings saves. The posting modules write only their own tokens there [ytpost.py:_store, ttpost.py:_store, igreply.py:_store_token]. |
+| `logs/trace/` | Trace events and their pictures, pruned after 30 days by `prune` [studiotrace.py:event,prune]. |
+
+**Other:**
+
+- Blender keeps the CONSTANT keyframe-interpolation preference after `attach_to_hand` runs [blender_cast.py:attach_to_hand].
+- `resolve_scenes` writes the ids of sets it made back into the episode file [run_episode.py:resolve_scenes].
+
+## Verification
+
+```powershell
+python -m unittest discover tests
+```
+
+To check Blender code without rendering, run an episode copy that has `"_no_render": true`. It builds everything and writes `timing.json`. For a quick look without a full render, use `run_episode.py episodes/<id>.json --preview storyboard`.

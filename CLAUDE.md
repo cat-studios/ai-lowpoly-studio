@@ -1779,6 +1779,9 @@ in 41 s, a new angle every 2 words: wide, shake, dramatic, close-up, side in 3 s
   -> Story sound cues), episode `cues: false`. New built-in slots in `sfx.SLOTS` (no trigger words); `run_episode`
   synthesises any missing built-in at the start of a render (it only checked boom.wav).
 
+## Her back to the camera after a chair (2026-12-08, production "What if your coming out was a homemade meal?"; dev storyboard `zz_check_chair`; NOT yet re-rendered)
+- A `sit on chair` shot in her room put her on the desk chair (rot pi, facing the wall): the dramatic camera stood in her hair / the wall, and her yaw stayed the chair's for the REST of the video (`build_track` kept `yaw = y1`) - every camera after shot 4 saw her back. Now a one-shot turn (`_yaw`: seat, lie-down, hug) ends with its shot (`yaw_start`), `fix_faces` snaps the next shot's start to the new facing at the cut (`snap`), and a sit picks a seat facing the room (`seat_place(facing=True)`: cos(rot) >= `SEAT_AWAY` 0.35) - the asked kind, then any seat word - before a turned-away one, on which she then sits facing the room.
+
 ## The web app's look (2026-12-08, an "unslop" redesign the user ran on the whole app; browser-checked in dev, desktop
 + phone; the user chose: tone the Create page's magic down, replace ALL emoji, dark only)
 - **Colours** (`web/style.css` `:root`): graphite surfaces `--deep / --bg / --panel / --panel2 / --raised`, hairlines
