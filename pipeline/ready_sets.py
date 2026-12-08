@@ -158,7 +158,7 @@ PLACES = {
     ),
     "r_library": dict(
         name="Library", indoor=True, floor="planks", light="sunset", ambience="amb_room", lamps="chandelier",
-        words="library book books reading read story novel quiet study librarian author shelf",
+        words="library book books reading read story novel quiet study librarian author shelf old dusty",
         description="A quiet old library: tall bookcases, a reading table, an armchair and a card catalogue.",
         palette=dict(floor=["#8a5a3a", "#7a4a2a"], wall="#d8c8a8", trim="#5a3a22", accent="#3a7a5a",
                      fog="#e8dcc0", light="#ffd28a"),
