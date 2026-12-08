@@ -1,0 +1,801 @@
+{
+  "id": "r_concrete_overlook",
+  "name": "Concrete Overlook",
+  "description": "Bare concrete pillars at the edge of a yellow-green field, a faint city skyline far away.",
+  "words": "dreamcore concrete overlook pillars liminal field yellow field city far away skyline lonely weirdcore dream empty",
+  "theme": "ready:r_concrete_overlook",
+  "style": "ready",
+  "ready": true,
+  "indoor": false,
+  "light": "day",
+  "night": false,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#c4cc5a"
+    ],
+    "wall": "#c8c4bc",
+    "trim": "#8a8a80",
+    "accent": "#b8b4ac",
+    "fog": "#a8cfee"
+  },
+  "floor": "grass",
+  "fog": [
+    16.0,
+    48.0
+  ],
+  "props": [
+    {
+      "kind": "st_stone_pillar",
+      "pos": [
+        -2.6,
+        2.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.6
+    },
+    {
+      "kind": "st_stone_pillar",
+      "pos": [
+        -2.6,
+        6.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.6
+    },
+    {
+      "kind": "st_broken_pillar",
+      "pos": [
+        2.8,
+        4.0
+      ],
+      "rot": 0.3491,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_bollards",
+      "pos": [
+        0.8,
+        1.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_city_skyline",
+      "pos": [
+        1.0,
+        30.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.2
+    },
+    {
+      "kind": "hill",
+      "pos": [
+        8.0,
+        18.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 7.0
+    }
+  ],
+  "custom_props": {
+    "st_stone_pillar": {
+      "kind": "stone_pillar",
+      "name": "Stone pillar",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.636,
+      "height": 4.0,
+      "width": 0.9,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.15
+          ],
+          "size": [
+            0.9,
+            0.9,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8b4aa",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            2.0
+          ],
+          "size": [
+            0.6,
+            0.6,
+            3.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8b4aa",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            3.85
+          ],
+          "size": [
+            0.9,
+            0.9,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8b4aa",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.4
+          ],
+          "size": [
+            0.7,
+            0.7,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8b4aa",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            3.6
+          ],
+          "size": [
+            0.7,
+            0.7,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8b4aa",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3,
+            0.0,
+            2.0
+          ],
+          "size": [
+            0.04,
+            0.04,
+            3.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9a968c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0002,
+            0.3,
+            2.0
+          ],
+          "size": [
+            0.04,
+            0.04,
+            3.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9a968c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3,
+            0.0005,
+            2.0
+          ],
+          "size": [
+            0.04,
+            0.04,
+            3.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9a968c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0007,
+            -0.3,
+            2.0
+          ],
+          "size": [
+            0.04,
+            0.04,
+            3.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9a968c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "stone_pillar",
+      "variant": "stone",
+      "category": "Castle",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_broken_pillar": {
+      "kind": "broken_pillar",
+      "name": "Broken pillar",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.786,
+      "height": 1.9,
+      "width": 1.281,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.0474,
+            0.0285,
+            0.1139
+          ],
+          "size": [
+            0.854,
+            0.854,
+            0.2277
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#7c786f",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0474,
+            0.0285,
+            0.9015
+          ],
+          "size": [
+            0.5883,
+            0.5883,
+            1.4234
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8a49c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0474,
+            0.0285,
+            1.6606
+          ],
+          "size": [
+            0.5883,
+            0.5883,
+            0.2847
+          ],
+          "rot": [
+            12,
+            8,
+            0
+          ],
+          "color": "#a8a49c",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            0.4745,
+            -0.2562,
+            0.1139
+          ],
+          "size": [
+            0.3321,
+            0.2847,
+            0.2277
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#7c786f",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            -0.5219,
+            -0.3511,
+            0.0759
+          ],
+          "size": [
+            0.2372,
+            0.2088,
+            0.1518
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8a49c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "broken_pillar",
+      "variant": null,
+      "category": "Ruins",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_bollards": {
+      "kind": "bollards",
+      "name": "Bollards",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.911,
+      "height": 0.9,
+      "width": 1.81,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.8,
+            0.0,
+            0.45
+          ],
+          "size": [
+            0.2,
+            0.2,
+            0.9
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.45
+          ],
+          "size": [
+            0.2,
+            0.2,
+            0.9
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.8,
+            0.0,
+            0.45
+          ],
+          "size": [
+            0.2,
+            0.2,
+            0.9
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.8,
+            0.0,
+            0.78
+          ],
+          "size": [
+            0.21,
+            0.21,
+            0.08
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.78
+          ],
+          "size": [
+            0.21,
+            0.21,
+            0.08
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.8,
+            0.0,
+            0.78
+          ],
+          "size": [
+            0.21,
+            0.21,
+            0.08
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "bollards",
+      "variant": null,
+      "category": "Street",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_city_skyline": {
+      "kind": "city_skyline",
+      "name": "City skyline",
+      "looks": "",
+      "place": "far",
+      "on": "floor",
+      "radius": 15.019,
+      "height": 14.0,
+      "width": 30.0,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -13.5,
+            0.0,
+            3.0
+          ],
+          "size": [
+            3.0,
+            1.5,
+            6.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8b8cc",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -10.0,
+            0.0,
+            5.0
+          ],
+          "size": [
+            3.5,
+            1.5,
+            10.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8b8cc",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -6.5,
+            0.0,
+            3.5
+          ],
+          "size": [
+            2.5,
+            1.5,
+            7.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8b8cc",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -3.5,
+            0.0,
+            7.0
+          ],
+          "size": [
+            3.0,
+            1.5,
+            14.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8b8cc",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            4.5
+          ],
+          "size": [
+            3.5,
+            1.5,
+            9.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8b8cc",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            3.5,
+            0.0,
+            6.0
+          ],
+          "size": [
+            2.5,
+            1.5,
+            12.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8b8cc",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            6.5,
+            0.0,
+            4.0
+          ],
+          "size": [
+            3.0,
+            1.5,
+            8.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8b8cc",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            10.0,
+            0.0,
+            6.5
+          ],
+          "size": [
+            3.5,
+            1.5,
+            13.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8b8cc",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            13.5,
+            0.0,
+            3.5
+          ],
+          "size": [
+            3.0,
+            1.5,
+            7.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8b8cc",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "city_skyline",
+      "variant": "day",
+      "category": "Buildings",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_wind",
+  "textures": {},
+  "particles": [],
+  "created": 0,
+  "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#b8ccff",
+      0.55
+    ],
+    "rim": [
+      "#fff2d6",
+      1200.0
+    ]
+  },
+  "contact_shadows": true,
+  "materials": {
+    "floor": "grass",
+    "wall": "plaster"
+  },
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      3.0
+    ],
+    "pillar": [
+      2.8,
+      2.61
+    ]
+  }
+}

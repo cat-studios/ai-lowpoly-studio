@@ -1,0 +1,1638 @@
+{
+  "id": "r_pastel_poolrooms",
+  "name": "Pastel Poolrooms",
+  "description": "Pink and yellow tiles under shallow water, teal walls and round pink doors with portholes.",
+  "words": "dreamcore poolrooms pool rooms pastel pool tiles tiled water liminal weirdcore backrooms round doors",
+  "theme": "ready:r_pastel_poolrooms",
+  "style": "ready",
+  "ready": true,
+  "indoor": true,
+  "light": "day",
+  "night": false,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#f7c1d2",
+      "#f2e08a"
+    ],
+    "wall": "#8fd8d0",
+    "trim": "#f7c1d2",
+    "accent": "#f4a0b8",
+    "fog": "#e8fbff",
+    "water": "#9fe6f0"
+  },
+  "floor": "checker_small",
+  "fog": [
+    12.0,
+    30.0
+  ],
+  "props": [
+    {
+      "kind": "base_lamps",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "water",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_round_door",
+      "pos": [
+        -1.8,
+        3.72
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_round_door__yellow",
+      "pos": [
+        2.4,
+        3.72
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_tile_block__pink",
+      "pos": [
+        -3.6,
+        1.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 0.7
+    },
+    {
+      "kind": "st_tile_block__teal",
+      "pos": [
+        3.6,
+        0.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 0.6
+    },
+    {
+      "kind": "st_rubber_duck",
+      "pos": [
+        1.0,
+        -0.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "base_lamps": {
+      "kind": "base_lamps",
+      "name": "base lamps",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -2.2,
+            1.2,
+            4.85
+          ],
+          "size": [
+            1.4,
+            0.3,
+            0.08
+          ],
+          "color": "#d8dde5"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -2.2,
+            1.2,
+            4.78
+          ],
+          "size": [
+            1.3,
+            0.22,
+            0.04
+          ],
+          "color": "#f8ffff",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2,
+            1.2,
+            4.85
+          ],
+          "size": [
+            1.4,
+            0.3,
+            0.08
+          ],
+          "color": "#d8dde5"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2,
+            1.2,
+            4.78
+          ],
+          "size": [
+            1.3,
+            0.22,
+            0.04
+          ],
+          "color": "#f8ffff",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            2.4,
+            1.2,
+            4.85
+          ],
+          "size": [
+            1.4,
+            0.3,
+            0.08
+          ],
+          "color": "#d8dde5"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            2.4,
+            1.2,
+            4.78
+          ],
+          "size": [
+            1.3,
+            0.22,
+            0.04
+          ],
+          "color": "#f8ffff",
+          "glow": true
+        }
+      ],
+      "exact": true,
+      "height": 5.0,
+      "radius": 0.0,
+      "by": "base",
+      "source": "base",
+      "place": "wall"
+    },
+    "st_round_door": {
+      "kind": "round_door",
+      "name": "Round door",
+      "looks": "",
+      "place": "wall",
+      "on": "floor",
+      "radius": 1.729,
+      "height": 2.4,
+      "width": 2.4,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.045,
+            1.2
+          ],
+          "size": [
+            2.4,
+            2.4,
+            0.2
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.015,
+            1.2
+          ],
+          "size": [
+            2.1,
+            2.1,
+            0.14
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#f4a0b8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.095,
+            1.4
+          ],
+          "size": [
+            0.6,
+            0.6,
+            0.03
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.115,
+            1.4
+          ],
+          "size": [
+            0.48,
+            0.48,
+            0.03
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#bfe6f5",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.65,
+            -0.115,
+            1.05
+          ],
+          "size": [
+            0.1,
+            0.06,
+            0.25
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "round_door",
+      "variant": "pink",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_round_door__yellow": {
+      "kind": "round_door",
+      "name": "Round door",
+      "looks": "",
+      "place": "wall",
+      "on": "floor",
+      "radius": 1.729,
+      "height": 2.4,
+      "width": 2.4,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.045,
+            1.2
+          ],
+          "size": [
+            2.4,
+            2.4,
+            0.2
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.015,
+            1.2
+          ],
+          "size": [
+            2.1,
+            2.1,
+            0.14
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#f2d870",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.095,
+            1.4
+          ],
+          "size": [
+            0.6,
+            0.6,
+            0.03
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.115,
+            1.4
+          ],
+          "size": [
+            0.48,
+            0.48,
+            0.03
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#bfe6f5",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.65,
+            -0.115,
+            1.05
+          ],
+          "size": [
+            0.1,
+            0.06,
+            0.25
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "round_door",
+      "variant": "yellow",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_tile_block__pink": {
+      "kind": "tile_block",
+      "name": "Tiled block",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.839,
+      "height": 2.4,
+      "width": 2.422,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.011,
+            0.011,
+            1.2
+          ],
+          "size": [
+            2.4,
+            2.4,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f7c1d2",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.811,
+            -1.195,
+            1.2
+          ],
+          "size": [
+            0.02,
+            0.01,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffffff",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.011,
+            -1.195,
+            0.4
+          ],
+          "size": [
+            2.4,
+            0.01,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffffff",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.195,
+            -0.789,
+            1.2
+          ],
+          "size": [
+            0.01,
+            0.02,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffffff",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.195,
+            0.011,
+            0.4
+          ],
+          "size": [
+            0.01,
+            2.4,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffffff",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.411,
+            -1.195,
+            1.2
+          ],
+          "size": [
+            0.02,
+            0.01,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffffff",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.011,
+            -1.195,
+            0.8
+          ],
+          "size": [
+            2.4,
+            0.01,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffffff",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.195,
+            -0.389,
+            1.2
+          ],
+          "size": [
+            0.01,
+            0.02,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffffff",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.195,
+            0.011,
+            0.8
+          ],
+          "size": [
+            0.01,
+            2.4,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffffff",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.011,
+            -1.195,
+            1.2
+          ],
+          "size": [
+            0.02,
+            0.01,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffffff",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.011,
+            -1.195,
+            1.2
+          ],
+          "size": [
+            2.4,
+            0.01,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffffff",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.195,
+            0.011,
+            1.2
+          ],
+          "size": [
+            0.01,
+            0.02,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffffff",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.195,
+            0.011,
+            1.2
+          ],
+          "size": [
+            0.01,
+            2.4,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffffff",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.389,
+            -1.195,
+            1.2
+          ],
+          "size": [
+            0.02,
+            0.01,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffffff",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.011,
+            -1.195,
+            1.6
+          ],
+          "size": [
+            2.4,
+            0.01,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffffff",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.195,
+            0.411,
+            1.2
+          ],
+          "size": [
+            0.01,
+            0.02,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffffff",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.195,
+            0.011,
+            1.6
+          ],
+          "size": [
+            0.01,
+            2.4,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffffff",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.789,
+            -1.195,
+            1.2
+          ],
+          "size": [
+            0.02,
+            0.01,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffffff",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.011,
+            -1.195,
+            2.0
+          ],
+          "size": [
+            2.4,
+            0.01,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffffff",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.195,
+            0.811,
+            1.2
+          ],
+          "size": [
+            0.01,
+            0.02,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffffff",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.195,
+            0.011,
+            2.0
+          ],
+          "size": [
+            0.01,
+            2.4,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffffff",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.011,
+            -1.201,
+            1.32
+          ],
+          "size": [
+            1.1,
+            1.1,
+            0.02
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#2a3a4a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            1.201,
+            0.011,
+            1.32
+          ],
+          "size": [
+            1.1,
+            1.1,
+            0.02
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#2a3a4a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "tile_block",
+      "variant": "pink",
+      "category": "Buildings",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_tile_block__teal": {
+      "kind": "tile_block",
+      "name": "Tiled block",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.839,
+      "height": 2.4,
+      "width": 2.422,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.011,
+            0.011,
+            1.2
+          ],
+          "size": [
+            2.4,
+            2.4,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fd8d0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.811,
+            -1.195,
+            1.2
+          ],
+          "size": [
+            0.02,
+            0.01,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffffff",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.011,
+            -1.195,
+            0.4
+          ],
+          "size": [
+            2.4,
+            0.01,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffffff",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.195,
+            -0.789,
+            1.2
+          ],
+          "size": [
+            0.01,
+            0.02,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffffff",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.195,
+            0.011,
+            0.4
+          ],
+          "size": [
+            0.01,
+            2.4,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffffff",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.411,
+            -1.195,
+            1.2
+          ],
+          "size": [
+            0.02,
+            0.01,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffffff",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.011,
+            -1.195,
+            0.8
+          ],
+          "size": [
+            2.4,
+            0.01,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffffff",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.195,
+            -0.389,
+            1.2
+          ],
+          "size": [
+            0.01,
+            0.02,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffffff",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.195,
+            0.011,
+            0.8
+          ],
+          "size": [
+            0.01,
+            2.4,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffffff",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.011,
+            -1.195,
+            1.2
+          ],
+          "size": [
+            0.02,
+            0.01,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffffff",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.011,
+            -1.195,
+            1.2
+          ],
+          "size": [
+            2.4,
+            0.01,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffffff",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.195,
+            0.011,
+            1.2
+          ],
+          "size": [
+            0.01,
+            0.02,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffffff",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.195,
+            0.011,
+            1.2
+          ],
+          "size": [
+            0.01,
+            2.4,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffffff",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.389,
+            -1.195,
+            1.2
+          ],
+          "size": [
+            0.02,
+            0.01,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffffff",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.011,
+            -1.195,
+            1.6
+          ],
+          "size": [
+            2.4,
+            0.01,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffffff",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.195,
+            0.411,
+            1.2
+          ],
+          "size": [
+            0.01,
+            0.02,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffffff",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.195,
+            0.011,
+            1.6
+          ],
+          "size": [
+            0.01,
+            2.4,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffffff",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.789,
+            -1.195,
+            1.2
+          ],
+          "size": [
+            0.02,
+            0.01,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffffff",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.011,
+            -1.195,
+            2.0
+          ],
+          "size": [
+            2.4,
+            0.01,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffffff",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.195,
+            0.811,
+            1.2
+          ],
+          "size": [
+            0.01,
+            0.02,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffffff",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.195,
+            0.011,
+            2.0
+          ],
+          "size": [
+            0.01,
+            2.4,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffffff",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.011,
+            -1.201,
+            1.32
+          ],
+          "size": [
+            1.1,
+            1.1,
+            0.02
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#2a3a4a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            1.201,
+            0.011,
+            1.32
+          ],
+          "size": [
+            1.1,
+            1.1,
+            0.02
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#2a3a4a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "tile_block",
+      "variant": "teal",
+      "category": "Buildings",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_rubber_duck": {
+      "kind": "rubber_duck",
+      "name": "Rubber duck",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.194,
+      "height": 0.25,
+      "width": 0.255,
+      "parts": [
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0137,
+            0.0727
+          ],
+          "size": [
+            0.2364,
+            0.2727,
+            0.1455
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            -0.0772,
+            0.1818
+          ],
+          "size": [
+            0.1455,
+            0.1364,
+            0.1364
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.159,
+            0.1727
+          ],
+          "size": [
+            0.0727,
+            0.0636,
+            0.0273
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0409,
+            -0.1318,
+            0.2091
+          ],
+          "size": [
+            0.0273,
+            0.0182,
+            0.0273
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0409,
+            -0.1318,
+            0.2091
+          ],
+          "size": [
+            0.0273,
+            0.0182,
+            0.0273
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.1501,
+            0.1273
+          ],
+          "size": [
+            0.0545,
+            0.0455,
+            0.0727
+          ],
+          "rot": [
+            -40,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.1091,
+            0.0228,
+            0.0909
+          ],
+          "size": [
+            0.0364,
+            0.1273,
+            0.0727
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.1091,
+            0.0228,
+            0.0909
+          ],
+          "size": [
+            0.0364,
+            0.1273,
+            0.0727
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "rubber_duck",
+      "variant": null,
+      "category": "Toys",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_waves",
+  "textures": {},
+  "particles": [],
+  "created": 0,
+  "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#b8ccff",
+      0.55
+    ],
+    "rim": [
+      "#f8ffff",
+      1200.0
+    ]
+  },
+  "contact_shadows": true,
+  "fixed_colours": true,
+  "materials": {
+    "floor": "tile_small",
+    "wall": "tile_small"
+  },
+  "room": [
+    10.0,
+    8.0
+  ],
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      2.2
+    ],
+    "duck": [
+      1.0,
+      -1.39
+    ]
+  }
+}

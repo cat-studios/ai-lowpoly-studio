@@ -184,13 +184,16 @@ cards and in the series popup.
 
 ### Sets
 Four tabs, each with previews and walkable places:
-- **🏛 Ready places** - 101 places built by hand for the vertical wide shot (no AI, the same every time): her room,
+- **🏛 Ready places** - 114 places built by hand for the vertical wide shot (no AI, the same every time): her room,
   Cafe, Park, homes (bedroom, kitchen, living room, bathroom, dining room, attic, hotel room), shops and food (bakery,
   supermarket, pizzeria, sushi bar, pub, ice cream parlour, toy, flower, pet and book shops, boutique, salon), work and
   town (office, classroom, hospital, vet, police station, bank, courtroom, post office, airport, news studio...), fun
   (arcade, cinema, bowling, nightclub, gym, amusement park, circus...), fantasy and history (castle, wizard's tower,
   dungeon, witch's cottage, pharaoh's tomb, haunted house, spaceship, alien planet...) and outside (beach, jungle,
-  volcano, mountain top, zen garden, graveyard, harbour, tropical island, night market, parade ground...). They're dressed with stock
+  volcano, mountain top, zen garden, graveyard, harbour, tropical island, night market, parade ground...), suburbs (a
+  suburban street, a cul-de-sac at sunset, a suburb at night) and ten dreamcore places (endless hills with a monolith,
+  a pink suburb, poolrooms by day and by night, a porthole corridor, tiled and white stairwells, a road above the
+  clouds, a vending hall at night, a concrete overlook). They're dressed with stock
   props and lit with the studio's own light setup.
   **When a video needs a place, a ready place (or a game map) that fits is always used first** - a new set is only
   made when none fits. ✏️ Edit and 🗺 Layout save your own copy (the original stays for updates); 🗑 hides a place and
@@ -251,7 +254,7 @@ pictures) and fails if ComfyUI is off · **Only when needed** only draws picture
 never.
 
 ### Assets
-- **🧱 Stock props** - 1,000 low-poly things (alarm clock, mug, trophy, rocket, treasure chest, paintings, sofas, shop shelves...)
+- **🧱 Stock props** - 1,007 low-poly things (alarm clock, mug, trophy, rocket, treasure chest, paintings, sofas, shop shelves...)
   built by hand in code for this studio, in one palette and style. They come with the studio, and the AI and
   ComfyUI never change them. Many have variants: paintings have eight designs, and a mug or a flag comes in several
   colours. The video's words choose a variant ("a sunset painting"); otherwise the same name always gets the same one. A colour
@@ -1120,7 +1123,8 @@ her stand out from the background, and soft shadows under the furniture. Their f
 textures drawn in code (wood planks, tiles with grout, brick, stone, grass, sand...) - soft and blurry like N64
 textures, in the place's own colours. Sofas, beds, cushions and rugs get a woven fabric texture.
 Each video sees a ready place in one of four versions (as built, mirrored with other furniture colours, other wall
-colours, or both - Settings → Sets → "Vary the ready places"); a re-render keeps its version. Made sets and game maps
+colours, or both - Settings → Sets → "Vary the ready places"); a re-render keeps its version. Places whose colours
+are the point (the pink suburb, the poolrooms, the stairwells...) are only mirrored, never recoloured. Made sets and game maps
 get the same lights (and, for made sets, the shadows and textures) - Settings → "Ready-place finish for made sets".
 The gliding camera slides less, or not at all, when a prop would come into the way, and cameras keep clear of tall
 things right in front of the lens.

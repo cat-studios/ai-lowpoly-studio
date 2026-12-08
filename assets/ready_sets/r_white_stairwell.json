@@ -1,0 +1,765 @@
+{
+  "id": "r_white_stairwell",
+  "name": "White Stairwell",
+  "description": "An all-white stairwell, stairs going up into heavy white fog.",
+  "words": "dreamcore white stairwell white stairs stairs fog white room liminal weirdcore heaven dream endless stairs",
+  "theme": "ready:r_white_stairwell",
+  "style": "ready",
+  "ready": true,
+  "indoor": true,
+  "light": "day",
+  "night": false,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#f6f6f4",
+      "#ececea"
+    ],
+    "wall": "#f8f8f6",
+    "trim": "#e0e0dc",
+    "accent": "#ffffff",
+    "fog": "#ffffff"
+  },
+  "floor": "checker_small",
+  "fog": [
+    3.0,
+    13.0
+  ],
+  "props": [
+    {
+      "kind": "st_stairs__white",
+      "pos": [
+        -0.4,
+        1.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_stairs__white",
+      "pos": [
+        2.8,
+        2.6
+      ],
+      "rot": 0.0,
+      "z": 1.6,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_stone_pillar__marble",
+      "pos": [
+        -3.4,
+        2.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_stone_pillar__marble",
+      "pos": [
+        3.8,
+        0.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "st_stairs__white": {
+      "kind": "stairs",
+      "name": "Stairs",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.162,
+      "height": 1.6,
+      "width": 1.259,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.8225,
+            0.0578
+          ],
+          "size": [
+            1.1566,
+            0.2056,
+            0.1157
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.6169,
+            0.1735
+          ],
+          "size": [
+            1.1566,
+            0.2056,
+            0.2313
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.4112,
+            0.2892
+          ],
+          "size": [
+            1.1566,
+            0.2056,
+            0.347
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.2056,
+            0.4048
+          ],
+          "size": [
+            1.1566,
+            0.2056,
+            0.4627
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.5205
+          ],
+          "size": [
+            1.1566,
+            0.2056,
+            0.5783
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.2056,
+            0.6361
+          ],
+          "size": [
+            1.1566,
+            0.2056,
+            0.694
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.4112,
+            0.7518
+          ],
+          "size": [
+            1.1566,
+            0.2056,
+            0.8096
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.6169,
+            0.8675
+          ],
+          "size": [
+            1.1566,
+            0.2056,
+            0.9253
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.8225,
+            0.9831
+          ],
+          "size": [
+            1.1566,
+            0.2056,
+            1.041
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.6104,
+            -0.8225,
+            0.3534
+          ],
+          "size": [
+            0.0321,
+            0.0321,
+            0.6426
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d8d8d8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.6104,
+            -0.4112,
+            0.5847
+          ],
+          "size": [
+            0.0321,
+            0.0321,
+            0.6426
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d8d8d8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.6104,
+            0.0,
+            0.8161
+          ],
+          "size": [
+            0.0321,
+            0.0321,
+            0.6426
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d8d8d8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.6104,
+            0.4112,
+            1.0474
+          ],
+          "size": [
+            0.0321,
+            0.0321,
+            0.6426
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d8d8d8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.6104,
+            0.8225,
+            1.2787
+          ],
+          "size": [
+            0.0321,
+            0.0321,
+            0.6426
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d8d8d8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.6104,
+            0.0129,
+            1.0602
+          ],
+          "size": [
+            0.0386,
+            1.9277,
+            0.0386
+          ],
+          "rot": [
+            31,
+            0,
+            0
+          ],
+          "color": "#d8d8d8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.6104,
+            -0.8225,
+            0.3534
+          ],
+          "size": [
+            0.0321,
+            0.0321,
+            0.6426
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d8d8d8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.6104,
+            -0.4112,
+            0.5847
+          ],
+          "size": [
+            0.0321,
+            0.0321,
+            0.6426
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d8d8d8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.6104,
+            0.0,
+            0.8161
+          ],
+          "size": [
+            0.0321,
+            0.0321,
+            0.6426
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d8d8d8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.6104,
+            0.4112,
+            1.0474
+          ],
+          "size": [
+            0.0321,
+            0.0321,
+            0.6426
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d8d8d8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.6104,
+            0.8225,
+            1.2787
+          ],
+          "size": [
+            0.0321,
+            0.0321,
+            0.6426
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d8d8d8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.6104,
+            0.0129,
+            1.0602
+          ],
+          "size": [
+            0.0386,
+            1.9277,
+            0.0386
+          ],
+          "rot": [
+            31,
+            0,
+            0
+          ],
+          "color": "#d8d8d8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "stairs",
+      "variant": "white",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_stone_pillar__marble": {
+      "kind": "stone_pillar",
+      "name": "Stone pillar",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.636,
+      "height": 4.0,
+      "width": 0.9,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.15
+          ],
+          "size": [
+            0.9,
+            0.9,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efebe4",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            2.0
+          ],
+          "size": [
+            0.6,
+            0.6,
+            3.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efebe4",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            3.85
+          ],
+          "size": [
+            0.9,
+            0.9,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efebe4",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.4
+          ],
+          "size": [
+            0.7,
+            0.7,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efebe4",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            3.6
+          ],
+          "size": [
+            0.7,
+            0.7,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efebe4",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3,
+            0.0,
+            2.0
+          ],
+          "size": [
+            0.04,
+            0.04,
+            3.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9a968c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0002,
+            0.3,
+            2.0
+          ],
+          "size": [
+            0.04,
+            0.04,
+            3.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9a968c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3,
+            0.0005,
+            2.0
+          ],
+          "size": [
+            0.04,
+            0.04,
+            3.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9a968c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0007,
+            -0.3,
+            2.0
+          ],
+          "size": [
+            0.04,
+            0.04,
+            3.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9a968c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "stone_pillar",
+      "variant": "marble",
+      "category": "Castle",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_room",
+  "textures": {},
+  "particles": [],
+  "created": 0,
+  "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#b8ccff",
+      0.55
+    ],
+    "rim": [
+      "#ffffff",
+      1200.0
+    ]
+  },
+  "contact_shadows": true,
+  "fixed_colours": true,
+  "materials": {
+    "floor": "tile_small",
+    "wall": "plaster"
+  },
+  "room": [
+    10.0,
+    8.0
+  ],
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      2.2
+    ],
+    "stairs": [
+      -0.4,
+      -0.16
+    ]
+  }
+}

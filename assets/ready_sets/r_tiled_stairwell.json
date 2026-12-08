@@ -1,0 +1,1145 @@
+{
+  "id": "r_tiled_stairwell",
+  "name": "Tiled Stairwell",
+  "description": "A mint-tiled stairwell: stairs with steel railings and a flowering bush.",
+  "words": "dreamcore tiled stairwell stairs mint tiles tiles staircase liminal weirdcore poolcore dream empty",
+  "theme": "ready:r_tiled_stairwell",
+  "style": "ready",
+  "ready": true,
+  "indoor": true,
+  "light": "day",
+  "night": false,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#a8e0cc",
+      "#94d0bc"
+    ],
+    "wall": "#bdeedc",
+    "trim": "#7ab8a4",
+    "accent": "#f08fb0",
+    "fog": "#e4fbf2"
+  },
+  "floor": "checker_small",
+  "fog": [
+    12.0,
+    30.0
+  ],
+  "props": [
+    {
+      "kind": "base_lamps",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_stairs__mint",
+      "pos": [
+        0.8,
+        1.9
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_flower_bush__pink",
+      "pos": [
+        -2.6,
+        3.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_flower_bush__white",
+      "pos": [
+        3.4,
+        3.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "base_lamps": {
+      "kind": "base_lamps",
+      "name": "base lamps",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -2.2,
+            1.2,
+            4.85
+          ],
+          "size": [
+            1.4,
+            0.3,
+            0.08
+          ],
+          "color": "#d8dde5"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -2.2,
+            1.2,
+            4.78
+          ],
+          "size": [
+            1.3,
+            0.22,
+            0.04
+          ],
+          "color": "#f4fffb",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2,
+            1.2,
+            4.85
+          ],
+          "size": [
+            1.4,
+            0.3,
+            0.08
+          ],
+          "color": "#d8dde5"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2,
+            1.2,
+            4.78
+          ],
+          "size": [
+            1.3,
+            0.22,
+            0.04
+          ],
+          "color": "#f4fffb",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            2.4,
+            1.2,
+            4.85
+          ],
+          "size": [
+            1.4,
+            0.3,
+            0.08
+          ],
+          "color": "#d8dde5"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            2.4,
+            1.2,
+            4.78
+          ],
+          "size": [
+            1.3,
+            0.22,
+            0.04
+          ],
+          "color": "#f4fffb",
+          "glow": true
+        }
+      ],
+      "exact": true,
+      "height": 5.0,
+      "radius": 0.0,
+      "by": "base",
+      "source": "base",
+      "place": "wall"
+    },
+    "st_stairs__mint": {
+      "kind": "stairs",
+      "name": "Stairs",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.162,
+      "height": 1.6,
+      "width": 1.259,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.8225,
+            0.0578
+          ],
+          "size": [
+            1.1566,
+            0.2056,
+            0.1157
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8e0cc",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.6169,
+            0.1735
+          ],
+          "size": [
+            1.1566,
+            0.2056,
+            0.2313
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8e0cc",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.4112,
+            0.2892
+          ],
+          "size": [
+            1.1566,
+            0.2056,
+            0.347
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8e0cc",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.2056,
+            0.4048
+          ],
+          "size": [
+            1.1566,
+            0.2056,
+            0.4627
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8e0cc",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.5205
+          ],
+          "size": [
+            1.1566,
+            0.2056,
+            0.5783
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8e0cc",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.2056,
+            0.6361
+          ],
+          "size": [
+            1.1566,
+            0.2056,
+            0.694
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8e0cc",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.4112,
+            0.7518
+          ],
+          "size": [
+            1.1566,
+            0.2056,
+            0.8096
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8e0cc",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.6169,
+            0.8675
+          ],
+          "size": [
+            1.1566,
+            0.2056,
+            0.9253
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8e0cc",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.8225,
+            0.9831
+          ],
+          "size": [
+            1.1566,
+            0.2056,
+            1.041
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8e0cc",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.6104,
+            -0.8225,
+            0.3534
+          ],
+          "size": [
+            0.0321,
+            0.0321,
+            0.6426
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.6104,
+            -0.4112,
+            0.5847
+          ],
+          "size": [
+            0.0321,
+            0.0321,
+            0.6426
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.6104,
+            0.0,
+            0.8161
+          ],
+          "size": [
+            0.0321,
+            0.0321,
+            0.6426
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.6104,
+            0.4112,
+            1.0474
+          ],
+          "size": [
+            0.0321,
+            0.0321,
+            0.6426
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.6104,
+            0.8225,
+            1.2787
+          ],
+          "size": [
+            0.0321,
+            0.0321,
+            0.6426
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.6104,
+            0.0129,
+            1.0602
+          ],
+          "size": [
+            0.0386,
+            1.9277,
+            0.0386
+          ],
+          "rot": [
+            31,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.6104,
+            -0.8225,
+            0.3534
+          ],
+          "size": [
+            0.0321,
+            0.0321,
+            0.6426
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.6104,
+            -0.4112,
+            0.5847
+          ],
+          "size": [
+            0.0321,
+            0.0321,
+            0.6426
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.6104,
+            0.0,
+            0.8161
+          ],
+          "size": [
+            0.0321,
+            0.0321,
+            0.6426
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.6104,
+            0.4112,
+            1.0474
+          ],
+          "size": [
+            0.0321,
+            0.0321,
+            0.6426
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.6104,
+            0.8225,
+            1.2787
+          ],
+          "size": [
+            0.0321,
+            0.0321,
+            0.6426
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.6104,
+            0.0129,
+            1.0602
+          ],
+          "size": [
+            0.0386,
+            1.9277,
+            0.0386
+          ],
+          "rot": [
+            31,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "stairs",
+      "variant": "mint",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_flower_bush__pink": {
+      "kind": "flower_bush",
+      "name": "Flower bush",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.989,
+      "height": 1.0,
+      "width": 1.556,
+      "parts": [
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.1111,
+            0.0,
+            0.5
+          ],
+          "size": [
+            1.3333,
+            1.2222,
+            1.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.3889,
+            -0.1111,
+            0.3889
+          ],
+          "size": [
+            0.7778,
+            0.7778,
+            0.6667
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.3666,
+            -0.1935,
+            0.5371
+          ],
+          "size": [
+            0.1778,
+            0.1111,
+            0.1778
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.1997,
+            -0.4211,
+            0.8327
+          ],
+          "size": [
+            0.1778,
+            0.1111,
+            0.1778
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0757,
+            -0.5211,
+            0.5654
+          ],
+          "size": [
+            0.1778,
+            0.1111,
+            0.1778
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.3635,
+            -0.4584,
+            0.5116
+          ],
+          "size": [
+            0.1778,
+            0.1111,
+            0.1778
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.5631,
+            -0.255,
+            0.8275
+          ],
+          "size": [
+            0.1778,
+            0.1111,
+            0.1778
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.5945,
+            -0.1748,
+            0.5349
+          ],
+          "size": [
+            0.1778,
+            0.1111,
+            0.1778
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.3985,
+            -0.4374,
+            0.6008
+          ],
+          "size": [
+            0.1778,
+            0.1111,
+            0.1778
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0179,
+            -0.514,
+            0.7517
+          ],
+          "size": [
+            0.1778,
+            0.1111,
+            0.1778
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.2767,
+            -0.3501,
+            0.448
+          ],
+          "size": [
+            0.1778,
+            0.1111,
+            0.1778
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "flower_bush",
+      "variant": "pink",
+      "category": "Plants",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_flower_bush__white": {
+      "kind": "flower_bush",
+      "name": "Flower bush",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.989,
+      "height": 1.0,
+      "width": 1.556,
+      "parts": [
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.1111,
+            0.0,
+            0.5
+          ],
+          "size": [
+            1.3333,
+            1.2222,
+            1.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.3889,
+            -0.1111,
+            0.3889
+          ],
+          "size": [
+            0.7778,
+            0.7778,
+            0.6667
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.3666,
+            -0.1935,
+            0.5371
+          ],
+          "size": [
+            0.1778,
+            0.1111,
+            0.1778
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.1997,
+            -0.4211,
+            0.8327
+          ],
+          "size": [
+            0.1778,
+            0.1111,
+            0.1778
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0757,
+            -0.5211,
+            0.5654
+          ],
+          "size": [
+            0.1778,
+            0.1111,
+            0.1778
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.3635,
+            -0.4584,
+            0.5116
+          ],
+          "size": [
+            0.1778,
+            0.1111,
+            0.1778
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.5631,
+            -0.255,
+            0.8275
+          ],
+          "size": [
+            0.1778,
+            0.1111,
+            0.1778
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.5945,
+            -0.1748,
+            0.5349
+          ],
+          "size": [
+            0.1778,
+            0.1111,
+            0.1778
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.3985,
+            -0.4374,
+            0.6008
+          ],
+          "size": [
+            0.1778,
+            0.1111,
+            0.1778
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0179,
+            -0.514,
+            0.7517
+          ],
+          "size": [
+            0.1778,
+            0.1111,
+            0.1778
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.2767,
+            -0.3501,
+            0.448
+          ],
+          "size": [
+            0.1778,
+            0.1111,
+            0.1778
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "flower_bush",
+      "variant": "white",
+      "category": "Plants",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_room",
+  "textures": {},
+  "particles": [],
+  "created": 0,
+  "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#b8ccff",
+      0.55
+    ],
+    "rim": [
+      "#f4fffb",
+      1200.0
+    ]
+  },
+  "contact_shadows": true,
+  "fixed_colours": true,
+  "materials": {
+    "floor": "tile_small",
+    "wall": "tile_small"
+  },
+  "room": [
+    10.0,
+    8.0
+  ],
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      2.2
+    ],
+    "stairs": [
+      0.8,
+      0.14
+    ]
+  }
+}

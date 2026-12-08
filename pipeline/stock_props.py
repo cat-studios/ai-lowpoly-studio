@@ -1432,7 +1432,7 @@ def _merge_more():
     for the helpers; one imported first is still loading here (no MORE yet) and adds itself at its end (add_more)."""
     import importlib
     for mod in ("stock_home", "stock_town", "stock_nature", "stock_fantasy", "stock_more",
-                "stock_food", "stock_house", "stock_work", "stock_street", "stock_wild", "stock_play", "stock_myth"):
+                "stock_food", "stock_house", "stock_work", "stock_street", "stock_wild", "stock_play", "stock_myth", "stock_dream"):
         try:
             more = getattr(importlib.import_module(mod), "MORE", None)
         except ModuleNotFoundError as exc:

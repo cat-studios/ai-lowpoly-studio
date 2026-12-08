@@ -1,0 +1,730 @@
+{
+  "id": "r_endless_hills",
+  "name": "Endless Hills",
+  "description": "Bright green rolling hills under a huge blue sky, small white houses far away and one black monolith standing in the grass.",
+  "words": "dreamcore endless hills rolling hills green hills field liminal dream weirdcore monolith nostalgia empty meadow windows xp",
+  "theme": "ready:r_endless_hills",
+  "style": "ready",
+  "ready": true,
+  "indoor": false,
+  "light": "day",
+  "night": false,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#5ec83a"
+    ],
+    "wall": "#e8f0f8",
+    "trim": "#3a8a2a",
+    "accent": "#141418",
+    "fog": "#8fcaff"
+  },
+  "floor": "grass",
+  "fog": [
+    16.0,
+    48.0
+  ],
+  "props": [
+    {
+      "kind": "st_monolith",
+      "pos": [
+        2.0,
+        5.0
+      ],
+      "rot": -0.2094,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "hill",
+      "pos": [
+        -7.0,
+        14.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 8.0
+    },
+    {
+      "kind": "hill",
+      "pos": [
+        6.0,
+        17.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 10.0
+    },
+    {
+      "kind": "hill",
+      "pos": [
+        -1.0,
+        24.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 14.0
+    },
+    {
+      "kind": "st_house_two",
+      "pos": [
+        -5.5,
+        16.0
+      ],
+      "rot": 0.2618,
+      "z": 0.0,
+      "scale": 0.6
+    },
+    {
+      "kind": "st_house_two",
+      "pos": [
+        4.2,
+        20.0
+      ],
+      "rot": -0.3491,
+      "z": 0.0,
+      "scale": 0.5
+    },
+    {
+      "kind": "st_house_two__pink",
+      "pos": [
+        9.0,
+        26.0
+      ],
+      "rot": -0.1745,
+      "z": 0.0,
+      "scale": 0.5
+    }
+  ],
+  "custom_props": {
+    "st_monolith": {
+      "kind": "monolith",
+      "name": "Monolith",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.808,
+      "height": 3.6,
+      "width": 1.5,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            1.8
+          ],
+          "size": [
+            1.2,
+            0.35,
+            3.6
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#141418",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.04
+          ],
+          "size": [
+            1.5,
+            0.6,
+            0.08
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#2a2a30",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "monolith",
+      "variant": null,
+      "category": "Nature",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_house_two": {
+      "kind": "house_two",
+      "name": "Two-storey house",
+      "looks": "",
+      "place": "far",
+      "on": "floor",
+      "radius": 4.78,
+      "height": 8.6,
+      "width": 6.962,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.3071,
+            2.969
+          ],
+          "size": [
+            6.5524,
+            5.5286,
+            5.9381
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            0.0,
+            0.3071,
+            7.269
+          ],
+          "size": [
+            6.9619,
+            5.9381,
+            2.6619
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.3071,
+            0.1024
+          ],
+          "size": [
+            6.8595,
+            5.8357,
+            0.2048
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -2.4674,
+            1.075
+          ],
+          "size": [
+            1.0238,
+            0.0307,
+            2.15
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -2.8155,
+            2.3036
+          ],
+          "size": [
+            1.6381,
+            0.7167,
+            0.0819
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -2.8667,
+            0.0819
+          ],
+          "size": [
+            1.6381,
+            0.819,
+            0.1638
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -2.2524,
+            -2.4674,
+            1.5357
+          ],
+          "size": [
+            1.1262,
+            0.0307,
+            1.1262
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            2.2524,
+            -2.4674,
+            1.5357
+          ],
+          "size": [
+            1.1262,
+            0.0307,
+            1.1262
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -2.2524,
+            -2.4674,
+            4.3
+          ],
+          "size": [
+            1.1262,
+            0.0307,
+            1.1262
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -2.4674,
+            4.3
+          ],
+          "size": [
+            1.1262,
+            0.0307,
+            1.1262
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            2.2524,
+            -2.4674,
+            4.3
+          ],
+          "size": [
+            1.1262,
+            0.0307,
+            1.1262
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            2.0476,
+            0.9214,
+            7.5762
+          ],
+          "size": [
+            0.5119,
+            0.5119,
+            1.6381
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a83a36",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "house_two",
+      "variant": "white",
+      "category": "Buildings",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_house_two__pink": {
+      "kind": "house_two",
+      "name": "Two-storey house",
+      "looks": "",
+      "place": "far",
+      "on": "floor",
+      "radius": 4.78,
+      "height": 8.6,
+      "width": 6.962,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.3071,
+            2.969
+          ],
+          "size": [
+            6.5524,
+            5.5286,
+            5.9381
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f4b8c8",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            0.0,
+            0.3071,
+            7.269
+          ],
+          "size": [
+            6.9619,
+            5.9381,
+            2.6619
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a5a6a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.3071,
+            0.1024
+          ],
+          "size": [
+            6.8595,
+            5.8357,
+            0.2048
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -2.4674,
+            1.075
+          ],
+          "size": [
+            1.0238,
+            0.0307,
+            2.15
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -2.8155,
+            2.3036
+          ],
+          "size": [
+            1.6381,
+            0.7167,
+            0.0819
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a5a6a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -2.8667,
+            0.0819
+          ],
+          "size": [
+            1.6381,
+            0.819,
+            0.1638
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -2.2524,
+            -2.4674,
+            1.5357
+          ],
+          "size": [
+            1.1262,
+            0.0307,
+            1.1262
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            2.2524,
+            -2.4674,
+            1.5357
+          ],
+          "size": [
+            1.1262,
+            0.0307,
+            1.1262
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -2.2524,
+            -2.4674,
+            4.3
+          ],
+          "size": [
+            1.1262,
+            0.0307,
+            1.1262
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -2.4674,
+            4.3
+          ],
+          "size": [
+            1.1262,
+            0.0307,
+            1.1262
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            2.2524,
+            -2.4674,
+            4.3
+          ],
+          "size": [
+            1.1262,
+            0.0307,
+            1.1262
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            2.0476,
+            0.9214,
+            7.5762
+          ],
+          "size": [
+            0.5119,
+            0.5119,
+            1.6381
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a83a36",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "house_two",
+      "variant": "pink",
+      "category": "Buildings",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_wind",
+  "textures": {},
+  "particles": [],
+  "created": 0,
+  "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#b8ccff",
+      0.55
+    ],
+    "rim": [
+      "#fff2d6",
+      1200.0
+    ]
+  },
+  "contact_shadows": true,
+  "materials": {
+    "floor": "grass",
+    "wall": "plaster"
+  },
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      3.0
+    ],
+    "monolith": [
+      2.0,
+      3.59
+    ]
+  }
+}

@@ -1872,6 +1872,23 @@ Build the props first... go through the sets to see if any of the new props can 
 - **r_parade_ground** (101st, the user's yes): the one place videos still asked for (`missed_places`: "Grand / Muddy
   Parade Ground") - flagpoles, bleachers, a horse statue, cannons, a drum, a clock tower behind.
 
+## Dreamcore places + suburbs (2026-12-08, from three dreamcore Reels the user sent - "Build all 10" + "3 more that
+are just suburb styled"; `tests/test_places_1208.py` `DreamcoreAndSuburbs`; previews checked on contact sheets; NOT yet
+rendered in production)
+- 7 stock props in `pipeline/stock_dream.py` (1,007 in all): `house_two` (a two-storey house, white / pink / blue /
+  yellow / mint; a bare "house" is still `house_small`), `monolith`, `stairs` (a flight with railings, going up away
+  from the camera), `cloud_puff` ("cloud"), `tile_block` (a tiled cube with round holes - dark discs, no real holes),
+  `round_door` (with a porthole), `city_skyline` (day / night with lit windows).
+- 13 ready places (114 in all): dreamcore `r_endless_hills`, `r_concrete_overlook` (pillars + a far skyline; no
+  overhang), `r_vending_hall`, `r_pink_suburb`, `r_tiled_stairwell`, `r_cloud_road` (pale snow-detail ground, cloud
+  puffs round it; the car's door is shut), `r_pastel_poolrooms`, `r_night_poolrooms`, `r_white_stairwell` (fog 3-13 m),
+  `r_porthole_corridor` (the 10 x 8 room, round doors on three walls - not a long corridor); suburbs `r_suburb_street`,
+  `r_cul_de_sac` (sunset), `r_suburb_night`. Water floors = the built-in `water` sheet at (0, 0) with the palette's
+  `water` colour (her feet stand in it). No rainbow light spots (no glowing floor patch prop).
+- Place `fixed_colours=True` -> recipe `fixed_colours` -> `vary` mirrors but never recolours the stock things or turns
+  the wall hue (the pink suburb's houses went blue, the mint stairs pink). Set on the 8 places whose colours are the
+  point.
+
 ## Review of 20 auto-made videos (2026-12-08 evening, "Fix all"; `tests/test_review_fixes_1208.py`; dev storyboard
 `zz_check_hold_bed` in r_hospital; NOT yet rendered in production)
 - **Post everywhere**: a "🧪 Instagram as a trial reel" tick in the box, unticked by default (the user) ->
@@ -2810,8 +2827,8 @@ too. CLI `python pipeline/review.py episodes/<id>.json` (needs the build folder)
 | `pipeline/set_export.py` | Exports a set to `sets/<id>.glb` (+ refreshes its preview) for the 3D view. |
 | `pipeline/starter_sets.py` | "Generate 3 Starter Sets": picks ideas from `STARTER_IDEAS` and builds them with make_set. |
 | `pipeline/propgen.py` | AI-made props: Ollama designs an object as primitive parts (box/cylinder/cone/pyramid/sphere/rock, pos/size/rot/color/glow) → `clean()` (ground, recentre, gravity `_settle`, size caps) → `assets/props/<kind>.json`, reused by later sets. Recipes embed the defs they use (`custom_props`). `needs_picture(d)` (complex or no parts) → `add_sprite()` (ComfyUI `object_sprite` + `sprite_cut`). `real_size()` asks the real height/width and floor/table/wall. `redraw` CLI for the Assets page. |
-| `pipeline/ready_sets.py` | The 101 ready places (hand-placed recipes with stock props; `EXTRA` = props added to the first ones later) -> `assets/ready_sets/`. |
-| `pipeline/stock_props.py`, `stock_home/town/nature/fantasy/more/food/house/work/street/wild/play/myth.py`, `stock_art.py`, `stock_preview.py` | Stock props: 1,000 hand-built low-poly things with variants (catalogue, matching, defs; the twelve extra files add 873), the paintings' pictures drawn in code, their Assets pictures (inside Blender). `assets/stock/` is in the repo. |
+| `pipeline/ready_sets.py` | The 114 ready places (hand-placed recipes with stock props; `EXTRA` = props added to the first ones later) -> `assets/ready_sets/`. |
+| `pipeline/stock_props.py`, `stock_home/town/nature/fantasy/more/food/house/work/street/wild/play/myth/dream.py`, `stock_art.py`, `stock_preview.py` | Stock props: 1,007 hand-built low-poly things with variants (catalogue, matching, defs; the thirteen extra files add 880), the paintings' pictures drawn in code, their Assets pictures (inside Blender). `assets/stock/` is in the repo. |
 | `pipeline/propwords.py` | What a prop name is about: `core_words` / `head` / `simple_kind` (describing words out), `not_a_thing` (weather, sky, surfaces, materials, groups, ideas). |
 | `pipeline/sprite_cut.py` | voice-venv (Pillow): cuts a Z-Image object drawn on flat magenta out to an RGBA sprite (edge flood fill, hole cleanup, fringe erosion, crop, ≤128 px). |
 | `pipeline/picture_colors.py` | voice-venv (Pillow): sky/middle/ground colours and palette of a picture (scene from a picture). |
