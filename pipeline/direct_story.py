@@ -1692,6 +1692,9 @@ def place_objects(shots, cast):
 # tiny / side shots landed mid-sentence; the user: "the camera angles should be adjusted"). Like the reference Reels:
 # a camera holds 1.5-3 s; inside a line the beats only punch in and out (medium <-> close-up <-> dramatic) from the
 # same side; far or odd angles only where a line starts, and not on two lines in a row.
+LINE_CYCLE = ("waist", "closeup", "medium")     # a line that would open like the line before: the first other one
+ANGLES = ("wide", "low")                          # every ANGLE_EVERY lines one of these (in turn) opens the line
+ANGLE_EVERY = 3
 PUNCH = ("waist", "closeup", "dramatic")        # waist up is the talking shot (the user's pick, 2026-12-07)
 LINE_START_ONLY = {"side", "high", "low", "tiny", "wide", "silhouette", "back", "macro", "top", "worm", "dutch",
                    "lead"}
@@ -1717,7 +1720,7 @@ def steady_cameras(shots):
         if g not in groups:
             order.append(g)
         groups.setdefault(g, []).append(k)
-    far_line = -9
+    far_line, line_cam, turn = -9, None, 0
     for li, g in enumerate(order):
         idx = groups[g]
         prev_cam, held = None, 0
@@ -1738,6 +1741,16 @@ def steady_cameras(shots):
                         far_line = li
                 elif s.get("move") in ("orbit", "pull_out") and cam in PUNCH:
                     s["move"] = "static"
+                # waist / closeup / medium / dramatic are all straight-on at her: a video of only those looked like
+                # one long shot (production 2026-12-08, a stomach video). Every ANGLE_EVERY lines opens on a really
+                # different view, and two lines in a row never open on the same framing
+                if li and cam not in LINE_START_ONLY and li - far_line >= ANGLE_EVERY:
+                    cam = ANGLES[turn % len(ANGLES)]
+                    turn, far_line = turn + 1, li
+                elif cam == line_cam and li:
+                    cam = next(c for c in LINE_CYCLE if c != line_cam)
+                if cam != s.get("camera") and s.get("move") in ("orbit", "pull_out"):
+                    s["move"] = "static"
             elif prev_cam and held < HOLD_WORDS:
                 cam = prev_cam                           # too soon for a new framing: the same camera carries on
                 s["move"] = "static"
@@ -1753,4 +1766,6 @@ def steady_cameras(shots):
             if prev_cam == cam and n:
                 s["move"] = "static"                     # an unseen cut: no move restarting mid-sentence
             s["camera"] = cam
+            if n == 0:
+                line_cam = cam
             prev_cam, held = cam, held + words

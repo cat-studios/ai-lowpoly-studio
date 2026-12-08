@@ -773,20 +773,21 @@ def hud_shots(shots, cap):
 #   pixel     = the classic: 2 UPPERCASE words at a time, colour-cycled (the N64 reference)
 #   boxed     = subtitle sentences in sentence case on a dark see-through box, low on the screen (a talking-lore Reel)
 #   highlight = sentence case, a few words, white with an outline and ONE key word yellow (a talk-show Reel)
+# Sizes at least ~0.042 of the height (2026-12-08: 0.03 / 0.032 were unreadable on a phone at 216x384)
 CAPTION_STYLES = {
     "pixel": {},
-    "boxed": {"uppercase": False, "group": 6, "cycle": [], "size": 0.038, "position": 0.2, "box": True,
+    "boxed": {"uppercase": False, "group": 6, "cycle": [], "size": 0.044, "position": 0.2, "box": True,
               "color": "#ffffff"},
     "highlight": {"uppercase": False, "group": 4, "cycle": [], "size": 0.042, "outline": 1, "key": True,
                   "color": "#ffffff", "shadow_color": "#101018"},
     # small sentence-case subtitles low in the frame, each letter coloured along a cyan -> pink -> yellow gradient
     # (the user, 2026-12-03, from a polished duo Reel)
-    "gradient": {"uppercase": False, "group": 5, "cycle": [], "size": 0.032, "position": 0.11, "outline": 1,
+    "gradient": {"uppercase": False, "group": 5, "cycle": [], "size": 0.042, "position": 0.11, "outline": 1,
                  "color": "#ffffff", "shadow_color": "#1a1020", "gradient": ["#7fe8ff", "#ff8fd0", "#ffe27a"]},
     # one small lowercase word at a time, two thirds down, yellow at the top of the letters fading to orange at the
     # bottom (`vgrad`: bands drawn with clips), a dark outline, your watermark centred under it (2026-12-05, from a
     # cosy life-sim Reel the user sent)
-    "game": {"uppercase": False, "group": 1, "cycle": [], "size": 0.03, "position": 0.31, "outline": 2,
+    "game": {"uppercase": False, "group": 1, "cycle": [], "size": 0.044, "position": 0.31, "outline": 2,
              "color": "#ffd23a", "shadow_color": "#2a1608", "vgrad": ["#fff39a", "#ffc928", "#ff8f1c"],
              "mark_under": True},
 }

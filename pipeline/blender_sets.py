@@ -1146,13 +1146,13 @@ def build(recipe, helpers):
     night = recipe.get("night")
     sunset = recipe.get("light") == "sunset"
     if night:
-        H.setup_world("#8f95c8", 0.55, top="#0a1030")
+        H.setup_world("#8f95c8", 0.55, top="#0a1030", flat=bool(recipe.get("indoor")))
         H.add_sun((0.8, 0.25, 0.6), 0.8, "#9fb0ff")
     elif sunset:     # low, warm sun and a tinted ambient
-        H.setup_world(pal.get("fog", "#ffc49a"), 0.45, top="#3a3a7c")
+        H.setup_world(pal.get("fog", "#ffc49a"), 0.45, top="#3a3a7c", flat=bool(recipe.get("indoor")))
         H.add_sun((1.25, 0.15, 0.9), 1.8, "#ffb27a")
     else:
-        H.setup_world("#ffffff", 0.4)
+        H.setup_world("#ffffff", 0.4, flat=bool(recipe.get("indoor")))
         H.add_sun((0.8, 0.25, 0.6), 2.1, "#fff6e8")
     if recipe.get("pattern"):
         import blender_opart               # a trippy pattern world (opart_set.py): floor + dome, animated later
