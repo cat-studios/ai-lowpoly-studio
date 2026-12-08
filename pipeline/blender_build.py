@@ -100,10 +100,14 @@ def mat(color, unlit=False):
     return m
 
 
+FOG_COLOURS = []     # every fog's colour socket: a shot's "light" turns them all to its sky's horizon colour
+
+
 def add_fog(N, L, shader_socket):
     """N64-style distance fog: blend a shader toward the fog colour by camera distance."""
     fog = N.new("ShaderNodeEmission")
     fog.inputs["Color"].default_value = (*FOG["color"], 1.0)
+    FOG_COLOURS.append(fog.inputs["Color"])
     mix = N.new("ShaderNodeMixShader")
     cam = N.new("ShaderNodeCameraData")
     mr = N.new("ShaderNodeMapRange")
@@ -3054,6 +3058,8 @@ if _sun is not None and _lk and "WORLD_NODES" in globals():
         _amb.inputs["Strength"].default_value = strength
         _lo.default_value = (*hexcol(sky), 1.0)
         _hi.default_value = (*hexcol(v[4] if len(v) > 4 else sky), 1.0)
+        for _fc in FOG_COLOURS:          # far things fade into the same sky (the day's pale fog under a night sky
+            _fc.default_value = _lo.default_value     # was a bright band along the horizon)
 
     def _key_light(f):
         _ld.keyframe_insert("energy", frame=f)
@@ -3061,6 +3067,8 @@ if _sun is not None and _lk and "WORLD_NODES" in globals():
         _amb.inputs["Strength"].keyframe_insert("default_value", frame=f)
         _lo.keyframe_insert("default_value", frame=f)
         _hi.keyframe_insert("default_value", frame=f)
+        for _fc in FOG_COLOURS:
+            _fc.keyframe_insert("default_value", frame=f)
 
     # the set's own lighting until the first change (it used to take the FIRST change's light from frame 1),
     # then each change cuts in at the start of its shot and holds until the next one
