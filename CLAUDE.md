@@ -1869,6 +1869,8 @@ Build the props first... go through the sets to see if any of the new props can 
   the kitchen, sarcophagus + amphora in the museum, trampoline in the playground, submarine under the sea...).
 - Four wrong variant names found by a check of every place's things (armchair "purple", rug_round "red", planet
   "pink"): fixed. "Medieval Market" is called "Medieval Village" so "night market" finds the night market.
+- **r_parade_ground** (101st, the user's yes): the one place videos still asked for (`missed_places`: "Grand / Muddy
+  Parade Ground") - flagpoles, bleachers, a horse statue, cannons, a drum, a clock tower behind.
 
 ## The web app's look (2026-12-08, an "unslop" redesign the user ran on the whole app; browser-checked in dev, desktop
 + phone; the user chose: tone the Create page's magic down, replace ALL emoji, dark only)
@@ -2760,7 +2762,7 @@ too. CLI `python pipeline/review.py episodes/<id>.json` (needs the build folder)
 | `pipeline/set_export.py` | Exports a set to `sets/<id>.glb` (+ refreshes its preview) for the 3D view. |
 | `pipeline/starter_sets.py` | "Generate 3 Starter Sets": picks ideas from `STARTER_IDEAS` and builds them with make_set. |
 | `pipeline/propgen.py` | AI-made props: Ollama designs an object as primitive parts (box/cylinder/cone/pyramid/sphere/rock, pos/size/rot/color/glow) → `clean()` (ground, recentre, gravity `_settle`, size caps) → `assets/props/<kind>.json`, reused by later sets. Recipes embed the defs they use (`custom_props`). `needs_picture(d)` (complex or no parts) → `add_sprite()` (ComfyUI `object_sprite` + `sprite_cut`). `real_size()` asks the real height/width and floor/table/wall. `redraw` CLI for the Assets page. |
-| `pipeline/ready_sets.py` | The 100 ready places (hand-placed recipes with stock props; `EXTRA` = props added to the first ones later) -> `assets/ready_sets/`. |
+| `pipeline/ready_sets.py` | The 101 ready places (hand-placed recipes with stock props; `EXTRA` = props added to the first ones later) -> `assets/ready_sets/`. |
 | `pipeline/stock_props.py`, `stock_home/town/nature/fantasy/more/food/house/work/street/wild/play/myth.py`, `stock_art.py`, `stock_preview.py` | Stock props: 1,000 hand-built low-poly things with variants (catalogue, matching, defs; the twelve extra files add 873), the paintings' pictures drawn in code, their Assets pictures (inside Blender). `assets/stock/` is in the repo. |
 | `pipeline/propwords.py` | What a prop name is about: `core_words` / `head` / `simple_kind` (describing words out), `not_a_thing` (weather, sky, surfaces, materials, groups, ideas). |
 | `pipeline/sprite_cut.py` | voice-venv (Pillow): cuts a Z-Image object drawn on flat magenta out to an RGBA sprite (edge flood fill, hole cleanup, fringe erosion, crop, ≤128 px). |
