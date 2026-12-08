@@ -1819,6 +1819,27 @@ night); NOT yet rendered in production)
   the word - the Dungeon pack's candle shelf played a hand-held candle (a shelf of bottles across her chest in a
   ritual video's hook). "Gold Coin Stack" (holder after the thing) still plays a coin.
 
+## Self-check, night windows, places taking turns, 12 new places (2026-12-08, the user: "2 and 5" + "generate some
+new props and also sets"; `tests/test_places_1208.py`; previews checked on contact sheets; NOT yet rendered in production)
+- **The check after every render** (`review.py`): `held_issues` (warn, kind "held") = Blender's "[cast] x: held - N m
+  on its biggest side" over `HELD_BIG` 0.6 m (the wrong model: a candle shelf for a candle); `sameness_issues` (info,
+  kind "sameness") = `SAME_RUN` 10+ `STRAIGHT` cameras in a row in one place without a cutaway; the picture model is
+  also asked "more than half plain empty background?" (`EMPTY`; not for wide / tiny / high / top / silhouette) and a
+  frame is only reported when the second, full-size look says so too (warn, kind "empty").
+- **Night windows** (`blender_lights.night_windows`, after `night_lamps`): on night shots (level 1) each glowing
+  window prop's biggest glowing part is swapped (`hide_render` per shot) for a dark-blue copy (`NIGHT_GLASS`) - a
+  daylight window at night. Not for recipes built as night (`night`: their windows are already lit for it).
+- **Places take turns** (`direct_places.match_set` `best_of`): of the fits within `CLOSE_FIT` 0.12 of the best, the one
+  used least in the newest `RECENT_SETS` 30 episodes (`recent_sets()`, cached 60 s, [] under unittest unless
+  `STUDIO_RECENT_TESTS`) wins - production's home / cafe / park / kitchen carried most videos.
+- **31 stock props** in `pipeline/stock_more.py` (theatre, ruins, greenhouse, rooftop, gaming, airplane, fast food,
+  apartment hallway, football, antique study): 487 in all. "gaming chair" moved from office_chair to gaming_chair; no
+  bare "goal" / "net" / "door" words (a "goal" is usually not a thing).
+- **12 ready places** (43 with her room) for places videos asked for (`missed_places`): r_study, r_backstage, r_ruins,
+  r_greenhouse, r_lighthouse, r_rooftop (night, metal floor), r_laundromat, r_gaming_room, r_airplane, r_fast_food,
+  r_hallway, r_football_pitch. Previews go through `vary` like videos (mirrored / next colour), so a preview's colours
+  can differ from the recipe's.
+
 ## The web app's look (2026-12-08, an "unslop" redesign the user ran on the whole app; browser-checked in dev, desktop
 + phone; the user chose: tone the Create page's magic down, replace ALL emoji, dark only)
 - **Colours** (`web/style.css` `:root`): graphite surfaces `--deep / --bg / --panel / --panel2 / --raised`, hairlines
@@ -2710,7 +2731,7 @@ too. CLI `python pipeline/review.py episodes/<id>.json` (needs the build folder)
 | `pipeline/starter_sets.py` | "Generate 3 Starter Sets": picks ideas from `STARTER_IDEAS` and builds them with make_set. |
 | `pipeline/propgen.py` | AI-made props: Ollama designs an object as primitive parts (box/cylinder/cone/pyramid/sphere/rock, pos/size/rot/color/glow) → `clean()` (ground, recentre, gravity `_settle`, size caps) → `assets/props/<kind>.json`, reused by later sets. Recipes embed the defs they use (`custom_props`). `needs_picture(d)` (complex or no parts) → `add_sprite()` (ComfyUI `object_sprite` + `sprite_cut`). `real_size()` asks the real height/width and floor/table/wall. `redraw` CLI for the Assets page. |
 | `pipeline/ready_sets.py` | The 30 ready places (hand-placed recipes with stock props) -> `assets/ready_sets/`. |
-| `pipeline/stock_props.py`, `stock_home/town/nature/fantasy.py`, `stock_art.py`, `stock_preview.py` | Stock props: hand-built low-poly things with variants (catalogue, matching, defs; the four extra files add 329), the paintings' pictures drawn in code, their Assets pictures (inside Blender). `assets/stock/` is in the repo. |
+| `pipeline/stock_props.py`, `stock_home/town/nature/fantasy/more.py`, `stock_art.py`, `stock_preview.py` | Stock props: hand-built low-poly things with variants (catalogue, matching, defs; the five extra files add 360), the paintings' pictures drawn in code, their Assets pictures (inside Blender). `assets/stock/` is in the repo. |
 | `pipeline/propwords.py` | What a prop name is about: `core_words` / `head` / `simple_kind` (describing words out), `not_a_thing` (weather, sky, surfaces, materials, groups, ideas). |
 | `pipeline/sprite_cut.py` | voice-venv (Pillow): cuts a Z-Image object drawn on flat magenta out to an RGBA sprite (edge flood fill, hole cleanup, fringe erosion, crop, ≤128 px). |
 | `pipeline/picture_colors.py` | voice-venv (Pillow): sky/middle/ground colours and palette of a picture (scene from a picture). |

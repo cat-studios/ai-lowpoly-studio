@@ -1,0 +1,1421 @@
+{
+  "id": "r_ruins",
+  "name": "Ruined Stone Hall",
+  "description": "A ruined stone hall: broken pillars, rubble, a fallen statue, cobwebs and torches.",
+  "words": "ruins ruined ancient temple hall abandoned forgotten crumbling broken roof old civilization explorer relic lost empire",
+  "theme": "ready:r_ruins",
+  "style": "ready",
+  "ready": true,
+  "indoor": true,
+  "light": "sunset",
+  "night": false,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#8a867c",
+      "#76726a"
+    ],
+    "wall": "#8f8a7e",
+    "trim": "#5a564e",
+    "accent": "#4a7a4a",
+    "fog": "#c8b898"
+  },
+  "floor": "checker",
+  "fog": [
+    12.0,
+    30.0
+  ],
+  "props": [
+    {
+      "kind": "base_torches_r0",
+      "pos": [
+        0.0,
+        3.94
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_broken_pillar",
+      "pos": [
+        -3.0,
+        3.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_broken_pillar",
+      "pos": [
+        3.0,
+        3.0
+      ],
+      "rot": 0.6981,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_stone_pillar",
+      "pos": [
+        -3.8,
+        1.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_rubble_pile",
+      "pos": [
+        2.2,
+        0.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_rubble_pile",
+      "pos": [
+        -1.6,
+        2.6
+      ],
+      "rot": 1.0472,
+      "z": 0.0,
+      "scale": 0.8
+    },
+    {
+      "kind": "st_fallen_statue",
+      "pos": [
+        1.0,
+        3.2
+      ],
+      "rot": -0.3491,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_treasure_chest",
+      "pos": [
+        -2.6,
+        0.2
+      ],
+      "rot": 0.5236,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_fern",
+      "pos": [
+        3.6,
+        1.8
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_fern",
+      "pos": [
+        -3.6,
+        3.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_cobweb",
+      "pos": [
+        -4.2,
+        3.77
+      ],
+      "rot": 0.0,
+      "z": 3.2,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_cobweb",
+      "pos": [
+        4.2,
+        3.77
+      ],
+      "rot": 0.0,
+      "z": 3.4,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "base_torches_r0": {
+      "kind": "base_torches_r0",
+      "name": "base torches r0",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.9,
+            -0.1,
+            2.4
+          ],
+          "size": [
+            0.1,
+            0.2,
+            0.5
+          ],
+          "color": "#3a3030"
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -0.9,
+            -0.18,
+            2.8
+          ],
+          "size": [
+            0.22,
+            0.22,
+            0.35
+          ],
+          "color": "#ffb347",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.9,
+            -0.1,
+            2.4
+          ],
+          "size": [
+            0.1,
+            0.2,
+            0.5
+          ],
+          "color": "#3a3030"
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.9,
+            -0.18,
+            2.8
+          ],
+          "size": [
+            0.22,
+            0.22,
+            0.35
+          ],
+          "color": "#ffb347",
+          "glow": true
+        }
+      ],
+      "exact": true,
+      "height": 3.0,
+      "radius": 0.0,
+      "by": "base",
+      "source": "base",
+      "place": "wall"
+    },
+    "st_broken_pillar": {
+      "kind": "broken_pillar",
+      "name": "Broken pillar",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.786,
+      "height": 1.9,
+      "width": 1.281,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.0474,
+            0.0285,
+            0.1139
+          ],
+          "size": [
+            0.854,
+            0.854,
+            0.2277
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#7c786f",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0474,
+            0.0285,
+            0.9015
+          ],
+          "size": [
+            0.5883,
+            0.5883,
+            1.4234
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8a49c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0474,
+            0.0285,
+            1.6606
+          ],
+          "size": [
+            0.5883,
+            0.5883,
+            0.2847
+          ],
+          "rot": [
+            12,
+            8,
+            0
+          ],
+          "color": "#a8a49c",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            0.4745,
+            -0.2562,
+            0.1139
+          ],
+          "size": [
+            0.3321,
+            0.2847,
+            0.2277
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#7c786f",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            -0.5219,
+            -0.3511,
+            0.0759
+          ],
+          "size": [
+            0.2372,
+            0.2088,
+            0.1518
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8a49c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "broken_pillar",
+      "variant": null,
+      "category": "Ruins",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_stone_pillar": {
+      "kind": "stone_pillar",
+      "name": "Stone pillar",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.636,
+      "height": 4.0,
+      "width": 0.9,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.15
+          ],
+          "size": [
+            0.9,
+            0.9,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8b4aa",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            2.0
+          ],
+          "size": [
+            0.6,
+            0.6,
+            3.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8b4aa",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            3.85
+          ],
+          "size": [
+            0.9,
+            0.9,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8b4aa",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.4
+          ],
+          "size": [
+            0.7,
+            0.7,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8b4aa",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            3.6
+          ],
+          "size": [
+            0.7,
+            0.7,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8b4aa",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3,
+            0.0,
+            2.0
+          ],
+          "size": [
+            0.04,
+            0.04,
+            3.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9a968c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0002,
+            0.3,
+            2.0
+          ],
+          "size": [
+            0.04,
+            0.04,
+            3.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9a968c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3,
+            0.0005,
+            2.0
+          ],
+          "size": [
+            0.04,
+            0.04,
+            3.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9a968c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0007,
+            -0.3,
+            2.0
+          ],
+          "size": [
+            0.04,
+            0.04,
+            3.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9a968c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "stone_pillar",
+      "variant": "stone",
+      "category": "Castle",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_rubble_pile": {
+      "kind": "rubble_pile",
+      "name": "Rubble",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.848,
+      "height": 0.6,
+      "width": 1.439,
+      "parts": [
+        {
+          "shape": "rock",
+          "pos": [
+            -0.0136,
+            0.0407,
+            0.2173
+          ],
+          "size": [
+            1.195,
+            0.9777,
+            0.4345
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#7c786f",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            0.4753,
+            -0.1765,
+            0.1521
+          ],
+          "size": [
+            0.4888,
+            0.4345,
+            0.3042
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8a49c",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            -0.4481,
+            0.2037,
+            0.1738
+          ],
+          "size": [
+            0.5432,
+            0.4888,
+            0.3259
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8a49c",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            0.0951,
+            -0.3938,
+            0.0869
+          ],
+          "size": [
+            0.3259,
+            0.2716,
+            0.1738
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8a49c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2308,
+            -0.0679,
+            0.4563
+          ],
+          "size": [
+            0.5432,
+            0.2173,
+            0.1521
+          ],
+          "rot": [
+            0,
+            15,
+            25
+          ],
+          "color": "#a8a49c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "rubble_pile",
+      "variant": null,
+      "category": "Ruins",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_fallen_statue": {
+      "kind": "fallen_statue",
+      "name": "Fallen statue",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.803,
+      "height": 1.2,
+      "width": 1.288,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.1549,
+            0.1859,
+            0.1924
+          ],
+          "size": [
+            0.9783,
+            0.587,
+            0.2935
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#7c786f",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2527,
+            0.1859,
+            0.5837
+          ],
+          "size": [
+            0.4891,
+            0.3424,
+            0.587
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8a49c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.2527,
+            0.1859,
+            1.0239
+          ],
+          "size": [
+            0.3131,
+            0.3131,
+            0.3522
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8a49c",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            0.4321,
+            -0.1076,
+            0.1826
+          ],
+          "size": [
+            0.4109,
+            0.2935,
+            0.2739
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8a49c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.481,
+            -0.3522,
+            0.163
+          ],
+          "size": [
+            0.2544,
+            0.2544,
+            0.2544
+          ],
+          "rot": [
+            0,
+            70,
+            0
+          ],
+          "color": "#a8a49c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "fallen_statue",
+      "variant": null,
+      "category": "Ruins",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_treasure_chest": {
+      "kind": "treasure_chest",
+      "name": "Treasure chest",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.451,
+      "height": 0.52,
+      "width": 0.583,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0073,
+            0.1604
+          ],
+          "size": [
+            0.5832,
+            0.3888,
+            0.311
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0073,
+            0.3159
+          ],
+          "size": [
+            0.3888,
+            0.3888,
+            0.5832
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1944,
+            0.0073,
+            0.1604
+          ],
+          "size": [
+            0.0486,
+            0.3985,
+            0.3207
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1944,
+            0.0073,
+            0.1604
+          ],
+          "size": [
+            0.0486,
+            0.3985,
+            0.3207
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1944,
+            0.0073,
+            0.3159
+          ],
+          "size": [
+            0.4082,
+            0.4082,
+            0.0486
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1944,
+            0.0073,
+            0.3159
+          ],
+          "size": [
+            0.4082,
+            0.4082,
+            0.0486
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.192,
+            0.2964
+          ],
+          "size": [
+            0.0778,
+            0.0292,
+            0.0972
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.2085,
+            0.2867
+          ],
+          "size": [
+            0.0194,
+            0.0058,
+            0.0292
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "treasure_chest",
+      "variant": null,
+      "category": "Treasure",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_fern": {
+      "kind": "fern",
+      "name": "Fern",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.762,
+      "height": 0.55,
+      "width": 1.338,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.3327,
+            0.0,
+            0.3074
+          ],
+          "size": [
+            0.797,
+            0.2277,
+            0.0342
+          ],
+          "rot": [
+            0,
+            -35,
+            0.0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2041,
+            0.2671,
+            0.3074
+          ],
+          "size": [
+            0.797,
+            0.2277,
+            0.0342
+          ],
+          "rot": [
+            0,
+            -35,
+            51.42857142857142
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0849,
+            0.333,
+            0.3074
+          ],
+          "size": [
+            0.797,
+            0.2277,
+            0.0342
+          ],
+          "rot": [
+            0,
+            -35,
+            102.85714285714286
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3166,
+            0.1482,
+            0.3074
+          ],
+          "size": [
+            0.797,
+            0.2277,
+            0.0342
+          ],
+          "rot": [
+            0,
+            -35,
+            154.28571428571428
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3166,
+            -0.1482,
+            0.3074
+          ],
+          "size": [
+            0.797,
+            0.2277,
+            0.0342
+          ],
+          "rot": [
+            0,
+            -35,
+            -154.2857142857143
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0849,
+            -0.333,
+            0.3074
+          ],
+          "size": [
+            0.797,
+            0.2277,
+            0.0342
+          ],
+          "rot": [
+            0,
+            -35,
+            -102.85714285714288
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2041,
+            -0.2671,
+            0.3074
+          ],
+          "size": [
+            0.797,
+            0.2277,
+            0.0342
+          ],
+          "rot": [
+            0,
+            -35,
+            -51.42857142857144
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0089,
+            0.0,
+            0.0797
+          ],
+          "size": [
+            0.2277,
+            0.2277,
+            0.1594
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "fern",
+      "variant": null,
+      "category": "Plants",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_cobweb": {
+      "kind": "cobweb",
+      "name": "Cobweb",
+      "looks": "",
+      "place": "wall",
+      "on": "wall",
+      "radius": 0.649,
+      "height": 1.0,
+      "width": 1.0,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0175,
+            0.5
+          ],
+          "size": [
+            0.02,
+            0.01,
+            1.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8e8f0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0175,
+            0.5
+          ],
+          "size": [
+            0.02,
+            0.01,
+            1.0
+          ],
+          "rot": [
+            0,
+            30,
+            0
+          ],
+          "color": "#e8e8f0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0175,
+            0.5
+          ],
+          "size": [
+            0.02,
+            0.01,
+            1.0
+          ],
+          "rot": [
+            0,
+            60,
+            0
+          ],
+          "color": "#e8e8f0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0175,
+            0.5
+          ],
+          "size": [
+            0.02,
+            0.01,
+            1.0
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#e8e8f0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0175,
+            0.5
+          ],
+          "size": [
+            0.02,
+            0.01,
+            1.0
+          ],
+          "rot": [
+            0,
+            120,
+            0
+          ],
+          "color": "#e8e8f0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0175,
+            0.5
+          ],
+          "size": [
+            0.02,
+            0.01,
+            1.0
+          ],
+          "rot": [
+            0,
+            150,
+            0
+          ],
+          "color": "#e8e8f0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0175,
+            0.5
+          ],
+          "size": [
+            0.3,
+            0.3,
+            0.008
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#d8d8e0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0175,
+            0.5
+          ],
+          "size": [
+            0.6,
+            0.6,
+            0.008
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#d8d8e0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0175,
+            0.5
+          ],
+          "size": [
+            0.9,
+            0.9,
+            0.008
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#d8d8e0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.2,
+            -0.0025,
+            0.3
+          ],
+          "size": [
+            0.06,
+            0.04,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "cobweb",
+      "variant": null,
+      "category": "Spooky",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_wind",
+  "textures": {},
+  "particles": [
+    "dust"
+  ],
+  "created": 0,
+  "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#8f9cff",
+      0.5
+    ],
+    "rim": [
+      "#ffb060",
+      1400.0
+    ]
+  },
+  "contact_shadows": true,
+  "materials": {
+    "floor": "tile",
+    "wall": "stone"
+  },
+  "room": [
+    10.0,
+    8.0
+  ],
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      2.2
+    ],
+    "statue": [
+      1.0,
+      1.8
+    ]
+  }
+}

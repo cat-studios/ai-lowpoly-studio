@@ -151,6 +151,35 @@ def fit_score(place, sid, s):
     return min(1.0, (2.0 * len(q & name_w) + 1.0 * len(q & desc_w)) / (2.0 * len(q)))
 
 
+CLOSE_FIT = 0.12                    # places fitting within this of the best take turns (recent_sets)
+RECENT_SETS = 30                    # videos looked back on
+_RECENT = {"at": 0.0, "sets": []}
+
+
+def recent_sets(n=RECENT_SETS):
+    """The set ids of the newest n videos (newest first), cached a minute; [] under unittest."""
+    import os
+    import sys
+    import time
+    from pathlib import Path
+    if "unittest" in sys.modules and not os.environ.get("STUDIO_RECENT_TESTS"):
+        return []
+    if time.time() - _RECENT["at"] < 60:
+        return _RECENT["sets"]
+    out = []
+    import json
+    files = sorted((Path(__file__).resolve().parent.parent / "episodes").glob("*.json"),
+                   key=lambda f: f.stat().st_mtime, reverse=True)[:n]
+    for f in files:
+        try:
+            ep = json.loads(f.read_text(encoding="utf-8-sig"))
+        except Exception:
+            continue
+        out += list(dict.fromkeys([ep.get("set")] + [sh.get("set") for sh in ep.get("shots") or [] if sh.get("set")]))
+    _RECENT.update(at=time.time(), sets=out)
+    return out
+
+
 FIRST_KINDS = ("ready", "map")      # picked before any made set (the user, 2026-12-05: "premade sets take priority")
 READY_FIT = 0.34                    # how well a ready place / map must fit (a 3-word place sharing one word does)
 
@@ -181,14 +210,22 @@ def match_set(place, sets, policy="reuse"):
     airy = AIR_WORDS.search(place)
 
     def best_of(pool):
-        best, score = None, 0.0
+        ranked = []
         for sid, s in pool.items():
             if s.get("air") and not airy:
                 continue      # a sky / falling set only for sky words ("Deep Air Bedroom" for an alarm clock story)
             sc = fit_score(place, sid, s)
-            if sc > score:
-                best, score = sid, sc
-        return best, score
+            if sc > 0:
+                ranked.append((sc, sid))
+        if not ranked:
+            return None, 0.0
+        ranked.sort(key=lambda r: -r[0])
+        top = ranked[0][0]
+        # nearly as good a fit = the one used least lately (Cafe / Park / Kitchen carried most videos, 2026-12-08)
+        close = [sid for sc, sid in ranked if sc >= top - CLOSE_FIT]
+        used = recent_sets()
+        pick = min(close, key=lambda sid: (used.count(sid), close.index(sid)))
+        return pick, dict((sid, sc) for sc, sid in ranked)[pick]
     # ready-made places and game maps first - also when a new set was asked for ("new" policy): a new set is only
     # made when none of them fits (the user, 2026-12-05)
     best, score = best_of({k: v for k, v in sets.items() if v.get("kind") in FIRST_KINDS})

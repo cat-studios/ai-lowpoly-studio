@@ -1,0 +1,77 @@
+"""2026-12-08: the check's new findings (held models too big, look-alike shot runs), places taking turns, and the
+new stock props / ready places."""
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
+
+import direct_places  # noqa: E402
+import ready_sets  # noqa: E402
+import review  # noqa: E402
+import setgen  # noqa: E402
+import stock_props  # noqa: E402
+
+NEW_PLACES = ("r_study", "r_backstage", "r_ruins", "r_greenhouse", "r_lighthouse", "r_rooftop", "r_laundromat",
+              "r_gaming_room", "r_airplane", "r_fast_food", "r_hallway", "r_football_pitch")
+
+
+class ReviewChecks(unittest.TestCase):
+    def test_held_too_big(self):
+        with tempfile.TemporaryDirectory() as d:
+            lg = Path(d) / "blender.log"
+            lg.write_text("[cast] candle: held - 0.89 m on its biggest side, shown at 0.3 m\n"
+                          "[cast] cup: held - 0.12 m on its biggest side, shown at 0.12 m\n", encoding="utf-8")
+            ep = {"shots": [{"events": [{"who": "candle", "do": "hold"}]}]}
+            out = []
+            review.held_issues(ep, [lg], out)
+        self.assertEqual(len(out), 1)
+        self.assertIn("candle", out[0]["what"])
+        self.assertNotIn("cup", out[0]["what"])
+        self.assertEqual(out[0]["shots"], [1])
+
+    def test_sameness_run(self):
+        ep = {"set": "cafe", "shots": [{"camera": "waist"}] * 12 + [{"camera": "wide"}] + [{"camera": "closeup"}] * 3}
+        out = []
+        review.sameness_issues(ep, out)
+        self.assertEqual(len(out), 1)
+        self.assertEqual(out[0]["shots"], list(range(1, 13)))
+        out = []
+        review.sameness_issues({"set": "cafe", "shots": [{"camera": "waist"}, {"camera": "side"}] * 10}, out)
+        self.assertEqual(out, [])
+
+
+class TakingTurns(unittest.TestCase):
+    SETS = {"r_kitchen": {"kind": "ready", "name": "Kitchen", "description": "a kitchen", "words": "kitchen cook"},
+            "r_fast_food": {"kind": "ready", "name": "Kitchen Diner", "description": "a diner kitchen",
+                            "words": "kitchen cook"}}
+
+    def test_least_used_close_fit_wins(self):
+        with mock.patch.object(direct_places, "recent_sets", return_value=["r_kitchen", "r_kitchen"]):
+            self.assertEqual(direct_places.match_set("a kitchen", self.SETS), "r_fast_food")
+        with mock.patch.object(direct_places, "recent_sets", return_value=["r_fast_food"]):
+            self.assertEqual(direct_places.match_set("a kitchen", self.SETS), "r_kitchen")
+
+
+class NewContent(unittest.TestCase):
+    def test_new_props_match_and_build(self):
+        for name, sid in (("a soccer goal", "soccer_goal"), ("gaming chair", "gaming_chair"),
+                          ("airplane seat", "airplane_seat"), ("broken pillar", "broken_pillar"),
+                          ("french fries", "fries"), ("velvet curtain", "velvet_curtain")):
+            self.assertEqual(stock_props.match(name), sid, name)
+        self.assertIsNone(stock_props.match("goal"))
+        import stock_more
+        for sid in stock_more.MORE:
+            self.assertTrue(stock_props.stock_def(sid, sid, "", None)["parts"], sid)
+
+    def test_new_places_build(self):
+        for pid in NEW_PLACES:
+            r = ready_sets.recipe(pid)
+            self.assertGreaterEqual(len(r["props"]), 10, pid)
+            self.assertTrue((setgen.READY_DIR / f"{pid}.png").exists(), pid)
+
+
+if __name__ == "__main__":
+    unittest.main()

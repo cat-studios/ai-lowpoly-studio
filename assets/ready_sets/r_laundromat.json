@@ -1,0 +1,1756 @@
+{
+  "id": "r_laundromat",
+  "name": "Laundromat",
+  "description": "A late-night laundromat: a row of washing machines and dryers, laundry carts and plastic chairs.",
+  "words": "laundromat laundry washing machine wash clothes dryer launderette socks spin cycle detergent late night",
+  "theme": "ready:r_laundromat",
+  "style": "ready",
+  "ready": true,
+  "indoor": true,
+  "light": "night",
+  "night": true,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#e8e8e4",
+      "#9ab8c8"
+    ],
+    "wall": "#d8eaf0",
+    "trim": "#3a8aa0",
+    "accent": "#ffd36b",
+    "fog": "#dde8ec"
+  },
+  "floor": "checker_small",
+  "fog": [
+    12.0,
+    30.0
+  ],
+  "props": [
+    {
+      "kind": "base_clock_r0",
+      "pos": [
+        0.0,
+        3.94
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "base_lamps",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_washing_machine",
+      "pos": [
+        -3.2,
+        3.55
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_washing_machine",
+      "pos": [
+        -2.5,
+        3.55
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_washing_machine",
+      "pos": [
+        -1.8,
+        3.55
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_washing_machine",
+      "pos": [
+        -1.1,
+        3.55
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_dryer",
+      "pos": [
+        1.1,
+        3.55
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_dryer",
+      "pos": [
+        1.8,
+        3.55
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_dryer",
+      "pos": [
+        2.5,
+        3.55
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_dryer",
+      "pos": [
+        3.2,
+        3.55
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_laundry_cart",
+      "pos": [
+        2.6,
+        1.6
+      ],
+      "rot": -0.3491,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_laundry_basket",
+      "pos": [
+        -2.0,
+        1.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_dining_chair__white",
+      "pos": [
+        -3.9,
+        0.2
+      ],
+      "rot": -1.5708,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_dining_chair__white",
+      "pos": [
+        -3.9,
+        1.0
+      ],
+      "rot": -1.5708,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_vending_machine__blue",
+      "pos": [
+        4.2,
+        0.6
+      ],
+      "rot": -1.5708,
+      "z": 0.0,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "base_clock_r0": {
+      "kind": "base_clock_r0",
+      "name": "base clock r0",
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0,
+            -0.04,
+            3.3
+          ],
+          "size": [
+            0.7,
+            0.7,
+            0.08
+          ],
+          "color": "#3a2a22",
+          "rot": [
+            90,
+            0,
+            0
+          ]
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0,
+            -0.09,
+            3.3
+          ],
+          "size": [
+            0.6,
+            0.6,
+            0.02
+          ],
+          "color": "#fffaf0",
+          "glow": true,
+          "rot": [
+            90,
+            0,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -0.11,
+            3.4
+          ],
+          "size": [
+            0.04,
+            0.01,
+            0.22
+          ],
+          "color": "#222222"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.08,
+            -0.11,
+            3.3
+          ],
+          "size": [
+            0.18,
+            0.01,
+            0.04
+          ],
+          "color": "#222222"
+        }
+      ],
+      "exact": true,
+      "height": 3.65,
+      "radius": 0.0,
+      "by": "base",
+      "source": "base",
+      "place": "wall"
+    },
+    "base_lamps": {
+      "kind": "base_lamps",
+      "name": "base lamps",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -2.2,
+            1.2,
+            4.85
+          ],
+          "size": [
+            1.4,
+            0.3,
+            0.08
+          ],
+          "color": "#d8dde5"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -2.2,
+            1.2,
+            4.78
+          ],
+          "size": [
+            1.3,
+            0.22,
+            0.04
+          ],
+          "color": "#f4fbff",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2,
+            1.2,
+            4.85
+          ],
+          "size": [
+            1.4,
+            0.3,
+            0.08
+          ],
+          "color": "#d8dde5"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2,
+            1.2,
+            4.78
+          ],
+          "size": [
+            1.3,
+            0.22,
+            0.04
+          ],
+          "color": "#f4fbff",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            2.4,
+            1.2,
+            4.85
+          ],
+          "size": [
+            1.4,
+            0.3,
+            0.08
+          ],
+          "color": "#d8dde5"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            2.4,
+            1.2,
+            4.78
+          ],
+          "size": [
+            1.3,
+            0.22,
+            0.04
+          ],
+          "color": "#f4fbff",
+          "glow": true
+        }
+      ],
+      "exact": true,
+      "height": 5.0,
+      "radius": 0.0,
+      "by": "base",
+      "source": "base",
+      "place": "wall"
+    },
+    "st_washing_machine": {
+      "kind": "washing_machine",
+      "name": "Washing machine",
+      "looks": "",
+      "place": "wall",
+      "on": "floor",
+      "radius": 0.56,
+      "height": 0.84,
+      "width": 0.6,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.015,
+            0.42
+          ],
+          "size": [
+            0.6,
+            0.6,
+            0.84
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.287,
+            0.76
+          ],
+          "size": [
+            0.6,
+            0.01,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.295,
+            0.4
+          ],
+          "size": [
+            0.44,
+            0.44,
+            0.03
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.305,
+            0.4
+          ],
+          "size": [
+            0.34,
+            0.34,
+            0.02
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#6ab0d8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.2,
+            -0.3,
+            0.76
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.02
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.15,
+            -0.295,
+            0.76
+          ],
+          "size": [
+            0.14,
+            0.006,
+            0.05
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#7ac8ff",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "washing_machine",
+      "variant": null,
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_dryer": {
+      "kind": "dryer",
+      "name": "Tumble dryer",
+      "looks": "",
+      "place": "wall",
+      "on": "floor",
+      "radius": 0.56,
+      "height": 0.84,
+      "width": 0.6,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.015,
+            0.42
+          ],
+          "size": [
+            0.6,
+            0.6,
+            0.84
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.287,
+            0.76
+          ],
+          "size": [
+            0.6,
+            0.01,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.295,
+            0.4
+          ],
+          "size": [
+            0.44,
+            0.44,
+            0.03
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.305,
+            0.4
+          ],
+          "size": [
+            0.34,
+            0.34,
+            0.02
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.05,
+            -0.285,
+            0.38
+          ],
+          "size": [
+            0.16,
+            0.04,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.07,
+            -0.285,
+            0.44
+          ],
+          "size": [
+            0.12,
+            0.04,
+            0.08
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.15,
+            -0.295,
+            0.76
+          ],
+          "size": [
+            0.1,
+            0.006,
+            0.05
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "dryer",
+      "variant": null,
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_laundry_cart": {
+      "kind": "laundry_cart",
+      "name": "Laundry cart",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.455,
+      "height": 1.0,
+      "width": 0.733,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0079,
+            0.5131
+          ],
+          "size": [
+            0.733,
+            0.5236,
+            0.5236
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0079,
+            0.5654
+          ],
+          "size": [
+            0.6911,
+            0.4817,
+            0.5026
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            -0.0079,
+            0.8063
+          ],
+          "size": [
+            0.5236,
+            0.377,
+            0.2094
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.1047,
+            -0.0079,
+            0.8482
+          ],
+          "size": [
+            0.2094,
+            0.2094,
+            0.1675
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.2539,
+            0.9843
+          ],
+          "size": [
+            0.0314,
+            0.0314,
+            0.733
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.3141,
+            -0.2173,
+            0.0524
+          ],
+          "size": [
+            0.1047,
+            0.1047,
+            0.0419
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.3141,
+            0.2016,
+            0.0524
+          ],
+          "size": [
+            0.1047,
+            0.1047,
+            0.0419
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.3141,
+            -0.2173,
+            0.0524
+          ],
+          "size": [
+            0.1047,
+            0.1047,
+            0.0419
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.3141,
+            0.2016,
+            0.0524
+          ],
+          "size": [
+            0.1047,
+            0.1047,
+            0.0419
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3455,
+            -0.2487,
+            0.2618
+          ],
+          "size": [
+            0.0314,
+            0.0314,
+            0.4817
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3455,
+            0.233,
+            0.2618
+          ],
+          "size": [
+            0.0314,
+            0.0314,
+            0.4817
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3455,
+            -0.2487,
+            0.2618
+          ],
+          "size": [
+            0.0314,
+            0.0314,
+            0.4817
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3455,
+            0.233,
+            0.2618
+          ],
+          "size": [
+            0.0314,
+            0.0314,
+            0.4817
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "laundry_cart",
+      "variant": null,
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_laundry_basket": {
+      "kind": "laundry_basket",
+      "name": "Laundry basket",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.329,
+      "height": 0.6,
+      "width": 0.45,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0144,
+            0.225
+          ],
+          "size": [
+            0.45,
+            0.45,
+            0.45
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0144,
+            0.45
+          ],
+          "size": [
+            0.432,
+            0.432,
+            0.18
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.09,
+            0.0864,
+            0.495
+          ],
+          "size": [
+            0.225,
+            0.18,
+            0.135
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.108,
+            -0.1476,
+            0.495
+          ],
+          "size": [
+            0.18,
+            0.108,
+            0.18
+          ],
+          "rot": [
+            30,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "laundry_basket",
+      "variant": "white",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_dining_chair__white": {
+      "kind": "dining_chair",
+      "name": "Dining chair",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.313,
+      "height": 1.03,
+      "width": 0.442,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.4522
+          ],
+          "size": [
+            0.4421,
+            0.4421,
+            0.0502
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.201,
+            0.7537
+          ],
+          "size": [
+            0.4421,
+            0.0402,
+            0.5527
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.1909,
+            0.8039
+          ],
+          "size": [
+            0.3015,
+            0.0201,
+            0.3015
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1909,
+            -0.1909,
+            0.2211
+          ],
+          "size": [
+            0.0402,
+            0.0402,
+            0.4421
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1909,
+            0.1909,
+            0.2211
+          ],
+          "size": [
+            0.0402,
+            0.0402,
+            0.4421
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1909,
+            -0.1909,
+            0.2211
+          ],
+          "size": [
+            0.0402,
+            0.0402,
+            0.4421
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1909,
+            0.1909,
+            0.2211
+          ],
+          "size": [
+            0.0402,
+            0.0402,
+            0.4421
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "dining_chair",
+      "variant": "white",
+      "category": "Furniture",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_vending_machine__blue": {
+      "kind": "vending_machine",
+      "name": "Vending machine",
+      "looks": "",
+      "place": "wall",
+      "on": "floor",
+      "radius": 0.604,
+      "height": 1.9,
+      "width": 0.9,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0275,
+            0.95
+          ],
+          "size": [
+            0.9,
+            0.75,
+            1.9
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.12,
+            -0.3525,
+            1.15
+          ],
+          "size": [
+            0.56,
+            0.02,
+            1.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#cfe8f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.32,
+            -0.3525,
+            1.2
+          ],
+          "size": [
+            0.14,
+            0.02,
+            0.36
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.3525,
+            0.25
+          ],
+          "size": [
+            0.6,
+            0.02,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.32,
+            -0.3725,
+            0.7
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.22,
+            -0.3725,
+            0.7
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.12,
+            -0.3725,
+            0.7
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.02,
+            -0.3725,
+            0.7
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.08,
+            -0.3725,
+            0.7
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.32,
+            -0.3725,
+            0.96
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.22,
+            -0.3725,
+            0.96
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.12,
+            -0.3725,
+            0.96
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.02,
+            -0.3725,
+            0.96
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.08,
+            -0.3725,
+            0.96
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.32,
+            -0.3725,
+            1.22
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.22,
+            -0.3725,
+            1.22
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.12,
+            -0.3725,
+            1.22
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.02,
+            -0.3725,
+            1.22
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.08,
+            -0.3725,
+            1.22
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.32,
+            -0.3725,
+            1.48
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.22,
+            -0.3725,
+            1.48
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.12,
+            -0.3725,
+            1.48
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.02,
+            -0.3725,
+            1.48
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.08,
+            -0.3725,
+            1.48
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "vending_machine",
+      "variant": "blue",
+      "category": "Shop",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_room",
+  "textures": {},
+  "particles": [],
+  "created": 0,
+  "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#5a64c0",
+      0.3
+    ],
+    "rim": [
+      "#f4fbff",
+      1500.0
+    ]
+  },
+  "contact_shadows": true,
+  "materials": {
+    "floor": "tile_small",
+    "wall": "plaster"
+  },
+  "room": [
+    10.0,
+    8.0
+  ],
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      2.2
+    ],
+    "washer": [
+      -1.8,
+      2.39
+    ]
+  }
+}

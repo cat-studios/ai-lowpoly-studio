@@ -265,3 +265,47 @@ def night_lamps(B):
                 ld.keyframe_insert("energy", frame=f)
     if spots:
         print(f"[build] lamps on at night: {len(spots)}")
+
+
+# --------------------------------------------------------------------------- windows go dark at night
+# A ready place's windows are drawn once with the set's own light: a pale sky with a hill and a cloud (set_bases
+# w_window, stock window_curtains). When a video turns to night the room got dark but the windows still showed
+# daylight (2026-12-08). In night shots each window's glowing parts are hidden and a dark pane (a copy of its biggest
+# glowing part with NIGHT_GLASS) shows instead.
+NIGHT_GLASS = "#1b2550"
+
+
+def _prop_of(name):
+    base = name.split(".")[0]
+    return base.rsplit("_", 1)[0] if base.rsplit("_", 1)[-1].isdigit() else base
+
+
+def night_windows(B):
+    rec = B.EP.get("set_recipe") or {}
+    if rec.get("night"):
+        return                                   # already drawn dark
+    night = [lv >= 1.0 for lv in lamp_levels(B.SHOTS, B.LIGHT_KEYS, rec.get("light"))]
+    if not any(night):
+        return
+    groups = {}
+    for o in list(B.bpy.data.objects):
+        if o.type == "MESH" and "window" in o.name.lower() and _glowing(o):
+            groups.setdefault(_prop_of(o.name), []).append(o)
+    made = 0
+    for parts in groups.values():
+        glass = max(parts, key=lambda o: o.dimensions.x * o.dimensions.z)
+        pane = glass.copy()                       # same mesh, its own dark material
+        B.scene.collection.objects.link(pane)
+        pane.name = glass.name + "_night"
+        for slot in pane.material_slots:
+            slot.link = "OBJECT"
+            slot.material = B.mat(NIGHT_GLASS, unlit=True)
+        for si, inf in enumerate(B.shot_info):
+            for o in parts:
+                o.hide_render = night[si]
+                o.keyframe_insert("hide_render", frame=inf["f0"])
+            pane.hide_render = not night[si]
+            pane.keyframe_insert("hide_render", frame=inf["f0"])
+        made += 1
+    if made:
+        print(f"[build] windows dark at night: {made}")

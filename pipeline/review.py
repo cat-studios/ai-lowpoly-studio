@@ -76,6 +76,52 @@ def cast_issues(ep, build, out):
     if squeezed:
         _issue(out, "info", f"{len(squeezed)} arrival(s) had no room beside her and were put further away",
                fix="A smaller set or fewer things in it gives them room.")
+    held_issues(ep, logs, out)
+
+
+HELD_BIG = 0.6        # m: a hand-held thing whose model is bigger than this is probably the wrong model
+
+
+def held_issues(ep, logs, out):
+    """Hand-held things whose model was far bigger than a hand (Blender logs "held - 0.89 m on its biggest side"):
+    usually the wrong model - a candle shelf played "a small hand-held candle" (production, 2026-12-08)."""
+    big = {}
+    for lg in logs:
+        if lg.exists():
+            for who, size in re.findall(r"\[cast\] (\S+): held - ([\d.]+) m on its biggest side",
+                                        lg.read_text(encoding="utf-8", errors="replace")):
+                if float(size) > HELD_BIG:
+                    big[who] = float(size)
+    if big:
+        used = {e.get("who"): k + 1 for k, s in enumerate(ep["shots"]) for e in s.get("events") or []}
+        _issue(out, "warn", "She holds something whose model is far too big for a hand (probably the wrong model): "
+               + ", ".join(f"{w.replace('_', ' ')} ({m:.1f} m)" for w, m in sorted(big.items())),
+               [used[w] for w in big if w in used], "Swap it on the 🎭 Who and what appears cards.", kind="held")
+
+
+SAME_RUN = 10                                  # straight-on shots of one place in a row before it reads as one shot
+STRAIGHT = {"waist", "closeup", "medium", "dramatic", "macro", "selfie"}
+
+
+def sameness_issues(ep, out):
+    """A long run of straight-on shots in one place: the names differ (waist, closeup...) but the pictures look the
+    same - a stomach video had ~20 in a row (production, 2026-12-08)."""
+    runs, cur, place = [], [], ep.get("set")
+    for k, s in enumerate(ep["shots"]):
+        place = s.get("set") or place
+        cut = s.get("cutaway") or any(e.get("cutaway") for e in s.get("events") or [])
+        if s.get("camera") in STRAIGHT and not cut and (not cur or cur[-1][1] == place):
+            cur.append((k, place))
+            continue
+        if len(cur) >= SAME_RUN:
+            runs.append(cur)
+        cur = [(k, place)] if s.get("camera") in STRAIGHT and not cut else []
+    if len(cur) >= SAME_RUN:
+        runs.append(cur)
+    for r in runs:
+        _issue(out, "info", f"Shots {r[0][0] + 1}-{r[-1][0] + 1}: {len(r)} straight-on shots in a row in one place - "
+               "they look alike", [k + 1 for k, _ in r], "Give a few of them a side, low or wide camera.",
+               kind="sameness")
 
 
 def sound_issues(ep, timing, cfg, out):
@@ -232,6 +278,9 @@ def shows_her(shot, ep):
     return sp in main or bool(shot.get("both") or shot.get("pair"))
 
 
+EMPTY = "mostly empty background"
+
+
 def picture_issues(ep, timing, build, ffmpeg, ollama, out, log=print):
     """The picture model looks at the middle frame of every shot that should show her, 8 at a time."""
     if not ollama:
@@ -274,8 +323,9 @@ def picture_issues(ep, timing, build, ffmpeg, ollama, out, log=print):
                               f"rows, numbered 1 to {len(part)} left to right, top row first. The main character is "
                               f"{looks}. For EVERY frame answer two questions: can you see her at all (even small or far "
                               "away counts as yes)? Does a big object stand between her and the camera, covering most "
-                              'of her? Reply with JSON only: {"frames": [{"frame": number, "visible": true or false, '
-                              '"blocked": true or false}]}', "Answer for every frame.", 0.1,
+                              "of her? Is more than half of the frame plain empty background (bare sky or a bare wall, "
+                              'nothing in it)? Reply with JSON only: {"frames": [{"frame": number, "visible": true or '
+                              'false, "blocked": true or false, "empty": true or false}]}', "Answer for every frame.", 0.1,
                               images=[base64.b64encode(grid.read_bytes()).decode("ascii")])
         except Exception as exc:
             log(f"  check: the picture model couldn't look at shots {part[0][0] + 1}-{part[-1][0] + 1} "
@@ -292,6 +342,9 @@ def picture_issues(ep, timing, build, ffmpeg, ollama, out, log=print):
                 bad[part[n][0] + 1] = "she isn't in it"
             elif p.get("blocked") is True or str(p.get("blocked")).lower() == "true":
                 bad[part[n][0] + 1] = "something is in front of her"
+            elif (p.get("empty") is True or str(p.get("empty")).lower() == "true") and \
+                    ep["shots"][part[n][0]].get("camera") not in ("wide", "tiny", "high", "top", "silhouette"):
+                bad[part[n][0] + 1] = EMPTY      # far shots are meant to show a lot of sky / room
     shutil.rmtree(tmp, ignore_errors=True)
     # a second look at each flagged frame on its own, full size: only what it says twice is reported (in a grid it
     # missed her in a small top-down shot)
@@ -300,20 +353,32 @@ def picture_issues(ep, timing, build, ffmpeg, ollama, out, log=print):
         try:
             r = llm.chat_json(ollama["url"], ollama.get("vision_model") or ollama["model"],
                               f"Look closely at this frame from a cartoon video. Is {looks} anywhere in it (even "
-                              "small or far away)? Is a big object in front of her, covering most of her? Reply with "
-                              'JSON only: {"visible": true or false, "blocked": true or false}', "Check the frame.", 0.1,
+                              "small or far away)? Is a big object in front of her, covering most of her? Is more than "
+                              "half of the frame plain empty background (bare sky or a bare wall)? Reply with JSON "
+                              'only: {"visible": true or false, "blocked": true or false, "empty": true or false}',
+                              "Check the frame.", 0.1,
                               images=[base64.b64encode(frame_of[shot_no].read_bytes()).decode("ascii")])
         except Exception:
             continue                                   # no second look: keep what the first one said
         vis = str(r.get("visible")).lower() if isinstance(r, dict) else ""
         blk = str(r.get("blocked")).lower() if isinstance(r, dict) else ""
-        if (bad[shot_no] == "she isn't in it" and vis != "false") or \
+        emp = str(r.get("empty")).lower() if isinstance(r, dict) else ""
+        if bad[shot_no] == EMPTY:
+            if emp != "true":
+                bad.pop(shot_no)
+        elif (bad[shot_no] == "she isn't in it" and vis != "false") or \
                 (bad[shot_no] != "she isn't in it" and blk != "true" and vis != "false"):
             bad.pop(shot_no)
+    empty = {k: w for k, w in bad.items() if w == EMPTY}
+    bad = {k: w for k, w in bad.items() if w != EMPTY}
     if bad:
         _issue(out, "warn", f"The picture model thinks {who} is missing or hidden in {len(bad)} shot(s): "
                + "; ".join(f"shot {k}: {w}" for k, w in sorted(bad.items()) if w)[:300], list(bad),
                "Look at those shots (🎞 Shots) - the picture model can be wrong.")
+    if empty:
+        _issue(out, "warn", f"Mostly empty background (bare sky or wall) in {len(empty)} shot(s): "
+               + ", ".join(str(k) for k in sorted(empty)), list(empty),
+               "Look at those shots (🎞 Shots) - a camera aimed too high or too far.", kind="empty")
 
 
 def fact_issues(ep, build, out):
@@ -342,6 +407,7 @@ def check(ep, timing, build, mp4, cfg, requested=(), ffmpeg="ffmpeg", log=print)
                      (sound_issues, (ep, timing, cfg, out)), (stream_issues, (mp4, out)),
                      (dead_air_issues, (ep, timing, mp4, ffmpeg, out)),
                      (fact_issues, (ep, build, out)), (pace_issues, (ep, timing, cfg, out, res)),
+                     (sameness_issues, (ep, out)),
                      (picture_issues, (ep, timing, build, ffmpeg, cfg.get("ollama"), out, log))):
         try:
             fn(*args)

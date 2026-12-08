@@ -1,0 +1,2997 @@
+{
+  "id": "r_study",
+  "name": "Antique Study",
+  "description": "A dim antique study: a writing desk with a lamp, bookcases, a fireplace, a globe and an armchair.",
+  "words": "study antique old desk lamp quill letter scholar professor detective writer writing fireplace victorian mystery dim",
+  "theme": "ready:r_study",
+  "style": "ready",
+  "ready": true,
+  "indoor": true,
+  "light": "night",
+  "night": true,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#5a3a24",
+      "#4a2e1c"
+    ],
+    "wall": "#4a3a2e",
+    "trim": "#2e2018",
+    "accent": "#3a6a4a",
+    "fog": "#2a2018"
+  },
+  "floor": "planks",
+  "fog": [
+    12.0,
+    30.0
+  ],
+  "props": [
+    {
+      "kind": "base_pictures_l22",
+      "pos": [
+        -2.2,
+        3.94
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_writing_desk",
+      "pos": [
+        1.6,
+        2.6
+      ],
+      "rot": -0.2618,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_desk_lamp",
+      "pos": [
+        2.1,
+        2.7
+      ],
+      "rot": 0.0,
+      "z": 1.22,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_quill_inkwell",
+      "pos": [
+        1.3,
+        2.6
+      ],
+      "rot": 0.0,
+      "z": 1.22,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_office_chair__black",
+      "pos": [
+        1.5,
+        1.9
+      ],
+      "rot": 2.8798,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_bookcase__dark",
+      "pos": [
+        -3.4,
+        3.55
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_bookcase__dark",
+      "pos": [
+        -2.2,
+        3.55
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_fireplace__stone",
+      "pos": [
+        3.7,
+        3.3
+      ],
+      "rot": -0.5236,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_armchair__red",
+      "pos": [
+        -2.4,
+        1.3
+      ],
+      "rot": 0.5236,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_side_table",
+      "pos": [
+        -3.4,
+        0.9
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_globe",
+      "pos": [
+        -3.4,
+        0.9
+      ],
+      "rot": 0.0,
+      "z": 0.58,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_candle",
+      "pos": [
+        -3.1,
+        0.8
+      ],
+      "rot": 0.0,
+      "z": 0.58,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_grandfather_clock",
+      "pos": [
+        0.2,
+        3.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_rug_round__red",
+      "pos": [
+        -0.2,
+        1.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.2
+    }
+  ],
+  "custom_props": {
+    "base_pictures_l22": {
+      "kind": "base_pictures_l22",
+      "name": "base pictures l22",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.6,
+            0,
+            2.8
+          ],
+          "size": [
+            0.92,
+            0.04,
+            1.12
+          ],
+          "color": "#8c5a3c"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.6,
+            -0.03,
+            2.8
+          ],
+          "size": [
+            0.8,
+            0.01,
+            1.0
+          ],
+          "color": "#bfe6ff"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.68,
+            -0.04,
+            2.65
+          ],
+          "size": [
+            0.4,
+            0.01,
+            0.3
+          ],
+          "color": "#ffffff"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.55,
+            0,
+            2.8
+          ],
+          "size": [
+            0.82,
+            0.04,
+            0.67
+          ],
+          "color": "#8c5a3c"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.55,
+            -0.03,
+            2.8
+          ],
+          "size": [
+            0.7,
+            0.01,
+            0.55
+          ],
+          "color": "#3a6a4a"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.48,
+            -0.04,
+            2.717
+          ],
+          "size": [
+            0.35,
+            0.01,
+            0.165
+          ],
+          "color": "#ffffff"
+        }
+      ],
+      "exact": true,
+      "height": 3.4,
+      "radius": 0.0,
+      "by": "base",
+      "source": "base",
+      "place": "wall"
+    },
+    "st_writing_desk": {
+      "kind": "writing_desk",
+      "name": "Antique writing desk",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.843,
+      "height": 1.22,
+      "width": 1.494,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0174,
+            0.7569
+          ],
+          "size": [
+            1.4939,
+            0.7469,
+            0.0598
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0822,
+            0.4482
+          ],
+          "size": [
+            1.3943,
+            0.5478,
+            0.498
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a5a3a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.3311,
+            0.9959
+          ],
+          "size": [
+            1.3943,
+            0.1195,
+            0.4482
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.6772,
+            -0.2664,
+            0.3685
+          ],
+          "size": [
+            0.0797,
+            0.0797,
+            0.737
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.6772,
+            -0.2664,
+            0.3685
+          ],
+          "size": [
+            0.0797,
+            0.0797,
+            0.737
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3984,
+            -0.1967,
+            0.498
+          ],
+          "size": [
+            0.4482,
+            0.01,
+            0.1195
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b07a3e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3984,
+            -0.1967,
+            0.498
+          ],
+          "size": [
+            0.4482,
+            0.01,
+            0.1195
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b07a3e",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.3984,
+            -0.2067,
+            0.498
+          ],
+          "size": [
+            0.0398,
+            0.0199,
+            0.0398
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.3984,
+            -0.2067,
+            0.498
+          ],
+          "size": [
+            0.0398,
+            0.0199,
+            0.0398
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1992,
+            -0.0174,
+            0.7967
+          ],
+          "size": [
+            0.3984,
+            0.2988,
+            0.01
+          ],
+          "rot": [
+            0,
+            0,
+            10
+          ],
+          "color": "#f6f0dc",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "writing_desk",
+      "variant": null,
+      "category": "Study",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_desk_lamp": {
+      "kind": "desk_lamp",
+      "name": "Desk lamp",
+      "looks": "",
+      "place": "near",
+      "on": "table",
+      "radius": 0.155,
+      "height": 0.45,
+      "width": 0.307,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0187,
+            0.0,
+            0.0121
+          ],
+          "size": [
+            0.135,
+            0.135,
+            0.0241
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0765,
+            0.0,
+            0.1547
+          ],
+          "size": [
+            0.0241,
+            0.0241,
+            0.2892
+          ],
+          "rot": [
+            0,
+            23.6,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.1344,
+            0.0,
+            0.2897
+          ],
+          "size": [
+            0.0386,
+            0.0386,
+            0.0386
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0572,
+            0.0,
+            0.3476
+          ],
+          "size": [
+            0.0241,
+            0.0241,
+            0.1928
+          ],
+          "rot": [
+            0,
+            -53,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -0.0585,
+            0.0,
+            0.3572
+          ],
+          "size": [
+            0.1446,
+            0.1446,
+            0.1253
+          ],
+          "rot": [
+            0,
+            35,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0874,
+            0.0,
+            0.3186
+          ],
+          "size": [
+            0.053,
+            0.053,
+            0.053
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffe680",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "desk_lamp",
+      "variant": "blue",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_quill_inkwell": {
+      "kind": "quill_inkwell",
+      "name": "Quill and inkwell",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.078,
+      "height": 0.33,
+      "width": 0.134,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0267,
+            0.0,
+            0.0401
+          ],
+          "size": [
+            0.0802,
+            0.0802,
+            0.0802
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0267,
+            0.0,
+            0.0853
+          ],
+          "size": [
+            0.0502,
+            0.0502,
+            0.01
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0034,
+            0.0,
+            0.2006
+          ],
+          "size": [
+            0.0401,
+            0.0201,
+            0.2608
+          ],
+          "rot": [
+            0,
+            20,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "quill_inkwell",
+      "variant": null,
+      "category": "Study",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_office_chair__black": {
+      "kind": "office_chair",
+      "name": "Office chair",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.385,
+      "height": 1.18,
+      "width": 0.61,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.0203,
+            0.0,
+            0.4883
+          ],
+          "size": [
+            0.5086,
+            0.5086,
+            0.0814
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0203,
+            0.2441,
+            0.8647
+          ],
+          "size": [
+            0.4883,
+            0.0712,
+            0.6307
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0203,
+            0.0,
+            0.3052
+          ],
+          "size": [
+            0.061,
+            0.061,
+            0.3662
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2848,
+            0.0,
+            0.6307
+          ],
+          "size": [
+            0.0407,
+            0.3052,
+            0.0407
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2441,
+            0.0,
+            0.6307
+          ],
+          "size": [
+            0.0407,
+            0.3052,
+            0.0407
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1322,
+            0.0,
+            0.0712
+          ],
+          "size": [
+            0.3052,
+            0.0509,
+            0.0407
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0268,
+            0.1451,
+            0.0712
+          ],
+          "size": [
+            0.3052,
+            0.0509,
+            0.0407
+          ],
+          "rot": [
+            0,
+            0,
+            72
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1438,
+            0.0897,
+            0.0712
+          ],
+          "size": [
+            0.3052,
+            0.0509,
+            0.0407
+          ],
+          "rot": [
+            0,
+            0,
+            144
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1438,
+            -0.0897,
+            0.0712
+          ],
+          "size": [
+            0.3052,
+            0.0509,
+            0.0407
+          ],
+          "rot": [
+            0,
+            0,
+            216
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0268,
+            -0.1451,
+            0.0712
+          ],
+          "size": [
+            0.3052,
+            0.0509,
+            0.0407
+          ],
+          "rot": [
+            0,
+            0,
+            288
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.2747,
+            0.0,
+            0.0305
+          ],
+          "size": [
+            0.061,
+            0.061,
+            0.061
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0708,
+            0.2806,
+            0.0305
+          ],
+          "size": [
+            0.061,
+            0.061,
+            0.061
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.259,
+            0.1734,
+            0.0305
+          ],
+          "size": [
+            0.061,
+            0.061,
+            0.061
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.259,
+            -0.1734,
+            0.0305
+          ],
+          "size": [
+            0.061,
+            0.061,
+            0.061
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0708,
+            -0.2806,
+            0.0305
+          ],
+          "size": [
+            0.061,
+            0.061,
+            0.061
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "office_chair",
+      "variant": "black",
+      "category": "Furniture",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_bookcase__dark": {
+      "kind": "bookcase",
+      "name": "Bookcase",
+      "looks": "",
+      "place": "wall",
+      "on": "floor",
+      "radius": 0.545,
+      "height": 1.95,
+      "width": 1.026,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0205,
+            0.975
+          ],
+          "size": [
+            1.0263,
+            0.3284,
+            1.95
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0103,
+            0.975
+          ],
+          "size": [
+            0.9237,
+            0.2874,
+            1.8474
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0411,
+            0.0821
+          ],
+          "size": [
+            0.9442,
+            0.2874,
+            0.0411
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3849,
+            -0.0616,
+            0.2566
+          ],
+          "size": [
+            0.0513,
+            0.2053,
+            0.2668
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3089,
+            -0.0616,
+            0.2976
+          ],
+          "size": [
+            0.0883,
+            0.2053,
+            0.3489
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2207,
+            -0.0616,
+            0.2771
+          ],
+          "size": [
+            0.0759,
+            0.2053,
+            0.3079
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1447,
+            -0.0616,
+            0.2566
+          ],
+          "size": [
+            0.0636,
+            0.2053,
+            0.2668
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0811,
+            -0.0616,
+            0.2976
+          ],
+          "size": [
+            0.0513,
+            0.2053,
+            0.3489
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a63c9",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.118,
+            -0.0616,
+            0.2771
+          ],
+          "size": [
+            0.0883,
+            0.2053,
+            0.3079
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3fb0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2063,
+            -0.0616,
+            0.2566
+          ],
+          "size": [
+            0.0759,
+            0.2053,
+            0.2668
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2822,
+            -0.0616,
+            0.2976
+          ],
+          "size": [
+            0.0636,
+            0.2053,
+            0.3489
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#2e3e6b",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3459,
+            -0.0616,
+            0.2771
+          ],
+          "size": [
+            0.0513,
+            0.2053,
+            0.3079
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0411,
+            0.5234
+          ],
+          "size": [
+            0.9442,
+            0.2874,
+            0.0411
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3787,
+            -0.0616,
+            0.6979
+          ],
+          "size": [
+            0.0636,
+            0.2053,
+            0.2668
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3151,
+            -0.0616,
+            0.7389
+          ],
+          "size": [
+            0.0513,
+            0.2053,
+            0.3489
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a63c9",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.116,
+            -0.0616,
+            0.7184
+          ],
+          "size": [
+            0.0883,
+            0.2053,
+            0.3079
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3fb0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0277,
+            -0.0616,
+            0.6979
+          ],
+          "size": [
+            0.0759,
+            0.2053,
+            0.2668
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0482,
+            -0.0616,
+            0.7389
+          ],
+          "size": [
+            0.0636,
+            0.2053,
+            0.3489
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#2e3e6b",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1119,
+            -0.0616,
+            0.7184
+          ],
+          "size": [
+            0.0513,
+            0.2053,
+            0.3079
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1878,
+            -0.0616,
+            0.6979
+          ],
+          "size": [
+            0.0883,
+            0.2053,
+            0.2668
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2761,
+            -0.0616,
+            0.7389
+          ],
+          "size": [
+            0.0759,
+            0.2053,
+            0.3489
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.352,
+            -0.0616,
+            0.7184
+          ],
+          "size": [
+            0.0636,
+            0.2053,
+            0.3079
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0411,
+            0.9647
+          ],
+          "size": [
+            0.9442,
+            0.2874,
+            0.0411
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3726,
+            -0.0616,
+            1.1392
+          ],
+          "size": [
+            0.0759,
+            0.2053,
+            0.2668
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2966,
+            -0.0616,
+            1.1803
+          ],
+          "size": [
+            0.0636,
+            0.2053,
+            0.3489
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#2e3e6b",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.233,
+            -0.0616,
+            1.1597
+          ],
+          "size": [
+            0.0513,
+            0.2053,
+            0.3079
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.157,
+            -0.0616,
+            1.1392
+          ],
+          "size": [
+            0.0883,
+            0.2053,
+            0.2668
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0688,
+            -0.0616,
+            1.1803
+          ],
+          "size": [
+            0.0759,
+            0.2053,
+            0.3489
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0072,
+            -0.0616,
+            1.1597
+          ],
+          "size": [
+            0.0636,
+            0.2053,
+            0.3079
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0708,
+            -0.0616,
+            1.1392
+          ],
+          "size": [
+            0.0513,
+            0.2053,
+            0.2668
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a63c9",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1468,
+            -0.0616,
+            1.1803
+          ],
+          "size": [
+            0.0883,
+            0.2053,
+            0.3489
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3fb0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3582,
+            -0.0616,
+            1.1597
+          ],
+          "size": [
+            0.0759,
+            0.2053,
+            0.3079
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0411,
+            1.4061
+          ],
+          "size": [
+            0.9442,
+            0.2874,
+            0.0411
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3664,
+            -0.0616,
+            1.5805
+          ],
+          "size": [
+            0.0883,
+            0.2053,
+            0.2668
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2781,
+            -0.0616,
+            1.6216
+          ],
+          "size": [
+            0.0759,
+            0.2053,
+            0.3489
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2022,
+            -0.0616,
+            1.6011
+          ],
+          "size": [
+            0.0636,
+            0.2053,
+            0.3079
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1386,
+            -0.0616,
+            1.5805
+          ],
+          "size": [
+            0.0513,
+            0.2053,
+            0.2668
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a63c9",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0626,
+            -0.0616,
+            1.6216
+          ],
+          "size": [
+            0.0883,
+            0.2053,
+            0.3489
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3fb0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1488,
+            -0.0616,
+            1.6011
+          ],
+          "size": [
+            0.0759,
+            0.2053,
+            0.3079
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2248,
+            -0.0616,
+            1.5805
+          ],
+          "size": [
+            0.0636,
+            0.2053,
+            0.2668
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#2e3e6b",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2884,
+            -0.0616,
+            1.6216
+          ],
+          "size": [
+            0.0513,
+            0.2053,
+            0.3489
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3643,
+            -0.0616,
+            1.6011
+          ],
+          "size": [
+            0.0883,
+            0.2053,
+            0.3079
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "bookcase",
+      "variant": "dark",
+      "category": "Furniture",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_fireplace__stone": {
+      "kind": "fireplace",
+      "name": "Fireplace",
+      "looks": "",
+      "place": "wall",
+      "on": "floor",
+      "radius": 0.883,
+      "height": 1.45,
+      "width": 1.666,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.049,
+            0.5878
+          ],
+          "size": [
+            1.4696,
+            0.4899,
+            1.1757
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8a29a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0,
+            1.2149
+          ],
+          "size": [
+            1.6655,
+            0.5878,
+            0.0784
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.147,
+            0.4115
+          ],
+          "size": [
+            0.7838,
+            0.1959,
+            0.6858
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -0.098,
+            -0.1861,
+            0.2939
+          ],
+          "size": [
+            0.2743,
+            0.1959,
+            0.3527
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": true
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.1176,
+            -0.1861,
+            0.2547
+          ],
+          "size": [
+            0.2155,
+            0.1568,
+            0.2743
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.2057,
+            0.1176
+          ],
+          "size": [
+            0.5878,
+            0.098,
+            0.0784
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.4899,
+            -0.049,
+            1.3128
+          ],
+          "size": [
+            0.1372,
+            0.098,
+            0.1176
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.4409,
+            -0.049,
+            1.352
+          ],
+          "size": [
+            0.098,
+            0.098,
+            0.1959
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "fireplace",
+      "variant": "stone",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_armchair__red": {
+      "kind": "armchair",
+      "name": "Armchair",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.571,
+      "height": 0.95,
+      "width": 0.832,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0068,
+            0.2262
+          ],
+          "size": [
+            0.8143,
+            0.769,
+            0.2714
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false,
+          "mat": "fabric"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.052,
+            0.4071
+          ],
+          "size": [
+            0.561,
+            0.6333,
+            0.1267
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.3008,
+            0.6333
+          ],
+          "size": [
+            0.8143,
+            0.181,
+            0.6333
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false,
+          "mat": "fabric"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3438,
+            -0.0068,
+            0.5248
+          ],
+          "size": [
+            0.1448,
+            0.769,
+            0.3257
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false,
+          "mat": "fabric"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3438,
+            -0.0068,
+            0.5248
+          ],
+          "size": [
+            0.1448,
+            0.769,
+            0.3257
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false,
+          "mat": "fabric"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3257,
+            -0.3099,
+            0.0452
+          ],
+          "size": [
+            0.0452,
+            0.0452,
+            0.0905
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3257,
+            0.2963,
+            0.0452
+          ],
+          "size": [
+            0.0452,
+            0.0452,
+            0.0905
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3257,
+            -0.3099,
+            0.0452
+          ],
+          "size": [
+            0.0452,
+            0.0452,
+            0.0905
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3257,
+            0.2963,
+            0.0452
+          ],
+          "size": [
+            0.0452,
+            0.0452,
+            0.0905
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "armchair",
+      "variant": "red",
+      "category": "Furniture",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_side_table": {
+      "kind": "side_table",
+      "name": "Side table",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.36,
+      "height": 0.58,
+      "width": 0.509,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.5546
+          ],
+          "size": [
+            0.5088,
+            0.5088,
+            0.0509
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.2798
+          ],
+          "size": [
+            0.0712,
+            0.0712,
+            0.5291
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0254
+          ],
+          "size": [
+            0.346,
+            0.346,
+            0.0509
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "side_table",
+      "variant": null,
+      "category": "Furniture",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_globe": {
+      "kind": "globe",
+      "name": "Globe",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.283,
+      "height": 0.5,
+      "width": 0.35,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.015
+          ],
+          "size": [
+            0.2,
+            0.2,
+            0.03
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.08
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.12
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            0.3
+          ],
+          "size": [
+            0.35,
+            0.35,
+            0.35
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f7fd0",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            -0.063,
+            -0.14,
+            0.363
+          ],
+          "size": [
+            0.112,
+            0.07,
+            0.105
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            0.07,
+            -0.14,
+            0.2825
+          ],
+          "size": [
+            0.091,
+            0.07,
+            0.133
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            -0.0175,
+            -0.14,
+            0.202
+          ],
+          "size": [
+            0.07,
+            0.07,
+            0.056
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            0.468
+          ],
+          "size": [
+            0.105,
+            0.105,
+            0.021
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.105,
+            -0.105,
+            0.3875
+          ],
+          "size": [
+            0.063,
+            0.042,
+            0.021
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.3
+          ],
+          "size": [
+            0.4,
+            0.4,
+            0.02
+          ],
+          "rot": [
+            0,
+            90,
+            20
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "globe",
+      "variant": null,
+      "category": "School",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_candle": {
+      "kind": "candle",
+      "name": "Candle",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.071,
+      "height": 0.23,
+      "width": 0.101,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0081
+          ],
+          "size": [
+            0.1011,
+            0.1011,
+            0.0162
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.091
+          ],
+          "size": [
+            0.0607,
+            0.0607,
+            0.1516
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.1719
+          ],
+          "size": [
+            0.0061,
+            0.0061,
+            0.0152
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            0.2022
+          ],
+          "size": [
+            0.0303,
+            0.0303,
+            0.0556
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffb040",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            0.1921
+          ],
+          "size": [
+            0.0182,
+            0.0182,
+            0.0253
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffe680",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "candle",
+      "variant": "cream",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_grandfather_clock": {
+      "kind": "grandfather_clock",
+      "name": "Grandfather clock",
+      "looks": "",
+      "place": "wall",
+      "on": "floor",
+      "radius": 0.41,
+      "height": 2.2,
+      "width": 0.56,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0015,
+            1.0
+          ],
+          "size": [
+            0.5,
+            0.36,
+            2.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.1885,
+            1.6
+          ],
+          "size": [
+            0.36,
+            0.36,
+            0.02
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.1985,
+            1.65
+          ],
+          "size": [
+            0.02,
+            0.006,
+            0.13
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.04,
+            -0.1985,
+            1.6
+          ],
+          "size": [
+            0.1,
+            0.006,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.1785,
+            0.85
+          ],
+          "size": [
+            0.26,
+            0.01,
+            0.7
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a2a20",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.1885,
+            0.65
+          ],
+          "size": [
+            0.14,
+            0.14,
+            0.02
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.1885,
+            0.9
+          ],
+          "size": [
+            0.01,
+            0.01,
+            0.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            0.0,
+            0.0015,
+            2.1
+          ],
+          "size": [
+            0.56,
+            0.4,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "grandfather_clock",
+      "variant": null,
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_rug_round__red": {
+      "kind": "rug_round",
+      "name": "Round rug",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.768,
+      "height": 0.02,
+      "width": 2.5,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0063
+          ],
+          "size": [
+            2.5,
+            2.5,
+            0.0125
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false,
+          "mat": "fabric"
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0137
+          ],
+          "size": [
+            1.75,
+            1.75,
+            0.005
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false,
+          "mat": "fabric"
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0175
+          ],
+          "size": [
+            1.0,
+            1.0,
+            0.005
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false,
+          "mat": "fabric"
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "rug_round",
+      "variant": "orange",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_room",
+  "textures": {},
+  "particles": [],
+  "created": 0,
+  "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#5a64c0",
+      0.3
+    ],
+    "rim": [
+      "#ffc070",
+      1500.0
+    ]
+  },
+  "contact_shadows": true,
+  "materials": {
+    "floor": "wood",
+    "wall": "wood"
+  },
+  "room": [
+    10.0,
+    8.0
+  ],
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      2.2
+    ],
+    "desk": [
+      1.6,
+      1.16
+    ]
+  }
+}

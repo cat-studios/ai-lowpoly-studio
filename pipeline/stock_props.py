@@ -1432,7 +1432,7 @@ def _merge_more():
     """The other stock files (2026-12-05: home, town, nature, fantasy) add their props here. They import this module
     for the helpers; one imported first is still loading here (no MORE yet) and adds itself at its end (add_more)."""
     import importlib
-    for mod in ("stock_home", "stock_town", "stock_nature", "stock_fantasy"):
+    for mod in ("stock_home", "stock_town", "stock_nature", "stock_fantasy", "stock_more"):
         try:
             more = getattr(importlib.import_module(mod), "MORE", None)
         except ModuleNotFoundError as exc:
