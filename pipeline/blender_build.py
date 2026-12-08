@@ -12,6 +12,7 @@ import json
 import math
 import os
 import random
+import re
 import sys
 import types
 from pathlib import Path
@@ -179,9 +180,14 @@ SKY_TOP_DIM = 0.72        # a set's own sky without a light change: the top a li
 SKY_SPAN = 0.55           # the view direction's height where the sky reaches its top colour (about 33 degrees up)
 
 
-def setup_world(ambient="#ffffff", ambient_strength=0.35, top=None):
+SKY_FLAT = False          # indoors: one flat sky colour (a deep gradient top showed as a dark band over the walls)
+
+
+def setup_world(ambient="#ffffff", ambient_strength=0.35, top=None, flat=False):
     """top: the sky colour straight up (a gradient down to the fog colour at the horizon, so far things still melt
-    into it); None = the fog colour a little deeper."""
+    into it); None = the fog colour a little deeper. flat: indoors - no gradient."""
+    global SKY_FLAT
+    SKY_FLAT = flat
     w = bpy.data.worlds.new("World")
     scene.world = w
     if w.node_tree is None:     # Blender < 5: nodes are off by default (5.x always has them; use_nodes goes in 6.0)
@@ -203,7 +209,8 @@ def setup_world(ambient="#ffffff", ambient_strength=0.35, top=None):
     L.new(span.outputs["Result"], _sock(grad, "Factor", "VALUE"))
     lo, hi = _sock(grad, "A", "RGBA"), _sock(grad, "B", "RGBA")
     lo.default_value = (*FOG["color"], 1)
-    hi.default_value = (*(hexcol(top) if top else tuple(c * SKY_TOP_DIM for c in FOG["color"])), 1)
+    hi.default_value = (*(FOG["color"] if flat else hexcol(top) if top else
+                          tuple(c * SKY_TOP_DIM for c in FOG["color"])), 1)
     L.new(_sock(grad, "Result", "RGBA", out=True), seen.inputs["Color"])
     amb = N.new("ShaderNodeBackground")       # what lights the scene: flat ambient
     amb.inputs["Color"].default_value = (*hexcol(ambient), 1)
@@ -234,7 +241,7 @@ def add_sun(rot=(0.9, 0.2, 0.6), strength=2.2, color="#ffffff"):
 # --------------------------------------------------------------------------- sets
 def set_cafe():
     FOG.update(color=hexcol("#e8c9a0"), start=9.0, end=24.0)
-    setup_world("#fff0dd", 0.4)
+    setup_world("#fff0dd", 0.4, flat=True)
     add_sun((0.8, 0.3, 0.5), 2.0, "#fff2e0")
     checker("floor", -7, 7, -7, 6, 1.0, "#d9b38c", "#8c5a3c")
     prim("cube", "wall_back", (0, 6.1, 2.5), (7, 0.1, 2.5), color="#f2d7b5")
@@ -3057,7 +3064,7 @@ if _sun is not None and _lk and "WORLD_NODES" in globals():
         _ld.energy, _ld.color = en, hexcol(col)
         _amb.inputs["Strength"].default_value = strength
         _lo.default_value = (*hexcol(sky), 1.0)
-        _hi.default_value = (*hexcol(v[4] if len(v) > 4 else sky), 1.0)
+        _hi.default_value = (*hexcol(sky if SKY_FLAT or len(v) < 5 else v[4]), 1.0)
         for _fc in FOG_COLOURS:          # far things fade into the same sky (the day's pale fog under a night sky
             _fc.default_value = _lo.default_value     # was a bright band along the horizon)
 
@@ -3091,6 +3098,20 @@ blender_lights.build(_types.SimpleNamespace(**globals()))
 # a ready place's own fill + rim lights (recipe "lights")
 blender_lights.place_rig(_types.SimpleNamespace(**globals()), (EP.get("set_recipe") or {}).get("lights"))
 blender_lights.night_lamps(_types.SimpleNamespace(**globals()))   # lamps light up at night
+# Ceiling lamps (a base's / ready place's "base_lamps", the cafe's lamp0-2) hang 1.2 m behind her at 4-5 m: made for
+# the wide shot, but every medium / waist / close camera looking up at her had a shade or a bulb dangling into the
+# top of the frame (production, 2026-12-08: a black chandelier over nearly every shot of a library video). They're
+# shown only on the far cameras; their night light (night_lamps) stays on either way.
+LAMP_CAMS = ("wide", "tiny", "high", "top")
+_hang = [o for o in bpy.data.objects
+         if o.type == "MESH" and (o.name.startswith("base_lamps_") or re.match(r"(lamp|cord)\d+$", o.name))]
+if _hang:
+    for _o in _hang:
+        for si, s in enumerate(SHOTS):
+            _o.hide_render = s.get("camera") not in LAMP_CAMS or _is_cutaway(s)
+            _o.keyframe_insert("hide_render", frame=shot_info[si]["f0"])
+    print(f"[build] ceiling lamps only on far shots: {sum(1 for s in SHOTS if s.get('camera') in LAMP_CAMS)}"
+          f" of {len(SHOTS)} shots")
 
 # --------------------------------------------------------------------------- render settings
 r = scene.render

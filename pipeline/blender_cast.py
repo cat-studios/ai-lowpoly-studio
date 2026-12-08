@@ -205,20 +205,18 @@ def spot(e, fr, side, radius, claim=True):
 
 
 def _people(f0, f1):
-    """Where the main characters stand from frame f0 to f1: her every half second, co-stars at each shot's start."""
+    """Where the main characters stand from frame f0 to f1: her every half second, co-stars at both ends of every
+    move of theirs in that time (only the shot starts were counted: a co-star who walked over mid-shot ended up
+    standing inside a 1.1 m basket for the rest of a video - production, 2026-12-08)."""
     pts = [her(f) for f in range(f0, f1 + 1, max(1, B.FPS // 2))] + [her(f1)]
     tracks = getattr(B, "TRACKS", {}) or {}
-    for si, sh in enumerate(getattr(B, "shot_info", []) or []):
-        if sh["f0"] > f1 or sh["f0"] + sh["n"] <= f0:
+    for who, t in tracks.items():
+        if who == getattr(B, "PRIMARY", None):
             continue
-        for who in tracks:
-            if who == getattr(B, "PRIMARY", None):
+        for sg in t.get("segs", []):
+            if sg["f0"] > f1 or sg["f0"] + sg["n"] <= f0:
                 continue
-            try:
-                p = B._pos_at(who, si)
-            except Exception:
-                p = None
-            if p is not None:
+            for p in (sg["p0"], sg["p1"]):
                 pts.append(Vector((p.x, p.y, 0.0)))
     return pts
 
@@ -843,7 +841,10 @@ def animate_thing(who, info, side):
         # they speak, like a cast person with the studio body (it stayed on her - the speaker was cut off)
         h_vis = max(0.3, height * size)
         aims = B.types.SimpleNamespace(aim_head=B.empty(f"aim_head_{who}", root, (0, 0, h_vis * 0.9 / size)),
-                                       aim_body=B.empty(f"aim_body_{who}", root, (0, 0, h_vis * 0.55 / size)))
+                                       aim_body=B.empty(f"aim_body_{who}", root, (0, 0, h_vis * 0.55 / size)),
+                                       # the waist-up talking shot aims here (without it the camera fell back to the
+                                       # head and centred it: half the frame empty sky above a worker, 2026-12-08)
+                                       aim_chest=B.empty(f"aim_chest_{who}", root, (0, 0, h_vis * 0.72 / size)))
         B.CAST_TRACKS[who] = {"loc": seen_at, "yaw": seen_yaw, "rig": aims, "cam_scale": h_vis / 1.55,
                               "head_dist": 1.0}
         print(f"[cast] {who}: the camera frames them when they speak")

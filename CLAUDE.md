@@ -1797,6 +1797,24 @@ night); NOT yet rendered in production)
   start -> a warm shadowless POINT light each, `LAMP_W` 60 W x level, keyed per shot. Logged "[build] lamps on at
   night: N". Built-in lit windows (night recipes only) are not lamps.
 
+## Fixes from six production videos (2026-12-08, "All five"; `tests/test_camera_variety.py`; dev storyboards
+`zz_check_lamps_frame` (library: waist / closeup / wide + a speaking imported person), `zz_check_night_lights`,
+`zz_check_woods` (a copy of the woods video with stand-ins); NOT yet rendered in production)
+- **Ceiling lamps** (`base_lamps_*`, the cafe's `lamp0-2` / `cord0-2`) hang 1.2 m behind her at 4-5 m: blender_build
+  keys `hide_render` per shot - shown only on `LAMP_CAMS` (wide, tiny, high, top), never in cutaways (a black
+  chandelier topped nearly every shot of a library video). Their night lights stay on.
+- **Speaking imported models** get an `aim_chest` empty (0.72 of their height, `blender_cast`): the default waist
+  shot aims at "chest" and fell back to the head - centred, half the frame empty sky above a construction worker.
+- **Demo things vs co-stars**: `blender_cast._people` counts every co-star segment's start AND end in the span (only
+  shot starts were counted: puppygirl walked into a 1.1 m basket and stood in it for the rest of a video).
+- **Camera variety** (`direct_story.steady_cameras`): waist / closeup / medium / dramatic are all straight-on, so
+  every `ANGLE_EVERY` 3 lines opens on `ANGLES` (wide, then low) and a line opening on the same framing as the line
+  before takes the first other `LINE_CYCLE` one.
+- **Captions**: the small styles' sizes raised to ~0.042-0.044 of the height (boxed 0.044, gradient 0.042, game
+  0.044; were 0.038 / 0.032 / 0.03 - unreadable on a phone).
+- **Indoor skies are flat** (`setup_world(flat=)`, `SKY_FLAT`; indoor recipes and the cafe): the gradient's deep top
+  showed as a dark band over the walls in close shots looking up.
+
 ## The web app's look (2026-12-08, an "unslop" redesign the user ran on the whole app; browser-checked in dev, desktop
 + phone; the user chose: tone the Create page's magic down, replace ALL emoji, dark only)
 - **Colours** (`web/style.css` `:root`): graphite surfaces `--deep / --bg / --panel / --panel2 / --raised`, hairlines
