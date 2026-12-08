@@ -1276,6 +1276,18 @@ BIG_NOUNS = {"tower", "house", "building", "castle", "ship", "boat", "bridge", "
              "lighthouse", "skyscraper"}
 
 
+# a holder / container named BEFORE the thing is what the model is: "shelf small candles", "crate apples", "tray
+# cups" (after it, the thing is still the thing: "Gold Coin Stack" is coins)
+HOLDERS = {"shelf", "shelves", "rack", "stand", "holder", "crate", "box", "chest", "cabinet", "cupboard", "cart",
+           "tray", "basket", "barrel", "bucket", "display", "case", "pile", "table", "counter", "bag", "sack"}
+
+
+def _held_by(seen_name, head, kw):
+    words = seen_name.split()
+    at = next((i for i, w in enumerate(words) if w == head or w.rstrip("s") == head.rstrip("s")), None)
+    return at is not None and any(w in HOLDERS and w not in kw for w in words[:at])
+
+
 def match(kind, looks="", setting=""):
     """The imported model for `kind`, as a prop definition (same shape as propgen's), or None.
     - The LAST word of the name is the thing itself ("mail van", "police car", "ice cream truck"): a model must be
@@ -1312,6 +1324,9 @@ def match(kind, looks="", setting=""):
             if (BIG_NOUNS & set(seen_name.split())) - set(kw) and head not in BIG_NOUNS:
                 continue                    # Kenney's "tower-watch" is a watchtower, not a watch (a 15 m "watch"
                 #                             filled half the frames of a production video, 2026-12-07)
+            if _held_by(seen_name, head, kw):
+                continue                    # "shelf small candles" is a shelf (it played a hand-held candle - a
+                #                             0.88 m shelf of bottles in her hand, production 2026-12-08)
             if m.get("original_name") and m.get("name"):
                 # renamed by the picture model (Name & describe): what it SEES wins over the file name - the file
                 # "building-structure" is a "Wooden Farm Fence" and was used as a city's buildings; and the thing is

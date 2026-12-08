@@ -1814,6 +1814,10 @@ night); NOT yet rendered in production)
   0.044; were 0.038 / 0.032 / 0.03 - unreadable on a phone).
 - **Indoor skies are flat** (`setup_world(flat=)`, `SKY_FLAT`; indoor recipes and the cafe): the gradient's deep top
   showed as a dark band over the walls in close shots looking up.
+- **Holder models** (`imported._held_by`, `HOLDERS`; `tests/test_holder_models.py`): a model named with a holder /
+  container word BEFORE the thing ("shelf small candles", "crate apples") is that holder unless the asked kind has
+  the word - the Dungeon pack's candle shelf played a hand-held candle (a shelf of bottles across her chest in a
+  ritual video's hook). "Gold Coin Stack" (holder after the thing) still plays a coin.
 
 ## The web app's look (2026-12-08, an "unslop" redesign the user ran on the whole app; browser-checked in dev, desktop
 + phone; the user chose: tone the Create page's magic down, replace ALL emoji, dark only)
