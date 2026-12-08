@@ -190,3 +190,78 @@ def place_rig(B, rig):
             o.location = (p.x + off.x, p.y + off.y, max(0.0, p.z * 0.85) + off.z)
             o.keyframe_insert("location", frame=fr)
     print(f"[build] place lights: {', '.join(made) or 'none'}")
+
+
+# --------------------------------------------------------------------------- lamps come on at night
+# From a low-poly lighting Reel the user sent (2026-12-08: "warm lights inside... now it feels like a place"): when a
+# shot is at night (or sunset / dawn, dimmer) - the set's own light or a shot's light change - every lamp-like glowing
+# part of the set (a lamp's shade or bulb, a lantern, candles...) gets a warm point light, so it lights the room
+# around it instead of sitting there as a flat bright shape. Mood lights (stage, lamp...) have their own lights.
+LAMP_WORDS = ("lamp", "lantern", "bulb", "candle", "torch", "chandelier", "sconce", "light", "neon", "fairy")
+NOT_LAMPS = ("sky_sun", "moon", "lighter", "lighthouse", "traffic")
+LAMP_LEVEL = {"night": 1.0, "sunset": 0.45, "dawn": 0.3}
+LAMP_W = 60.0                  # watts at night; a 1 m-ish pool of warm light round the lamp
+LAMP_COLOR = "#ffb866"
+LAMP_MERGE = 0.8               # parts of one lamp closer than this share one light
+MAX_LAMPS = 8                  # the nearest to her start (EEVEE handles more, the picture doesn't need them)
+
+
+def _glowing(o):
+    """An unlit (emission-only) material: blender_build.mat(unlit=True) or a glowing picture - no BSDF in it."""
+    for slot in o.material_slots:
+        m = slot.material
+        nt = getattr(m, "node_tree", None)
+        if nt is None:
+            continue
+        kinds = {n.bl_idname for n in nt.nodes}
+        if "ShaderNodeEmission" in kinds and not any("Bsdf" in k for k in kinds):
+            return True
+    return False
+
+
+def lamp_spots(objects, near=(0.0, 0.0)):
+    """World positions of the set's lamps: glowing meshes named like a lamp, merged per lamp, nearest first."""
+    pts = []
+    for o in objects:
+        name = o.name.lower()
+        if o.type != "MESH" or any(w in name for w in NOT_LAMPS) or not any(w in name for w in LAMP_WORDS):
+            continue
+        if not _glowing(o):
+            continue
+        c = o.matrix_world.translation
+        if any((c.x - x) ** 2 + (c.y - y) ** 2 + (c.z - z) ** 2 < LAMP_MERGE ** 2 for x, y, z in pts):
+            continue
+        pts.append((c.x, c.y, c.z))
+    pts.sort(key=lambda p: (p[0] - near[0]) ** 2 + (p[1] - near[1]) ** 2)
+    return pts[:MAX_LAMPS]
+
+
+def lamp_levels(shots, keys, base):
+    """How bright the lamps are in each shot (0 = off): the light in force, else the set's own light."""
+    return [LAMP_LEVEL.get(c or base, 0.0) for c in current_lights(shots, keys)]
+
+
+def night_lamps(B):
+    rec = B.EP.get("set_recipe") or {}
+    base = "night" if rec.get("night") else rec.get("light")
+    levels = lamp_levels(B.SHOTS, B.LIGHT_KEYS, base)
+    if not any(levels):
+        return
+    start = next(iter(sorted(B.char_loc.items())), (0, None))[1]
+    spots = lamp_spots(B.bpy.data.objects, (start.x, start.y) if start is not None else (0.0, 0.0))
+    for n, (x, y, z) in enumerate(spots):
+        ld = B.bpy.data.lights.new(f"night_lamp{n}", "POINT")
+        ld.color = B.hexcol(LAMP_COLOR)
+        try:
+            ld.shadow_soft_size, ld.use_shadow = 0.15, False
+        except Exception:
+            pass
+        o = B.bpy.data.objects.new(f"night_lamp{n}", ld)
+        B.scene.collection.objects.link(o)
+        o.location = (x, y, z)
+        for si, inf in enumerate(B.shot_info):
+            for f in (inf["f0"], inf["f0"] + inf["n"] - 1):
+                ld.energy = LAMP_W * levels[si]
+                ld.keyframe_insert("energy", frame=f)
+    if spots:
+        print(f"[build] lamps on at night: {len(spots)}")

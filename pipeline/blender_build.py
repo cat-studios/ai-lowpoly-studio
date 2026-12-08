@@ -171,7 +171,13 @@ def checker(name, x0, x1, y0, y1, size, c1, c2, z=0.0):
     return o
 
 
-def setup_world(ambient="#ffffff", ambient_strength=0.35):
+SKY_TOP_DIM = 0.72        # a set's own sky without a light change: the top a little deeper than the horizon
+SKY_SPAN = 0.55           # the view direction's height where the sky reaches its top colour (about 33 degrees up)
+
+
+def setup_world(ambient="#ffffff", ambient_strength=0.35, top=None):
+    """top: the sky colour straight up (a gradient down to the fog colour at the horizon, so far things still melt
+    into it); None = the fog colour a little deeper."""
     w = bpy.data.worlds.new("World")
     scene.world = w
     if w.node_tree is None:     # Blender < 5: nodes are off by default (5.x always has them; use_nodes goes in 6.0)
@@ -179,13 +185,27 @@ def setup_world(ambient="#ffffff", ambient_strength=0.35):
     N, L = w.node_tree.nodes, w.node_tree.links
     N.clear()
     out = N.new("ShaderNodeOutputWorld")
-    seen = N.new("ShaderNodeBackground")      # what the camera sees: the fog colour
-    seen.inputs["Color"].default_value = (*FOG["color"], 1)
+    from blender_opart import _sock           # ShaderNodeMix sockets by name + type (names differ by version)
+    seen = N.new("ShaderNodeBackground")      # what the camera sees: the fog colour at the horizon, deeper above
+    tc = N.new("ShaderNodeTexCoord")
+    sep = N.new("ShaderNodeSeparateXYZ")
+    L.new(tc.outputs["Generated"], sep.inputs[0])
+    span = N.new("ShaderNodeMapRange")
+    span.inputs["From Min"].default_value, span.inputs["From Max"].default_value = 0.0, SKY_SPAN
+    span.clamp = True
+    L.new(sep.outputs["Z"], span.inputs["Value"])
+    grad = N.new("ShaderNodeMix")
+    grad.data_type = "RGBA"
+    L.new(span.outputs["Result"], _sock(grad, "Factor", "VALUE"))
+    lo, hi = _sock(grad, "A", "RGBA"), _sock(grad, "B", "RGBA")
+    lo.default_value = (*FOG["color"], 1)
+    hi.default_value = (*(hexcol(top) if top else tuple(c * SKY_TOP_DIM for c in FOG["color"])), 1)
+    L.new(_sock(grad, "Result", "RGBA", out=True), seen.inputs["Color"])
     amb = N.new("ShaderNodeBackground")       # what lights the scene: flat ambient
     amb.inputs["Color"].default_value = (*hexcol(ambient), 1)
     amb.inputs["Strength"].default_value = ambient_strength
     global WORLD_NODES
-    WORLD_NODES = (amb, seen)                 # kept so a shot's "light" can dim the ambient light and the sky
+    WORLD_NODES = (amb, lo, hi)               # kept so a shot's "light" can dim the ambient light and the sky
     lp = N.new("ShaderNodeLightPath")
     mix = N.new("ShaderNodeMixShader")
     L.new(lp.outputs["Is Camera Ray"], mix.inputs["Fac"])
@@ -3011,7 +3031,8 @@ blender_puff.build(_types.SimpleNamespace(**globals()))
 # --------------------------------------------------------------------------- time of day
 # A shot with "light": "day" | "sunset" | "night" | "dawn" sets the sun from that shot on (it eases between shots),
 # so a video can move through a day. Shots without it leave the set's own light alone.
-# each: sun energy, sun colour, ambient light strength (lights the whole scene), sky colour the camera sees
+# each: sun energy, sun colour, ambient light strength (lights the whole scene), sky colour the camera sees (at the
+# horizon; SKY_TOP = straight up - the reference lighting Reel's deep blue to peach evening sky)
 LIGHT_KEYS = {"day": (2.2, "#ffffff", 0.4, "#9ec4f0"), "sunset": (1.5, "#ffb070", 0.28, "#f0a88a"),
               "night": (0.25, "#7f97ff", 0.05, "#1c2445"), "dawn": (1.2, "#ffd6b0", 0.22, "#c8c4f0"),
               "stage": (0.06, "#8090ff", 0.035, "#0b0912"),     # dark, a spotlight on her (blender_lights)
@@ -3019,28 +3040,32 @@ LIGHT_KEYS = {"day": (2.2, "#ffffff", 0.4, "#9ec4f0"), "sunset": (1.5, "#ffb070"
               "lamp": (0.05, "#ffb070", 0.035, "#120c08"),      # a dark room, a warm desk lamp beside her
               "rays": (0.7, "#ffe2b0", 0.09, "#2a2620"),        # a dim ruin, sun shafts and dust
               "backstage": (0.05, "#ff8060", 0.03, "#140609")}  # dark red, a warm side spotlight
+SKY_TOP = {"day": "#5f8fd8", "sunset": "#3a3a7c", "night": "#060a1e", "dawn": "#4f63ac"}   # mood lights: flat
 _sun = bpy.data.objects.get("sun")
-_lk = [(shot_info[si]["f0"], LIGHT_KEYS[s["light"]]) for si, s in enumerate(SHOTS) if s.get("light") in LIGHT_KEYS]
+_lk = [(shot_info[si]["f0"], (*LIGHT_KEYS[s["light"]], SKY_TOP.get(s["light"], LIGHT_KEYS[s["light"]][3])))
+       for si, s in enumerate(SHOTS) if s.get("light") in LIGHT_KEYS]
 if _sun is not None and _lk and "WORLD_NODES" in globals():
     _ld = _sun.data
-    _amb, _seen = WORLD_NODES
+    _amb, _lo, _hi = WORLD_NODES
 
     def _set_light(v):
-        en, col, strength, sky = v
+        en, col, strength, sky = v[:4]
         _ld.energy, _ld.color = en, hexcol(col)
         _amb.inputs["Strength"].default_value = strength
-        _seen.inputs["Color"].default_value = (*hexcol(sky), 1.0)
+        _lo.default_value = (*hexcol(sky), 1.0)
+        _hi.default_value = (*hexcol(v[4] if len(v) > 4 else sky), 1.0)
 
     def _key_light(f):
         _ld.keyframe_insert("energy", frame=f)
         _ld.keyframe_insert("color", frame=f)
         _amb.inputs["Strength"].keyframe_insert("default_value", frame=f)
-        _seen.inputs["Color"].keyframe_insert("default_value", frame=f)
+        _lo.keyframe_insert("default_value", frame=f)
+        _hi.keyframe_insert("default_value", frame=f)
 
     # the set's own lighting until the first change (it used to take the FIRST change's light from frame 1),
     # then each change cuts in at the start of its shot and holds until the next one
     _prev = (_ld.energy, tuple(_ld.color), _amb.inputs["Strength"].default_value,      # linear colours:
-             tuple(_seen.inputs["Color"].default_value[:3]))                           # hexcol() passes tuples through
+             tuple(_lo.default_value[:3]), tuple(_hi.default_value[:3]))              # hexcol() passes tuples through
     _set_light(_prev)
     _key_light(1)
     for _f0, _v in _lk:
@@ -3057,6 +3082,7 @@ import blender_lights
 blender_lights.build(_types.SimpleNamespace(**globals()))
 # a ready place's own fill + rim lights (recipe "lights")
 blender_lights.place_rig(_types.SimpleNamespace(**globals()), (EP.get("set_recipe") or {}).get("lights"))
+blender_lights.night_lamps(_types.SimpleNamespace(**globals()))   # lamps light up at night
 
 # --------------------------------------------------------------------------- render settings
 r = scene.render
