@@ -77,8 +77,8 @@ class ThousandAndHundred(unittest.TestCase):
     """The 1,000-prop / 100-place round: the counts, every stock prop builds, every place has its picture, and a
     few new things are found by their everyday names."""
     def test_counts(self):
-        self.assertEqual(len(stock_props.STOCK), 1000)
-        self.assertEqual(len(ready_sets.PLACES), 101)
+        self.assertEqual(len(stock_props.STOCK), 1007)
+        self.assertEqual(len(ready_sets.PLACES), 114)
 
     def test_every_stock_prop_builds(self):
         for sid in stock_props.STOCK:
@@ -96,6 +96,33 @@ class ThousandAndHundred(unittest.TestCase):
                            ("night market", "r_night_market"), ("grand parade ground", "r_parade_ground")):
             with mock.patch.object(direct_places, "recent_sets", return_value=[]):
                 self.assertEqual(direct_places.match_set(place, sets), pid, place)
+
+
+
+class DreamcoreAndSuburbs(unittest.TestCase):
+    """2026-12-08: 10 dreamcore places + 3 suburbs, 7 props for them; their colours never vary."""
+
+    def test_props_match(self):
+        for name, sid in (("a flight of stairs", "stairs"), ("fluffy pink cloud", "cloud_puff"),
+                          ("black monolith", "monolith"), ("round door", "round_door"),
+                          ("city skyline", "city_skyline"), ("pink house", "house_two"), ("house", "house_small")):
+            self.assertEqual(stock_props.match(name), sid, name)
+
+    def test_places_found(self):
+        import catalog
+        sets = catalog.all_sets()
+        for place, pid in (("pink suburb", "r_pink_suburb"), ("suburban street", "r_suburb_street"),
+                           ("cul de sac", "r_cul_de_sac"), ("white stairwell", "r_white_stairwell"),
+                           ("above the clouds", "r_cloud_road"), ("porthole corridor", "r_porthole_corridor")):
+            with mock.patch.object(direct_places, "recent_sets", return_value=[]):
+                self.assertEqual(direct_places.match_set(place, sets), pid, place)
+
+    def test_fixed_colours_survive_variants(self):
+        rec = ready_sets.recipe("r_pink_suburb")
+        before = {k: d.get("variant") for k, d in rec["custom_props"].items()}
+        ready_sets.vary(rec, 3)
+        self.assertEqual({k: d.get("variant") for k, d in rec["custom_props"].items()}, before)
+        self.assertEqual(rec["props"][0]["pos"][0], 3.0)             # still mirrored (built at x -3.0)
 
 
 if __name__ == "__main__":

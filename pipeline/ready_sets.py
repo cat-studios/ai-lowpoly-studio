@@ -1530,6 +1530,178 @@ PLACES.update({
 
 
 # 2026-12-08 (the 1,000-prop round): new stock props added to the first places, each where the place has room for it.
+# 2026-12-08: dreamcore places (from three dreamcore Reels the user sent - empty, pastel, uncanny) and suburbs
+PLACES.update({
+    "r_endless_hills": dict(
+        name="Endless Hills", indoor=False, floor="grass", light="day", ambience="amb_wind", backdrop="",
+        words="dreamcore endless hills rolling hills green hills field liminal dream weirdcore monolith "
+              "nostalgia empty meadow windows xp",
+        description="Bright green rolling hills under a huge blue sky, small white houses far away and one black "
+                    "monolith standing in the grass.",
+        palette=dict(floor=["#5ec83a"], wall="#e8f0f8", trim="#3a8a2a", accent="#141418", accent2="#ffffff",
+                     fog="#8fcaff"),
+        things=[T("monolith", 2.0, 5.0, rot=-12, mark="monolith"), T("hill", -7.0, 14.0, s=8.0),
+                T("hill", 6.0, 17.0, s=10.0), T("hill", -1.0, 24.0, s=14.0),
+                T("house_two", -5.5, 16.0, rot=15, s=0.6), T("house_two", 4.2, 20.0, rot=-20, s=0.5),
+                T("house_two", 9.0, 26.0, rot=-10, s=0.5, v="pink")],
+    ),
+    "r_concrete_overlook": dict(
+        name="Concrete Overlook", indoor=False, floor="grass", light="day", ambience="amb_wind", backdrop="",
+        words="dreamcore concrete overlook pillars liminal field yellow field city far away skyline lonely "
+              "weirdcore dream empty",
+        description="Bare concrete pillars at the edge of a yellow-green field, a faint city skyline far away.",
+        palette=dict(floor=["#c4cc5a"], wall="#c8c4bc", trim="#8a8a80", accent="#b8b4ac", accent2="#ffffff",
+                     fog="#a8cfee"),
+        things=[T("stone_pillar", -2.6, 2.6, s=1.6), T("stone_pillar", -2.6, 6.0, s=1.6),
+                T("broken_pillar", 2.8, 4.0, rot=20, mark="pillar"), T("bollards", 0.8, 1.6),
+                T("city_skyline", 1.0, 30.0, s=1.2), T("hill", 8.0, 18.0, s=7.0)],
+        floor_mat="grass",
+    ),
+    "r_vending_hall": dict(
+        fixed_colours=True,
+        name="Vending Hall at Night", indoor=True, floor="checker", light="night", ambience="amb_room", lamps="",
+        words="dreamcore vending machine vending hall night empty hall liminal lonely corridor weirdcore "
+              "late night snack machine",
+        description="An empty dark hall at night with one glowing vending machine.",
+        palette=dict(floor=["#2c2c38", "#24242e"], wall="#34344a", trim="#22222e", accent="#4ab0ff",
+                     fog="#141420", light="#bfe0ff"),
+        things=[T("vending_machine", 0.6, 3.4, v="blue", mark="machine"), T("vending_machine", 2.0, 3.4, v="red"),
+                T("trash_can", 3.2, 3.3, v="black")],
+    ),
+    "r_pink_suburb": dict(
+        fixed_colours=True,
+        name="Pink Suburb", indoor=False, floor="dirt", light="day", ambience="amb_wind", backdrop="",
+        words="dreamcore pink suburb pink houses pastel houses hillside liminal weirdcore dream neighbourhood "
+              "empty street",
+        description="Pastel-pink houses on a dry hillside with dark pine trees under a hard blue sky.",
+        palette=dict(floor=["#d8c08a"], wall="#f4b8c8", trim="#8a5a6a", accent="#f4b8c8", accent2="#2a4a32",
+                     fog="#6aaef8"),
+        things=[T("house_two", -3.0, 8.0, rot=12, v="pink", mark="house"), T("house_two", 4.0, 11.0, rot=-18, v="pink"),
+                T("house_two", -1.0, 17.0, v="pink", s=0.8), T("pine_tree", 2.0, 5.0, s=1.3),
+                T("pine_tree", -5.8, 5.0, s=1.5), T("pine_tree", 6.4, 6.4, s=1.2), T("street_lamp", 1.4, 2.0),
+                T("hill", -8.0, 16.0, s=8.0)],
+    ),
+    "r_tiled_stairwell": dict(
+        fixed_colours=True,
+        name="Tiled Stairwell", indoor=True, floor="checker_small", light="day", ambience="amb_room", lamps="bar",
+        words="dreamcore tiled stairwell stairs mint tiles tiles staircase liminal weirdcore poolcore dream "
+              "empty",
+        description="A mint-tiled stairwell: stairs with steel railings and a flowering bush.",
+        palette=dict(floor=["#a8e0cc", "#94d0bc"], wall="#bdeedc", trim="#7ab8a4", accent="#f08fb0",
+                     fog="#e4fbf2", light="#f4fffb"),
+        wall_mat="tile_small",
+        things=[T("stairs", 0.8, 1.9, v="mint", mark="stairs"), T("flower_bush", -2.6, 3.0, v="pink"),
+                T("flower_bush", 3.4, 3.2, v="white")],
+    ),
+    "r_cloud_road": dict(
+        fixed_colours=True,
+        name="Road Above the Clouds", indoor=False, floor="snow", light="day", ambience="amb_wind", backdrop="",
+        words="dreamcore clouds above the clouds cloud road road in the sky sky road heaven dream liminal "
+              "weirdcore parked car",
+        description="A pale road high above a sea of clouds, a parked car, a warning sign and a street lamp.",
+        palette=dict(floor=["#eef4fb"], wall="#ffffff", trim="#a8b8cc", accent="#ffffff", accent2="#f2c94c",
+                     fog="#cfe4ff"),
+        floor_mat="snow",
+        things=[T("car", 2.4, 3.6, rot=-70, v="white", mark="car"), T("road_sign", -1.8, 2.4, v="warning"),
+                T("street_lamp", -3.4, 5.0), T("cloud_puff", -5.5, 8.0, s=2.0), T("cloud_puff", 5.5, 9.0, s=2.4),
+                T("cloud_puff", 0.0, 14.0, s=3.0), T("cloud_puff", -9.0, 15.0, s=3.0),
+                T("cloud_puff", 9.0, 16.0, s=3.0, v="pink")],
+    ),
+    "r_pastel_poolrooms": dict(
+        fixed_colours=True,
+        name="Pastel Poolrooms", indoor=True, floor="checker_small", light="day", ambience="amb_waves", lamps="bar",
+        words="dreamcore poolrooms pool rooms pastel pool tiles tiled water liminal weirdcore backrooms "
+              "round doors",
+        description="Pink and yellow tiles under shallow water, teal walls and round pink doors with portholes.",
+        palette=dict(floor=["#f7c1d2", "#f2e08a"], wall="#8fd8d0", trim="#f7c1d2", accent="#f4a0b8",
+                     fog="#e8fbff", light="#f8ffff", water="#9fe6f0"),
+        wall_mat="tile_small",
+        things=[T("water", 0.0, 0.0), W("round_door", -1.8, 0.0), W("round_door", 2.4, 0.0, v="yellow"),
+                T("tile_block", -3.6, 1.6, s=0.7, v="pink"), T("tile_block", 3.6, 0.4, s=0.6, v="teal"),
+                T("rubber_duck", 1.0, -0.6, mark="duck")],
+    ),
+    "r_night_poolrooms": dict(
+        fixed_colours=True,
+        name="Night Poolrooms", indoor=True, floor="checker", light="night", ambience="amb_waves", lamps="",
+        words="dreamcore night poolrooms pool rooms dark pool tiles water liminal weirdcore backrooms night "
+              "tiled blocks",
+        description="Dark-blue tiled blocks with round holes standing in still night water.",
+        palette=dict(floor=["#24345a", "#1e2c4e"], wall="#2a3a6a", trim="#1e2e5a", accent="#8fb8ff",
+                     fog="#101830", light="#9fc0ff", water="#2a4a8a"),
+        wall_mat="tile_small",
+        things=[T("water", 0.0, 0.0), T("tile_block", -2.8, 2.4, rot=10, v="navy", mark="block"),
+                T("tile_block", 2.6, 1.2, rot=-15, v="navy", s=0.8), T("tile_block", 0.2, 3.0, v="navy", s=0.6),
+                T("tile_block", -4.0, -0.6, rot=30, v="navy", s=0.5)],
+    ),
+    "r_white_stairwell": dict(
+        fixed_colours=True,
+        name="White Stairwell", indoor=True, floor="checker_small", light="day", ambience="amb_room", lamps="",
+        words="dreamcore white stairwell white stairs stairs fog white room liminal weirdcore heaven dream "
+              "endless stairs",
+        description="An all-white stairwell, stairs going up into heavy white fog.",
+        palette=dict(floor=["#f6f6f4", "#ececea"], wall="#f8f8f6", trim="#e0e0dc", accent="#ffffff",
+                     fog="#ffffff", light="#ffffff"),
+        fog=[3.0, 13.0],
+        things=[T("stairs", -0.4, 1.6, v="white", mark="stairs"), T("stairs", 2.8, 2.6, v="white", z=1.6),
+                T("stone_pillar", -3.4, 2.4, v="marble"), T("stone_pillar", 3.8, 0.4, v="marble")],
+    ),
+    "r_porthole_corridor": dict(
+        fixed_colours=True,
+        name="Porthole Corridor", indoor=True, floor="checker_small", light="day", ambience="amb_room",
+        lamps="bar",
+        words="dreamcore porthole corridor pink corridor pink hallway hallway portholes round doors liminal "
+              "weirdcore poolrooms water",
+        description="A pink hallway in shallow water, round porthole doors along both walls.",
+        palette=dict(floor=["#f7c1d2", "#f4b0c4"], wall="#f8c8d8", trim="#e890ac", accent="#ffffff",
+                     fog="#ffd8e8", light="#fff4f8", water="#f2b8cc"),
+        fog=[6.0, 18.0], wall_mat="tile_small",
+        things=[T("water", 0.0, 0.0), W("round_door", 0.0, 0.0, v="pink"),
+                W("round_door", 1.6, 0.0, side="left"), W("round_door", -1.4, 0.0, side="left"),
+                W("porthole", 2.6, 1.6, side="right"), W("porthole", 0.2, 1.6, side="right")],
+    ),
+    "r_suburb_street": dict(
+        name="Suburban Street", indoor=False, floor="road", light="day", ambience="amb_birds", backdrop="",
+        words="suburb suburbs suburban street suburbia neighbourhood neighborhood houses street front lawn "
+              "mailbox driveway neighbours",
+        description="A sunny suburban street: two-storey houses, picket fences, mailboxes, a parked car, a street "
+                    "lamp and trees.",
+        palette=dict(floor=["#8a8a8e"], wall="#e8dcc8", trim="#5a3a22", accent="#4a86d9", accent2="#ffd36b",
+                     fog="#cfe8fb"),
+        things=[T("house_two", -3.6, 9.0, rot=8, v="blue", mark="house"), T("house_two", 4.2, 10.0, rot=-8),
+                T("picket_fence", -3.2, 5.4), T("picket_fence", 3.8, 5.6), T("mailbox", -1.4, 4.6, v="blue"),
+                T("mailbox", 2.0, 4.8, v="red"), T("car", 2.6, 1.6, rot=90, v="red"), T("street_lamp", -2.8, 2.0),
+                T("oak_tree", -6.4, 7.0), T("trash_can", 0.6, 5.0, v="green"), T("fire_hydrant", -0.8, 1.0)],
+    ),
+    "r_cul_de_sac": dict(
+        name="Cul-de-sac at Sunset", indoor=False, floor="road", light="sunset", ambience="amb_birds",
+        backdrop="",
+        words="cul de sac culdesac suburb suburbs suburban sunset evening neighbourhood neighborhood houses "
+              "lawn sprinkler dead end",
+        description="A suburban cul-de-sac at sunset: houses round the end of the road, a lawn mower, a "
+                    "sprinkler, a garden gnome and orange maples.",
+        palette=dict(floor=["#7a7a80"], wall="#f2dc8a", trim="#5a3a22", accent="#ef9440", accent2="#ffd36b",
+                     fog="#f8c8a0"),
+        things=[T("house_two", -5.0, 8.0, rot=30, v="yellow"), T("house_two", 0.6, 11.0, v="mint", mark="house"),
+                T("house_two", 6.0, 8.5, rot=-30, v="white"), T("maple_tree", -2.4, 6.4, v="orange"),
+                T("maple_tree", 3.4, 6.8, v="red"), T("lawn_mower", -2.6, 2.6, rot=40),
+                T("sprinkler", 1.6, 3.4), T("garden_gnome", 3.0, 2.2), T("mailbox", -0.8, 4.4, v="navy"),
+                T("bicycle", 3.6, 0.8, rot=60, v="pink")],
+    ),
+    "r_suburb_night": dict(
+        name="Suburb at Night", indoor=False, floor="road", light="night", ambience="amb_wind", backdrop="",
+        words="suburb suburbs night suburb quiet suburb sleepy suburb suburbia neighbourhood neighborhood "
+              "late night houses",
+        description="A quiet suburb at night: houses, street lamps, a parked car, bins and hedges.",
+        palette=dict(floor=["#4a4a54"], wall="#c8d0e0", trim="#2a2a34", accent="#ffe680", accent2="#9fb8ff",
+                     fog="#1a2038"),
+        things=[T("house_two", -3.4, 9.0, rot=10, mark="house"), T("house_two", 4.4, 10.0, rot=-10, v="blue"),
+                T("street_lamp", -1.8, 3.0), T("street_lamp", 3.6, 4.2), T("car", 2.4, 1.4, rot=95, v="black"),
+                T("hedge", -3.6, 5.4), T("trash_can", 0.8, 4.8, v="blue"), T("pine_tree", -6.6, 6.0, s=1.3),
+                T("mailbox", -0.6, 4.6, v="navy")],
+    ),
+})
+
+
 EXTRA = {
     "r_bedroom": [T("clothes_pile", -1.4, 3.2), T("slippers", 0.3, 1.5, v="pink")],
     "r_kitchen": [T("dishwasher", 3.5, 3.45), on("utensil_jar", "kitchen_counter", -1.8, 3.45)],
@@ -1621,6 +1793,8 @@ def recipe(pid):
     rec["lights"] = {"fill": list(p.get("fill") or fill),
                      "rim": list(p.get("rim") or [pal["light"] if indoor else rim_col, rim_w])}
     rec["contact_shadows"] = True
+    if p.get("fixed_colours"):  # the colours are the place (Pink Suburb): variants mirror it but never recolour
+        rec["fixed_colours"] = True
     if p.get("home"):          # her room: souvenirs from the videos are added by home.py (into sets/home.json)
         rec.update(home=True, souvenirs=[])
     # code-made materials (blender_detail): the floor's kind from its pattern, the walls plaster unless the place says
@@ -1734,14 +1908,14 @@ def vary(rec, n):
             k2 = {"left": "right", "right": "left"}.get(k, k)
             marks[k2] = [round(-v[0], 3), v[1]]
         rec["marks"] = marks
-        for k, d in list((rec.get("custom_props") or {}).items()):
+        for k, d in list((rec.get("custom_props") or {}).items() if not rec.get("fixed_colours") else ()):
             sid = (d or {}).get("stock")
             vs = (SPm.STOCK.get(sid) or {}).get("variants") or []
             if sid and len(vs) > 1 and not k.startswith(("souv", "base_")):
                 cur = d.get("variant") if d.get("variant") in vs else vs[0]
                 rec["custom_props"][k] = SPm.stock_def(sid, d.get("kind") or sid, d.get("looks", ""),
                                                        vs[(vs.index(cur) + 1) % len(vs)])
-    if n in (2, 3) and rec.get("indoor"):
+    if n in (2, 3) and rec.get("indoor") and not rec.get("fixed_colours"):
         pal = rec.setdefault("palette", {})
         deg = WALL_HUES[(n + len(rec.get("id", ""))) % len(WALL_HUES)]
         for key in ("wall", "trim"):

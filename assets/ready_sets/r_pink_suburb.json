@@ -1,0 +1,661 @@
+{
+  "id": "r_pink_suburb",
+  "name": "Pink Suburb",
+  "description": "Pastel-pink houses on a dry hillside with dark pine trees under a hard blue sky.",
+  "words": "dreamcore pink suburb pink houses pastel houses hillside liminal weirdcore dream neighbourhood empty street",
+  "theme": "ready:r_pink_suburb",
+  "style": "ready",
+  "ready": true,
+  "indoor": false,
+  "light": "day",
+  "night": false,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#d8c08a"
+    ],
+    "wall": "#f4b8c8",
+    "trim": "#8a5a6a",
+    "accent": "#f4b8c8",
+    "fog": "#6aaef8"
+  },
+  "floor": "dirt",
+  "fog": [
+    16.0,
+    48.0
+  ],
+  "props": [
+    {
+      "kind": "st_house_two__pink",
+      "pos": [
+        -3.0,
+        8.0
+      ],
+      "rot": 0.2094,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_house_two__pink",
+      "pos": [
+        4.0,
+        11.0
+      ],
+      "rot": -0.3142,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_house_two__pink",
+      "pos": [
+        -1.0,
+        17.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 0.8
+    },
+    {
+      "kind": "st_pine_tree",
+      "pos": [
+        2.0,
+        5.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.3
+    },
+    {
+      "kind": "st_pine_tree",
+      "pos": [
+        -5.8,
+        5.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.5
+    },
+    {
+      "kind": "st_pine_tree",
+      "pos": [
+        6.4,
+        6.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.2
+    },
+    {
+      "kind": "st_street_lamp",
+      "pos": [
+        1.4,
+        2.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "hill",
+      "pos": [
+        -8.0,
+        16.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 8.0
+    }
+  ],
+  "custom_props": {
+    "st_house_two__pink": {
+      "kind": "house_two",
+      "name": "Two-storey house",
+      "looks": "",
+      "place": "far",
+      "on": "floor",
+      "radius": 4.78,
+      "height": 8.6,
+      "width": 6.962,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.3071,
+            2.969
+          ],
+          "size": [
+            6.5524,
+            5.5286,
+            5.9381
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f4b8c8",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            0.0,
+            0.3071,
+            7.269
+          ],
+          "size": [
+            6.9619,
+            5.9381,
+            2.6619
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a5a6a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.3071,
+            0.1024
+          ],
+          "size": [
+            6.8595,
+            5.8357,
+            0.2048
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -2.4674,
+            1.075
+          ],
+          "size": [
+            1.0238,
+            0.0307,
+            2.15
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -2.8155,
+            2.3036
+          ],
+          "size": [
+            1.6381,
+            0.7167,
+            0.0819
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a5a6a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -2.8667,
+            0.0819
+          ],
+          "size": [
+            1.6381,
+            0.819,
+            0.1638
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -2.2524,
+            -2.4674,
+            1.5357
+          ],
+          "size": [
+            1.1262,
+            0.0307,
+            1.1262
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            2.2524,
+            -2.4674,
+            1.5357
+          ],
+          "size": [
+            1.1262,
+            0.0307,
+            1.1262
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -2.2524,
+            -2.4674,
+            4.3
+          ],
+          "size": [
+            1.1262,
+            0.0307,
+            1.1262
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -2.4674,
+            4.3
+          ],
+          "size": [
+            1.1262,
+            0.0307,
+            1.1262
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            2.2524,
+            -2.4674,
+            4.3
+          ],
+          "size": [
+            1.1262,
+            0.0307,
+            1.1262
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            2.0476,
+            0.9214,
+            7.5762
+          ],
+          "size": [
+            0.5119,
+            0.5119,
+            1.6381
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a83a36",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "house_two",
+      "variant": "pink",
+      "category": "Buildings",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_pine_tree": {
+      "kind": "pine_tree",
+      "name": "Pine tree",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.593,
+      "height": 4.3,
+      "width": 2.252,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.4095
+          ],
+          "size": [
+            0.3071,
+            0.3071,
+            0.819
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a5a3a",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            1.2286
+          ],
+          "size": [
+            2.2524,
+            2.2524,
+            1.2286
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            2.15
+          ],
+          "size": [
+            1.7405,
+            1.7405,
+            1.2286
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            2.969
+          ],
+          "size": [
+            1.2286,
+            1.2286,
+            1.2286
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            3.6857
+          ],
+          "size": [
+            0.7167,
+            0.7167,
+            1.2286
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "pine_tree",
+      "variant": "green",
+      "category": "Trees",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_street_lamp": {
+      "kind": "street_lamp",
+      "name": "Street lamp",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.513,
+      "height": 3.6,
+      "width": 0.957,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.324,
+            0.0,
+            0.1029
+          ],
+          "size": [
+            0.3086,
+            0.3086,
+            0.2057
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.324,
+            0.0,
+            1.8514
+          ],
+          "size": [
+            0.1029,
+            0.1029,
+            3.4971
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0154,
+            0.0,
+            3.5486
+          ],
+          "size": [
+            0.72,
+            0.0823,
+            0.0823
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.2931,
+            0.0,
+            3.4149
+          ],
+          "size": [
+            0.3703,
+            0.3703,
+            0.2674
+          ],
+          "rot": [
+            180,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.2931,
+            0.0,
+            3.312
+          ],
+          "size": [
+            0.2057,
+            0.2057,
+            0.1029
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffe680",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "street_lamp",
+      "variant": null,
+      "category": "Street",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_wind",
+  "textures": {},
+  "particles": [],
+  "created": 0,
+  "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#b8ccff",
+      0.55
+    ],
+    "rim": [
+      "#fff2d6",
+      1200.0
+    ]
+  },
+  "contact_shadows": true,
+  "fixed_colours": true,
+  "materials": {
+    "floor": "sand",
+    "wall": "plaster"
+  },
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      3.0
+    ],
+    "house": [
+      -3.0,
+      6.0
+    ]
+  }
+}

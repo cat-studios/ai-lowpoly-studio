@@ -1,0 +1,615 @@
+{
+  "id": "r_night_poolrooms",
+  "name": "Night Poolrooms",
+  "description": "Dark-blue tiled blocks with round holes standing in still night water.",
+  "words": "dreamcore night poolrooms pool rooms dark pool tiles water liminal weirdcore backrooms night tiled blocks",
+  "theme": "ready:r_night_poolrooms",
+  "style": "ready",
+  "ready": true,
+  "indoor": true,
+  "light": "night",
+  "night": true,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#24345a",
+      "#1e2c4e"
+    ],
+    "wall": "#2a3a6a",
+    "trim": "#1e2e5a",
+    "accent": "#8fb8ff",
+    "fog": "#101830",
+    "water": "#2a4a8a"
+  },
+  "floor": "checker",
+  "fog": [
+    12.0,
+    30.0
+  ],
+  "props": [
+    {
+      "kind": "water",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_tile_block__navy",
+      "pos": [
+        -2.8,
+        2.4
+      ],
+      "rot": 0.1745,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_tile_block__navy",
+      "pos": [
+        2.6,
+        1.2
+      ],
+      "rot": -0.2618,
+      "z": 0.0,
+      "scale": 0.8
+    },
+    {
+      "kind": "st_tile_block__navy",
+      "pos": [
+        0.2,
+        3.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 0.6
+    },
+    {
+      "kind": "st_tile_block__navy",
+      "pos": [
+        -4.0,
+        -0.6
+      ],
+      "rot": 0.5236,
+      "z": 0.0,
+      "scale": 0.5
+    }
+  ],
+  "custom_props": {
+    "st_tile_block__navy": {
+      "kind": "tile_block",
+      "name": "Tiled block",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.839,
+      "height": 2.4,
+      "width": 2.422,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.011,
+            0.011,
+            1.2
+          ],
+          "size": [
+            2.4,
+            2.4,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a5aa0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.811,
+            -1.195,
+            1.2
+          ],
+          "size": [
+            0.02,
+            0.01,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#1e2e5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.011,
+            -1.195,
+            0.4
+          ],
+          "size": [
+            2.4,
+            0.01,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#1e2e5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.195,
+            -0.789,
+            1.2
+          ],
+          "size": [
+            0.01,
+            0.02,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#1e2e5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.195,
+            0.011,
+            0.4
+          ],
+          "size": [
+            0.01,
+            2.4,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#1e2e5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.411,
+            -1.195,
+            1.2
+          ],
+          "size": [
+            0.02,
+            0.01,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#1e2e5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.011,
+            -1.195,
+            0.8
+          ],
+          "size": [
+            2.4,
+            0.01,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#1e2e5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.195,
+            -0.389,
+            1.2
+          ],
+          "size": [
+            0.01,
+            0.02,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#1e2e5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.195,
+            0.011,
+            0.8
+          ],
+          "size": [
+            0.01,
+            2.4,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#1e2e5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.011,
+            -1.195,
+            1.2
+          ],
+          "size": [
+            0.02,
+            0.01,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#1e2e5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.011,
+            -1.195,
+            1.2
+          ],
+          "size": [
+            2.4,
+            0.01,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#1e2e5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.195,
+            0.011,
+            1.2
+          ],
+          "size": [
+            0.01,
+            0.02,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#1e2e5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.195,
+            0.011,
+            1.2
+          ],
+          "size": [
+            0.01,
+            2.4,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#1e2e5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.389,
+            -1.195,
+            1.2
+          ],
+          "size": [
+            0.02,
+            0.01,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#1e2e5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.011,
+            -1.195,
+            1.6
+          ],
+          "size": [
+            2.4,
+            0.01,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#1e2e5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.195,
+            0.411,
+            1.2
+          ],
+          "size": [
+            0.01,
+            0.02,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#1e2e5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.195,
+            0.011,
+            1.6
+          ],
+          "size": [
+            0.01,
+            2.4,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#1e2e5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.789,
+            -1.195,
+            1.2
+          ],
+          "size": [
+            0.02,
+            0.01,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#1e2e5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.011,
+            -1.195,
+            2.0
+          ],
+          "size": [
+            2.4,
+            0.01,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#1e2e5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.195,
+            0.811,
+            1.2
+          ],
+          "size": [
+            0.01,
+            0.02,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#1e2e5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.195,
+            0.011,
+            2.0
+          ],
+          "size": [
+            0.01,
+            2.4,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#1e2e5a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.011,
+            -1.201,
+            1.32
+          ],
+          "size": [
+            1.1,
+            1.1,
+            0.02
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#0a1024",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            1.201,
+            0.011,
+            1.32
+          ],
+          "size": [
+            1.1,
+            1.1,
+            0.02
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#0a1024",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "tile_block",
+      "variant": "navy",
+      "category": "Buildings",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_waves",
+  "textures": {},
+  "particles": [],
+  "created": 0,
+  "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#5a64c0",
+      0.3
+    ],
+    "rim": [
+      "#9fc0ff",
+      1500.0
+    ]
+  },
+  "contact_shadows": true,
+  "fixed_colours": true,
+  "materials": {
+    "floor": "tile",
+    "wall": "tile_small"
+  },
+  "room": [
+    10.0,
+    8.0
+  ],
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      2.2
+    ],
+    "block": [
+      -2.8,
+      0.4
+    ]
+  }
+}

@@ -1,0 +1,1236 @@
+{
+  "id": "r_vending_hall",
+  "name": "Vending Hall at Night",
+  "description": "An empty dark hall at night with one glowing vending machine.",
+  "words": "dreamcore vending machine vending hall night empty hall liminal lonely corridor weirdcore late night snack machine",
+  "theme": "ready:r_vending_hall",
+  "style": "ready",
+  "ready": true,
+  "indoor": true,
+  "light": "night",
+  "night": true,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#2c2c38",
+      "#24242e"
+    ],
+    "wall": "#34344a",
+    "trim": "#22222e",
+    "accent": "#4ab0ff",
+    "fog": "#141420"
+  },
+  "floor": "checker",
+  "fog": [
+    12.0,
+    30.0
+  ],
+  "props": [
+    {
+      "kind": "st_vending_machine__blue",
+      "pos": [
+        0.6,
+        3.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_vending_machine__red",
+      "pos": [
+        2.0,
+        3.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_trash_can__black",
+      "pos": [
+        3.2,
+        3.3
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "st_vending_machine__blue": {
+      "kind": "vending_machine",
+      "name": "Vending machine",
+      "looks": "",
+      "place": "wall",
+      "on": "floor",
+      "radius": 0.604,
+      "height": 1.9,
+      "width": 0.9,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0275,
+            0.95
+          ],
+          "size": [
+            0.9,
+            0.75,
+            1.9
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.12,
+            -0.3525,
+            1.15
+          ],
+          "size": [
+            0.56,
+            0.02,
+            1.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#cfe8f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.32,
+            -0.3525,
+            1.2
+          ],
+          "size": [
+            0.14,
+            0.02,
+            0.36
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.3525,
+            0.25
+          ],
+          "size": [
+            0.6,
+            0.02,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.32,
+            -0.3725,
+            0.7
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.22,
+            -0.3725,
+            0.7
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.12,
+            -0.3725,
+            0.7
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.02,
+            -0.3725,
+            0.7
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.08,
+            -0.3725,
+            0.7
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.32,
+            -0.3725,
+            0.96
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.22,
+            -0.3725,
+            0.96
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.12,
+            -0.3725,
+            0.96
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.02,
+            -0.3725,
+            0.96
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.08,
+            -0.3725,
+            0.96
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.32,
+            -0.3725,
+            1.22
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.22,
+            -0.3725,
+            1.22
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.12,
+            -0.3725,
+            1.22
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.02,
+            -0.3725,
+            1.22
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.08,
+            -0.3725,
+            1.22
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.32,
+            -0.3725,
+            1.48
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.22,
+            -0.3725,
+            1.48
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.12,
+            -0.3725,
+            1.48
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.02,
+            -0.3725,
+            1.48
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.08,
+            -0.3725,
+            1.48
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "vending_machine",
+      "variant": "blue",
+      "category": "Shop",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_vending_machine__red": {
+      "kind": "vending_machine",
+      "name": "Vending machine",
+      "looks": "",
+      "place": "wall",
+      "on": "floor",
+      "radius": 0.604,
+      "height": 1.9,
+      "width": 0.9,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0275,
+            0.95
+          ],
+          "size": [
+            0.9,
+            0.75,
+            1.9
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.12,
+            -0.3525,
+            1.15
+          ],
+          "size": [
+            0.56,
+            0.02,
+            1.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#cfe8f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.32,
+            -0.3525,
+            1.2
+          ],
+          "size": [
+            0.14,
+            0.02,
+            0.36
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.3525,
+            0.25
+          ],
+          "size": [
+            0.6,
+            0.02,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.32,
+            -0.3725,
+            0.7
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.22,
+            -0.3725,
+            0.7
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.12,
+            -0.3725,
+            0.7
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.02,
+            -0.3725,
+            0.7
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.08,
+            -0.3725,
+            0.7
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.32,
+            -0.3725,
+            0.96
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.22,
+            -0.3725,
+            0.96
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.12,
+            -0.3725,
+            0.96
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.02,
+            -0.3725,
+            0.96
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.08,
+            -0.3725,
+            0.96
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.32,
+            -0.3725,
+            1.22
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.22,
+            -0.3725,
+            1.22
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.12,
+            -0.3725,
+            1.22
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.02,
+            -0.3725,
+            1.22
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.08,
+            -0.3725,
+            1.22
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.32,
+            -0.3725,
+            1.48
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.22,
+            -0.3725,
+            1.48
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.12,
+            -0.3725,
+            1.48
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.02,
+            -0.3725,
+            1.48
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.08,
+            -0.3725,
+            1.48
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "vending_machine",
+      "variant": "red",
+      "category": "Shop",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_trash_can__black": {
+      "kind": "trash_can",
+      "name": "Trash can",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.3,
+      "height": 0.67,
+      "width": 0.424,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.2892
+          ],
+          "size": [
+            0.3856,
+            0.3856,
+            0.5784
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.1928
+          ],
+          "size": [
+            0.3953,
+            0.3953,
+            0.0289
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.4049
+          ],
+          "size": [
+            0.3953,
+            0.3953,
+            0.0289
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            0.5977
+          ],
+          "size": [
+            0.4242,
+            0.4242,
+            0.0964
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.6555
+          ],
+          "size": [
+            0.135,
+            0.0386,
+            0.0289
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "trash_can",
+      "variant": "black",
+      "category": "Street",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_room",
+  "textures": {},
+  "particles": [],
+  "created": 0,
+  "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#5a64c0",
+      0.3
+    ],
+    "rim": [
+      "#bfe0ff",
+      1500.0
+    ]
+  },
+  "contact_shadows": true,
+  "fixed_colours": true,
+  "materials": {
+    "floor": "tile",
+    "wall": "plaster"
+  },
+  "room": [
+    10.0,
+    8.0
+  ],
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      2.2
+    ],
+    "machine": [
+      0.6,
+      2.2
+    ]
+  }
+}
