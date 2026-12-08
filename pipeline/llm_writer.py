@@ -8,7 +8,7 @@ import urllib.request
 
 import llm
 from llm_lines import (  # noqa: F401
-    HOOK_STYLES, _LINE_HEAD, _clean_lines, brainrot_rule, fix_self_names, limit_nya,
+    HOOK_STYLES, _LINE_HEAD, _clean_lines, brainrot_rule, fix_self_names, limit_nya, limit_cutaways,
     name_rule, pick_hook_style, tidy_writer_lines, writer_system, off_overlays, drop_off_overlays)
 
 
@@ -21,13 +21,6 @@ will should shall if happen happens happened happening the a an of to in on at f
 yours my me i it its it's this that these those there their they them be really ever every all any some so very most
 more much many make makes made like than then just still even also only one would've without""".split())
 RESEARCH_DIR = Path(__file__).resolve().parent.parent / "build" / "research"
-
-
-# an article about a work, not the thing: "What if the Sun stopped moving?" found the film "Moving Violations" and the
-# script became parking fines (2026-11-28 comparison)
-NOT_A_SUBJECT_PAGE = re.compile(r"\b(?:is|was) an? (?:\d{4} )?(?:[\w-]+ ){0,3}(?:film|movie|album|song|single|novel|"
-                                r"band|video game|television series|tv series|episode|musical|play|book|comic|manga|"
-                                r"anime|rapper|singer|actor|actress|company|brand)\b", re.I)
 
 
 def _article_text(name):
@@ -76,12 +69,12 @@ def research(title, log=print, url=None, model=None):
         for name in names:
             u, t = _article_text(name)
             first = t.split("\n", 1)[0][:300]
-            if u and not NOT_A_SUBJECT_PAGE.search(first) and (tw & factcheck._keywords(name + " " + first)):
+            if u and not factcheck.NOT_A_SUBJECT_PAGE.search(first) and (tw & factcheck._keywords(name + " " + first)):
                 url_, text = u, factcheck.relevant(t, str(title), 1500)
                 break
         if not url_:
             u, t = factcheck.article(" ".join(words), str(title))
-            if u and not NOT_A_SUBJECT_PAGE.search(t.split("\n", 1)[0][:300]):
+            if u and not factcheck.NOT_A_SUBJECT_PAGE.search(t.split("\n", 1)[0][:300]):
                 url_, text = u, t
         url = url_
     except Exception as exc:
@@ -587,7 +580,7 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
     if plan and visual and plan.get("visuals"):
         import visual_plan
         out = visual_plan.apply(out, plan["beats"], plan["visuals"], log=log, title=title)
-    return drop_off_overlays(out, off)
+    return drop_off_overlays(limit_cutaways(out), off)
 
 
 def polish_script(url, model, title, lines, tone="funny", temperature=0.4):

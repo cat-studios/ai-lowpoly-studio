@@ -686,3 +686,32 @@ the a an in on at stressed happy sad excited going gonna literally totally also 
 
 
 _LINE_HEAD =re.compile(r"^\s*((?:\[[^\]]*\]\s*)?(?:[A-Za-z][\w ]{0,30}:\s+)?)(.*)$")
+
+
+CUT_PART = re.compile(r"^\s*(?:cutaway|cut)\s*:\s*(.+?)\s*$", re.I)
+
+
+def limit_cutaways(lines, keep=2):
+    """The same cutaway subject on at most `keep` lines: the writer put "[cutaway: tiny rubber duck]" on 7 lines of one
+    video (2026-12-08) - the render dropped most of them as not what the line names, and the rest repeated one shot."""
+    seen = {}
+
+    def group(m):
+        parts = []
+        for part in m.group(1).split(","):
+            c = CUT_PART.match(part)
+            if c:
+                key = re.sub(r"\W+", " ", c.group(1).lower()).strip()
+                seen[key] = seen.get(key, 0) + 1
+                if seen[key] > keep:
+                    continue
+            parts.append(part.strip())
+        return f"[{', '.join(parts)}] " if parts else ""
+    out = []
+    for ln in lines:
+        lead = re.match(r"^\s*(?:\[[^\]]*\]\s*)+", ln)      # the leading [directions] groups only
+        if not lead:
+            out.append(ln)
+            continue
+        out.append(re.sub(r"\[([^\]]*)\]\s*", group, lead.group(0)) + ln[lead.end():])
+    return out

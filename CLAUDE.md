@@ -1872,6 +1872,30 @@ Build the props first... go through the sets to see if any of the new props can 
 - **r_parade_ground** (101st, the user's yes): the one place videos still asked for (`missed_places`: "Grand / Muddy
   Parade Ground") - flagpoles, bleachers, a horse statue, cannons, a drum, a clock tower behind.
 
+## Review of 20 auto-made videos (2026-12-08 evening, "Fix all"; `tests/test_review_fixes_1208.py`; dev storyboard
+`zz_check_hold_bed` in r_hospital; NOT yet rendered in production)
+- **Post everywhere**: a "🧪 Instagram as a trial reel" tick in the box, unticked by default (the user) ->
+  `POST /api/schedule/postall {trial}` -> `schedule_web.post_all(trial=)` sets the new Instagram entry's spec `trial`
+  (Settings' default no longer applies there). `copyText` (core.js): the Copy buttons fell over on the phone
+  (plain http on the LAN has no `navigator.clipboard`) - a textarea + execCommand fallback.
+- **Held things in front of her face** (pizza box, badge, pay stub): `secondary`'s talk gestures still moved the
+  holding arm, and `think` (RIGHT_ARM_ANIMS) took the hand + thing to her chin. `holding_pose` now runs for
+  `FACE_ANIMS` (think, facepalm, sneeze, blow_kiss) too and sets `gesture_side` L + `phone_arm` (the frame loop uses
+  `setdefault` for the side).
+- **Lying inside a bed**: seats / beds of made and stock props get their real height (`blender_build.seat_top`: the
+  highest top under 1.1 m of the def's unrotated parts over its middle - a hospital bed is 0.77 m, she lay at 0.6 m,
+  inside the mattress, out of sight); built-in props and models without parts keep `SEAT_H`.
+- **A 3 m "tiny apartment"**: a demo thing's size floor 0.2 -> 0.03 (`blender_cast`), so a 15 m building model shown
+  beside her really comes down to `DEMO_H`.
+- **Repeated cutaways**: `llm_lines.limit_cutaways` (end of `generate_script`) keeps one cutaway subject on 2 lines
+  at most ("[cutaway: tiny rubber duck]" was on 7).
+- **ChickenCoop played a roast chicken**: `imported.match` splits camelCase model names ("ChickenCoop" = chicken coop)
+  and coop / hutch / kennel / shed / hive / henhouse are `BIG_NOUNS`.
+- **The Big Bang checked against the sitcom**: `factcheck.NOT_A_SUBJECT_PAGE` (moved from llm_writer, + sitcom /
+  television / tv / game / talk / reality show) - `article` tries the next hit when a page is about a work.
+- **Pace note on every video**: `review.aims(cfg)` - the first-word and line-gap aims are never stricter than the
+  intro / lead / tail_pad settings allow (0.7 s intro = "first word at 0.8 s (aim 0.5 s)" on all 20).
+
 ## The web app's look (2026-12-08, an "unslop" redesign the user ran on the whole app; browser-checked in dev, desktop
 + phone; the user chose: tone the Create page's magic down, replace ALL emoji, dark only)
 - **Colours** (`web/style.css` `:root`): graphite surfaces `--deep / --bg / --panel / --panel2 / --raised`, hairlines

@@ -192,6 +192,15 @@ def real_cuts(ep):
     return out
 
 
+def aims(cfg):
+    """(first word, line gap) aims: never stricter than your own intro / pause settings allow - with a 0.7 s intro every
+    video was told "first word at 0.8 s (aim: by 0.5 s)" (all 20 auto-made videos of 2026-12-08)."""
+    a = (cfg or {}).get("audio") or {}
+    lead = float(a.get("lead", 0.15) or 0.0)
+    return (max(FIRST_WORD, float(a.get("intro", 0.0) or 0.0) + lead + 0.1),
+            max(LINE_GAP, float(a.get("tail_pad", 0.0) or 0.0) + lead + 0.1))
+
+
 def pace(ep, timing, cfg):
     """The pace numbers: first word, pauses, talk share, words a second, cuts, quiet stretches, long shots."""
     import run_episode as R
@@ -236,7 +245,7 @@ def pace(ep, timing, cfg):
         return next((k for k in range(len(tms)) if tms[k] and start(k) <= t < start(k) + tms[k]["n"] / fps), 0)
 
     return {"seconds": round(dur, 1), "first_word": round(spans[0]["start"], 2),
-            "gap_avg": round(sum(gaps) / len(gaps), 2) if gaps else 0.0, "gaps_over": sum(g > LINE_GAP for g in gaps),
+            "gap_avg": round(sum(gaps) / len(gaps), 2) if gaps else 0.0, "gaps_over": sum(g > aims(cfg)[1] for g in gaps),
             "talk_share": round(sum(sp["end"] - sp["start"] for sp in spans) / dur, 2),
             "words_per_s": round(sorted(rates)[len(rates) // 2], 1) if rates else 0.0,
             "cuts": len(ep["shots"]) - 1, "real_cuts": len(cuts),
@@ -250,10 +259,11 @@ def pace_issues(ep, timing, cfg, out, res):
     if "first_word" not in p:
         return
     miss = []
-    if p["first_word"] > FIRST_WORD:
-        miss.append(f"first word at {p['first_word']:.1f} s (aim: by {FIRST_WORD} s)")
+    first_aim, gap_aim = aims(cfg)
+    if p["first_word"] > first_aim:
+        miss.append(f"first word at {p['first_word']:.1f} s (aim: by {first_aim:.1f} s)")
     if p["gaps_over"]:
-        miss.append(f"pauses between lines {p['gap_avg']:.1f} s on average (aim: {LINE_GAP} s or less)")
+        miss.append(f"pauses between lines {p['gap_avg']:.1f} s on average (aim: {gap_aim:.1f} s or less)")
     if p["talk_share"] < TALK_SHARE:
         miss.append(f"someone talks {p['talk_share'] * 100:.0f} % of the time (aim: half or more)")
     if 0 < p["words_per_s"] < SLOW_WPS:

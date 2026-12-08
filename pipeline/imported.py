@@ -1273,7 +1273,7 @@ PACK_LOCK, PACK_PREFER = False, None    # make_set (style B): models for one set
 # whatever its other words say - packs name files noun-first ("tower-watch", "house-door", "ship-wheel")
 BIG_NOUNS = {"tower", "house", "building", "castle", "ship", "boat", "bridge", "station", "shop", "store", "tent",
              "cabin", "hut", "truck", "bus", "train", "plane", "fortress", "temple", "church", "barn", "factory",
-             "lighthouse", "skyscraper"}
+             "lighthouse", "skyscraper", "coop", "hutch", "kennel", "shed", "hive", "henhouse"}
 
 
 # a holder / container named BEFORE the thing is what the model is: "shelf small candles", "crate apples", "tray
@@ -1317,7 +1317,8 @@ def match(kind, looks="", setting=""):
             hs = _word_score(head, tags)
             if hs <= 0:
                 continue
-            seen_name = f"{m.get('name', '')} {m.get('original_name') or ''}".lower().replace("-", " ").replace("_", " ")
+            seen_name = re.sub(r"([a-z])([A-Z])", r"\1 \2", f"{m.get('name', '')} {m.get('original_name') or ''}")
+            seen_name = seen_name.lower().replace("-", " ").replace("_", " ")     # "ChickenCoop" = chicken coop
             if any(head in cw.split() and cw in seen_name and cw not in kind.lower().replace("_", " ")
                    for cw in COMPOUNDS):
                 continue                    # "Raw Hot Dog" is food, not a dog (it played the dog in a video)
