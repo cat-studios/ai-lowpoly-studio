@@ -2,7 +2,7 @@
   "id": "r_library",
   "name": "Library",
   "description": "A quiet old library: tall bookcases, a reading table, an armchair and a card catalogue.",
-  "words": "library book books reading read story novel quiet study librarian author shelf",
+  "words": "library book books reading read story novel quiet study librarian author shelf old dusty",
   "theme": "ready:r_library",
   "style": "ready",
   "ready": true,
