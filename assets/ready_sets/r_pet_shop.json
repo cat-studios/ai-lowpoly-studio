@@ -1,0 +1,1711 @@
+{
+  "id": "r_pet_shop",
+  "name": "Pet Shop",
+  "description": "A pet shop: fish tanks, a bird cage, a hamster cage, bags of pet food, a dog bed and a scratching post.",
+  "words": "pet shop pet store pets puppy kitten hamster fish goldfish bird parrot adopt adoption animals",
+  "theme": "ready:r_pet_shop",
+  "style": "ready",
+  "ready": true,
+  "indoor": true,
+  "light": "day",
+  "night": false,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#f0ece0",
+      "#a8d8c8"
+    ],
+    "wall": "#f0f8f0",
+    "trim": "#4a9a7a",
+    "accent": "#ffb03a",
+    "fog": "#f0f8f0"
+  },
+  "floor": "checker",
+  "fog": [
+    12.0,
+    30.0
+  ],
+  "props": [
+    {
+      "kind": "base_lamps",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_fish_tank",
+      "pos": [
+        -2.8,
+        3.5
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_bird_cage",
+      "pos": [
+        -1.2,
+        3.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_side_table",
+      "pos": [
+        0.8,
+        3.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_hamster_cage",
+      "pos": [
+        0.8,
+        3.4
+      ],
+      "rot": 0.0,
+      "z": 0.58,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_pet_food_bag",
+      "pos": [
+        2.2,
+        3.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_pet_food_bag",
+      "pos": [
+        2.6,
+        3.5
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_dog_bed",
+      "pos": [
+        2.8,
+        1.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_scratching_post",
+      "pos": [
+        -3.6,
+        1.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_pet_carrier",
+      "pos": [
+        3.6,
+        0.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_terrarium",
+      "pos": [
+        -3.8,
+        0.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_checkout",
+      "pos": [
+        3.8,
+        2.6
+      ],
+      "rot": -1.5708,
+      "z": 0.0,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "base_lamps": {
+      "kind": "base_lamps",
+      "name": "base lamps",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -2.2,
+            1.2,
+            4.85
+          ],
+          "size": [
+            1.4,
+            0.3,
+            0.08
+          ],
+          "color": "#d8dde5"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -2.2,
+            1.2,
+            4.78
+          ],
+          "size": [
+            1.3,
+            0.22,
+            0.04
+          ],
+          "color": "#ffffff",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2,
+            1.2,
+            4.85
+          ],
+          "size": [
+            1.4,
+            0.3,
+            0.08
+          ],
+          "color": "#d8dde5"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2,
+            1.2,
+            4.78
+          ],
+          "size": [
+            1.3,
+            0.22,
+            0.04
+          ],
+          "color": "#ffffff",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            2.4,
+            1.2,
+            4.85
+          ],
+          "size": [
+            1.4,
+            0.3,
+            0.08
+          ],
+          "color": "#d8dde5"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            2.4,
+            1.2,
+            4.78
+          ],
+          "size": [
+            1.3,
+            0.22,
+            0.04
+          ],
+          "color": "#ffffff",
+          "glow": true
+        }
+      ],
+      "exact": true,
+      "height": 5.0,
+      "radius": 0.0,
+      "by": "base",
+      "source": "base",
+      "place": "wall"
+    },
+    "st_fish_tank": {
+      "kind": "fish_tank",
+      "name": "Fish tank",
+      "looks": "",
+      "place": "wall",
+      "on": "floor",
+      "radius": 0.564,
+      "height": 1.35,
+      "width": 1.035,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.3553
+          ],
+          "size": [
+            1.015,
+            0.406,
+            0.7105
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            1.015
+          ],
+          "size": [
+            1.015,
+            0.4263,
+            0.609
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fd4ee",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            1.3297
+          ],
+          "size": [
+            1.0353,
+            0.4466,
+            0.0406
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.203,
+            0.7308
+          ],
+          "size": [
+            1.0353,
+            0.0203,
+            0.0406
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.7511
+          ],
+          "size": [
+            0.9947,
+            0.406,
+            0.0609
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8d8a8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.3045,
+            -0.1015,
+            0.8323
+          ],
+          "size": [
+            0.1421,
+            0.1218,
+            0.1421
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.3857,
+            0.0,
+            0.9135
+          ],
+          "size": [
+            0.0305,
+            0.0305,
+            0.3045
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.3248,
+            0.0,
+            0.9135
+          ],
+          "size": [
+            0.0305,
+            0.0305,
+            0.3045
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.3553,
+            0.0,
+            0.9135
+          ],
+          "size": [
+            0.0305,
+            0.0305,
+            0.3045
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0508,
+            -0.1218,
+            1.0658
+          ],
+          "size": [
+            0.1015,
+            0.0406,
+            0.0609
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.203,
+            -0.1218,
+            0.9643
+          ],
+          "size": [
+            0.1015,
+            0.0406,
+            0.0609
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0508,
+            -0.1218,
+            1.1673
+          ],
+          "size": [
+            0.1015,
+            0.0406,
+            0.0609
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "fish_tank",
+      "variant": null,
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_bird_cage": {
+      "kind": "bird_cage",
+      "name": "Bird cage",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.208,
+      "height": 0.6,
+      "width": 0.294,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0176
+          ],
+          "size": [
+            0.2941,
+            0.2941,
+            0.0353
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            0.5
+          ],
+          "size": [
+            0.2941,
+            0.2941,
+            0.1176
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            0.5765
+          ],
+          "size": [
+            0.0471,
+            0.0471,
+            0.0471
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1412,
+            0.0,
+            0.2353
+          ],
+          "size": [
+            0.0118,
+            0.0118,
+            0.4412
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1412,
+            0.0,
+            0.2353
+          ],
+          "size": [
+            0.0118,
+            0.0118,
+            0.4412
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.1412,
+            0.2353
+          ],
+          "size": [
+            0.0118,
+            0.0118,
+            0.4412
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.1412,
+            0.2353
+          ],
+          "size": [
+            0.0118,
+            0.0118,
+            0.4412
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0988,
+            0.0988,
+            0.2353
+          ],
+          "size": [
+            0.0118,
+            0.0118,
+            0.4412
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0988,
+            0.0988,
+            0.2353
+          ],
+          "size": [
+            0.0118,
+            0.0118,
+            0.4412
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0988,
+            -0.0988,
+            0.2353
+          ],
+          "size": [
+            0.0118,
+            0.0118,
+            0.4412
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0988,
+            -0.0988,
+            0.2353
+          ],
+          "size": [
+            0.0118,
+            0.0118,
+            0.4412
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.2059
+          ],
+          "size": [
+            0.0118,
+            0.0118,
+            0.2353
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            0.2647
+          ],
+          "size": [
+            0.0824,
+            0.0706,
+            0.0824
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "bird_cage",
+      "variant": null,
+      "category": "Pets",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_side_table": {
+      "kind": "side_table",
+      "name": "Side table",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.36,
+      "height": 0.58,
+      "width": 0.509,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.5546
+          ],
+          "size": [
+            0.5088,
+            0.5088,
+            0.0509
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.2798
+          ],
+          "size": [
+            0.0712,
+            0.0712,
+            0.5291
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0254
+          ],
+          "size": [
+            0.346,
+            0.346,
+            0.0509
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "side_table",
+      "variant": null,
+      "category": "Furniture",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_hamster_cage": {
+      "kind": "hamster_cage",
+      "name": "Hamster cage",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.286,
+      "height": 0.3,
+      "width": 0.482,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.0588
+          ],
+          "size": [
+            0.4706,
+            0.2941,
+            0.1176
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.2059
+          ],
+          "size": [
+            0.4706,
+            0.2941,
+            0.1765
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#bfe6f5",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.2941
+          ],
+          "size": [
+            0.4824,
+            0.3059,
+            0.0118
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1176,
+            0.0,
+            0.1647
+          ],
+          "size": [
+            0.1765,
+            0.1765,
+            0.0353
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.1176,
+            0.0,
+            0.1471
+          ],
+          "size": [
+            0.0706,
+            0.0588,
+            0.0471
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9a764",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "hamster_cage",
+      "variant": null,
+      "category": "Pets",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_pet_food_bag": {
+      "kind": "pet_food_bag",
+      "name": "Bag of pet food",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.213,
+      "height": 0.5,
+      "width": 0.391,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0059,
+            0.2344
+          ],
+          "size": [
+            0.3906,
+            0.1562,
+            0.4688
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0738,
+            0.25
+          ],
+          "size": [
+            0.2344,
+            0.0039,
+            0.1562
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            -0.0801,
+            0.25
+          ],
+          "size": [
+            0.1094,
+            0.0078,
+            0.0781
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b07a3e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0059,
+            0.4844
+          ],
+          "size": [
+            0.375,
+            0.0781,
+            0.0312
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "pet_food_bag",
+      "variant": null,
+      "category": "Pets",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_dog_bed": {
+      "kind": "dog_bed",
+      "name": "Dog bed",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.547,
+      "height": 0.25,
+      "width": 0.833,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.0208,
+            0.0833
+          ],
+          "size": [
+            0.8333,
+            0.6667,
+            0.1667
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b07a3e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.0208,
+            0.1167
+          ],
+          "size": [
+            0.6667,
+            0.5,
+            0.1167
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0625,
+            0.1667
+          ],
+          "size": [
+            0.8333,
+            0.5833,
+            0.1667
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b07a3e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "dog_bed",
+      "variant": "brown",
+      "category": "Pets",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_scratching_post": {
+      "kind": "scratching_post",
+      "name": "Scratching post",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.354,
+      "height": 0.9,
+      "width": 0.5,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.03
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.45
+          ],
+          "size": [
+            0.16,
+            0.16,
+            0.8
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9a764",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.87
+          ],
+          "size": [
+            0.4,
+            0.4,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.15,
+            -0.1,
+            0.6
+          ],
+          "size": [
+            0.08,
+            0.08,
+            0.08
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "scratching_post",
+      "variant": null,
+      "category": "Pets",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_pet_carrier": {
+      "kind": "pet_carrier",
+      "name": "Pet carrier",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.381,
+      "height": 0.5,
+      "width": 0.636,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0045,
+            0.2273
+          ],
+          "size": [
+            0.6364,
+            0.4091,
+            0.4545
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.2045,
+            0.2273
+          ],
+          "size": [
+            0.2727,
+            0.0091,
+            0.3091
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0045,
+            0.4727
+          ],
+          "size": [
+            0.2727,
+            0.0545,
+            0.0545
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "pet_carrier",
+      "variant": null,
+      "category": "Pets",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_terrarium": {
+      "kind": "terrarium",
+      "name": "Terrarium",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.212,
+      "height": 0.3,
+      "width": 0.3,
+      "parts": [
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            0.15
+          ],
+          "size": [
+            0.3,
+            0.3,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#bfe6f5",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.048
+          ],
+          "size": [
+            0.24,
+            0.24,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b07a3e",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.048,
+            0.0,
+            0.12
+          ],
+          "size": [
+            0.09,
+            0.09,
+            0.09
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.06,
+            0.0,
+            0.132
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.12
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            0.0,
+            0.048,
+            0.084
+          ],
+          "size": [
+            0.072,
+            0.06,
+            0.036
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "terrarium",
+      "variant": null,
+      "category": "Plants",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_checkout": {
+      "kind": "checkout",
+      "name": "Checkout",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.181,
+      "height": 1.65,
+      "width": 2.25,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.025,
+            0.01,
+            0.45
+          ],
+          "size": [
+            2.2,
+            0.7,
+            0.9
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.325,
+            0.01,
+            0.92
+          ],
+          "size": [
+            1.5,
+            0.5,
+            0.04
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.725,
+            -0.04,
+            1.08
+          ],
+          "size": [
+            0.4,
+            0.36,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.725,
+            -0.23,
+            1.18
+          ],
+          "size": [
+            0.3,
+            0.02,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#7ac8ff",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.875,
+            0.31,
+            1.5
+          ],
+          "size": [
+            0.5,
+            0.04,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.875,
+            0.31,
+            1.2
+          ],
+          "size": [
+            0.04,
+            0.04,
+            0.6
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -1.025,
+            0.01,
+            1.0
+          ],
+          "size": [
+            0.06,
+            0.7,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.025,
+            -0.35,
+            0.5
+          ],
+          "size": [
+            2.0,
+            0.02,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "checkout",
+      "variant": null,
+      "category": "Shop",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_birds",
+  "textures": {},
+  "particles": [],
+  "created": 0,
+  "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#b8ccff",
+      0.55
+    ],
+    "rim": [
+      "#ffffff",
+      1200.0
+    ]
+  },
+  "contact_shadows": true,
+  "materials": {
+    "floor": "tile",
+    "wall": "plaster"
+  },
+  "room": [
+    10.0,
+    8.0
+  ],
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      2.2
+    ],
+    "tank": [
+      -2.8,
+      2.34
+    ]
+  }
+}

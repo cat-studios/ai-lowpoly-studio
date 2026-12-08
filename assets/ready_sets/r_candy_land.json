@@ -144,6 +144,36 @@
       "rot": 0.5236,
       "z": 0.0,
       "scale": 1.0
+    },
+    {
+      "kind": "st_gummy_tree",
+      "pos": [
+        4.6,
+        9.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_jelly_beans",
+      "pos": [
+        0.6,
+        -1.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_marshmallows",
+      "pos": [
+        3.4,
+        0.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
     }
   ],
   "custom_props": {
@@ -2210,6 +2240,849 @@
       "by": "stock",
       "source": "stock",
       "stock": "chocolate_bar",
+      "variant": null,
+      "category": "Candy",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_gummy_tree": {
+      "kind": "gummy_tree",
+      "name": "Candy tree",
+      "looks": "",
+      "place": "far",
+      "on": "floor",
+      "radius": 1.312,
+      "height": 3.0,
+      "width": 1.881,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0254,
+            0.0,
+            0.9153
+          ],
+          "size": [
+            0.2542,
+            0.2542,
+            1.8305
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0254,
+            -0.1281,
+            0.3051
+          ],
+          "size": [
+            0.2644,
+            0.0102,
+            0.1017
+          ],
+          "rot": [
+            0,
+            30,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0254,
+            -0.1281,
+            0.6102
+          ],
+          "size": [
+            0.2644,
+            0.0102,
+            0.1017
+          ],
+          "rot": [
+            0,
+            30,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0254,
+            -0.1281,
+            0.9153
+          ],
+          "size": [
+            0.2644,
+            0.0102,
+            0.1017
+          ],
+          "rot": [
+            0,
+            30,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0254,
+            -0.1281,
+            1.2203
+          ],
+          "size": [
+            0.2644,
+            0.0102,
+            0.1017
+          ],
+          "rot": [
+            0,
+            30,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0254,
+            -0.1281,
+            1.5254
+          ],
+          "size": [
+            0.2644,
+            0.0102,
+            0.1017
+          ],
+          "rot": [
+            0,
+            30,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0254,
+            0.0,
+            2.339
+          ],
+          "size": [
+            1.8305,
+            1.8305,
+            1.322
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.7881,
+            0.0,
+            2.0339
+          ],
+          "size": [
+            0.3051,
+            0.2034,
+            0.3051
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.4803,
+            0.6373,
+            2.5424
+          ],
+          "size": [
+            0.3051,
+            0.2034,
+            0.3051
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.2103,
+            0.7923,
+            2.0339
+          ],
+          "size": [
+            0.3051,
+            0.2034,
+            0.3051
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.7609,
+            0.3477,
+            2.5424
+          ],
+          "size": [
+            0.3051,
+            0.2034,
+            0.3051
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.755,
+            -0.36,
+            2.0339
+          ],
+          "size": [
+            0.3051,
+            0.2034,
+            0.3051
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.1969,
+            -0.7953,
+            2.5424
+          ],
+          "size": [
+            0.3051,
+            0.2034,
+            0.3051
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.4909,
+            -0.6287,
+            2.0339
+          ],
+          "size": [
+            0.3051,
+            0.2034,
+            0.3051
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "gummy_tree",
+      "variant": null,
+      "category": "Candy",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_jelly_beans": {
+      "kind": "jelly_beans",
+      "name": "Jelly beans",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.457,
+      "height": 0.3,
+      "width": 0.646,
+      "parts": [
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            0.0923
+          ],
+          "size": [
+            0.6462,
+            0.6462,
+            0.1846
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f7c1d2",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            0.1846
+          ],
+          "size": [
+            0.0923,
+            0.0646,
+            0.0646
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0346,
+            0.1245,
+            0.2123
+          ],
+          "size": [
+            0.0923,
+            0.0646,
+            0.0646
+          ],
+          "rot": [
+            0,
+            0,
+            40
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.2215,
+            0.1332,
+            0.24
+          ],
+          "size": [
+            0.0923,
+            0.0646,
+            0.0646
+          ],
+          "rot": [
+            0,
+            0,
+            80
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0,
+            -0.0,
+            0.2677
+          ],
+          "size": [
+            0.0923,
+            0.0646,
+            0.0646
+          ],
+          "rot": [
+            0,
+            0,
+            120
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0605,
+            -0.1142,
+            0.1846
+          ],
+          "size": [
+            0.0923,
+            0.0646,
+            0.0646
+          ],
+          "rot": [
+            0,
+            0,
+            160
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.2524,
+            0.0556,
+            0.2123
+          ],
+          "size": [
+            0.0923,
+            0.0646,
+            0.0646
+          ],
+          "rot": [
+            0,
+            0,
+            200
+          ],
+          "color": "#8a63c9",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            0.24
+          ],
+          "size": [
+            0.0923,
+            0.0646,
+            0.0646
+          ],
+          "rot": [
+            0,
+            0,
+            240
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.1225,
+            0.0412,
+            0.2677
+          ],
+          "size": [
+            0.0923,
+            0.0646,
+            0.0646
+          ],
+          "rot": [
+            0,
+            0,
+            280
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.145,
+            -0.214,
+            0.1846
+          ],
+          "size": [
+            0.0923,
+            0.0646,
+            0.0646
+          ],
+          "rot": [
+            0,
+            0,
+            320
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            -0.0,
+            0.2123
+          ],
+          "size": [
+            0.0923,
+            0.0646,
+            0.0646
+          ],
+          "rot": [
+            0,
+            0,
+            360
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.1173,
+            0.0543,
+            0.24
+          ],
+          "size": [
+            0.0923,
+            0.0646,
+            0.0646
+          ],
+          "rot": [
+            0,
+            0,
+            400
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0419,
+            0.255,
+            0.2677
+          ],
+          "size": [
+            0.0923,
+            0.0646,
+            0.0646
+          ],
+          "rot": [
+            0,
+            0,
+            440
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0,
+            0.0,
+            0.1846
+          ],
+          "size": [
+            0.0923,
+            0.0646,
+            0.0646
+          ],
+          "rot": [
+            0,
+            0,
+            480
+          ],
+          "color": "#8a63c9",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0478,
+            -0.1201,
+            0.2123
+          ],
+          "size": [
+            0.0923,
+            0.0646,
+            0.0646
+          ],
+          "rot": [
+            0,
+            0,
+            520
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.2058,
+            -0.1563,
+            0.24
+          ],
+          "size": [
+            0.0923,
+            0.0646,
+            0.0646
+          ],
+          "rot": [
+            0,
+            0,
+            560
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            0.2677
+          ],
+          "size": [
+            0.0923,
+            0.0646,
+            0.0646
+          ],
+          "rot": [
+            0,
+            0,
+            600
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0479,
+            0.12,
+            0.1846
+          ],
+          "size": [
+            0.0923,
+            0.0646,
+            0.0646
+          ],
+          "rot": [
+            0,
+            0,
+            640
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.2569,
+            -0.0281,
+            0.2123
+          ],
+          "size": [
+            0.0923,
+            0.0646,
+            0.0646
+          ],
+          "rot": [
+            0,
+            0,
+            680
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "jelly_beans",
+      "variant": null,
+      "category": "Candy",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_marshmallows": {
+      "kind": "marshmallows",
+      "name": "Marshmallows",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.52,
+      "height": 0.5,
+      "width": 0.875,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.3125,
+            -0.1562,
+            0.125
+          ],
+          "size": [
+            0.25,
+            0.25,
+            0.25
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.1562,
+            0.125
+          ],
+          "size": [
+            0.25,
+            0.25,
+            0.25
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f7c1d2",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.3125,
+            -0.1562,
+            0.125
+          ],
+          "size": [
+            0.25,
+            0.25,
+            0.25
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#c8f0e0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.3125,
+            0.1562,
+            0.125
+          ],
+          "size": [
+            0.25,
+            0.25,
+            0.25
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.1562,
+            0.125
+          ],
+          "size": [
+            0.25,
+            0.25,
+            0.25
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.3125,
+            0.1562,
+            0.375
+          ],
+          "size": [
+            0.25,
+            0.25,
+            0.25
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f7c1d2",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "marshmallows",
       "variant": null,
       "category": "Candy",
       "exact": true,

@@ -1,0 +1,1107 @@
+{
+  "id": "r_mountain_top",
+  "name": "Mountain Top",
+  "description": "A snowy mountain top above the peaks: a summit flag, a stone cairn, rocks, snowy pines and far mountains.",
+  "words": "mountain mountains top summit peak climb climbing hike hiking everest altitude view snow cold alpine",
+  "theme": "ready:r_mountain_top",
+  "style": "ready",
+  "ready": true,
+  "indoor": false,
+  "light": "day",
+  "night": false,
+  "snowy": true,
+  "palette": {
+    "floor": [
+      "#f4f8fc"
+    ],
+    "wall": "#bcd4f0",
+    "trim": "#6a7a8a",
+    "accent": "#d84a3a",
+    "fog": "#d8e8f8"
+  },
+  "floor": "snow",
+  "fog": [
+    16.0,
+    48.0
+  ],
+  "props": [
+    {
+      "kind": "st_flag__red",
+      "pos": [
+        0.8,
+        4.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_cairn",
+      "pos": [
+        2.2,
+        1.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_snowy_rock",
+      "pos": [
+        -2.6,
+        1.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_snowy_rock",
+      "pos": [
+        3.4,
+        3.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.4
+    },
+    {
+      "kind": "st_pine_tree__snowy",
+      "pos": [
+        -4.0,
+        4.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_snow_pile",
+      "pos": [
+        -1.6,
+        3.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_binoculars",
+      "pos": [
+        -1.0,
+        -0.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_mountain",
+      "pos": [
+        -7.0,
+        18.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_mountain",
+      "pos": [
+        8.0,
+        22.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.3
+    },
+    {
+      "kind": "st_tent__orange",
+      "pos": [
+        3.4,
+        6.4
+      ],
+      "rot": -0.5236,
+      "z": 0.0,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "st_flag__red": {
+      "kind": "flag",
+      "name": "Flag",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.53,
+      "height": 1.85,
+      "width": 1.019,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.3626,
+            0.0,
+            0.0294
+          ],
+          "size": [
+            0.2937,
+            0.2937,
+            0.0587
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.3626,
+            0.0,
+            0.881
+          ],
+          "size": [
+            0.0685,
+            0.0685,
+            1.7619
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.3626,
+            0.0,
+            1.7913
+          ],
+          "size": [
+            0.1175,
+            0.1175,
+            0.1175
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1179,
+            0.0,
+            1.4683
+          ],
+          "size": [
+            0.4503,
+            0.0392,
+            0.5481
+          ],
+          "rot": [
+            0,
+            0,
+            6
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.303,
+            -0.0196,
+            1.4389
+          ],
+          "size": [
+            0.4111,
+            0.0392,
+            0.5481
+          ],
+          "rot": [
+            0,
+            0,
+            -6
+          ],
+          "color": "#d9524a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "flag",
+      "variant": "red",
+      "category": "Outdoors",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_cairn": {
+      "kind": "cairn",
+      "name": "Stone cairn",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.509,
+      "height": 0.9,
+      "width": 0.766,
+      "parts": [
+        {
+          "shape": "rock",
+          "pos": [
+            0.0,
+            0.0,
+            0.1053
+          ],
+          "size": [
+            0.766,
+            0.6702,
+            0.2106
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9a978e",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            0.0,
+            0.0,
+            0.292
+          ],
+          "size": [
+            0.6511,
+            0.5745,
+            0.2106
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a877e",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            0.0,
+            0.0,
+            0.4691
+          ],
+          "size": [
+            0.5362,
+            0.4787,
+            0.2106
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9a978e",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            0.0,
+            0.0,
+            0.6367
+          ],
+          "size": [
+            0.4213,
+            0.383,
+            0.2106
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a877e",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            0.0,
+            0.0,
+            0.7947
+          ],
+          "size": [
+            0.3064,
+            0.2872,
+            0.2106
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9a978e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "cairn",
+      "variant": null,
+      "category": "Nature",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_snowy_rock": {
+      "kind": "snowy_rock",
+      "name": "Snowy rock",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.921,
+      "height": 0.9,
+      "width": 1.448,
+      "parts": [
+        {
+          "shape": "rock",
+          "pos": [
+            0.0,
+            0.0,
+            0.4138
+          ],
+          "size": [
+            1.4483,
+            1.1379,
+            0.8276
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            0.0,
+            0.0,
+            0.7448
+          ],
+          "size": [
+            1.1379,
+            0.931,
+            0.3103
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "snowy_rock",
+      "variant": null,
+      "category": "Snow",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_pine_tree__snowy": {
+      "kind": "pine_tree",
+      "name": "Pine tree",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.593,
+      "height": 4.3,
+      "width": 2.252,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.4095
+          ],
+          "size": [
+            0.3071,
+            0.3071,
+            0.819
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a5a3a",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            1.2286
+          ],
+          "size": [
+            2.2524,
+            2.2524,
+            1.2286
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5a8a6a",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            1.5357
+          ],
+          "size": [
+            1.2388,
+            1.2388,
+            0.6143
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            2.15
+          ],
+          "size": [
+            1.7405,
+            1.7405,
+            1.2286
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5a8a6a",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            2.4571
+          ],
+          "size": [
+            0.9573,
+            0.9573,
+            0.6143
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            2.969
+          ],
+          "size": [
+            1.2286,
+            1.2286,
+            1.2286
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5a8a6a",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            3.2762
+          ],
+          "size": [
+            0.6757,
+            0.6757,
+            0.6143
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            3.6857
+          ],
+          "size": [
+            0.7167,
+            0.7167,
+            1.2286
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5a8a6a",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            3.9929
+          ],
+          "size": [
+            0.3942,
+            0.3942,
+            0.6143
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "pine_tree",
+      "variant": "snowy",
+      "category": "Trees",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_snow_pile": {
+      "kind": "snow_pile",
+      "name": "Snow pile",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 1.233,
+      "height": 0.8,
+      "width": 2.027,
+      "parts": [
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0267,
+            0.32
+          ],
+          "size": [
+            1.92,
+            1.4933,
+            0.64
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.5333,
+            0.24,
+            0.5333
+          ],
+          "size": [
+            0.96,
+            0.8533,
+            0.5333
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f0f6ff",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.64,
+            -0.1867,
+            0.2667
+          ],
+          "size": [
+            0.7467,
+            0.64,
+            0.4267
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.32,
+            -0.6133,
+            0.1067
+          ],
+          "size": [
+            0.32,
+            0.32,
+            0.2133
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "snow_pile",
+      "variant": null,
+      "category": "Snow",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_binoculars": {
+      "kind": "binoculars",
+      "name": "Binoculars",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.341,
+      "height": 0.2,
+      "width": 0.45,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.125,
+            0.0094,
+            0.1
+          ],
+          "size": [
+            0.2,
+            0.2,
+            0.375
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.125,
+            0.0094,
+            0.1
+          ],
+          "size": [
+            0.2,
+            0.2,
+            0.375
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0094,
+            0.1
+          ],
+          "size": [
+            0.125,
+            0.175,
+            0.075
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.125,
+            -0.1906,
+            0.1
+          ],
+          "size": [
+            0.1625,
+            0.1625,
+            0.0125
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#5a8ab0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.125,
+            -0.1906,
+            0.1
+          ],
+          "size": [
+            0.1625,
+            0.1625,
+            0.0125
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#5a8ab0",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "binoculars",
+      "variant": null,
+      "category": "Outdoors",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_mountain": {
+      "kind": "mountain",
+      "name": "Mountain",
+      "looks": "",
+      "place": "far",
+      "on": "floor",
+      "radius": 13.003,
+      "height": 13.0,
+      "width": 21.125,
+      "parts": [
+        {
+          "shape": "cone",
+          "pos": [
+            0.8125,
+            0.0,
+            6.5
+          ],
+          "size": [
+            19.5,
+            15.1667,
+            13.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#7a8a9a",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -4.6042,
+            2.1667,
+            4.3333
+          ],
+          "size": [
+            11.9167,
+            9.75,
+            8.6667
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6a7a8a",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.8125,
+            0.0,
+            11.375
+          ],
+          "size": [
+            6.825,
+            5.3083,
+            3.25
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -4.6042,
+            2.1667,
+            7.5833
+          ],
+          "size": [
+            3.9,
+            3.25,
+            2.1667
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "mountain",
+      "variant": "snowy",
+      "category": "Nature",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_tent__orange": {
+      "kind": "tent",
+      "name": "Tent",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.414,
+      "height": 1.65,
+      "width": 2.828,
+      "parts": [
+        {
+          "shape": "pyramid",
+          "pos": [
+            0.0,
+            0.0,
+            0.75
+          ],
+          "size": [
+            2.0,
+            2.0,
+            1.5
+          ],
+          "rot": [
+            0,
+            0,
+            45
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.53,
+            0.42
+          ],
+          "size": [
+            0.5,
+            0.01,
+            0.86
+          ],
+          "rot": [
+            -25,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.55,
+            0.42
+          ],
+          "size": [
+            0.04,
+            0.01,
+            0.86
+          ],
+          "rot": [
+            -25,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            1.55
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "tent",
+      "variant": "orange",
+      "category": "Outdoors",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_wind",
+  "textures": {},
+  "particles": [
+    "snow"
+  ],
+  "created": 0,
+  "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#b8ccff",
+      0.55
+    ],
+    "rim": [
+      "#fff2d6",
+      1200.0
+    ]
+  },
+  "contact_shadows": true,
+  "materials": {
+    "floor": "snow",
+    "wall": "plaster"
+  },
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      3.0
+    ],
+    "summit": [
+      0.8,
+      2.87
+    ]
+  }
+}

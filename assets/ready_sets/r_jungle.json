@@ -1,0 +1,2909 @@
+{
+  "id": "r_jungle",
+  "name": "Jungle",
+  "description": "A deep green jungle: giant trees, vines, huge leaves, tropical flowers, a mossy log and an old stone head.",
+  "words": "jungle rainforest rain forest tropical amazon explorer expedition vines monkeys parrot lost temple wild",
+  "theme": "ready:r_jungle",
+  "style": "ready",
+  "ready": true,
+  "indoor": false,
+  "light": "day",
+  "night": false,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#4a7a3a"
+    ],
+    "wall": "#c8d8b0",
+    "trim": "#3a5a2a",
+    "accent": "#ff5a3a",
+    "fog": "#b8d8a8"
+  },
+  "floor": "grass",
+  "fog": [
+    16.0,
+    48.0
+  ],
+  "props": [
+    {
+      "kind": "tree",
+      "pos": [
+        -10.97,
+        11.73
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.16
+    },
+    {
+      "kind": "tree",
+      "pos": [
+        -8.5,
+        10.86
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.53
+    },
+    {
+      "kind": "tree",
+      "pos": [
+        -5.36,
+        9.88
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.56
+    },
+    {
+      "kind": "tree",
+      "pos": [
+        -2.7,
+        9.66
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.22
+    },
+    {
+      "kind": "tree",
+      "pos": [
+        0.17,
+        10.05
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.32
+    },
+    {
+      "kind": "tree",
+      "pos": [
+        2.8,
+        9.65
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.5
+    },
+    {
+      "kind": "bush",
+      "pos": [
+        5.37,
+        9.81
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.59
+    },
+    {
+      "kind": "bush",
+      "pos": [
+        7.84,
+        11.98
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.47
+    },
+    {
+      "kind": "tree",
+      "pos": [
+        10.72,
+        11.89
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.43
+    },
+    {
+      "kind": "hill",
+      "pos": [
+        -6.0,
+        18.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 9.0
+    },
+    {
+      "kind": "hill",
+      "pos": [
+        7.0,
+        20.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 11.0
+    },
+    {
+      "kind": "st_jungle_tree",
+      "pos": [
+        -3.6,
+        5.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_jungle_tree",
+      "pos": [
+        4.4,
+        6.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_banana_plant",
+      "pos": [
+        2.6,
+        2.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_giant_leaf",
+      "pos": [
+        -2.4,
+        1.6
+      ],
+      "rot": 0.5236,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_hanging_vines",
+      "pos": [
+        0.6,
+        7.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.3
+    },
+    {
+      "kind": "st_tropical_flower",
+      "pos": [
+        1.8,
+        0.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_tropical_flower__pink",
+      "pos": [
+        -1.4,
+        3.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_fern",
+      "pos": [
+        -3.6,
+        0.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_mossy_log",
+      "pos": [
+        3.4,
+        0.0
+      ],
+      "rot": -0.5236,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_stone_head",
+      "pos": [
+        -1.4,
+        8.0
+      ],
+      "rot": 0.2618,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_waterfall",
+      "pos": [
+        3.0,
+        11.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "st_jungle_tree": {
+      "kind": "jungle_tree",
+      "name": "Jungle tree",
+      "looks": "",
+      "place": "far",
+      "on": "floor",
+      "radius": 2.782,
+      "height": 7.0,
+      "width": 4.831,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0493,
+            0.0,
+            2.9577
+          ],
+          "size": [
+            0.6901,
+            0.6901,
+            5.9155
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6a5a3a",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -0.0493,
+            0.0,
+            0.493
+          ],
+          "size": [
+            1.7746,
+            1.7746,
+            0.9859
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6a5a3a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.5423,
+            0.0,
+            0.493
+          ],
+          "size": [
+            0.9859,
+            0.1183,
+            0.8873
+          ],
+          "rot": [
+            0,
+            0,
+            0.0
+          ],
+          "color": "#6a5a3a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3479,
+            0.5106,
+            0.493
+          ],
+          "size": [
+            0.9859,
+            0.1183,
+            0.8873
+          ],
+          "rot": [
+            0,
+            0,
+            120.32113697747289
+          ],
+          "color": "#6a5a3a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3393,
+            -0.5156,
+            0.493
+          ],
+          "size": [
+            0.9859,
+            0.1183,
+            0.8873
+          ],
+          "rot": [
+            0,
+            0,
+            240.64227395494578
+          ],
+          "color": "#6a5a3a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0493,
+            0.0,
+            6.2113
+          ],
+          "size": [
+            3.9437,
+            3.5493,
+            1.5775
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#2f7a3a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -1.2324,
+            0.2958,
+            5.7183
+          ],
+          "size": [
+            2.3662,
+            2.169,
+            1.1831
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            1.2324,
+            -0.1972,
+            5.8169
+          ],
+          "size": [
+            2.3662,
+            2.169,
+            1.1831
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.3451,
+            -0.2958,
+            3.7465
+          ],
+          "size": [
+            0.0592,
+            0.0592,
+            3.9437
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.5423,
+            -0.1972,
+            4.1408
+          ],
+          "size": [
+            0.0592,
+            0.0592,
+            3.1549
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "jungle_tree",
+      "variant": null,
+      "category": "Trees",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_banana_plant": {
+      "kind": "banana_plant",
+      "name": "Banana plant",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.88,
+      "height": 2.3,
+      "width": 3.466,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0671,
+            -0.048,
+            0.9576
+          ],
+          "size": [
+            0.2873,
+            0.2873,
+            1.9152
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a9a4a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.8905,
+            -0.048,
+            1.9152
+          ],
+          "size": [
+            1.7237,
+            0.4788,
+            0.1915
+          ],
+          "rot": [
+            0,
+            -20,
+            0.0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.1891,
+            0.8747,
+            1.9152
+          ],
+          "size": [
+            1.7237,
+            0.4788,
+            0.1915
+          ],
+          "rot": [
+            0,
+            -20,
+            74.48451336700703
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.8877,
+            0.4456,
+            1.9152
+          ],
+          "size": [
+            1.7237,
+            0.4788,
+            0.1915
+          ],
+          "rot": [
+            0,
+            -20,
+            148.96902673401405
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.7623,
+            -0.7067,
+            1.9152
+          ],
+          "size": [
+            1.7237,
+            0.4788,
+            0.1915
+          ],
+          "rot": [
+            0,
+            -20,
+            223.45354010102105
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.3815,
+            -0.8941,
+            1.9152
+          ],
+          "size": [
+            1.7237,
+            0.4788,
+            0.1915
+          ],
+          "rot": [
+            0,
+            -20,
+            297.9380534680281
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.1723,
+            -0.1438,
+            1.4364
+          ],
+          "size": [
+            0.2873,
+            0.2873,
+            0.4788
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "banana_plant",
+      "variant": null,
+      "category": "Plants",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_giant_leaf": {
+      "kind": "giant_leaf",
+      "name": "Giant leaf",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.698,
+      "height": 2.0,
+      "width": 1.627,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.3482,
+            0.0,
+            0.5224
+          ],
+          "size": [
+            0.0522,
+            0.0522,
+            1.0447
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5a8a3a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            1.2188
+          ],
+          "size": [
+            1.393,
+            0.0871,
+            0.8706
+          ],
+          "rot": [
+            0,
+            -40,
+            0
+          ],
+          "color": "#3fa04a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0348,
+            1.2188
+          ],
+          "size": [
+            1.2188,
+            0.0087,
+            0.0261
+          ],
+          "rot": [
+            0,
+            -40,
+            0
+          ],
+          "color": "#8ad070",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "giant_leaf",
+      "variant": null,
+      "category": "Plants",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_hanging_vines": {
+      "kind": "hanging_vines",
+      "name": "Hanging vines",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.795,
+      "height": 2.5,
+      "width": 3.571,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            2.381
+          ],
+          "size": [
+            3.5714,
+            0.3571,
+            0.2381
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -1.5476,
+            0.0,
+            1.6667
+          ],
+          "size": [
+            0.0476,
+            0.0476,
+            1.1905
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -1.4762,
+            -0.0357,
+            2.2619
+          ],
+          "size": [
+            0.1905,
+            0.0714,
+            0.119
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -1.4762,
+            -0.0357,
+            1.9048
+          ],
+          "size": [
+            0.1905,
+            0.0714,
+            0.119
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -1.4762,
+            -0.0357,
+            1.5476
+          ],
+          "size": [
+            0.1905,
+            0.0714,
+            0.119
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -1.1548,
+            0.0,
+            1.25
+          ],
+          "size": [
+            0.0476,
+            0.0476,
+            2.0238
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -1.0833,
+            -0.0357,
+            2.2619
+          ],
+          "size": [
+            0.1905,
+            0.0714,
+            0.119
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -1.0833,
+            -0.0357,
+            1.9048
+          ],
+          "size": [
+            0.1905,
+            0.0714,
+            0.119
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -1.0833,
+            -0.0357,
+            1.5476
+          ],
+          "size": [
+            0.1905,
+            0.0714,
+            0.119
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -1.0833,
+            -0.0357,
+            1.1905
+          ],
+          "size": [
+            0.1905,
+            0.0714,
+            0.119
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -1.0833,
+            -0.0357,
+            0.8333
+          ],
+          "size": [
+            0.1905,
+            0.0714,
+            0.119
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.7619,
+            0.0,
+            1.4286
+          ],
+          "size": [
+            0.0476,
+            0.0476,
+            1.6667
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.6905,
+            -0.0357,
+            2.2619
+          ],
+          "size": [
+            0.1905,
+            0.0714,
+            0.119
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.6905,
+            -0.0357,
+            1.9048
+          ],
+          "size": [
+            0.1905,
+            0.0714,
+            0.119
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.6905,
+            -0.0357,
+            1.5476
+          ],
+          "size": [
+            0.1905,
+            0.0714,
+            0.119
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.6905,
+            -0.0357,
+            1.1905
+          ],
+          "size": [
+            0.1905,
+            0.0714,
+            0.119
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.369,
+            0.0,
+            1.6071
+          ],
+          "size": [
+            0.0476,
+            0.0476,
+            1.3095
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.2976,
+            -0.0357,
+            2.2619
+          ],
+          "size": [
+            0.1905,
+            0.0714,
+            0.119
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.2976,
+            -0.0357,
+            1.9048
+          ],
+          "size": [
+            0.1905,
+            0.0714,
+            0.119
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.2976,
+            -0.0357,
+            1.5476
+          ],
+          "size": [
+            0.1905,
+            0.0714,
+            0.119
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0238,
+            0.0,
+            1.1905
+          ],
+          "size": [
+            0.0476,
+            0.0476,
+            2.1429
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0952,
+            -0.0357,
+            2.2619
+          ],
+          "size": [
+            0.1905,
+            0.0714,
+            0.119
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0952,
+            -0.0357,
+            1.9048
+          ],
+          "size": [
+            0.1905,
+            0.0714,
+            0.119
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0952,
+            -0.0357,
+            1.5476
+          ],
+          "size": [
+            0.1905,
+            0.0714,
+            0.119
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0952,
+            -0.0357,
+            1.1905
+          ],
+          "size": [
+            0.1905,
+            0.0714,
+            0.119
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0952,
+            -0.0357,
+            0.8333
+          ],
+          "size": [
+            0.1905,
+            0.0714,
+            0.119
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0952,
+            -0.0357,
+            0.4762
+          ],
+          "size": [
+            0.1905,
+            0.0714,
+            0.119
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.4167,
+            0.0,
+            1.369
+          ],
+          "size": [
+            0.0476,
+            0.0476,
+            1.7857
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.4881,
+            -0.0357,
+            2.2619
+          ],
+          "size": [
+            0.1905,
+            0.0714,
+            0.119
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.4881,
+            -0.0357,
+            1.9048
+          ],
+          "size": [
+            0.1905,
+            0.0714,
+            0.119
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.4881,
+            -0.0357,
+            1.5476
+          ],
+          "size": [
+            0.1905,
+            0.0714,
+            0.119
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.4881,
+            -0.0357,
+            1.1905
+          ],
+          "size": [
+            0.1905,
+            0.0714,
+            0.119
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.4881,
+            -0.0357,
+            0.8333
+          ],
+          "size": [
+            0.1905,
+            0.0714,
+            0.119
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.8095,
+            0.0,
+            1.5476
+          ],
+          "size": [
+            0.0476,
+            0.0476,
+            1.4286
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.881,
+            -0.0357,
+            2.2619
+          ],
+          "size": [
+            0.1905,
+            0.0714,
+            0.119
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.881,
+            -0.0357,
+            1.9048
+          ],
+          "size": [
+            0.1905,
+            0.0714,
+            0.119
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.881,
+            -0.0357,
+            1.5476
+          ],
+          "size": [
+            0.1905,
+            0.0714,
+            0.119
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.881,
+            -0.0357,
+            1.1905
+          ],
+          "size": [
+            0.1905,
+            0.0714,
+            0.119
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            1.2024,
+            0.0,
+            1.131
+          ],
+          "size": [
+            0.0476,
+            0.0476,
+            2.2619
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            1.2738,
+            -0.0357,
+            2.2619
+          ],
+          "size": [
+            0.1905,
+            0.0714,
+            0.119
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            1.2738,
+            -0.0357,
+            1.9048
+          ],
+          "size": [
+            0.1905,
+            0.0714,
+            0.119
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            1.2738,
+            -0.0357,
+            1.5476
+          ],
+          "size": [
+            0.1905,
+            0.0714,
+            0.119
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            1.2738,
+            -0.0357,
+            1.1905
+          ],
+          "size": [
+            0.1905,
+            0.0714,
+            0.119
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            1.2738,
+            -0.0357,
+            0.8333
+          ],
+          "size": [
+            0.1905,
+            0.0714,
+            0.119
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            1.2738,
+            -0.0357,
+            0.4762
+          ],
+          "size": [
+            0.1905,
+            0.0714,
+            0.119
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            1.5952,
+            0.0,
+            1.3095
+          ],
+          "size": [
+            0.0476,
+            0.0476,
+            1.9048
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            1.6667,
+            -0.0357,
+            2.2619
+          ],
+          "size": [
+            0.1905,
+            0.0714,
+            0.119
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            1.6667,
+            -0.0357,
+            1.9048
+          ],
+          "size": [
+            0.1905,
+            0.0714,
+            0.119
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            1.6667,
+            -0.0357,
+            1.5476
+          ],
+          "size": [
+            0.1905,
+            0.0714,
+            0.119
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            1.6667,
+            -0.0357,
+            1.1905
+          ],
+          "size": [
+            0.1905,
+            0.0714,
+            0.119
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            1.6667,
+            -0.0357,
+            0.8333
+          ],
+          "size": [
+            0.1905,
+            0.0714,
+            0.119
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "hanging_vines",
+      "variant": null,
+      "category": "Plants",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_tropical_flower": {
+      "kind": "tropical_flower",
+      "name": "Tropical flower",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.556,
+      "height": 1.2,
+      "width": 1.128,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0005,
+            0.4623
+          ],
+          "size": [
+            0.0462,
+            0.0462,
+            0.9246
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.2774,
+            0.0005,
+            0.3699
+          ],
+          "size": [
+            0.5548,
+            0.074,
+            0.1849
+          ],
+          "rot": [
+            0,
+            -30,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.2774,
+            0.0005,
+            0.4623
+          ],
+          "size": [
+            0.5548,
+            0.074,
+            0.1849
+          ],
+          "rot": [
+            0,
+            30,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.1664,
+            0.0005,
+            0.9709
+          ],
+          "size": [
+            0.2774,
+            0.1295,
+            0.074
+          ],
+          "rot": [
+            0,
+            0,
+            0.0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0525,
+            0.1584,
+            0.9709
+          ],
+          "size": [
+            0.2774,
+            0.1295,
+            0.074
+          ],
+          "rot": [
+            0,
+            0,
+            71.6197243913529
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.1333,
+            0.1001,
+            0.9709
+          ],
+          "size": [
+            0.2774,
+            0.1295,
+            0.074
+          ],
+          "rot": [
+            0,
+            0,
+            143.2394487827058
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.1366,
+            -0.0946,
+            0.9709
+          ],
+          "size": [
+            0.2774,
+            0.1295,
+            0.074
+          ],
+          "rot": [
+            0,
+            0,
+            214.8591731740587
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0472,
+            -0.1591,
+            0.9709
+          ],
+          "size": [
+            0.2774,
+            0.1295,
+            0.074
+          ],
+          "rot": [
+            0,
+            0,
+            286.4788975654116
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0005,
+            1.0633
+          ],
+          "size": [
+            0.037,
+            0.037,
+            0.2774
+          ],
+          "rot": [
+            0,
+            20,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "tropical_flower",
+      "variant": "red",
+      "category": "Plants",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_tropical_flower__pink": {
+      "kind": "tropical_flower",
+      "name": "Tropical flower",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.556,
+      "height": 1.2,
+      "width": 1.128,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0005,
+            0.4623
+          ],
+          "size": [
+            0.0462,
+            0.0462,
+            0.9246
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.2774,
+            0.0005,
+            0.3699
+          ],
+          "size": [
+            0.5548,
+            0.074,
+            0.1849
+          ],
+          "rot": [
+            0,
+            -30,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.2774,
+            0.0005,
+            0.4623
+          ],
+          "size": [
+            0.5548,
+            0.074,
+            0.1849
+          ],
+          "rot": [
+            0,
+            30,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.1664,
+            0.0005,
+            0.9709
+          ],
+          "size": [
+            0.2774,
+            0.1295,
+            0.074
+          ],
+          "rot": [
+            0,
+            0,
+            0.0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0525,
+            0.1584,
+            0.9709
+          ],
+          "size": [
+            0.2774,
+            0.1295,
+            0.074
+          ],
+          "rot": [
+            0,
+            0,
+            71.6197243913529
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.1333,
+            0.1001,
+            0.9709
+          ],
+          "size": [
+            0.2774,
+            0.1295,
+            0.074
+          ],
+          "rot": [
+            0,
+            0,
+            143.2394487827058
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.1366,
+            -0.0946,
+            0.9709
+          ],
+          "size": [
+            0.2774,
+            0.1295,
+            0.074
+          ],
+          "rot": [
+            0,
+            0,
+            214.8591731740587
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0472,
+            -0.1591,
+            0.9709
+          ],
+          "size": [
+            0.2774,
+            0.1295,
+            0.074
+          ],
+          "rot": [
+            0,
+            0,
+            286.4788975654116
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0005,
+            1.0633
+          ],
+          "size": [
+            0.037,
+            0.037,
+            0.2774
+          ],
+          "rot": [
+            0,
+            20,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "tropical_flower",
+      "variant": "pink",
+      "category": "Plants",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_fern": {
+      "kind": "fern",
+      "name": "Fern",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.762,
+      "height": 0.55,
+      "width": 1.338,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.3327,
+            0.0,
+            0.3074
+          ],
+          "size": [
+            0.797,
+            0.2277,
+            0.0342
+          ],
+          "rot": [
+            0,
+            -35,
+            0.0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2041,
+            0.2671,
+            0.3074
+          ],
+          "size": [
+            0.797,
+            0.2277,
+            0.0342
+          ],
+          "rot": [
+            0,
+            -35,
+            51.42857142857142
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0849,
+            0.333,
+            0.3074
+          ],
+          "size": [
+            0.797,
+            0.2277,
+            0.0342
+          ],
+          "rot": [
+            0,
+            -35,
+            102.85714285714286
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3166,
+            0.1482,
+            0.3074
+          ],
+          "size": [
+            0.797,
+            0.2277,
+            0.0342
+          ],
+          "rot": [
+            0,
+            -35,
+            154.28571428571428
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3166,
+            -0.1482,
+            0.3074
+          ],
+          "size": [
+            0.797,
+            0.2277,
+            0.0342
+          ],
+          "rot": [
+            0,
+            -35,
+            -154.2857142857143
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0849,
+            -0.333,
+            0.3074
+          ],
+          "size": [
+            0.797,
+            0.2277,
+            0.0342
+          ],
+          "rot": [
+            0,
+            -35,
+            -102.85714285714288
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2041,
+            -0.2671,
+            0.3074
+          ],
+          "size": [
+            0.797,
+            0.2277,
+            0.0342
+          ],
+          "rot": [
+            0,
+            -35,
+            -51.42857142857144
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0089,
+            0.0,
+            0.0797
+          ],
+          "size": [
+            0.2277,
+            0.2277,
+            0.1594
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "fern",
+      "variant": null,
+      "category": "Plants",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_mossy_log": {
+      "kind": "mossy_log",
+      "name": "Mossy log",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.849,
+      "height": 0.75,
+      "width": 3.059,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0118,
+            0.0,
+            0.3454
+          ],
+          "size": [
+            0.6908,
+            0.6908,
+            2.9605
+          ],
+          "rot": [
+            0,
+            90,
+            10
+          ],
+          "color": "#7a5236",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            1.4684,
+            0.2566,
+            0.3849
+          ],
+          "size": [
+            0.5921,
+            0.5921,
+            0.0197
+          ],
+          "rot": [
+            0,
+            90,
+            10
+          ],
+          "color": "#c8a878",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.3079,
+            0.0,
+            0.6513
+          ],
+          "size": [
+            1.5789,
+            0.5921,
+            0.1974
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5a9a3a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.7777,
+            -0.1974,
+            0.4934
+          ],
+          "size": [
+            0.2961,
+            0.1974,
+            0.2961
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.7777,
+            -0.1974,
+            0.3454
+          ],
+          "size": [
+            0.0789,
+            0.0789,
+            0.1974
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.9,
+            0.2961,
+            0.2961
+          ],
+          "size": [
+            0.5921,
+            0.2961,
+            0.2961
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "mossy_log",
+      "variant": null,
+      "category": "Nature",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_stone_head": {
+      "kind": "stone_head",
+      "name": "Stone head statue",
+      "looks": "",
+      "place": "far",
+      "on": "floor",
+      "radius": 0.831,
+      "height": 2.8,
+      "width": 1.2,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.075,
+            0.3
+          ],
+          "size": [
+            1.2,
+            1.0,
+            0.6
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a877e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.075,
+            1.6
+          ],
+          "size": [
+            1.0,
+            0.9,
+            2.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#7a7870",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.405,
+            1.9
+          ],
+          "size": [
+            0.9,
+            0.1,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6a6860",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.475,
+            1.55
+          ],
+          "size": [
+            0.26,
+            0.2,
+            0.6
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#7a7870",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.405,
+            1.05
+          ],
+          "size": [
+            0.5,
+            0.08,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5a5850",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.075,
+            2.75
+          ],
+          "size": [
+            1.05,
+            0.95,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6a6860",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.53,
+            0.075,
+            1.6
+          ],
+          "size": [
+            0.1,
+            0.3,
+            0.8
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#7a7870",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.53,
+            0.075,
+            1.6
+          ],
+          "size": [
+            0.1,
+            0.3,
+            0.8
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#7a7870",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "stone_head",
+      "variant": null,
+      "category": "Ancient",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_waterfall": {
+      "kind": "waterfall",
+      "name": "Waterfall",
+      "looks": "",
+      "place": "far",
+      "on": "floor",
+      "radius": 2.196,
+      "height": 4.5,
+      "width": 3.886,
+      "parts": [
+        {
+          "shape": "rock",
+          "pos": [
+            0.0,
+            0.7159,
+            2.25
+          ],
+          "size": [
+            3.0682,
+            1.2273,
+            4.5
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9a978e",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            -1.3295,
+            0.5114,
+            1.4318
+          ],
+          "size": [
+            1.2273,
+            1.0227,
+            2.8636
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a877e",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            1.3295,
+            0.5114,
+            1.2273
+          ],
+          "size": [
+            1.2273,
+            1.0227,
+            2.4545
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a877e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0818,
+            2.0455
+          ],
+          "size": [
+            1.0227,
+            0.1023,
+            4.0909
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fd8ff",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0409,
+            2.0455
+          ],
+          "size": [
+            0.3068,
+            0.0205,
+            3.8864
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.5114,
+            0.0511
+          ],
+          "size": [
+            2.6591,
+            1.6364,
+            0.1023
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5ab0e0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.4091,
+            -0.2045,
+            0.1534
+          ],
+          "size": [
+            0.4091,
+            0.3068,
+            0.2045
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            -0.2045,
+            0.1534
+          ],
+          "size": [
+            0.4091,
+            0.3068,
+            0.2045
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.4091,
+            -0.2045,
+            0.1534
+          ],
+          "size": [
+            0.4091,
+            0.3068,
+            0.2045
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "waterfall",
+      "variant": null,
+      "category": "Nature",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_birds",
+  "textures": {},
+  "particles": [
+    "leaves"
+  ],
+  "created": 0,
+  "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#b8ccff",
+      0.55
+    ],
+    "rim": [
+      "#fff2d6",
+      1200.0
+    ]
+  },
+  "contact_shadows": true,
+  "materials": {
+    "floor": "grass",
+    "wall": "plaster"
+  },
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      3.0
+    ],
+    "statue": [
+      -1.4,
+      6.57
+    ]
+  }
+}

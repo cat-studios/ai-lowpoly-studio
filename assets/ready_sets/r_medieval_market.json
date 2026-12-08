@@ -1,0 +1,2045 @@
+{
+  "id": "r_medieval_market",
+  "name": "Medieval Village",
+  "description": "A medieval village market: stalls, a horse cart of hay, a well, a blacksmith's forge and anvil, barrels and cottages.",
+  "words": "medieval village middle ages peasant knight blacksmith tavern square fair kingdom olden days cart",
+  "theme": "ready:r_medieval_market",
+  "style": "ready",
+  "ready": true,
+  "indoor": false,
+  "light": "day",
+  "night": false,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#9a8e7a"
+    ],
+    "wall": "#d8c8a8",
+    "trim": "#5a3a22",
+    "accent": "#a83a3a",
+    "fog": "#e4dcc8"
+  },
+  "floor": "road",
+  "fog": [
+    16.0,
+    48.0
+  ],
+  "props": [
+    {
+      "kind": "bush",
+      "pos": [
+        -10.69,
+        11.93
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.49
+    },
+    {
+      "kind": "tree",
+      "pos": [
+        -8.69,
+        10.32
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.11
+    },
+    {
+      "kind": "bush",
+      "pos": [
+        -5.29,
+        11.11
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.12
+    },
+    {
+      "kind": "tree",
+      "pos": [
+        -2.65,
+        11.18
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.39
+    },
+    {
+      "kind": "tree",
+      "pos": [
+        0.03,
+        11.33
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.11
+    },
+    {
+      "kind": "bush",
+      "pos": [
+        2.31,
+        10.7
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.48
+    },
+    {
+      "kind": "tree",
+      "pos": [
+        5.78,
+        10.44
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.53
+    },
+    {
+      "kind": "tree",
+      "pos": [
+        7.76,
+        9.68
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.11
+    },
+    {
+      "kind": "bush",
+      "pos": [
+        11.4,
+        9.52
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.36
+    },
+    {
+      "kind": "hill",
+      "pos": [
+        -6.0,
+        18.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 9.0
+    },
+    {
+      "kind": "hill",
+      "pos": [
+        7.0,
+        20.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 11.0
+    },
+    {
+      "kind": "st_market_stall__red",
+      "pos": [
+        -2.6,
+        4.4
+      ],
+      "rot": 0.3491,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_market_stall__blue",
+      "pos": [
+        2.8,
+        4.8
+      ],
+      "rot": -0.3491,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_horse_cart",
+      "pos": [
+        -3.6,
+        1.6
+      ],
+      "rot": 0.6981,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_well",
+      "pos": [
+        1.2,
+        6.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_forge",
+      "pos": [
+        4.2,
+        2.4
+      ],
+      "rot": -1.0472,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_anvil",
+      "pos": [
+        3.0,
+        1.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "barrel",
+      "pos": [
+        -1.4,
+        3.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "barrel",
+      "pos": [
+        -1.0,
+        3.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_hay_bale",
+      "pos": [
+        2.0,
+        0.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_cottage",
+      "pos": [
+        -4.0,
+        11.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_cottage",
+      "pos": [
+        5.0,
+        12.0
+      ],
+      "rot": -0.3491,
+      "z": 0.0,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "st_market_stall__red": {
+      "kind": "market_stall",
+      "name": "Market stall",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.088,
+      "height": 2.65,
+      "width": 1.893,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.4259
+          ],
+          "size": [
+            1.8929,
+            0.8518,
+            0.8518
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0946,
+            0.8707
+          ],
+          "size": [
+            1.8929,
+            0.8518,
+            0.0568
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.8991,
+            -0.3786,
+            1.5143
+          ],
+          "size": [
+            0.0568,
+            0.0568,
+            2.2714
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.8991,
+            -0.3786,
+            1.5143
+          ],
+          "size": [
+            0.0568,
+            0.0568,
+            2.2714
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.8991,
+            0.3786,
+            1.5143
+          ],
+          "size": [
+            0.0568,
+            0.0568,
+            2.2714
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.8991,
+            0.3786,
+            1.5143
+          ],
+          "size": [
+            0.0568,
+            0.0568,
+            2.2714
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.795,
+            0.0,
+            2.4607
+          ],
+          "size": [
+            0.265,
+            1.1357,
+            0.0568
+          ],
+          "rot": [
+            -10,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.53,
+            0.0,
+            2.4607
+          ],
+          "size": [
+            0.265,
+            1.1357,
+            0.0568
+          ],
+          "rot": [
+            -10,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.265,
+            0.0,
+            2.4607
+          ],
+          "size": [
+            0.265,
+            1.1357,
+            0.0568
+          ],
+          "rot": [
+            -10,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            2.4607
+          ],
+          "size": [
+            0.265,
+            1.1357,
+            0.0568
+          ],
+          "rot": [
+            -10,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.265,
+            0.0,
+            2.4607
+          ],
+          "size": [
+            0.265,
+            1.1357,
+            0.0568
+          ],
+          "rot": [
+            -10,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.53,
+            0.0,
+            2.4607
+          ],
+          "size": [
+            0.265,
+            1.1357,
+            0.0568
+          ],
+          "rot": [
+            -10,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.795,
+            0.0,
+            2.4607
+          ],
+          "size": [
+            0.265,
+            1.1357,
+            0.0568
+          ],
+          "rot": [
+            -10,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.6625,
+            -0.2366,
+            0.9654
+          ],
+          "size": [
+            0.1514,
+            0.1514,
+            0.1514
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.4732,
+            -0.0946,
+            0.9654
+          ],
+          "size": [
+            0.1514,
+            0.1514,
+            0.1514
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.2839,
+            -0.2366,
+            0.9654
+          ],
+          "size": [
+            0.1514,
+            0.1514,
+            0.1514
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0946,
+            -0.0946,
+            0.9654
+          ],
+          "size": [
+            0.1514,
+            0.1514,
+            0.1514
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0946,
+            -0.2366,
+            0.9654
+          ],
+          "size": [
+            0.1514,
+            0.1514,
+            0.1514
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.2839,
+            -0.0946,
+            0.9654
+          ],
+          "size": [
+            0.1514,
+            0.1514,
+            0.1514
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.4732,
+            -0.2366,
+            0.9654
+          ],
+          "size": [
+            0.1514,
+            0.1514,
+            0.1514
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.6625,
+            -0.0946,
+            0.9654
+          ],
+          "size": [
+            0.1514,
+            0.1514,
+            0.1514
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "market_stall",
+      "variant": "red",
+      "category": "Shop",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_market_stall__blue": {
+      "kind": "market_stall",
+      "name": "Market stall",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.088,
+      "height": 2.65,
+      "width": 1.893,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.4259
+          ],
+          "size": [
+            1.8929,
+            0.8518,
+            0.8518
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0946,
+            0.8707
+          ],
+          "size": [
+            1.8929,
+            0.8518,
+            0.0568
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.8991,
+            -0.3786,
+            1.5143
+          ],
+          "size": [
+            0.0568,
+            0.0568,
+            2.2714
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.8991,
+            -0.3786,
+            1.5143
+          ],
+          "size": [
+            0.0568,
+            0.0568,
+            2.2714
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.8991,
+            0.3786,
+            1.5143
+          ],
+          "size": [
+            0.0568,
+            0.0568,
+            2.2714
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.8991,
+            0.3786,
+            1.5143
+          ],
+          "size": [
+            0.0568,
+            0.0568,
+            2.2714
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.795,
+            0.0,
+            2.4607
+          ],
+          "size": [
+            0.265,
+            1.1357,
+            0.0568
+          ],
+          "rot": [
+            -10,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.53,
+            0.0,
+            2.4607
+          ],
+          "size": [
+            0.265,
+            1.1357,
+            0.0568
+          ],
+          "rot": [
+            -10,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.265,
+            0.0,
+            2.4607
+          ],
+          "size": [
+            0.265,
+            1.1357,
+            0.0568
+          ],
+          "rot": [
+            -10,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            2.4607
+          ],
+          "size": [
+            0.265,
+            1.1357,
+            0.0568
+          ],
+          "rot": [
+            -10,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.265,
+            0.0,
+            2.4607
+          ],
+          "size": [
+            0.265,
+            1.1357,
+            0.0568
+          ],
+          "rot": [
+            -10,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.53,
+            0.0,
+            2.4607
+          ],
+          "size": [
+            0.265,
+            1.1357,
+            0.0568
+          ],
+          "rot": [
+            -10,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.795,
+            0.0,
+            2.4607
+          ],
+          "size": [
+            0.265,
+            1.1357,
+            0.0568
+          ],
+          "rot": [
+            -10,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.6625,
+            -0.2366,
+            0.9654
+          ],
+          "size": [
+            0.1514,
+            0.1514,
+            0.1514
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.4732,
+            -0.0946,
+            0.9654
+          ],
+          "size": [
+            0.1514,
+            0.1514,
+            0.1514
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.2839,
+            -0.2366,
+            0.9654
+          ],
+          "size": [
+            0.1514,
+            0.1514,
+            0.1514
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0946,
+            -0.0946,
+            0.9654
+          ],
+          "size": [
+            0.1514,
+            0.1514,
+            0.1514
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0946,
+            -0.2366,
+            0.9654
+          ],
+          "size": [
+            0.1514,
+            0.1514,
+            0.1514
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.2839,
+            -0.0946,
+            0.9654
+          ],
+          "size": [
+            0.1514,
+            0.1514,
+            0.1514
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.4732,
+            -0.2366,
+            0.9654
+          ],
+          "size": [
+            0.1514,
+            0.1514,
+            0.1514
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.6625,
+            -0.0946,
+            0.9654
+          ],
+          "size": [
+            0.1514,
+            0.1514,
+            0.1514
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "market_stall",
+      "variant": "blue",
+      "category": "Shop",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_horse_cart": {
+      "kind": "horse_cart",
+      "name": "Horse cart",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 2.001,
+      "height": 1.3,
+      "width": 1.628,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.7178,
+            0.7913
+          ],
+          "size": [
+            1.3565,
+            2.2609,
+            0.113
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.6783,
+            0.7178,
+            1.0174
+          ],
+          "size": [
+            0.0678,
+            2.2609,
+            0.4522
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.6783,
+            0.7178,
+            1.0174
+          ],
+          "size": [
+            0.0678,
+            2.2609,
+            0.4522
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            1.8483,
+            1.0174
+          ],
+          "size": [
+            1.3565,
+            0.0678,
+            0.4522
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3391,
+            -1.0909,
+            0.7348
+          ],
+          "size": [
+            0.0678,
+            1.5826,
+            0.0678
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3391,
+            -1.0909,
+            0.7348
+          ],
+          "size": [
+            0.0678,
+            1.5826,
+            0.0678
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            1.057,
+            1.0739
+          ],
+          "size": [
+            1.1304,
+            1.5826,
+            0.4522
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e0c060",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.7687,
+            0.9439,
+            0.5087
+          ],
+          "size": [
+            1.0174,
+            1.0174,
+            0.0904
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.7687,
+            0.9439,
+            0.5087
+          ],
+          "size": [
+            1.0174,
+            1.0174,
+            0.0904
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "horse_cart",
+      "variant": null,
+      "category": "Medieval",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_well": {
+      "kind": "well",
+      "name": "Wishing well",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.96,
+      "height": 2.3,
+      "width": 1.5,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.4
+          ],
+          "size": [
+            1.2,
+            1.2,
+            0.8
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8a29a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.81
+          ],
+          "size": [
+            0.9,
+            0.9,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#2a4a6a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.55,
+            0.0,
+            1.3
+          ],
+          "size": [
+            0.1,
+            0.1,
+            1.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.55,
+            0.0,
+            1.3
+          ],
+          "size": [
+            0.1,
+            0.1,
+            1.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            0.0,
+            0.0,
+            2.05
+          ],
+          "size": [
+            1.5,
+            1.2,
+            0.5
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a83a36",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            1.4
+          ],
+          "size": [
+            0.1,
+            0.1,
+            1.0
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            1.1
+          ],
+          "size": [
+            0.02,
+            0.02,
+            0.5
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9a764",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.9
+          ],
+          "size": [
+            0.2,
+            0.2,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "well",
+      "variant": null,
+      "category": "Garden",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_forge": {
+      "kind": "forge",
+      "name": "Forge",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.015,
+      "height": 2.6,
+      "width": 1.75,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.175,
+            0.015,
+            0.5
+          ],
+          "size": [
+            1.4,
+            1.0,
+            1.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#7a6a5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.175,
+            -0.495,
+            0.6
+          ],
+          "size": [
+            0.7,
+            0.02,
+            0.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#1a1210",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.175,
+            -0.505,
+            0.5
+          ],
+          "size": [
+            0.5,
+            0.02,
+            0.16
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffb040",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.175,
+            -0.385,
+            0.6
+          ],
+          "size": [
+            0.4,
+            0.2,
+            0.16
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ff8a2a",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.175,
+            0.015,
+            1.3
+          ],
+          "size": [
+            0.8,
+            0.7,
+            0.6
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6a5a4a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.175,
+            0.015,
+            2.1
+          ],
+          "size": [
+            0.4,
+            0.4,
+            1.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6a5a4a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.625,
+            -0.185,
+            0.4
+          ],
+          "size": [
+            0.3,
+            0.3,
+            0.5
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "forge",
+      "variant": null,
+      "category": "Medieval",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_anvil": {
+      "kind": "anvil",
+      "name": "Anvil",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.363,
+      "height": 0.65,
+      "width": 0.699,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.1034,
+            0.0,
+            0.197
+          ],
+          "size": [
+            0.2955,
+            0.2955,
+            0.3939
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1034,
+            0.0,
+            0.4727
+          ],
+          "size": [
+            0.197,
+            0.1576,
+            0.1576
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a40",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1034,
+            0.0,
+            0.5909
+          ],
+          "size": [
+            0.4924,
+            0.197,
+            0.0985
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a40",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.2413,
+            0.0,
+            0.5909
+          ],
+          "size": [
+            0.1182,
+            0.1182,
+            0.2167
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#3a3a40",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "anvil",
+      "variant": null,
+      "category": "Medieval",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_hay_bale": {
+      "kind": "hay_bale",
+      "name": "Hay bale",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.579,
+      "height": 0.6,
+      "width": 0.99,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0035,
+            0.297
+          ],
+          "size": [
+            0.9901,
+            0.5941,
+            0.5941
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8c870",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2475,
+            -0.2955,
+            0.297
+          ],
+          "size": [
+            0.0396,
+            0.0099,
+            0.5941
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8984a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2475,
+            -0.2955,
+            0.297
+          ],
+          "size": [
+            0.0396,
+            0.0099,
+            0.5941
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8984a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0035,
+            0.595
+          ],
+          "size": [
+            0.8911,
+            0.495,
+            0.0099
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2d88a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "hay_bale",
+      "variant": null,
+      "category": "Farm",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_cottage": {
+      "kind": "cottage",
+      "name": "Cottage",
+      "looks": "",
+      "place": "far",
+      "on": "floor",
+      "radius": 3.723,
+      "height": 6.0,
+      "width": 5.782,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            1.6364
+          ],
+          "size": [
+            5.4545,
+            4.3636,
+            3.2727
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f0e8d0",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            0.0,
+            0.0,
+            4.6364
+          ],
+          "size": [
+            5.7818,
+            4.6909,
+            2.7273
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a5a3a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -1.8182,
+            -2.1927,
+            1.8
+          ],
+          "size": [
+            0.8727,
+            0.0218,
+            1.4727
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -2.1927,
+            1.0909
+          ],
+          "size": [
+            1.0909,
+            0.0218,
+            2.1818
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.8182,
+            -2.1927,
+            1.8
+          ],
+          "size": [
+            0.8727,
+            0.0218,
+            1.4727
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "cottage",
+      "variant": null,
+      "category": "Buildings",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_city",
+  "textures": {},
+  "particles": [],
+  "created": 0,
+  "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#b8ccff",
+      0.55
+    ],
+    "rim": [
+      "#fff2d6",
+      1200.0
+    ]
+  },
+  "contact_shadows": true,
+  "materials": {
+    "floor": "asphalt",
+    "wall": "plaster"
+  },
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      3.0
+    ],
+    "stall": [
+      -2.6,
+      2.71
+    ]
+  }
+}

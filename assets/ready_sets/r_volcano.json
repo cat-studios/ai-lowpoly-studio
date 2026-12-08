@@ -1,0 +1,835 @@
+{
+  "id": "r_volcano",
+  "name": "Volcano",
+  "description": "The foot of an erupting volcano at night: glowing lava pools, black lava rocks, a dead tree and embers in the air.",
+  "words": "volcano volcanic eruption erupt erupting lava magma ash hot fire mountain disaster explode pompeii",
+  "theme": "ready:r_volcano",
+  "style": "ready",
+  "ready": true,
+  "indoor": false,
+  "light": "night",
+  "night": true,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#3a3034"
+    ],
+    "wall": "#2a1a1a",
+    "trim": "#1a1214",
+    "accent": "#ff5a1a",
+    "fog": "#3a1e18"
+  },
+  "floor": "sand",
+  "fog": [
+    16.0,
+    48.0
+  ],
+  "props": [
+    {
+      "kind": "st_volcano",
+      "pos": [
+        0.0,
+        22.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.4
+    },
+    {
+      "kind": "st_lava_pool",
+      "pos": [
+        2.4,
+        2.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_lava_pool",
+      "pos": [
+        -2.6,
+        5.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.4
+    },
+    {
+      "kind": "st_lava_rock",
+      "pos": [
+        -2.4,
+        1.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_lava_rock",
+      "pos": [
+        3.6,
+        4.8
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.4
+    },
+    {
+      "kind": "st_lava_rock",
+      "pos": [
+        0.6,
+        6.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_dead_tree_stock",
+      "pos": [
+        -4.2,
+        4.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_desert_skull",
+      "pos": [
+        1.4,
+        -0.6
+      ],
+      "rot": -0.5236,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_boulder__dark",
+      "pos": [
+        4.0,
+        1.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "st_volcano": {
+      "kind": "volcano",
+      "name": "Volcano",
+      "looks": "",
+      "place": "far",
+      "on": "floor",
+      "radius": 10.067,
+      "height": 12.0,
+      "width": 14.237,
+      "parts": [
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            4.0678
+          ],
+          "size": [
+            14.2373,
+            14.2373,
+            8.1356
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5a4a44",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            8.1356
+          ],
+          "size": [
+            4.2712,
+            4.2712,
+            0.4068
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3238",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            8.1864
+          ],
+          "size": [
+            3.4576,
+            3.4576,
+            0.4068
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ff5a1a",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -3.2542,
+            5.0847
+          ],
+          "size": [
+            0.6102,
+            0.3051,
+            6.1017
+          ],
+          "rot": [
+            -55,
+            0,
+            0
+          ],
+          "color": "#ff5a1a",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            9.661
+          ],
+          "size": [
+            3.0508,
+            3.0508,
+            2.0339
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a8088",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.8136,
+            0.4068,
+            11.1864
+          ],
+          "size": [
+            2.4407,
+            2.4407,
+            1.6271
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8a0a8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "volcano",
+      "variant": null,
+      "category": "Nature",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_lava_pool": {
+      "kind": "lava_pool",
+      "name": "Lava pool",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.924,
+      "height": 0.2,
+      "width": 1.7,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.05,
+            -0.0375,
+            0.02
+          ],
+          "size": [
+            1.3,
+            1.0,
+            0.04
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ff5a1a",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.05,
+            -0.0375,
+            0.03
+          ],
+          "size": [
+            0.8,
+            0.6,
+            0.03
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffc040",
+          "glow": true
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            -0.65,
+            0.0625,
+            0.1
+          ],
+          "size": [
+            0.4,
+            0.3,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3238",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            0.7,
+            -0.2375,
+            0.075
+          ],
+          "size": [
+            0.3,
+            0.25,
+            0.15
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3238",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            0.15,
+            0.4125,
+            0.1
+          ],
+          "size": [
+            0.4,
+            0.25,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3238",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.25,
+            -0.1375,
+            0.06
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.05
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ff5a1a",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "lava_pool",
+      "variant": null,
+      "category": "Nature",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_lava_rock": {
+      "kind": "lava_rock",
+      "name": "Lava rock",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.922,
+      "height": 0.9,
+      "width": 1.4,
+      "parts": [
+        {
+          "shape": "rock",
+          "pos": [
+            0.0,
+            0.0,
+            0.45
+          ],
+          "size": [
+            1.4,
+            1.2,
+            0.9
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3238",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.4,
+            0.45
+          ],
+          "size": [
+            0.9,
+            0.02,
+            0.05
+          ],
+          "rot": [
+            0,
+            30,
+            0
+          ],
+          "color": "#ff5a1a",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2,
+            -0.42,
+            0.3
+          ],
+          "size": [
+            0.6,
+            0.02,
+            0.04
+          ],
+          "rot": [
+            0,
+            -20,
+            0
+          ],
+          "color": "#ff5a1a",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "lava_rock",
+      "variant": null,
+      "category": "Nature",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_dead_tree_stock": {
+      "kind": "dead_tree_stock",
+      "name": "Bare tree",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.521,
+      "height": 3.0,
+      "width": 1.104,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1379,
+            -0.0368,
+            0.9718
+          ],
+          "size": [
+            0.3401,
+            0.3401,
+            1.9437
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6a5a4a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.2022,
+            -0.0368,
+            2.0409
+          ],
+          "size": [
+            0.0972,
+            0.0972,
+            0.9718
+          ],
+          "rot": [
+            0,
+            40,
+            0
+          ],
+          "color": "#6a5a4a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.308,
+            0.2578,
+            1.7493
+          ],
+          "size": [
+            0.0972,
+            0.0972,
+            0.9718
+          ],
+          "rot": [
+            0,
+            50,
+            120
+          ],
+          "color": "#6a5a4a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.308,
+            -0.3314,
+            2.2352
+          ],
+          "size": [
+            0.0972,
+            0.0972,
+            0.9718
+          ],
+          "rot": [
+            0,
+            35,
+            240
+          ],
+          "color": "#6a5a4a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0322,
+            0.2578,
+            2.5268
+          ],
+          "size": [
+            0.0972,
+            0.0972,
+            0.9718
+          ],
+          "rot": [
+            0,
+            20,
+            60
+          ],
+          "color": "#6a5a4a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "dead_tree_stock",
+      "variant": null,
+      "category": "Trees",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_desert_skull": {
+      "kind": "desert_skull",
+      "name": "Cow skull",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.494,
+      "height": 0.55,
+      "width": 1.336,
+      "parts": [
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            0.1874
+          ],
+          "size": [
+            0.5205,
+            0.7288,
+            0.3748
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe6d0",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -0.4164,
+            -0.1041,
+            0.3748
+          ],
+          "size": [
+            0.1041,
+            0.1041,
+            0.5205
+          ],
+          "rot": [
+            0,
+            -60,
+            0
+          ],
+          "color": "#efe6d0",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.4164,
+            -0.1041,
+            0.3748
+          ],
+          "size": [
+            0.1041,
+            0.1041,
+            0.5205
+          ],
+          "rot": [
+            0,
+            60,
+            0
+          ],
+          "color": "#efe6d0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.1041,
+            -0.3123,
+            0.229
+          ],
+          "size": [
+            0.1041,
+            0.0416,
+            0.0833
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.1041,
+            -0.3123,
+            0.229
+          ],
+          "size": [
+            0.1041,
+            0.0416,
+            0.0833
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "desert_skull",
+      "variant": null,
+      "category": "Desert",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_boulder__dark": {
+      "kind": "boulder",
+      "name": "Boulder",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.11,
+      "height": 1.0,
+      "width": 1.8,
+      "parts": [
+        {
+          "shape": "rock",
+          "pos": [
+            -0.1,
+            0.0,
+            0.5
+          ],
+          "size": [
+            1.6,
+            1.3,
+            1.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            0.6,
+            -0.3,
+            0.25
+          ],
+          "size": [
+            0.6,
+            0.6,
+            0.5
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "boulder",
+      "variant": "dark",
+      "category": "Nature",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_wind",
+  "textures": {},
+  "particles": [
+    "embers"
+  ],
+  "created": 0,
+  "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#5a64c0",
+      0.3
+    ],
+    "rim": [
+      "#9fb8ff",
+      1500.0
+    ]
+  },
+  "contact_shadows": true,
+  "materials": {
+    "floor": "sand",
+    "wall": "plaster"
+  },
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      3.0
+    ],
+    "volcano": [
+      0.0,
+      20.0
+    ]
+  }
+}

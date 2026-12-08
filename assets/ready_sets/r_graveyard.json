@@ -1,0 +1,2117 @@
+{
+  "id": "r_graveyard",
+  "name": "Graveyard",
+  "description": "A graveyard at night: crooked gravestones, a crypt, an iron fence, a dead tree, a zombie hand and a pumpkin lantern.",
+  "words": "graveyard cemetery grave graves tombstone zombie zombies undead halloween ghost haunted crypt spooky night",
+  "theme": "ready:r_graveyard",
+  "style": "ready",
+  "ready": true,
+  "indoor": false,
+  "light": "night",
+  "night": true,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#3a4a3a"
+    ],
+    "wall": "#2a2a3a",
+    "trim": "#1a1a24",
+    "accent": "#9a7aff",
+    "fog": "#22243a"
+  },
+  "floor": "grass",
+  "fog": [
+    16.0,
+    48.0
+  ],
+  "props": [
+    {
+      "kind": "st_crypt",
+      "pos": [
+        2.6,
+        7.4
+      ],
+      "rot": -0.2618,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_iron_fence",
+      "pos": [
+        -2.6,
+        5.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_gravestone",
+      "pos": [
+        -2.4,
+        2.6
+      ],
+      "rot": 0.1745,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_gravestone",
+      "pos": [
+        -1.0,
+        3.4
+      ],
+      "rot": -0.1396,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_gravestone",
+      "pos": [
+        1.6,
+        2.8
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_gravestone",
+      "pos": [
+        -3.6,
+        4.0
+      ],
+      "rot": 0.3491,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_dead_tree_stock",
+      "pos": [
+        -4.2,
+        6.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_zombie_hand",
+      "pos": [
+        1.4,
+        -0.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_jack_o_lantern",
+      "pos": [
+        3.2,
+        0.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_lantern",
+      "pos": [
+        -1.8,
+        0.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_bat_swarm",
+      "pos": [
+        3.4,
+        6.0
+      ],
+      "rot": 0.0,
+      "z": 3.5,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "st_crypt": {
+      "kind": "crypt",
+      "name": "Crypt",
+      "looks": "",
+      "place": "far",
+      "on": "floor",
+      "radius": 2.369,
+      "height": 3.4,
+      "width": 3.4,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.25,
+            1.3
+          ],
+          "size": [
+            3.0,
+            2.4,
+            2.6
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a8790",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            0.0,
+            0.25,
+            3.0
+          ],
+          "size": [
+            3.4,
+            2.8,
+            0.8
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6a6870",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.96,
+            1.0
+          ],
+          "size": [
+            1.0,
+            0.02,
+            2.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#2a2830",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -1.0,
+            2.3
+          ],
+          "size": [
+            1.6,
+            0.06,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8a6b0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -1.1,
+            -1.0,
+            1.2
+          ],
+          "size": [
+            0.3,
+            0.1,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8a6b0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.1,
+            -1.0,
+            1.2
+          ],
+          "size": [
+            0.3,
+            0.1,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8a6b0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -1.35,
+            0.1
+          ],
+          "size": [
+            2.0,
+            0.6,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a8790",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.98,
+            2.0
+          ],
+          "size": [
+            0.3,
+            0.02,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#c8c6d0",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "crypt",
+      "variant": null,
+      "category": "Spooky",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_iron_fence": {
+      "kind": "iron_fence",
+      "name": "Iron fence",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.587,
+      "height": 1.85,
+      "width": 3.171,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.3049
+          ],
+          "size": [
+            3.0495,
+            0.0407,
+            0.0407
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a40",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            1.5247
+          ],
+          "size": [
+            3.0495,
+            0.0407,
+            0.0407
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a40",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -1.4231,
+            0.0,
+            0.864
+          ],
+          "size": [
+            0.0305,
+            0.0305,
+            1.728
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a40",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -1.2198,
+            0.0,
+            0.864
+          ],
+          "size": [
+            0.0305,
+            0.0305,
+            1.728
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a40",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -1.0165,
+            0.0,
+            0.864
+          ],
+          "size": [
+            0.0305,
+            0.0305,
+            1.728
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a40",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.8132,
+            0.0,
+            0.864
+          ],
+          "size": [
+            0.0305,
+            0.0305,
+            1.728
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a40",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.6099,
+            0.0,
+            0.864
+          ],
+          "size": [
+            0.0305,
+            0.0305,
+            1.728
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a40",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.4066,
+            0.0,
+            0.864
+          ],
+          "size": [
+            0.0305,
+            0.0305,
+            1.728
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a40",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.2033,
+            0.0,
+            0.864
+          ],
+          "size": [
+            0.0305,
+            0.0305,
+            1.728
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a40",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.864
+          ],
+          "size": [
+            0.0305,
+            0.0305,
+            1.728
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a40",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.2033,
+            0.0,
+            0.864
+          ],
+          "size": [
+            0.0305,
+            0.0305,
+            1.728
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a40",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.4066,
+            0.0,
+            0.864
+          ],
+          "size": [
+            0.0305,
+            0.0305,
+            1.728
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a40",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.6099,
+            0.0,
+            0.864
+          ],
+          "size": [
+            0.0305,
+            0.0305,
+            1.728
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a40",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.8132,
+            0.0,
+            0.864
+          ],
+          "size": [
+            0.0305,
+            0.0305,
+            1.728
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a40",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            1.0165,
+            0.0,
+            0.864
+          ],
+          "size": [
+            0.0305,
+            0.0305,
+            1.728
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a40",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            1.2198,
+            0.0,
+            0.864
+          ],
+          "size": [
+            0.0305,
+            0.0305,
+            1.728
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a40",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            1.4231,
+            0.0,
+            0.864
+          ],
+          "size": [
+            0.0305,
+            0.0305,
+            1.728
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a40",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -1.4231,
+            0.0,
+            1.789
+          ],
+          "size": [
+            0.061,
+            0.061,
+            0.122
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a40",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -1.2198,
+            0.0,
+            1.789
+          ],
+          "size": [
+            0.061,
+            0.061,
+            0.122
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a40",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -1.0165,
+            0.0,
+            1.789
+          ],
+          "size": [
+            0.061,
+            0.061,
+            0.122
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a40",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -0.8132,
+            0.0,
+            1.789
+          ],
+          "size": [
+            0.061,
+            0.061,
+            0.122
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a40",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -0.6099,
+            0.0,
+            1.789
+          ],
+          "size": [
+            0.061,
+            0.061,
+            0.122
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a40",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -0.4066,
+            0.0,
+            1.789
+          ],
+          "size": [
+            0.061,
+            0.061,
+            0.122
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a40",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -0.2033,
+            0.0,
+            1.789
+          ],
+          "size": [
+            0.061,
+            0.061,
+            0.122
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a40",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            1.789
+          ],
+          "size": [
+            0.061,
+            0.061,
+            0.122
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a40",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.2033,
+            0.0,
+            1.789
+          ],
+          "size": [
+            0.061,
+            0.061,
+            0.122
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a40",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.4066,
+            0.0,
+            1.789
+          ],
+          "size": [
+            0.061,
+            0.061,
+            0.122
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a40",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.6099,
+            0.0,
+            1.789
+          ],
+          "size": [
+            0.061,
+            0.061,
+            0.122
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a40",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.8132,
+            0.0,
+            1.789
+          ],
+          "size": [
+            0.061,
+            0.061,
+            0.122
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a40",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            1.0165,
+            0.0,
+            1.789
+          ],
+          "size": [
+            0.061,
+            0.061,
+            0.122
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a40",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            1.2198,
+            0.0,
+            1.789
+          ],
+          "size": [
+            0.061,
+            0.061,
+            0.122
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a40",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            1.4231,
+            0.0,
+            1.789
+          ],
+          "size": [
+            0.061,
+            0.061,
+            0.122
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a40",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -1.5247,
+            0.0,
+            0.9148
+          ],
+          "size": [
+            0.122,
+            0.122,
+            1.8297
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a40",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.5247,
+            0.0,
+            0.9148
+          ],
+          "size": [
+            0.122,
+            0.122,
+            1.8297
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a40",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "iron_fence",
+      "variant": null,
+      "category": "Spooky",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_gravestone": {
+      "kind": "gravestone",
+      "name": "Gravestone",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.522,
+      "height": 1.0,
+      "width": 0.72,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.16,
+            0.36
+          ],
+          "size": [
+            0.56,
+            0.16,
+            0.72
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9a9aa4",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.16,
+            0.72
+          ],
+          "size": [
+            0.56,
+            0.56,
+            0.16
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#9a9aa4",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.076,
+            0.48
+          ],
+          "size": [
+            0.24,
+            0.008,
+            0.048
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6a6a74",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.076,
+            0.6
+          ],
+          "size": [
+            0.048,
+            0.008,
+            0.24
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6a6a74",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.04,
+            0.016
+          ],
+          "size": [
+            0.72,
+            0.4,
+            0.032
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "gravestone",
+      "variant": null,
+      "category": "Spooky",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_dead_tree_stock": {
+      "kind": "dead_tree_stock",
+      "name": "Bare tree",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.521,
+      "height": 3.0,
+      "width": 1.104,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1379,
+            -0.0368,
+            0.9718
+          ],
+          "size": [
+            0.3401,
+            0.3401,
+            1.9437
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6a5a4a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.2022,
+            -0.0368,
+            2.0409
+          ],
+          "size": [
+            0.0972,
+            0.0972,
+            0.9718
+          ],
+          "rot": [
+            0,
+            40,
+            0
+          ],
+          "color": "#6a5a4a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.308,
+            0.2578,
+            1.7493
+          ],
+          "size": [
+            0.0972,
+            0.0972,
+            0.9718
+          ],
+          "rot": [
+            0,
+            50,
+            120
+          ],
+          "color": "#6a5a4a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.308,
+            -0.3314,
+            2.2352
+          ],
+          "size": [
+            0.0972,
+            0.0972,
+            0.9718
+          ],
+          "rot": [
+            0,
+            35,
+            240
+          ],
+          "color": "#6a5a4a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0322,
+            0.2578,
+            2.5268
+          ],
+          "size": [
+            0.0972,
+            0.0972,
+            0.9718
+          ],
+          "rot": [
+            0,
+            20,
+            60
+          ],
+          "color": "#6a5a4a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "dead_tree_stock",
+      "variant": null,
+      "category": "Trees",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_zombie_hand": {
+      "kind": "zombie_hand",
+      "name": "Zombie hand",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.385,
+      "height": 0.72,
+      "width": 0.591,
+      "parts": [
+        {
+          "shape": "rock",
+          "pos": [
+            0.0,
+            0.0,
+            0.0492
+          ],
+          "size": [
+            0.5909,
+            0.4924,
+            0.0985
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6a5040",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.2462
+          ],
+          "size": [
+            0.0985,
+            0.0788,
+            0.3939
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8aa070",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.4924
+          ],
+          "size": [
+            0.1379,
+            0.0591,
+            0.1379
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8aa070",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0591,
+            0.0,
+            0.6303
+          ],
+          "size": [
+            0.0246,
+            0.0295,
+            0.1379
+          ],
+          "rot": [
+            0,
+            -10,
+            0
+          ],
+          "color": "#8aa070",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0197,
+            0.0,
+            0.65
+          ],
+          "size": [
+            0.0246,
+            0.0295,
+            0.1379
+          ],
+          "rot": [
+            0,
+            -3,
+            0
+          ],
+          "color": "#8aa070",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0197,
+            0.0,
+            0.6303
+          ],
+          "size": [
+            0.0246,
+            0.0295,
+            0.1379
+          ],
+          "rot": [
+            0,
+            4,
+            0
+          ],
+          "color": "#8aa070",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0591,
+            0.0,
+            0.65
+          ],
+          "size": [
+            0.0246,
+            0.0295,
+            0.1379
+          ],
+          "rot": [
+            0,
+            11,
+            0
+          ],
+          "color": "#8aa070",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0886,
+            0.0,
+            0.5417
+          ],
+          "size": [
+            0.0295,
+            0.0295,
+            0.0985
+          ],
+          "rot": [
+            0,
+            40,
+            0
+          ],
+          "color": "#8aa070",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.197
+          ],
+          "size": [
+            0.128,
+            0.0985,
+            0.1182
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5a5a6a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "zombie_hand",
+      "variant": null,
+      "category": "Spooky",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_jack_o_lantern": {
+      "kind": "jack_o_lantern",
+      "name": "Jack-o'-lantern",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.338,
+      "height": 0.45,
+      "width": 0.479,
+      "parts": [
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            0.1915
+          ],
+          "size": [
+            0.4787,
+            0.4787,
+            0.383
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.4021
+          ],
+          "size": [
+            0.0574,
+            0.0574,
+            0.0957
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            -0.0957,
+            -0.2106,
+            0.2489
+          ],
+          "size": [
+            0.0957,
+            0.0191,
+            0.0766
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffe680",
+          "glow": true
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            0.0957,
+            -0.2106,
+            0.2489
+          ],
+          "size": [
+            0.0957,
+            0.0191,
+            0.0766
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffe680",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.2202,
+            0.1149
+          ],
+          "size": [
+            0.2298,
+            0.0191,
+            0.0479
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffe680",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "jack_o_lantern",
+      "variant": null,
+      "category": "Spooky",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_lantern": {
+      "kind": "lantern",
+      "name": "Lantern",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.142,
+      "height": 0.37,
+      "width": 0.285,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.0201
+          ],
+          "size": [
+            0.1611,
+            0.1611,
+            0.0403
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.141
+          ],
+          "size": [
+            0.1309,
+            0.1309,
+            0.2014
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffe680",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.141
+          ],
+          "size": [
+            0.1611,
+            0.0201,
+            0.2014
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.141
+          ],
+          "size": [
+            0.0201,
+            0.1611,
+            0.2014
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            0.0,
+            0.0,
+            0.292
+          ],
+          "size": [
+            0.2014,
+            0.2014,
+            0.1007
+          ],
+          "rot": [
+            0,
+            0,
+            45
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.3624
+          ],
+          "size": [
+            0.1007,
+            0.0151,
+            0.0151
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            0.141
+          ],
+          "size": [
+            0.0503,
+            0.0503,
+            0.0705
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffb040",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "lantern",
+      "variant": null,
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_bat_swarm": {
+      "kind": "bat_swarm",
+      "name": "Bats",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.701,
+      "height": 0.9,
+      "width": 1.343,
+      "parts": [
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0444,
+            0.0,
+            0.1838
+          ],
+          "size": [
+            0.0887,
+            0.071,
+            0.0887
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            -0.0799,
+            0.0,
+            0.1838
+          ],
+          "size": [
+            0.1775,
+            0.0177,
+            0.0887
+          ],
+          "rot": [
+            0,
+            -80,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            0.1686,
+            0.0,
+            0.1838
+          ],
+          "size": [
+            0.1775,
+            0.0177,
+            0.0887
+          ],
+          "rot": [
+            0,
+            80,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.488,
+            0.0,
+            0.45
+          ],
+          "size": [
+            0.0887,
+            0.071,
+            0.0887
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            0.3638,
+            0.0,
+            0.45
+          ],
+          "size": [
+            0.1775,
+            0.0177,
+            0.0887
+          ],
+          "rot": [
+            0,
+            -80,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            0.6122,
+            0.0,
+            0.45
+          ],
+          "size": [
+            0.1775,
+            0.0177,
+            0.0887
+          ],
+          "rot": [
+            0,
+            80,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.3106,
+            0.0,
+            0.5387
+          ],
+          "size": [
+            0.0887,
+            0.071,
+            0.0887
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            -0.4348,
+            0.0,
+            0.5387
+          ],
+          "size": [
+            0.1775,
+            0.0177,
+            0.0887
+          ],
+          "rot": [
+            0,
+            -80,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            -0.1863,
+            0.0,
+            0.5387
+          ],
+          "size": [
+            0.1775,
+            0.0177,
+            0.0887
+          ],
+          "rot": [
+            0,
+            80,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.2218,
+            0.0,
+            0.8049
+          ],
+          "size": [
+            0.0887,
+            0.071,
+            0.0887
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            0.0976,
+            0.0,
+            0.8049
+          ],
+          "size": [
+            0.1775,
+            0.0177,
+            0.0887
+          ],
+          "rot": [
+            0,
+            -80,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            0.346,
+            0.0,
+            0.8049
+          ],
+          "size": [
+            0.1775,
+            0.0177,
+            0.0887
+          ],
+          "rot": [
+            0,
+            80,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.488,
+            0.0,
+            0.0951
+          ],
+          "size": [
+            0.0887,
+            0.071,
+            0.0887
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            -0.6122,
+            0.0,
+            0.0951
+          ],
+          "size": [
+            0.1775,
+            0.0177,
+            0.0887
+          ],
+          "rot": [
+            0,
+            -80,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            -0.3638,
+            0.0,
+            0.0951
+          ],
+          "size": [
+            0.1775,
+            0.0177,
+            0.0887
+          ],
+          "rot": [
+            0,
+            80,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "bat_swarm",
+      "variant": null,
+      "category": "Spooky",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_spooky",
+  "textures": {},
+  "particles": [
+    "fireflies"
+  ],
+  "created": 0,
+  "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#5a64c0",
+      0.3
+    ],
+    "rim": [
+      "#9fb8ff",
+      1500.0
+    ]
+  },
+  "contact_shadows": true,
+  "materials": {
+    "floor": "grass",
+    "wall": "plaster"
+  },
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      3.0
+    ],
+    "crypt": [
+      2.6,
+      5.4
+    ]
+  }
+}

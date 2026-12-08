@@ -157,7 +157,7 @@
       "scale": 1.0
     },
     {
-      "kind": "st_rug_round__red",
+      "kind": "st_rug_round__orange",
       "pos": [
         -0.2,
         1.4
@@ -2859,7 +2859,7 @@
       "checked": true,
       "size_checked": true
     },
-    "st_rug_round__red": {
+    "st_rug_round__orange": {
       "kind": "rug_round",
       "name": "Round rug",
       "looks": "",

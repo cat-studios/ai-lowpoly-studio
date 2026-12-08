@@ -1,0 +1,2404 @@
+{
+  "id": "r_gym",
+  "name": "Gym",
+  "description": "A gym: a treadmill and an exercise bike, a punching bag, dumbbells, kettlebells and yoga mats.",
+  "words": "gym workout exercise fitness training muscles lift lifting weights cardio treadmill gains personal trainer sweat",
+  "theme": "ready:r_gym",
+  "style": "ready",
+  "ready": true,
+  "indoor": true,
+  "light": "day",
+  "night": false,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#5a5e66",
+      "#4a4e56"
+    ],
+    "wall": "#e8ecf0",
+    "trim": "#3a4a5a",
+    "accent": "#ff6a3a",
+    "fog": "#e8ecf0"
+  },
+  "floor": "checker",
+  "fog": [
+    12.0,
+    30.0
+  ],
+  "props": [
+    {
+      "kind": "base_clock_r2",
+      "pos": [
+        0.2,
+        3.94
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "base_lamps",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_treadmill",
+      "pos": [
+        -2.9,
+        3.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_exercise_bike",
+      "pos": [
+        -1.5,
+        3.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_punching_bag__red",
+      "pos": [
+        2.4,
+        3.1
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_dumbbells",
+      "pos": [
+        1.6,
+        1.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_kettlebell",
+      "pos": [
+        2.2,
+        0.5
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_yoga_mat__blue",
+      "pos": [
+        -2.4,
+        0.8
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_water_bottle",
+      "pos": [
+        -1.7,
+        0.3
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_lockers",
+      "pos": [
+        3.9,
+        1.8
+      ],
+      "rot": -1.5708,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_standing_mirror",
+      "pos": [
+        -3.9,
+        1.4
+      ],
+      "rot": 1.5708,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_kettlebell__pink",
+      "pos": [
+        2.6,
+        0.7
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_exercise_bike",
+      "pos": [
+        -0.2,
+        3.3
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_water_cooler",
+      "pos": [
+        1.0,
+        3.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_yoga_mat__pink",
+      "pos": [
+        -3.2,
+        -0.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_dumbbells",
+      "pos": [
+        3.4,
+        0.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "bench",
+      "pos": [
+        3.6,
+        2.4
+      ],
+      "rot": -1.5708,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_boombox__red",
+      "pos": [
+        -3.6,
+        2.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_poster__stars",
+      "pos": [
+        1.8,
+        3.83
+      ],
+      "rot": 0.0,
+      "z": 1.9,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "base_clock_r2": {
+      "kind": "base_clock_r2",
+      "name": "base clock r2",
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0,
+            -0.04,
+            3.3
+          ],
+          "size": [
+            0.7,
+            0.7,
+            0.08
+          ],
+          "color": "#3a2a22",
+          "rot": [
+            90,
+            0,
+            0
+          ]
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0,
+            -0.09,
+            3.3
+          ],
+          "size": [
+            0.6,
+            0.6,
+            0.02
+          ],
+          "color": "#fffaf0",
+          "glow": true,
+          "rot": [
+            90,
+            0,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -0.11,
+            3.4
+          ],
+          "size": [
+            0.04,
+            0.01,
+            0.22
+          ],
+          "color": "#222222"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.08,
+            -0.11,
+            3.3
+          ],
+          "size": [
+            0.18,
+            0.01,
+            0.04
+          ],
+          "color": "#222222"
+        }
+      ],
+      "exact": true,
+      "height": 3.65,
+      "radius": 0.0,
+      "by": "base",
+      "source": "base",
+      "place": "wall"
+    },
+    "base_lamps": {
+      "kind": "base_lamps",
+      "name": "base lamps",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -2.2,
+            1.2,
+            4.85
+          ],
+          "size": [
+            1.4,
+            0.3,
+            0.08
+          ],
+          "color": "#d8dde5"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -2.2,
+            1.2,
+            4.78
+          ],
+          "size": [
+            1.3,
+            0.22,
+            0.04
+          ],
+          "color": "#ffffff",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2,
+            1.2,
+            4.85
+          ],
+          "size": [
+            1.4,
+            0.3,
+            0.08
+          ],
+          "color": "#d8dde5"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2,
+            1.2,
+            4.78
+          ],
+          "size": [
+            1.3,
+            0.22,
+            0.04
+          ],
+          "color": "#ffffff",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            2.4,
+            1.2,
+            4.85
+          ],
+          "size": [
+            1.4,
+            0.3,
+            0.08
+          ],
+          "color": "#d8dde5"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            2.4,
+            1.2,
+            4.78
+          ],
+          "size": [
+            1.3,
+            0.22,
+            0.04
+          ],
+          "color": "#ffffff",
+          "glow": true
+        }
+      ],
+      "exact": true,
+      "height": 5.0,
+      "radius": 0.0,
+      "by": "base",
+      "source": "base",
+      "place": "wall"
+    },
+    "st_treadmill": {
+      "kind": "treadmill",
+      "name": "Treadmill",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.011,
+      "height": 1.4,
+      "width": 0.812,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0127,
+            0.1014
+          ],
+          "size": [
+            0.8116,
+            1.8261,
+            0.2029
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0127,
+            0.213
+          ],
+          "size": [
+            0.6087,
+            1.6232,
+            0.0203
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3551,
+            -0.7482,
+            0.7406
+          ],
+          "size": [
+            0.0609,
+            0.0609,
+            1.1159
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3551,
+            -0.7482,
+            0.7406
+          ],
+          "size": [
+            0.0609,
+            0.0609,
+            1.1159
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.7989,
+            1.3188
+          ],
+          "size": [
+            0.8116,
+            0.2536,
+            0.1014
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.8395,
+            1.3594
+          ],
+          "size": [
+            0.3043,
+            0.0203,
+            0.0812
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#7ac8ff",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "treadmill",
+      "variant": null,
+      "category": "Fitness",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_exercise_bike": {
+      "kind": "exercise_bike",
+      "name": "Exercise bike",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.672,
+      "height": 1.4,
+      "width": 0.519,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0493,
+            0.0519
+          ],
+          "size": [
+            0.5185,
+            1.1407,
+            0.1037
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.3136,
+            0.4148
+          ],
+          "size": [
+            0.5185,
+            0.5185,
+            0.1244
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.3604,
+            0.5185
+          ],
+          "size": [
+            0.083,
+            0.083,
+            0.8296
+          ],
+          "rot": [
+            -15,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.4434,
+            0.9541
+          ],
+          "size": [
+            0.2696,
+            0.3733,
+            0.083
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.4692,
+            0.9333
+          ],
+          "size": [
+            0.083,
+            0.083,
+            0.9333
+          ],
+          "rot": [
+            15,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.5729,
+            1.3689
+          ],
+          "size": [
+            0.5185,
+            0.083,
+            0.0622
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.5936,
+            1.2444
+          ],
+          "size": [
+            0.2074,
+            0.0415,
+            0.1244
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#7ac8ff",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "exercise_bike",
+      "variant": null,
+      "category": "Fitness",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_punching_bag__red": {
+      "kind": "punching_bag",
+      "name": "Punching bag",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.424,
+      "height": 2.4,
+      "width": 0.6,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.69
+          ],
+          "size": [
+            0.6,
+            0.6,
+            1.32
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a83a36",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            1.362
+          ],
+          "size": [
+            0.6,
+            0.6,
+            0.036
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            1.89
+          ],
+          "size": [
+            0.024,
+            0.024,
+            0.96
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            2.37
+          ],
+          "size": [
+            0.36,
+            0.36,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.018
+          ],
+          "size": [
+            0.6,
+            0.6,
+            0.036
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "punching_bag",
+      "variant": "red",
+      "category": "Fitness",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_dumbbells": {
+      "kind": "dumbbells",
+      "name": "Dumbbells",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.291,
+      "height": 0.14,
+      "width": 0.37,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.12,
+            0.07
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.3
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.15,
+            -0.12,
+            0.07
+          ],
+          "size": [
+            0.14,
+            0.14,
+            0.07
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.15,
+            -0.12,
+            0.07
+          ],
+          "size": [
+            0.14,
+            0.14,
+            0.07
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.12,
+            0.07
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.3
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.15,
+            0.12,
+            0.07
+          ],
+          "size": [
+            0.14,
+            0.14,
+            0.07
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.15,
+            0.12,
+            0.07
+          ],
+          "size": [
+            0.14,
+            0.14,
+            0.07
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "dumbbells",
+      "variant": null,
+      "category": "Fitness",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_kettlebell": {
+      "kind": "kettlebell",
+      "name": "Kettlebell",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.174,
+      "height": 0.36,
+      "width": 0.246,
+      "parts": [
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            0.1141
+          ],
+          "size": [
+            0.2459,
+            0.2459,
+            0.2283
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.2722
+          ],
+          "size": [
+            0.1756,
+            0.1756,
+            0.0351
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.2195
+          ],
+          "size": [
+            0.0702,
+            0.1756,
+            0.0527
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "kettlebell",
+      "variant": "black",
+      "category": "Fitness",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_yoga_mat__blue": {
+      "kind": "yoga_mat",
+      "name": "Yoga mat",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 1.43,
+      "height": 0.18,
+      "width": 0.9,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0825,
+            0.0075
+          ],
+          "size": [
+            0.9,
+            2.55,
+            0.015
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            1.2675,
+            0.09
+          ],
+          "size": [
+            0.18,
+            0.18,
+            0.9
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "yoga_mat",
+      "variant": "blue",
+      "category": "Fitness",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_water_bottle": {
+      "kind": "water_bottle",
+      "name": "Water bottle",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.051,
+      "height": 0.25,
+      "width": 0.072,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0875
+          ],
+          "size": [
+            0.07,
+            0.07,
+            0.175
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#bfe6f5",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            0.19
+          ],
+          "size": [
+            0.07,
+            0.07,
+            0.035
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#bfe6f5",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.22
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.04
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#bfe6f5",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.2425
+          ],
+          "size": [
+            0.0345,
+            0.0345,
+            0.015
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0875
+          ],
+          "size": [
+            0.0721,
+            0.0721,
+            0.075
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "water_bottle",
+      "variant": null,
+      "category": "Kitchen",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_lockers": {
+      "kind": "lockers",
+      "name": "Lockers",
+      "looks": "",
+      "place": "wall",
+      "on": "floor",
+      "radius": 0.841,
+      "height": 2.0,
+      "width": 1.6,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.01,
+            1.0
+          ],
+          "size": [
+            1.6,
+            0.5,
+            2.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.6,
+            -0.242,
+            1.0
+          ],
+          "size": [
+            0.36,
+            0.01,
+            1.9
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.74,
+            -0.25,
+            1.0
+          ],
+          "size": [
+            0.03,
+            0.02,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.6,
+            -0.25,
+            1.7
+          ],
+          "size": [
+            0.2,
+            0.006,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.6,
+            -0.25,
+            1.75
+          ],
+          "size": [
+            0.2,
+            0.006,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.6,
+            -0.25,
+            1.8
+          ],
+          "size": [
+            0.2,
+            0.006,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2,
+            -0.242,
+            1.0
+          ],
+          "size": [
+            0.36,
+            0.01,
+            1.9
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.34,
+            -0.25,
+            1.0
+          ],
+          "size": [
+            0.03,
+            0.02,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2,
+            -0.25,
+            1.7
+          ],
+          "size": [
+            0.2,
+            0.006,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2,
+            -0.25,
+            1.75
+          ],
+          "size": [
+            0.2,
+            0.006,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2,
+            -0.25,
+            1.8
+          ],
+          "size": [
+            0.2,
+            0.006,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2,
+            -0.242,
+            1.0
+          ],
+          "size": [
+            0.36,
+            0.01,
+            1.9
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.06,
+            -0.25,
+            1.0
+          ],
+          "size": [
+            0.03,
+            0.02,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2,
+            -0.25,
+            1.7
+          ],
+          "size": [
+            0.2,
+            0.006,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2,
+            -0.25,
+            1.75
+          ],
+          "size": [
+            0.2,
+            0.006,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2,
+            -0.25,
+            1.8
+          ],
+          "size": [
+            0.2,
+            0.006,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.6,
+            -0.242,
+            1.0
+          ],
+          "size": [
+            0.36,
+            0.01,
+            1.9
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.46,
+            -0.25,
+            1.0
+          ],
+          "size": [
+            0.03,
+            0.02,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.6,
+            -0.25,
+            1.7
+          ],
+          "size": [
+            0.2,
+            0.006,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.6,
+            -0.25,
+            1.75
+          ],
+          "size": [
+            0.2,
+            0.006,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.6,
+            -0.25,
+            1.8
+          ],
+          "size": [
+            0.2,
+            0.006,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "lockers",
+      "variant": "blue",
+      "category": "School",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_standing_mirror": {
+      "kind": "standing_mirror",
+      "name": "Standing mirror",
+      "looks": "",
+      "place": "wall",
+      "on": "floor",
+      "radius": 0.364,
+      "height": 1.7,
+      "width": 0.6,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.181,
+            0.9
+          ],
+          "size": [
+            0.6,
+            0.05,
+            1.6
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.211,
+            0.9
+          ],
+          "size": [
+            0.5,
+            0.01,
+            1.48
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#cfe8f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1,
+            -0.217,
+            1.1
+          ],
+          "size": [
+            0.1,
+            0.004,
+            0.6
+          ],
+          "rot": [
+            0,
+            20,
+            0
+          ],
+          "color": "#ffffff",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.019,
+            0.02
+          ],
+          "size": [
+            0.5,
+            0.4,
+            0.04
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b88a22",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "standing_mirror",
+      "variant": null,
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_kettlebell__pink": {
+      "kind": "kettlebell",
+      "name": "Kettlebell",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.174,
+      "height": 0.36,
+      "width": 0.246,
+      "parts": [
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            0.1141
+          ],
+          "size": [
+            0.2459,
+            0.2459,
+            0.2283
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.2722
+          ],
+          "size": [
+            0.1756,
+            0.1756,
+            0.0351
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.2195
+          ],
+          "size": [
+            0.0702,
+            0.1756,
+            0.0527
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "kettlebell",
+      "variant": "pink",
+      "category": "Fitness",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_water_cooler": {
+      "kind": "water_cooler",
+      "name": "Water cooler",
+      "looks": "",
+      "place": "wall",
+      "on": "floor",
+      "radius": 0.256,
+      "height": 1.5,
+      "width": 0.346,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0153,
+            0.5085
+          ],
+          "size": [
+            0.3458,
+            0.3458,
+            1.0169
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0153,
+            1.2712
+          ],
+          "size": [
+            0.3051,
+            0.3051,
+            0.4576
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fd4ee",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0153,
+            1.0475
+          ],
+          "size": [
+            0.122,
+            0.122,
+            0.061
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fd4ee",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.061,
+            -0.1678,
+            0.7627
+          ],
+          "size": [
+            0.0508,
+            0.0407,
+            0.0508
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.061,
+            -0.1678,
+            0.7627
+          ],
+          "size": [
+            0.0508,
+            0.0407,
+            0.0508
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.1678,
+            0.5593
+          ],
+          "size": [
+            0.2034,
+            0.0203,
+            0.1017
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "water_cooler",
+      "variant": null,
+      "category": "Office",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_yoga_mat__pink": {
+      "kind": "yoga_mat",
+      "name": "Yoga mat",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 1.43,
+      "height": 0.18,
+      "width": 0.9,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0825,
+            0.0075
+          ],
+          "size": [
+            0.9,
+            2.55,
+            0.015
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f7c1d2",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            1.2675,
+            0.09
+          ],
+          "size": [
+            0.18,
+            0.18,
+            0.9
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#f7c1d2",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "yoga_mat",
+      "variant": "pink",
+      "category": "Fitness",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_boombox__red": {
+      "kind": "boombox",
+      "name": "Boombox",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.383,
+      "height": 0.45,
+      "width": 0.716,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0051,
+            0.1841
+          ],
+          "size": [
+            0.7159,
+            0.2045,
+            0.3682
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.225,
+            -0.0972,
+            0.1739
+          ],
+          "size": [
+            0.2045,
+            0.2045,
+            0.0205
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.225,
+            -0.0972,
+            0.1739
+          ],
+          "size": [
+            0.2045,
+            0.2045,
+            0.0205
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0972,
+            0.225
+          ],
+          "size": [
+            0.1636,
+            0.0102,
+            0.1023
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5a7a8a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0051,
+            0.4295
+          ],
+          "size": [
+            0.5114,
+            0.0409,
+            0.0409
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2455,
+            0.0051,
+            0.3886
+          ],
+          "size": [
+            0.0409,
+            0.0409,
+            0.0818
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2455,
+            0.0051,
+            0.3886
+          ],
+          "size": [
+            0.0409,
+            0.0409,
+            0.0818
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "boombox",
+      "variant": "red",
+      "category": "Music",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_poster__stars": {
+      "kind": "poster",
+      "name": "Poster",
+      "looks": "",
+      "place": "wall",
+      "on": "wall",
+      "radius": 0.3,
+      "height": 0.84,
+      "width": 0.6,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0045,
+            0.42
+          ],
+          "size": [
+            0.6,
+            0.01,
+            0.84
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#2e3e6b",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0055,
+            0.57
+          ],
+          "size": [
+            0.44,
+            0.004,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.15,
+            -0.0075,
+            0.27
+          ],
+          "size": [
+            0.05,
+            0.004,
+            0.05
+          ],
+          "rot": [
+            0,
+            45,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1,
+            -0.0075,
+            0.37
+          ],
+          "size": [
+            0.05,
+            0.004,
+            0.05
+          ],
+          "rot": [
+            0,
+            45,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.18,
+            -0.0075,
+            0.12
+          ],
+          "size": [
+            0.05,
+            0.004,
+            0.05
+          ],
+          "rot": [
+            0,
+            45,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.05,
+            -0.0075,
+            0.15
+          ],
+          "size": [
+            0.05,
+            0.004,
+            0.05
+          ],
+          "rot": [
+            0,
+            45,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "poster",
+      "variant": "stars",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_room",
+  "textures": {},
+  "particles": [],
+  "created": 0,
+  "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#b8ccff",
+      0.55
+    ],
+    "rim": [
+      "#ffffff",
+      1200.0
+    ]
+  },
+  "contact_shadows": true,
+  "materials": {
+    "floor": "tile",
+    "wall": "plaster"
+  },
+  "room": [
+    10.0,
+    8.0
+  ],
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      2.2
+    ],
+    "treadmill": [
+      -2.9,
+      1.39
+    ]
+  }
+}

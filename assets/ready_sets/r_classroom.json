@@ -165,6 +165,26 @@
       "rot": 0.0,
       "z": 2.3,
       "scale": 1.0
+    },
+    {
+      "kind": "st_abacus",
+      "pos": [
+        1.6,
+        2.5
+      ],
+      "rot": 0.0,
+      "z": 1.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_school_bell",
+      "pos": [
+        3.6,
+        2.2
+      ],
+      "rot": -1.5708,
+      "z": 2.2,
+      "scale": 1.0
     }
   ],
   "custom_props": {
@@ -2496,6 +2516,688 @@
       "stock": "poster",
       "variant": "planet",
       "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_abacus": {
+      "kind": "abacus",
+      "name": "Abacus",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.293,
+      "height": 0.4,
+      "width": 0.581,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.2581,
+            0.0,
+            0.1935
+          ],
+          "size": [
+            0.0323,
+            0.0645,
+            0.3871
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2581,
+            0.0,
+            0.1935
+          ],
+          "size": [
+            0.0323,
+            0.0645,
+            0.3871
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.0129
+          ],
+          "size": [
+            0.5806,
+            0.0774,
+            0.0258
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.3871
+          ],
+          "size": [
+            0.5806,
+            0.0774,
+            0.0258
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0645
+          ],
+          "size": [
+            0.0097,
+            0.0097,
+            0.5161
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.1935,
+            0.0,
+            0.0645
+          ],
+          "size": [
+            0.0387,
+            0.0387,
+            0.0387
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.1484,
+            0.0,
+            0.0645
+          ],
+          "size": [
+            0.0387,
+            0.0387,
+            0.0387
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.1032,
+            0.0,
+            0.0645
+          ],
+          "size": [
+            0.0387,
+            0.0387,
+            0.0387
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0581,
+            0.0,
+            0.0645
+          ],
+          "size": [
+            0.0387,
+            0.0387,
+            0.0387
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.129
+          ],
+          "size": [
+            0.0097,
+            0.0097,
+            0.5161
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0645,
+            0.0,
+            0.129
+          ],
+          "size": [
+            0.0387,
+            0.0387,
+            0.0387
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0194,
+            0.0,
+            0.129
+          ],
+          "size": [
+            0.0387,
+            0.0387,
+            0.0387
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0258,
+            0.0,
+            0.129
+          ],
+          "size": [
+            0.0387,
+            0.0387,
+            0.0387
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.071,
+            0.0,
+            0.129
+          ],
+          "size": [
+            0.0387,
+            0.0387,
+            0.0387
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.1935
+          ],
+          "size": [
+            0.0097,
+            0.0097,
+            0.5161
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.1935,
+            0.0,
+            0.1935
+          ],
+          "size": [
+            0.0387,
+            0.0387,
+            0.0387
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.1484,
+            0.0,
+            0.1935
+          ],
+          "size": [
+            0.0387,
+            0.0387,
+            0.0387
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.1032,
+            0.0,
+            0.1935
+          ],
+          "size": [
+            0.0387,
+            0.0387,
+            0.0387
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0581,
+            0.0,
+            0.1935
+          ],
+          "size": [
+            0.0387,
+            0.0387,
+            0.0387
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.2581
+          ],
+          "size": [
+            0.0097,
+            0.0097,
+            0.5161
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0645,
+            0.0,
+            0.2581
+          ],
+          "size": [
+            0.0387,
+            0.0387,
+            0.0387
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0194,
+            0.0,
+            0.2581
+          ],
+          "size": [
+            0.0387,
+            0.0387,
+            0.0387
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0258,
+            0.0,
+            0.2581
+          ],
+          "size": [
+            0.0387,
+            0.0387,
+            0.0387
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.071,
+            0.0,
+            0.2581
+          ],
+          "size": [
+            0.0387,
+            0.0387,
+            0.0387
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.3226
+          ],
+          "size": [
+            0.0097,
+            0.0097,
+            0.5161
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.1935,
+            0.0,
+            0.3226
+          ],
+          "size": [
+            0.0387,
+            0.0387,
+            0.0387
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.1484,
+            0.0,
+            0.3226
+          ],
+          "size": [
+            0.0387,
+            0.0387,
+            0.0387
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.1032,
+            0.0,
+            0.3226
+          ],
+          "size": [
+            0.0387,
+            0.0387,
+            0.0387
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0581,
+            0.0,
+            0.3226
+          ],
+          "size": [
+            0.0387,
+            0.0387,
+            0.0387
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "abacus",
+      "variant": null,
+      "category": "School",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_school_bell": {
+      "kind": "school_bell",
+      "name": "School bell",
+      "looks": "",
+      "place": "wall",
+      "on": "wall",
+      "radius": 0.178,
+      "height": 0.3,
+      "width": 0.3,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.085,
+            0.15
+          ],
+          "size": [
+            0.3,
+            0.02,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            -0.005,
+            0.15
+          ],
+          "size": [
+            0.24,
+            0.14,
+            0.24
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            -0.085,
+            0.15
+          ],
+          "size": [
+            0.04,
+            0.02,
+            0.04
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "school_bell",
+      "variant": null,
+      "category": "School",
       "exact": true,
       "checked": true,
       "size_checked": true

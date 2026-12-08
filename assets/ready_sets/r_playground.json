@@ -244,6 +244,36 @@
       "rot": 0.0,
       "z": 0.0,
       "scale": 1.0
+    },
+    {
+      "kind": "st_trampoline",
+      "pos": [
+        -0.2,
+        5.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_hula_hoop__pink",
+      "pos": [
+        -0.8,
+        -0.8
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_frisbee",
+      "pos": [
+        0.4,
+        -1.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
     }
   ],
   "custom_props": {
@@ -1831,6 +1861,669 @@
       "stock": "picket_fence",
       "variant": "white",
       "category": "Garden",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_trampoline": {
+      "kind": "trampoline",
+      "name": "Trampoline",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.751,
+      "height": 0.65,
+      "width": 2.476,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.619
+          ],
+          "size": [
+            2.4762,
+            2.4762,
+            0.0619
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.6397
+          ],
+          "size": [
+            2.0635,
+            2.0635,
+            0.0206
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            1.1349,
+            0.0,
+            0.3095
+          ],
+          "size": [
+            0.0619,
+            0.0619,
+            0.619
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.5677,
+            0.9828,
+            0.3095
+          ],
+          "size": [
+            0.0619,
+            0.0619,
+            0.619
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.5671,
+            0.9831,
+            0.3095
+          ],
+          "size": [
+            0.0619,
+            0.0619,
+            0.619
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -1.1349,
+            0.0007,
+            0.3095
+          ],
+          "size": [
+            0.0619,
+            0.0619,
+            0.619
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.5682,
+            -0.9824,
+            0.3095
+          ],
+          "size": [
+            0.0619,
+            0.0619,
+            0.619
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.5665,
+            -0.9834,
+            0.3095
+          ],
+          "size": [
+            0.0619,
+            0.0619,
+            0.619
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "trampoline",
+      "variant": null,
+      "category": "Playground",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_hula_hoop__pink": {
+      "kind": "hula_hoop",
+      "name": "Hula hoop",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.505,
+      "height": 0.9,
+      "width": 0.9,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.4318,
+            0.0,
+            0.45
+          ],
+          "size": [
+            0.1465,
+            0.0351,
+            0.0351
+          ],
+          "rot": [
+            0,
+            -90.0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.4107,
+            0.0,
+            0.5834
+          ],
+          "size": [
+            0.1465,
+            0.0351,
+            0.0351
+          ],
+          "rot": [
+            0,
+            -108.0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3493,
+            0.0,
+            0.7038
+          ],
+          "size": [
+            0.1465,
+            0.0351,
+            0.0351
+          ],
+          "rot": [
+            0,
+            -126.0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2538,
+            0.0,
+            0.7993
+          ],
+          "size": [
+            0.1465,
+            0.0351,
+            0.0351
+          ],
+          "rot": [
+            0,
+            -144.0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1334,
+            0.0,
+            0.8607
+          ],
+          "size": [
+            0.1465,
+            0.0351,
+            0.0351
+          ],
+          "rot": [
+            0,
+            -162.0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.8818
+          ],
+          "size": [
+            0.1465,
+            0.0351,
+            0.0351
+          ],
+          "rot": [
+            0,
+            -180.0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1334,
+            0.0,
+            0.8607
+          ],
+          "size": [
+            0.1465,
+            0.0351,
+            0.0351
+          ],
+          "rot": [
+            0,
+            -198.0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2538,
+            0.0,
+            0.7993
+          ],
+          "size": [
+            0.1465,
+            0.0351,
+            0.0351
+          ],
+          "rot": [
+            0,
+            -216.0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3493,
+            0.0,
+            0.7038
+          ],
+          "size": [
+            0.1465,
+            0.0351,
+            0.0351
+          ],
+          "rot": [
+            0,
+            -234.0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.4107,
+            0.0,
+            0.5834
+          ],
+          "size": [
+            0.1465,
+            0.0351,
+            0.0351
+          ],
+          "rot": [
+            0,
+            -252.0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.4318,
+            0.0,
+            0.45
+          ],
+          "size": [
+            0.1465,
+            0.0351,
+            0.0351
+          ],
+          "rot": [
+            0,
+            -270.0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.4107,
+            0.0,
+            0.3166
+          ],
+          "size": [
+            0.1465,
+            0.0351,
+            0.0351
+          ],
+          "rot": [
+            0,
+            -288.0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3493,
+            0.0,
+            0.1962
+          ],
+          "size": [
+            0.1465,
+            0.0351,
+            0.0351
+          ],
+          "rot": [
+            0,
+            -306.0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2538,
+            0.0,
+            0.1007
+          ],
+          "size": [
+            0.1465,
+            0.0351,
+            0.0351
+          ],
+          "rot": [
+            0,
+            -324.0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1334,
+            0.0,
+            0.0393
+          ],
+          "size": [
+            0.1465,
+            0.0351,
+            0.0351
+          ],
+          "rot": [
+            0,
+            -342.0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0,
+            0.0,
+            0.0182
+          ],
+          "size": [
+            0.1465,
+            0.0351,
+            0.0351
+          ],
+          "rot": [
+            0,
+            -360.0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1334,
+            0.0,
+            0.0393
+          ],
+          "size": [
+            0.1465,
+            0.0351,
+            0.0351
+          ],
+          "rot": [
+            0,
+            -378.0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2538,
+            0.0,
+            0.1007
+          ],
+          "size": [
+            0.1465,
+            0.0351,
+            0.0351
+          ],
+          "rot": [
+            0,
+            -396.0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3493,
+            0.0,
+            0.1962
+          ],
+          "size": [
+            0.1465,
+            0.0351,
+            0.0351
+          ],
+          "rot": [
+            0,
+            -414.0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.4107,
+            0.0,
+            0.3166
+          ],
+          "size": [
+            0.1465,
+            0.0351,
+            0.0351
+          ],
+          "rot": [
+            0,
+            -432.0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "hula_hoop",
+      "variant": "pink",
+      "category": "Toys",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_frisbee": {
+      "kind": "frisbee",
+      "name": "Frisbee",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.174,
+      "height": 0.04,
+      "width": 0.245,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0182
+          ],
+          "size": [
+            0.2455,
+            0.2455,
+            0.0364
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0382
+          ],
+          "size": [
+            0.1636,
+            0.1636,
+            0.0036
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "frisbee",
+      "variant": "orange",
+      "category": "Toys",
       "exact": true,
       "checked": true,
       "size_checked": true

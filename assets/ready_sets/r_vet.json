@@ -1,0 +1,2569 @@
+{
+  "id": "r_vet",
+  "name": "Vet Clinic",
+  "description": "A vet clinic: an examination table, a pet carrier, a medicine cabinet, a dog bed and a cat tree.",
+  "words": "vet veterinarian vet clinic pet doctor sick dog sick cat animal hospital checkup vaccine",
+  "theme": "ready:r_vet",
+  "style": "ready",
+  "ready": true,
+  "indoor": true,
+  "light": "day",
+  "night": false,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#eaf2f2",
+      "#a8d0d0"
+    ],
+    "wall": "#eef8f6",
+    "trim": "#4a9a9a",
+    "accent": "#ff8a5a",
+    "fog": "#eef8f6"
+  },
+  "floor": "checker_small",
+  "fog": [
+    12.0,
+    30.0
+  ],
+  "props": [
+    {
+      "kind": "base_window_l12",
+      "pos": [
+        -1.2,
+        3.94
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "base_lamps",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_vet_table",
+      "pos": [
+        0.8,
+        2.8
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_stethoscope",
+      "pos": [
+        1.1,
+        2.8
+      ],
+      "rot": 0.0,
+      "z": 0.9,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_pet_carrier",
+      "pos": [
+        2.2,
+        2.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_medicine_cabinet",
+      "pos": [
+        -3.2,
+        3.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_dog_bed",
+      "pos": [
+        -2.6,
+        1.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_pet_food_bag",
+      "pos": [
+        3.4,
+        3.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_cat_tree",
+      "pos": [
+        3.6,
+        1.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_poster__cat",
+      "pos": [
+        2.6,
+        3.83
+      ],
+      "rot": 0.0,
+      "z": 1.8,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_first_aid_kit",
+      "pos": [
+        -2.2,
+        3.86
+      ],
+      "rot": 0.0,
+      "z": 1.6,
+      "scale": 1.0
+    },
+    {
+      "kind": "bench",
+      "pos": [
+        -3.8,
+        2.2
+      ],
+      "rot": 1.5708,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_bird_cage",
+      "pos": [
+        2.4,
+        3.5
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_bathroom_scale",
+      "pos": [
+        1.9,
+        1.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_clipboard",
+      "pos": [
+        0.5,
+        2.8
+      ],
+      "rot": 0.0,
+      "z": 0.9,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_houseplant",
+      "pos": [
+        -0.8,
+        3.5
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_hamster_cage",
+      "pos": [
+        -3.6,
+        0.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_fish_bowl",
+      "pos": [
+        3.6,
+        -0.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "base_window_l12": {
+      "kind": "base_window_l12",
+      "name": "base window l12",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            2.7
+          ],
+          "size": [
+            2.24,
+            0.06,
+            1.64
+          ],
+          "color": "#ffffff"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -0.04,
+            2.7
+          ],
+          "size": [
+            2.0,
+            0.02,
+            1.4
+          ],
+          "color": "#bfe6ff",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -0.06,
+            2.7
+          ],
+          "size": [
+            0.06,
+            0.03,
+            1.4
+          ],
+          "color": "#ffffff"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -0.06,
+            2.7
+          ],
+          "size": [
+            2.0,
+            0.03,
+            0.06
+          ],
+          "color": "#ffffff"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -0.12,
+            1.88
+          ],
+          "size": [
+            2.4,
+            0.24,
+            0.07
+          ],
+          "color": "#ffffff"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.4,
+            -0.05,
+            2.28
+          ],
+          "size": [
+            1.1,
+            0.01,
+            0.35
+          ],
+          "color": "#8fd18a",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.44,
+            -0.05,
+            3.008
+          ],
+          "size": [
+            0.6,
+            0.01,
+            0.168
+          ],
+          "color": "#ffffff",
+          "glow": true
+        }
+      ],
+      "exact": true,
+      "height": 3.4,
+      "radius": 0.0,
+      "by": "base",
+      "source": "base",
+      "place": "wall"
+    },
+    "base_lamps": {
+      "kind": "base_lamps",
+      "name": "base lamps",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -2.2,
+            1.2,
+            4.85
+          ],
+          "size": [
+            1.4,
+            0.3,
+            0.08
+          ],
+          "color": "#d8dde5"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -2.2,
+            1.2,
+            4.78
+          ],
+          "size": [
+            1.3,
+            0.22,
+            0.04
+          ],
+          "color": "#ffffff",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2,
+            1.2,
+            4.85
+          ],
+          "size": [
+            1.4,
+            0.3,
+            0.08
+          ],
+          "color": "#d8dde5"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2,
+            1.2,
+            4.78
+          ],
+          "size": [
+            1.3,
+            0.22,
+            0.04
+          ],
+          "color": "#ffffff",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            2.4,
+            1.2,
+            4.85
+          ],
+          "size": [
+            1.4,
+            0.3,
+            0.08
+          ],
+          "color": "#d8dde5"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            2.4,
+            1.2,
+            4.78
+          ],
+          "size": [
+            1.3,
+            0.22,
+            0.04
+          ],
+          "color": "#ffffff",
+          "glow": true
+        }
+      ],
+      "exact": true,
+      "height": 5.0,
+      "radius": 0.0,
+      "by": "base",
+      "source": "base",
+      "place": "wall"
+    },
+    "st_vet_table": {
+      "kind": "vet_table",
+      "name": "Vet's table",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.675,
+      "height": 0.9,
+      "width": 1.207,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.8547
+          ],
+          "size": [
+            1.2067,
+            0.6034,
+            0.0603
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.4525
+          ],
+          "size": [
+            0.2011,
+            0.2011,
+            0.8045
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.0302
+          ],
+          "size": [
+            0.7039,
+            0.5028,
+            0.0603
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.895
+          ],
+          "size": [
+            1.0056,
+            0.5028,
+            0.0101
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "vet_table",
+      "variant": null,
+      "category": "Hospital",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_stethoscope": {
+      "kind": "stethoscope",
+      "name": "Stethoscope",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.34,
+      "height": 0.06,
+      "width": 0.514,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0429,
+            -0.0074,
+            0.0171
+          ],
+          "size": [
+            0.4286,
+            0.4286,
+            0.0257
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1971,
+            -0.1103,
+            0.0257
+          ],
+          "size": [
+            0.12,
+            0.12,
+            0.0514
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1286,
+            0.164,
+            0.0429
+          ],
+          "size": [
+            0.0343,
+            0.0343,
+            0.1714
+          ],
+          "rot": [
+            0,
+            90,
+            30
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0429,
+            0.164,
+            0.0429
+          ],
+          "size": [
+            0.0343,
+            0.0343,
+            0.1714
+          ],
+          "rot": [
+            0,
+            90,
+            -30
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "stethoscope",
+      "variant": null,
+      "category": "Hospital",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_pet_carrier": {
+      "kind": "pet_carrier",
+      "name": "Pet carrier",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.381,
+      "height": 0.5,
+      "width": 0.636,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0045,
+            0.2273
+          ],
+          "size": [
+            0.6364,
+            0.4091,
+            0.4545
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.2045,
+            0.2273
+          ],
+          "size": [
+            0.2727,
+            0.0091,
+            0.3091
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0045,
+            0.4727
+          ],
+          "size": [
+            0.2727,
+            0.0545,
+            0.0545
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "pet_carrier",
+      "variant": null,
+      "category": "Pets",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_medicine_cabinet": {
+      "kind": "medicine_cabinet",
+      "name": "Medicine cabinet",
+      "looks": "",
+      "place": "wall",
+      "on": "floor",
+      "radius": 0.439,
+      "height": 1.8,
+      "width": 0.778,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0088,
+            0.8757
+          ],
+          "size": [
+            0.7784,
+            0.3892,
+            1.7514
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.1878,
+            1.2649
+          ],
+          "size": [
+            0.6811,
+            0.0097,
+            0.7784
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#cfe8f5",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.1956,
+            1.6541
+          ],
+          "size": [
+            0.2919,
+            0.0058,
+            0.2919
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.2004,
+            1.6541
+          ],
+          "size": [
+            0.0973,
+            0.0058,
+            0.2335
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.2004,
+            1.6541
+          ],
+          "size": [
+            0.2335,
+            0.0058,
+            0.0973
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.1878,
+            0.4378
+          ],
+          "size": [
+            0.6811,
+            0.0097,
+            0.6811
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.2432,
+            -0.0885,
+            1.0216
+          ],
+          "size": [
+            0.0778,
+            0.0778,
+            0.1362
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1265,
+            -0.0885,
+            1.4108
+          ],
+          "size": [
+            0.0778,
+            0.0778,
+            0.1362
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0097,
+            -0.0885,
+            1.0216
+          ],
+          "size": [
+            0.0778,
+            0.0778,
+            0.1362
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.107,
+            -0.0885,
+            1.4108
+          ],
+          "size": [
+            0.0778,
+            0.0778,
+            0.1362
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.2238,
+            -0.0885,
+            1.0216
+          ],
+          "size": [
+            0.0778,
+            0.0778,
+            0.1362
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "medicine_cabinet",
+      "variant": null,
+      "category": "Hospital",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_dog_bed": {
+      "kind": "dog_bed",
+      "name": "Dog bed",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.547,
+      "height": 0.25,
+      "width": 0.833,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.0208,
+            0.0833
+          ],
+          "size": [
+            0.8333,
+            0.6667,
+            0.1667
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b07a3e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.0208,
+            0.1167
+          ],
+          "size": [
+            0.6667,
+            0.5,
+            0.1167
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0625,
+            0.1667
+          ],
+          "size": [
+            0.8333,
+            0.5833,
+            0.1667
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b07a3e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "dog_bed",
+      "variant": "brown",
+      "category": "Pets",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_pet_food_bag": {
+      "kind": "pet_food_bag",
+      "name": "Bag of pet food",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.213,
+      "height": 0.5,
+      "width": 0.391,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0059,
+            0.2344
+          ],
+          "size": [
+            0.3906,
+            0.1562,
+            0.4688
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0738,
+            0.25
+          ],
+          "size": [
+            0.2344,
+            0.0039,
+            0.1562
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            -0.0801,
+            0.25
+          ],
+          "size": [
+            0.1094,
+            0.0078,
+            0.0781
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b07a3e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0059,
+            0.4844
+          ],
+          "size": [
+            0.375,
+            0.0781,
+            0.0312
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "pet_food_bag",
+      "variant": null,
+      "category": "Pets",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_cat_tree": {
+      "kind": "cat_tree",
+      "name": "Cat tree",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.531,
+      "height": 1.6,
+      "width": 0.855,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.0252,
+            -0.0126,
+            0.0403
+          ],
+          "size": [
+            0.7044,
+            0.6038,
+            0.0805
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9c2a0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1761,
+            -0.0126,
+            0.5031
+          ],
+          "size": [
+            0.1409,
+            0.1409,
+            0.9057
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9a764",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1761,
+            0.0881,
+            0.805
+          ],
+          "size": [
+            0.1208,
+            0.1208,
+            1.5094
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9a764",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1761,
+            -0.0126,
+            0.966
+          ],
+          "size": [
+            0.5031,
+            0.4528,
+            0.0604
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9c2a0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1761,
+            0.0881,
+            1.5698
+          ],
+          "size": [
+            0.5031,
+            0.4528,
+            0.0604
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9c2a0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1761,
+            0.0377,
+            1.3686
+          ],
+          "size": [
+            0.4025,
+            0.3824,
+            0.3421
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9c2a0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1761,
+            -0.1635,
+            1.3484
+          ],
+          "size": [
+            0.2013,
+            0.2013,
+            0.0201
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.3472,
+            -0.1132,
+            0.8553
+          ],
+          "size": [
+            0.0704,
+            0.0704,
+            0.0704
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.3472,
+            -0.1132,
+            0.9057
+          ],
+          "size": [
+            0.005,
+            0.005,
+            0.1208
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "cat_tree",
+      "variant": null,
+      "category": "Pets",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_poster__cat": {
+      "kind": "poster",
+      "name": "Poster",
+      "looks": "",
+      "place": "wall",
+      "on": "wall",
+      "radius": 0.3,
+      "height": 0.84,
+      "width": 0.6,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.012,
+            0.42
+          ],
+          "size": [
+            0.6,
+            0.01,
+            0.84
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.002,
+            0.57
+          ],
+          "size": [
+            0.44,
+            0.004,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            -0.0,
+            0.29
+          ],
+          "size": [
+            0.28,
+            0.01,
+            0.24
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            -0.09,
+            -0.0,
+            0.43
+          ],
+          "size": [
+            0.1,
+            0.01,
+            0.1
+          ],
+          "rot": [
+            -90,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            0.09,
+            -0.0,
+            0.43
+          ],
+          "size": [
+            0.1,
+            0.01,
+            0.1
+          ],
+          "rot": [
+            -90,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "poster",
+      "variant": "cat",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_first_aid_kit": {
+      "kind": "first_aid_kit",
+      "name": "First aid kit",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.213,
+      "height": 0.28,
+      "width": 0.4,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.002,
+            0.12
+          ],
+          "size": [
+            0.4,
+            0.14,
+            0.24
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.07,
+            0.12
+          ],
+          "size": [
+            0.16,
+            0.004,
+            0.05
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.07,
+            0.12
+          ],
+          "size": [
+            0.05,
+            0.004,
+            0.16
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.002,
+            0.26
+          ],
+          "size": [
+            0.14,
+            0.04,
+            0.04
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "first_aid_kit",
+      "variant": null,
+      "category": "Hospital",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_bird_cage": {
+      "kind": "bird_cage",
+      "name": "Bird cage",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.208,
+      "height": 0.6,
+      "width": 0.294,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0176
+          ],
+          "size": [
+            0.2941,
+            0.2941,
+            0.0353
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            0.5
+          ],
+          "size": [
+            0.2941,
+            0.2941,
+            0.1176
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            0.5765
+          ],
+          "size": [
+            0.0471,
+            0.0471,
+            0.0471
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1412,
+            0.0,
+            0.2353
+          ],
+          "size": [
+            0.0118,
+            0.0118,
+            0.4412
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1412,
+            0.0,
+            0.2353
+          ],
+          "size": [
+            0.0118,
+            0.0118,
+            0.4412
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.1412,
+            0.2353
+          ],
+          "size": [
+            0.0118,
+            0.0118,
+            0.4412
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.1412,
+            0.2353
+          ],
+          "size": [
+            0.0118,
+            0.0118,
+            0.4412
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0988,
+            0.0988,
+            0.2353
+          ],
+          "size": [
+            0.0118,
+            0.0118,
+            0.4412
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0988,
+            0.0988,
+            0.2353
+          ],
+          "size": [
+            0.0118,
+            0.0118,
+            0.4412
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0988,
+            -0.0988,
+            0.2353
+          ],
+          "size": [
+            0.0118,
+            0.0118,
+            0.4412
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0988,
+            -0.0988,
+            0.2353
+          ],
+          "size": [
+            0.0118,
+            0.0118,
+            0.4412
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.2059
+          ],
+          "size": [
+            0.0118,
+            0.0118,
+            0.2353
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            0.2647
+          ],
+          "size": [
+            0.0824,
+            0.0706,
+            0.0824
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "bird_cage",
+      "variant": null,
+      "category": "Pets",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_bathroom_scale": {
+      "kind": "bathroom_scale",
+      "name": "Bathroom scale",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.273,
+      "height": 0.06,
+      "width": 0.386,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.0257
+          ],
+          "size": [
+            0.3857,
+            0.3857,
+            0.0514
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.1029,
+            0.0557
+          ],
+          "size": [
+            0.1371,
+            0.0686,
+            0.0086
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#7ac8ff",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "bathroom_scale",
+      "variant": null,
+      "category": "Bathroom",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_clipboard": {
+      "kind": "clipboard",
+      "name": "Clipboard",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.128,
+      "height": 0.35,
+      "width": 0.254,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0071,
+            0.1694
+          ],
+          "size": [
+            0.254,
+            0.0169,
+            0.3387
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0042,
+            0.1468
+          ],
+          "size": [
+            0.2145,
+            0.0056,
+            0.271
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0071,
+            0.3274
+          ],
+          "size": [
+            0.1129,
+            0.0169,
+            0.0452
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0076,
+            0.254
+          ],
+          "size": [
+            0.1694,
+            0.0028,
+            0.0113
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0076,
+            0.2089
+          ],
+          "size": [
+            0.1694,
+            0.0028,
+            0.0113
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0076,
+            0.1637
+          ],
+          "size": [
+            0.1694,
+            0.0028,
+            0.0113
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0076,
+            0.1185
+          ],
+          "size": [
+            0.1694,
+            0.0028,
+            0.0113
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "clipboard",
+      "variant": null,
+      "category": "Office",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_houseplant": {
+      "kind": "houseplant",
+      "name": "Houseplant",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.357,
+      "height": 1.15,
+      "width": 0.735,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.2
+          ],
+          "size": [
+            0.4,
+            0.4,
+            0.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b07a3e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.41
+          ],
+          "size": [
+            0.44,
+            0.44,
+            0.05
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b07a3e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.6
+          ],
+          "size": [
+            0.04,
+            0.04,
+            0.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.18,
+            0.0,
+            0.78
+          ],
+          "size": [
+            0.32,
+            0.22,
+            0.2
+          ],
+          "rot": [
+            0,
+            -25,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.09,
+            0.0935,
+            0.88
+          ],
+          "size": [
+            0.32,
+            0.22,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            60
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.09,
+            0.0935,
+            0.78
+          ],
+          "size": [
+            0.32,
+            0.22,
+            0.2
+          ],
+          "rot": [
+            0,
+            25,
+            120
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.18,
+            0.0,
+            0.88
+          ],
+          "size": [
+            0.32,
+            0.22,
+            0.2
+          ],
+          "rot": [
+            0,
+            -25,
+            180
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.09,
+            -0.0935,
+            0.78
+          ],
+          "size": [
+            0.32,
+            0.22,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            240
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.09,
+            -0.0935,
+            0.88
+          ],
+          "size": [
+            0.32,
+            0.22,
+            0.2
+          ],
+          "rot": [
+            0,
+            25,
+            300
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "size": [
+            0.3,
+            0.3,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "houseplant",
+      "variant": "terracotta",
+      "category": "Plants",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_hamster_cage": {
+      "kind": "hamster_cage",
+      "name": "Hamster cage",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.286,
+      "height": 0.3,
+      "width": 0.482,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.0588
+          ],
+          "size": [
+            0.4706,
+            0.2941,
+            0.1176
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.2059
+          ],
+          "size": [
+            0.4706,
+            0.2941,
+            0.1765
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#bfe6f5",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.2941
+          ],
+          "size": [
+            0.4824,
+            0.3059,
+            0.0118
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1176,
+            0.0,
+            0.1647
+          ],
+          "size": [
+            0.1765,
+            0.1765,
+            0.0353
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.1176,
+            0.0,
+            0.1471
+          ],
+          "size": [
+            0.0706,
+            0.0588,
+            0.0471
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9a764",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "hamster_cage",
+      "variant": null,
+      "category": "Pets",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_fish_bowl": {
+      "kind": "fish_bowl",
+      "name": "Goldfish bowl",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.212,
+      "height": 0.3,
+      "width": 0.3,
+      "parts": [
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            0.15
+          ],
+          "size": [
+            0.3,
+            0.3,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#bfe6f5",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            0.12
+          ],
+          "size": [
+            0.264,
+            0.264,
+            0.216
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6ab0e0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.03,
+            -0.03,
+            0.132
+          ],
+          "size": [
+            0.06,
+            0.024,
+            0.036
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            -0.012,
+            -0.03,
+            0.132
+          ],
+          "size": [
+            0.024,
+            0.012,
+            0.036
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            0.0,
+            0.0,
+            0.024
+          ],
+          "size": [
+            0.18,
+            0.18,
+            0.036
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9a764",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "fish_bowl",
+      "variant": null,
+      "category": "Pets",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_room",
+  "textures": {},
+  "particles": [],
+  "created": 0,
+  "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#b8ccff",
+      0.55
+    ],
+    "rim": [
+      "#ffffff",
+      1200.0
+    ]
+  },
+  "contact_shadows": true,
+  "materials": {
+    "floor": "tile_small",
+    "wall": "plaster"
+  },
+  "room": [
+    10.0,
+    8.0
+  ],
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      2.2
+    ],
+    "table": [
+      0.8,
+      1.52
+    ]
+  }
+}

@@ -155,6 +155,26 @@
       "rot": 0.0,
       "z": 4.0,
       "scale": 1.0
+    },
+    {
+      "kind": "st_on_air_sign",
+      "pos": [
+        -2.2,
+        3.8
+      ],
+      "rot": 0.0,
+      "z": 2.8,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_boom_mic",
+      "pos": [
+        -3.5,
+        1.8
+      ],
+      "rot": 0.6981,
+      "z": 0.0,
+      "scale": 1.0
     }
   ],
   "custom_props": {
@@ -2065,6 +2085,208 @@
       "stock": "string_lights",
       "variant": "colour",
       "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_on_air_sign": {
+      "kind": "on_air_sign",
+      "name": "On air sign",
+      "looks": "",
+      "place": "wall",
+      "on": "wall",
+      "radius": 0.404,
+      "height": 0.3,
+      "width": 0.8,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0037,
+            0.15
+          ],
+          "size": [
+            0.8,
+            0.1,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0473,
+            0.15
+          ],
+          "size": [
+            0.7,
+            0.01,
+            0.22
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.15,
+            -0.0513,
+            0.15
+          ],
+          "size": [
+            0.2,
+            0.005,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.15,
+            -0.0513,
+            0.15
+          ],
+          "size": [
+            0.2,
+            0.005,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "on_air_sign",
+      "variant": null,
+      "category": "Studio",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_boom_mic": {
+      "kind": "boom_mic",
+      "name": "Boom microphone",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.949,
+      "height": 2.0,
+      "width": 1.762,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.6218,
+            0.0933,
+            0.0311
+          ],
+          "size": [
+            0.5181,
+            0.5181,
+            0.0622
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.6218,
+            0.0933,
+            0.829
+          ],
+          "size": [
+            0.0518,
+            0.0518,
+            1.658
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.114,
+            1.7098
+          ],
+          "size": [
+            0.0415,
+            0.0415,
+            1.4508
+          ],
+          "rot": [
+            0,
+            70,
+            -15
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.6736,
+            -0.2694,
+            1.9171
+          ],
+          "size": [
+            0.1658,
+            0.1658,
+            0.4145
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "boom_mic",
+      "variant": null,
+      "category": "Studio",
       "exact": true,
       "checked": true,
       "size_checked": true

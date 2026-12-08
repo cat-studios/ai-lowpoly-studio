@@ -1,0 +1,2661 @@
+{
+  "id": "r_train_platform",
+  "name": "Train Platform",
+  "description": "A railway platform: an old steam train on the tracks, a bench, a station clock, a ticket machine and suitcases.",
+  "words": "train station platform railway train steam train waiting commute depart departure timetable tracks arrive late",
+  "theme": "ready:r_train_platform",
+  "style": "ready",
+  "ready": true,
+  "indoor": false,
+  "light": "day",
+  "night": false,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#a8a49c"
+    ],
+    "wall": "#d8d0c0",
+    "trim": "#5a4a3a",
+    "accent": "#c83a3a",
+    "fog": "#e4e8ec"
+  },
+  "floor": "road",
+  "fog": [
+    16.0,
+    48.0
+  ],
+  "props": [
+    {
+      "kind": "base_building0",
+      "pos": [
+        -8.62,
+        11.3
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "base_building1",
+      "pos": [
+        -5.55,
+        10.85
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "base_building2",
+      "pos": [
+        -2.33,
+        10.61
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "base_building3",
+      "pos": [
+        1.05,
+        10.9
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "base_building4",
+      "pos": [
+        4.44,
+        11.22
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "base_building5",
+      "pos": [
+        7.88,
+        10.67
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "base_building6",
+      "pos": [
+        11.62,
+        11.34
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_train_tracks",
+      "pos": [
+        0.0,
+        7.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 3.0
+    },
+    {
+      "kind": "st_steam_train",
+      "pos": [
+        1.4,
+        7.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "bench",
+      "pos": [
+        -2.6,
+        2.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_street_clock",
+      "pos": [
+        3.0,
+        3.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_ticket_machine",
+      "pos": [
+        -4.0,
+        1.4
+      ],
+      "rot": 1.0472,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_suitcase__blue",
+      "pos": [
+        1.6,
+        1.0
+      ],
+      "rot": 0.3491,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_suitcase__red",
+      "pos": [
+        2.0,
+        1.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_railway_crossing",
+      "pos": [
+        -4.4,
+        5.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_trash_can",
+      "pos": [
+        3.8,
+        0.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "lamppost",
+      "pos": [
+        -3.4,
+        4.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "base_building0": {
+      "kind": "base_building0",
+      "name": "base building0",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            3.886
+          ],
+          "size": [
+            2.764,
+            2.4,
+            7.773
+          ],
+          "color": "#8fb0c9"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            7.923
+          ],
+          "size": [
+            2.964,
+            2.6,
+            0.3
+          ],
+          "color": "#6b8496"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.691,
+            -1.22,
+            2.9
+          ],
+          "size": [
+            0.774,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.691,
+            -1.22,
+            2.9
+          ],
+          "size": [
+            0.774,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.691,
+            -1.22,
+            4.3
+          ],
+          "size": [
+            0.774,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.691,
+            -1.22,
+            4.3
+          ],
+          "size": [
+            0.774,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.691,
+            -1.22,
+            5.7
+          ],
+          "size": [
+            0.774,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.691,
+            -1.22,
+            5.7
+          ],
+          "size": [
+            0.774,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -1.22,
+            1.1
+          ],
+          "size": [
+            1.382,
+            0.05,
+            2.2
+          ],
+          "color": "#4e606e"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -1.4,
+            2.4
+          ],
+          "size": [
+            2.487,
+            0.4,
+            0.08
+          ],
+          "color": "#3a6a4a"
+        }
+      ],
+      "exact": true,
+      "height": 7.77,
+      "radius": 1.38,
+      "by": "base",
+      "source": "base",
+      "place": "near"
+    },
+    "base_building1": {
+      "kind": "base_building1",
+      "name": "base building1",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            3.385
+          ],
+          "size": [
+            3.071,
+            2.4,
+            6.771
+          ],
+          "color": "#c98a6b"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            6.921
+          ],
+          "size": [
+            3.271,
+            2.6,
+            0.3
+          ],
+          "color": "#966750"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.768,
+            -1.22,
+            2.9
+          ],
+          "size": [
+            0.86,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.768,
+            -1.22,
+            2.9
+          ],
+          "size": [
+            0.86,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.768,
+            -1.22,
+            4.3
+          ],
+          "size": [
+            0.86,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.768,
+            -1.22,
+            4.3
+          ],
+          "size": [
+            0.86,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -1.22,
+            1.1
+          ],
+          "size": [
+            1.536,
+            0.05,
+            2.2
+          ],
+          "color": "#6e4b3a"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -1.4,
+            2.4
+          ],
+          "size": [
+            2.764,
+            0.4,
+            0.08
+          ],
+          "color": "#c83a3a"
+        }
+      ],
+      "exact": true,
+      "height": 6.77,
+      "radius": 1.54,
+      "by": "base",
+      "source": "base",
+      "place": "near"
+    },
+    "base_building2": {
+      "kind": "base_building2",
+      "name": "base building2",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            3.833
+          ],
+          "size": [
+            3.074,
+            2.4,
+            7.665
+          ],
+          "color": "#d9a0a0"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            7.815
+          ],
+          "size": [
+            3.274,
+            2.6,
+            0.3
+          ],
+          "color": "#a27878"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.769,
+            -1.22,
+            2.9
+          ],
+          "size": [
+            0.861,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.769,
+            -1.22,
+            2.9
+          ],
+          "size": [
+            0.861,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.769,
+            -1.22,
+            4.3
+          ],
+          "size": [
+            0.861,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.769,
+            -1.22,
+            4.3
+          ],
+          "size": [
+            0.861,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.769,
+            -1.22,
+            5.7
+          ],
+          "size": [
+            0.861,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.769,
+            -1.22,
+            5.7
+          ],
+          "size": [
+            0.861,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -1.22,
+            1.1
+          ],
+          "size": [
+            1.537,
+            0.05,
+            2.2
+          ],
+          "color": "#775858"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -1.4,
+            2.4
+          ],
+          "size": [
+            2.767,
+            0.4,
+            0.08
+          ],
+          "color": "#3a6a4a"
+        }
+      ],
+      "exact": true,
+      "height": 7.67,
+      "radius": 1.54,
+      "by": "base",
+      "source": "base",
+      "place": "near"
+    },
+    "base_building3": {
+      "kind": "base_building3",
+      "name": "base building3",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            2.741
+          ],
+          "size": [
+            3.453,
+            2.4,
+            5.483
+          ],
+          "color": "#d9a0a0"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            5.633
+          ],
+          "size": [
+            3.653,
+            2.6,
+            0.3
+          ],
+          "color": "#a27878"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.863,
+            -1.22,
+            2.9
+          ],
+          "size": [
+            0.967,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.863,
+            -1.22,
+            2.9
+          ],
+          "size": [
+            0.967,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.863,
+            -1.22,
+            4.3
+          ],
+          "size": [
+            0.967,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.863,
+            -1.22,
+            4.3
+          ],
+          "size": [
+            0.967,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -1.22,
+            1.1
+          ],
+          "size": [
+            1.727,
+            0.05,
+            2.2
+          ],
+          "color": "#775858"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -1.4,
+            2.4
+          ],
+          "size": [
+            3.108,
+            0.4,
+            0.08
+          ],
+          "color": "#c83a3a"
+        }
+      ],
+      "exact": true,
+      "height": 5.48,
+      "radius": 1.73,
+      "by": "base",
+      "source": "base",
+      "place": "near"
+    },
+    "base_building4": {
+      "kind": "base_building4",
+      "name": "base building4",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            2.342
+          ],
+          "size": [
+            3.146,
+            2.4,
+            4.683
+          ],
+          "color": "#d9a0a0"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            4.833
+          ],
+          "size": [
+            3.346,
+            2.6,
+            0.3
+          ],
+          "color": "#a27878"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.786,
+            -1.22,
+            2.9
+          ],
+          "size": [
+            0.881,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.786,
+            -1.22,
+            2.9
+          ],
+          "size": [
+            0.881,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -1.22,
+            1.1
+          ],
+          "size": [
+            1.573,
+            0.05,
+            2.2
+          ],
+          "color": "#775858"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -1.4,
+            2.4
+          ],
+          "size": [
+            2.831,
+            0.4,
+            0.08
+          ],
+          "color": "#3a6a4a"
+        }
+      ],
+      "exact": true,
+      "height": 4.68,
+      "radius": 1.57,
+      "by": "base",
+      "source": "base",
+      "place": "near"
+    },
+    "base_building5": {
+      "kind": "base_building5",
+      "name": "base building5",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            2.236
+          ],
+          "size": [
+            3.554,
+            2.4,
+            4.473
+          ],
+          "color": "#c98a6b"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            4.623
+          ],
+          "size": [
+            3.754,
+            2.6,
+            0.3
+          ],
+          "color": "#966750"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.889,
+            -1.22,
+            2.9
+          ],
+          "size": [
+            0.995,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.889,
+            -1.22,
+            2.9
+          ],
+          "size": [
+            0.995,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -1.22,
+            1.1
+          ],
+          "size": [
+            1.777,
+            0.05,
+            2.2
+          ],
+          "color": "#6e4b3a"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -1.4,
+            2.4
+          ],
+          "size": [
+            3.199,
+            0.4,
+            0.08
+          ],
+          "color": "#c83a3a"
+        }
+      ],
+      "exact": true,
+      "height": 4.47,
+      "radius": 1.78,
+      "by": "base",
+      "source": "base",
+      "place": "near"
+    },
+    "base_building6": {
+      "kind": "base_building6",
+      "name": "base building6",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            3.609
+          ],
+          "size": [
+            3.368,
+            2.4,
+            7.217
+          ],
+          "color": "#e0c08a"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            7.367
+          ],
+          "size": [
+            3.568,
+            2.6,
+            0.3
+          ],
+          "color": "#a89067"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.842,
+            -1.22,
+            2.9
+          ],
+          "size": [
+            0.943,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.842,
+            -1.22,
+            2.9
+          ],
+          "size": [
+            0.943,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.842,
+            -1.22,
+            4.3
+          ],
+          "size": [
+            0.943,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.842,
+            -1.22,
+            4.3
+          ],
+          "size": [
+            0.943,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.842,
+            -1.22,
+            5.7
+          ],
+          "size": [
+            0.943,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.842,
+            -1.22,
+            5.7
+          ],
+          "size": [
+            0.943,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -1.22,
+            1.1
+          ],
+          "size": [
+            1.684,
+            0.05,
+            2.2
+          ],
+          "color": "#7b694b"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -1.4,
+            2.4
+          ],
+          "size": [
+            3.031,
+            0.4,
+            0.08
+          ],
+          "color": "#c83a3a"
+        }
+      ],
+      "exact": true,
+      "height": 7.22,
+      "radius": 1.68,
+      "by": "base",
+      "source": "base",
+      "place": "near"
+    },
+    "st_train_tracks": {
+      "kind": "train_tracks",
+      "name": "Train tracks",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 3.728,
+      "height": 0.15,
+      "width": 6.923,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.8308,
+            0.0923
+          ],
+          "size": [
+            6.9231,
+            0.0923,
+            0.1154
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.8308,
+            0.0923
+          ],
+          "size": [
+            6.9231,
+            0.0923,
+            0.1154
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -3.1154,
+            0.0,
+            0.0346
+          ],
+          "size": [
+            0.2885,
+            2.3077,
+            0.0692
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -2.4231,
+            0.0,
+            0.0346
+          ],
+          "size": [
+            0.2885,
+            2.3077,
+            0.0692
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -1.7308,
+            0.0,
+            0.0346
+          ],
+          "size": [
+            0.2885,
+            2.3077,
+            0.0692
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -1.0385,
+            0.0,
+            0.0346
+          ],
+          "size": [
+            0.2885,
+            2.3077,
+            0.0692
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3462,
+            0.0,
+            0.0346
+          ],
+          "size": [
+            0.2885,
+            2.3077,
+            0.0692
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3462,
+            0.0,
+            0.0346
+          ],
+          "size": [
+            0.2885,
+            2.3077,
+            0.0692
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.0385,
+            0.0,
+            0.0346
+          ],
+          "size": [
+            0.2885,
+            2.3077,
+            0.0692
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.7308,
+            0.0,
+            0.0346
+          ],
+          "size": [
+            0.2885,
+            2.3077,
+            0.0692
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            2.4231,
+            0.0,
+            0.0346
+          ],
+          "size": [
+            0.2885,
+            2.3077,
+            0.0692
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            3.1154,
+            0.0,
+            0.0346
+          ],
+          "size": [
+            0.2885,
+            2.3077,
+            0.0692
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.0115
+          ],
+          "size": [
+            6.9231,
+            2.7692,
+            0.0231
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a8478",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "train_tracks",
+      "variant": null,
+      "category": "Street",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_steam_train": {
+      "kind": "steam_train",
+      "name": "Steam train",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 3.609,
+      "height": 4.0,
+      "width": 6.714,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -2.0751,
+            0.0,
+            1.8462
+          ],
+          "size": [
+            2.2564,
+            2.2564,
+            2.6667
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#2a5a44",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.7967,
+            0.0,
+            1.641
+          ],
+          "size": [
+            2.0513,
+            2.0513,
+            3.6923
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#2a5a44",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            2.0275,
+            0.0,
+            3.0769
+          ],
+          "size": [
+            0.6154,
+            0.6154,
+            1.2308
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            2.0275,
+            0.0,
+            3.7949
+          ],
+          "size": [
+            0.9231,
+            0.9231,
+            0.4103
+          ],
+          "rot": [
+            180,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -2.0751,
+            0.0,
+            3.2308
+          ],
+          "size": [
+            2.5641,
+            2.5641,
+            0.2051
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            2.6941,
+            0.0,
+            1.641
+          ],
+          "size": [
+            1.641,
+            1.641,
+            0.1026
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -2.0751,
+            -1.1385,
+            2.2564
+          ],
+          "size": [
+            1.2308,
+            0.0205,
+            0.8205
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffe680",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            2.848,
+            0.0,
+            0.5128
+          ],
+          "size": [
+            0.8205,
+            2.0513,
+            0.6154
+          ],
+          "rot": [
+            0,
+            -30,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -2.0751,
+            -1.1282,
+            0.5641
+          ],
+          "size": [
+            1.1282,
+            1.1282,
+            0.2051
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#a83a36",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -2.0751,
+            1.1282,
+            0.5641
+          ],
+          "size": [
+            1.1282,
+            1.1282,
+            0.2051
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#a83a36",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.2289,
+            -1.1282,
+            0.5641
+          ],
+          "size": [
+            1.1282,
+            1.1282,
+            0.2051
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#a83a36",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.2289,
+            1.1282,
+            0.5641
+          ],
+          "size": [
+            1.1282,
+            1.1282,
+            0.2051
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#a83a36",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            1.4121,
+            -1.1282,
+            0.5641
+          ],
+          "size": [
+            1.1282,
+            1.1282,
+            0.2051
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#a83a36",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            1.4121,
+            1.1282,
+            0.5641
+          ],
+          "size": [
+            1.1282,
+            1.1282,
+            0.2051
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#a83a36",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "steam_train",
+      "variant": null,
+      "category": "Vehicles",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_street_clock": {
+      "kind": "street_clock",
+      "name": "Street clock",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.51,
+      "height": 4.0,
+      "width": 0.705,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0151,
+            1.6121
+          ],
+          "size": [
+            0.1612,
+            0.1612,
+            3.2242
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0151,
+            3.5264
+          ],
+          "size": [
+            0.7053,
+            0.7053,
+            0.2519
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.1159,
+            3.5264
+          ],
+          "size": [
+            0.5844,
+            0.5844,
+            0.0202
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.136,
+            3.6474
+          ],
+          "size": [
+            0.0302,
+            0.0101,
+            0.2217
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0806,
+            -0.136,
+            3.5264
+          ],
+          "size": [
+            0.1814,
+            0.0101,
+            0.0302
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0151,
+            3.9295
+          ],
+          "size": [
+            0.1411,
+            0.1411,
+            0.1411
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "street_clock",
+      "variant": null,
+      "category": "Street",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_ticket_machine": {
+      "kind": "ticket_machine",
+      "name": "Ticket machine",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.441,
+      "height": 1.6,
+      "width": 0.7,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0175,
+            0.8
+          ],
+          "size": [
+            0.7,
+            0.5,
+            1.6
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#2e5aa0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.2425,
+            1.25
+          ],
+          "size": [
+            0.5,
+            0.02,
+            0.35
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#7ac8ff",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.2425,
+            0.85
+          ],
+          "size": [
+            0.4,
+            0.02,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.2525,
+            0.5
+          ],
+          "size": [
+            0.3,
+            0.03,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "ticket_machine",
+      "variant": null,
+      "category": "Street",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_suitcase__blue": {
+      "kind": "suitcase",
+      "name": "Suitcase",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.245,
+      "height": 0.68,
+      "width": 0.448,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.3288
+          ],
+          "size": [
+            0.4484,
+            0.1993,
+            0.5779
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1196,
+            0.0,
+            0.3288
+          ],
+          "size": [
+            0.0399,
+            0.2092,
+            0.5779
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1196,
+            0.0,
+            0.3288
+          ],
+          "size": [
+            0.0399,
+            0.2092,
+            0.5779
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.6675
+          ],
+          "size": [
+            0.1196,
+            0.0299,
+            0.0249
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0498,
+            0.0,
+            0.6426
+          ],
+          "size": [
+            0.0199,
+            0.0299,
+            0.0399
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0498,
+            0.0,
+            0.6426
+          ],
+          "size": [
+            0.0199,
+            0.0299,
+            0.0399
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1694,
+            0.0598,
+            0.0249
+          ],
+          "size": [
+            0.0498,
+            0.0498,
+            0.0299
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1694,
+            0.0598,
+            0.0249
+          ],
+          "size": [
+            0.0498,
+            0.0498,
+            0.0299
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "suitcase",
+      "variant": "blue",
+      "category": "Travel",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_suitcase__red": {
+      "kind": "suitcase",
+      "name": "Suitcase",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.245,
+      "height": 0.68,
+      "width": 0.448,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.3288
+          ],
+          "size": [
+            0.4484,
+            0.1993,
+            0.5779
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1196,
+            0.0,
+            0.3288
+          ],
+          "size": [
+            0.0399,
+            0.2092,
+            0.5779
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1196,
+            0.0,
+            0.3288
+          ],
+          "size": [
+            0.0399,
+            0.2092,
+            0.5779
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.6675
+          ],
+          "size": [
+            0.1196,
+            0.0299,
+            0.0249
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0498,
+            0.0,
+            0.6426
+          ],
+          "size": [
+            0.0199,
+            0.0299,
+            0.0399
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0498,
+            0.0,
+            0.6426
+          ],
+          "size": [
+            0.0199,
+            0.0299,
+            0.0399
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1694,
+            0.0598,
+            0.0249
+          ],
+          "size": [
+            0.0498,
+            0.0498,
+            0.0299
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1694,
+            0.0598,
+            0.0249
+          ],
+          "size": [
+            0.0498,
+            0.0498,
+            0.0299
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "suitcase",
+      "variant": "red",
+      "category": "Travel",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_railway_crossing": {
+      "kind": "railway_crossing",
+      "name": "Level crossing",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.847,
+      "height": 3.0,
+      "width": 3.499,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -1.3471,
+            0.0799,
+            1.3986
+          ],
+          "size": [
+            0.1199,
+            0.1199,
+            2.7972
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -1.3471,
+            0.0,
+            2.5974
+          ],
+          "size": [
+            0.999,
+            0.04,
+            0.1399
+          ],
+          "rot": [
+            0,
+            45,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -1.3471,
+            0.0,
+            2.5974
+          ],
+          "size": [
+            0.999,
+            0.04,
+            0.1399
+          ],
+          "rot": [
+            0,
+            -45,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -1.3471,
+            -0.02,
+            1.998
+          ],
+          "size": [
+            0.7992,
+            0.0999,
+            0.1199
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -1.6468,
+            -0.0899,
+            1.998
+          ],
+          "size": [
+            0.1998,
+            0.0999,
+            0.1998
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -1.0474,
+            -0.0899,
+            1.998
+          ],
+          "size": [
+            0.1998,
+            0.0999,
+            0.1998
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2513,
+            0.0799,
+            0.999
+          ],
+          "size": [
+            2.997,
+            0.0999,
+            0.1399
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2513,
+            0.02,
+            0.999
+          ],
+          "size": [
+            2.997,
+            0.02,
+            0.1399
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "railway_crossing",
+      "variant": null,
+      "category": "Street",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_trash_can": {
+      "kind": "trash_can",
+      "name": "Trash can",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.3,
+      "height": 0.67,
+      "width": 0.424,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.2892
+          ],
+          "size": [
+            0.3856,
+            0.3856,
+            0.5784
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e8a6a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.1928
+          ],
+          "size": [
+            0.3953,
+            0.3953,
+            0.0289
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.4049
+          ],
+          "size": [
+            0.3953,
+            0.3953,
+            0.0289
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            0.5977
+          ],
+          "size": [
+            0.4242,
+            0.4242,
+            0.0964
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.6555
+          ],
+          "size": [
+            0.135,
+            0.0386,
+            0.0289
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "trash_can",
+      "variant": "green",
+      "category": "Street",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_city",
+  "textures": {},
+  "particles": [],
+  "created": 0,
+  "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#b8ccff",
+      0.55
+    ],
+    "rim": [
+      "#fff2d6",
+      1200.0
+    ]
+  },
+  "contact_shadows": true,
+  "materials": {
+    "floor": "asphalt",
+    "wall": "plaster"
+  },
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      3.0
+    ],
+    "train": [
+      1.4,
+      5.4
+    ]
+  }
+}

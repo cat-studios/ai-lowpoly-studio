@@ -1,0 +1,1871 @@
+{
+  "id": "r_tomb",
+  "name": "Pharaoh's Tomb",
+  "description": "Inside a pharaoh's tomb: a golden sarcophagus, hieroglyph walls, canopic jars, amphoras and treasure in torchlight.",
+  "words": "tomb pharaoh egypt egyptian mummy pyramid inside sarcophagus curse archaeologist hieroglyphs treasure explorer",
+  "theme": "ready:r_tomb",
+  "style": "ready",
+  "ready": true,
+  "indoor": true,
+  "light": "sunset",
+  "night": false,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#c8a870",
+      "#b89860"
+    ],
+    "wall": "#d8b880",
+    "trim": "#8a6a3a",
+    "accent": "#2a5a9a",
+    "fog": "#5a4428"
+  },
+  "floor": "checker",
+  "fog": [
+    12.0,
+    30.0
+  ],
+  "props": [
+    {
+      "kind": "base_torches_r0",
+      "pos": [
+        0.0,
+        3.94
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_sarcophagus",
+      "pos": [
+        0.0,
+        2.8
+      ],
+      "rot": 1.5708,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_hieroglyph_wall",
+      "pos": [
+        -2.6,
+        3.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_hieroglyph_wall",
+      "pos": [
+        2.6,
+        3.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_canopic_jars",
+      "pos": [
+        1.8,
+        2.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_amphora",
+      "pos": [
+        -3.4,
+        1.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_treasure_pile",
+      "pos": [
+        3.4,
+        1.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_stone_pillar",
+      "pos": [
+        -3.9,
+        3.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_obelisk",
+      "pos": [
+        3.9,
+        3.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 0.6
+    }
+  ],
+  "custom_props": {
+    "base_torches_r0": {
+      "kind": "base_torches_r0",
+      "name": "base torches r0",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.9,
+            -0.1,
+            2.4
+          ],
+          "size": [
+            0.1,
+            0.2,
+            0.5
+          ],
+          "color": "#3a3030"
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -0.9,
+            -0.18,
+            2.8
+          ],
+          "size": [
+            0.22,
+            0.22,
+            0.35
+          ],
+          "color": "#ffb347",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.9,
+            -0.1,
+            2.4
+          ],
+          "size": [
+            0.1,
+            0.2,
+            0.5
+          ],
+          "color": "#3a3030"
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.9,
+            -0.18,
+            2.8
+          ],
+          "size": [
+            0.22,
+            0.22,
+            0.35
+          ],
+          "color": "#ffb347",
+          "glow": true
+        }
+      ],
+      "exact": true,
+      "height": 3.0,
+      "radius": 0.0,
+      "by": "base",
+      "source": "base",
+      "place": "wall"
+    },
+    "st_sarcophagus": {
+      "kind": "sarcophagus",
+      "name": "Sarcophagus",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.982,
+      "height": 0.95,
+      "width": 0.743,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.2891
+          ],
+          "size": [
+            0.7435,
+            1.8174,
+            0.5783
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            -0.4957,
+            0.6196
+          ],
+          "size": [
+            0.5783,
+            0.5783,
+            0.2478
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0826,
+            0.6196
+          ],
+          "size": [
+            0.5783,
+            1.3217,
+            0.1157
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b88a22",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            -0.6196,
+            0.7435
+          ],
+          "size": [
+            0.2478,
+            0.2148,
+            0.2478
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d8b070",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.6196,
+            0.7848
+          ],
+          "size": [
+            0.413,
+            0.0496,
+            0.3304
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#2e5aa0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.3304,
+            0.6939
+          ],
+          "size": [
+            0.413,
+            0.2478,
+            0.033
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3fb0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.2478,
+            0.6939
+          ],
+          "size": [
+            0.3304,
+            0.413,
+            0.033
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a83a36",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "sarcophagus",
+      "variant": null,
+      "category": "Ancient",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_hieroglyph_wall": {
+      "kind": "hieroglyph_wall",
+      "name": "Hieroglyph wall",
+      "looks": "",
+      "place": "far",
+      "on": "floor",
+      "radius": 1.629,
+      "height": 2.8,
+      "width": 3.2,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.055,
+            1.3
+          ],
+          "size": [
+            3.0,
+            0.4,
+            2.6
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d8c08a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.055,
+            2.7
+          ],
+          "size": [
+            3.2,
+            0.5,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#c8b07a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -1.1,
+            -0.155,
+            0.6
+          ],
+          "size": [
+            0.26,
+            0.02,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#2e5aa0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.55,
+            -0.155,
+            0.6
+          ],
+          "size": [
+            0.26,
+            0.02,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a83a36",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            -0.155,
+            0.6
+          ],
+          "size": [
+            0.26,
+            0.02,
+            0.3
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#5a3424",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            0.55,
+            -0.155,
+            0.6
+          ],
+          "size": [
+            0.26,
+            0.02,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3fb0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.1,
+            -0.155,
+            0.6
+          ],
+          "size": [
+            0.26,
+            0.02,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#2e5aa0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -1.1,
+            -0.155,
+            1.3
+          ],
+          "size": [
+            0.26,
+            0.02,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a83a36",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -0.55,
+            -0.155,
+            1.3
+          ],
+          "size": [
+            0.26,
+            0.02,
+            0.3
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#5a3424",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            0.0,
+            -0.155,
+            1.3
+          ],
+          "size": [
+            0.26,
+            0.02,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3fb0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.55,
+            -0.155,
+            1.3
+          ],
+          "size": [
+            0.26,
+            0.02,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#2e5aa0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            1.1,
+            -0.155,
+            1.3
+          ],
+          "size": [
+            0.26,
+            0.02,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a83a36",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -1.1,
+            -0.155,
+            2.0
+          ],
+          "size": [
+            0.26,
+            0.02,
+            0.3
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#5a3424",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            -0.55,
+            -0.155,
+            2.0
+          ],
+          "size": [
+            0.26,
+            0.02,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3fb0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.155,
+            2.0
+          ],
+          "size": [
+            0.26,
+            0.02,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#2e5aa0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.55,
+            -0.155,
+            2.0
+          ],
+          "size": [
+            0.26,
+            0.02,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a83a36",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            1.1,
+            -0.155,
+            2.0
+          ],
+          "size": [
+            0.26,
+            0.02,
+            0.3
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#5a3424",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.15,
+            1.3
+          ],
+          "size": [
+            2.8,
+            0.005,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5a3424",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.15,
+            0.95
+          ],
+          "size": [
+            2.8,
+            0.005,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5a3424",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "hieroglyph_wall",
+      "variant": null,
+      "category": "Ancient",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_canopic_jars": {
+      "kind": "canopic_jars",
+      "name": "Canopic jars",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.471,
+      "height": 0.4,
+      "width": 0.923,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.3692,
+            0.0026,
+            0.1436
+          ],
+          "size": [
+            0.1846,
+            0.1846,
+            0.2872
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.3692,
+            0.0026,
+            0.3282
+          ],
+          "size": [
+            0.1641,
+            0.1641,
+            0.1436
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d8b070",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3692,
+            -0.0897,
+            0.1436
+          ],
+          "size": [
+            0.1231,
+            0.0103,
+            0.1026
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#2e5aa0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1231,
+            0.0026,
+            0.1436
+          ],
+          "size": [
+            0.1846,
+            0.1846,
+            0.2872
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.1231,
+            0.0026,
+            0.3282
+          ],
+          "size": [
+            0.1641,
+            0.1641,
+            0.1436
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a4a4a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1231,
+            -0.0897,
+            0.1436
+          ],
+          "size": [
+            0.1231,
+            0.0103,
+            0.1026
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#2e5aa0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1231,
+            0.0026,
+            0.1436
+          ],
+          "size": [
+            0.1846,
+            0.1846,
+            0.2872
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.1231,
+            0.0026,
+            0.3282
+          ],
+          "size": [
+            0.1641,
+            0.1641,
+            0.1436
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a87a4a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1231,
+            -0.0897,
+            0.1436
+          ],
+          "size": [
+            0.1231,
+            0.0103,
+            0.1026
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#2e5aa0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.3692,
+            0.0026,
+            0.1436
+          ],
+          "size": [
+            0.1846,
+            0.1846,
+            0.2872
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.3692,
+            0.0026,
+            0.3282
+          ],
+          "size": [
+            0.1641,
+            0.1641,
+            0.1436
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#c8a060",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3692,
+            -0.0897,
+            0.1436
+          ],
+          "size": [
+            0.1231,
+            0.0103,
+            0.1026
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#2e5aa0",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "canopic_jars",
+      "variant": null,
+      "category": "Ancient",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_amphora": {
+      "kind": "amphora",
+      "name": "Amphora",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.357,
+      "height": 1.03,
+      "width": 0.505,
+      "parts": [
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            0.4544
+          ],
+          "size": [
+            0.5049,
+            0.5049,
+            0.6059
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#c86a3a",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            0.101
+          ],
+          "size": [
+            0.3029,
+            0.3029,
+            0.202
+          ],
+          "rot": [
+            180,
+            0,
+            0
+          ],
+          "color": "#c86a3a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.8583
+          ],
+          "size": [
+            0.1616,
+            0.1616,
+            0.3029
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#c86a3a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            1.0098
+          ],
+          "size": [
+            0.2222,
+            0.2222,
+            0.0404
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#c86a3a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1717,
+            0.0,
+            0.828
+          ],
+          "size": [
+            0.0404,
+            0.0404,
+            0.2424
+          ],
+          "rot": [
+            0,
+            -25,
+            0
+          ],
+          "color": "#c86a3a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1717,
+            0.0,
+            0.828
+          ],
+          "size": [
+            0.0404,
+            0.0404,
+            0.2424
+          ],
+          "rot": [
+            0,
+            25,
+            0
+          ],
+          "color": "#c86a3a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.2424,
+            0.5049
+          ],
+          "size": [
+            0.4039,
+            0.0202,
+            0.0606
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.5049
+          ],
+          "size": [
+            0.5049,
+            0.5049,
+            0.0303
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "amphora",
+      "variant": "terracotta",
+      "category": "Ancient",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_treasure_pile": {
+      "kind": "treasure_pile",
+      "name": "Treasure pile",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.899,
+      "height": 0.7,
+      "width": 1.463,
+      "parts": [
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            0.209
+          ],
+          "size": [
+            1.4627,
+            1.0448,
+            0.4179
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.3134,
+            0.1045,
+            0.3657
+          ],
+          "size": [
+            0.7313,
+            0.6269,
+            0.3134
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.5224,
+            -0.4179,
+            0.0836
+          ],
+          "size": [
+            0.1254,
+            0.1254,
+            0.0209
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b88a22",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.3134,
+            -0.3657,
+            0.0836
+          ],
+          "size": [
+            0.1254,
+            0.1254,
+            0.0209
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b88a22",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1045,
+            -0.3134,
+            0.0836
+          ],
+          "size": [
+            0.1254,
+            0.1254,
+            0.0209
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b88a22",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1045,
+            -0.4179,
+            0.0836
+          ],
+          "size": [
+            0.1254,
+            0.1254,
+            0.0209
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b88a22",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.3134,
+            -0.3657,
+            0.0836
+          ],
+          "size": [
+            0.1254,
+            0.1254,
+            0.0209
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b88a22",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.5224,
+            -0.3134,
+            0.0836
+          ],
+          "size": [
+            0.1254,
+            0.1254,
+            0.0209
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b88a22",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            -0.209,
+            -0.209,
+            0.5224
+          ],
+          "size": [
+            0.1463,
+            0.1463,
+            0.209
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": true
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            0.2612,
+            -0.1045,
+            0.5537
+          ],
+          "size": [
+            0.1463,
+            0.1463,
+            0.209
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3ff0ff",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.5224,
+            0.209,
+            0.6269
+          ],
+          "size": [
+            0.209,
+            0.209,
+            0.1463
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a63c9",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "treasure_pile",
+      "variant": null,
+      "category": "Castle",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_stone_pillar": {
+      "kind": "stone_pillar",
+      "name": "Stone pillar",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.636,
+      "height": 4.0,
+      "width": 0.9,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.15
+          ],
+          "size": [
+            0.9,
+            0.9,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8b4aa",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            2.0
+          ],
+          "size": [
+            0.6,
+            0.6,
+            3.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8b4aa",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            3.85
+          ],
+          "size": [
+            0.9,
+            0.9,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8b4aa",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.4
+          ],
+          "size": [
+            0.7,
+            0.7,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8b4aa",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            3.6
+          ],
+          "size": [
+            0.7,
+            0.7,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8b4aa",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3,
+            0.0,
+            2.0
+          ],
+          "size": [
+            0.04,
+            0.04,
+            3.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9a968c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0002,
+            0.3,
+            2.0
+          ],
+          "size": [
+            0.04,
+            0.04,
+            3.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9a968c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3,
+            0.0005,
+            2.0
+          ],
+          "size": [
+            0.04,
+            0.04,
+            3.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9a968c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0007,
+            -0.3,
+            2.0
+          ],
+          "size": [
+            0.04,
+            0.04,
+            3.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9a968c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "stone_pillar",
+      "variant": "stone",
+      "category": "Castle",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_obelisk": {
+      "kind": "obelisk",
+      "name": "Obelisk",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.707,
+      "height": 4.3,
+      "width": 1.0,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.15
+          ],
+          "size": [
+            1.0,
+            1.0,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#c8b88a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            2.1
+          ],
+          "size": [
+            0.6,
+            0.6,
+            3.6
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e0c088",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            0.0,
+            0.0,
+            4.1
+          ],
+          "size": [
+            0.6,
+            0.6,
+            0.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.305,
+            1.2
+          ],
+          "size": [
+            0.2,
+            0.01,
+            0.08
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8885a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.305,
+            1.7
+          ],
+          "size": [
+            0.2,
+            0.01,
+            0.08
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8885a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.305,
+            2.2
+          ],
+          "size": [
+            0.2,
+            0.01,
+            0.08
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8885a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.305,
+            2.7
+          ],
+          "size": [
+            0.2,
+            0.01,
+            0.08
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8885a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.305,
+            3.2
+          ],
+          "size": [
+            0.2,
+            0.01,
+            0.08
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8885a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "obelisk",
+      "variant": null,
+      "category": "Desert",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_spooky",
+  "textures": {},
+  "particles": [
+    "dust"
+  ],
+  "created": 0,
+  "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#8f9cff",
+      0.5
+    ],
+    "rim": [
+      "#ffb050",
+      1400.0
+    ]
+  },
+  "contact_shadows": true,
+  "materials": {
+    "floor": "tile",
+    "wall": "stone"
+  },
+  "room": [
+    10.0,
+    8.0
+  ],
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      2.2
+    ],
+    "sarcophagus": [
+      0.0,
+      1.22
+    ]
+  }
+}

@@ -155,6 +155,26 @@
       "rot": 0.0,
       "z": 2.2,
       "scale": 1.4
+    },
+    {
+      "kind": "st_sarcophagus",
+      "pos": [
+        -3.6,
+        1.8
+      ],
+      "rot": 1.5708,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_amphora",
+      "pos": [
+        3.3,
+        2.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
     }
   ],
   "custom_props": {
@@ -2358,6 +2378,348 @@
       "stock": "painting",
       "variant": "cat_portrait",
       "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_sarcophagus": {
+      "kind": "sarcophagus",
+      "name": "Sarcophagus",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.982,
+      "height": 0.95,
+      "width": 0.743,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.2891
+          ],
+          "size": [
+            0.7435,
+            1.8174,
+            0.5783
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            -0.4957,
+            0.6196
+          ],
+          "size": [
+            0.5783,
+            0.5783,
+            0.2478
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0826,
+            0.6196
+          ],
+          "size": [
+            0.5783,
+            1.3217,
+            0.1157
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b88a22",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            -0.6196,
+            0.7435
+          ],
+          "size": [
+            0.2478,
+            0.2148,
+            0.2478
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d8b070",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.6196,
+            0.7848
+          ],
+          "size": [
+            0.413,
+            0.0496,
+            0.3304
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#2e5aa0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.3304,
+            0.6939
+          ],
+          "size": [
+            0.413,
+            0.2478,
+            0.033
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3fb0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.2478,
+            0.6939
+          ],
+          "size": [
+            0.3304,
+            0.413,
+            0.033
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a83a36",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "sarcophagus",
+      "variant": null,
+      "category": "Ancient",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_amphora": {
+      "kind": "amphora",
+      "name": "Amphora",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.357,
+      "height": 1.03,
+      "width": 0.505,
+      "parts": [
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            0.4544
+          ],
+          "size": [
+            0.5049,
+            0.5049,
+            0.6059
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#c86a3a",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            0.101
+          ],
+          "size": [
+            0.3029,
+            0.3029,
+            0.202
+          ],
+          "rot": [
+            180,
+            0,
+            0
+          ],
+          "color": "#c86a3a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.8583
+          ],
+          "size": [
+            0.1616,
+            0.1616,
+            0.3029
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#c86a3a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            1.0098
+          ],
+          "size": [
+            0.2222,
+            0.2222,
+            0.0404
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#c86a3a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1717,
+            0.0,
+            0.828
+          ],
+          "size": [
+            0.0404,
+            0.0404,
+            0.2424
+          ],
+          "rot": [
+            0,
+            -25,
+            0
+          ],
+          "color": "#c86a3a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1717,
+            0.0,
+            0.828
+          ],
+          "size": [
+            0.0404,
+            0.0404,
+            0.2424
+          ],
+          "rot": [
+            0,
+            25,
+            0
+          ],
+          "color": "#c86a3a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.2424,
+            0.5049
+          ],
+          "size": [
+            0.4039,
+            0.0202,
+            0.0606
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.5049
+          ],
+          "size": [
+            0.5049,
+            0.5049,
+            0.0303
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "amphora",
+      "variant": "terracotta",
+      "category": "Ancient",
       "exact": true,
       "checked": true,
       "size_checked": true

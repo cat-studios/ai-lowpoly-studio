@@ -1,0 +1,1684 @@
+{
+  "id": "r_hotel_room",
+  "name": "Hotel Room",
+  "description": "A neat hotel room at sunset: a big bed, a suitcase, an armchair, a TV stand and a bathrobe.",
+  "words": "hotel hotel room motel vacation holiday trip room service check in suite stay travel",
+  "theme": "ready:r_hotel_room",
+  "style": "ready",
+  "ready": true,
+  "indoor": true,
+  "light": "sunset",
+  "night": false,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#8a6a5a",
+      "#7a5a4a"
+    ],
+    "wall": "#eadfd0",
+    "trim": "#6a5040",
+    "accent": "#3a6a8a",
+    "fog": "#f2e2cc"
+  },
+  "floor": "planks",
+  "fog": [
+    12.0,
+    30.0
+  ],
+  "props": [
+    {
+      "kind": "base_window_l20",
+      "pos": [
+        -2.0,
+        3.94
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "base_lamps",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_double_bed__blue",
+      "pos": [
+        1.4,
+        2.7
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_nightstand",
+      "pos": [
+        2.75,
+        3.45
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_table_lamp__cream",
+      "pos": [
+        2.75,
+        3.45
+      ],
+      "rot": 0.0,
+      "z": 0.84,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_suitcase__red",
+      "pos": [
+        -0.8,
+        2.4
+      ],
+      "rot": 0.5236,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_armchair__blue",
+      "pos": [
+        -3.0,
+        1.6
+      ],
+      "rot": 0.6981,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_tv_stand",
+      "pos": [
+        -3.6,
+        3.3
+      ],
+      "rot": 0.5236,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_bathrobe",
+      "pos": [
+        -3.9,
+        0.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_painting__hills",
+      "pos": [
+        1.4,
+        3.84
+      ],
+      "rot": 0.0,
+      "z": 1.9,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_rug_long__blue",
+      "pos": [
+        0.4,
+        1.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "base_window_l20": {
+      "kind": "base_window_l20",
+      "name": "base window l20",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            2.7
+          ],
+          "size": [
+            2.24,
+            0.06,
+            1.64
+          ],
+          "color": "#ffffff"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -0.04,
+            2.7
+          ],
+          "size": [
+            2.0,
+            0.02,
+            1.4
+          ],
+          "color": "#bfe6ff",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -0.06,
+            2.7
+          ],
+          "size": [
+            0.06,
+            0.03,
+            1.4
+          ],
+          "color": "#ffffff"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -0.06,
+            2.7
+          ],
+          "size": [
+            2.0,
+            0.03,
+            0.06
+          ],
+          "color": "#ffffff"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -0.12,
+            1.88
+          ],
+          "size": [
+            2.4,
+            0.24,
+            0.07
+          ],
+          "color": "#ffffff"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.4,
+            -0.05,
+            2.28
+          ],
+          "size": [
+            1.1,
+            0.01,
+            0.35
+          ],
+          "color": "#8fd18a",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.44,
+            -0.05,
+            3.008
+          ],
+          "size": [
+            0.6,
+            0.01,
+            0.168
+          ],
+          "color": "#ffffff",
+          "glow": true
+        }
+      ],
+      "exact": true,
+      "height": 3.4,
+      "radius": 0.0,
+      "by": "base",
+      "source": "base",
+      "place": "wall"
+    },
+    "base_lamps": {
+      "kind": "base_lamps",
+      "name": "base lamps",
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -2.2,
+            1.2,
+            4.7
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.6
+          ],
+          "color": "#222222"
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -2.2,
+            1.2,
+            4.25
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "color": "#ffd9a0",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.2,
+            1.2,
+            4.7
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.6
+          ],
+          "color": "#222222"
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.2,
+            1.2,
+            4.25
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "color": "#ffd9a0",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            2.4,
+            1.2,
+            4.7
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.6
+          ],
+          "color": "#222222"
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            2.4,
+            1.2,
+            4.25
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "color": "#ffd9a0",
+          "glow": true
+        }
+      ],
+      "exact": true,
+      "height": 5.0,
+      "radius": 0.0,
+      "by": "base",
+      "source": "base",
+      "place": "wall"
+    },
+    "st_double_bed__blue": {
+      "kind": "double_bed",
+      "name": "Double bed",
+      "looks": "",
+      "place": "wall",
+      "on": "floor",
+      "radius": 1.436,
+      "height": 1.25,
+      "width": 1.771,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0052,
+            0.1563
+          ],
+          "size": [
+            1.6667,
+            2.1875,
+            0.3125
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0156,
+            0.3854
+          ],
+          "size": [
+            1.5625,
+            2.0833,
+            0.1667
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.2656,
+            0.4896
+          ],
+          "size": [
+            1.625,
+            1.5625,
+            0.1042
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false,
+          "mat": "fabric"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -1.026,
+            0.2604
+          ],
+          "size": [
+            1.625,
+            0.0417,
+            0.5208
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false,
+          "mat": "fabric"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.375,
+            0.724,
+            0.5312
+          ],
+          "size": [
+            0.625,
+            0.375,
+            0.1458
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.375,
+            0.724,
+            0.5312
+          ],
+          "size": [
+            0.625,
+            0.375,
+            0.1458
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            1.0781,
+            0.6771
+          ],
+          "size": [
+            1.7708,
+            0.1042,
+            1.1458
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -1.099,
+            0.2083
+          ],
+          "size": [
+            1.6667,
+            0.0625,
+            0.4167
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "double_bed",
+      "variant": "blue",
+      "category": "Furniture",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_nightstand": {
+      "kind": "nightstand",
+      "name": "Nightstand",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.321,
+      "height": 0.84,
+      "width": 0.467,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.013,
+            0.2593
+          ],
+          "size": [
+            0.4667,
+            0.4148,
+            0.5185
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.1965,
+            0.3837
+          ],
+          "size": [
+            0.3941,
+            0.0104,
+            0.1659
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            -0.2048,
+            0.3837
+          ],
+          "size": [
+            0.0415,
+            0.0311,
+            0.0415
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1037,
+            0.013,
+            0.5911
+          ],
+          "size": [
+            0.1244,
+            0.1244,
+            0.1452
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.1037,
+            0.013,
+            0.757
+          ],
+          "size": [
+            0.2074,
+            0.2074,
+            0.1659
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1244,
+            0.013,
+            0.5393
+          ],
+          "size": [
+            0.1452,
+            0.1037,
+            0.0622
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "nightstand",
+      "variant": "wood",
+      "category": "Furniture",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_table_lamp__cream": {
+      "kind": "table_lamp",
+      "name": "Table lamp",
+      "looks": "",
+      "place": "near",
+      "on": "table",
+      "radius": 0.184,
+      "height": 0.43,
+      "width": 0.26,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.015
+          ],
+          "size": [
+            0.16,
+            0.16,
+            0.03
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.16
+          ],
+          "size": [
+            0.025,
+            0.025,
+            0.28
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.34
+          ],
+          "size": [
+            0.26,
+            0.26,
+            0.18
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            0.26
+          ],
+          "size": [
+            0.07,
+            0.07,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffe680",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "table_lamp",
+      "variant": "cream",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_suitcase__red": {
+      "kind": "suitcase",
+      "name": "Suitcase",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.245,
+      "height": 0.68,
+      "width": 0.448,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.3288
+          ],
+          "size": [
+            0.4484,
+            0.1993,
+            0.5779
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1196,
+            0.0,
+            0.3288
+          ],
+          "size": [
+            0.0399,
+            0.2092,
+            0.5779
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1196,
+            0.0,
+            0.3288
+          ],
+          "size": [
+            0.0399,
+            0.2092,
+            0.5779
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.6675
+          ],
+          "size": [
+            0.1196,
+            0.0299,
+            0.0249
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0498,
+            0.0,
+            0.6426
+          ],
+          "size": [
+            0.0199,
+            0.0299,
+            0.0399
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0498,
+            0.0,
+            0.6426
+          ],
+          "size": [
+            0.0199,
+            0.0299,
+            0.0399
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1694,
+            0.0598,
+            0.0249
+          ],
+          "size": [
+            0.0498,
+            0.0498,
+            0.0299
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1694,
+            0.0598,
+            0.0249
+          ],
+          "size": [
+            0.0498,
+            0.0498,
+            0.0299
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "suitcase",
+      "variant": "red",
+      "category": "Travel",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_armchair__blue": {
+      "kind": "armchair",
+      "name": "Armchair",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.571,
+      "height": 0.95,
+      "width": 0.832,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0068,
+            0.2262
+          ],
+          "size": [
+            0.8143,
+            0.769,
+            0.2714
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false,
+          "mat": "fabric"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.052,
+            0.4071
+          ],
+          "size": [
+            0.561,
+            0.6333,
+            0.1267
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.3008,
+            0.6333
+          ],
+          "size": [
+            0.8143,
+            0.181,
+            0.6333
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false,
+          "mat": "fabric"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3438,
+            -0.0068,
+            0.5248
+          ],
+          "size": [
+            0.1448,
+            0.769,
+            0.3257
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false,
+          "mat": "fabric"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3438,
+            -0.0068,
+            0.5248
+          ],
+          "size": [
+            0.1448,
+            0.769,
+            0.3257
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false,
+          "mat": "fabric"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3257,
+            -0.3099,
+            0.0452
+          ],
+          "size": [
+            0.0452,
+            0.0452,
+            0.0905
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3257,
+            0.2963,
+            0.0452
+          ],
+          "size": [
+            0.0452,
+            0.0452,
+            0.0905
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3257,
+            -0.3099,
+            0.0452
+          ],
+          "size": [
+            0.0452,
+            0.0452,
+            0.0905
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3257,
+            0.2963,
+            0.0452
+          ],
+          "size": [
+            0.0452,
+            0.0452,
+            0.0905
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "armchair",
+      "variant": "blue",
+      "category": "Furniture",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_tv_stand": {
+      "kind": "tv_stand",
+      "name": "TV on a stand",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.832,
+      "height": 1.15,
+      "width": 1.6,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.005,
+            0.25
+          ],
+          "size": [
+            1.6,
+            0.45,
+            0.5
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.4,
+            -0.225,
+            0.25
+          ],
+          "size": [
+            0.7,
+            0.01,
+            0.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.4,
+            -0.225,
+            0.25
+          ],
+          "size": [
+            0.7,
+            0.01,
+            0.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.005,
+            0.82
+          ],
+          "size": [
+            1.3,
+            0.06,
+            0.66
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.03,
+            0.82
+          ],
+          "size": [
+            1.24,
+            0.01,
+            0.6
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#2a3a5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.005,
+            0.52
+          ],
+          "size": [
+            0.3,
+            0.2,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "tv_stand",
+      "variant": null,
+      "category": "Furniture",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_bathrobe": {
+      "kind": "bathrobe",
+      "name": "Bathrobe on a hook",
+      "looks": "",
+      "place": "wall",
+      "on": "wall",
+      "radius": 0.384,
+      "height": 1.15,
+      "width": 0.754,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.033,
+            1.1311
+          ],
+          "size": [
+            0.0377,
+            0.0377,
+            0.0943
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0141,
+            0.5184
+          ],
+          "size": [
+            0.5184,
+            0.1131,
+            1.0369
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f7c1d2",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3111,
+            -0.0141,
+            0.7541
+          ],
+          "size": [
+            0.132,
+            0.1131,
+            0.5656
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f7c1d2",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3111,
+            -0.0141,
+            0.7541
+          ],
+          "size": [
+            0.132,
+            0.1131,
+            0.5656
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f7c1d2",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0754,
+            0.5656
+          ],
+          "size": [
+            0.5467,
+            0.0094,
+            0.0566
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0754,
+            0.8955
+          ],
+          "size": [
+            0.0943,
+            0.0094,
+            0.377
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "bathrobe",
+      "variant": "pink",
+      "category": "Bathroom",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_painting__hills": {
+      "kind": "painting",
+      "name": "Painting (hills)",
+      "looks": "",
+      "place": "wall",
+      "on": "wall",
+      "radius": 0.251,
+      "height": 0.6,
+      "width": 0.5,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.006,
+            0.3
+          ],
+          "size": [
+            0.5,
+            0.04,
+            0.6
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.006,
+            0.3
+          ],
+          "size": [
+            0.44,
+            0.024,
+            0.54
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.024,
+            0.3
+          ],
+          "size": [
+            0.4,
+            0.004,
+            0.5
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffffff",
+          "glow": false,
+          "image": "assets/stock/art/painting_hills.png"
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "painting",
+      "variant": "hills",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_rug_long__blue": {
+      "kind": "rug_long",
+      "name": "Carpet",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.602,
+      "height": 0.02,
+      "width": 2.667,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.0056
+          ],
+          "size": [
+            2.6667,
+            1.7778,
+            0.0111
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#2e3e6b",
+          "glow": false,
+          "mat": "fabric"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.0122
+          ],
+          "size": [
+            2.2222,
+            1.3333,
+            0.0044
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false,
+          "mat": "fabric"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.0156
+          ],
+          "size": [
+            1.8889,
+            1.0,
+            0.0044
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#2e3e6b",
+          "glow": false,
+          "mat": "fabric"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.0178
+          ],
+          "size": [
+            0.5556,
+            0.3333,
+            0.0044
+          ],
+          "rot": [
+            0,
+            0,
+            45
+          ],
+          "color": "#e8b83a",
+          "glow": false,
+          "mat": "fabric"
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "rug_long",
+      "variant": "blue",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_city",
+  "textures": {},
+  "particles": [],
+  "created": 0,
+  "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#8f9cff",
+      0.5
+    ],
+    "rim": [
+      "#ffd9a0",
+      1400.0
+    ]
+  },
+  "contact_shadows": true,
+  "materials": {
+    "floor": "wood",
+    "wall": "plaster"
+  },
+  "room": [
+    10.0,
+    8.0
+  ],
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      2.2
+    ],
+    "bed": [
+      1.4,
+      0.7
+    ]
+  }
+}

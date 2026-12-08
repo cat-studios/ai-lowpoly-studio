@@ -1840,6 +1840,36 @@ new props and also sets"; `tests/test_places_1208.py`; previews checked on conta
   r_hallway, r_football_pitch. Previews go through `vary` like videos (mirrored / next colour), so a preview's colours
   can differ from the recipe's.
 
+## 1,000 stock props, 100 ready places (2026-12-08, the user: "a total of 100 prebuilt sets and 1,000 prebuilt props.
+Build the props first... go through the sets to see if any of the new props can be used there"; `tests/test_places_1208.py`
+`ThousandAndHundred`; every new prop and place checked on contact sheets; NOT yet rendered in production)
+- **513 more stock props** in seven new files, each ending with `add_more` and listed in `stock_props._merge_more`:
+  `stock_food.py` (107: fruit, veg, bakery, dishes, sweets, kitchen tools, bottles, drinks), `stock_house.py` (85:
+  furniture, decor, bathroom, clothes, cleaning, pets, kids, plushies), `stock_work.py` (93: office, school, tech,
+  art, shop, bank, salon, medical, police, post, court, newsroom, airport), `stock_street.py` (60: vehicles,
+  buildings, street furniture, building site, rail, harbour), `stock_wild.py` (58: trees, flowers, rocks, caves,
+  volcano, mountain, Japanese garden, garden tools, beach, winter, camping), `stock_play.py` (55: sports, fitness,
+  games, music, cinema, fairground, party, holidays; `_ring` = an open hoop of boxes - a cylinder is always a filled
+  disc, which drew hoops, wheels and the Ferris wheel as dark plates), `stock_myth.py` (55: magic, medieval, sci-fi,
+  spooky, sea / pirates, candy, ancient Egypt, toy workshop). 1,000 in all, 1,789 preview pictures.
+- Same-phrase clashes were settled by taking the phrase from one side (the more fitting prop keeps it: "ukulele" left
+  guitar, "potion" left flask, "spyglass" left telescope, "sleigh" left sled, "maple tree" left oak_tree...). Two new
+  props that duplicated older ones were dropped (theatre_seats, gift_pile exist). Hyphenated phrases never match.
+- **57 more ready places** (100 with her room), `PLACES.update({...})` after the first 43: food (pizzeria, sushi bar,
+  ice cream parlour, pub, restaurant kitchen), going out (nightclub, cinema, bowling alley, amusement park, circus),
+  sport (gym, skate park), making (music studio, art studio, garage workshop), shops (toy shop, flower shop,
+  boutique, bookshop, pet shop, salon), work and town (vet, police station, post office, bank, courtroom, news
+  studio, school hallway, airport, control room), home (hotel room, attic, dining room, spa, ski lodge, toy
+  workshop), magic / history (wizard's tower, dungeon, witch's cottage, pharaoh's tomb, crystal cave), outside
+  (alien planet, graveyard, jungle, mountain top, forest clearing, flower meadow, zen garden, night market, building
+  site, backyard, swimming pool, harbour, train platform, medieval village, tropical island, volcano). Lights are
+  mixed (day / sunset / night), so the rig, contact shadows, code-made materials, night lamps and night windows of
+  today all apply through `recipe()`. No basketball court (no hoop prop) - a skate park instead.
+- **New props in the first places**: `ready_sets.EXTRA` adds 1-3 fitting new props to 30 of the first 43 (dishwasher in
+  the kitchen, sarcophagus + amphora in the museum, trampoline in the playground, submarine under the sea...).
+- Four wrong variant names found by a check of every place's things (armchair "purple", rug_round "red", planet
+  "pink"): fixed. "Medieval Market" is called "Medieval Village" so "night market" finds the night market.
+
 ## The web app's look (2026-12-08, an "unslop" redesign the user ran on the whole app; browser-checked in dev, desktop
 + phone; the user chose: tone the Create page's magic down, replace ALL emoji, dark only)
 - **Colours** (`web/style.css` `:root`): graphite surfaces `--deep / --bg / --panel / --panel2 / --raised`, hairlines
@@ -2730,8 +2760,8 @@ too. CLI `python pipeline/review.py episodes/<id>.json` (needs the build folder)
 | `pipeline/set_export.py` | Exports a set to `sets/<id>.glb` (+ refreshes its preview) for the 3D view. |
 | `pipeline/starter_sets.py` | "Generate 3 Starter Sets": picks ideas from `STARTER_IDEAS` and builds them with make_set. |
 | `pipeline/propgen.py` | AI-made props: Ollama designs an object as primitive parts (box/cylinder/cone/pyramid/sphere/rock, pos/size/rot/color/glow) → `clean()` (ground, recentre, gravity `_settle`, size caps) → `assets/props/<kind>.json`, reused by later sets. Recipes embed the defs they use (`custom_props`). `needs_picture(d)` (complex or no parts) → `add_sprite()` (ComfyUI `object_sprite` + `sprite_cut`). `real_size()` asks the real height/width and floor/table/wall. `redraw` CLI for the Assets page. |
-| `pipeline/ready_sets.py` | The 30 ready places (hand-placed recipes with stock props) -> `assets/ready_sets/`. |
-| `pipeline/stock_props.py`, `stock_home/town/nature/fantasy/more.py`, `stock_art.py`, `stock_preview.py` | Stock props: hand-built low-poly things with variants (catalogue, matching, defs; the five extra files add 360), the paintings' pictures drawn in code, their Assets pictures (inside Blender). `assets/stock/` is in the repo. |
+| `pipeline/ready_sets.py` | The 100 ready places (hand-placed recipes with stock props; `EXTRA` = props added to the first ones later) -> `assets/ready_sets/`. |
+| `pipeline/stock_props.py`, `stock_home/town/nature/fantasy/more/food/house/work/street/wild/play/myth.py`, `stock_art.py`, `stock_preview.py` | Stock props: 1,000 hand-built low-poly things with variants (catalogue, matching, defs; the twelve extra files add 873), the paintings' pictures drawn in code, their Assets pictures (inside Blender). `assets/stock/` is in the repo. |
 | `pipeline/propwords.py` | What a prop name is about: `core_words` / `head` / `simple_kind` (describing words out), `not_a_thing` (weather, sky, surfaces, materials, groups, ideas). |
 | `pipeline/sprite_cut.py` | voice-venv (Pillow): cuts a Z-Image object drawn on flat magenta out to an RGBA sprite (edge flood fill, hole cleanup, fringe erosion, crop, ≤128 px). |
 | `pipeline/picture_colors.py` | voice-venv (Pillow): sky/middle/ground colours and palette of a picture (scene from a picture). |

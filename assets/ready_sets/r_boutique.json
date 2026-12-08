@@ -1,0 +1,1828 @@
+{
+  "id": "r_boutique",
+  "name": "Clothes Boutique",
+  "description": "A clothes boutique: rails of clothes, mannequins, a tall mirror, a shoe rack and shopping bags.",
+  "words": "boutique clothes clothing fashion shopping outfit dress dresses style mall shop changing room shoes try on",
+  "theme": "ready:r_boutique",
+  "style": "ready",
+  "ready": true,
+  "indoor": true,
+  "light": "day",
+  "night": false,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#e8d8c4",
+      "#d8c8b4"
+    ],
+    "wall": "#fbeef0",
+    "trim": "#b08a8a",
+    "accent": "#d86a9a",
+    "fog": "#fbeef0"
+  },
+  "floor": "planks",
+  "fog": [
+    12.0,
+    30.0
+  ],
+  "props": [
+    {
+      "kind": "base_pictures_l20",
+      "pos": [
+        -2.0,
+        3.94
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "base_lamps",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_clothes_rail",
+      "pos": [
+        -3.4,
+        2.2
+      ],
+      "rot": 1.5708,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_clothes_rail",
+      "pos": [
+        3.4,
+        2.2
+      ],
+      "rot": -1.5708,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_mannequin",
+      "pos": [
+        -1.6,
+        3.3
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_mannequin",
+      "pos": [
+        1.6,
+        3.3
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_standing_mirror",
+      "pos": [
+        0.0,
+        3.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_shoe_rack",
+      "pos": [
+        3.6,
+        0.4
+      ],
+      "rot": -1.5708,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_pouf",
+      "pos": [
+        1.6,
+        0.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_hat_stand",
+      "pos": [
+        -3.6,
+        0.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_shopping_bags",
+      "pos": [
+        2.4,
+        -0.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_side_table",
+      "pos": [
+        -2.2,
+        0.8
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_perfume",
+      "pos": [
+        -2.2,
+        0.8
+      ],
+      "rot": 0.0,
+      "z": 0.58,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "base_pictures_l20": {
+      "kind": "base_pictures_l20",
+      "name": "base pictures l20",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.6,
+            0,
+            2.8
+          ],
+          "size": [
+            0.92,
+            0.04,
+            1.12
+          ],
+          "color": "#8c5a3c"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.6,
+            -0.03,
+            2.8
+          ],
+          "size": [
+            0.8,
+            0.01,
+            1.0
+          ],
+          "color": "#f2d16b"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.68,
+            -0.04,
+            2.65
+          ],
+          "size": [
+            0.4,
+            0.01,
+            0.3
+          ],
+          "color": "#ffffff"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.55,
+            0,
+            2.8
+          ],
+          "size": [
+            0.82,
+            0.04,
+            0.67
+          ],
+          "color": "#8c5a3c"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.55,
+            -0.03,
+            2.8
+          ],
+          "size": [
+            0.7,
+            0.01,
+            0.55
+          ],
+          "color": "#bfe6ff"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.48,
+            -0.04,
+            2.717
+          ],
+          "size": [
+            0.35,
+            0.01,
+            0.165
+          ],
+          "color": "#ffffff"
+        }
+      ],
+      "exact": true,
+      "height": 3.4,
+      "radius": 0.0,
+      "by": "base",
+      "source": "base",
+      "place": "wall"
+    },
+    "base_lamps": {
+      "kind": "base_lamps",
+      "name": "base lamps",
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -2.2,
+            1.2,
+            4.7
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.6
+          ],
+          "color": "#3a3030"
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -2.2,
+            1.2,
+            4.3
+          ],
+          "size": [
+            0.9,
+            0.9,
+            0.06
+          ],
+          "color": "#3a3030"
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -1.8,
+            1.2,
+            4.42
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.2
+          ],
+          "color": "#ffb347",
+          "glow": true
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -2.402,
+            1.545,
+            4.42
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.2
+          ],
+          "color": "#ffb347",
+          "glow": true
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -2.396,
+            0.851,
+            4.42
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.2
+          ],
+          "color": "#ffb347",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.2,
+            1.2,
+            4.7
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.6
+          ],
+          "color": "#3a3030"
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.2,
+            1.2,
+            4.3
+          ],
+          "size": [
+            0.9,
+            0.9,
+            0.06
+          ],
+          "color": "#3a3030"
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.6,
+            1.2,
+            4.42
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.2
+          ],
+          "color": "#ffb347",
+          "glow": true
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -0.002,
+            1.545,
+            4.42
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.2
+          ],
+          "color": "#ffb347",
+          "glow": true
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.004,
+            0.851,
+            4.42
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.2
+          ],
+          "color": "#ffb347",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            2.4,
+            1.2,
+            4.7
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.6
+          ],
+          "color": "#3a3030"
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            2.4,
+            1.2,
+            4.3
+          ],
+          "size": [
+            0.9,
+            0.9,
+            0.06
+          ],
+          "color": "#3a3030"
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            2.8,
+            1.2,
+            4.42
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.2
+          ],
+          "color": "#ffb347",
+          "glow": true
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            2.198,
+            1.545,
+            4.42
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.2
+          ],
+          "color": "#ffb347",
+          "glow": true
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            2.204,
+            0.851,
+            4.42
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.2
+          ],
+          "color": "#ffb347",
+          "glow": true
+        }
+      ],
+      "exact": true,
+      "height": 5.0,
+      "radius": 0.0,
+      "by": "base",
+      "source": "base",
+      "place": "wall"
+    },
+    "st_clothes_rail": {
+      "kind": "clothes_rail",
+      "name": "Clothes rail",
+      "looks": "",
+      "place": "wall",
+      "on": "floor",
+      "radius": 0.7,
+      "height": 1.6,
+      "width": 1.323,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.0254
+          ],
+          "size": [
+            1.3227,
+            0.4579,
+            0.0509
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.6105,
+            0.0,
+            0.8089
+          ],
+          "size": [
+            0.0407,
+            0.0407,
+            1.5771
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.6105,
+            0.0,
+            0.8089
+          ],
+          "size": [
+            0.0407,
+            0.0407,
+            1.5771
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            1.5822
+          ],
+          "size": [
+            0.0356,
+            0.0356,
+            1.2617
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.4579,
+            0.0,
+            1.2159
+          ],
+          "size": [
+            0.0814,
+            0.407,
+            0.6512
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3052,
+            0.0,
+            1.2159
+          ],
+          "size": [
+            0.0814,
+            0.407,
+            0.6512
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1526,
+            0.0,
+            1.2159
+          ],
+          "size": [
+            0.0814,
+            0.407,
+            0.6512
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0,
+            0.0,
+            1.2159
+          ],
+          "size": [
+            0.0814,
+            0.407,
+            0.6512
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1526,
+            0.0,
+            1.2159
+          ],
+          "size": [
+            0.0814,
+            0.407,
+            0.6512
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3052,
+            0.0,
+            1.2159
+          ],
+          "size": [
+            0.0814,
+            0.407,
+            0.6512
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#2e3e6b",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.4579,
+            0.0,
+            1.2159
+          ],
+          "size": [
+            0.0814,
+            0.407,
+            0.6512
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#c3a6e8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "clothes_rail",
+      "variant": null,
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_mannequin": {
+      "kind": "mannequin",
+      "name": "Mannequin",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.364,
+      "height": 1.9,
+      "width": 0.606,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0303
+          ],
+          "size": [
+            0.4043,
+            0.4043,
+            0.0606
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.4548
+          ],
+          "size": [
+            0.0404,
+            0.0404,
+            0.8085
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            1.0612
+          ],
+          "size": [
+            0.6064,
+            0.4043,
+            0.7074
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            1.4149
+          ],
+          "size": [
+            0.4043,
+            0.2628,
+            0.3032
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            1.617
+          ],
+          "size": [
+            0.1011,
+            0.1011,
+            0.1213
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            1.7686
+          ],
+          "size": [
+            0.2223,
+            0.2426,
+            0.2628
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "mannequin",
+      "variant": "pink",
+      "category": "Shop",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_standing_mirror": {
+      "kind": "standing_mirror",
+      "name": "Standing mirror",
+      "looks": "",
+      "place": "wall",
+      "on": "floor",
+      "radius": 0.364,
+      "height": 1.7,
+      "width": 0.6,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.181,
+            0.9
+          ],
+          "size": [
+            0.6,
+            0.05,
+            1.6
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.211,
+            0.9
+          ],
+          "size": [
+            0.5,
+            0.01,
+            1.48
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#cfe8f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1,
+            -0.217,
+            1.1
+          ],
+          "size": [
+            0.1,
+            0.004,
+            0.6
+          ],
+          "rot": [
+            0,
+            20,
+            0
+          ],
+          "color": "#ffffff",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.019,
+            0.02
+          ],
+          "size": [
+            0.5,
+            0.4,
+            0.04
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b88a22",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "standing_mirror",
+      "variant": null,
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_shoe_rack": {
+      "kind": "shoe_rack",
+      "name": "Shoe rack",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.449,
+      "height": 0.42,
+      "width": 0.84,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.21
+          ],
+          "size": [
+            0.84,
+            0.315,
+            0.042
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.021
+          ],
+          "size": [
+            0.84,
+            0.315,
+            0.042
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.399,
+            0.0,
+            0.21
+          ],
+          "size": [
+            0.042,
+            0.315,
+            0.42
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.399,
+            0.0,
+            0.21
+          ],
+          "size": [
+            0.042,
+            0.315,
+            0.42
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2625,
+            0.0,
+            0.2835
+          ],
+          "size": [
+            0.126,
+            0.273,
+            0.105
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.084,
+            0.0,
+            0.2835
+          ],
+          "size": [
+            0.126,
+            0.273,
+            0.105
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0945,
+            0.0,
+            0.2835
+          ],
+          "size": [
+            0.126,
+            0.273,
+            0.105
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.273,
+            0.0,
+            0.2835
+          ],
+          "size": [
+            0.126,
+            0.273,
+            0.105
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "shoe_rack",
+      "variant": null,
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_pouf": {
+      "kind": "pouf",
+      "name": "Pouf",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.37,
+      "height": 0.4,
+      "width": 0.524,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.1905
+          ],
+          "size": [
+            0.5238,
+            0.5238,
+            0.381
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9a764",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.3905
+          ],
+          "size": [
+            0.4762,
+            0.4762,
+            0.019
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "pouf",
+      "variant": "tan",
+      "category": "Furniture",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_hat_stand": {
+      "kind": "hat_stand",
+      "name": "Hat stand",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.418,
+      "height": 1.75,
+      "width": 0.756,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0199
+          ],
+          "size": [
+            0.3977,
+            0.3977,
+            0.0398
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.7955
+          ],
+          "size": [
+            0.0497,
+            0.0497,
+            1.5909
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            1.5909
+          ],
+          "size": [
+            0.358,
+            0.358,
+            0.0298
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            1.6705
+          ],
+          "size": [
+            0.2187,
+            0.2187,
+            0.1591
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1989,
+            0.0,
+            1.2926
+          ],
+          "size": [
+            0.358,
+            0.358,
+            0.0298
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1989,
+            0.0,
+            1.3722
+          ],
+          "size": [
+            0.2187,
+            0.2187,
+            0.1591
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1989,
+            0.0,
+            1.0938
+          ],
+          "size": [
+            0.358,
+            0.358,
+            0.0298
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9a764",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1989,
+            0.0,
+            1.1733
+          ],
+          "size": [
+            0.2187,
+            0.2187,
+            0.1591
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9a764",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "hat_stand",
+      "variant": null,
+      "category": "Shop",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_shopping_bags": {
+      "kind": "shopping_bags",
+      "name": "Shopping bags",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.465,
+      "height": 0.6,
+      "width": 0.9,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.3,
+            -0.0477,
+            0.25
+          ],
+          "size": [
+            0.3,
+            0.14,
+            0.5
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3,
+            -0.0477,
+            0.55
+          ],
+          "size": [
+            0.14,
+            0.02,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3,
+            -0.1197,
+            0.28
+          ],
+          "size": [
+            0.14,
+            0.005,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0522,
+            0.25
+          ],
+          "size": [
+            0.3,
+            0.14,
+            0.5
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0522,
+            0.55
+          ],
+          "size": [
+            0.14,
+            0.02,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0197,
+            0.28
+          ],
+          "size": [
+            0.14,
+            0.005,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3,
+            -0.0477,
+            0.25
+          ],
+          "size": [
+            0.3,
+            0.14,
+            0.5
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3,
+            -0.0477,
+            0.55
+          ],
+          "size": [
+            0.14,
+            0.02,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3,
+            -0.1197,
+            0.28
+          ],
+          "size": [
+            0.14,
+            0.005,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "shopping_bags",
+      "variant": null,
+      "category": "Shop",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_side_table": {
+      "kind": "side_table",
+      "name": "Side table",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.36,
+      "height": 0.58,
+      "width": 0.509,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.5546
+          ],
+          "size": [
+            0.5088,
+            0.5088,
+            0.0509
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.2798
+          ],
+          "size": [
+            0.0712,
+            0.0712,
+            0.5291
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0254
+          ],
+          "size": [
+            0.346,
+            0.346,
+            0.0509
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "side_table",
+      "variant": null,
+      "category": "Furniture",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_perfume": {
+      "kind": "perfume",
+      "name": "Perfume bottles",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.076,
+      "height": 0.14,
+      "width": 0.144,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.035,
+            0.0,
+            0.0516
+          ],
+          "size": [
+            0.0737,
+            0.0368,
+            0.1032
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.035,
+            0.0,
+            0.1216
+          ],
+          "size": [
+            0.0368,
+            0.0368,
+            0.0368
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0461,
+            0.0,
+            0.0368
+          ],
+          "size": [
+            0.0516,
+            0.0516,
+            0.0737
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#c3a6e8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0461,
+            0.0,
+            0.0884
+          ],
+          "size": [
+            0.0368,
+            0.0368,
+            0.0295
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "perfume",
+      "variant": "pink",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_jazz_clink",
+  "textures": {},
+  "particles": [],
+  "created": 0,
+  "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#b8ccff",
+      0.55
+    ],
+    "rim": [
+      "#fff0e0",
+      1200.0
+    ]
+  },
+  "contact_shadows": true,
+  "materials": {
+    "floor": "wood",
+    "wall": "plaster"
+  },
+  "room": [
+    10.0,
+    8.0
+  ],
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      2.2
+    ],
+    "mirror": [
+      0.0,
+      2.64
+    ]
+  }
+}

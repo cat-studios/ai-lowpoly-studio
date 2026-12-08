@@ -175,6 +175,26 @@
       "rot": 0.0,
       "z": 0.0,
       "scale": 1.0
+    },
+    {
+      "kind": "st_hat_stand",
+      "pos": [
+        3.9,
+        2.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_teacup",
+      "pos": [
+        -2.65,
+        1.35
+      ],
+      "rot": 0.0,
+      "z": 0.9,
+      "scale": 1.0
     }
   ],
   "custom_props": {
@@ -2123,7 +2143,8 @@
             0
           ],
           "color": "#3f8a45",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "box",
@@ -2163,7 +2184,8 @@
             0
           ],
           "color": "#3f8a45",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "box",
@@ -2183,7 +2205,8 @@
             0
           ],
           "color": "#3f8a45",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "box",
@@ -2203,7 +2226,8 @@
             0
           ],
           "color": "#3f8a45",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "box",
@@ -3706,7 +3730,8 @@
             0
           ],
           "color": "#3f8a45",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "box",
@@ -3726,7 +3751,8 @@
             0
           ],
           "color": "#efe3c8",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "box",
@@ -3746,7 +3772,8 @@
             0
           ],
           "color": "#3f8a45",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "box",
@@ -3766,7 +3793,8 @@
             45
           ],
           "color": "#e8b83a",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         }
       ],
       "complex": false,
@@ -3775,6 +3803,288 @@
       "stock": "rug_long",
       "variant": "green",
       "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_hat_stand": {
+      "kind": "hat_stand",
+      "name": "Hat stand",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.418,
+      "height": 1.75,
+      "width": 0.756,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0199
+          ],
+          "size": [
+            0.3977,
+            0.3977,
+            0.0398
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.7955
+          ],
+          "size": [
+            0.0497,
+            0.0497,
+            1.5909
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            1.5909
+          ],
+          "size": [
+            0.358,
+            0.358,
+            0.0298
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            1.6705
+          ],
+          "size": [
+            0.2187,
+            0.2187,
+            0.1591
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1989,
+            0.0,
+            1.2926
+          ],
+          "size": [
+            0.358,
+            0.358,
+            0.0298
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1989,
+            0.0,
+            1.3722
+          ],
+          "size": [
+            0.2187,
+            0.2187,
+            0.1591
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1989,
+            0.0,
+            1.0938
+          ],
+          "size": [
+            0.358,
+            0.358,
+            0.0298
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9a764",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1989,
+            0.0,
+            1.1733
+          ],
+          "size": [
+            0.2187,
+            0.2187,
+            0.1591
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9a764",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "hat_stand",
+      "variant": null,
+      "category": "Shop",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_teacup": {
+      "kind": "teacup",
+      "name": "Teacup",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.096,
+      "height": 0.08,
+      "width": 0.144,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.008,
+            0.0,
+            0.0048
+          ],
+          "size": [
+            0.128,
+            0.128,
+            0.0096
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.008,
+            0.0,
+            0.0448
+          ],
+          "size": [
+            0.096,
+            0.096,
+            0.0704
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.008,
+            0.0,
+            0.0768
+          ],
+          "size": [
+            0.0832,
+            0.0832,
+            0.0064
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b07a3e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.056,
+            0.0,
+            0.0448
+          ],
+          "size": [
+            0.032,
+            0.032,
+            0.0096
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "teacup",
+      "variant": "white",
+      "category": "Kitchen",
       "exact": true,
       "checked": true,
       "size_checked": true

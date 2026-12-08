@@ -1,0 +1,1390 @@
+{
+  "id": "r_courtroom",
+  "name": "Courtroom",
+  "description": "A wood-panelled courtroom: the judge's bench, the witness stand, scales of justice, a flag and lawyers' tables.",
+  "words": "court courtroom judge trial lawyer law guilty verdict jury witness objection sentence case legal",
+  "theme": "ready:r_courtroom",
+  "style": "ready",
+  "ready": true,
+  "indoor": true,
+  "light": "day",
+  "night": false,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#7a5232",
+      "#6a4628"
+    ],
+    "wall": "#8a6a4a",
+    "trim": "#3a2614",
+    "accent": "#2a4a8a",
+    "fog": "#4a3828"
+  },
+  "floor": "planks",
+  "fog": [
+    12.0,
+    30.0
+  ],
+  "props": [
+    {
+      "kind": "base_lamps",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_judge_bench",
+      "pos": [
+        0.0,
+        3.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_witness_stand",
+      "pos": [
+        -2.4,
+        2.6
+      ],
+      "rot": 0.5236,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_scales_of_justice",
+      "pos": [
+        2.2,
+        3.5
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_flag__blue",
+      "pos": [
+        3.6,
+        3.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_dining_table__dark",
+      "pos": [
+        2.2,
+        0.8
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_dining_chair__dark",
+      "pos": [
+        2.2,
+        0.1
+      ],
+      "rot": 3.1416,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_paper_stack",
+      "pos": [
+        2.0,
+        0.8
+      ],
+      "rot": 0.0,
+      "z": 0.9,
+      "scale": 1.0
+    },
+    {
+      "kind": "bench",
+      "pos": [
+        -3.7,
+        0.6
+      ],
+      "rot": 1.5708,
+      "z": 0.0,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "base_lamps": {
+      "kind": "base_lamps",
+      "name": "base lamps",
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -2.2,
+            1.2,
+            4.7
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.6
+          ],
+          "color": "#3a3030"
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -2.2,
+            1.2,
+            4.3
+          ],
+          "size": [
+            0.9,
+            0.9,
+            0.06
+          ],
+          "color": "#3a3030"
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -1.8,
+            1.2,
+            4.42
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.2
+          ],
+          "color": "#ffb347",
+          "glow": true
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -2.402,
+            1.545,
+            4.42
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.2
+          ],
+          "color": "#ffb347",
+          "glow": true
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -2.396,
+            0.851,
+            4.42
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.2
+          ],
+          "color": "#ffb347",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.2,
+            1.2,
+            4.7
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.6
+          ],
+          "color": "#3a3030"
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.2,
+            1.2,
+            4.3
+          ],
+          "size": [
+            0.9,
+            0.9,
+            0.06
+          ],
+          "color": "#3a3030"
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.6,
+            1.2,
+            4.42
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.2
+          ],
+          "color": "#ffb347",
+          "glow": true
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -0.002,
+            1.545,
+            4.42
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.2
+          ],
+          "color": "#ffb347",
+          "glow": true
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.004,
+            0.851,
+            4.42
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.2
+          ],
+          "color": "#ffb347",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            2.4,
+            1.2,
+            4.7
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.6
+          ],
+          "color": "#3a3030"
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            2.4,
+            1.2,
+            4.3
+          ],
+          "size": [
+            0.9,
+            0.9,
+            0.06
+          ],
+          "color": "#3a3030"
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            2.8,
+            1.2,
+            4.42
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.2
+          ],
+          "color": "#ffb347",
+          "glow": true
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            2.198,
+            1.545,
+            4.42
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.2
+          ],
+          "color": "#ffb347",
+          "glow": true
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            2.204,
+            0.851,
+            4.42
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.2
+          ],
+          "color": "#ffb347",
+          "glow": true
+        }
+      ],
+      "exact": true,
+      "height": 5.0,
+      "radius": 0.0,
+      "by": "base",
+      "source": "base",
+      "place": "wall"
+    },
+    "st_judge_bench": {
+      "kind": "judge_bench",
+      "name": "Judge's bench",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.391,
+      "height": 2.2,
+      "width": 2.5,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.16,
+            0.65
+          ],
+          "size": [
+            2.4,
+            0.8,
+            1.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.58,
+            0.65
+          ],
+          "size": [
+            2.2,
+            0.04,
+            1.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a5a3a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.16,
+            1.32
+          ],
+          "size": [
+            2.5,
+            0.9,
+            0.05
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.59,
+            0.8
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0.02
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.54,
+            1.5
+          ],
+          "size": [
+            0.7,
+            0.14,
+            1.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a83a36",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.34,
+            0.9
+          ],
+          "size": [
+            0.6,
+            0.5,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a83a36",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "judge_bench",
+      "variant": null,
+      "category": "Court",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_witness_stand": {
+      "kind": "witness_stand",
+      "name": "Witness stand",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.495,
+      "height": 1.1,
+      "width": 0.77,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.3704
+          ],
+          "size": [
+            0.7407,
+            0.5926,
+            0.7407
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.7556
+          ],
+          "size": [
+            0.7704,
+            0.6222,
+            0.0296
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.1481,
+            0.8148
+          ],
+          "size": [
+            0.0741,
+            0.0741,
+            0.0593
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.1481,
+            0.963
+          ],
+          "size": [
+            0.0222,
+            0.0222,
+            0.2593
+          ],
+          "rot": [
+            25,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0889,
+            1.0741
+          ],
+          "size": [
+            0.0519,
+            0.0519,
+            0.0519
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "witness_stand",
+      "variant": null,
+      "category": "Court",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_scales_of_justice": {
+      "kind": "scales_of_justice",
+      "name": "Scales of justice",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.592,
+      "height": 0.95,
+      "width": 1.142,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0311
+          ],
+          "size": [
+            0.3115,
+            0.3115,
+            0.0623
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.4672
+          ],
+          "size": [
+            0.0415,
+            0.0415,
+            0.9344
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.9344
+          ],
+          "size": [
+            0.9344,
+            0.0311,
+            0.0311
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.4153,
+            0.0,
+            0.571
+          ],
+          "size": [
+            0.3115,
+            0.3115,
+            0.0311
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.4153,
+            0.0,
+            0.6749
+          ],
+          "size": [
+            0.3115,
+            0.3115,
+            0.0311
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -0.4153,
+            0.0,
+            0.7475
+          ],
+          "size": [
+            0.3115,
+            0.3115,
+            0.3634
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.4153,
+            0.0,
+            0.8098
+          ],
+          "size": [
+            0.3115,
+            0.3115,
+            0.2596
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "scales_of_justice",
+      "variant": null,
+      "category": "Court",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_flag__blue": {
+      "kind": "flag",
+      "name": "Flag",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.53,
+      "height": 1.85,
+      "width": 1.019,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.3626,
+            0.0,
+            0.0294
+          ],
+          "size": [
+            0.2937,
+            0.2937,
+            0.0587
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.3626,
+            0.0,
+            0.881
+          ],
+          "size": [
+            0.0685,
+            0.0685,
+            1.7619
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.3626,
+            0.0,
+            1.7913
+          ],
+          "size": [
+            0.1175,
+            0.1175,
+            0.1175
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1179,
+            0.0,
+            1.4683
+          ],
+          "size": [
+            0.4503,
+            0.0392,
+            0.5481
+          ],
+          "rot": [
+            0,
+            0,
+            6
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.303,
+            -0.0196,
+            1.4389
+          ],
+          "size": [
+            0.4111,
+            0.0392,
+            0.5481
+          ],
+          "rot": [
+            0,
+            0,
+            -6
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "flag",
+      "variant": "blue",
+      "category": "Outdoors",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_dining_table__dark": {
+      "kind": "dining_table",
+      "name": "Dining table",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.888,
+      "height": 0.9,
+      "width": 1.548,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.7161
+          ],
+          "size": [
+            1.5484,
+            0.871,
+            0.0581
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.7452
+          ],
+          "size": [
+            0.4839,
+            0.871,
+            0.0039
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.3871,
+            0.0,
+            0.7935
+          ],
+          "size": [
+            0.1935,
+            0.1935,
+            0.029
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.3871,
+            0.0,
+            0.7935
+          ],
+          "size": [
+            0.1935,
+            0.1935,
+            0.029
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.8323
+          ],
+          "size": [
+            0.0968,
+            0.0968,
+            0.1355
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#bfe6f5",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.6532,
+            -0.3145,
+            0.3484
+          ],
+          "size": [
+            0.0677,
+            0.0677,
+            0.6968
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.6532,
+            0.3145,
+            0.3484
+          ],
+          "size": [
+            0.0677,
+            0.0677,
+            0.6968
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.6532,
+            -0.3145,
+            0.3484
+          ],
+          "size": [
+            0.0677,
+            0.0677,
+            0.6968
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.6532,
+            0.3145,
+            0.3484
+          ],
+          "size": [
+            0.0677,
+            0.0677,
+            0.6968
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "dining_table",
+      "variant": "dark",
+      "category": "Furniture",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_dining_chair__dark": {
+      "kind": "dining_chair",
+      "name": "Dining chair",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.313,
+      "height": 1.03,
+      "width": 0.442,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.4522
+          ],
+          "size": [
+            0.4421,
+            0.4421,
+            0.0502
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.201,
+            0.7537
+          ],
+          "size": [
+            0.4421,
+            0.0402,
+            0.5527
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.1909,
+            0.8039
+          ],
+          "size": [
+            0.3015,
+            0.0201,
+            0.3015
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1909,
+            -0.1909,
+            0.2211
+          ],
+          "size": [
+            0.0402,
+            0.0402,
+            0.4421
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1909,
+            0.1909,
+            0.2211
+          ],
+          "size": [
+            0.0402,
+            0.0402,
+            0.4421
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1909,
+            -0.1909,
+            0.2211
+          ],
+          "size": [
+            0.0402,
+            0.0402,
+            0.4421
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1909,
+            0.1909,
+            0.2211
+          ],
+          "size": [
+            0.0402,
+            0.0402,
+            0.4421
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "dining_chair",
+      "variant": "dark",
+      "category": "Furniture",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_paper_stack": {
+      "kind": "paper_stack",
+      "name": "Stack of paper",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.186,
+      "height": 0.12,
+      "width": 0.326,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.0069,
+            0.0,
+            0.0462
+          ],
+          "size": [
+            0.2769,
+            0.2077,
+            0.0923
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0116,
+            0.0,
+            0.1015
+          ],
+          "size": [
+            0.2769,
+            0.2077,
+            0.0185
+          ],
+          "rot": [
+            0,
+            0,
+            8
+          ],
+          "color": "#f6f0dc",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0161,
+            0.0,
+            0.1154
+          ],
+          "size": [
+            0.2769,
+            0.2077,
+            0.0092
+          ],
+          "rot": [
+            0,
+            0,
+            -5
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "paper_stack",
+      "variant": null,
+      "category": "Office",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_room",
+  "textures": {},
+  "particles": [],
+  "created": 0,
+  "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#b8ccff",
+      0.55
+    ],
+    "rim": [
+      "#ffe0b0",
+      1200.0
+    ]
+  },
+  "contact_shadows": true,
+  "materials": {
+    "floor": "wood",
+    "wall": "wood"
+  },
+  "room": [
+    10.0,
+    8.0
+  ],
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      2.2
+    ],
+    "judge": [
+      0.0,
+      1.21
+    ]
+  }
+}

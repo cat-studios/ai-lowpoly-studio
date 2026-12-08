@@ -1,0 +1,1885 @@
+{
+  "id": "r_circus",
+  "name": "Circus",
+  "description": "Outside the circus at sunset: the big striped top, a ring toss stall, a cotton candy cart and popcorn.",
+  "words": "circus clown big top ringmaster acrobat juggler juggling tent carnival show trapeze lion tamer",
+  "theme": "ready:r_circus",
+  "style": "ready",
+  "ready": true,
+  "indoor": false,
+  "light": "sunset",
+  "night": false,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#7aa84a"
+    ],
+    "wall": "#ffe0c0",
+    "trim": "#c84a3a",
+    "accent": "#ffd36b",
+    "fog": "#ffc8a0"
+  },
+  "floor": "grass",
+  "fog": [
+    16.0,
+    48.0
+  ],
+  "props": [
+    {
+      "kind": "tree",
+      "pos": [
+        -10.55,
+        10.96
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.39
+    },
+    {
+      "kind": "bush",
+      "pos": [
+        -8.27,
+        10.1
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.58
+    },
+    {
+      "kind": "tree",
+      "pos": [
+        -5.09,
+        11.89
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.47
+    },
+    {
+      "kind": "tree",
+      "pos": [
+        -2.56,
+        11.42
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.57
+    },
+    {
+      "kind": "tree",
+      "pos": [
+        -0.3,
+        9.99
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.21
+    },
+    {
+      "kind": "tree",
+      "pos": [
+        2.49,
+        9.82
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.14
+    },
+    {
+      "kind": "bush",
+      "pos": [
+        5.33,
+        11.38
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.42
+    },
+    {
+      "kind": "tree",
+      "pos": [
+        7.75,
+        9.86
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.12
+    },
+    {
+      "kind": "tree",
+      "pos": [
+        10.96,
+        10.42
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.52
+    },
+    {
+      "kind": "hill",
+      "pos": [
+        -6.0,
+        18.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 9.0
+    },
+    {
+      "kind": "hill",
+      "pos": [
+        7.0,
+        20.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 11.0
+    },
+    {
+      "kind": "st_circus_tent",
+      "pos": [
+        0.6,
+        9.5
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_ring_toss",
+      "pos": [
+        -2.6,
+        3.2
+      ],
+      "rot": 0.3491,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_cotton_candy_cart",
+      "pos": [
+        2.8,
+        3.0
+      ],
+      "rot": -0.5236,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_popcorn_machine",
+      "pos": [
+        -3.6,
+        1.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_balloon__blue",
+      "pos": [
+        3.6,
+        1.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_flag__red",
+      "pos": [
+        -4.4,
+        6.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_flag__yellow",
+      "pos": [
+        4.6,
+        6.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "barrel",
+      "pos": [
+        1.8,
+        0.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_string_lights__colour",
+      "pos": [
+        0.0,
+        5.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "st_circus_tent": {
+      "kind": "circus_tent",
+      "name": "Circus tent",
+      "looks": "",
+      "place": "far",
+      "on": "floor",
+      "radius": 6.006,
+      "height": 6.8,
+      "width": 8.494,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            1.5167
+          ],
+          "size": [
+            8.0892,
+            8.0892,
+            3.0335
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            4.5502
+          ],
+          "size": [
+            8.4937,
+            8.4937,
+            3.0335
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            4.0446,
+            0.0,
+            1.5167
+          ],
+          "size": [
+            0.91,
+            0.0506,
+            3.0335
+          ],
+          "rot": [
+            0,
+            0,
+            90.0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            3.5019,
+            2.0237,
+            1.5167
+          ],
+          "size": [
+            0.91,
+            0.0506,
+            3.0335
+          ],
+          "rot": [
+            0,
+            0,
+            120.02298846485513
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            2.0195,
+            3.5044,
+            1.5167
+          ],
+          "size": [
+            0.91,
+            0.0506,
+            3.0335
+          ],
+          "rot": [
+            0,
+            0,
+            150.04597692971026
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0049,
+            4.0446,
+            1.5167
+          ],
+          "size": [
+            0.91,
+            0.0506,
+            3.0335
+          ],
+          "rot": [
+            0,
+            0,
+            180.0689653945654
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -2.0279,
+            3.4995,
+            1.5167
+          ],
+          "size": [
+            0.91,
+            0.0506,
+            3.0335
+          ],
+          "rot": [
+            0,
+            0,
+            210.09195385942056
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -3.5068,
+            2.0153,
+            1.5167
+          ],
+          "size": [
+            0.91,
+            0.0506,
+            3.0335
+          ],
+          "rot": [
+            0,
+            0,
+            240.1149423242757
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -4.0446,
+            -0.0097,
+            1.5167
+          ],
+          "size": [
+            0.91,
+            0.0506,
+            3.0335
+          ],
+          "rot": [
+            0,
+            0,
+            270.1379307891308
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -3.497,
+            -2.0321,
+            1.5167
+          ],
+          "size": [
+            0.91,
+            0.0506,
+            3.0335
+          ],
+          "rot": [
+            0,
+            0,
+            300.160919253986
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -2.0111,
+            -3.5092,
+            1.5167
+          ],
+          "size": [
+            0.91,
+            0.0506,
+            3.0335
+          ],
+          "rot": [
+            0,
+            0,
+            330.1839077188411
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0146,
+            -4.0446,
+            1.5167
+          ],
+          "size": [
+            0.91,
+            0.0506,
+            3.0335
+          ],
+          "rot": [
+            0,
+            0,
+            360.20689618369624
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            2.0363,
+            -3.4946,
+            1.5167
+          ],
+          "size": [
+            0.91,
+            0.0506,
+            3.0335
+          ],
+          "rot": [
+            0,
+            0,
+            390.2298846485514
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            3.5116,
+            -2.0068,
+            1.5167
+          ],
+          "size": [
+            0.91,
+            0.0506,
+            3.0335
+          ],
+          "rot": [
+            0,
+            0,
+            420.2528731134065
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -4.0648,
+            1.2134
+          ],
+          "size": [
+            1.8201,
+            0.0506,
+            2.4268
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#30303a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            6.3703
+          ],
+          "size": [
+            0.0607,
+            0.0607,
+            0.8089
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2528,
+            0.0,
+            6.6736
+          ],
+          "size": [
+            0.4045,
+            0.0202,
+            0.2528
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "circus_tent",
+      "variant": null,
+      "category": "Fairground",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_ring_toss": {
+      "kind": "ring_toss",
+      "name": "Ring toss game",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.882,
+      "height": 1.1,
+      "width": 1.578,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.3946
+          ],
+          "size": [
+            1.5785,
+            0.7892,
+            0.7892
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.7991
+          ],
+          "size": [
+            1.4798,
+            0.6906,
+            0.0197
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.4933,
+            -0.1973,
+            0.9372
+          ],
+          "size": [
+            0.0395,
+            0.0395,
+            0.2762
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#bfe6f5",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.4933,
+            0.1973,
+            0.9372
+          ],
+          "size": [
+            0.0395,
+            0.0395,
+            0.2762
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#bfe6f5",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.1973,
+            0.9372
+          ],
+          "size": [
+            0.0395,
+            0.0395,
+            0.2762
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#bfe6f5",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.1973,
+            0.9372
+          ],
+          "size": [
+            0.0395,
+            0.0395,
+            0.2762
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#bfe6f5",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.4933,
+            -0.1973,
+            0.9372
+          ],
+          "size": [
+            0.0395,
+            0.0395,
+            0.2762
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#bfe6f5",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.4933,
+            0.1973,
+            0.9372
+          ],
+          "size": [
+            0.0395,
+            0.0395,
+            0.2762
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#bfe6f5",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.1973,
+            1.0852
+          ],
+          "size": [
+            0.1381,
+            0.1381,
+            0.0296
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.4933,
+            -0.1973,
+            0.8484
+          ],
+          "size": [
+            0.1381,
+            0.1381,
+            0.0296
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "ring_toss",
+      "variant": null,
+      "category": "Fairground",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_cotton_candy_cart": {
+      "kind": "cotton_candy_cart",
+      "name": "Cotton candy cart",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.99,
+      "height": 2.5,
+      "width": 1.4,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.5
+          ],
+          "size": [
+            1.0,
+            0.6,
+            0.5
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f7c1d2",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.85
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "size": [
+            0.4,
+            0.4,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            1.6
+          ],
+          "size": [
+            0.03,
+            0.03,
+            1.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            2.3
+          ],
+          "size": [
+            1.4,
+            1.4,
+            0.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.3,
+            -0.2,
+            1.25
+          ],
+          "size": [
+            0.25,
+            0.25,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.3,
+            -0.2,
+            1.05
+          ],
+          "size": [
+            0.02,
+            0.02,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.5,
+            -0.2,
+            0.12
+          ],
+          "size": [
+            0.24,
+            0.24,
+            0.06
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.5,
+            0.2,
+            0.12
+          ],
+          "size": [
+            0.24,
+            0.24,
+            0.06
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.5,
+            -0.2,
+            0.12
+          ],
+          "size": [
+            0.24,
+            0.24,
+            0.06
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.5,
+            0.2,
+            0.12
+          ],
+          "size": [
+            0.24,
+            0.24,
+            0.06
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "cotton_candy_cart",
+      "variant": null,
+      "category": "Fairground",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_popcorn_machine": {
+      "kind": "popcorn_machine",
+      "name": "Popcorn machine",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.448,
+      "height": 1.62,
+      "width": 0.7,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.005,
+            0.3
+          ],
+          "size": [
+            0.7,
+            0.55,
+            0.6
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.005,
+            0.95
+          ],
+          "size": [
+            0.66,
+            0.5,
+            0.7
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#cfe8f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.005,
+            0.65
+          ],
+          "size": [
+            0.62,
+            0.46,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.005,
+            1.36
+          ],
+          "size": [
+            0.7,
+            0.55,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.005,
+            1.15
+          ],
+          "size": [
+            0.2,
+            0.2,
+            0.16
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            0.0,
+            0.005,
+            1.52
+          ],
+          "size": [
+            0.5,
+            0.4,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.275,
+            0.35
+          ],
+          "size": [
+            0.5,
+            0.01,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "popcorn_machine",
+      "variant": null,
+      "category": "Fun",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_balloon__blue": {
+      "kind": "balloon",
+      "name": "Balloon",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.212,
+      "height": 0.73,
+      "width": 0.3,
+      "parts": [
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            0.55
+          ],
+          "size": [
+            0.3,
+            0.3,
+            0.36
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            0.36
+          ],
+          "size": [
+            0.04,
+            0.04,
+            0.04
+          ],
+          "rot": [
+            180,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.17
+          ],
+          "size": [
+            0.006,
+            0.006,
+            0.34
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "balloon",
+      "variant": "blue",
+      "category": "Party",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_flag__red": {
+      "kind": "flag",
+      "name": "Flag",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.53,
+      "height": 1.85,
+      "width": 1.019,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.3626,
+            0.0,
+            0.0294
+          ],
+          "size": [
+            0.2937,
+            0.2937,
+            0.0587
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.3626,
+            0.0,
+            0.881
+          ],
+          "size": [
+            0.0685,
+            0.0685,
+            1.7619
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.3626,
+            0.0,
+            1.7913
+          ],
+          "size": [
+            0.1175,
+            0.1175,
+            0.1175
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1179,
+            0.0,
+            1.4683
+          ],
+          "size": [
+            0.4503,
+            0.0392,
+            0.5481
+          ],
+          "rot": [
+            0,
+            0,
+            6
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.303,
+            -0.0196,
+            1.4389
+          ],
+          "size": [
+            0.4111,
+            0.0392,
+            0.5481
+          ],
+          "rot": [
+            0,
+            0,
+            -6
+          ],
+          "color": "#d9524a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "flag",
+      "variant": "red",
+      "category": "Outdoors",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_flag__yellow": {
+      "kind": "flag",
+      "name": "Flag",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.53,
+      "height": 1.85,
+      "width": 1.019,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.3626,
+            0.0,
+            0.0294
+          ],
+          "size": [
+            0.2937,
+            0.2937,
+            0.0587
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.3626,
+            0.0,
+            0.881
+          ],
+          "size": [
+            0.0685,
+            0.0685,
+            1.7619
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.3626,
+            0.0,
+            1.7913
+          ],
+          "size": [
+            0.1175,
+            0.1175,
+            0.1175
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1179,
+            0.0,
+            1.4683
+          ],
+          "size": [
+            0.4503,
+            0.0392,
+            0.5481
+          ],
+          "rot": [
+            0,
+            0,
+            6
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.303,
+            -0.0196,
+            1.4389
+          ],
+          "size": [
+            0.4111,
+            0.0392,
+            0.5481
+          ],
+          "rot": [
+            0,
+            0,
+            -6
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "flag",
+      "variant": "yellow",
+      "category": "Outdoors",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_string_lights__colour": {
+      "kind": "string_lights",
+      "name": "String lights",
+      "looks": "",
+      "place": "wall",
+      "on": "wall",
+      "radius": 1.151,
+      "height": 0.2,
+      "width": 2.34,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.1941
+          ],
+          "size": [
+            0.0117,
+            0.0117,
+            2.34
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -1.1213,
+            0.0,
+            0.1551
+          ],
+          "size": [
+            0.0585,
+            0.0585,
+            0.078
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.936,
+            0.0,
+            0.1008
+          ],
+          "size": [
+            0.0585,
+            0.0585,
+            0.078
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.7508,
+            0.0,
+            0.0589
+          ],
+          "size": [
+            0.0585,
+            0.0585,
+            0.078
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.5655,
+            0.0,
+            0.039
+          ],
+          "size": [
+            0.0585,
+            0.0585,
+            0.078
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.3803,
+            0.0,
+            0.0458
+          ],
+          "size": [
+            0.0585,
+            0.0585,
+            0.078
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.195,
+            0.0,
+            0.0776
+          ],
+          "size": [
+            0.0585,
+            0.0585,
+            0.078
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0098,
+            0.0,
+            0.1271
+          ],
+          "size": [
+            0.0585,
+            0.0585,
+            0.078
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.1755,
+            0.0,
+            0.1271
+          ],
+          "size": [
+            0.0585,
+            0.0585,
+            0.078
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.3608,
+            0.0,
+            0.0776
+          ],
+          "size": [
+            0.0585,
+            0.0585,
+            0.078
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.546,
+            0.0,
+            0.0458
+          ],
+          "size": [
+            0.0585,
+            0.0585,
+            0.078
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.7313,
+            0.0,
+            0.039
+          ],
+          "size": [
+            0.0585,
+            0.0585,
+            0.078
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.9165,
+            0.0,
+            0.0589
+          ],
+          "size": [
+            0.0585,
+            0.0585,
+            0.078
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            1.1018,
+            0.0,
+            0.1008
+          ],
+          "size": [
+            0.0585,
+            0.0585,
+            0.078
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "string_lights",
+      "variant": "colour",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_city",
+  "textures": {},
+  "particles": [],
+  "created": 0,
+  "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#8f9cff",
+      0.5
+    ],
+    "rim": [
+      "#ffa060",
+      1400.0
+    ]
+  },
+  "contact_shadows": true,
+  "materials": {
+    "floor": "grass",
+    "wall": "plaster"
+  },
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      3.0
+    ],
+    "tent": [
+      0.6,
+      7.5
+    ]
+  }
+}

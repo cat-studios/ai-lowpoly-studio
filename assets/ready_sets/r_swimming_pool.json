@@ -1,0 +1,1813 @@
+{
+  "id": "r_swimming_pool",
+  "name": "Swimming Pool",
+  "description": "A sunny pool deck: a blue pool with a lifebuoy, sun loungers, an umbrella, a lifeguard chair and palm trees.",
+  "words": "swimming pool pool swim swimming pool party summer splash lifeguard dive diving float sunbathe hotel pool",
+  "theme": "ready:r_swimming_pool",
+  "style": "ready",
+  "ready": true,
+  "indoor": false,
+  "light": "day",
+  "night": false,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#f0f0ea",
+      "#d8e8ec"
+    ],
+    "wall": "#bfe6ff",
+    "trim": "#7aa0b0",
+    "accent": "#ff7a5a",
+    "fog": "#d8f0ff"
+  },
+  "floor": "checker",
+  "fog": [
+    16.0,
+    48.0
+  ],
+  "props": [
+    {
+      "kind": "st_pond",
+      "pos": [
+        0.6,
+        4.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 2.0
+    },
+    {
+      "kind": "st_lifebuoy",
+      "pos": [
+        -1.6,
+        2.4
+      ],
+      "rot": 0.3491,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_beach_chair__blue",
+      "pos": [
+        -3.0,
+        1.6
+      ],
+      "rot": 0.5236,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_beach_chair__yellow",
+      "pos": [
+        -3.6,
+        3.2
+      ],
+      "rot": 0.6981,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "umbrella",
+      "pos": [
+        -3.4,
+        2.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_lifeguard_tower",
+      "pos": [
+        3.8,
+        6.0
+      ],
+      "rot": -0.5236,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_palm_tree",
+      "pos": [
+        -4.4,
+        6.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_palm_tree",
+      "pos": [
+        4.8,
+        3.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_beach_towel__pink",
+      "pos": [
+        2.6,
+        0.8
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_cooler_box__blue",
+      "pos": [
+        3.2,
+        1.8
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "st_pond": {
+      "kind": "pond",
+      "name": "Pond",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.493,
+      "height": 0.1,
+      "width": 2.393,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0179,
+            0.0,
+            0.0214
+          ],
+          "size": [
+            2.1429,
+            1.5714,
+            0.0143
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5aa8d0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0179,
+            0.0,
+            0.0179
+          ],
+          "size": [
+            2.3571,
+            1.7857,
+            0.0071
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9a764",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            1.0893,
+            0.0,
+            0.05
+          ],
+          "size": [
+            0.2143,
+            0.1786,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            0.8303,
+            0.5337,
+            0.05
+          ],
+          "size": [
+            0.2143,
+            0.1786,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            0.1744,
+            0.8177,
+            0.05
+          ],
+          "size": [
+            0.2143,
+            0.1786,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            -0.5714,
+            0.7191,
+            0.05
+          ],
+          "size": [
+            0.2143,
+            0.1786,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            -1.0582,
+            0.284,
+            0.05
+          ],
+          "size": [
+            0.2143,
+            0.1786,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            -1.0582,
+            -0.284,
+            0.05
+          ],
+          "size": [
+            0.2143,
+            0.1786,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            -0.5714,
+            -0.7191,
+            0.05
+          ],
+          "size": [
+            0.2143,
+            0.1786,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            0.1744,
+            -0.8177,
+            0.05
+          ],
+          "size": [
+            0.2143,
+            0.1786,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            0.8303,
+            -0.5337,
+            0.05
+          ],
+          "size": [
+            0.2143,
+            0.1786,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.4107,
+            0.1429,
+            0.0321
+          ],
+          "size": [
+            0.2857,
+            0.2857,
+            0.0071
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.4464,
+            0.1429,
+            0.05
+          ],
+          "size": [
+            0.0714,
+            0.0714,
+            0.0429
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "pond",
+      "variant": null,
+      "category": "Water",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_lifebuoy": {
+      "kind": "lifebuoy",
+      "name": "Lifebuoy",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.644,
+      "height": 0.9,
+      "width": 0.9,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.01,
+            0.45
+          ],
+          "size": [
+            0.9,
+            0.9,
+            0.2
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.0,
+            0.45
+          ],
+          "size": [
+            0.45,
+            0.45,
+            0.24
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#30303a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2438,
+            -0.1,
+            0.7011
+          ],
+          "size": [
+            0.2,
+            0.02,
+            0.2
+          ],
+          "rot": [
+            0,
+            -45.836623610465864,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2581,
+            -0.1,
+            0.6864
+          ],
+          "size": [
+            0.2,
+            0.02,
+            0.2
+          ],
+          "rot": [
+            0,
+            -137.50987083139756,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2541,
+            -0.1,
+            0.2093
+          ],
+          "size": [
+            0.2,
+            0.02,
+            0.2
+          ],
+          "rot": [
+            0,
+            -223.45354010102105,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.248,
+            -0.1,
+            0.2031
+          ],
+          "size": [
+            0.2,
+            0.02,
+            0.2
+          ],
+          "rot": [
+            0,
+            -315.12678732195275,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "lifebuoy",
+      "variant": null,
+      "category": "Beach",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_beach_chair__blue": {
+      "kind": "beach_chair",
+      "name": "Beach chair",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.621,
+      "height": 0.95,
+      "width": 0.609,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.1351,
+            0.264
+          ],
+          "size": [
+            0.6092,
+            0.8123,
+            0.0406
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2437,
+            -0.1351,
+            0.2741
+          ],
+          "size": [
+            0.0812,
+            0.792,
+            0.0203
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0812,
+            -0.1351,
+            0.2741
+          ],
+          "size": [
+            0.0812,
+            0.792,
+            0.0203
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0812,
+            -0.1351,
+            0.2741
+          ],
+          "size": [
+            0.0812,
+            0.792,
+            0.0203
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2437,
+            -0.1351,
+            0.2741
+          ],
+          "size": [
+            0.0812,
+            0.792,
+            0.0203
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.3726,
+            0.6193
+          ],
+          "size": [
+            0.6092,
+            0.0406,
+            0.7107
+          ],
+          "rot": [
+            -25,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2843,
+            -0.4397,
+            0.132
+          ],
+          "size": [
+            0.0406,
+            0.0406,
+            0.264
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2843,
+            0.1695,
+            0.132
+          ],
+          "size": [
+            0.0406,
+            0.0406,
+            0.264
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2843,
+            -0.4397,
+            0.132
+          ],
+          "size": [
+            0.0406,
+            0.0406,
+            0.264
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2843,
+            0.1695,
+            0.132
+          ],
+          "size": [
+            0.0406,
+            0.0406,
+            0.264
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "beach_chair",
+      "variant": "blue",
+      "category": "Beach",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_beach_chair__yellow": {
+      "kind": "beach_chair",
+      "name": "Beach chair",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.621,
+      "height": 0.95,
+      "width": 0.609,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.1351,
+            0.264
+          ],
+          "size": [
+            0.6092,
+            0.8123,
+            0.0406
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2437,
+            -0.1351,
+            0.2741
+          ],
+          "size": [
+            0.0812,
+            0.792,
+            0.0203
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0812,
+            -0.1351,
+            0.2741
+          ],
+          "size": [
+            0.0812,
+            0.792,
+            0.0203
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0812,
+            -0.1351,
+            0.2741
+          ],
+          "size": [
+            0.0812,
+            0.792,
+            0.0203
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2437,
+            -0.1351,
+            0.2741
+          ],
+          "size": [
+            0.0812,
+            0.792,
+            0.0203
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.3726,
+            0.6193
+          ],
+          "size": [
+            0.6092,
+            0.0406,
+            0.7107
+          ],
+          "rot": [
+            -25,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2843,
+            -0.4397,
+            0.132
+          ],
+          "size": [
+            0.0406,
+            0.0406,
+            0.264
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2843,
+            0.1695,
+            0.132
+          ],
+          "size": [
+            0.0406,
+            0.0406,
+            0.264
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2843,
+            -0.4397,
+            0.132
+          ],
+          "size": [
+            0.0406,
+            0.0406,
+            0.264
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2843,
+            0.1695,
+            0.132
+          ],
+          "size": [
+            0.0406,
+            0.0406,
+            0.264
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "beach_chair",
+      "variant": "yellow",
+      "category": "Beach",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_lifeguard_tower": {
+      "kind": "lifeguard_tower",
+      "name": "Lifeguard tower",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.613,
+      "height": 3.3,
+      "width": 2.0,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.3376,
+            2.2
+          ],
+          "size": [
+            1.6,
+            1.4,
+            1.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.3724,
+            2.2
+          ],
+          "size": [
+            1.0,
+            0.02,
+            0.5
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#bfe6f5",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            0.0,
+            0.3376,
+            3.0
+          ],
+          "size": [
+            2.0,
+            1.8,
+            0.6
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.3824,
+            1.7
+          ],
+          "size": [
+            1.2,
+            0.03,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.7624,
+            0.85
+          ],
+          "size": [
+            0.8,
+            1.6,
+            0.04
+          ],
+          "rot": [
+            55,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.7,
+            -0.2624,
+            0.85
+          ],
+          "size": [
+            0.12,
+            0.12,
+            1.7
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.7,
+            0.9376,
+            0.85
+          ],
+          "size": [
+            0.12,
+            0.12,
+            1.7
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.7,
+            -0.2624,
+            0.85
+          ],
+          "size": [
+            0.12,
+            0.12,
+            1.7
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.7,
+            0.9376,
+            0.85
+          ],
+          "size": [
+            0.12,
+            0.12,
+            1.7
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "lifeguard_tower",
+      "variant": null,
+      "category": "Beach",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_palm_tree": {
+      "kind": "palm_tree",
+      "name": "Palm tree",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.774,
+      "height": 3.7,
+      "width": 3.381,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.2935,
+            -0.0,
+            0.3179
+          ],
+          "size": [
+            0.313,
+            0.313,
+            0.6358
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b07a3e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.2445,
+            -0.0,
+            0.9048
+          ],
+          "size": [
+            0.2935,
+            0.2935,
+            0.6358
+          ],
+          "rot": [
+            0,
+            4,
+            0
+          ],
+          "color": "#b07a3e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1956,
+            -0.0,
+            1.4917
+          ],
+          "size": [
+            0.2739,
+            0.2739,
+            0.6358
+          ],
+          "rot": [
+            0,
+            8,
+            0
+          ],
+          "color": "#b07a3e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1467,
+            -0.0,
+            2.0786
+          ],
+          "size": [
+            0.2543,
+            0.2543,
+            0.6358
+          ],
+          "rot": [
+            0,
+            12,
+            0
+          ],
+          "color": "#b07a3e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0978,
+            -0.0,
+            2.6655
+          ],
+          "size": [
+            0.2348,
+            0.2348,
+            0.6358
+          ],
+          "rot": [
+            0,
+            16,
+            0
+          ],
+          "color": "#b07a3e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0489,
+            -0.0,
+            3.2524
+          ],
+          "size": [
+            0.2152,
+            0.2152,
+            0.6358
+          ],
+          "rot": [
+            0,
+            20,
+            0
+          ],
+          "color": "#b07a3e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.8804,
+            -0.0,
+            3.3013
+          ],
+          "size": [
+            1.7607,
+            0.4402,
+            0.0587
+          ],
+          "rot": [
+            0,
+            25,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.4402,
+            0.7624,
+            3.3013
+          ],
+          "size": [
+            1.7607,
+            0.4402,
+            0.0587
+          ],
+          "rot": [
+            0,
+            25,
+            60
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.4402,
+            0.7624,
+            3.3013
+          ],
+          "size": [
+            1.7607,
+            0.4402,
+            0.0587
+          ],
+          "rot": [
+            0,
+            25,
+            120
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.8804,
+            -0.0,
+            3.3013
+          ],
+          "size": [
+            1.7607,
+            0.4402,
+            0.0587
+          ],
+          "rot": [
+            0,
+            25,
+            180
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.4402,
+            -0.7624,
+            3.3013
+          ],
+          "size": [
+            1.7607,
+            0.4402,
+            0.0587
+          ],
+          "rot": [
+            0,
+            25,
+            240
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.4402,
+            -0.7624,
+            3.3013
+          ],
+          "size": [
+            1.7607,
+            0.4402,
+            0.0587
+          ],
+          "rot": [
+            0,
+            25,
+            300
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.1467,
+            -0.0,
+            3.2035
+          ],
+          "size": [
+            0.1956,
+            0.1956,
+            0.1956
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a5a3a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0293,
+            0.0978,
+            3.2035
+          ],
+          "size": [
+            0.1956,
+            0.1956,
+            0.1956
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a5a3a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0489,
+            -0.1174,
+            3.2035
+          ],
+          "size": [
+            0.1956,
+            0.1956,
+            0.1956
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a5a3a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "palm_tree",
+      "variant": null,
+      "category": "Trees",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_beach_towel__pink": {
+      "kind": "beach_towel",
+      "name": "Beach towel",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.342,
+      "height": 0.02,
+      "width": 1.2,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.0067
+          ],
+          "size": [
+            1.2,
+            2.4,
+            0.0133
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false,
+          "mat": "fabric"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -1.0,
+            0.016
+          ],
+          "size": [
+            1.2,
+            0.2,
+            0.008
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false,
+          "mat": "fabric"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.6,
+            0.016
+          ],
+          "size": [
+            1.2,
+            0.2,
+            0.008
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false,
+          "mat": "fabric"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.2,
+            0.016
+          ],
+          "size": [
+            1.2,
+            0.2,
+            0.008
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false,
+          "mat": "fabric"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.2,
+            0.016
+          ],
+          "size": [
+            1.2,
+            0.2,
+            0.008
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false,
+          "mat": "fabric"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.6,
+            0.016
+          ],
+          "size": [
+            1.2,
+            0.2,
+            0.008
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false,
+          "mat": "fabric"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            1.0,
+            0.016
+          ],
+          "size": [
+            1.2,
+            0.2,
+            0.008
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false,
+          "mat": "fabric"
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "beach_towel",
+      "variant": "pink",
+      "category": "Beach",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_cooler_box__blue": {
+      "kind": "cooler_box",
+      "name": "Cooler box",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.382,
+      "height": 0.53,
+      "width": 0.632,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.2038
+          ],
+          "size": [
+            0.6115,
+            0.4077,
+            0.4077
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.4383
+          ],
+          "size": [
+            0.6319,
+            0.4281,
+            0.0612
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.5096
+          ],
+          "size": [
+            0.3465,
+            0.0612,
+            0.0408
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "cooler_box",
+      "variant": "blue",
+      "category": "Beach",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_waves",
+  "textures": {},
+  "particles": [],
+  "created": 0,
+  "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#b8ccff",
+      0.55
+    ],
+    "rim": [
+      "#fff2d6",
+      1200.0
+    ]
+  },
+  "contact_shadows": true,
+  "materials": {
+    "floor": "tile",
+    "wall": "plaster"
+  },
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      3.0
+    ],
+    "pool": [
+      0.6,
+      2.2
+    ]
+  }
+}

@@ -184,6 +184,26 @@
       "rot": 0.0,
       "z": 0.0,
       "scale": 1.0
+    },
+    {
+      "kind": "st_snow_pile",
+      "pos": [
+        1.0,
+        3.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_ice_skates",
+      "pos": [
+        -0.6,
+        -0.9
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
     }
   ],
   "custom_props": {
@@ -2167,6 +2187,288 @@
       "stock": "gift_box",
       "variant": "red",
       "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_snow_pile": {
+      "kind": "snow_pile",
+      "name": "Snow pile",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 1.233,
+      "height": 0.8,
+      "width": 2.027,
+      "parts": [
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0267,
+            0.32
+          ],
+          "size": [
+            1.92,
+            1.4933,
+            0.64
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.5333,
+            0.24,
+            0.5333
+          ],
+          "size": [
+            0.96,
+            0.8533,
+            0.5333
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f0f6ff",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.64,
+            -0.1867,
+            0.2667
+          ],
+          "size": [
+            0.7467,
+            0.64,
+            0.4267
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.32,
+            -0.6133,
+            0.1067
+          ],
+          "size": [
+            0.32,
+            0.32,
+            0.2133
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "snow_pile",
+      "variant": null,
+      "category": "Snow",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_ice_skates": {
+      "kind": "ice_skates",
+      "name": "Ice skates",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.269,
+      "height": 0.38,
+      "width": 0.391,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.1267,
+            0.0,
+            0.2111
+          ],
+          "size": [
+            0.1267,
+            0.2956,
+            0.2744
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1267,
+            -0.0844,
+            0.1267
+          ],
+          "size": [
+            0.1267,
+            0.2111,
+            0.1056
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1267,
+            0.0,
+            0.0211
+          ],
+          "size": [
+            0.0211,
+            0.4222,
+            0.0422
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1267,
+            0.0422,
+            0.3589
+          ],
+          "size": [
+            0.1372,
+            0.2111,
+            0.0422
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1267,
+            0.0,
+            0.2111
+          ],
+          "size": [
+            0.1267,
+            0.2956,
+            0.2744
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1267,
+            -0.0844,
+            0.1267
+          ],
+          "size": [
+            0.1267,
+            0.2111,
+            0.1056
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1267,
+            0.0,
+            0.0211
+          ],
+          "size": [
+            0.0211,
+            0.4222,
+            0.0422
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1267,
+            0.0422,
+            0.3589
+          ],
+          "size": [
+            0.1372,
+            0.2111,
+            0.0422
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "ice_skates",
+      "variant": null,
+      "category": "Snow",
       "exact": true,
       "checked": true,
       "size_checked": true

@@ -67,7 +67,7 @@
       "scale": 1.0
     },
     {
-      "kind": "st_armchair__purple",
+      "kind": "st_armchair__brown",
       "pos": [
         3.0,
         2.4
@@ -174,6 +174,26 @@
       ],
       "rot": 0.0,
       "z": 2.4,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_bone_pile",
+      "pos": [
+        1.4,
+        -0.9
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_broomstick",
+      "pos": [
+        -3.7,
+        3.4
+      ],
+      "rot": 1.0472,
+      "z": 0.0,
       "scale": 1.0
     }
   ],
@@ -832,7 +852,7 @@
       "checked": true,
       "size_checked": true
     },
-    "st_armchair__purple": {
+    "st_armchair__brown": {
       "kind": "armchair",
       "name": "Armchair",
       "looks": "",
@@ -859,8 +879,9 @@
             0,
             0
           ],
-          "color": "#d9524a",
-          "glow": false
+          "color": "#8a5a3a",
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "box",
@@ -899,8 +920,9 @@
             0,
             0
           ],
-          "color": "#d9524a",
-          "glow": false
+          "color": "#8a5a3a",
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "box",
@@ -919,8 +941,9 @@
             0,
             0
           ],
-          "color": "#d9524a",
-          "glow": false
+          "color": "#8a5a3a",
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "box",
@@ -939,8 +962,9 @@
             0,
             0
           ],
-          "color": "#d9524a",
-          "glow": false
+          "color": "#8a5a3a",
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "box",
@@ -1027,7 +1051,7 @@
       "by": "stock",
       "source": "stock",
       "stock": "armchair",
-      "variant": "red",
+      "variant": "brown",
       "category": "Furniture",
       "exact": true,
       "checked": true,
@@ -3259,6 +3283,368 @@
       "stock": "painting",
       "variant": "night_town",
       "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_bone_pile": {
+      "kind": "bone_pile",
+      "name": "Pile of bones",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.523,
+      "height": 0.32,
+      "width": 1.011,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.2667,
+            -0.0203,
+            0.038
+          ],
+          "size": [
+            0.0542,
+            0.0542,
+            0.4881
+          ],
+          "rot": [
+            0,
+            90,
+            20
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0424,
+            0.0614,
+            0.038
+          ],
+          "size": [
+            0.0976,
+            0.0976,
+            0.0759
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.113,
+            0.0882,
+            0.0922
+          ],
+          "size": [
+            0.0542,
+            0.0542,
+            0.4881
+          ],
+          "rot": [
+            0,
+            90,
+            -30
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.3197,
+            -0.0311,
+            0.0922
+          ],
+          "size": [
+            0.0976,
+            0.0976,
+            0.0759
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0497,
+            -0.183,
+            0.038
+          ],
+          "size": [
+            0.0542,
+            0.0542,
+            0.4881
+          ],
+          "rot": [
+            0,
+            90,
+            70
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0319,
+            0.0413,
+            0.038
+          ],
+          "size": [
+            0.0976,
+            0.0976,
+            0.0759
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.2215,
+            -0.1287,
+            0.0922
+          ],
+          "size": [
+            0.0542,
+            0.0542,
+            0.4881
+          ],
+          "rot": [
+            0,
+            90,
+            10
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.4565,
+            -0.0873,
+            0.0922
+          ],
+          "size": [
+            0.0976,
+            0.0976,
+            0.0759
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1582,
+            0.1967,
+            0.038
+          ],
+          "size": [
+            0.0542,
+            0.0542,
+            0.4881
+          ],
+          "rot": [
+            0,
+            90,
+            -60
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0389,
+            -0.01,
+            0.038
+          ],
+          "size": [
+            0.0976,
+            0.0976,
+            0.0759
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0497,
+            -0.0203,
+            0.2007
+          ],
+          "size": [
+            0.2603,
+            0.2386,
+            0.2386
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.104,
+            -0.1287,
+            0.2224
+          ],
+          "size": [
+            0.0542,
+            0.0217,
+            0.0542
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0045,
+            -0.1287,
+            0.2224
+          ],
+          "size": [
+            0.0542,
+            0.0217,
+            0.0542
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "bone_pile",
+      "variant": null,
+      "category": "Spooky",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_broomstick": {
+      "kind": "broomstick",
+      "name": "Broomstick",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.516,
+      "height": 0.4,
+      "width": 1.192,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.121,
+            0.0,
+            0.2571
+          ],
+          "size": [
+            0.0348,
+            0.0348,
+            0.9741
+          ],
+          "rot": [
+            0,
+            75,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -0.4009,
+            0.0,
+            0.1458
+          ],
+          "size": [
+            0.2087,
+            0.2087,
+            0.3479
+          ],
+          "rot": [
+            0,
+            -75,
+            0
+          ],
+          "color": "#c8a050",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.2408,
+            0.0,
+            0.1876
+          ],
+          "size": [
+            0.0696,
+            0.0696,
+            0.0348
+          ],
+          "rot": [
+            0,
+            75,
+            0
+          ],
+          "color": "#a83a36",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "broomstick",
+      "variant": null,
+      "category": "Magic",
       "exact": true,
       "checked": true,
       "size_checked": true

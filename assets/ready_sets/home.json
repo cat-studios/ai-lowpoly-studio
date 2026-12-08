@@ -1105,7 +1105,8 @@
             0
           ],
           "color": "#f08fb0",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "box",
@@ -1125,7 +1126,8 @@
             0
           ],
           "color": "#f08fb0",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "box",
@@ -2675,7 +2677,8 @@
             0
           ],
           "color": "#8a63c9",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "sphere",
@@ -2695,7 +2698,8 @@
             0
           ],
           "color": "#8a63c9",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "sphere",
@@ -2715,7 +2719,8 @@
             0
           ],
           "color": "#8a63c9",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         }
       ],
       "complex": false,
@@ -2756,7 +2761,8 @@
             0
           ],
           "color": "#c3a6e8",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "cylinder",
@@ -2776,7 +2782,8 @@
             0
           ],
           "color": "#efe3c8",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "cylinder",
@@ -2796,7 +2803,8 @@
             0
           ],
           "color": "#c3a6e8",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         }
       ],
       "complex": false,
@@ -2837,7 +2845,8 @@
             0
           ],
           "color": "#f08fb0",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "sphere",
@@ -3018,7 +3027,8 @@
             0
           ],
           "color": "#f08fb0",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "cylinder",
@@ -3058,7 +3068,8 @@
             0
           ],
           "color": "#f08fb0",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "sphere",
@@ -3078,7 +3089,8 @@
             0
           ],
           "color": "#f08fb0",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "sphere",
@@ -3098,7 +3110,8 @@
             0
           ],
           "color": "#f08fb0",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "sphere",
@@ -3118,7 +3131,8 @@
             0
           ],
           "color": "#f08fb0",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "sphere",
@@ -3138,7 +3152,8 @@
             0
           ],
           "color": "#f08fb0",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "sphere",
@@ -3158,7 +3173,8 @@
             0
           ],
           "color": "#f08fb0",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "sphere",
@@ -3178,7 +3194,8 @@
             0
           ],
           "color": "#f08fb0",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "sphere",
@@ -3198,7 +3215,8 @@
             0
           ],
           "color": "#f08fb0",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "sphere",
@@ -3218,7 +3236,8 @@
             0
           ],
           "color": "#f08fb0",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "sphere",
@@ -3238,7 +3257,8 @@
             0
           ],
           "color": "#f08fb0",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "sphere",
@@ -3258,7 +3278,8 @@
             0
           ],
           "color": "#f08fb0",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "sphere",
@@ -3278,7 +3299,8 @@
             0
           ],
           "color": "#f08fb0",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         }
       ],
       "complex": false,

@@ -145,6 +145,26 @@
       "rot": 0.0,
       "z": 1.6,
       "scale": 1.0
+    },
+    {
+      "kind": "st_crutches",
+      "pos": [
+        3.9,
+        2.8
+      ],
+      "rot": -1.5708,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_eye_chart",
+      "pos": [
+        0.4,
+        3.83
+      ],
+      "rot": 0.0,
+      "z": 1.6,
+      "scale": 1.0
     }
   ],
   "custom_props": {
@@ -428,7 +448,8 @@
             0
           ],
           "color": "#8fcbea",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "box",
@@ -2204,6 +2225,628 @@
       "by": "stock",
       "source": "stock",
       "stock": "first_aid_kit",
+      "variant": null,
+      "category": "Hospital",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_crutches": {
+      "kind": "crutches",
+      "name": "Crutches",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.189,
+      "height": 1.35,
+      "width": 0.381,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.12,
+            0.0,
+            0.6501
+          ],
+          "size": [
+            0.05,
+            0.05,
+            1.2998
+          ],
+          "rot": [
+            0,
+            -4,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.12,
+            0.0,
+            0.6501
+          ],
+          "size": [
+            0.05,
+            0.05,
+            1.2998
+          ],
+          "rot": [
+            0,
+            4,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.12,
+            0.0,
+            1.32
+          ],
+          "size": [
+            0.08,
+            0.2,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.12,
+            0.0,
+            1.32
+          ],
+          "size": [
+            0.08,
+            0.2,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.12,
+            0.0,
+            0.9001
+          ],
+          "size": [
+            0.06,
+            0.16,
+            0.04
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.12,
+            0.0,
+            0.9001
+          ],
+          "size": [
+            0.06,
+            0.16,
+            0.04
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "crutches",
+      "variant": null,
+      "category": "Hospital",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_eye_chart": {
+      "kind": "eye_chart",
+      "name": "Eye chart",
+      "looks": "",
+      "place": "wall",
+      "on": "wall",
+      "radius": 0.3,
+      "height": 0.9,
+      "width": 0.6,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0023,
+            0.45
+          ],
+          "size": [
+            0.6,
+            0.02,
+            0.9
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0097,
+            0.77
+          ],
+          "size": [
+            0.18,
+            0.005,
+            0.16
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.07,
+            -0.0097,
+            0.6
+          ],
+          "size": [
+            0.1,
+            0.005,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.07,
+            -0.0097,
+            0.6
+          ],
+          "size": [
+            0.1,
+            0.005,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.098,
+            -0.0097,
+            0.5
+          ],
+          "size": [
+            0.07,
+            0.005,
+            0.07
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0097,
+            0.5
+          ],
+          "size": [
+            0.07,
+            0.005,
+            0.07
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.098,
+            -0.0097,
+            0.5
+          ],
+          "size": [
+            0.07,
+            0.005,
+            0.07
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.105,
+            -0.0097,
+            0.4
+          ],
+          "size": [
+            0.05,
+            0.005,
+            0.05
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.035,
+            -0.0097,
+            0.4
+          ],
+          "size": [
+            0.05,
+            0.005,
+            0.05
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.035,
+            -0.0097,
+            0.4
+          ],
+          "size": [
+            0.05,
+            0.005,
+            0.05
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.105,
+            -0.0097,
+            0.4
+          ],
+          "size": [
+            0.05,
+            0.005,
+            0.05
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.112,
+            -0.0097,
+            0.3
+          ],
+          "size": [
+            0.04,
+            0.005,
+            0.04
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.056,
+            -0.0097,
+            0.3
+          ],
+          "size": [
+            0.04,
+            0.005,
+            0.04
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0097,
+            0.3
+          ],
+          "size": [
+            0.04,
+            0.005,
+            0.04
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.056,
+            -0.0097,
+            0.3
+          ],
+          "size": [
+            0.04,
+            0.005,
+            0.04
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.112,
+            -0.0097,
+            0.3
+          ],
+          "size": [
+            0.04,
+            0.005,
+            0.04
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.105,
+            -0.0097,
+            0.2
+          ],
+          "size": [
+            0.03,
+            0.005,
+            0.03
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.063,
+            -0.0097,
+            0.2
+          ],
+          "size": [
+            0.03,
+            0.005,
+            0.03
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.021,
+            -0.0097,
+            0.2
+          ],
+          "size": [
+            0.03,
+            0.005,
+            0.03
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.021,
+            -0.0097,
+            0.2
+          ],
+          "size": [
+            0.03,
+            0.005,
+            0.03
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.063,
+            -0.0097,
+            0.2
+          ],
+          "size": [
+            0.03,
+            0.005,
+            0.03
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.105,
+            -0.0097,
+            0.2
+          ],
+          "size": [
+            0.03,
+            0.005,
+            0.03
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0097,
+            0.07
+          ],
+          "size": [
+            0.5,
+            0.005,
+            0.01
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "eye_chart",
       "variant": null,
       "category": "Hospital",
       "exact": true,

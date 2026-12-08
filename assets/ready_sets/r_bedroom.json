@@ -185,6 +185,26 @@
       "rot": 0.0,
       "z": 2.4,
       "scale": 1.0
+    },
+    {
+      "kind": "st_clothes_pile",
+      "pos": [
+        -1.4,
+        3.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_slippers__pink",
+      "pos": [
+        0.3,
+        1.5
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
     }
   ],
   "custom_props": {
@@ -564,7 +584,8 @@
             0
           ],
           "color": "#f08fb0",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "box",
@@ -584,7 +605,8 @@
             0
           ],
           "color": "#f08fb0",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "box",
@@ -1631,7 +1653,8 @@
             0
           ],
           "color": "#c3a6e8",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "cylinder",
@@ -1651,7 +1674,8 @@
             0
           ],
           "color": "#efe3c8",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "cylinder",
@@ -1671,7 +1695,8 @@
             0
           ],
           "color": "#c3a6e8",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         }
       ],
       "complex": false,
@@ -1712,7 +1737,8 @@
             0
           ],
           "color": "#f08fb0",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "sphere",
@@ -1893,7 +1919,8 @@
             0
           ],
           "color": "#f08fb0",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "cylinder",
@@ -1933,7 +1960,8 @@
             0
           ],
           "color": "#f08fb0",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "sphere",
@@ -1953,7 +1981,8 @@
             0
           ],
           "color": "#f08fb0",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "sphere",
@@ -1973,7 +2002,8 @@
             0
           ],
           "color": "#f08fb0",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "sphere",
@@ -1993,7 +2023,8 @@
             0
           ],
           "color": "#f08fb0",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "sphere",
@@ -2013,7 +2044,8 @@
             0
           ],
           "color": "#f08fb0",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "sphere",
@@ -2033,7 +2065,8 @@
             0
           ],
           "color": "#f08fb0",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "sphere",
@@ -2053,7 +2086,8 @@
             0
           ],
           "color": "#f08fb0",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "sphere",
@@ -2073,7 +2107,8 @@
             0
           ],
           "color": "#f08fb0",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "sphere",
@@ -2093,7 +2128,8 @@
             0
           ],
           "color": "#f08fb0",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "sphere",
@@ -2113,7 +2149,8 @@
             0
           ],
           "color": "#f08fb0",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "sphere",
@@ -2133,7 +2170,8 @@
             0
           ],
           "color": "#f08fb0",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "sphere",
@@ -2153,7 +2191,8 @@
             0
           ],
           "color": "#f08fb0",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         }
       ],
       "complex": false,
@@ -2825,6 +2864,228 @@
       "stock": "poster",
       "variant": "stars",
       "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_clothes_pile": {
+      "kind": "clothes_pile",
+      "name": "Pile of clothes",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.651,
+      "height": 0.4,
+      "width": 1.024,
+      "parts": [
+        {
+          "shape": "rock",
+          "pos": [
+            -0.0358,
+            0.0216,
+            0.1429
+          ],
+          "size": [
+            0.9524,
+            0.7619,
+            0.2857
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            0.1547,
+            -0.0737,
+            0.2857
+          ],
+          "size": [
+            0.4762,
+            0.381,
+            0.1905
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2263,
+            -0.1213,
+            0.3048
+          ],
+          "size": [
+            0.4762,
+            0.1905,
+            0.0571
+          ],
+          "rot": [
+            0,
+            0,
+            30
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            -0.3215,
+            0.1168,
+            0.3048
+          ],
+          "size": [
+            0.2857,
+            0.2857,
+            0.1905
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3452,
+            -0.2642,
+            0.0476
+          ],
+          "size": [
+            0.2857,
+            0.1905,
+            0.0952
+          ],
+          "rot": [
+            0,
+            0,
+            -20
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "clothes_pile",
+      "variant": null,
+      "category": "Clothes",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_slippers__pink": {
+      "kind": "slippers",
+      "name": "Slippers",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.219,
+      "height": 0.1,
+      "width": 0.309,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.0909,
+            -0.0182,
+            0.0273
+          ],
+          "size": [
+            0.1273,
+            0.2727,
+            0.0545
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0909,
+            -0.0909,
+            0.0636
+          ],
+          "size": [
+            0.1273,
+            0.1273,
+            0.0727
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0909,
+            0.0182,
+            0.0273
+          ],
+          "size": [
+            0.1273,
+            0.2727,
+            0.0545
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0909,
+            -0.0545,
+            0.0636
+          ],
+          "size": [
+            0.1273,
+            0.1273,
+            0.0727
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "slippers",
+      "variant": "pink",
+      "category": "Clothes",
       "exact": true,
       "checked": true,
       "size_checked": true

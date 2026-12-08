@@ -1,0 +1,2390 @@
+{
+  "id": "r_cinema",
+  "name": "Cinema",
+  "description": "A dark cinema: a big screen between red curtains, rows of red seats and a popcorn machine.",
+  "words": "cinema movie movies film films theater theatre screen popcorn premiere blockbuster watch trailer seats",
+  "theme": "ready:r_cinema",
+  "style": "ready",
+  "ready": true,
+  "indoor": true,
+  "light": "night",
+  "night": true,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#7a3040",
+      "#64283a"
+    ],
+    "wall": "#5a2a3a",
+    "trim": "#ffd36b",
+    "accent": "#c8303a",
+    "fog": "#2e1a22"
+  },
+  "floor": "checker",
+  "fog": [
+    12.0,
+    30.0
+  ],
+  "props": [
+    {
+      "kind": "base_lamps",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_projector_screen",
+      "pos": [
+        0.0,
+        3.7
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.3
+    },
+    {
+      "kind": "st_velvet_curtain",
+      "pos": [
+        -2.4,
+        3.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_velvet_curtain",
+      "pos": [
+        2.4,
+        3.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_theatre_seats__red",
+      "pos": [
+        -2.6,
+        1.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_theatre_seats__red",
+      "pos": [
+        2.6,
+        1.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_theatre_seats__red",
+      "pos": [
+        -2.6,
+        0.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_theatre_seats__red",
+      "pos": [
+        2.6,
+        0.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_popcorn_machine",
+      "pos": [
+        -3.9,
+        3.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_film_reel",
+      "pos": [
+        3.8,
+        3.1
+      ],
+      "rot": -0.3491,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_popcorn",
+      "pos": [
+        1.4,
+        -0.8
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_rope_barrier",
+      "pos": [
+        3.6,
+        -0.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_candy_jar",
+      "pos": [
+        -3.4,
+        2.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_string_lights__warm",
+      "pos": [
+        0.0,
+        3.72
+      ],
+      "rot": 0.0,
+      "z": 4.2,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "base_lamps": {
+      "kind": "base_lamps",
+      "name": "base lamps",
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -2.2,
+            1.2,
+            4.7
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.6
+          ],
+          "color": "#222222"
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -2.2,
+            1.2,
+            4.25
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "color": "#ffd9a0",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.2,
+            1.2,
+            4.7
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.6
+          ],
+          "color": "#222222"
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.2,
+            1.2,
+            4.25
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "color": "#ffd9a0",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            2.4,
+            1.2,
+            4.7
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.6
+          ],
+          "color": "#222222"
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            2.4,
+            1.2,
+            4.25
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "color": "#ffd9a0",
+          "glow": true
+        }
+      ],
+      "exact": true,
+      "height": 5.0,
+      "radius": 0.0,
+      "by": "base",
+      "source": "base",
+      "place": "wall"
+    },
+    "st_projector_screen": {
+      "kind": "projector_screen",
+      "name": "Projector screen",
+      "looks": "",
+      "place": "wall",
+      "on": "floor",
+      "radius": 1.367,
+      "height": 2.55,
+      "width": 3.008,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            2.4953
+          ],
+          "size": [
+            0.1094,
+            0.1094,
+            3.008
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            1.2647
+          ],
+          "size": [
+            2.7346,
+            0.0273,
+            2.3244
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.0342
+          ],
+          "size": [
+            2.7346,
+            0.041,
+            0.0684
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "projector_screen",
+      "variant": null,
+      "category": "Office",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_velvet_curtain": {
+      "kind": "velvet_curtain",
+      "name": "Velvet curtain",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.105,
+      "height": 3.1,
+      "width": 2.2,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            3.05
+          ],
+          "size": [
+            2.2,
+            0.12,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b88a22",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.9,
+            0.0,
+            1.5
+          ],
+          "size": [
+            0.3,
+            0.22,
+            3.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9a1f2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.6,
+            0.0,
+            1.5
+          ],
+          "size": [
+            0.3,
+            0.22,
+            3.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9a1f2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.3,
+            0.0,
+            1.5
+          ],
+          "size": [
+            0.3,
+            0.22,
+            3.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9a1f2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0,
+            0.0,
+            1.5
+          ],
+          "size": [
+            0.3,
+            0.22,
+            3.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9a1f2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.3,
+            0.0,
+            1.5
+          ],
+          "size": [
+            0.3,
+            0.22,
+            3.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9a1f2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.6,
+            0.0,
+            1.5
+          ],
+          "size": [
+            0.3,
+            0.22,
+            3.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9a1f2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.9,
+            0.0,
+            1.5
+          ],
+          "size": [
+            0.3,
+            0.22,
+            3.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9a1f2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.05,
+            2.85
+          ],
+          "size": [
+            2.2,
+            0.06,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9a1f2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.09,
+            2.72
+          ],
+          "size": [
+            2.2,
+            0.02,
+            0.05
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "velvet_curtain",
+      "variant": "red",
+      "category": "Theatre",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_theatre_seats__red": {
+      "kind": "theatre_seats",
+      "name": "Theatre seats",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.754,
+      "height": 1.15,
+      "width": 3.404,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -1.2573,
+            -0.0383,
+            0.0767
+          ],
+          "size": [
+            0.7667,
+            0.7667,
+            0.1533
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a83a36",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -1.2573,
+            0.345,
+            0.6133
+          ],
+          "size": [
+            0.7667,
+            0.1533,
+            1.0733
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a83a36",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -1.6713,
+            -0.0383,
+            0.23
+          ],
+          "size": [
+            0.0613,
+            0.7667,
+            0.46
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3987,
+            -0.0383,
+            0.0767
+          ],
+          "size": [
+            0.7667,
+            0.7667,
+            0.1533
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a83a36",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3987,
+            0.345,
+            0.6133
+          ],
+          "size": [
+            0.7667,
+            0.1533,
+            1.0733
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a83a36",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.8127,
+            -0.0383,
+            0.23
+          ],
+          "size": [
+            0.0613,
+            0.7667,
+            0.46
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.46,
+            -0.0383,
+            0.0767
+          ],
+          "size": [
+            0.7667,
+            0.7667,
+            0.1533
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a83a36",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.46,
+            0.345,
+            0.6133
+          ],
+          "size": [
+            0.7667,
+            0.1533,
+            1.0733
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a83a36",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.046,
+            -0.0383,
+            0.23
+          ],
+          "size": [
+            0.0613,
+            0.7667,
+            0.46
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.3187,
+            -0.0383,
+            0.0767
+          ],
+          "size": [
+            0.7667,
+            0.7667,
+            0.1533
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a83a36",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.3187,
+            0.345,
+            0.6133
+          ],
+          "size": [
+            0.7667,
+            0.1533,
+            1.0733
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a83a36",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.9047,
+            -0.0383,
+            0.23
+          ],
+          "size": [
+            0.0613,
+            0.7667,
+            0.46
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.334,
+            -0.0383,
+            0.23
+          ],
+          "size": [
+            0.0613,
+            0.7667,
+            0.46
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "theatre_seats",
+      "variant": "red",
+      "category": "Fun",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_popcorn_machine": {
+      "kind": "popcorn_machine",
+      "name": "Popcorn machine",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.448,
+      "height": 1.62,
+      "width": 0.7,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.005,
+            0.3
+          ],
+          "size": [
+            0.7,
+            0.55,
+            0.6
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.005,
+            0.95
+          ],
+          "size": [
+            0.66,
+            0.5,
+            0.7
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#cfe8f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.005,
+            0.65
+          ],
+          "size": [
+            0.62,
+            0.46,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.005,
+            1.36
+          ],
+          "size": [
+            0.7,
+            0.55,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.005,
+            1.15
+          ],
+          "size": [
+            0.2,
+            0.2,
+            0.16
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            0.0,
+            0.005,
+            1.52
+          ],
+          "size": [
+            0.5,
+            0.4,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.275,
+            0.35
+          ],
+          "size": [
+            0.5,
+            0.01,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "popcorn_machine",
+      "variant": null,
+      "category": "Fun",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_film_reel": {
+      "kind": "film_reel",
+      "name": "Film reel",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.537,
+      "height": 0.6,
+      "width": 0.892,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1459,
+            0.0,
+            0.3
+          ],
+          "size": [
+            0.6,
+            0.6,
+            0.06
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0341,
+            -0.035,
+            0.3
+          ],
+          "size": [
+            0.14,
+            0.14,
+            0.02
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.2368,
+            -0.035,
+            0.4554
+          ],
+          "size": [
+            0.14,
+            0.14,
+            0.02
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.2341,
+            -0.035,
+            0.1431
+          ],
+          "size": [
+            0.14,
+            0.14,
+            0.02
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1459,
+            -0.04,
+            0.3
+          ],
+          "size": [
+            0.08,
+            0.08,
+            0.02
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2041,
+            0.0,
+            0.03
+          ],
+          "size": [
+            0.5,
+            0.04,
+            0.01
+          ],
+          "rot": [
+            0,
+            0,
+            20
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "film_reel",
+      "variant": null,
+      "category": "Cinema",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_popcorn": {
+      "kind": "popcorn",
+      "name": "Popcorn",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.131,
+      "height": 0.26,
+      "width": 0.182,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0037,
+            0.0981
+          ],
+          "size": [
+            0.1766,
+            0.1766,
+            0.1962
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0589,
+            -0.0552,
+            0.0981
+          ],
+          "size": [
+            0.0294,
+            0.0294,
+            0.1962
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0797,
+            0.0981
+          ],
+          "size": [
+            0.0294,
+            0.0294,
+            0.1962
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0589,
+            -0.0552,
+            0.0981
+          ],
+          "size": [
+            0.0294,
+            0.0294,
+            0.1962
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0037,
+            0.0981
+          ],
+          "size": [
+            0.1815,
+            0.1815,
+            0.1962
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0491,
+            0.0037,
+            0.2109
+          ],
+          "size": [
+            0.0491,
+            0.0491,
+            0.0442
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0244,
+            0.0462,
+            0.2257
+          ],
+          "size": [
+            0.0491,
+            0.0491,
+            0.0442
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0248,
+            0.046,
+            0.2109
+          ],
+          "size": [
+            0.0491,
+            0.0491,
+            0.0442
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0491,
+            0.0033,
+            0.2257
+          ],
+          "size": [
+            0.0491,
+            0.0491,
+            0.0442
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0241,
+            -0.0391,
+            0.2109
+          ],
+          "size": [
+            0.0491,
+            0.0491,
+            0.0442
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0251,
+            -0.0385,
+            0.2257
+          ],
+          "size": [
+            0.0491,
+            0.0491,
+            0.0442
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0037,
+            0.2355
+          ],
+          "size": [
+            0.054,
+            0.054,
+            0.0491
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "popcorn",
+      "variant": null,
+      "category": "Food",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_rope_barrier": {
+      "kind": "rope_barrier",
+      "name": "Rope barrier",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.962,
+      "height": 1.05,
+      "width": 1.9,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.8,
+            0.0,
+            0.03
+          ],
+          "size": [
+            0.3,
+            0.3,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.8,
+            0.0,
+            0.5
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.95
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.8,
+            0.0,
+            1.0
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.8,
+            0.0,
+            0.03
+          ],
+          "size": [
+            0.3,
+            0.3,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.8,
+            0.0,
+            0.5
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.95
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.8,
+            0.0,
+            1.0
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.4,
+            0.0,
+            0.85
+          ],
+          "size": [
+            0.05,
+            0.05,
+            0.44
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#a83a36",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.77
+          ],
+          "size": [
+            0.05,
+            0.05,
+            0.44
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#a83a36",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.4,
+            0.0,
+            0.85
+          ],
+          "size": [
+            0.05,
+            0.05,
+            0.44
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#a83a36",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "rope_barrier",
+      "variant": null,
+      "category": "Museum",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_candy_jar": {
+      "kind": "candy_jar",
+      "name": "Jar of jelly beans",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.117,
+      "height": 0.25,
+      "width": 0.165,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.1099
+          ],
+          "size": [
+            0.1648,
+            0.1648,
+            0.2198
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#bfe6f5",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.2363
+          ],
+          "size": [
+            0.1374,
+            0.1374,
+            0.0275
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0412,
+            -0.0549,
+            0.0412
+          ],
+          "size": [
+            0.0385,
+            0.0385,
+            0.0385
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            -0.0549,
+            0.0412
+          ],
+          "size": [
+            0.0385,
+            0.0385,
+            0.0385
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0412,
+            -0.0549,
+            0.0412
+          ],
+          "size": [
+            0.0385,
+            0.0385,
+            0.0385
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0412,
+            -0.0412,
+            0.0412
+          ],
+          "size": [
+            0.0385,
+            0.0385,
+            0.0385
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            -0.0412,
+            0.0412
+          ],
+          "size": [
+            0.0385,
+            0.0385,
+            0.0385
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0412,
+            -0.0412,
+            0.0412
+          ],
+          "size": [
+            0.0385,
+            0.0385,
+            0.0385
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a63c9",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0412,
+            -0.0549,
+            0.0907
+          ],
+          "size": [
+            0.0385,
+            0.0385,
+            0.0385
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            -0.0549,
+            0.0907
+          ],
+          "size": [
+            0.0385,
+            0.0385,
+            0.0385
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0412,
+            -0.0549,
+            0.0907
+          ],
+          "size": [
+            0.0385,
+            0.0385,
+            0.0385
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0412,
+            -0.0412,
+            0.0907
+          ],
+          "size": [
+            0.0385,
+            0.0385,
+            0.0385
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            -0.0412,
+            0.0907
+          ],
+          "size": [
+            0.0385,
+            0.0385,
+            0.0385
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0412,
+            -0.0412,
+            0.0907
+          ],
+          "size": [
+            0.0385,
+            0.0385,
+            0.0385
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a63c9",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0412,
+            -0.0549,
+            0.1401
+          ],
+          "size": [
+            0.0385,
+            0.0385,
+            0.0385
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            -0.0549,
+            0.1401
+          ],
+          "size": [
+            0.0385,
+            0.0385,
+            0.0385
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0412,
+            -0.0549,
+            0.1401
+          ],
+          "size": [
+            0.0385,
+            0.0385,
+            0.0385
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0412,
+            -0.0412,
+            0.1401
+          ],
+          "size": [
+            0.0385,
+            0.0385,
+            0.0385
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            -0.0412,
+            0.1401
+          ],
+          "size": [
+            0.0385,
+            0.0385,
+            0.0385
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0412,
+            -0.0412,
+            0.1401
+          ],
+          "size": [
+            0.0385,
+            0.0385,
+            0.0385
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a63c9",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "candy_jar",
+      "variant": null,
+      "category": "Candy",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_string_lights__warm": {
+      "kind": "string_lights",
+      "name": "String lights",
+      "looks": "",
+      "place": "wall",
+      "on": "wall",
+      "radius": 1.151,
+      "height": 0.2,
+      "width": 2.34,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.1941
+          ],
+          "size": [
+            0.0117,
+            0.0117,
+            2.34
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -1.1213,
+            0.0,
+            0.1551
+          ],
+          "size": [
+            0.0585,
+            0.0585,
+            0.078
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffe680",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.936,
+            0.0,
+            0.1008
+          ],
+          "size": [
+            0.0585,
+            0.0585,
+            0.078
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffe680",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.7508,
+            0.0,
+            0.0589
+          ],
+          "size": [
+            0.0585,
+            0.0585,
+            0.078
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffe680",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.5655,
+            0.0,
+            0.039
+          ],
+          "size": [
+            0.0585,
+            0.0585,
+            0.078
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffe680",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.3803,
+            0.0,
+            0.0458
+          ],
+          "size": [
+            0.0585,
+            0.0585,
+            0.078
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffe680",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.195,
+            0.0,
+            0.0776
+          ],
+          "size": [
+            0.0585,
+            0.0585,
+            0.078
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffe680",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0098,
+            0.0,
+            0.1271
+          ],
+          "size": [
+            0.0585,
+            0.0585,
+            0.078
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffe680",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.1755,
+            0.0,
+            0.1271
+          ],
+          "size": [
+            0.0585,
+            0.0585,
+            0.078
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffe680",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.3608,
+            0.0,
+            0.0776
+          ],
+          "size": [
+            0.0585,
+            0.0585,
+            0.078
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffe680",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.546,
+            0.0,
+            0.0458
+          ],
+          "size": [
+            0.0585,
+            0.0585,
+            0.078
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffe680",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.7313,
+            0.0,
+            0.039
+          ],
+          "size": [
+            0.0585,
+            0.0585,
+            0.078
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffe680",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.9165,
+            0.0,
+            0.0589
+          ],
+          "size": [
+            0.0585,
+            0.0585,
+            0.078
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffe680",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            1.1018,
+            0.0,
+            0.1008
+          ],
+          "size": [
+            0.0585,
+            0.0585,
+            0.078
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffe680",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "string_lights",
+      "variant": "warm",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_room",
+  "textures": {},
+  "particles": [],
+  "created": 0,
+  "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#5a64c0",
+      0.3
+    ],
+    "rim": [
+      "#ffd9a0",
+      1500.0
+    ]
+  },
+  "contact_shadows": true,
+  "materials": {
+    "floor": "tile",
+    "wall": "plaster"
+  },
+  "room": [
+    10.0,
+    8.0
+  ],
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      2.2
+    ],
+    "screen": [
+      0.0,
+      1.7
+    ]
+  }
+}

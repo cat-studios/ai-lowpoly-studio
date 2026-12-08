@@ -1,0 +1,3163 @@
+{
+  "id": "r_construction_site",
+  "name": "Construction Site",
+  "description": "A construction site: a tower crane, an excavator, a cement mixer, scaffolding, bricks, barriers and cones.",
+  "words": "construction site building site builder builders crane digger excavator bulldozer hard hat concrete scaffolding work",
+  "theme": "ready:r_construction_site",
+  "style": "ready",
+  "ready": true,
+  "indoor": false,
+  "light": "day",
+  "night": false,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#c8a878"
+    ],
+    "wall": "#d8d0c0",
+    "trim": "#5a5a5a",
+    "accent": "#f2a020",
+    "fog": "#e8e0d0"
+  },
+  "floor": "sand",
+  "fog": [
+    16.0,
+    48.0
+  ],
+  "props": [
+    {
+      "kind": "base_building0",
+      "pos": [
+        -8.6,
+        10.63
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "base_building1",
+      "pos": [
+        -5.21,
+        11.28
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "base_building2",
+      "pos": [
+        -1.83,
+        10.9
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "base_building3",
+      "pos": [
+        1.29,
+        11.01
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "base_building4",
+      "pos": [
+        4.42,
+        10.62
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "base_building5",
+      "pos": [
+        7.56,
+        11.14
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "base_building6",
+      "pos": [
+        10.59,
+        10.89
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_tower_crane",
+      "pos": [
+        4.4,
+        11.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_excavator",
+      "pos": [
+        -2.8,
+        5.4
+      ],
+      "rot": 0.5236,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_cement_mixer",
+      "pos": [
+        2.6,
+        3.0
+      ],
+      "rot": -0.5236,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_scaffolding",
+      "pos": [
+        -4.4,
+        3.2
+      ],
+      "rot": 1.3963,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_brick_pile",
+      "pos": [
+        1.2,
+        5.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_road_barrier",
+      "pos": [
+        -0.6,
+        3.8
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_traffic_cone",
+      "pos": [
+        -1.6,
+        1.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_traffic_cone",
+      "pos": [
+        1.6,
+        1.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_hard_hat",
+      "pos": [
+        0.8,
+        -0.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_portable_toilet",
+      "pos": [
+        4.2,
+        1.6
+      ],
+      "rot": -0.5236,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_wheelbarrow__red",
+      "pos": [
+        -2.6,
+        0.6
+      ],
+      "rot": 0.5236,
+      "z": 0.0,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "base_building0": {
+      "kind": "base_building0",
+      "name": "base building0",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            2.504
+          ],
+          "size": [
+            2.795,
+            2.4,
+            5.009
+          ],
+          "color": "#8fb0c9"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            5.159
+          ],
+          "size": [
+            2.995,
+            2.6,
+            0.3
+          ],
+          "color": "#6b8496"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.699,
+            -1.22,
+            2.9
+          ],
+          "size": [
+            0.783,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.699,
+            -1.22,
+            2.9
+          ],
+          "size": [
+            0.783,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -1.22,
+            1.1
+          ],
+          "size": [
+            1.397,
+            0.05,
+            2.2
+          ],
+          "color": "#4e606e"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -1.4,
+            2.4
+          ],
+          "size": [
+            2.515,
+            0.4,
+            0.08
+          ],
+          "color": "#e05a3a"
+        }
+      ],
+      "exact": true,
+      "height": 5.01,
+      "radius": 1.4,
+      "by": "base",
+      "source": "base",
+      "place": "near"
+    },
+    "base_building1": {
+      "kind": "base_building1",
+      "name": "base building1",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            2.255
+          ],
+          "size": [
+            3.587,
+            2.4,
+            4.51
+          ],
+          "color": "#a8c48f"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            4.66
+          ],
+          "size": [
+            3.787,
+            2.6,
+            0.3
+          ],
+          "color": "#7e936b"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.897,
+            -1.22,
+            2.9
+          ],
+          "size": [
+            1.004,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.897,
+            -1.22,
+            2.9
+          ],
+          "size": [
+            1.004,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -1.22,
+            1.1
+          ],
+          "size": [
+            1.793,
+            0.05,
+            2.2
+          ],
+          "color": "#5c6b4e"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -1.4,
+            2.4
+          ],
+          "size": [
+            3.228,
+            0.4,
+            0.08
+          ],
+          "color": "#f2a020"
+        }
+      ],
+      "exact": true,
+      "height": 4.51,
+      "radius": 1.79,
+      "by": "base",
+      "source": "base",
+      "place": "near"
+    },
+    "base_building2": {
+      "kind": "base_building2",
+      "name": "base building2",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            3.649
+          ],
+          "size": [
+            2.865,
+            2.4,
+            7.299
+          ],
+          "color": "#c98a6b"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            7.449
+          ],
+          "size": [
+            3.065,
+            2.6,
+            0.3
+          ],
+          "color": "#966750"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.716,
+            -1.22,
+            2.9
+          ],
+          "size": [
+            0.802,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.716,
+            -1.22,
+            2.9
+          ],
+          "size": [
+            0.802,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.716,
+            -1.22,
+            4.3
+          ],
+          "size": [
+            0.802,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.716,
+            -1.22,
+            4.3
+          ],
+          "size": [
+            0.802,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.716,
+            -1.22,
+            5.7
+          ],
+          "size": [
+            0.802,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.716,
+            -1.22,
+            5.7
+          ],
+          "size": [
+            0.802,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -1.22,
+            1.1
+          ],
+          "size": [
+            1.433,
+            0.05,
+            2.2
+          ],
+          "color": "#6e4b3a"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -1.4,
+            2.4
+          ],
+          "size": [
+            2.579,
+            0.4,
+            0.08
+          ],
+          "color": "#e05a3a"
+        }
+      ],
+      "exact": true,
+      "height": 7.3,
+      "radius": 1.43,
+      "by": "base",
+      "source": "base",
+      "place": "near"
+    },
+    "base_building3": {
+      "kind": "base_building3",
+      "name": "base building3",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            3.938
+          ],
+          "size": [
+            3.258,
+            2.4,
+            7.876
+          ],
+          "color": "#c98a6b"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            8.026
+          ],
+          "size": [
+            3.458,
+            2.6,
+            0.3
+          ],
+          "color": "#966750"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.815,
+            -1.22,
+            2.9
+          ],
+          "size": [
+            0.912,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.815,
+            -1.22,
+            2.9
+          ],
+          "size": [
+            0.912,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.815,
+            -1.22,
+            4.3
+          ],
+          "size": [
+            0.912,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.815,
+            -1.22,
+            4.3
+          ],
+          "size": [
+            0.912,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.815,
+            -1.22,
+            5.7
+          ],
+          "size": [
+            0.912,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.815,
+            -1.22,
+            5.7
+          ],
+          "size": [
+            0.912,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -1.22,
+            1.1
+          ],
+          "size": [
+            1.629,
+            0.05,
+            2.2
+          ],
+          "color": "#6e4b3a"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -1.4,
+            2.4
+          ],
+          "size": [
+            2.933,
+            0.4,
+            0.08
+          ],
+          "color": "#f2a020"
+        }
+      ],
+      "exact": true,
+      "height": 7.88,
+      "radius": 1.63,
+      "by": "base",
+      "source": "base",
+      "place": "near"
+    },
+    "base_building4": {
+      "kind": "base_building4",
+      "name": "base building4",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            2.464
+          ],
+          "size": [
+            2.721,
+            2.4,
+            4.929
+          ],
+          "color": "#e0c08a"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            5.079
+          ],
+          "size": [
+            2.921,
+            2.6,
+            0.3
+          ],
+          "color": "#a89067"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.68,
+            -1.22,
+            2.9
+          ],
+          "size": [
+            0.762,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.68,
+            -1.22,
+            2.9
+          ],
+          "size": [
+            0.762,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -1.22,
+            1.1
+          ],
+          "size": [
+            1.36,
+            0.05,
+            2.2
+          ],
+          "color": "#7b694b"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -1.4,
+            2.4
+          ],
+          "size": [
+            2.449,
+            0.4,
+            0.08
+          ],
+          "color": "#f2a020"
+        }
+      ],
+      "exact": true,
+      "height": 4.93,
+      "radius": 1.36,
+      "by": "base",
+      "source": "base",
+      "place": "near"
+    },
+    "base_building5": {
+      "kind": "base_building5",
+      "name": "base building5",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            2.73
+          ],
+          "size": [
+            3.308,
+            2.4,
+            5.461
+          ],
+          "color": "#c98a6b"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            5.611
+          ],
+          "size": [
+            3.508,
+            2.6,
+            0.3
+          ],
+          "color": "#966750"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.827,
+            -1.22,
+            2.9
+          ],
+          "size": [
+            0.926,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.827,
+            -1.22,
+            2.9
+          ],
+          "size": [
+            0.926,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.827,
+            -1.22,
+            4.3
+          ],
+          "size": [
+            0.926,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.827,
+            -1.22,
+            4.3
+          ],
+          "size": [
+            0.926,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -1.22,
+            1.1
+          ],
+          "size": [
+            1.654,
+            0.05,
+            2.2
+          ],
+          "color": "#6e4b3a"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -1.4,
+            2.4
+          ],
+          "size": [
+            2.977,
+            0.4,
+            0.08
+          ],
+          "color": "#f2a020"
+        }
+      ],
+      "exact": true,
+      "height": 5.46,
+      "radius": 1.65,
+      "by": "base",
+      "source": "base",
+      "place": "near"
+    },
+    "base_building6": {
+      "kind": "base_building6",
+      "name": "base building6",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            3.539
+          ],
+          "size": [
+            2.64,
+            2.4,
+            7.078
+          ],
+          "color": "#e0c08a"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            7.228
+          ],
+          "size": [
+            2.84,
+            2.6,
+            0.3
+          ],
+          "color": "#a89067"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.66,
+            -1.22,
+            2.9
+          ],
+          "size": [
+            0.739,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.66,
+            -1.22,
+            2.9
+          ],
+          "size": [
+            0.739,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.66,
+            -1.22,
+            4.3
+          ],
+          "size": [
+            0.739,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.66,
+            -1.22,
+            4.3
+          ],
+          "size": [
+            0.739,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.66,
+            -1.22,
+            5.7
+          ],
+          "size": [
+            0.739,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.66,
+            -1.22,
+            5.7
+          ],
+          "size": [
+            0.739,
+            0.04,
+            0.7
+          ],
+          "color": "#cfe3f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -1.22,
+            1.1
+          ],
+          "size": [
+            1.32,
+            0.05,
+            2.2
+          ],
+          "color": "#7b694b"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -1.4,
+            2.4
+          ],
+          "size": [
+            2.376,
+            0.4,
+            0.08
+          ],
+          "color": "#f2a020"
+        }
+      ],
+      "exact": true,
+      "height": 7.08,
+      "radius": 1.32,
+      "by": "base",
+      "source": "base",
+      "place": "near"
+    },
+    "st_tower_crane": {
+      "kind": "tower_crane",
+      "name": "Tower crane",
+      "looks": "",
+      "place": "far",
+      "on": "floor",
+      "radius": 6.526,
+      "height": 18.0,
+      "width": 12.956,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -2.9176,
+            0.0,
+            0.2967
+          ],
+          "size": [
+            2.967,
+            2.967,
+            0.5934
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -2.9176,
+            0.0,
+            8.9011
+          ],
+          "size": [
+            1.1868,
+            1.1868,
+            16.8132
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0495,
+            0.0,
+            17.6044
+          ],
+          "size": [
+            12.8571,
+            0.7912,
+            0.7912
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -5.489,
+            0.0,
+            17.2088
+          ],
+          "size": [
+            1.978,
+            1.5824,
+            1.3846
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -2.9176,
+            -0.6923,
+            17.011
+          ],
+          "size": [
+            1.3846,
+            0.2967,
+            1.3846
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#bfe6f5",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            4.0055,
+            0.0,
+            12.8571
+          ],
+          "size": [
+            0.0593,
+            0.0593,
+            8.9011
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            4.0055,
+            0.0,
+            8.2088
+          ],
+          "size": [
+            0.7912,
+            0.7912,
+            0.3956
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -2.9176,
+            -0.6132,
+            0.989
+          ],
+          "size": [
+            1.1868,
+            0.0396,
+            0.0593
+          ],
+          "rot": [
+            0,
+            45,
+            0
+          ],
+          "color": "#b88a22",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -2.9176,
+            -0.6132,
+            2.967
+          ],
+          "size": [
+            1.1868,
+            0.0396,
+            0.0593
+          ],
+          "rot": [
+            0,
+            45,
+            0
+          ],
+          "color": "#b88a22",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -2.9176,
+            -0.6132,
+            4.9451
+          ],
+          "size": [
+            1.1868,
+            0.0396,
+            0.0593
+          ],
+          "rot": [
+            0,
+            45,
+            0
+          ],
+          "color": "#b88a22",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -2.9176,
+            -0.6132,
+            6.9231
+          ],
+          "size": [
+            1.1868,
+            0.0396,
+            0.0593
+          ],
+          "rot": [
+            0,
+            45,
+            0
+          ],
+          "color": "#b88a22",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -2.9176,
+            -0.6132,
+            8.9011
+          ],
+          "size": [
+            1.1868,
+            0.0396,
+            0.0593
+          ],
+          "rot": [
+            0,
+            45,
+            0
+          ],
+          "color": "#b88a22",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -2.9176,
+            -0.6132,
+            10.8791
+          ],
+          "size": [
+            1.1868,
+            0.0396,
+            0.0593
+          ],
+          "rot": [
+            0,
+            45,
+            0
+          ],
+          "color": "#b88a22",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -2.9176,
+            -0.6132,
+            12.8571
+          ],
+          "size": [
+            1.1868,
+            0.0396,
+            0.0593
+          ],
+          "rot": [
+            0,
+            45,
+            0
+          ],
+          "color": "#b88a22",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -2.9176,
+            -0.6132,
+            14.8352
+          ],
+          "size": [
+            1.1868,
+            0.0396,
+            0.0593
+          ],
+          "rot": [
+            0,
+            45,
+            0
+          ],
+          "color": "#b88a22",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "tower_crane",
+      "variant": null,
+      "category": "Construction",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_excavator": {
+      "kind": "excavator",
+      "name": "Excavator",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 2.61,
+      "height": 3.2,
+      "width": 4.864,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -1.0547,
+            0.0,
+            0.2583
+          ],
+          "size": [
+            2.755,
+            1.8941,
+            0.5166
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -1.2268,
+            0.0,
+            1.1623
+          ],
+          "size": [
+            2.2385,
+            1.7219,
+            1.2053
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.5381,
+            -0.4305,
+            2.0232
+          ],
+          "size": [
+            0.947,
+            0.8609,
+            0.947
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.5381,
+            -0.8696,
+            2.0232
+          ],
+          "size": [
+            0.7749,
+            0.0172,
+            0.6888
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#bfe6f5",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.5811,
+            0.2583,
+            2.3676
+          ],
+          "size": [
+            2.4107,
+            0.3444,
+            0.3444
+          ],
+          "rot": [
+            0,
+            -35,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.8726,
+            0.2583,
+            1.6788
+          ],
+          "size": [
+            0.3444,
+            0.3444,
+            1.7219
+          ],
+          "rot": [
+            0,
+            15,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            2.0447,
+            0.2583,
+            0.5596
+          ],
+          "size": [
+            0.7749,
+            0.6888,
+            0.5166
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "excavator",
+      "variant": null,
+      "category": "Construction",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_cement_mixer": {
+      "kind": "cement_mixer",
+      "name": "Cement mixer truck",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 3.064,
+      "height": 3.4,
+      "width": 5.76,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.0436,
+            0.0,
+            0.6982
+          ],
+          "size": [
+            5.6727,
+            2.0945,
+            0.8727
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            2.8014,
+            0.0,
+            0.8902
+          ],
+          "size": [
+            0.0175,
+            1.8851,
+            0.3055
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#bfe6f5",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            2.2691,
+            -1.056,
+            0.8902
+          ],
+          "size": [
+            0.6109,
+            0.0175,
+            0.2618
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#bfe6f5",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            2.8363,
+            0.0,
+            0.3927
+          ],
+          "size": [
+            0.0873,
+            2.0945,
+            0.1745
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -2.2691,
+            -1.0473,
+            0.3142
+          ],
+          "size": [
+            0.6284,
+            0.6284,
+            0.192
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -2.2691,
+            1.0473,
+            0.3142
+          ],
+          "size": [
+            0.6284,
+            0.6284,
+            0.192
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            2.1818,
+            -1.0473,
+            0.3142
+          ],
+          "size": [
+            0.6284,
+            0.6284,
+            0.192
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            2.1818,
+            1.0473,
+            0.3142
+          ],
+          "size": [
+            0.6284,
+            0.6284,
+            0.192
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            2.2254,
+            0.0,
+            1.7454
+          ],
+          "size": [
+            1.1345,
+            2.0073,
+            1.3964
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            2.8014,
+            0.0,
+            1.92
+          ],
+          "size": [
+            0.0175,
+            1.7454,
+            0.6109
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#bfe6f5",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.5673,
+            0.0,
+            2.1818
+          ],
+          "size": [
+            1.92,
+            1.92,
+            3.1418
+          ],
+          "rot": [
+            0,
+            80,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -2.3127,
+            0.0,
+            2.4436
+          ],
+          "size": [
+            1.2218,
+            1.2218,
+            0.6982
+          ],
+          "rot": [
+            0,
+            -80,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "cement_mixer",
+      "variant": null,
+      "category": "Construction",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_scaffolding": {
+      "kind": "scaffolding",
+      "name": "Scaffolding",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.835,
+      "height": 5.5,
+      "width": 3.53,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0186,
+            1.6723
+          ],
+          "size": [
+            3.3446,
+            0.9291,
+            0.0557
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.4831,
+            2.1368
+          ],
+          "size": [
+            3.3446,
+            0.0372,
+            0.0372
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -1.6258,
+            -0.4367,
+            0.8361
+          ],
+          "size": [
+            0.0557,
+            0.0557,
+            1.6723
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -1.6258,
+            0.3995,
+            0.8361
+          ],
+          "size": [
+            0.0557,
+            0.0557,
+            1.6723
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.6258,
+            -0.4367,
+            0.8361
+          ],
+          "size": [
+            0.0557,
+            0.0557,
+            1.6723
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.6258,
+            0.3995,
+            0.8361
+          ],
+          "size": [
+            0.0557,
+            0.0557,
+            1.6723
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.4367,
+            0.8361
+          ],
+          "size": [
+            3.3446,
+            0.0372,
+            0.0372
+          ],
+          "rot": [
+            0,
+            26,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0186,
+            3.3446
+          ],
+          "size": [
+            3.3446,
+            0.9291,
+            0.0557
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.4831,
+            3.8091
+          ],
+          "size": [
+            3.3446,
+            0.0372,
+            0.0372
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -1.6258,
+            -0.4367,
+            2.5084
+          ],
+          "size": [
+            0.0557,
+            0.0557,
+            1.6723
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -1.6258,
+            0.3995,
+            2.5084
+          ],
+          "size": [
+            0.0557,
+            0.0557,
+            1.6723
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.6258,
+            -0.4367,
+            2.5084
+          ],
+          "size": [
+            0.0557,
+            0.0557,
+            1.6723
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.6258,
+            0.3995,
+            2.5084
+          ],
+          "size": [
+            0.0557,
+            0.0557,
+            1.6723
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.4367,
+            2.5084
+          ],
+          "size": [
+            3.3446,
+            0.0372,
+            0.0372
+          ],
+          "rot": [
+            0,
+            26,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0186,
+            5.0169
+          ],
+          "size": [
+            3.3446,
+            0.9291,
+            0.0557
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.4831,
+            5.4814
+          ],
+          "size": [
+            3.3446,
+            0.0372,
+            0.0372
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -1.6258,
+            -0.4367,
+            4.1807
+          ],
+          "size": [
+            0.0557,
+            0.0557,
+            1.6723
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -1.6258,
+            0.3995,
+            4.1807
+          ],
+          "size": [
+            0.0557,
+            0.0557,
+            1.6723
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.6258,
+            -0.4367,
+            4.1807
+          ],
+          "size": [
+            0.0557,
+            0.0557,
+            1.6723
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.6258,
+            0.3995,
+            4.1807
+          ],
+          "size": [
+            0.0557,
+            0.0557,
+            1.6723
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.4367,
+            4.1807
+          ],
+          "size": [
+            3.3446,
+            0.0372,
+            0.0372
+          ],
+          "rot": [
+            0,
+            26,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.4924,
+            2.7872
+          ],
+          "size": [
+            3.5304,
+            0.0186,
+            5.3885
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6a9ad0",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "scaffolding",
+      "variant": null,
+      "category": "Construction",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_brick_pile": {
+      "kind": "brick_pile",
+      "name": "Pile of bricks",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.618,
+      "height": 0.45,
+      "width": 0.976,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.2711,
+            0.0,
+            0.0759
+          ],
+          "size": [
+            0.2602,
+            0.5422,
+            0.141
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b0503a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0108,
+            0.0,
+            0.0759
+          ],
+          "size": [
+            0.2602,
+            0.5422,
+            0.141
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b0503a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2928,
+            0.0,
+            0.0759
+          ],
+          "size": [
+            0.2602,
+            0.5422,
+            0.141
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b0503a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1301,
+            0.0,
+            0.2277
+          ],
+          "size": [
+            0.2602,
+            0.5422,
+            0.141
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b0503a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1518,
+            0.0,
+            0.2277
+          ],
+          "size": [
+            0.2602,
+            0.5422,
+            0.141
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b0503a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0108,
+            0.0,
+            0.3795
+          ],
+          "size": [
+            0.2602,
+            0.5422,
+            0.141
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b0503a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.0217
+          ],
+          "size": [
+            0.9759,
+            0.759,
+            0.0434
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9a764",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "brick_pile",
+      "variant": null,
+      "category": "Construction",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_road_barrier": {
+      "kind": "road_barrier",
+      "name": "Road barrier",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.039,
+      "height": 1.1,
+      "width": 2.075,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.8302
+          ],
+          "size": [
+            2.0755,
+            0.1038,
+            0.3113
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.7783,
+            -0.054,
+            0.8302
+          ],
+          "size": [
+            0.2594,
+            0.0104,
+            0.3113
+          ],
+          "rot": [
+            0,
+            30,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2594,
+            -0.054,
+            0.8302
+          ],
+          "size": [
+            0.2594,
+            0.0104,
+            0.3113
+          ],
+          "rot": [
+            0,
+            30,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2594,
+            -0.054,
+            0.8302
+          ],
+          "size": [
+            0.2594,
+            0.0104,
+            0.3113
+          ],
+          "rot": [
+            0,
+            30,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.7783,
+            -0.054,
+            0.8302
+          ],
+          "size": [
+            0.2594,
+            0.0104,
+            0.3113
+          ],
+          "rot": [
+            0,
+            30,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.934,
+            0.0,
+            0.4151
+          ],
+          "size": [
+            0.1038,
+            0.5189,
+            0.8302
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.934,
+            0.0,
+            0.4151
+          ],
+          "size": [
+            0.1038,
+            0.5189,
+            0.8302
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.934,
+            0.0,
+            1.0377
+          ],
+          "size": [
+            0.1245,
+            0.1245,
+            0.1245
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.934,
+            0.0,
+            1.0377
+          ],
+          "size": [
+            0.1245,
+            0.1245,
+            0.1245
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "road_barrier",
+      "variant": null,
+      "category": "Construction",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_traffic_cone": {
+      "kind": "traffic_cone",
+      "name": "Traffic cone",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.255,
+      "height": 0.73,
+      "width": 0.36,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.015
+          ],
+          "size": [
+            0.36,
+            0.36,
+            0.03
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            0.38
+          ],
+          "size": [
+            0.28,
+            0.28,
+            0.7
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.3
+          ],
+          "size": [
+            0.18,
+            0.18,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.5
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.05
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "traffic_cone",
+      "variant": null,
+      "category": "Street",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_hard_hat": {
+      "kind": "hard_hat",
+      "name": "Hard hat",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.234,
+      "height": 0.2,
+      "width": 0.31,
+      "parts": [
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.02,
+            0.1
+          ],
+          "size": [
+            0.25,
+            0.275,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.0,
+            0.06
+          ],
+          "size": [
+            0.31,
+            0.35,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.02,
+            0.18
+          ],
+          "size": [
+            0.03,
+            0.25,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "hard_hat",
+      "variant": "yellow",
+      "category": "Construction",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_portable_toilet": {
+      "kind": "portable_toilet",
+      "name": "Portable toilet",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.849,
+      "height": 2.4,
+      "width": 1.2,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            1.15
+          ],
+          "size": [
+            1.1,
+            1.1,
+            2.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            2.35
+          ],
+          "size": [
+            1.2,
+            1.2,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.56,
+            1.1
+          ],
+          "size": [
+            0.8,
+            0.02,
+            1.9
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3,
+            -0.58,
+            1.1
+          ],
+          "size": [
+            0.1,
+            0.04,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "portable_toilet",
+      "variant": "blue",
+      "category": "Construction",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_wheelbarrow__red": {
+      "kind": "wheelbarrow",
+      "name": "Wheelbarrow",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.937,
+      "height": 0.75,
+      "width": 0.633,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.1001,
+            0.5273
+          ],
+          "size": [
+            0.6328,
+            0.9491,
+            0.3164
+          ],
+          "rot": [
+            8,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.1001,
+            0.58
+          ],
+          "size": [
+            0.5273,
+            0.8437,
+            0.2531
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5a3424",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.6801,
+            0.2109
+          ],
+          "size": [
+            0.4218,
+            0.4218,
+            0.0844
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.232,
+            0.4272,
+            0.58
+          ],
+          "size": [
+            0.0422,
+            0.9491,
+            0.0422
+          ],
+          "rot": [
+            -15,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.232,
+            0.4272,
+            0.58
+          ],
+          "size": [
+            0.0422,
+            0.9491,
+            0.0422
+          ],
+          "rot": [
+            -15,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2109,
+            0.1108,
+            0.2109
+          ],
+          "size": [
+            0.0422,
+            0.0422,
+            0.4218
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2109,
+            0.1108,
+            0.2109
+          ],
+          "size": [
+            0.0422,
+            0.0422,
+            0.4218
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "wheelbarrow",
+      "variant": "red",
+      "category": "Garden",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_city",
+  "textures": {},
+  "particles": [],
+  "created": 0,
+  "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#b8ccff",
+      0.55
+    ],
+    "rim": [
+      "#fff2d6",
+      1200.0
+    ]
+  },
+  "contact_shadows": true,
+  "materials": {
+    "floor": "sand",
+    "wall": "plaster"
+  },
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      3.0
+    ],
+    "excavator": [
+      -2.8,
+      3.4
+    ]
+  }
+}
