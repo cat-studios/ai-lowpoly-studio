@@ -73,5 +73,30 @@ class NewContent(unittest.TestCase):
             self.assertTrue((setgen.READY_DIR / f"{pid}.png").exists(), pid)
 
 
+class ThousandAndHundred(unittest.TestCase):
+    """The 1,000-prop / 100-place round: the counts, every stock prop builds, every place has its picture, and a
+    few new things are found by their everyday names."""
+    def test_counts(self):
+        self.assertEqual(len(stock_props.STOCK), 1000)
+        self.assertEqual(len(ready_sets.PLACES), 100)
+
+    def test_every_stock_prop_builds(self):
+        for sid in stock_props.STOCK:
+            self.assertTrue(stock_props.stock_def(sid, sid, "", None)["parts"], sid)
+
+    def test_new_names_match(self):
+        for name, sid in (("ferris wheel", "ferris_wheel"), ("potion", "potion_bottle"), ("volcano", "volcano"),
+                          ("pool table", "pool_table"), ("sarcophagus", "sarcophagus"), ("bonsai", "bonsai")):
+            self.assertEqual(stock_props.match(name), sid, name)
+
+    def test_new_places_found_by_their_words(self):
+        import catalog
+        sets = catalog.all_sets()
+        for place, pid in (("pizzeria", "r_pizzeria"), ("graveyard", "r_graveyard"), ("wizard tower", "r_wizard_tower"),
+                           ("night market", "r_night_market")):
+            with mock.patch.object(direct_places, "recent_sets", return_value=[]):
+                self.assertEqual(direct_places.match_set(place, sets), pid, place)
+
+
 if __name__ == "__main__":
     unittest.main()

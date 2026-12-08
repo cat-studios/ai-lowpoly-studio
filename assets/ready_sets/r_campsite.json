@@ -254,6 +254,26 @@
       "rot": 0.0,
       "z": 0.0,
       "scale": 1.0
+    },
+    {
+      "kind": "st_camping_chair__green",
+      "pos": [
+        -2.5,
+        1.4
+      ],
+      "rot": 0.5236,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_fishing_rod",
+      "pos": [
+        3.9,
+        2.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
     }
   ],
   "custom_props": {
@@ -748,7 +768,8 @@
             0
           ],
           "color": "#6cbf5a",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "sphere",
@@ -1783,6 +1804,308 @@
       "stock": "fern",
       "variant": null,
       "category": "Plants",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_camping_chair__green": {
+      "kind": "camping_chair",
+      "name": "Camping chair",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.425,
+      "height": 0.95,
+      "width": 0.664,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.0098,
+            -0.0098,
+            0.3347
+          ],
+          "size": [
+            0.5371,
+            0.4883,
+            0.0391
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a7a4a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0098,
+            0.2344,
+            0.657
+          ],
+          "size": [
+            0.5371,
+            0.0391,
+            0.586
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a7a4a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3028,
+            -0.0098,
+            0.5301
+          ],
+          "size": [
+            0.0586,
+            0.4395,
+            0.0391
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2832,
+            -0.0098,
+            0.5301
+          ],
+          "size": [
+            0.0586,
+            0.4395,
+            0.0391
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.2832,
+            -0.1074,
+            0.5789
+          ],
+          "size": [
+            0.0977,
+            0.0977,
+            0.0977
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2832,
+            -0.0098,
+            0.2175
+          ],
+          "size": [
+            0.0293,
+            0.586,
+            0.0293
+          ],
+          "rot": [
+            -45,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2832,
+            -0.0098,
+            0.2175
+          ],
+          "size": [
+            0.0293,
+            0.586,
+            0.0293
+          ],
+          "rot": [
+            45,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2637,
+            -0.0098,
+            0.2175
+          ],
+          "size": [
+            0.0293,
+            0.586,
+            0.0293
+          ],
+          "rot": [
+            -45,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2637,
+            -0.0098,
+            0.2175
+          ],
+          "size": [
+            0.0293,
+            0.586,
+            0.0293
+          ],
+          "rot": [
+            45,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "camping_chair",
+      "variant": "green",
+      "category": "Outdoors",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_fishing_rod": {
+      "kind": "fishing_rod",
+      "name": "Fishing rod",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.645,
+      "height": 2.0,
+      "width": 1.287,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.051,
+            0.0,
+            1.0
+          ],
+          "size": [
+            0.0518,
+            0.0518,
+            2.2795
+          ],
+          "rot": [
+            0,
+            30,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.4861,
+            0.0,
+            0.2747
+          ],
+          "size": [
+            0.1451,
+            0.1451,
+            0.1036
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.5915,
+            0.0,
+            1.0
+          ],
+          "size": [
+            0.0104,
+            0.0104,
+            1.865
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.5915,
+            0.0,
+            0.0882
+          ],
+          "size": [
+            0.1036,
+            0.1036,
+            0.1243
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "fishing_rod",
+      "variant": null,
+      "category": "Outdoors",
       "exact": true,
       "checked": true,
       "size_checked": true

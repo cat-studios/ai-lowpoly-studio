@@ -135,6 +135,26 @@
       "rot": 0.0,
       "z": 3.6,
       "scale": 1.0
+    },
+    {
+      "kind": "st_pinata",
+      "pos": [
+        -3.8,
+        3.3
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_party_hat",
+      "pos": [
+        -1.7,
+        2.6
+      ],
+      "rot": 0.0,
+      "z": 0.75,
+      "scale": 1.0
     }
   ],
   "custom_props": {
@@ -2303,6 +2323,368 @@
       "source": "stock",
       "stock": "party_garland",
       "variant": null,
+      "category": "Party",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_pinata": {
+      "kind": "pinata",
+      "name": "Pinata",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.415,
+      "height": 1.1,
+      "width": 0.763,
+      "parts": [
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.1004,
+            0.004,
+            0.3372
+          ],
+          "size": [
+            0.562,
+            0.3212,
+            0.3212
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.2208,
+            0.004,
+            0.5781
+          ],
+          "size": [
+            0.2007,
+            0.2007,
+            0.3212
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.285,
+            0.004,
+            0.7628
+          ],
+          "size": [
+            0.1927,
+            0.1927,
+            0.1606
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.277,
+            0.004,
+            0.1204
+          ],
+          "size": [
+            0.0642,
+            0.0642,
+            0.2409
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0763,
+            0.004,
+            0.1204
+          ],
+          "size": [
+            0.0642,
+            0.0642,
+            0.2409
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3412,
+            -0.1566,
+            0.3372
+          ],
+          "size": [
+            0.0803,
+            0.0161,
+            0.2891
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2288,
+            -0.1566,
+            0.3372
+          ],
+          "size": [
+            0.0803,
+            0.0161,
+            0.2891
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1164,
+            -0.1566,
+            0.3372
+          ],
+          "size": [
+            0.0803,
+            0.0161,
+            0.2891
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.004,
+            -0.1566,
+            0.3372
+          ],
+          "size": [
+            0.0803,
+            0.0161,
+            0.2891
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1084,
+            -0.1566,
+            0.3372
+          ],
+          "size": [
+            0.0803,
+            0.0161,
+            0.2891
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.285,
+            -0.0763,
+            0.9234
+          ],
+          "size": [
+            0.0482,
+            0.0482,
+            0.0964
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1004,
+            0.004,
+            0.7788
+          ],
+          "size": [
+            0.008,
+            0.008,
+            0.6423
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "pinata",
+      "variant": "pink",
+      "category": "Party",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_party_hat": {
+      "kind": "party_hat",
+      "name": "Party hat",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.151,
+      "height": 0.38,
+      "width": 0.214,
+      "parts": [
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            0.1606
+          ],
+          "size": [
+            0.2141,
+            0.2141,
+            0.3211
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            0.3425
+          ],
+          "size": [
+            0.0749,
+            0.0749,
+            0.0749
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0749,
+            0.0856
+          ],
+          "size": [
+            0.107,
+            0.0107,
+            0.0321
+          ],
+          "rot": [
+            0,
+            20,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0535,
+            0.1927
+          ],
+          "size": [
+            0.0749,
+            0.0107,
+            0.0321
+          ],
+          "rot": [
+            0,
+            -20,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "party_hat",
+      "variant": "pink",
       "category": "Party",
       "exact": true,
       "checked": true,

@@ -125,6 +125,16 @@
       "rot": 0.0,
       "z": 2.6,
       "scale": 1.0
+    },
+    {
+      "kind": "st_neon_heart",
+      "pos": [
+        -2.3,
+        3.81
+      ],
+      "rot": 0.0,
+      "z": 2.3,
+      "scale": 1.0
     }
   ],
   "custom_props": {
@@ -1490,7 +1500,8 @@
             0
           ],
           "color": "#8a63c9",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "sphere",
@@ -1510,7 +1521,8 @@
             0
           ],
           "color": "#8a63c9",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "sphere",
@@ -1530,7 +1542,8 @@
             0
           ],
           "color": "#8a63c9",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         }
       ],
       "complex": false,
@@ -1619,6 +1632,107 @@
       "source": "stock",
       "stock": "poster",
       "variant": "band",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_neon_heart": {
+      "kind": "neon_heart",
+      "name": "Neon heart sign",
+      "looks": "",
+      "place": "wall",
+      "on": "wall",
+      "radius": 0.351,
+      "height": 0.6,
+      "width": 0.7,
+      "parts": [
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.15,
+            -0.01,
+            0.38
+          ],
+          "size": [
+            0.34,
+            0.04,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ff4fd8",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.15,
+            -0.01,
+            0.38
+          ],
+          "size": [
+            0.34,
+            0.04,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ff4fd8",
+          "glow": true
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            0.0,
+            -0.01,
+            0.18
+          ],
+          "size": [
+            0.56,
+            0.04,
+            0.34
+          ],
+          "rot": [
+            180,
+            0,
+            0
+          ],
+          "color": "#ff4fd8",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.02,
+            0.3
+          ],
+          "size": [
+            0.7,
+            0.02,
+            0.6
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "neon_heart",
+      "variant": "pink",
       "category": "Home",
       "exact": true,
       "checked": true,

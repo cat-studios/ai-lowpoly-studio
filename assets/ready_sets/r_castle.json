@@ -175,6 +175,26 @@
       "rot": 0.0,
       "z": 3.8,
       "scale": 1.0
+    },
+    {
+      "kind": "st_dragon_egg",
+      "pos": [
+        3.0,
+        0.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_knight_helmet",
+      "pos": [
+        -2.6,
+        0.2
+      ],
+      "rot": 0.3491,
+      "z": 0.0,
+      "scale": 1.0
     }
   ],
   "custom_props": {
@@ -2039,7 +2059,8 @@
             0
           ],
           "color": "#a83a36",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "box",
@@ -2059,7 +2080,8 @@
             0
           ],
           "color": "#efe3c8",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "box",
@@ -2079,7 +2101,8 @@
             0
           ],
           "color": "#a83a36",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "box",
@@ -2099,7 +2122,8 @@
             45
           ],
           "color": "#e8b83a",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         }
       ],
       "complex": false,
@@ -2350,6 +2374,308 @@
       "stock": "castle_banner",
       "variant": "blue",
       "category": "Castle",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_dragon_egg": {
+      "kind": "dragon_egg",
+      "name": "Dragon egg",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.452,
+      "height": 0.65,
+      "width": 0.639,
+      "parts": [
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            0.3303
+          ],
+          "size": [
+            0.4262,
+            0.4262,
+            0.6393
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a9a6a",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            0.0,
+            0.0,
+            0.0533
+          ],
+          "size": [
+            0.6393,
+            0.6393,
+            0.1066
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5a5050",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            0.1918,
+            0.0,
+            0.277
+          ],
+          "size": [
+            0.0852,
+            0.0852,
+            0.0852
+          ],
+          "rot": [
+            0,
+            90,
+            0.0
+          ],
+          "color": "#e8a040",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            0.0513,
+            0.1848,
+            0.3516
+          ],
+          "size": [
+            0.0852,
+            0.0852,
+            0.0852
+          ],
+          "rot": [
+            0,
+            90,
+            74.48451336700703
+          ],
+          "color": "#ffd070",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            -0.1644,
+            0.0989,
+            0.4262
+          ],
+          "size": [
+            0.0852,
+            0.0852,
+            0.0852
+          ],
+          "rot": [
+            0,
+            90,
+            148.96902673401405
+          ],
+          "color": "#e8a040",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            -0.1392,
+            -0.1319,
+            0.5008
+          ],
+          "size": [
+            0.0852,
+            0.0852,
+            0.0852
+          ],
+          "rot": [
+            0,
+            90,
+            223.45354010102105
+          ],
+          "color": "#ffd070",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            0.0899,
+            -0.1694,
+            0.5754
+          ],
+          "size": [
+            0.0852,
+            0.0852,
+            0.0852
+          ],
+          "rot": [
+            0,
+            90,
+            297.9380534680281
+          ],
+          "color": "#e8a040",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "dragon_egg",
+      "variant": "green",
+      "category": "Magic",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_knight_helmet": {
+      "kind": "knight_helmet",
+      "name": "Knight's helmet",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.23,
+      "height": 0.58,
+      "width": 0.311,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0036,
+            0.1657
+          ],
+          "size": [
+            0.3107,
+            0.3314,
+            0.3314
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0036,
+            0.3314
+          ],
+          "size": [
+            0.3107,
+            0.3314,
+            0.2071
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.1642,
+            0.2071
+          ],
+          "size": [
+            0.2071,
+            0.0104,
+            0.0207
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a40",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.1642,
+            0.1657
+          ],
+          "size": [
+            0.2071,
+            0.0104,
+            0.0207
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a40",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.1642,
+            0.1243
+          ],
+          "size": [
+            0.0311,
+            0.0104,
+            0.1036
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a40",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0243,
+            0.4971
+          ],
+          "size": [
+            0.0621,
+            0.2071,
+            0.1657
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "knight_helmet",
+      "variant": null,
+      "category": "Medieval",
       "exact": true,
       "checked": true,
       "size_checked": true

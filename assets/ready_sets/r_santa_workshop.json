@@ -1,0 +1,2713 @@
+{
+  "id": "r_santa_workshop",
+  "name": "Toy Workshop",
+  "description": "A snug toy workshop at Christmas: toymakers' benches, a sack of toys, a tree, presents, stockings and a toy train.",
+  "words": "santa workshop north pole elves elf christmas toys presents christmas eve sleigh making toys xmas",
+  "theme": "ready:r_santa_workshop",
+  "style": "ready",
+  "ready": true,
+  "indoor": true,
+  "light": "night",
+  "night": true,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#8a5a34",
+      "#7a4e2c"
+    ],
+    "wall": "#a83a3a",
+    "trim": "#2a5a3a",
+    "accent": "#ffd36b",
+    "fog": "#3a1e1a"
+  },
+  "floor": "planks",
+  "fog": [
+    12.0,
+    30.0
+  ],
+  "props": [
+    {
+      "kind": "base_lamps",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_elf_workbench",
+      "pos": [
+        -2.0,
+        3.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_elf_workbench",
+      "pos": [
+        2.0,
+        3.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_christmas_tree",
+      "pos": [
+        -3.7,
+        2.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_toy_sack",
+      "pos": [
+        3.6,
+        1.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_gift_pile",
+      "pos": [
+        2.4,
+        0.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_toy_train",
+      "pos": [
+        -1.6,
+        0.4
+      ],
+      "rot": 0.3491,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_teddy_bear",
+      "pos": [
+        -3.0,
+        0.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_candy_cane",
+      "pos": [
+        3.9,
+        3.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_christmas_stocking",
+      "pos": [
+        -0.6,
+        3.86
+      ],
+      "rot": 0.0,
+      "z": 2.2,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_christmas_stocking__green",
+      "pos": [
+        0.6,
+        3.86
+      ],
+      "rot": 0.0,
+      "z": 2.2,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_wreath",
+      "pos": [
+        0.0,
+        3.83
+      ],
+      "rot": 0.0,
+      "z": 2.9,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "base_lamps": {
+      "kind": "base_lamps",
+      "name": "base lamps",
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -2.2,
+            1.2,
+            4.7
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.6
+          ],
+          "color": "#222222"
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -2.2,
+            1.2,
+            4.25
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "color": "#ffc880",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.2,
+            1.2,
+            4.7
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.6
+          ],
+          "color": "#222222"
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.2,
+            1.2,
+            4.25
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "color": "#ffc880",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            2.4,
+            1.2,
+            4.7
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.6
+          ],
+          "color": "#222222"
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            2.4,
+            1.2,
+            4.25
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "color": "#ffc880",
+          "glow": true
+        }
+      ],
+      "exact": true,
+      "height": 5.0,
+      "radius": 0.0,
+      "by": "base",
+      "source": "base",
+      "place": "wall"
+    },
+    "st_elf_workbench": {
+      "kind": "elf_workbench",
+      "name": "Toy workbench",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.987,
+      "height": 1.8,
+      "width": 1.8,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.005,
+            0.8
+          ],
+          "size": [
+            1.8,
+            0.8,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.375,
+            1.3
+          ],
+          "size": [
+            1.8,
+            0.06,
+            1.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.82,
+            -0.325,
+            0.38
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.76
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.82,
+            0.315,
+            0.38
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.76
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.82,
+            -0.325,
+            0.38
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.76
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.82,
+            0.315,
+            0.38
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.76
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.5,
+            -0.005,
+            0.95
+          ],
+          "size": [
+            0.3,
+            0.3,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1,
+            -0.005,
+            0.9
+          ],
+          "size": [
+            0.14,
+            0.14,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.5,
+            -0.105,
+            0.88
+          ],
+          "size": [
+            0.2,
+            0.1,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.35,
+            0.095,
+            0.95
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.345,
+            1.4
+          ],
+          "size": [
+            0.4,
+            0.04,
+            0.04
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.4,
+            0.345,
+            1.6
+          ],
+          "size": [
+            0.06,
+            0.04,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "elf_workbench",
+      "variant": null,
+      "category": "Holidays",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_christmas_tree": {
+      "kind": "christmas_tree",
+      "name": "Christmas tree",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.753,
+      "height": 2.2,
+      "width": 1.08,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.015,
+            0.0,
+            0.14
+          ],
+          "size": [
+            0.42,
+            0.42,
+            0.28
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.015,
+            0.0,
+            0.32
+          ],
+          "size": [
+            0.08,
+            0.08,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a5a3a",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -0.015,
+            0.0,
+            0.62
+          ],
+          "size": [
+            1.05,
+            1.05,
+            0.55
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -0.015,
+            0.0,
+            1.05
+          ],
+          "size": [
+            0.82,
+            0.82,
+            0.55
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -0.015,
+            0.0,
+            1.43
+          ],
+          "size": [
+            0.58,
+            0.58,
+            0.55
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -0.015,
+            0.0,
+            1.75
+          ],
+          "size": [
+            0.34,
+            0.34,
+            0.55
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.495,
+            -0.02,
+            0.5
+          ],
+          "size": [
+            0.09,
+            0.09,
+            0.09
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.3713,
+            0.3064,
+            0.5893
+          ],
+          "size": [
+            0.09,
+            0.09,
+            0.09
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0249,
+            -0.4747,
+            0.6786
+          ],
+          "size": [
+            0.09,
+            0.09,
+            0.09
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.2464,
+            0.321,
+            0.7679
+          ],
+          "size": [
+            0.09,
+            0.09,
+            0.09
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.4117,
+            -0.0902,
+            0.8571
+          ],
+          "size": [
+            0.09,
+            0.09,
+            0.09
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.3023,
+            -0.2218,
+            0.9464
+          ],
+          "size": [
+            0.09,
+            0.09,
+            0.09
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.1058,
+            0.3173,
+            1.0357
+          ],
+          "size": [
+            0.09,
+            0.09,
+            0.09
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.1636,
+            -0.3062,
+            1.125
+          ],
+          "size": [
+            0.09,
+            0.09,
+            0.09
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.2627,
+            0.0815,
+            1.2143
+          ],
+          "size": [
+            0.09,
+            0.09,
+            0.09
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.2636,
+            0.0825,
+            1.3036
+          ],
+          "size": [
+            0.09,
+            0.09,
+            0.09
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0877,
+            -0.2393,
+            1.3929
+          ],
+          "size": [
+            0.09,
+            0.09,
+            0.09
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0494,
+            0.1855,
+            1.4821
+          ],
+          "size": [
+            0.09,
+            0.09,
+            0.09
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.1781,
+            -0.1146,
+            1.5714
+          ],
+          "size": [
+            0.09,
+            0.09,
+            0.09
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.143,
+            -0.0547,
+            1.6607
+          ],
+          "size": [
+            0.09,
+            0.09,
+            0.09
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            -0.015,
+            0.0,
+            2.1
+          ],
+          "size": [
+            0.2,
+            0.06,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "christmas_tree",
+      "variant": "green",
+      "category": "Party",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_toy_sack": {
+      "kind": "toy_sack",
+      "name": "Sack of toys",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.673,
+      "height": 1.35,
+      "width": 1.0,
+      "parts": [
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            0.45
+          ],
+          "size": [
+            1.0,
+            0.9,
+            0.9
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8603a",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "size": [
+            0.4,
+            0.4,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8603a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.9
+          ],
+          "size": [
+            0.3,
+            0.3,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2,
+            -0.1,
+            1.15
+          ],
+          "size": [
+            0.2,
+            0.2,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.15,
+            0.1,
+            1.18
+          ],
+          "size": [
+            0.2,
+            0.2,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            1.2
+          ],
+          "size": [
+            0.04,
+            0.04,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "toy_sack",
+      "variant": null,
+      "category": "Holidays",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_gift_pile": {
+      "kind": "gift_pile",
+      "name": "Pile of presents",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.582,
+      "height": 0.8,
+      "width": 0.998,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.2469,
+            0.0617,
+            0.2519
+          ],
+          "size": [
+            0.4938,
+            0.4938,
+            0.4938
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2469,
+            0.0617,
+            0.2519
+          ],
+          "size": [
+            0.5037,
+            0.0593,
+            0.5037
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2469,
+            0.0617,
+            0.2519
+          ],
+          "size": [
+            0.0593,
+            0.5037,
+            0.5037
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2963,
+            0.1111,
+            0.2025
+          ],
+          "size": [
+            0.3951,
+            0.3951,
+            0.3951
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2963,
+            0.1111,
+            0.2025
+          ],
+          "size": [
+            0.4049,
+            0.0593,
+            0.4049
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2963,
+            0.1111,
+            0.2025
+          ],
+          "size": [
+            0.0593,
+            0.4049,
+            0.4049
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0494,
+            0.1605,
+            0.6469
+          ],
+          "size": [
+            0.2963,
+            0.2963,
+            0.2963
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0494,
+            0.1605,
+            0.6469
+          ],
+          "size": [
+            0.3062,
+            0.0593,
+            0.3062
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0494,
+            0.1605,
+            0.6469
+          ],
+          "size": [
+            0.0593,
+            0.3062,
+            0.3062
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0,
+            -0.1852,
+            0.1284
+          ],
+          "size": [
+            0.2469,
+            0.2469,
+            0.2469
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0,
+            -0.1852,
+            0.1284
+          ],
+          "size": [
+            0.2568,
+            0.0593,
+            0.2568
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0,
+            -0.1852,
+            0.1284
+          ],
+          "size": [
+            0.0593,
+            0.2568,
+            0.2568
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "gift_pile",
+      "variant": null,
+      "category": "Party",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_toy_train": {
+      "kind": "toy_train",
+      "name": "Toy train",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.223,
+      "height": 0.25,
+      "width": 0.424,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.1059,
+            0.0064,
+            0.0805
+          ],
+          "size": [
+            0.2119,
+            0.1271,
+            0.1059
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1695,
+            0.0064,
+            0.1864
+          ],
+          "size": [
+            0.0847,
+            0.1271,
+            0.1271
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0424,
+            0.0064,
+            0.1737
+          ],
+          "size": [
+            0.0424,
+            0.0424,
+            0.0847
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1271,
+            0.0064,
+            0.0805
+          ],
+          "size": [
+            0.1695,
+            0.1271,
+            0.0847
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1271,
+            0.0064,
+            0.1356
+          ],
+          "size": [
+            0.1525,
+            0.1102,
+            0.0339
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1695,
+            -0.0614,
+            0.0297
+          ],
+          "size": [
+            0.0593,
+            0.0593,
+            0.0169
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0636,
+            -0.0614,
+            0.0297
+          ],
+          "size": [
+            0.0593,
+            0.0593,
+            0.0169
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0847,
+            -0.0614,
+            0.0297
+          ],
+          "size": [
+            0.0593,
+            0.0593,
+            0.0169
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1695,
+            -0.0614,
+            0.0297
+          ],
+          "size": [
+            0.0593,
+            0.0593,
+            0.0169
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "toy_train",
+      "variant": null,
+      "category": "Toys",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_teddy_bear": {
+      "kind": "teddy_bear",
+      "name": "Teddy bear",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.19,
+      "height": 0.5,
+      "width": 0.423,
+      "parts": [
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0337,
+            0.1538
+          ],
+          "size": [
+            0.25,
+            0.2115,
+            0.2692
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8784e",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.024,
+            0.3654
+          ],
+          "size": [
+            0.2308,
+            0.1923,
+            0.2115
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8784e",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0865,
+            0.0337,
+            0.4615
+          ],
+          "size": [
+            0.0769,
+            0.0481,
+            0.0769
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8784e",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0865,
+            0.0337,
+            0.4615
+          ],
+          "size": [
+            0.0769,
+            0.0481,
+            0.0769
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8784e",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            -0.0625,
+            0.3365
+          ],
+          "size": [
+            0.0962,
+            0.0673,
+            0.0673
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            -0.0962,
+            0.3558
+          ],
+          "size": [
+            0.0337,
+            0.024,
+            0.024
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0481,
+            -0.0625,
+            0.3942
+          ],
+          "size": [
+            0.0288,
+            0.0192,
+            0.0288
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0481,
+            -0.0625,
+            0.3942
+          ],
+          "size": [
+            0.0288,
+            0.0192,
+            0.0288
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.1442,
+            0.0144,
+            0.1923
+          ],
+          "size": [
+            0.0769,
+            0.0769,
+            0.1538
+          ],
+          "rot": [
+            0,
+            25,
+            0
+          ],
+          "color": "#a8784e",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.1442,
+            0.0144,
+            0.1923
+          ],
+          "size": [
+            0.0769,
+            0.0769,
+            0.1538
+          ],
+          "rot": [
+            0,
+            -25,
+            0
+          ],
+          "color": "#a8784e",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0769,
+            -0.0625,
+            0.0481
+          ],
+          "size": [
+            0.0962,
+            0.1538,
+            0.0962
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8784e",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0769,
+            -0.0625,
+            0.0481
+          ],
+          "size": [
+            0.0962,
+            0.1538,
+            0.0962
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8784e",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            -0.0721,
+            0.1346
+          ],
+          "size": [
+            0.0962,
+            0.0192,
+            0.0962
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "teddy_bear",
+      "variant": "brown",
+      "category": "Toys",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_candy_cane": {
+      "kind": "candy_cane",
+      "name": "Candy cane",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.372,
+      "height": 2.2,
+      "width": 0.736,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.2496,
+            0.0,
+            0.9186
+          ],
+          "size": [
+            0.2041,
+            0.2041,
+            1.8372
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.2496,
+            0.0,
+            0.2041
+          ],
+          "size": [
+            0.2143,
+            0.2143,
+            0.1021
+          ],
+          "rot": [
+            0,
+            20,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.2496,
+            0.0,
+            0.5103
+          ],
+          "size": [
+            0.2143,
+            0.2143,
+            0.1021
+          ],
+          "rot": [
+            0,
+            20,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.2496,
+            0.0,
+            0.8165
+          ],
+          "size": [
+            0.2143,
+            0.2143,
+            0.1021
+          ],
+          "rot": [
+            0,
+            20,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.2496,
+            0.0,
+            1.1227
+          ],
+          "size": [
+            0.2143,
+            0.2143,
+            0.1021
+          ],
+          "rot": [
+            0,
+            20,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.2496,
+            0.0,
+            1.4289
+          ],
+          "size": [
+            0.2143,
+            0.2143,
+            0.1021
+          ],
+          "rot": [
+            0,
+            20,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.2496,
+            0.0,
+            1.7351
+          ],
+          "size": [
+            0.2143,
+            0.2143,
+            0.1021
+          ],
+          "rot": [
+            0,
+            20,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.2382,
+            0.0,
+            1.9126
+          ],
+          "size": [
+            0.2041,
+            0.2041,
+            0.1837
+          ],
+          "rot": [
+            0,
+            17.188733853924695,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1531,
+            0.0,
+            2.037
+          ],
+          "size": [
+            0.2041,
+            0.2041,
+            0.1837
+          ],
+          "rot": [
+            0,
+            51.56620156177409,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0125,
+            0.0,
+            2.0917
+          ],
+          "size": [
+            0.2041,
+            0.2041,
+            0.1837
+          ],
+          "rot": [
+            0,
+            85.94366926962348,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1344,
+            0.0,
+            2.0574
+          ],
+          "size": [
+            0.2041,
+            0.2041,
+            0.1837
+          ],
+          "rot": [
+            0,
+            120.32113697747289,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.2362,
+            0.0,
+            1.9462
+          ],
+          "size": [
+            0.2041,
+            0.2041,
+            0.1837
+          ],
+          "rot": [
+            0,
+            154.6986046853223,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "candy_cane",
+      "variant": null,
+      "category": "Candy",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_christmas_stocking": {
+      "kind": "christmas_stocking",
+      "name": "Christmas stocking",
+      "looks": "",
+      "place": "wall",
+      "on": "wall",
+      "radius": 0.199,
+      "height": 0.55,
+      "width": 0.391,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.0688,
+            0.0,
+            0.2856
+          ],
+          "size": [
+            0.2115,
+            0.0635,
+            0.4231
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0159,
+            0.0,
+            0.074
+          ],
+          "size": [
+            0.3173,
+            0.0635,
+            0.1481
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0688,
+            0.0,
+            0.4971
+          ],
+          "size": [
+            0.2538,
+            0.074,
+            0.1058
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.1428,
+            0.0,
+            0.074
+          ],
+          "size": [
+            0.1058,
+            0.0635,
+            0.1269
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "christmas_stocking",
+      "variant": "red",
+      "category": "Holidays",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_christmas_stocking__green": {
+      "kind": "christmas_stocking",
+      "name": "Christmas stocking",
+      "looks": "",
+      "place": "wall",
+      "on": "wall",
+      "radius": 0.199,
+      "height": 0.55,
+      "width": 0.391,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.0688,
+            0.0,
+            0.2856
+          ],
+          "size": [
+            0.2115,
+            0.0635,
+            0.4231
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0159,
+            0.0,
+            0.074
+          ],
+          "size": [
+            0.3173,
+            0.0635,
+            0.1481
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0688,
+            0.0,
+            0.4971
+          ],
+          "size": [
+            0.2538,
+            0.074,
+            0.1058
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.1428,
+            0.0,
+            0.074
+          ],
+          "size": [
+            0.1058,
+            0.0635,
+            0.1269
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "christmas_stocking",
+      "variant": "green",
+      "category": "Holidays",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_wreath": {
+      "kind": "wreath",
+      "name": "Wreath",
+      "looks": "",
+      "place": "wall",
+      "on": "wall",
+      "radius": 0.304,
+      "height": 0.6,
+      "width": 0.6,
+      "parts": [
+        {
+          "shape": "sphere",
+          "pos": [
+            0.22,
+            0.0075,
+            0.3
+          ],
+          "size": [
+            0.16,
+            0.08,
+            0.16
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.1905,
+            0.0075,
+            0.41
+          ],
+          "size": [
+            0.16,
+            0.08,
+            0.16
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.11,
+            0.0075,
+            0.4905
+          ],
+          "size": [
+            0.16,
+            0.08,
+            0.16
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0075,
+            0.52
+          ],
+          "size": [
+            0.16,
+            0.08,
+            0.16
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.11,
+            0.0075,
+            0.4905
+          ],
+          "size": [
+            0.16,
+            0.08,
+            0.16
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.1905,
+            0.0075,
+            0.41
+          ],
+          "size": [
+            0.16,
+            0.08,
+            0.16
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.22,
+            0.0075,
+            0.3
+          ],
+          "size": [
+            0.16,
+            0.08,
+            0.16
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.1905,
+            0.0075,
+            0.19
+          ],
+          "size": [
+            0.16,
+            0.08,
+            0.16
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.11,
+            0.0075,
+            0.1095
+          ],
+          "size": [
+            0.16,
+            0.08,
+            0.16
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0,
+            0.0075,
+            0.08
+          ],
+          "size": [
+            0.16,
+            0.08,
+            0.16
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.11,
+            0.0075,
+            0.1095
+          ],
+          "size": [
+            0.16,
+            0.08,
+            0.16
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.1905,
+            0.0075,
+            0.19
+          ],
+          "size": [
+            0.16,
+            0.08,
+            0.16
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.1816,
+            -0.0225,
+            0.4242
+          ],
+          "size": [
+            0.05,
+            0.05,
+            0.05
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.1295,
+            -0.0225,
+            0.4779
+          ],
+          "size": [
+            0.05,
+            0.05,
+            0.05
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.174,
+            -0.0225,
+            0.1654
+          ],
+          "size": [
+            0.05,
+            0.05,
+            0.05
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.122,
+            -0.0225,
+            0.1169
+          ],
+          "size": [
+            0.05,
+            0.05,
+            0.05
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0225,
+            0.1
+          ],
+          "size": [
+            0.16,
+            0.03,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "wreath",
+      "variant": "green",
+      "category": "Party",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_room",
+  "textures": {},
+  "particles": [
+    "sparkles"
+  ],
+  "created": 0,
+  "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#5a64c0",
+      0.3
+    ],
+    "rim": [
+      "#ffc880",
+      1500.0
+    ]
+  },
+  "contact_shadows": true,
+  "materials": {
+    "floor": "wood",
+    "wall": "wood"
+  },
+  "room": [
+    10.0,
+    8.0
+  ],
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      2.2
+    ],
+    "bench": [
+      -2.0,
+      1.61
+    ]
+  }
+}

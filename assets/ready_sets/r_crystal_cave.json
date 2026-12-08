@@ -1,0 +1,1552 @@
+{
+  "id": "r_crystal_cave",
+  "name": "Crystal Cave",
+  "description": "A glowing crystal cave: big purple and blue crystals, stalagmites, a split geode, rocks and glowing mushrooms.",
+  "words": "cave caves cavern crystal crystals underground mine mining geode glowing stalagmite gems spelunking",
+  "theme": "ready:r_crystal_cave",
+  "style": "ready",
+  "ready": true,
+  "indoor": true,
+  "light": "night",
+  "night": true,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#3a3448",
+      "#302a3e"
+    ],
+    "wall": "#3a3450",
+    "trim": "#22202e",
+    "accent": "#b07aff",
+    "fog": "#1a1626"
+  },
+  "floor": "checker",
+  "fog": [
+    12.0,
+    30.0
+  ],
+  "props": [
+    {
+      "kind": "st_crystal_cluster__purple",
+      "pos": [
+        -2.6,
+        3.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.4
+    },
+    {
+      "kind": "st_crystal_cluster__blue",
+      "pos": [
+        2.4,
+        3.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.2
+    },
+    {
+      "kind": "st_crystal_cluster__pink",
+      "pos": [
+        3.6,
+        1.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 0.8
+    },
+    {
+      "kind": "st_stalagmite",
+      "pos": [
+        -3.8,
+        1.8
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_stalagmite",
+      "pos": [
+        0.4,
+        3.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.2
+    },
+    {
+      "kind": "st_stalagmite",
+      "pos": [
+        3.8,
+        3.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 0.8
+    },
+    {
+      "kind": "st_geode",
+      "pos": [
+        -1.6,
+        0.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_rock_pile__dark",
+      "pos": [
+        -3.4,
+        0.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_mushroom_big__blue",
+      "pos": [
+        1.6,
+        2.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 0.6
+    },
+    {
+      "kind": "st_gem",
+      "pos": [
+        1.0,
+        -0.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "st_crystal_cluster__purple": {
+      "kind": "crystal_cluster",
+      "name": "Crystal cluster",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.599,
+      "height": 1.7,
+      "width": 1.191,
+      "parts": [
+        {
+          "shape": "rock",
+          "pos": [
+            0.0031,
+            0.0,
+            0.1397
+          ],
+          "size": [
+            0.9315,
+            0.7452,
+            0.2795
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5a5060",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0031,
+            0.0,
+            0.8384
+          ],
+          "size": [
+            0.2049,
+            0.2049,
+            1.3041
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b08aff",
+          "glow": true
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0031,
+            0.0,
+            1.5836
+          ],
+          "size": [
+            0.2049,
+            0.2049,
+            0.2329
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b08aff",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.2764,
+            0.0932,
+            0.6055
+          ],
+          "size": [
+            0.2049,
+            0.2049,
+            0.8384
+          ],
+          "rot": [
+            0,
+            -25,
+            0
+          ],
+          "color": "#b08aff",
+          "glow": true
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -0.4535,
+            0.0932,
+            1.1178
+          ],
+          "size": [
+            0.2049,
+            0.2049,
+            0.2329
+          ],
+          "rot": [
+            0,
+            -25,
+            0
+          ],
+          "color": "#b08aff",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.2825,
+            -0.0932,
+            0.6521
+          ],
+          "size": [
+            0.2049,
+            0.2049,
+            0.9315
+          ],
+          "rot": [
+            0,
+            22,
+            0
+          ],
+          "color": "#b08aff",
+          "glow": true
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.457,
+            -0.0932,
+            1.211
+          ],
+          "size": [
+            0.2049,
+            0.2049,
+            0.2329
+          ],
+          "rot": [
+            0,
+            22,
+            0
+          ],
+          "color": "#b08aff",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0962,
+            0.2329,
+            0.5123
+          ],
+          "size": [
+            0.2049,
+            0.2049,
+            0.6521
+          ],
+          "rot": [
+            0,
+            10,
+            0
+          ],
+          "color": "#b08aff",
+          "glow": true
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.1528,
+            0.2329,
+            0.9315
+          ],
+          "size": [
+            0.2049,
+            0.2049,
+            0.2329
+          ],
+          "rot": [
+            0,
+            10,
+            0
+          ],
+          "color": "#b08aff",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1367,
+            -0.2329,
+            0.4658
+          ],
+          "size": [
+            0.2049,
+            0.2049,
+            0.5589
+          ],
+          "rot": [
+            0,
+            -10,
+            0
+          ],
+          "color": "#b08aff",
+          "glow": true
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -0.1852,
+            -0.2329,
+            0.8384
+          ],
+          "size": [
+            0.2049,
+            0.2049,
+            0.2329
+          ],
+          "rot": [
+            0,
+            -10,
+            0
+          ],
+          "color": "#b08aff",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "crystal_cluster",
+      "variant": "purple",
+      "category": "Nature",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_crystal_cluster__blue": {
+      "kind": "crystal_cluster",
+      "name": "Crystal cluster",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.599,
+      "height": 1.7,
+      "width": 1.191,
+      "parts": [
+        {
+          "shape": "rock",
+          "pos": [
+            0.0031,
+            0.0,
+            0.1397
+          ],
+          "size": [
+            0.9315,
+            0.7452,
+            0.2795
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5a5060",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0031,
+            0.0,
+            0.8384
+          ],
+          "size": [
+            0.2049,
+            0.2049,
+            1.3041
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#7ad0ff",
+          "glow": true
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0031,
+            0.0,
+            1.5836
+          ],
+          "size": [
+            0.2049,
+            0.2049,
+            0.2329
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#7ad0ff",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.2764,
+            0.0932,
+            0.6055
+          ],
+          "size": [
+            0.2049,
+            0.2049,
+            0.8384
+          ],
+          "rot": [
+            0,
+            -25,
+            0
+          ],
+          "color": "#7ad0ff",
+          "glow": true
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -0.4535,
+            0.0932,
+            1.1178
+          ],
+          "size": [
+            0.2049,
+            0.2049,
+            0.2329
+          ],
+          "rot": [
+            0,
+            -25,
+            0
+          ],
+          "color": "#7ad0ff",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.2825,
+            -0.0932,
+            0.6521
+          ],
+          "size": [
+            0.2049,
+            0.2049,
+            0.9315
+          ],
+          "rot": [
+            0,
+            22,
+            0
+          ],
+          "color": "#7ad0ff",
+          "glow": true
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.457,
+            -0.0932,
+            1.211
+          ],
+          "size": [
+            0.2049,
+            0.2049,
+            0.2329
+          ],
+          "rot": [
+            0,
+            22,
+            0
+          ],
+          "color": "#7ad0ff",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0962,
+            0.2329,
+            0.5123
+          ],
+          "size": [
+            0.2049,
+            0.2049,
+            0.6521
+          ],
+          "rot": [
+            0,
+            10,
+            0
+          ],
+          "color": "#7ad0ff",
+          "glow": true
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.1528,
+            0.2329,
+            0.9315
+          ],
+          "size": [
+            0.2049,
+            0.2049,
+            0.2329
+          ],
+          "rot": [
+            0,
+            10,
+            0
+          ],
+          "color": "#7ad0ff",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1367,
+            -0.2329,
+            0.4658
+          ],
+          "size": [
+            0.2049,
+            0.2049,
+            0.5589
+          ],
+          "rot": [
+            0,
+            -10,
+            0
+          ],
+          "color": "#7ad0ff",
+          "glow": true
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -0.1852,
+            -0.2329,
+            0.8384
+          ],
+          "size": [
+            0.2049,
+            0.2049,
+            0.2329
+          ],
+          "rot": [
+            0,
+            -10,
+            0
+          ],
+          "color": "#7ad0ff",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "crystal_cluster",
+      "variant": "blue",
+      "category": "Nature",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_crystal_cluster__pink": {
+      "kind": "crystal_cluster",
+      "name": "Crystal cluster",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.599,
+      "height": 1.7,
+      "width": 1.191,
+      "parts": [
+        {
+          "shape": "rock",
+          "pos": [
+            0.0031,
+            0.0,
+            0.1397
+          ],
+          "size": [
+            0.9315,
+            0.7452,
+            0.2795
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5a5060",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0031,
+            0.0,
+            0.8384
+          ],
+          "size": [
+            0.2049,
+            0.2049,
+            1.3041
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ff8ad0",
+          "glow": true
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0031,
+            0.0,
+            1.5836
+          ],
+          "size": [
+            0.2049,
+            0.2049,
+            0.2329
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ff8ad0",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.2764,
+            0.0932,
+            0.6055
+          ],
+          "size": [
+            0.2049,
+            0.2049,
+            0.8384
+          ],
+          "rot": [
+            0,
+            -25,
+            0
+          ],
+          "color": "#ff8ad0",
+          "glow": true
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -0.4535,
+            0.0932,
+            1.1178
+          ],
+          "size": [
+            0.2049,
+            0.2049,
+            0.2329
+          ],
+          "rot": [
+            0,
+            -25,
+            0
+          ],
+          "color": "#ff8ad0",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.2825,
+            -0.0932,
+            0.6521
+          ],
+          "size": [
+            0.2049,
+            0.2049,
+            0.9315
+          ],
+          "rot": [
+            0,
+            22,
+            0
+          ],
+          "color": "#ff8ad0",
+          "glow": true
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.457,
+            -0.0932,
+            1.211
+          ],
+          "size": [
+            0.2049,
+            0.2049,
+            0.2329
+          ],
+          "rot": [
+            0,
+            22,
+            0
+          ],
+          "color": "#ff8ad0",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0962,
+            0.2329,
+            0.5123
+          ],
+          "size": [
+            0.2049,
+            0.2049,
+            0.6521
+          ],
+          "rot": [
+            0,
+            10,
+            0
+          ],
+          "color": "#ff8ad0",
+          "glow": true
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.1528,
+            0.2329,
+            0.9315
+          ],
+          "size": [
+            0.2049,
+            0.2049,
+            0.2329
+          ],
+          "rot": [
+            0,
+            10,
+            0
+          ],
+          "color": "#ff8ad0",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1367,
+            -0.2329,
+            0.4658
+          ],
+          "size": [
+            0.2049,
+            0.2049,
+            0.5589
+          ],
+          "rot": [
+            0,
+            -10,
+            0
+          ],
+          "color": "#ff8ad0",
+          "glow": true
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -0.1852,
+            -0.2329,
+            0.8384
+          ],
+          "size": [
+            0.2049,
+            0.2049,
+            0.2329
+          ],
+          "rot": [
+            0,
+            -10,
+            0
+          ],
+          "color": "#ff8ad0",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "crystal_cluster",
+      "variant": "pink",
+      "category": "Nature",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_stalagmite": {
+      "kind": "stalagmite",
+      "name": "Stalagmite",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.941,
+      "height": 2.0,
+      "width": 1.45,
+      "parts": [
+        {
+          "shape": "cone",
+          "pos": [
+            -0.025,
+            0.0,
+            1.0
+          ],
+          "size": [
+            0.9,
+            0.9,
+            2.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8a090",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.475,
+            0.1,
+            0.5
+          ],
+          "size": [
+            0.5,
+            0.5,
+            1.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9a9282",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -0.425,
+            -0.1,
+            0.4
+          ],
+          "size": [
+            0.4,
+            0.4,
+            0.8
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8a090",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            -0.025,
+            0.0,
+            0.1
+          ],
+          "size": [
+            1.4,
+            1.2,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a8274",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "stalagmite",
+      "variant": null,
+      "category": "Nature",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_geode": {
+      "kind": "geode",
+      "name": "Geode",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.662,
+      "height": 0.7,
+      "width": 0.8,
+      "parts": [
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.03,
+            0.35
+          ],
+          "size": [
+            0.8,
+            0.7,
+            0.7
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a8070",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.29,
+            0.38
+          ],
+          "size": [
+            0.6,
+            0.6,
+            0.04
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.31,
+            0.38
+          ],
+          "size": [
+            0.48,
+            0.48,
+            0.04
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#b08aff",
+          "glow": true
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            0.12,
+            -0.33,
+            0.38
+          ],
+          "size": [
+            0.1,
+            0.06,
+            0.1
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            -0.0035,
+            -0.33,
+            0.4999
+          ],
+          "size": [
+            0.1,
+            0.06,
+            0.1
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            -0.1199,
+            -0.33,
+            0.385
+          ],
+          "size": [
+            0.1,
+            0.06,
+            0.1
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            -0.0015,
+            -0.33,
+            0.26
+          ],
+          "size": [
+            0.1,
+            0.06,
+            0.1
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "geode",
+      "variant": "purple",
+      "category": "Nature",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_rock_pile__dark": {
+      "kind": "rock_pile",
+      "name": "Pile of rocks",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.412,
+      "height": 1.2,
+      "width": 2.557,
+      "parts": [
+        {
+          "shape": "rock",
+          "pos": [
+            -0.0261,
+            0.1304,
+            0.4174
+          ],
+          "size": [
+            1.6696,
+            1.3565,
+            0.8348
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6a6a70",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            0.8087,
+            -0.1826,
+            0.313
+          ],
+          "size": [
+            0.9391,
+            0.8348,
+            0.6261
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6a6a70",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            -0.8609,
+            0.2348,
+            0.2609
+          ],
+          "size": [
+            0.8348,
+            0.7304,
+            0.5217
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6a6a70",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            0.1826,
+            -0.6,
+            0.1565
+          ],
+          "size": [
+            0.5217,
+            0.4174,
+            0.313
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6a6a70",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            -0.2348,
+            0.3391,
+            0.9391
+          ],
+          "size": [
+            0.7304,
+            0.6261,
+            0.5217
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6a6a70",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "rock_pile",
+      "variant": "dark",
+      "category": "Nature",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_mushroom_big__blue": {
+      "kind": "mushroom_big",
+      "name": "Giant mushroom",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.724,
+      "height": 1.2,
+      "width": 1.017,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0076,
+            0.4068
+          ],
+          "size": [
+            0.3051,
+            0.3051,
+            0.8136
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0076,
+            0.8644
+          ],
+          "size": [
+            1.0169,
+            1.0169,
+            0.6102
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.3278,
+            -0.2327,
+            1.0164
+          ],
+          "size": [
+            0.1424,
+            0.1424,
+            0.061
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0605,
+            -0.4449,
+            1.0467
+          ],
+          "size": [
+            0.1424,
+            0.1424,
+            0.061
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.2625,
+            -0.3345,
+            1.031
+          ],
+          "size": [
+            0.1424,
+            0.1424,
+            0.061
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.3524,
+            -0.1443,
+            1.0038
+          ],
+          "size": [
+            0.1424,
+            0.1424,
+            0.061
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            -0.0433,
+            1.1695
+          ],
+          "size": [
+            0.1831,
+            0.1831,
+            0.061
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "mushroom_big",
+      "variant": "blue",
+      "category": "Plants",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_gem": {
+      "kind": "gem",
+      "name": "Gem",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.141,
+      "height": 0.19,
+      "width": 0.2,
+      "parts": [
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            0.07
+          ],
+          "size": [
+            0.2,
+            0.2,
+            0.14
+          ],
+          "rot": [
+            180,
+            0,
+            0
+          ],
+          "color": "#7fd6f2",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.15
+          ],
+          "size": [
+            0.2,
+            0.2,
+            0.02
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#7fd6f2",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.175
+          ],
+          "size": [
+            0.14,
+            0.14,
+            0.03
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#7fd6f2",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.03,
+            -0.07,
+            0.16
+          ],
+          "size": [
+            0.03,
+            0.01,
+            0.015
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "gem",
+      "variant": "blue",
+      "category": "Treasure",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_spooky",
+  "textures": {},
+  "particles": [
+    "sparkles"
+  ],
+  "created": 0,
+  "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#5a64c0",
+      0.3
+    ],
+    "rim": [
+      "#a080ff",
+      1500.0
+    ]
+  },
+  "contact_shadows": true,
+  "materials": {
+    "floor": "tile",
+    "wall": "stone"
+  },
+  "room": [
+    10.0,
+    8.0
+  ],
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      2.2
+    ],
+    "crystals": [
+      -2.6,
+      1.76
+    ]
+  }
+}

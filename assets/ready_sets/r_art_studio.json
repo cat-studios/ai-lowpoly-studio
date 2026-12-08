@@ -1,0 +1,2054 @@
+{
+  "id": "r_art_studio",
+  "name": "Art Studio",
+  "description": "A bright art studio: an easel with a canvas, a drafting table, a pottery wheel, paint cans and paintings.",
+  "words": "art studio artist painter paint painting draw drawing sketch canvas easel pottery sculpture creative",
+  "theme": "ready:r_art_studio",
+  "style": "ready",
+  "ready": true,
+  "indoor": true,
+  "light": "day",
+  "night": false,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#d8c4a8",
+      "#c8b498"
+    ],
+    "wall": "#f6f2ea",
+    "trim": "#8a7a6a",
+    "accent": "#ff7a5a",
+    "fog": "#f6f2ea"
+  },
+  "floor": "planks",
+  "fog": [
+    12.0,
+    30.0
+  ],
+  "props": [
+    {
+      "kind": "base_window_l8",
+      "pos": [
+        -0.8,
+        3.94
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "base_lamps",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_easel",
+      "pos": [
+        2.0,
+        2.6
+      ],
+      "rot": -0.3491,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_drafting_table",
+      "pos": [
+        -2.6,
+        3.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_brush_jar",
+      "pos": [
+        -2.9,
+        3.1
+      ],
+      "rot": 0.0,
+      "z": 1.3,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_pottery_wheel",
+      "pos": [
+        -2.8,
+        1.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_paint_cans",
+      "pos": [
+        3.6,
+        0.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_mannequin",
+      "pos": [
+        3.6,
+        3.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "stool",
+      "pos": [
+        2.4,
+        1.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_canvas_art__sunset",
+      "pos": [
+        1.8,
+        3.77
+      ],
+      "rot": 0.0,
+      "z": 1.6,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_canvas_art__ocean",
+      "pos": [
+        3.2,
+        3.77
+      ],
+      "rot": 0.0,
+      "z": 2.2,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_paint_palette",
+      "pos": [
+        1.0,
+        0.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_houseplant",
+      "pos": [
+        -4.0,
+        3.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "base_window_l8": {
+      "kind": "base_window_l8",
+      "name": "base window l8",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            2.7
+          ],
+          "size": [
+            2.24,
+            0.06,
+            1.64
+          ],
+          "color": "#ffffff"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -0.04,
+            2.7
+          ],
+          "size": [
+            2.0,
+            0.02,
+            1.4
+          ],
+          "color": "#bfe6ff",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -0.06,
+            2.7
+          ],
+          "size": [
+            0.06,
+            0.03,
+            1.4
+          ],
+          "color": "#ffffff"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -0.06,
+            2.7
+          ],
+          "size": [
+            2.0,
+            0.03,
+            0.06
+          ],
+          "color": "#ffffff"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -0.12,
+            1.88
+          ],
+          "size": [
+            2.4,
+            0.24,
+            0.07
+          ],
+          "color": "#ffffff"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.4,
+            -0.05,
+            2.28
+          ],
+          "size": [
+            1.1,
+            0.01,
+            0.35
+          ],
+          "color": "#8fd18a",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.44,
+            -0.05,
+            3.008
+          ],
+          "size": [
+            0.6,
+            0.01,
+            0.168
+          ],
+          "color": "#ffffff",
+          "glow": true
+        }
+      ],
+      "exact": true,
+      "height": 3.4,
+      "radius": 0.0,
+      "by": "base",
+      "source": "base",
+      "place": "wall"
+    },
+    "base_lamps": {
+      "kind": "base_lamps",
+      "name": "base lamps",
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -2.2,
+            1.2,
+            4.7
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.6
+          ],
+          "color": "#222222"
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -2.2,
+            1.2,
+            4.25
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "color": "#ffffff",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.2,
+            1.2,
+            4.7
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.6
+          ],
+          "color": "#222222"
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.2,
+            1.2,
+            4.25
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "color": "#ffffff",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            2.4,
+            1.2,
+            4.7
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.6
+          ],
+          "color": "#222222"
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            2.4,
+            1.2,
+            4.25
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "color": "#ffffff",
+          "glow": true
+        }
+      ],
+      "exact": true,
+      "height": 5.0,
+      "radius": 0.0,
+      "by": "base",
+      "source": "base",
+      "place": "wall"
+    },
+    "st_easel": {
+      "kind": "easel",
+      "name": "Painting on an easel",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.507,
+      "height": 1.7,
+      "width": 0.974,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.3122,
+            -0.2485,
+            0.85
+          ],
+          "size": [
+            0.052,
+            0.052,
+            1.7171
+          ],
+          "rot": [
+            0,
+            10,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3122,
+            -0.2485,
+            0.85
+          ],
+          "size": [
+            0.052,
+            0.052,
+            1.7171
+          ],
+          "rot": [
+            0,
+            -10,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0637,
+            0.798
+          ],
+          "size": [
+            0.052,
+            0.052,
+            1.561
+          ],
+          "rot": [
+            -20,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.3213,
+            0.7459
+          ],
+          "size": [
+            0.7284,
+            0.0624,
+            0.0416
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.3213,
+            1.1102
+          ],
+          "size": [
+            0.7284,
+            0.0416,
+            0.6868
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.3473,
+            0.9749
+          ],
+          "size": [
+            0.6868,
+            0.0052,
+            0.3538
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.3473,
+            1.2871
+          ],
+          "size": [
+            0.6868,
+            0.0052,
+            0.3122
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.1561,
+            -0.3525,
+            1.2663
+          ],
+          "size": [
+            0.1457,
+            0.0052,
+            0.1457
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "easel",
+      "variant": "meadow",
+      "category": "Art",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_drafting_table": {
+      "kind": "drafting_table",
+      "name": "Drafting table",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.68,
+      "height": 1.3,
+      "width": 1.131,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.8484
+          ],
+          "size": [
+            1.1312,
+            0.7542,
+            0.0377
+          ],
+          "rot": [
+            -25,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0189,
+            0.8767
+          ],
+          "size": [
+            0.9427,
+            0.5656,
+            0.0094
+          ],
+          "rot": [
+            -25,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.4714,
+            0.0,
+            0.3771
+          ],
+          "size": [
+            0.0566,
+            0.4714,
+            0.7542
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.4714,
+            0.0,
+            0.3771
+          ],
+          "size": [
+            0.0566,
+            0.4714,
+            0.7542
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.2828,
+            0.9239
+          ],
+          "size": [
+            0.7542,
+            0.0377,
+            0.0283
+          ],
+          "rot": [
+            -25,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3771,
+            0.2828,
+            1.0841
+          ],
+          "size": [
+            0.0471,
+            0.0471,
+            0.4714
+          ],
+          "rot": [
+            0,
+            30,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "drafting_table",
+      "variant": null,
+      "category": "Art",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_brush_jar": {
+      "kind": "brush_jar",
+      "name": "Jar of paintbrushes",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.108,
+      "height": 0.4,
+      "width": 0.152,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0762
+          ],
+          "size": [
+            0.1524,
+            0.1524,
+            0.1524
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#bfe6f5",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0508
+          ],
+          "size": [
+            0.1397,
+            0.1397,
+            0.0889
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8c0d0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0317,
+            0.0,
+            0.2413
+          ],
+          "size": [
+            0.019,
+            0.019,
+            0.254
+          ],
+          "rot": [
+            0,
+            -10,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.2413
+          ],
+          "size": [
+            0.019,
+            0.019,
+            0.254
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0317,
+            0.0,
+            0.2413
+          ],
+          "size": [
+            0.019,
+            0.019,
+            0.254
+          ],
+          "rot": [
+            0,
+            10,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -0.0317,
+            0.0,
+            0.381
+          ],
+          "size": [
+            0.0254,
+            0.0254,
+            0.0381
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            0.381
+          ],
+          "size": [
+            0.0254,
+            0.0254,
+            0.0381
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0317,
+            0.0,
+            0.381
+          ],
+          "size": [
+            0.0254,
+            0.0254,
+            0.0381
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "brush_jar",
+      "variant": null,
+      "category": "Art",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_pottery_wheel": {
+      "kind": "pottery_wheel",
+      "name": "Pottery wheel",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.558,
+      "height": 0.8,
+      "width": 0.709,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0759,
+            0.2532
+          ],
+          "size": [
+            0.7089,
+            0.7089,
+            0.5063
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0759,
+            0.5266
+          ],
+          "size": [
+            0.5063,
+            0.5063,
+            0.0506
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0759,
+            0.6582
+          ],
+          "size": [
+            0.2633,
+            0.2633,
+            0.2228
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b0704a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0759,
+            0.7797
+          ],
+          "size": [
+            0.1823,
+            0.1823,
+            0.0405
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a5038",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.3291,
+            0.0506
+          ],
+          "size": [
+            0.3038,
+            0.2025,
+            0.081
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "pottery_wheel",
+      "variant": null,
+      "category": "Art",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_paint_cans": {
+      "kind": "paint_cans",
+      "name": "Paint cans",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.573,
+      "height": 0.35,
+      "width": 0.853,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.2625,
+            -0.0547,
+            0.1641
+          ],
+          "size": [
+            0.3281,
+            0.3281,
+            0.3281
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.2625,
+            -0.0547,
+            0.3391
+          ],
+          "size": [
+            0.3281,
+            0.3281,
+            0.0219
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.2625,
+            -0.2078,
+            0.2188
+          ],
+          "size": [
+            0.2188,
+            0.0219,
+            0.1313
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.175,
+            -0.0547,
+            0.1641
+          ],
+          "size": [
+            0.3281,
+            0.3281,
+            0.3281
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.175,
+            -0.0547,
+            0.3391
+          ],
+          "size": [
+            0.3281,
+            0.3281,
+            0.0219
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.175,
+            -0.2078,
+            0.2188
+          ],
+          "size": [
+            0.2188,
+            0.0219,
+            0.1313
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0438,
+            0.2187,
+            0.1641
+          ],
+          "size": [
+            0.3281,
+            0.3281,
+            0.3281
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0438,
+            0.2187,
+            0.3391
+          ],
+          "size": [
+            0.3281,
+            0.3281,
+            0.0219
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0438,
+            0.0656,
+            0.2188
+          ],
+          "size": [
+            0.2188,
+            0.0219,
+            0.1313
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2297,
+            -0.3281,
+            0.0219
+          ],
+          "size": [
+            0.3281,
+            0.0875,
+            0.0328
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3937,
+            -0.3281,
+            0.0219
+          ],
+          "size": [
+            0.0656,
+            0.1094,
+            0.0438
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "paint_cans",
+      "variant": null,
+      "category": "Art",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_mannequin": {
+      "kind": "mannequin",
+      "name": "Mannequin",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.364,
+      "height": 1.9,
+      "width": 0.606,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0303
+          ],
+          "size": [
+            0.4043,
+            0.4043,
+            0.0606
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.4548
+          ],
+          "size": [
+            0.0404,
+            0.0404,
+            0.8085
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            1.0612
+          ],
+          "size": [
+            0.6064,
+            0.4043,
+            0.7074
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            1.4149
+          ],
+          "size": [
+            0.4043,
+            0.2628,
+            0.3032
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            1.617
+          ],
+          "size": [
+            0.1011,
+            0.1011,
+            0.1213
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            1.7686
+          ],
+          "size": [
+            0.2223,
+            0.2426,
+            0.2628
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "mannequin",
+      "variant": "pink",
+      "category": "Shop",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_canvas_art__sunset": {
+      "kind": "canvas_art",
+      "name": "Canvas print",
+      "looks": "",
+      "place": "wall",
+      "on": "wall",
+      "radius": 0.501,
+      "height": 0.7,
+      "width": 1.0,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.005,
+            0.35
+          ],
+          "size": [
+            1.0,
+            0.05,
+            0.7
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.022,
+            0.5
+          ],
+          "size": [
+            0.96,
+            0.005,
+            0.36
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ff9a6a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.023,
+            0.18
+          ],
+          "size": [
+            0.96,
+            0.005,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5a3a6a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.2,
+            -0.025,
+            0.4
+          ],
+          "size": [
+            0.3,
+            0.01,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffd36b",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "canvas_art",
+      "variant": "sunset",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_canvas_art__ocean": {
+      "kind": "canvas_art",
+      "name": "Canvas print",
+      "looks": "",
+      "place": "wall",
+      "on": "wall",
+      "radius": 0.501,
+      "height": 0.7,
+      "width": 1.0,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.005,
+            0.35
+          ],
+          "size": [
+            1.0,
+            0.05,
+            0.7
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.022,
+            0.5
+          ],
+          "size": [
+            0.96,
+            0.005,
+            0.36
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a7ab0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.023,
+            0.18
+          ],
+          "size": [
+            0.96,
+            0.005,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.2,
+            -0.025,
+            0.4
+          ],
+          "size": [
+            0.3,
+            0.01,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "canvas_art",
+      "variant": "ocean",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_paint_palette": {
+      "kind": "paint_palette",
+      "name": "Paint palette",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.205,
+      "height": 0.05,
+      "width": 0.329,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.0057,
+            0.0156
+          ],
+          "size": [
+            0.3286,
+            0.2347,
+            0.0188
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0939,
+            0.0319,
+            0.018
+          ],
+          "size": [
+            0.0563,
+            0.0563,
+            0.0235
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0235,
+            -0.0526,
+            0.0297
+          ],
+          "size": [
+            0.0376,
+            0.0376,
+            0.0188
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0704,
+            -0.0526,
+            0.0297
+          ],
+          "size": [
+            0.0376,
+            0.0376,
+            0.0188
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.1173,
+            -0.0526,
+            0.0297
+          ],
+          "size": [
+            0.0376,
+            0.0376,
+            0.0188
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0235,
+            0.0131,
+            0.0297
+          ],
+          "size": [
+            0.0376,
+            0.0376,
+            0.0188
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0704,
+            0.0131,
+            0.0297
+          ],
+          "size": [
+            0.0376,
+            0.0376,
+            0.0188
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.1173,
+            0.0131,
+            0.0297
+          ],
+          "size": [
+            0.0376,
+            0.0376,
+            0.0188
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a63c9",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0235,
+            0.0788,
+            0.025
+          ],
+          "size": [
+            0.0094,
+            0.0094,
+            0.2347
+          ],
+          "rot": [
+            0,
+            80,
+            20
+          ],
+          "color": "#a8744a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "paint_palette",
+      "variant": null,
+      "category": "Art",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_houseplant": {
+      "kind": "houseplant",
+      "name": "Houseplant",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.357,
+      "height": 1.15,
+      "width": 0.735,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.2
+          ],
+          "size": [
+            0.4,
+            0.4,
+            0.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b07a3e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.41
+          ],
+          "size": [
+            0.44,
+            0.44,
+            0.05
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b07a3e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.6
+          ],
+          "size": [
+            0.04,
+            0.04,
+            0.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.18,
+            0.0,
+            0.78
+          ],
+          "size": [
+            0.32,
+            0.22,
+            0.2
+          ],
+          "rot": [
+            0,
+            -25,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.09,
+            0.0935,
+            0.88
+          ],
+          "size": [
+            0.32,
+            0.22,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            60
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.09,
+            0.0935,
+            0.78
+          ],
+          "size": [
+            0.32,
+            0.22,
+            0.2
+          ],
+          "rot": [
+            0,
+            25,
+            120
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.18,
+            0.0,
+            0.88
+          ],
+          "size": [
+            0.32,
+            0.22,
+            0.2
+          ],
+          "rot": [
+            0,
+            -25,
+            180
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.09,
+            -0.0935,
+            0.78
+          ],
+          "size": [
+            0.32,
+            0.22,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            240
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.09,
+            -0.0935,
+            0.88
+          ],
+          "size": [
+            0.32,
+            0.22,
+            0.2
+          ],
+          "rot": [
+            0,
+            25,
+            300
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "size": [
+            0.3,
+            0.3,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "houseplant",
+      "variant": "terracotta",
+      "category": "Plants",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_room",
+  "textures": {},
+  "particles": [],
+  "created": 0,
+  "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#b8ccff",
+      0.55
+    ],
+    "rim": [
+      "#ffffff",
+      1200.0
+    ]
+  },
+  "contact_shadows": true,
+  "materials": {
+    "floor": "wood",
+    "wall": "plaster"
+  },
+  "room": [
+    10.0,
+    8.0
+  ],
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      2.2
+    ],
+    "easel": [
+      2.0,
+      1.49
+    ]
+  }
+}

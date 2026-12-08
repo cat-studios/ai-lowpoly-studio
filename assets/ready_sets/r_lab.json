@@ -145,6 +145,26 @@
       "rot": 0.0,
       "z": 0.0,
       "scale": 1.0
+    },
+    {
+      "kind": "st_printer_3d",
+      "pos": [
+        -1.6,
+        3.2
+      ],
+      "rot": 0.0,
+      "z": 0.95,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_drone",
+      "pos": [
+        1.2,
+        0.2
+      ],
+      "rot": 0.0,
+      "z": 1.8,
+      "scale": 1.0
     }
   ],
   "custom_props": {
@@ -2274,6 +2294,488 @@
       "stock": "microscope",
       "variant": null,
       "category": "Science",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_printer_3d": {
+      "kind": "printer_3d",
+      "name": "3D printer",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.419,
+      "height": 0.8,
+      "width": 0.593,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.0296
+          ],
+          "size": [
+            0.5926,
+            0.5926,
+            0.0593
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2765,
+            0.0,
+            0.3951
+          ],
+          "size": [
+            0.0395,
+            0.0395,
+            0.7901
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2765,
+            0.0,
+            0.3951
+          ],
+          "size": [
+            0.0395,
+            0.0395,
+            0.7901
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.7704
+          ],
+          "size": [
+            0.5926,
+            0.0593,
+            0.0593
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.5926
+          ],
+          "size": [
+            0.1185,
+            0.0988,
+            0.1185
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.0988
+          ],
+          "size": [
+            0.3951,
+            0.3951,
+            0.0198
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            0.0,
+            0.0,
+            0.1975
+          ],
+          "size": [
+            0.1975,
+            0.1975,
+            0.1778
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3ff0ff",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "printer_3d",
+      "variant": null,
+      "category": "Tech",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_drone": {
+      "kind": "drone",
+      "name": "Drone",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.601,
+      "height": 0.12,
+      "width": 0.849,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.0554
+          ],
+          "size": [
+            0.2769,
+            0.2769,
+            0.1108
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            -0.1385,
+            0.0369
+          ],
+          "size": [
+            0.0923,
+            0.0554,
+            0.0738
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1846,
+            -0.1846,
+            0.0738
+          ],
+          "size": [
+            0.2769,
+            0.0369,
+            0.0277
+          ],
+          "rot": [
+            0,
+            0,
+            45
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.2954,
+            -0.2954,
+            0.1108
+          ],
+          "size": [
+            0.2585,
+            0.2585,
+            0.0092
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.2954,
+            -0.2954,
+            0.0923
+          ],
+          "size": [
+            0.0369,
+            0.0369,
+            0.0554
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1846,
+            -0.1846,
+            0.0738
+          ],
+          "size": [
+            0.2769,
+            0.0369,
+            0.0277
+          ],
+          "rot": [
+            0,
+            0,
+            -45
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.2954,
+            -0.2954,
+            0.1108
+          ],
+          "size": [
+            0.2585,
+            0.2585,
+            0.0092
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.2954,
+            -0.2954,
+            0.0923
+          ],
+          "size": [
+            0.0369,
+            0.0369,
+            0.0554
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1846,
+            0.1846,
+            0.0738
+          ],
+          "size": [
+            0.2769,
+            0.0369,
+            0.0277
+          ],
+          "rot": [
+            0,
+            0,
+            -45
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.2954,
+            0.2954,
+            0.1108
+          ],
+          "size": [
+            0.2585,
+            0.2585,
+            0.0092
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.2954,
+            0.2954,
+            0.0923
+          ],
+          "size": [
+            0.0369,
+            0.0369,
+            0.0554
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1846,
+            0.1846,
+            0.0738
+          ],
+          "size": [
+            0.2769,
+            0.0369,
+            0.0277
+          ],
+          "rot": [
+            0,
+            0,
+            45
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.2954,
+            0.2954,
+            0.1108
+          ],
+          "size": [
+            0.2585,
+            0.2585,
+            0.0092
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.2954,
+            0.2954,
+            0.0923
+          ],
+          "size": [
+            0.0369,
+            0.0369,
+            0.0554
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            -0.1477,
+            0.0738
+          ],
+          "size": [
+            0.0277,
+            0.0185,
+            0.0277
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "drone",
+      "variant": null,
+      "category": "Tech",
       "exact": true,
       "checked": true,
       "size_checked": true

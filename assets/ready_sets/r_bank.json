@@ -1,0 +1,1896 @@
+{
+  "id": "r_bank",
+  "name": "Bank",
+  "description": "A grand old bank: marble pillars, a teller counter, a huge vault door, a safe and bags of money.",
+  "words": "bank money cash vault heist robbery rob loan savings gold teller banker rich finance account",
+  "theme": "ready:r_bank",
+  "style": "ready",
+  "ready": true,
+  "indoor": true,
+  "light": "day",
+  "night": false,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#ece6da",
+      "#b8ae9c"
+    ],
+    "wall": "#f2ece0",
+    "trim": "#8a7a5a",
+    "accent": "#3a7a4a",
+    "fog": "#f2ece0"
+  },
+  "floor": "checker",
+  "fog": [
+    12.0,
+    30.0
+  ],
+  "props": [
+    {
+      "kind": "base_lamps",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_teller_counter",
+      "pos": [
+        -1.0,
+        3.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_vault_door",
+      "pos": [
+        2.6,
+        3.7
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_safe",
+      "pos": [
+        -3.6,
+        3.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_money_bag",
+      "pos": [
+        2.2,
+        1.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_gold_bar",
+      "pos": [
+        2.6,
+        1.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_rope_barrier",
+      "pos": [
+        0.8,
+        1.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_stone_pillar__marble",
+      "pos": [
+        -3.9,
+        1.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_stone_pillar__marble",
+      "pos": [
+        3.9,
+        1.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_atm",
+      "pos": [
+        -3.6,
+        2.2
+      ],
+      "rot": 1.5708,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_houseplant",
+      "pos": [
+        3.8,
+        0.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "base_lamps": {
+      "kind": "base_lamps",
+      "name": "base lamps",
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -2.2,
+            1.2,
+            4.7
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.6
+          ],
+          "color": "#3a3030"
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -2.2,
+            1.2,
+            4.3
+          ],
+          "size": [
+            0.9,
+            0.9,
+            0.06
+          ],
+          "color": "#3a3030"
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -1.8,
+            1.2,
+            4.42
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.2
+          ],
+          "color": "#ffb347",
+          "glow": true
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -2.402,
+            1.545,
+            4.42
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.2
+          ],
+          "color": "#ffb347",
+          "glow": true
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -2.396,
+            0.851,
+            4.42
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.2
+          ],
+          "color": "#ffb347",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.2,
+            1.2,
+            4.7
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.6
+          ],
+          "color": "#3a3030"
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.2,
+            1.2,
+            4.3
+          ],
+          "size": [
+            0.9,
+            0.9,
+            0.06
+          ],
+          "color": "#3a3030"
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.6,
+            1.2,
+            4.42
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.2
+          ],
+          "color": "#ffb347",
+          "glow": true
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -0.002,
+            1.545,
+            4.42
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.2
+          ],
+          "color": "#ffb347",
+          "glow": true
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.004,
+            0.851,
+            4.42
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.2
+          ],
+          "color": "#ffb347",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            2.4,
+            1.2,
+            4.7
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.6
+          ],
+          "color": "#3a3030"
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            2.4,
+            1.2,
+            4.3
+          ],
+          "size": [
+            0.9,
+            0.9,
+            0.06
+          ],
+          "color": "#3a3030"
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            2.8,
+            1.2,
+            4.42
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.2
+          ],
+          "color": "#ffb347",
+          "glow": true
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            2.198,
+            1.545,
+            4.42
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.2
+          ],
+          "color": "#ffb347",
+          "glow": true
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            2.204,
+            0.851,
+            4.42
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.2
+          ],
+          "color": "#ffb347",
+          "glow": true
+        }
+      ],
+      "exact": true,
+      "height": 5.0,
+      "radius": 0.0,
+      "by": "base",
+      "source": "base",
+      "place": "wall"
+    },
+    "st_teller_counter": {
+      "kind": "teller_counter",
+      "name": "Bank counter",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.275,
+      "height": 2.0,
+      "width": 2.523,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.5641
+          ],
+          "size": [
+            2.4615,
+            0.6154,
+            1.1282
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            1.1487
+          ],
+          "size": [
+            2.4615,
+            0.6667,
+            0.041
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            1.5897
+          ],
+          "size": [
+            2.4615,
+            0.0205,
+            0.8205
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#bfe6f5",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -1.2308,
+            0.0,
+            1.5897
+          ],
+          "size": [
+            0.0615,
+            0.0615,
+            0.8205
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.4103,
+            0.0,
+            1.5897
+          ],
+          "size": [
+            0.0615,
+            0.0615,
+            0.8205
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.4103,
+            0.0,
+            1.5897
+          ],
+          "size": [
+            0.0615,
+            0.0615,
+            0.8205
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.2308,
+            0.0,
+            1.5897
+          ],
+          "size": [
+            0.0615,
+            0.0615,
+            0.8205
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.8205,
+            -0.1026,
+            1.2
+          ],
+          "size": [
+            0.3077,
+            0.2051,
+            0.0615
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.8205,
+            -0.1026,
+            1.2
+          ],
+          "size": [
+            0.3077,
+            0.2051,
+            0.0615
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "teller_counter",
+      "variant": null,
+      "category": "Money",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_vault_door": {
+      "kind": "vault_door",
+      "name": "Bank vault door",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.298,
+      "height": 2.2,
+      "width": 2.4,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.135,
+            1.1
+          ],
+          "size": [
+            2.4,
+            0.1,
+            2.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.035,
+            1.0
+          ],
+          "size": [
+            1.8,
+            1.8,
+            0.3
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.125,
+            1.0
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0.06
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.155,
+            1.0
+          ],
+          "size": [
+            0.9,
+            0.06,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.155,
+            1.0
+          ],
+          "size": [
+            0.9,
+            0.06,
+            0.06
+          ],
+          "rot": [
+            0,
+            60,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.155,
+            1.0
+          ],
+          "size": [
+            0.9,
+            0.06,
+            0.06
+          ],
+          "rot": [
+            0,
+            120,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "vault_door",
+      "variant": null,
+      "category": "Money",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_safe": {
+      "kind": "safe",
+      "name": "Safe",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.509,
+      "height": 0.8,
+      "width": 0.7,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.02,
+            0.4
+          ],
+          "size": [
+            0.7,
+            0.7,
+            0.8
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.332,
+            0.4
+          ],
+          "size": [
+            0.6,
+            0.01,
+            0.7
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.35,
+            0.45
+          ],
+          "size": [
+            0.2,
+            0.2,
+            0.04
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2,
+            -0.35,
+            0.3
+          ],
+          "size": [
+            0.04,
+            0.04,
+            0.16
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "safe",
+      "variant": null,
+      "category": "Money",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_money_bag": {
+      "kind": "money_bag",
+      "name": "Money bag",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.218,
+      "height": 0.4,
+      "width": 0.32,
+      "parts": [
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.004,
+            0.16
+          ],
+          "size": [
+            0.32,
+            0.288,
+            0.32
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9a764",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.004,
+            0.352
+          ],
+          "size": [
+            0.1152,
+            0.1152,
+            0.096
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9a764",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.004,
+            0.32
+          ],
+          "size": [
+            0.128,
+            0.128,
+            0.0192
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a5a3a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.1432,
+            0.1664
+          ],
+          "size": [
+            0.1024,
+            0.0032,
+            0.128
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a8a4a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.1464,
+            0.1664
+          ],
+          "size": [
+            0.0192,
+            0.0032,
+            0.1536
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a8a4a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "money_bag",
+      "variant": null,
+      "category": "Money",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_gold_bar": {
+      "kind": "gold_bar",
+      "name": "Gold bars",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.203,
+      "height": 0.13,
+      "width": 0.396,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.1016,
+            0.0,
+            0.0305
+          ],
+          "size": [
+            0.193,
+            0.0914,
+            0.0609
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1016,
+            0.0,
+            0.062
+          ],
+          "size": [
+            0.1625,
+            0.0711,
+            0.0041
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1016,
+            0.0,
+            0.0305
+          ],
+          "size": [
+            0.193,
+            0.0914,
+            0.0609
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1016,
+            0.0,
+            0.062
+          ],
+          "size": [
+            0.1625,
+            0.0711,
+            0.0041
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.0965
+          ],
+          "size": [
+            0.193,
+            0.0914,
+            0.0609
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.128
+          ],
+          "size": [
+            0.1625,
+            0.0711,
+            0.0041
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "gold_bar",
+      "variant": null,
+      "category": "Treasure",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_rope_barrier": {
+      "kind": "rope_barrier",
+      "name": "Rope barrier",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.962,
+      "height": 1.05,
+      "width": 1.9,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.8,
+            0.0,
+            0.03
+          ],
+          "size": [
+            0.3,
+            0.3,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.8,
+            0.0,
+            0.5
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.95
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.8,
+            0.0,
+            1.0
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.8,
+            0.0,
+            0.03
+          ],
+          "size": [
+            0.3,
+            0.3,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.8,
+            0.0,
+            0.5
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.95
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.8,
+            0.0,
+            1.0
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.4,
+            0.0,
+            0.85
+          ],
+          "size": [
+            0.05,
+            0.05,
+            0.44
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#a83a36",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.77
+          ],
+          "size": [
+            0.05,
+            0.05,
+            0.44
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#a83a36",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.4,
+            0.0,
+            0.85
+          ],
+          "size": [
+            0.05,
+            0.05,
+            0.44
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#a83a36",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "rope_barrier",
+      "variant": null,
+      "category": "Museum",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_stone_pillar__marble": {
+      "kind": "stone_pillar",
+      "name": "Stone pillar",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.636,
+      "height": 4.0,
+      "width": 0.9,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.15
+          ],
+          "size": [
+            0.9,
+            0.9,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efebe4",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            2.0
+          ],
+          "size": [
+            0.6,
+            0.6,
+            3.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efebe4",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            3.85
+          ],
+          "size": [
+            0.9,
+            0.9,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efebe4",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.4
+          ],
+          "size": [
+            0.7,
+            0.7,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efebe4",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            3.6
+          ],
+          "size": [
+            0.7,
+            0.7,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efebe4",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3,
+            0.0,
+            2.0
+          ],
+          "size": [
+            0.04,
+            0.04,
+            3.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9a968c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0002,
+            0.3,
+            2.0
+          ],
+          "size": [
+            0.04,
+            0.04,
+            3.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9a968c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3,
+            0.0005,
+            2.0
+          ],
+          "size": [
+            0.04,
+            0.04,
+            3.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9a968c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0007,
+            -0.3,
+            2.0
+          ],
+          "size": [
+            0.04,
+            0.04,
+            3.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9a968c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "stone_pillar",
+      "variant": "marble",
+      "category": "Castle",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_atm": {
+      "kind": "atm",
+      "name": "Cash machine",
+      "looks": "",
+      "place": "wall",
+      "on": "floor",
+      "radius": 0.523,
+      "height": 1.72,
+      "width": 0.8,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.065,
+            0.8
+          ],
+          "size": [
+            0.75,
+            0.6,
+            1.6
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.245,
+            1.15
+          ],
+          "size": [
+            0.4,
+            0.02,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#7ac8ff",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.295,
+            0.85
+          ],
+          "size": [
+            0.4,
+            0.14,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.245,
+            0.65
+          ],
+          "size": [
+            0.3,
+            0.02,
+            0.04
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.135,
+            1.65
+          ],
+          "size": [
+            0.8,
+            0.24,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.265,
+            1.65
+          ],
+          "size": [
+            0.5,
+            0.006,
+            0.07
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "atm",
+      "variant": null,
+      "category": "Shop",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_houseplant": {
+      "kind": "houseplant",
+      "name": "Houseplant",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.357,
+      "height": 1.15,
+      "width": 0.735,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.2
+          ],
+          "size": [
+            0.4,
+            0.4,
+            0.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b07a3e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.41
+          ],
+          "size": [
+            0.44,
+            0.44,
+            0.05
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b07a3e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.6
+          ],
+          "size": [
+            0.04,
+            0.04,
+            0.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.18,
+            0.0,
+            0.78
+          ],
+          "size": [
+            0.32,
+            0.22,
+            0.2
+          ],
+          "rot": [
+            0,
+            -25,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.09,
+            0.0935,
+            0.88
+          ],
+          "size": [
+            0.32,
+            0.22,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            60
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.09,
+            0.0935,
+            0.78
+          ],
+          "size": [
+            0.32,
+            0.22,
+            0.2
+          ],
+          "rot": [
+            0,
+            25,
+            120
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.18,
+            0.0,
+            0.88
+          ],
+          "size": [
+            0.32,
+            0.22,
+            0.2
+          ],
+          "rot": [
+            0,
+            -25,
+            180
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.09,
+            -0.0935,
+            0.78
+          ],
+          "size": [
+            0.32,
+            0.22,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            240
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.09,
+            -0.0935,
+            0.88
+          ],
+          "size": [
+            0.32,
+            0.22,
+            0.2
+          ],
+          "rot": [
+            0,
+            25,
+            300
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "size": [
+            0.3,
+            0.3,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "houseplant",
+      "variant": "terracotta",
+      "category": "Plants",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_room",
+  "textures": {},
+  "particles": [],
+  "created": 0,
+  "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#b8ccff",
+      0.55
+    ],
+    "rim": [
+      "#fff2d0",
+      1200.0
+    ]
+  },
+  "contact_shadows": true,
+  "materials": {
+    "floor": "tile",
+    "wall": "plaster"
+  },
+  "room": [
+    10.0,
+    8.0
+  ],
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      2.2
+    ],
+    "counter": [
+      -1.0,
+      1.12
+    ],
+    "vault": [
+      2.6,
+      1.8
+    ]
+  }
+}

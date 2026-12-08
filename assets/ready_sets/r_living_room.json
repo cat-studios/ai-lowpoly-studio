@@ -185,6 +185,26 @@
       "rot": 0.0,
       "z": 1.5,
       "scale": 1.0
+    },
+    {
+      "kind": "st_pouf",
+      "pos": [
+        -0.6,
+        1.9
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_macrame",
+      "pos": [
+        0.2,
+        3.82
+      ],
+      "rot": 0.0,
+      "z": 2.0,
+      "scale": 1.0
     }
   ],
   "custom_props": {
@@ -524,7 +544,8 @@
             0
           ],
           "color": "#3fb0a8",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "box",
@@ -544,7 +565,8 @@
             0
           ],
           "color": "#3fb0a8",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "box",
@@ -564,7 +586,8 @@
             0
           ],
           "color": "#3fb0a8",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "box",
@@ -584,7 +607,8 @@
             0
           ],
           "color": "#3fb0a8",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "box",
@@ -1449,7 +1473,8 @@
             0
           ],
           "color": "#d9524a",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "box",
@@ -1489,7 +1514,8 @@
             0
           ],
           "color": "#d9524a",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "box",
@@ -1509,7 +1535,8 @@
             0
           ],
           "color": "#d9524a",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "box",
@@ -1529,7 +1556,8 @@
             0
           ],
           "color": "#d9524a",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "box",
@@ -2773,7 +2801,8 @@
             0
           ],
           "color": "#a83a36",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "box",
@@ -2793,7 +2822,8 @@
             0
           ],
           "color": "#efe3c8",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "box",
@@ -2813,7 +2843,8 @@
             0
           ],
           "color": "#a83a36",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "box",
@@ -2833,7 +2864,8 @@
             45
           ],
           "color": "#e8b83a",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         }
       ],
       "complex": false,
@@ -3443,6 +3475,208 @@
       "by": "stock",
       "source": "stock",
       "stock": "photo_frames",
+      "variant": null,
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_pouf": {
+      "kind": "pouf",
+      "name": "Pouf",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.37,
+      "height": 0.4,
+      "width": 0.524,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.1905
+          ],
+          "size": [
+            0.5238,
+            0.5238,
+            0.381
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9a764",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.3905
+          ],
+          "size": [
+            0.4762,
+            0.4762,
+            0.019
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "pouf",
+      "variant": "tan",
+      "category": "Furniture",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_macrame": {
+      "kind": "macrame",
+      "name": "Macrame hanging",
+      "looks": "",
+      "place": "wall",
+      "on": "wall",
+      "radius": 0.271,
+      "height": 1.0,
+      "width": 0.69,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.9852
+          ],
+          "size": [
+            0.0296,
+            0.0296,
+            0.6897
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            0.0,
+            0.0,
+            0.5911
+          ],
+          "size": [
+            0.5419,
+            0.0197,
+            0.6897
+          ],
+          "rot": [
+            180,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1773,
+            -0.0099,
+            0.1478
+          ],
+          "size": [
+            0.0197,
+            0.0099,
+            0.2956
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0591,
+            -0.0099,
+            0.1478
+          ],
+          "size": [
+            0.0197,
+            0.0099,
+            0.2956
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0591,
+            -0.0099,
+            0.1478
+          ],
+          "size": [
+            0.0197,
+            0.0099,
+            0.2956
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1773,
+            -0.0099,
+            0.1478
+          ],
+          "size": [
+            0.0197,
+            0.0099,
+            0.2956
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "macrame",
       "variant": null,
       "category": "Home",
       "exact": true,

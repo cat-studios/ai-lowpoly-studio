@@ -235,6 +235,26 @@
       "rot": 0.0,
       "z": 2.6,
       "scale": 1.0
+    },
+    {
+      "kind": "st_dishwasher",
+      "pos": [
+        3.5,
+        3.45
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_utensil_jar",
+      "pos": [
+        -1.8,
+        3.45
+      ],
+      "rot": 0.0,
+      "z": 0.94,
+      "scale": 1.0
     }
   ],
   "custom_props": {
@@ -3520,6 +3540,228 @@
       "by": "stock",
       "source": "stock",
       "stock": "range_hood",
+      "variant": null,
+      "category": "Kitchen",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_dishwasher": {
+      "kind": "dishwasher",
+      "name": "Dishwasher",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.433,
+      "height": 0.85,
+      "width": 0.6,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0125,
+            0.42
+          ],
+          "size": [
+            0.6,
+            0.6,
+            0.84
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.2895,
+            0.8
+          ],
+          "size": [
+            0.56,
+            0.01,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.2975,
+            0.7
+          ],
+          "size": [
+            0.4,
+            0.03,
+            0.03
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.15,
+            -0.2925,
+            0.8
+          ],
+          "size": [
+            0.12,
+            0.01,
+            0.04
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#7ac8ff",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "dishwasher",
+      "variant": null,
+      "category": "Kitchen",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_utensil_jar": {
+      "kind": "utensil_jar",
+      "name": "Jar of kitchen utensils",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.093,
+      "height": 0.35,
+      "width": 0.131,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0875
+          ],
+          "size": [
+            0.1312,
+            0.1312,
+            0.175
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0262,
+            0.0,
+            0.2406
+          ],
+          "size": [
+            0.035,
+            0.0087,
+            0.175
+          ],
+          "rot": [
+            0,
+            -10,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0262,
+            0.0,
+            0.3062
+          ],
+          "size": [
+            0.0525,
+            0.0175,
+            0.0437
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0262,
+            0.0,
+            0.2187
+          ],
+          "size": [
+            0.0131,
+            0.0131,
+            0.1531
+          ],
+          "rot": [
+            0,
+            8,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0219,
+            0.2625
+          ],
+          "size": [
+            0.0262,
+            0.0087,
+            0.175
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "utensil_jar",
       "variant": null,
       "category": "Kitchen",
       "exact": true,

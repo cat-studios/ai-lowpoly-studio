@@ -1,0 +1,1875 @@
+{
+  "id": "r_music_studio",
+  "name": "Music Studio",
+  "description": "A recording studio: a drum kit, a synth, guitars, a cello, a microphone and speakers.",
+  "words": "music studio recording record song songs band album singer singing drums guitar producer beat mixtape",
+  "theme": "ready:r_music_studio",
+  "style": "ready",
+  "ready": true,
+  "indoor": true,
+  "light": "night",
+  "night": true,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#5a3e2a",
+      "#4a321e"
+    ],
+    "wall": "#3a3040",
+    "trim": "#1e1a24",
+    "accent": "#ff6ad0",
+    "fog": "#241e2a"
+  },
+  "floor": "planks",
+  "fog": [
+    12.0,
+    30.0
+  ],
+  "props": [
+    {
+      "kind": "base_lamps",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_drum_kit",
+      "pos": [
+        2.2,
+        3.1
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_synth_keyboard",
+      "pos": [
+        -1.6,
+        3.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_guitar__red",
+      "pos": [
+        -3.4,
+        2.8
+      ],
+      "rot": 0.5236,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_cello",
+      "pos": [
+        -3.9,
+        1.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_speaker__black",
+      "pos": [
+        3.8,
+        3.3
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_mic_stand",
+      "pos": [
+        0.6,
+        2.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_music_stand",
+      "pos": [
+        -0.6,
+        2.8
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_rug_round__purple",
+      "pos": [
+        0.4,
+        1.8
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_boombox",
+      "pos": [
+        3.6,
+        1.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_led_strip__cyan",
+      "pos": [
+        0.0,
+        3.72
+      ],
+      "rot": 0.0,
+      "z": 3.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_poster__band",
+      "pos": [
+        -1.6,
+        3.83
+      ],
+      "rot": 0.0,
+      "z": 1.9,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "base_lamps": {
+      "kind": "base_lamps",
+      "name": "base lamps",
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -2.2,
+            1.2,
+            4.7
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.6
+          ],
+          "color": "#222222"
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -2.2,
+            1.2,
+            4.25
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "color": "#ffc890",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.2,
+            1.2,
+            4.7
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.6
+          ],
+          "color": "#222222"
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.2,
+            1.2,
+            4.25
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "color": "#ffc890",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            2.4,
+            1.2,
+            4.7
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.6
+          ],
+          "color": "#222222"
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            2.4,
+            1.2,
+            4.25
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "color": "#ffc890",
+          "glow": true
+        }
+      ],
+      "exact": true,
+      "height": 5.0,
+      "radius": 0.0,
+      "by": "base",
+      "source": "base",
+      "place": "wall"
+    },
+    "st_drum_kit": {
+      "kind": "drum_kit",
+      "name": "Drum kit",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.271,
+      "height": 1.35,
+      "width": 2.422,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0258,
+            0.0773,
+            0.3607
+          ],
+          "size": [
+            0.7214,
+            0.4122,
+            0.7214
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0258,
+            -0.1391,
+            0.3607
+          ],
+          "size": [
+            0.5153,
+            0.5153,
+            0.0206
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.541,
+            -0.2319,
+            0.6183
+          ],
+          "size": [
+            0.4122,
+            0.4122,
+            0.3092
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.541,
+            -0.2319,
+            0.7832
+          ],
+          "size": [
+            0.4122,
+            0.4122,
+            0.0206
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.5926,
+            -0.1803,
+            0.7214
+          ],
+          "size": [
+            0.371,
+            0.371,
+            0.2885
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.5926,
+            -0.1803,
+            0.876
+          ],
+          "size": [
+            0.371,
+            0.371,
+            0.0206
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.2834,
+            0.1803,
+            0.9275
+          ],
+          "size": [
+            0.3092,
+            0.3092,
+            0.2061
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.3349,
+            0.1803,
+            0.9275
+          ],
+          "size": [
+            0.3092,
+            0.3092,
+            0.2061
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.9017,
+            0.0773,
+            1.3397
+          ],
+          "size": [
+            0.6183,
+            0.6183,
+            0.0206
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.9017,
+            0.0773,
+            0.6698
+          ],
+          "size": [
+            0.0309,
+            0.0309,
+            1.3397
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.9532,
+            0.0773,
+            1.2366
+          ],
+          "size": [
+            0.5153,
+            0.5153,
+            0.0206
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.9532,
+            0.0773,
+            0.6183
+          ],
+          "size": [
+            0.0309,
+            0.0309,
+            1.2366
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "drum_kit",
+      "variant": "red",
+      "category": "Music",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_synth_keyboard": {
+      "kind": "synth_keyboard",
+      "name": "Synth keyboard",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.676,
+      "height": 0.96,
+      "width": 1.526,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.8681
+          ],
+          "size": [
+            1.2977,
+            0.3785,
+            0.1081
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.5948,
+            0.0,
+            0.4139
+          ],
+          "size": [
+            0.0433,
+            0.3244,
+            0.8651
+          ],
+          "rot": [
+            0,
+            20,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.5948,
+            0.0,
+            0.4139
+          ],
+          "size": [
+            0.0433,
+            0.3244,
+            0.8651
+          ],
+          "rot": [
+            0,
+            -20,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0541,
+            0.933
+          ],
+          "size": [
+            1.0814,
+            0.2163,
+            0.0216
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.4866,
+            -0.0757,
+            0.9492
+          ],
+          "size": [
+            0.0541,
+            0.1298,
+            0.0216
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3785,
+            -0.0757,
+            0.9492
+          ],
+          "size": [
+            0.0541,
+            0.1298,
+            0.0216
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1622,
+            -0.0757,
+            0.9492
+          ],
+          "size": [
+            0.0541,
+            0.1298,
+            0.0216
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0541,
+            -0.0757,
+            0.9492
+          ],
+          "size": [
+            0.0541,
+            0.1298,
+            0.0216
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0541,
+            -0.0757,
+            0.9492
+          ],
+          "size": [
+            0.0541,
+            0.1298,
+            0.0216
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2704,
+            -0.0757,
+            0.9492
+          ],
+          "size": [
+            0.0541,
+            0.1298,
+            0.0216
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3785,
+            -0.0757,
+            0.9492
+          ],
+          "size": [
+            0.0541,
+            0.1298,
+            0.0216
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.4326,
+            0.1298,
+            0.933
+          ],
+          "size": [
+            0.0541,
+            0.0541,
+            0.0216
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3ff0ff",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3244,
+            0.1298,
+            0.933
+          ],
+          "size": [
+            0.0541,
+            0.0541,
+            0.0216
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ff4fd8",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2163,
+            0.1298,
+            0.933
+          ],
+          "size": [
+            0.0541,
+            0.0541,
+            0.0216
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "synth_keyboard",
+      "variant": null,
+      "category": "Music",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_guitar__red": {
+      "kind": "guitar",
+      "name": "Guitar",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.205,
+      "height": 1.06,
+      "width": 0.395,
+      "parts": [
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0026,
+            0.1663
+          ],
+          "size": [
+            0.3949,
+            0.1039,
+            0.3325
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0026,
+            0.4157
+          ],
+          "size": [
+            0.3118,
+            0.1039,
+            0.2494
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.0504,
+            0.3118
+          ],
+          "size": [
+            0.0935,
+            0.0935,
+            0.0062
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#5a3424",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0514,
+            0.1039
+          ],
+          "size": [
+            0.1039,
+            0.0062,
+            0.026
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5a3424",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0026,
+            0.7275
+          ],
+          "size": [
+            0.0624,
+            0.0416,
+            0.4573
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0026,
+            0.9976
+          ],
+          "size": [
+            0.0831,
+            0.0416,
+            0.1247
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5a3424",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0192,
+            0.6027
+          ],
+          "size": [
+            0.0312,
+            0.0042,
+            0.7482
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "guitar",
+      "variant": "red",
+      "category": "Music",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_cello": {
+      "kind": "cello",
+      "name": "Cello",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.312,
+      "height": 1.8,
+      "width": 0.587,
+      "parts": [
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0073,
+            0.4402
+          ],
+          "size": [
+            0.587,
+            0.1957,
+            0.6848
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0073,
+            0.8804
+          ],
+          "size": [
+            0.4891,
+            0.1761,
+            0.538
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0073,
+            1.3696
+          ],
+          "size": [
+            0.0783,
+            0.0587,
+            0.6848
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0073,
+            1.7315
+          ],
+          "size": [
+            0.0783,
+            0.0783,
+            0.137
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0073,
+            0.0978
+          ],
+          "size": [
+            0.0196,
+            0.0196,
+            0.1957
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.1003,
+            0.9293
+          ],
+          "size": [
+            0.0489,
+            0.0098,
+            1.1739
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8e0c8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "cello",
+      "variant": null,
+      "category": "Music",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_speaker__black": {
+      "kind": "speaker",
+      "name": "Speaker",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.358,
+      "height": 1.0,
+      "width": 0.4,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.01,
+            0.5
+          ],
+          "size": [
+            0.4,
+            0.36,
+            1.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.175,
+            0.3
+          ],
+          "size": [
+            0.3,
+            0.3,
+            0.02
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.18,
+            0.3
+          ],
+          "size": [
+            0.12,
+            0.12,
+            0.02
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.175,
+            0.75
+          ],
+          "size": [
+            0.14,
+            0.14,
+            0.02
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "speaker",
+      "variant": "black",
+      "category": "Music",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_mic_stand": {
+      "kind": "mic_stand",
+      "name": "Microphone stand",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.286,
+      "height": 1.72,
+      "width": 0.405,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0202
+          ],
+          "size": [
+            0.4047,
+            0.4047,
+            0.0405
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.8094
+          ],
+          "size": [
+            0.0304,
+            0.0304,
+            1.5176
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.0506,
+            1.5784
+          ],
+          "size": [
+            0.0607,
+            0.0607,
+            0.1619
+          ],
+          "rot": [
+            20,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            -0.1012,
+            1.6694
+          ],
+          "size": [
+            0.0911,
+            0.0911,
+            0.1012
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "mic_stand",
+      "variant": null,
+      "category": "Music",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_music_stand": {
+      "kind": "music_stand",
+      "name": "Music stand",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.285,
+      "height": 1.4,
+      "width": 0.541,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0246,
+            0.0011,
+            0.5898
+          ],
+          "size": [
+            0.0295,
+            0.0295,
+            1.1795
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0246,
+            0.0011,
+            1.2287
+          ],
+          "size": [
+            0.4915,
+            0.0295,
+            0.3539
+          ],
+          "rot": [
+            -20,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0246,
+            -0.0284,
+            1.2484
+          ],
+          "size": [
+            0.4128,
+            0.0049,
+            0.2949
+          ],
+          "rot": [
+            -20,
+            0,
+            0
+          ],
+          "color": "#f6f0dc",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1229,
+            0.0011,
+            0.0295
+          ],
+          "size": [
+            0.2949,
+            0.0295,
+            0.0295
+          ],
+          "rot": [
+            0,
+            0,
+            0.0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.099,
+            0.1284,
+            0.0295
+          ],
+          "size": [
+            0.2949,
+            0.0295,
+            0.0295
+          ],
+          "rot": [
+            0,
+            0,
+            120.32113697747289
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0969,
+            -0.1274,
+            0.0295
+          ],
+          "size": [
+            0.2949,
+            0.0295,
+            0.0295
+          ],
+          "rot": [
+            0,
+            0,
+            240.64227395494578
+          ],
+          "color": "#24242c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "music_stand",
+      "variant": null,
+      "category": "Music",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_rug_round__purple": {
+      "kind": "rug_round",
+      "name": "Round rug",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.768,
+      "height": 0.02,
+      "width": 2.5,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0063
+          ],
+          "size": [
+            2.5,
+            2.5,
+            0.0125
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#c3a6e8",
+          "glow": false,
+          "mat": "fabric"
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0137
+          ],
+          "size": [
+            1.75,
+            1.75,
+            0.005
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false,
+          "mat": "fabric"
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0175
+          ],
+          "size": [
+            1.0,
+            1.0,
+            0.005
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#c3a6e8",
+          "glow": false,
+          "mat": "fabric"
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "rug_round",
+      "variant": "purple",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_boombox": {
+      "kind": "boombox",
+      "name": "Boombox",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.383,
+      "height": 0.45,
+      "width": 0.716,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0051,
+            0.1841
+          ],
+          "size": [
+            0.7159,
+            0.2045,
+            0.3682
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.225,
+            -0.0972,
+            0.1739
+          ],
+          "size": [
+            0.2045,
+            0.2045,
+            0.0205
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.225,
+            -0.0972,
+            0.1739
+          ],
+          "size": [
+            0.2045,
+            0.2045,
+            0.0205
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0972,
+            0.225
+          ],
+          "size": [
+            0.1636,
+            0.0102,
+            0.1023
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5a7a8a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0051,
+            0.4295
+          ],
+          "size": [
+            0.5114,
+            0.0409,
+            0.0409
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2455,
+            0.0051,
+            0.3886
+          ],
+          "size": [
+            0.0409,
+            0.0409,
+            0.0818
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2455,
+            0.0051,
+            0.3886
+          ],
+          "size": [
+            0.0409,
+            0.0409,
+            0.0818
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "boombox",
+      "variant": "grey",
+      "category": "Music",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_led_strip__cyan": {
+      "kind": "led_strip",
+      "name": "LED strip",
+      "looks": "",
+      "place": "wall",
+      "on": "wall",
+      "radius": 1.5,
+      "height": 0.05,
+      "width": 3.0,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.025
+          ],
+          "size": [
+            3.0,
+            0.03,
+            0.05
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3ff0ff",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "led_strip",
+      "variant": "cyan",
+      "category": "Gaming",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_poster__band": {
+      "kind": "poster",
+      "name": "Poster",
+      "looks": "",
+      "place": "wall",
+      "on": "wall",
+      "radius": 0.3,
+      "height": 0.84,
+      "width": 0.6,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0045,
+            0.42
+          ],
+          "size": [
+            0.6,
+            0.01,
+            0.84
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0055,
+            0.57
+          ],
+          "size": [
+            0.44,
+            0.004,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0075,
+            0.27
+          ],
+          "size": [
+            0.3,
+            0.004,
+            0.3
+          ],
+          "rot": [
+            0,
+            45,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "poster",
+      "variant": "band",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_room",
+  "textures": {},
+  "particles": [],
+  "created": 0,
+  "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#5a64c0",
+      0.3
+    ],
+    "rim": [
+      "#ffc890",
+      1500.0
+    ]
+  },
+  "contact_shadows": true,
+  "materials": {
+    "floor": "wood",
+    "wall": "wood"
+  },
+  "room": [
+    10.0,
+    8.0
+  ],
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      2.2
+    ],
+    "drums": [
+      2.2,
+      1.23
+    ]
+  }
+}

@@ -164,6 +164,26 @@
       "rot": 0.0,
       "z": 0.0,
       "scale": 1.0
+    },
+    {
+      "kind": "st_submarine",
+      "pos": [
+        -3.0,
+        9.5
+      ],
+      "rot": 0.4363,
+      "z": 2.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_sea_urchin",
+      "pos": [
+        2.8,
+        0.5
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
     }
   ],
   "custom_props": {
@@ -2375,6 +2395,468 @@
       "stock": "starfish",
       "variant": "orange",
       "category": "Beach",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_submarine": {
+      "kind": "submarine",
+      "name": "Submarine",
+      "looks": "",
+      "place": "far",
+      "on": "floor",
+      "radius": 3.02,
+      "height": 3.0,
+      "width": 5.782,
+      "parts": [
+        {
+          "shape": "sphere",
+          "pos": [
+            0.1636,
+            0.0,
+            0.8727
+          ],
+          "size": [
+            5.4545,
+            1.7455,
+            1.7455
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.6,
+            0.0,
+            1.8545
+          ],
+          "size": [
+            1.3091,
+            0.6545,
+            0.9818
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.6,
+            0.0,
+            2.6182
+          ],
+          "size": [
+            0.1091,
+            0.1091,
+            0.6545
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.7636,
+            0.0,
+            2.9455
+          ],
+          "size": [
+            0.3273,
+            0.1091,
+            0.1091
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -2.5636,
+            0.0,
+            0.8727
+          ],
+          "size": [
+            0.6545,
+            0.1091,
+            0.6545
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -2.3455,
+            0.0,
+            0.8727
+          ],
+          "size": [
+            0.1091,
+            1.7455,
+            0.1091
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            1.2545,
+            -0.8182,
+            0.9818
+          ],
+          "size": [
+            0.3927,
+            0.3927,
+            0.0873
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#5ab0e0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.3818,
+            -0.8182,
+            0.9818
+          ],
+          "size": [
+            0.3927,
+            0.3927,
+            0.0873
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#5ab0e0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.4909,
+            -0.8182,
+            0.9818
+          ],
+          "size": [
+            0.3927,
+            0.3927,
+            0.0873
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#5ab0e0",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "submarine",
+      "variant": "yellow",
+      "category": "Sea",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_sea_urchin": {
+      "kind": "sea_urchin",
+      "name": "Sea urchin",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.177,
+      "height": 0.32,
+      "width": 0.446,
+      "parts": [
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0009,
+            0.0029,
+            0.0903
+          ],
+          "size": [
+            0.2462,
+            0.2462,
+            0.1805
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5a3a8a",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.1467,
+            0.0029,
+            0.123
+          ],
+          "size": [
+            0.0328,
+            0.0328,
+            0.1805
+          ],
+          "rot": [
+            -0.0,
+            45.836623610465864,
+            0
+          ],
+          "color": "#5a3a8a",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -0.1099,
+            0.1027,
+            0.1595
+          ],
+          "size": [
+            0.0328,
+            0.0328,
+            0.1805
+          ],
+          "rot": [
+            -30.960951569651247,
+            -33.799638191987,
+            0
+          ],
+          "color": "#5a3a8a",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.012,
+            -0.1442,
+            0.1831
+          ],
+          "size": [
+            0.0328,
+            0.0328,
+            0.1805
+          ],
+          "rot": [
+            45.66082222927538,
+            4.01065797021229,
+            0
+          ],
+          "color": "#5a3a8a",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0889,
+            0.1201,
+            0.123
+          ],
+          "size": [
+            0.0328,
+            0.0328,
+            0.1805
+          ],
+          "rot": [
+            -36.37905514697607,
+            27.884770227147115,
+            0
+          ],
+          "color": "#5a3a8a",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -0.1464,
+            -0.0229,
+            0.1595
+          ],
+          "size": [
+            0.0328,
+            0.0328,
+            0.1805
+          ],
+          "rot": [
+            7.990551056141746,
+            -45.134766619832085,
+            0
+          ],
+          "color": "#5a3a8a",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.1237,
+            -0.0764,
+            0.1831
+          ],
+          "size": [
+            0.0328,
+            0.0328,
+            0.1805
+          ],
+          "rot": [
+            24.594690881955298,
+            38.67941628862283,
+            0
+          ],
+          "color": "#5a3a8a",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -0.0393,
+            0.1455,
+            0.123
+          ],
+          "size": [
+            0.0328,
+            0.0328,
+            0.1805
+          ],
+          "rot": [
+            -44.2624920402086,
+            -11.909150364236181,
+            0
+          ],
+          "color": "#5a3a8a",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -0.069,
+            -0.1282,
+            0.1595
+          ],
+          "size": [
+            0.0328,
+            0.0328,
+            0.1805
+          ],
+          "rot": [
+            40.68307604733314,
+            -21.11595101657572,
+            0
+          ],
+          "color": "#5a3a8a",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.1378,
+            0.0536,
+            0.1831
+          ],
+          "size": [
+            0.0328,
+            0.0328,
+            0.1805
+          ],
+          "rot": [
+            -15.736397172171422,
+            43.050689518835725,
+            0
+          ],
+          "color": "#5a3a8a",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -0.1375,
+            0.0592,
+            0.123
+          ],
+          "size": [
+            0.0328,
+            0.0328,
+            0.1805
+          ],
+          "rot": [
+            -17.4752352872927,
+            -42.37466478523785,
+            0
+          ],
+          "color": "#5a3a8a",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -0.0009,
+            0.0029,
+            0.2379
+          ],
+          "size": [
+            0.0328,
+            0.0328,
+            0.1641
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5a3a8a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "sea_urchin",
+      "variant": "purple",
+      "category": "Sea",
       "exact": true,
       "checked": true,
       "size_checked": true

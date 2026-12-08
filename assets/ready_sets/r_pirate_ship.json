@@ -165,6 +165,16 @@
       "rot": 0.0,
       "z": 0.0,
       "scale": 1.0
+    },
+    {
+      "kind": "st_rum_barrel",
+      "pos": [
+        -3.0,
+        5.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
     }
   ],
   "custom_props": {
@@ -1626,6 +1636,167 @@
       "by": "stock",
       "source": "stock",
       "stock": "pirate_flag",
+      "variant": null,
+      "category": "Pirate",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_rum_barrel": {
+      "kind": "rum_barrel",
+      "name": "Rum barrel",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.581,
+      "height": 0.95,
+      "width": 0.785,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0361,
+            0.4647
+          ],
+          "size": [
+            0.7228,
+            0.7228,
+            0.9293
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0361,
+            0.4647
+          ],
+          "size": [
+            0.7848,
+            0.7848,
+            0.1652
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0361,
+            0.1549
+          ],
+          "size": [
+            0.7435,
+            0.7435,
+            0.0413
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a40",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0361,
+            0.7745
+          ],
+          "size": [
+            0.7435,
+            0.7435,
+            0.0413
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a40",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0361,
+            0.9397
+          ],
+          "size": [
+            0.6609,
+            0.6609,
+            0.0207
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.3459,
+            0.4647
+          ],
+          "size": [
+            0.2685,
+            0.0207,
+            0.2065
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f6f0dc",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.3769,
+            0.2582
+          ],
+          "size": [
+            0.0516,
+            0.0516,
+            0.1033
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "rum_barrel",
       "variant": null,
       "category": "Pirate",
       "exact": true,

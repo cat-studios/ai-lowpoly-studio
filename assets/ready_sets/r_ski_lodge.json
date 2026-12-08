@@ -1,0 +1,2197 @@
+{
+  "id": "r_ski_lodge",
+  "name": "Ski Lodge",
+  "description": "A cosy ski lodge: a stone fireplace, a sofa with hot chocolate, skis and a snowboard, firewood.",
+  "words": "ski lodge chalet cabin skiing ski trip snowboarding winter holiday fireplace cosy cozy hot cocoa mountains",
+  "theme": "ready:r_ski_lodge",
+  "style": "ready",
+  "ready": true,
+  "indoor": true,
+  "light": "night",
+  "night": true,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#8a5a34",
+      "#7a4e2c"
+    ],
+    "wall": "#9a6e48",
+    "trim": "#4a3018",
+    "accent": "#c83a3a",
+    "fog": "#3a2a1e"
+  },
+  "floor": "planks",
+  "fog": [
+    12.0,
+    30.0
+  ],
+  "props": [
+    {
+      "kind": "base_window_r4",
+      "pos": [
+        0.4,
+        3.94
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "base_lamps",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_fireplace__stone",
+      "pos": [
+        -2.6,
+        3.5
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_couch__green",
+      "pos": [
+        1.4,
+        2.8
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_coffee_table__wood",
+      "pos": [
+        1.4,
+        1.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_hot_chocolate",
+      "pos": [
+        1.2,
+        1.6
+      ],
+      "rot": 0.0,
+      "z": 0.45,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_armchair__red",
+      "pos": [
+        -2.2,
+        1.4
+      ],
+      "rot": 0.5236,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_skis__red",
+      "pos": [
+        3.7,
+        3.3
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_snowboard",
+      "pos": [
+        3.9,
+        2.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_firewood",
+      "pos": [
+        -3.9,
+        2.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_ice_skates",
+      "pos": [
+        3.4,
+        0.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_painting__mountain",
+      "pos": [
+        2.4,
+        3.84
+      ],
+      "rot": 0.0,
+      "z": 1.9,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_rug_round__orange",
+      "pos": [
+        -0.2,
+        1.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "base_window_r4": {
+      "kind": "base_window_r4",
+      "name": "base window r4",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            2.7
+          ],
+          "size": [
+            2.24,
+            0.06,
+            1.64
+          ],
+          "color": "#ffffff"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -0.04,
+            2.7
+          ],
+          "size": [
+            2.0,
+            0.02,
+            1.4
+          ],
+          "color": "#1b2550",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -0.06,
+            2.7
+          ],
+          "size": [
+            0.06,
+            0.03,
+            1.4
+          ],
+          "color": "#ffffff"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -0.06,
+            2.7
+          ],
+          "size": [
+            2.0,
+            0.03,
+            0.06
+          ],
+          "color": "#ffffff"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -0.12,
+            1.88
+          ],
+          "size": [
+            2.4,
+            0.24,
+            0.07
+          ],
+          "color": "#ffffff"
+        }
+      ],
+      "exact": true,
+      "height": 3.4,
+      "radius": 0.0,
+      "by": "base",
+      "source": "base",
+      "place": "wall"
+    },
+    "base_lamps": {
+      "kind": "base_lamps",
+      "name": "base lamps",
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -2.2,
+            1.2,
+            4.7
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.6
+          ],
+          "color": "#222222"
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -2.2,
+            1.2,
+            4.25
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "color": "#ffb870",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.2,
+            1.2,
+            4.7
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.6
+          ],
+          "color": "#222222"
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.2,
+            1.2,
+            4.25
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "color": "#ffb870",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            2.4,
+            1.2,
+            4.7
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.6
+          ],
+          "color": "#222222"
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            2.4,
+            1.2,
+            4.25
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "color": "#ffb870",
+          "glow": true
+        }
+      ],
+      "exact": true,
+      "height": 5.0,
+      "radius": 0.0,
+      "by": "base",
+      "source": "base",
+      "place": "wall"
+    },
+    "st_fireplace__stone": {
+      "kind": "fireplace",
+      "name": "Fireplace",
+      "looks": "",
+      "place": "wall",
+      "on": "floor",
+      "radius": 0.883,
+      "height": 1.45,
+      "width": 1.666,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.049,
+            0.5878
+          ],
+          "size": [
+            1.4696,
+            0.4899,
+            1.1757
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8a29a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0,
+            1.2149
+          ],
+          "size": [
+            1.6655,
+            0.5878,
+            0.0784
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.147,
+            0.4115
+          ],
+          "size": [
+            0.7838,
+            0.1959,
+            0.6858
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -0.098,
+            -0.1861,
+            0.2939
+          ],
+          "size": [
+            0.2743,
+            0.1959,
+            0.3527
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": true
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.1176,
+            -0.1861,
+            0.2547
+          ],
+          "size": [
+            0.2155,
+            0.1568,
+            0.2743
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.2057,
+            0.1176
+          ],
+          "size": [
+            0.5878,
+            0.098,
+            0.0784
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.4899,
+            -0.049,
+            1.3128
+          ],
+          "size": [
+            0.1372,
+            0.098,
+            0.1176
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.4409,
+            -0.049,
+            1.352
+          ],
+          "size": [
+            0.098,
+            0.098,
+            0.1959
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "fireplace",
+      "variant": "stone",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_couch__green": {
+      "kind": "couch",
+      "name": "Couch",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.002,
+      "height": 0.95,
+      "width": 1.828,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0045,
+            0.2262
+          ],
+          "size": [
+            1.8095,
+            0.8143,
+            0.2714
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false,
+          "mat": "fabric"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.3212,
+            0.6514
+          ],
+          "size": [
+            1.8095,
+            0.181,
+            0.5971
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false,
+          "mat": "fabric"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.8324,
+            -0.0045,
+            0.4976
+          ],
+          "size": [
+            0.1629,
+            0.8143,
+            0.38
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false,
+          "mat": "fabric"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.8324,
+            -0.0045,
+            0.4976
+          ],
+          "size": [
+            0.1629,
+            0.8143,
+            0.38
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false,
+          "mat": "fabric"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.38,
+            -0.0588,
+            0.4162
+          ],
+          "size": [
+            0.7238,
+            0.6514,
+            0.1448
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.38,
+            -0.0588,
+            0.4162
+          ],
+          "size": [
+            0.7238,
+            0.6514,
+            0.1448
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.5429,
+            0.1764,
+            0.7057
+          ],
+          "size": [
+            0.3619,
+            0.1267,
+            0.3257
+          ],
+          "rot": [
+            -12,
+            0,
+            8
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.561,
+            0.1764,
+            0.7057
+          ],
+          "size": [
+            0.3438,
+            0.1267,
+            0.3076
+          ],
+          "rot": [
+            -12,
+            0,
+            -8
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.8007,
+            -0.3076,
+            0.0452
+          ],
+          "size": [
+            0.0452,
+            0.0452,
+            0.0905
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.8007,
+            0.2986,
+            0.0452
+          ],
+          "size": [
+            0.0452,
+            0.0452,
+            0.0905
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.8007,
+            -0.3076,
+            0.0452
+          ],
+          "size": [
+            0.0452,
+            0.0452,
+            0.0905
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.8007,
+            0.2986,
+            0.0452
+          ],
+          "size": [
+            0.0452,
+            0.0452,
+            0.0905
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "couch",
+      "variant": "green",
+      "category": "Furniture",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_coffee_table__wood": {
+      "kind": "coffee_table",
+      "name": "Coffee table",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.553,
+      "height": 0.45,
+      "width": 0.971,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.3529
+          ],
+          "size": [
+            0.9706,
+            0.5294,
+            0.0529
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.1059
+          ],
+          "size": [
+            0.8824,
+            0.4412,
+            0.0265
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1765,
+            0.0,
+            0.3971
+          ],
+          "size": [
+            0.2294,
+            0.1765,
+            0.0353
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2206,
+            0.0441,
+            0.4147
+          ],
+          "size": [
+            0.0882,
+            0.0882,
+            0.0706
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3838,
+            -0.1632,
+            0.1765
+          ],
+          "size": [
+            0.0441,
+            0.0441,
+            0.3529
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3838,
+            0.1632,
+            0.1765
+          ],
+          "size": [
+            0.0441,
+            0.0441,
+            0.3529
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3838,
+            -0.1632,
+            0.1765
+          ],
+          "size": [
+            0.0441,
+            0.0441,
+            0.3529
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3838,
+            0.1632,
+            0.1765
+          ],
+          "size": [
+            0.0441,
+            0.0441,
+            0.3529
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "coffee_table",
+      "variant": "wood",
+      "category": "Furniture",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_hot_chocolate": {
+      "kind": "hot_chocolate",
+      "name": "Hot chocolate",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.076,
+      "height": 0.12,
+      "width": 0.121,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0152,
+            0.0,
+            0.0505
+          ],
+          "size": [
+            0.0909,
+            0.0909,
+            0.1011
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0152,
+            0.0,
+            0.1036
+          ],
+          "size": [
+            0.0758,
+            0.0758,
+            0.0051
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5a3424",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0278,
+            0.0,
+            0.1112
+          ],
+          "size": [
+            0.0253,
+            0.0253,
+            0.0177
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0101,
+            0.1112
+          ],
+          "size": [
+            0.0253,
+            0.0253,
+            0.0177
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0404,
+            0.0,
+            0.0556
+          ],
+          "size": [
+            0.0404,
+            0.0404,
+            0.0101
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "hot_chocolate",
+      "variant": null,
+      "category": "Food",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_armchair__red": {
+      "kind": "armchair",
+      "name": "Armchair",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.571,
+      "height": 0.95,
+      "width": 0.832,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0068,
+            0.2262
+          ],
+          "size": [
+            0.8143,
+            0.769,
+            0.2714
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false,
+          "mat": "fabric"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.052,
+            0.4071
+          ],
+          "size": [
+            0.561,
+            0.6333,
+            0.1267
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.3008,
+            0.6333
+          ],
+          "size": [
+            0.8143,
+            0.181,
+            0.6333
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false,
+          "mat": "fabric"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3438,
+            -0.0068,
+            0.5248
+          ],
+          "size": [
+            0.1448,
+            0.769,
+            0.3257
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false,
+          "mat": "fabric"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3438,
+            -0.0068,
+            0.5248
+          ],
+          "size": [
+            0.1448,
+            0.769,
+            0.3257
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false,
+          "mat": "fabric"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3257,
+            -0.3099,
+            0.0452
+          ],
+          "size": [
+            0.0452,
+            0.0452,
+            0.0905
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3257,
+            0.2963,
+            0.0452
+          ],
+          "size": [
+            0.0452,
+            0.0452,
+            0.0905
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3257,
+            -0.3099,
+            0.0452
+          ],
+          "size": [
+            0.0452,
+            0.0452,
+            0.0905
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3257,
+            0.2963,
+            0.0452
+          ],
+          "size": [
+            0.0452,
+            0.0452,
+            0.0905
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "armchair",
+      "variant": "red",
+      "category": "Furniture",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_skis__red": {
+      "kind": "skis",
+      "name": "Skis",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.317,
+      "height": 1.7,
+      "width": 0.8,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.1,
+            -0.045,
+            0.85
+          ],
+          "size": [
+            0.08,
+            0.04,
+            1.6995
+          ],
+          "rot": [
+            0,
+            -5,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1,
+            -0.045,
+            0.85
+          ],
+          "size": [
+            0.08,
+            0.04,
+            1.6995
+          ],
+          "rot": [
+            0,
+            5,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.2999,
+            0.055,
+            0.6501
+          ],
+          "size": [
+            0.02,
+            0.02,
+            1.2996
+          ],
+          "rot": [
+            0,
+            -8,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.2999,
+            0.055,
+            0.6501
+          ],
+          "size": [
+            0.02,
+            0.02,
+            1.2996
+          ],
+          "rot": [
+            0,
+            8,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "skis",
+      "variant": "red",
+      "category": "Snow",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_snowboard": {
+      "kind": "snowboard",
+      "name": "Snowboard",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.152,
+      "height": 1.6,
+      "width": 0.3,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.008,
+            0.8
+          ],
+          "size": [
+            0.3,
+            0.03,
+            1.5
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a63c9",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            -0.008,
+            1.55
+          ],
+          "size": [
+            0.3,
+            0.03,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a63c9",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            -0.008,
+            0.05
+          ],
+          "size": [
+            0.3,
+            0.03,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a63c9",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.012,
+            1.05
+          ],
+          "size": [
+            0.2,
+            0.01,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.012,
+            0.55
+          ],
+          "size": [
+            0.2,
+            0.01,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.012,
+            0.8
+          ],
+          "size": [
+            0.28,
+            0.005,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "snowboard",
+      "variant": "purple",
+      "category": "Snow",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_firewood": {
+      "kind": "firewood",
+      "name": "Firewood",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.582,
+      "height": 0.6,
+      "width": 0.671,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.2294,
+            0.0066,
+            0.1059
+          ],
+          "size": [
+            0.2118,
+            0.2118,
+            0.7941
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#8a5a3a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.2294,
+            -0.3993,
+            0.1059
+          ],
+          "size": [
+            0.1765,
+            0.1765,
+            0.0088
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#d9a764",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0066,
+            0.1059
+          ],
+          "size": [
+            0.2118,
+            0.2118,
+            0.7941
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#8a5a3a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.3993,
+            0.1059
+          ],
+          "size": [
+            0.1765,
+            0.1765,
+            0.0088
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#d9a764",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.2294,
+            0.0066,
+            0.1059
+          ],
+          "size": [
+            0.2118,
+            0.2118,
+            0.7941
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#8a5a3a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.2294,
+            -0.3993,
+            0.1059
+          ],
+          "size": [
+            0.1765,
+            0.1765,
+            0.0088
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#d9a764",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1147,
+            0.0066,
+            0.3
+          ],
+          "size": [
+            0.2118,
+            0.2118,
+            0.7941
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#8a5a3a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1147,
+            -0.3993,
+            0.3
+          ],
+          "size": [
+            0.1765,
+            0.1765,
+            0.0088
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#d9a764",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1147,
+            0.0066,
+            0.3
+          ],
+          "size": [
+            0.2118,
+            0.2118,
+            0.7941
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#8a5a3a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1147,
+            -0.3993,
+            0.3
+          ],
+          "size": [
+            0.1765,
+            0.1765,
+            0.0088
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#d9a764",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0066,
+            0.4941
+          ],
+          "size": [
+            0.2118,
+            0.2118,
+            0.7941
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#8a5a3a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.3993,
+            0.4941
+          ],
+          "size": [
+            0.1765,
+            0.1765,
+            0.0088
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#d9a764",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "firewood",
+      "variant": null,
+      "category": "Nature",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_ice_skates": {
+      "kind": "ice_skates",
+      "name": "Ice skates",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.269,
+      "height": 0.38,
+      "width": 0.391,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.1267,
+            0.0,
+            0.2111
+          ],
+          "size": [
+            0.1267,
+            0.2956,
+            0.2744
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1267,
+            -0.0844,
+            0.1267
+          ],
+          "size": [
+            0.1267,
+            0.2111,
+            0.1056
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1267,
+            0.0,
+            0.0211
+          ],
+          "size": [
+            0.0211,
+            0.4222,
+            0.0422
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1267,
+            0.0422,
+            0.3589
+          ],
+          "size": [
+            0.1372,
+            0.2111,
+            0.0422
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1267,
+            0.0,
+            0.2111
+          ],
+          "size": [
+            0.1267,
+            0.2956,
+            0.2744
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1267,
+            -0.0844,
+            0.1267
+          ],
+          "size": [
+            0.1267,
+            0.2111,
+            0.1056
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1267,
+            0.0,
+            0.0211
+          ],
+          "size": [
+            0.0211,
+            0.4222,
+            0.0422
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1267,
+            0.0422,
+            0.3589
+          ],
+          "size": [
+            0.1372,
+            0.2111,
+            0.0422
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "ice_skates",
+      "variant": null,
+      "category": "Snow",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_painting__mountain": {
+      "kind": "painting",
+      "name": "Painting (mountain)",
+      "looks": "",
+      "place": "wall",
+      "on": "wall",
+      "radius": 0.251,
+      "height": 0.6,
+      "width": 0.5,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.006,
+            0.3
+          ],
+          "size": [
+            0.5,
+            0.04,
+            0.6
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.006,
+            0.3
+          ],
+          "size": [
+            0.44,
+            0.024,
+            0.54
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.024,
+            0.3
+          ],
+          "size": [
+            0.4,
+            0.004,
+            0.5
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffffff",
+          "glow": false,
+          "image": "assets/stock/art/painting_mountain.png"
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "painting",
+      "variant": "mountain",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_rug_round__orange": {
+      "kind": "rug_round",
+      "name": "Round rug",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.768,
+      "height": 0.02,
+      "width": 2.5,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0063
+          ],
+          "size": [
+            2.5,
+            2.5,
+            0.0125
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false,
+          "mat": "fabric"
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0137
+          ],
+          "size": [
+            1.75,
+            1.75,
+            0.005
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false,
+          "mat": "fabric"
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0175
+          ],
+          "size": [
+            1.0,
+            1.0,
+            0.005
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false,
+          "mat": "fabric"
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "rug_round",
+      "variant": "orange",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_wind",
+  "textures": {},
+  "particles": [],
+  "created": 0,
+  "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#5a64c0",
+      0.3
+    ],
+    "rim": [
+      "#ffb870",
+      1500.0
+    ]
+  },
+  "contact_shadows": true,
+  "materials": {
+    "floor": "wood",
+    "wall": "wood"
+  },
+  "room": [
+    10.0,
+    8.0
+  ],
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      2.2
+    ],
+    "fireplace": [
+      -2.6,
+      2.02
+    ]
+  }
+}

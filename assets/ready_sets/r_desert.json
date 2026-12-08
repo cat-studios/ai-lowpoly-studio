@@ -114,6 +114,16 @@
       "rot": 0.0,
       "z": 0.0,
       "scale": 1.0
+    },
+    {
+      "kind": "st_amphora",
+      "pos": [
+        -1.2,
+        3.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
     }
   ],
   "custom_props": {
@@ -1283,6 +1293,187 @@
       "stock": "boulder",
       "variant": "sand",
       "category": "Nature",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_amphora": {
+      "kind": "amphora",
+      "name": "Amphora",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.357,
+      "height": 1.03,
+      "width": 0.505,
+      "parts": [
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            0.4544
+          ],
+          "size": [
+            0.5049,
+            0.5049,
+            0.6059
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#c86a3a",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            0.101
+          ],
+          "size": [
+            0.3029,
+            0.3029,
+            0.202
+          ],
+          "rot": [
+            180,
+            0,
+            0
+          ],
+          "color": "#c86a3a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.8583
+          ],
+          "size": [
+            0.1616,
+            0.1616,
+            0.3029
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#c86a3a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            1.0098
+          ],
+          "size": [
+            0.2222,
+            0.2222,
+            0.0404
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#c86a3a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1717,
+            0.0,
+            0.828
+          ],
+          "size": [
+            0.0404,
+            0.0404,
+            0.2424
+          ],
+          "rot": [
+            0,
+            -25,
+            0
+          ],
+          "color": "#c86a3a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1717,
+            0.0,
+            0.828
+          ],
+          "size": [
+            0.0404,
+            0.0404,
+            0.2424
+          ],
+          "rot": [
+            0,
+            25,
+            0
+          ],
+          "color": "#c86a3a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.2424,
+            0.5049
+          ],
+          "size": [
+            0.4039,
+            0.0202,
+            0.0606
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.5049
+          ],
+          "size": [
+            0.5049,
+            0.5049,
+            0.0303
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "amphora",
+      "variant": "terracotta",
+      "category": "Ancient",
       "exact": true,
       "checked": true,
       "size_checked": true

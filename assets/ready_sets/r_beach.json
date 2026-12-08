@@ -155,6 +155,36 @@
       "rot": 0.0,
       "z": 0.0,
       "scale": 1.0
+    },
+    {
+      "kind": "st_sand_bucket",
+      "pos": [
+        3.0,
+        0.5
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_kayak",
+      "pos": [
+        -0.4,
+        4.6
+      ],
+      "rot": 0.2618,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_message_bottle",
+      "pos": [
+        -0.4,
+        -1.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
     }
   ],
   "custom_props": {
@@ -1090,7 +1120,8 @@
             0
           ],
           "color": "#f2efe8",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "box",
@@ -1110,7 +1141,8 @@
             0
           ],
           "color": "#f08fb0",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "box",
@@ -1130,7 +1162,8 @@
             0
           ],
           "color": "#f08fb0",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "box",
@@ -1150,7 +1183,8 @@
             0
           ],
           "color": "#f08fb0",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "box",
@@ -1170,7 +1204,8 @@
             0
           ],
           "color": "#f08fb0",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "box",
@@ -1190,7 +1225,8 @@
             0
           ],
           "color": "#f08fb0",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         },
         {
           "shape": "box",
@@ -1210,7 +1246,8 @@
             0
           ],
           "color": "#f08fb0",
-          "glow": false
+          "glow": false,
+          "mat": "fabric"
         }
       ],
       "complex": false,
@@ -1944,6 +1981,349 @@
       "source": "stock",
       "stock": "starfish",
       "variant": "orange",
+      "category": "Beach",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_sand_bucket": {
+      "kind": "sand_bucket",
+      "name": "Bucket and spade",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.32,
+      "height": 0.35,
+      "width": 0.535,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0924,
+            0.0,
+            0.1458
+          ],
+          "size": [
+            0.35,
+            0.35,
+            0.2917
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0924,
+            0.0,
+            0.3014
+          ],
+          "size": [
+            0.2917,
+            0.2917,
+            0.0194
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9a764",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0924,
+            0.0,
+            0.3403
+          ],
+          "size": [
+            0.0194,
+            0.0194,
+            0.2917
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2188,
+            0.0,
+            0.0389
+          ],
+          "size": [
+            0.0972,
+            0.1556,
+            0.0194
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2188,
+            0.1167,
+            0.0583
+          ],
+          "size": [
+            0.0292,
+            0.1167,
+            0.0194
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "sand_bucket",
+      "variant": "red",
+      "category": "Beach",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_kayak": {
+      "kind": "kayak",
+      "name": "Kayak",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.484,
+      "height": 0.7,
+      "width": 2.913,
+      "parts": [
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            0.1618
+          ],
+          "size": [
+            2.913,
+            0.5664,
+            0.3237
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.3237
+          ],
+          "size": [
+            0.4046,
+            0.3237,
+            0.0486
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.4046
+          ],
+          "size": [
+            0.0405,
+            0.0405,
+            1.7802
+          ],
+          "rot": [
+            0,
+            80,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.8901,
+            0.0,
+            0.2428
+          ],
+          "size": [
+            0.2428,
+            0.0405,
+            0.1618
+          ],
+          "rot": [
+            0,
+            80,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.8901,
+            0.0,
+            0.5664
+          ],
+          "size": [
+            0.2428,
+            0.0405,
+            0.1618
+          ],
+          "rot": [
+            0,
+            80,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "kayak",
+      "variant": "orange",
+      "category": "Beach",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_message_bottle": {
+      "kind": "message_bottle",
+      "name": "Message in a bottle",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.244,
+      "height": 0.2,
+      "width": 0.466,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0475,
+            0.0,
+            0.1
+          ],
+          "size": [
+            0.141,
+            0.141,
+            0.3524
+          ],
+          "rot": [
+            0,
+            80,
+            0
+          ],
+          "color": "#a8e0c0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1499,
+            0.0,
+            0.1211
+          ],
+          "size": [
+            0.0705,
+            0.0705,
+            0.0987
+          ],
+          "rot": [
+            0,
+            80,
+            0
+          ],
+          "color": "#a8e0c0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.2063,
+            0.0,
+            0.1282
+          ],
+          "size": [
+            0.0705,
+            0.0705,
+            0.0423
+          ],
+          "rot": [
+            0,
+            80,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0475,
+            0.0,
+            0.1
+          ],
+          "size": [
+            0.0846,
+            0.0846,
+            0.2114
+          ],
+          "rot": [
+            0,
+            80,
+            0
+          ],
+          "color": "#f6f0dc",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "message_bottle",
+      "variant": null,
       "category": "Beach",
       "exact": true,
       "checked": true,

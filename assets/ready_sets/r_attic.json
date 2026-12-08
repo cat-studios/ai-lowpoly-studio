@@ -1,0 +1,1845 @@
+{
+  "id": "r_attic",
+  "name": "Attic",
+  "description": "A dusty attic: moving boxes, an old toy chest, a rocking chair, a dress mannequin, a mirror and cobwebs.",
+  "words": "attic loft dusty old boxes forgotten grandma grandmother memories junk storage secret found trunk",
+  "theme": "ready:r_attic",
+  "style": "ready",
+  "ready": true,
+  "indoor": true,
+  "light": "sunset",
+  "night": false,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#7a5a3e",
+      "#6a4e34"
+    ],
+    "wall": "#8a6e52",
+    "trim": "#4a3420",
+    "accent": "#c8a060",
+    "fog": "#c8a880"
+  },
+  "floor": "planks",
+  "fog": [
+    12.0,
+    30.0
+  ],
+  "props": [
+    {
+      "kind": "base_window_r0",
+      "pos": [
+        0.0,
+        3.94
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "base_lamps",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_moving_boxes",
+      "pos": [
+        -2.8,
+        3.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_cardboard_box",
+      "pos": [
+        -3.8,
+        2.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_toy_chest",
+      "pos": [
+        -1.6,
+        3.5
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_rocking_chair",
+      "pos": [
+        2.6,
+        2.0
+      ],
+      "rot": -0.5236,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_mannequin",
+      "pos": [
+        3.6,
+        3.3
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_standing_mirror",
+      "pos": [
+        1.6,
+        3.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_rocking_horse",
+      "pos": [
+        -2.6,
+        0.4
+      ],
+      "rot": 0.5236,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_sewing_machine",
+      "pos": [
+        3.6,
+        0.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_cobweb",
+      "pos": [
+        -4.2,
+        3.77
+      ],
+      "rot": 0.0,
+      "z": 3.4,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_cobweb",
+      "pos": [
+        4.2,
+        3.77
+      ],
+      "rot": 0.0,
+      "z": 3.6,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "base_window_r0": {
+      "kind": "base_window_r0",
+      "name": "base window r0",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            2.7
+          ],
+          "size": [
+            2.24,
+            0.06,
+            1.64
+          ],
+          "color": "#ffffff"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -0.04,
+            2.7
+          ],
+          "size": [
+            2.0,
+            0.02,
+            1.4
+          ],
+          "color": "#bfe6ff",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -0.06,
+            2.7
+          ],
+          "size": [
+            0.06,
+            0.03,
+            1.4
+          ],
+          "color": "#ffffff"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -0.06,
+            2.7
+          ],
+          "size": [
+            2.0,
+            0.03,
+            0.06
+          ],
+          "color": "#ffffff"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -0.12,
+            1.88
+          ],
+          "size": [
+            2.4,
+            0.24,
+            0.07
+          ],
+          "color": "#ffffff"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.4,
+            -0.05,
+            2.28
+          ],
+          "size": [
+            1.1,
+            0.01,
+            0.35
+          ],
+          "color": "#8fd18a",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.44,
+            -0.05,
+            3.008
+          ],
+          "size": [
+            0.6,
+            0.01,
+            0.168
+          ],
+          "color": "#ffffff",
+          "glow": true
+        }
+      ],
+      "exact": true,
+      "height": 3.4,
+      "radius": 0.0,
+      "by": "base",
+      "source": "base",
+      "place": "wall"
+    },
+    "base_lamps": {
+      "kind": "base_lamps",
+      "name": "base lamps",
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -2.2,
+            1.2,
+            4.7
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.6
+          ],
+          "color": "#222222"
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -2.2,
+            1.2,
+            4.25
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "color": "#ffc880",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.2,
+            1.2,
+            4.7
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.6
+          ],
+          "color": "#222222"
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.2,
+            1.2,
+            4.25
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "color": "#ffc880",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            2.4,
+            1.2,
+            4.7
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.6
+          ],
+          "color": "#222222"
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            2.4,
+            1.2,
+            4.25
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "color": "#ffc880",
+          "glow": true
+        }
+      ],
+      "exact": true,
+      "height": 5.0,
+      "radius": 0.0,
+      "by": "base",
+      "source": "base",
+      "place": "wall"
+    },
+    "st_moving_boxes": {
+      "kind": "moving_boxes",
+      "name": "Moving boxes",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.502,
+      "height": 1.2,
+      "width": 0.8,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0035,
+            0.25
+          ],
+          "size": [
+            0.8,
+            0.6,
+            0.5
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9a764",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.05,
+            0.0035,
+            0.7
+          ],
+          "size": [
+            0.6,
+            0.5,
+            0.4
+          ],
+          "rot": [
+            0,
+            0,
+            8
+          ],
+          "color": "#d9a764",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.05,
+            0.0035,
+            1.05
+          ],
+          "size": [
+            0.45,
+            0.4,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9a764",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.2985,
+            0.25
+          ],
+          "size": [
+            0.8,
+            0.01,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b07a3e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.2985,
+            0.3
+          ],
+          "size": [
+            0.2,
+            0.01,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "moving_boxes",
+      "variant": null,
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_cardboard_box": {
+      "kind": "cardboard_box",
+      "name": "Cardboard box",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.248,
+      "height": 0.3,
+      "width": 0.396,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0002,
+            0.1485
+          ],
+          "size": [
+            0.396,
+            0.297,
+            0.297
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#c8975a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0002,
+            0.298
+          ],
+          "size": [
+            0.0594,
+            0.302,
+            0.004
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8d8a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.1493,
+            0.2673
+          ],
+          "size": [
+            0.0594,
+            0.004,
+            0.0594
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8d8a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1188,
+            -0.1493,
+            0.099
+          ],
+          "size": [
+            0.0693,
+            0.004,
+            0.0495
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a6a3a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "cardboard_box",
+      "variant": null,
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_toy_chest": {
+      "kind": "toy_chest",
+      "name": "Toy chest",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.503,
+      "height": 0.65,
+      "width": 0.873,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.2321
+          ],
+          "size": [
+            0.8357,
+            0.4643,
+            0.4643
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.4921
+          ],
+          "size": [
+            0.8729,
+            0.5014,
+            0.0557
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.2414,
+            0.2786
+          ],
+          "size": [
+            0.1857,
+            0.0186,
+            0.13
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.1857,
+            0.0,
+            0.5757
+          ],
+          "size": [
+            0.1486,
+            0.1486,
+            0.1486
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1393,
+            0.0,
+            0.5571
+          ],
+          "size": [
+            0.13,
+            0.13,
+            0.13
+          ],
+          "rot": [
+            0,
+            0,
+            20
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "toy_chest",
+      "variant": "wood",
+      "category": "Toys",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_rocking_chair": {
+      "kind": "rocking_chair",
+      "name": "Rocking chair",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.477,
+      "height": 1.2,
+      "width": 0.541,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.2459,
+            0.0,
+            0.0295
+          ],
+          "size": [
+            0.0492,
+            0.7869,
+            0.059
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2459,
+            0.0,
+            0.0295
+          ],
+          "size": [
+            0.0492,
+            0.7869,
+            0.059
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.4131
+          ],
+          "size": [
+            0.541,
+            0.4918,
+            0.059
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.2262,
+            0.8066
+          ],
+          "size": [
+            0.541,
+            0.0492,
+            0.7869
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2459,
+            -0.0492,
+            0.5803
+          ],
+          "size": [
+            0.0492,
+            0.3934,
+            0.0492
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2459,
+            -0.0492,
+            0.5803
+          ],
+          "size": [
+            0.0492,
+            0.3934,
+            0.0492
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.1967,
+            0.5115
+          ],
+          "size": [
+            0.4426,
+            0.059,
+            0.1967
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2459,
+            -0.1967,
+            0.2164
+          ],
+          "size": [
+            0.0492,
+            0.0492,
+            0.3934
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2459,
+            0.1967,
+            0.2164
+          ],
+          "size": [
+            0.0492,
+            0.0492,
+            0.3934
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2459,
+            -0.1967,
+            0.2164
+          ],
+          "size": [
+            0.0492,
+            0.0492,
+            0.3934
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2459,
+            0.1967,
+            0.2164
+          ],
+          "size": [
+            0.0492,
+            0.0492,
+            0.3934
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "rocking_chair",
+      "variant": null,
+      "category": "Furniture",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_mannequin": {
+      "kind": "mannequin",
+      "name": "Mannequin",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.364,
+      "height": 1.9,
+      "width": 0.606,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0303
+          ],
+          "size": [
+            0.4043,
+            0.4043,
+            0.0606
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.4548
+          ],
+          "size": [
+            0.0404,
+            0.0404,
+            0.8085
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            1.0612
+          ],
+          "size": [
+            0.6064,
+            0.4043,
+            0.7074
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            1.4149
+          ],
+          "size": [
+            0.4043,
+            0.2628,
+            0.3032
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            1.617
+          ],
+          "size": [
+            0.1011,
+            0.1011,
+            0.1213
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            1.7686
+          ],
+          "size": [
+            0.2223,
+            0.2426,
+            0.2628
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "mannequin",
+      "variant": "pink",
+      "category": "Shop",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_standing_mirror": {
+      "kind": "standing_mirror",
+      "name": "Standing mirror",
+      "looks": "",
+      "place": "wall",
+      "on": "floor",
+      "radius": 0.364,
+      "height": 1.7,
+      "width": 0.6,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.181,
+            0.9
+          ],
+          "size": [
+            0.6,
+            0.05,
+            1.6
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.211,
+            0.9
+          ],
+          "size": [
+            0.5,
+            0.01,
+            1.48
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#cfe8f5",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1,
+            -0.217,
+            1.1
+          ],
+          "size": [
+            0.1,
+            0.004,
+            0.6
+          ],
+          "rot": [
+            0,
+            20,
+            0
+          ],
+          "color": "#ffffff",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.019,
+            0.02
+          ],
+          "size": [
+            0.5,
+            0.4,
+            0.04
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b88a22",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "standing_mirror",
+      "variant": null,
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_rocking_horse": {
+      "kind": "rocking_horse",
+      "name": "Rocking horse",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.678,
+      "height": 1.1,
+      "width": 0.482,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.1929,
+            0.0547,
+            0.0289
+          ],
+          "size": [
+            0.0965,
+            1.1574,
+            0.0579
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1929,
+            0.0547,
+            0.0289
+          ],
+          "size": [
+            0.0965,
+            1.1574,
+            0.0579
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0547,
+            0.5015
+          ],
+          "size": [
+            0.2894,
+            0.7716,
+            0.3376
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.3793,
+            0.7909
+          ],
+          "size": [
+            0.1929,
+            0.2894,
+            0.434
+          ],
+          "rot": [
+            25,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.524,
+            0.8874
+          ],
+          "size": [
+            0.1929,
+            0.2894,
+            0.1929
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.2347,
+            0.8874
+          ],
+          "size": [
+            0.0579,
+            0.3858,
+            0.2894
+          ],
+          "rot": [
+            25,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.4887,
+            0.5015
+          ],
+          "size": [
+            0.0579,
+            0.1929,
+            0.3858
+          ],
+          "rot": [
+            -30,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1157,
+            -0.2347,
+            0.2411
+          ],
+          "size": [
+            0.0579,
+            0.0579,
+            0.3858
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1157,
+            0.344,
+            0.2411
+          ],
+          "size": [
+            0.0579,
+            0.0579,
+            0.3858
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1157,
+            -0.2347,
+            0.2411
+          ],
+          "size": [
+            0.0579,
+            0.0579,
+            0.3858
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1157,
+            0.344,
+            0.2411
+          ],
+          "size": [
+            0.0579,
+            0.0579,
+            0.3858
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "rocking_horse",
+      "variant": "red",
+      "category": "Spooky",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_sewing_machine": {
+      "kind": "sewing_machine",
+      "name": "Sewing machine",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.225,
+      "height": 0.35,
+      "width": 0.412,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.0257
+          ],
+          "size": [
+            0.4118,
+            0.1801,
+            0.0515
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1287,
+            0.0,
+            0.1544
+          ],
+          "size": [
+            0.1029,
+            0.1544,
+            0.2574
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.2574
+          ],
+          "size": [
+            0.3603,
+            0.1441,
+            0.0721
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1441,
+            0.0,
+            0.1801
+          ],
+          "size": [
+            0.0515,
+            0.1029,
+            0.1132
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1441,
+            0.0,
+            0.1029
+          ],
+          "size": [
+            0.0103,
+            0.0103,
+            0.0515
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0515,
+            0.0,
+            0.3191
+          ],
+          "size": [
+            0.0515,
+            0.0515,
+            0.0618
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "sewing_machine",
+      "variant": null,
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_cobweb": {
+      "kind": "cobweb",
+      "name": "Cobweb",
+      "looks": "",
+      "place": "wall",
+      "on": "wall",
+      "radius": 0.649,
+      "height": 1.0,
+      "width": 1.0,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0175,
+            0.5
+          ],
+          "size": [
+            0.02,
+            0.01,
+            1.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8e8f0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0175,
+            0.5
+          ],
+          "size": [
+            0.02,
+            0.01,
+            1.0
+          ],
+          "rot": [
+            0,
+            30,
+            0
+          ],
+          "color": "#e8e8f0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0175,
+            0.5
+          ],
+          "size": [
+            0.02,
+            0.01,
+            1.0
+          ],
+          "rot": [
+            0,
+            60,
+            0
+          ],
+          "color": "#e8e8f0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0175,
+            0.5
+          ],
+          "size": [
+            0.02,
+            0.01,
+            1.0
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#e8e8f0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0175,
+            0.5
+          ],
+          "size": [
+            0.02,
+            0.01,
+            1.0
+          ],
+          "rot": [
+            0,
+            120,
+            0
+          ],
+          "color": "#e8e8f0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0175,
+            0.5
+          ],
+          "size": [
+            0.02,
+            0.01,
+            1.0
+          ],
+          "rot": [
+            0,
+            150,
+            0
+          ],
+          "color": "#e8e8f0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0175,
+            0.5
+          ],
+          "size": [
+            0.3,
+            0.3,
+            0.008
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#d8d8e0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0175,
+            0.5
+          ],
+          "size": [
+            0.6,
+            0.6,
+            0.008
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#d8d8e0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0175,
+            0.5
+          ],
+          "size": [
+            0.9,
+            0.9,
+            0.008
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#d8d8e0",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.2,
+            -0.0025,
+            0.3
+          ],
+          "size": [
+            0.06,
+            0.04,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "cobweb",
+      "variant": null,
+      "category": "Spooky",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_wind",
+  "textures": {},
+  "particles": [
+    "dust"
+  ],
+  "created": 0,
+  "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#8f9cff",
+      0.5
+    ],
+    "rim": [
+      "#ffc880",
+      1400.0
+    ]
+  },
+  "contact_shadows": true,
+  "materials": {
+    "floor": "wood",
+    "wall": "wood"
+  },
+  "room": [
+    10.0,
+    8.0
+  ],
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      2.2
+    ],
+    "chair": [
+      2.6,
+      0.92
+    ]
+  }
+}

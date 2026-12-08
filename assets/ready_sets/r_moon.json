@@ -124,6 +124,26 @@
       "rot": 0.0,
       "z": 6.0,
       "scale": 4.0
+    },
+    {
+      "kind": "st_space_module",
+      "pos": [
+        4.0,
+        10.0
+      ],
+      "rot": -0.3491,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_asteroid",
+      "pos": [
+        -2.4,
+        8.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
     }
   ],
   "custom_props": {
@@ -1390,6 +1410,308 @@
       "source": "stock",
       "stock": "planet",
       "variant": "blue",
+      "category": "Space",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_space_module": {
+      "kind": "space_module",
+      "name": "Space station module",
+      "looks": "",
+      "place": "far",
+      "on": "floor",
+      "radius": 2.931,
+      "height": 3.6,
+      "width": 4.765,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0132,
+            1.0588
+          ],
+          "size": [
+            2.1176,
+            2.1176,
+            4.2353
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -2.2235,
+            0.0132,
+            1.0588
+          ],
+          "size": [
+            1.2706,
+            1.2706,
+            0.3176
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            2.2235,
+            0.0132,
+            1.0588
+          ],
+          "size": [
+            1.2706,
+            1.2706,
+            0.3176
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0132,
+            2.5412
+          ],
+          "size": [
+            0.2118,
+            0.2118,
+            1.0588
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0132,
+            3.0706
+          ],
+          "size": [
+            4.6588,
+            0.0529,
+            1.0588
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#2a4a8a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.8471,
+            -1.0456,
+            1.2706
+          ],
+          "size": [
+            0.3176,
+            0.3176,
+            0.0529
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#5ab0e0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.6353,
+            -1.0456,
+            1.2706
+          ],
+          "size": [
+            0.3176,
+            0.3176,
+            0.0529
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#5ab0e0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -1.0456,
+            0.6353
+          ],
+          "size": [
+            3.1765,
+            0.0212,
+            0.0635
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "space_module",
+      "variant": null,
+      "category": "Space",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_asteroid": {
+      "kind": "asteroid",
+      "name": "Asteroid",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.436,
+      "height": 1.6,
+      "width": 2.45,
+      "parts": [
+        {
+          "shape": "rock",
+          "pos": [
+            -0.325,
+            0.0,
+            0.8
+          ],
+          "size": [
+            1.8,
+            1.5,
+            1.6
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6a6470",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.026,
+            -0.6,
+            0.9918
+          ],
+          "size": [
+            0.3,
+            0.3,
+            0.06
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#4a4650",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.6455,
+            -0.6,
+            1.0394
+          ],
+          "size": [
+            0.3,
+            0.3,
+            0.06
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#4a4650",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.4853,
+            -0.6,
+            0.4335
+          ],
+          "size": [
+            0.3,
+            0.3,
+            0.06
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#4a4650",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            0.975,
+            0.3,
+            0.3
+          ],
+          "size": [
+            0.5,
+            0.4,
+            0.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6a6470",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "asteroid",
+      "variant": null,
       "category": "Space",
       "exact": true,
       "checked": true,

@@ -194,6 +194,36 @@
       "rot": 1.2217,
       "z": 0.0,
       "scale": 1.0
+    },
+    {
+      "kind": "st_pillar_box",
+      "pos": [
+        -2.4,
+        -0.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_street_clock",
+      "pos": [
+        -1.0,
+        6.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_bollards",
+      "pos": [
+        1.2,
+        4.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
     }
   ],
   "custom_props": {
@@ -2948,6 +2978,389 @@
       "stock": "bicycle",
       "variant": "yellow",
       "category": "Vehicles",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_pillar_box": {
+      "kind": "pillar_box",
+      "name": "Post box",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.467,
+      "height": 1.7,
+      "width": 0.66,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.75
+          ],
+          "size": [
+            0.6,
+            0.6,
+            1.5
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            1.55
+          ],
+          "size": [
+            0.66,
+            0.66,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.31,
+            1.2
+          ],
+          "size": [
+            0.3,
+            0.02,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.31,
+            0.9
+          ],
+          "size": [
+            0.2,
+            0.02,
+            0.14
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "pillar_box",
+      "variant": null,
+      "category": "Street",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_street_clock": {
+      "kind": "street_clock",
+      "name": "Street clock",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.51,
+      "height": 4.0,
+      "width": 0.705,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0151,
+            1.6121
+          ],
+          "size": [
+            0.1612,
+            0.1612,
+            3.2242
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0151,
+            3.5264
+          ],
+          "size": [
+            0.7053,
+            0.7053,
+            0.2519
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.1159,
+            3.5264
+          ],
+          "size": [
+            0.5844,
+            0.5844,
+            0.0202
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.136,
+            3.6474
+          ],
+          "size": [
+            0.0302,
+            0.0101,
+            0.2217
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0806,
+            -0.136,
+            3.5264
+          ],
+          "size": [
+            0.1814,
+            0.0101,
+            0.0302
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0151,
+            3.9295
+          ],
+          "size": [
+            0.1411,
+            0.1411,
+            0.1411
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "street_clock",
+      "variant": null,
+      "category": "Street",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_bollards": {
+      "kind": "bollards",
+      "name": "Bollards",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.911,
+      "height": 0.9,
+      "width": 1.81,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.8,
+            0.0,
+            0.45
+          ],
+          "size": [
+            0.2,
+            0.2,
+            0.9
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.45
+          ],
+          "size": [
+            0.2,
+            0.2,
+            0.9
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.8,
+            0.0,
+            0.45
+          ],
+          "size": [
+            0.2,
+            0.2,
+            0.9
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.8,
+            0.0,
+            0.78
+          ],
+          "size": [
+            0.21,
+            0.21,
+            0.08
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.78
+          ],
+          "size": [
+            0.21,
+            0.21,
+            0.08
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.8,
+            0.0,
+            0.78
+          ],
+          "size": [
+            0.21,
+            0.21,
+            0.08
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "bollards",
+      "variant": null,
+      "category": "Street",
       "exact": true,
       "checked": true,
       "size_checked": true

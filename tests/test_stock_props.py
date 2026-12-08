@@ -84,11 +84,11 @@ class Order(unittest.TestCase):
                 self.assertTrue(d.get("nothing") and not d["parts"], k)
 
     def test_library_found_without_adjectives(self):
-        lib = {"harp": {"kind": "harp", "parts": [{"shape": "box"}], "looks": "a harp", "size_checked": True,
+        lib = {"lute": {"kind": "lute", "parts": [{"shape": "box"}], "looks": "a lute", "size_checked": True,
                         "check_v": 99}}
         with mock.patch.object(propgen, "imported_def", return_value=None), \
                 mock.patch.object(propgen, "library", return_value=lib):
-            self.assertEqual(propgen.design("shiny_golden_harp", "", save=False, **QUIET)["kind"], "harp")
+            self.assertEqual(propgen.design("shiny_golden_lute", "", save=False, **QUIET)["kind"], "lute")
 
     def test_no_automatic_sprites(self):
         d = {"kind": "x", "parts": []}

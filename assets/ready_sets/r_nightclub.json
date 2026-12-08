@@ -1,0 +1,1685 @@
+{
+  "id": "r_nightclub",
+  "name": "Nightclub",
+  "description": "A nightclub: a DJ booth between speaker stacks, a disco ball, a velvet sofa and neon.",
+  "words": "nightclub club clubbing dance dancing dj rave party night out music bass dance floor vip",
+  "theme": "ready:r_nightclub",
+  "style": "ready",
+  "ready": true,
+  "indoor": true,
+  "light": "night",
+  "night": true,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#2a1440",
+      "#ff4fd8"
+    ],
+    "wall": "#1a1028",
+    "trim": "#3ff0ff",
+    "accent": "#ff4fd8",
+    "fog": "#1a1028"
+  },
+  "floor": "checker",
+  "fog": [
+    12.0,
+    30.0
+  ],
+  "props": [
+    {
+      "kind": "base_neon_r26",
+      "pos": [
+        2.6,
+        3.94
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_dj_deck",
+      "pos": [
+        0.0,
+        3.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_speaker_stack",
+      "pos": [
+        -2.0,
+        3.3
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_speaker_stack",
+      "pos": [
+        2.0,
+        3.3
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_disco_ball",
+      "pos": [
+        0.0,
+        1.2
+      ],
+      "rot": 0.0,
+      "z": 3.6,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_loveseat__purple",
+      "pos": [
+        -3.4,
+        1.4
+      ],
+      "rot": 1.0472,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_side_table",
+      "pos": [
+        -3.0,
+        0.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_wine_glass",
+      "pos": [
+        -3.0,
+        0.2
+      ],
+      "rot": 0.0,
+      "z": 0.58,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_spotlight_stand",
+      "pos": [
+        3.8,
+        1.6
+      ],
+      "rot": -1.0472,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_neon_heart__pink",
+      "pos": [
+        -2.6,
+        3.81
+      ],
+      "rot": 0.0,
+      "z": 2.4,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_led_strip__pink",
+      "pos": [
+        0.0,
+        3.72
+      ],
+      "rot": 0.0,
+      "z": 3.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_bar_stool__black",
+      "pos": [
+        3.2,
+        0.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "base_neon_r26": {
+      "kind": "base_neon_r26",
+      "name": "base neon r26",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            3.0
+          ],
+          "size": [
+            1.9,
+            0.04,
+            0.7
+          ],
+          "color": "#120a20"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -0.04,
+            3.15
+          ],
+          "size": [
+            1.5,
+            0.02,
+            0.08
+          ],
+          "color": "#ff4fd8",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2,
+            -0.04,
+            2.88
+          ],
+          "size": [
+            1.0,
+            0.02,
+            0.08
+          ],
+          "color": "#3ff0ff",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.62,
+            -0.05,
+            2.88
+          ],
+          "size": [
+            0.18,
+            0.04,
+            0.18
+          ],
+          "color": "#ff4fd8",
+          "glow": true
+        }
+      ],
+      "exact": true,
+      "height": 3.35,
+      "radius": 0.0,
+      "by": "base",
+      "source": "base",
+      "place": "wall"
+    },
+    "st_dj_deck": {
+      "kind": "dj_deck",
+      "name": "DJ deck",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.77,
+      "height": 1.1,
+      "width": 1.413,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0035,
+            0.5046
+          ],
+          "size": [
+            1.4128,
+            0.6055,
+            1.0092
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0035,
+            1.0294
+          ],
+          "size": [
+            1.4128,
+            0.6055,
+            0.0404
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.4037,
+            0.0035,
+            1.0697
+          ],
+          "size": [
+            0.3633,
+            0.3633,
+            0.0303
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.4037,
+            0.0035,
+            1.0697
+          ],
+          "size": [
+            0.3633,
+            0.3633,
+            0.0303
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0035,
+            1.0697
+          ],
+          "size": [
+            0.3028,
+            0.4037,
+            0.0303
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.3012,
+            0.5046
+          ],
+          "size": [
+            1.211,
+            0.0101,
+            0.3028
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a63c9",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0807,
+            0.0035,
+            1.0899
+          ],
+          "size": [
+            0.0303,
+            0.3028,
+            0.0202
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0807,
+            0.0035,
+            1.0899
+          ],
+          "size": [
+            0.0303,
+            0.3028,
+            0.0202
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "dj_deck",
+      "variant": null,
+      "category": "Music",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_speaker_stack": {
+      "kind": "speaker_stack",
+      "name": "Speaker stack",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.684,
+      "height": 2.4,
+      "width": 1.008,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0151,
+            0.3933
+          ],
+          "size": [
+            1.0084,
+            0.7059,
+            0.7866
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.3479,
+            0.3933
+          ],
+          "size": [
+            0.5546,
+            0.5546,
+            0.0202
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.358,
+            0.3933
+          ],
+          "size": [
+            0.2017,
+            0.2017,
+            0.0202
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0151,
+            1.2
+          ],
+          "size": [
+            1.0084,
+            0.7059,
+            0.7866
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.3479,
+            1.2
+          ],
+          "size": [
+            0.5546,
+            0.5546,
+            0.0202
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.358,
+            1.2
+          ],
+          "size": [
+            0.2017,
+            0.2017,
+            0.0202
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0151,
+            2.0067
+          ],
+          "size": [
+            1.0084,
+            0.7059,
+            0.7866
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.3479,
+            2.0067
+          ],
+          "size": [
+            0.5546,
+            0.5546,
+            0.0202
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.358,
+            2.0067
+          ],
+          "size": [
+            0.2017,
+            0.2017,
+            0.0202
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "speaker_stack",
+      "variant": null,
+      "category": "Music",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_disco_ball": {
+      "kind": "disco_ball",
+      "name": "Disco ball",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.212,
+      "height": 1.0,
+      "width": 0.35,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.65
+          ],
+          "size": [
+            0.01,
+            0.01,
+            0.7
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            0.15
+          ],
+          "size": [
+            0.3,
+            0.3,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.15,
+            0.0,
+            0.07
+          ],
+          "size": [
+            0.05,
+            0.05,
+            0.05
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1299,
+            0.075,
+            0.15
+          ],
+          "size": [
+            0.05,
+            0.05,
+            0.05
+          ],
+          "rot": [
+            0,
+            0,
+            30
+          ],
+          "color": "#f2efe8",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.075,
+            0.1299,
+            0.23
+          ],
+          "size": [
+            0.05,
+            0.05,
+            0.05
+          ],
+          "rot": [
+            0,
+            0,
+            60
+          ],
+          "color": "#f2efe8",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.15,
+            0.07
+          ],
+          "size": [
+            0.05,
+            0.05,
+            0.05
+          ],
+          "rot": [
+            0,
+            0,
+            90
+          ],
+          "color": "#f2efe8",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.075,
+            0.1299,
+            0.15
+          ],
+          "size": [
+            0.05,
+            0.05,
+            0.05
+          ],
+          "rot": [
+            0,
+            0,
+            120
+          ],
+          "color": "#f2efe8",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1299,
+            0.075,
+            0.23
+          ],
+          "size": [
+            0.05,
+            0.05,
+            0.05
+          ],
+          "rot": [
+            0,
+            0,
+            150
+          ],
+          "color": "#f2efe8",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.15,
+            0.0,
+            0.07
+          ],
+          "size": [
+            0.05,
+            0.05,
+            0.05
+          ],
+          "rot": [
+            0,
+            0,
+            180
+          ],
+          "color": "#f2efe8",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1299,
+            -0.075,
+            0.15
+          ],
+          "size": [
+            0.05,
+            0.05,
+            0.05
+          ],
+          "rot": [
+            0,
+            0,
+            210
+          ],
+          "color": "#f2efe8",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.075,
+            -0.1299,
+            0.23
+          ],
+          "size": [
+            0.05,
+            0.05,
+            0.05
+          ],
+          "rot": [
+            0,
+            0,
+            240
+          ],
+          "color": "#f2efe8",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0,
+            -0.15,
+            0.07
+          ],
+          "size": [
+            0.05,
+            0.05,
+            0.05
+          ],
+          "rot": [
+            0,
+            0,
+            270
+          ],
+          "color": "#f2efe8",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.075,
+            -0.1299,
+            0.15
+          ],
+          "size": [
+            0.05,
+            0.05,
+            0.05
+          ],
+          "rot": [
+            0,
+            0,
+            300
+          ],
+          "color": "#f2efe8",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1299,
+            -0.075,
+            0.23
+          ],
+          "size": [
+            0.05,
+            0.05,
+            0.05
+          ],
+          "rot": [
+            0,
+            0,
+            330
+          ],
+          "color": "#f2efe8",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "disco_ball",
+      "variant": null,
+      "category": "Fun",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_loveseat__purple": {
+      "kind": "loveseat",
+      "name": "Loveseat",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.711,
+      "height": 0.9,
+      "width": 1.212,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0046,
+            0.2296
+          ],
+          "size": [
+            1.1939,
+            0.7347,
+            0.2755
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#c3a6e8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.2893,
+            0.6245
+          ],
+          "size": [
+            1.1939,
+            0.1653,
+            0.551
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#c3a6e8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.5327,
+            -0.0046,
+            0.4776
+          ],
+          "size": [
+            0.1469,
+            0.7347,
+            0.3673
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#c3a6e8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.5327,
+            -0.0046,
+            0.4776
+          ],
+          "size": [
+            0.1469,
+            0.7347,
+            0.3673
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#c3a6e8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0505,
+            0.4041
+          ],
+          "size": [
+            0.9184,
+            0.5878,
+            0.1286
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.4913,
+            -0.2663,
+            0.0459
+          ],
+          "size": [
+            0.0459,
+            0.0459,
+            0.0918
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.4913,
+            0.2571,
+            0.0459
+          ],
+          "size": [
+            0.0459,
+            0.0459,
+            0.0918
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.4913,
+            -0.2663,
+            0.0459
+          ],
+          "size": [
+            0.0459,
+            0.0459,
+            0.0918
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.4913,
+            0.2571,
+            0.0459
+          ],
+          "size": [
+            0.0459,
+            0.0459,
+            0.0918
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "loveseat",
+      "variant": "purple",
+      "category": "Furniture",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_side_table": {
+      "kind": "side_table",
+      "name": "Side table",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.36,
+      "height": 0.58,
+      "width": 0.509,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.5546
+          ],
+          "size": [
+            0.5088,
+            0.5088,
+            0.0509
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.2798
+          ],
+          "size": [
+            0.0712,
+            0.0712,
+            0.5291
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0254
+          ],
+          "size": [
+            0.346,
+            0.346,
+            0.0509
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "side_table",
+      "variant": null,
+      "category": "Furniture",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_wine_glass": {
+      "kind": "wine_glass",
+      "name": "Wine glass",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.067,
+      "height": 0.2,
+      "width": 0.095,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0032
+          ],
+          "size": [
+            0.0762,
+            0.0762,
+            0.0063
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#bfe6f5",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0635
+          ],
+          "size": [
+            0.0127,
+            0.0127,
+            0.127
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#bfe6f5",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            0.1524
+          ],
+          "size": [
+            0.0952,
+            0.0952,
+            0.0952
+          ],
+          "rot": [
+            180,
+            0,
+            0
+          ],
+          "color": "#bfe6f5",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            0.1397
+          ],
+          "size": [
+            0.0698,
+            0.0698,
+            0.0508
+          ],
+          "rot": [
+            180,
+            0,
+            0
+          ],
+          "color": "#8a1a3a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "wine_glass",
+      "variant": "red",
+      "category": "Kitchen",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_spotlight_stand": {
+      "kind": "spotlight_stand",
+      "name": "Stage spotlight",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.425,
+      "height": 1.75,
+      "width": 0.5,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0724,
+            0.03
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0724,
+            0.7
+          ],
+          "size": [
+            0.05,
+            0.05,
+            1.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.0276,
+            1.5
+          ],
+          "size": [
+            0.35,
+            0.35,
+            0.5
+          ],
+          "rot": [
+            70,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.2476,
+            1.42
+          ],
+          "size": [
+            0.3,
+            0.3,
+            0.02
+          ],
+          "rot": [
+            70,
+            0,
+            0
+          ],
+          "color": "#ffe680",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "spotlight_stand",
+      "variant": null,
+      "category": "Fun",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_neon_heart__pink": {
+      "kind": "neon_heart",
+      "name": "Neon heart sign",
+      "looks": "",
+      "place": "wall",
+      "on": "wall",
+      "radius": 0.351,
+      "height": 0.6,
+      "width": 0.7,
+      "parts": [
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.15,
+            -0.01,
+            0.38
+          ],
+          "size": [
+            0.34,
+            0.04,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ff4fd8",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.15,
+            -0.01,
+            0.38
+          ],
+          "size": [
+            0.34,
+            0.04,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ff4fd8",
+          "glow": true
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            0.0,
+            -0.01,
+            0.18
+          ],
+          "size": [
+            0.56,
+            0.04,
+            0.34
+          ],
+          "rot": [
+            180,
+            0,
+            0
+          ],
+          "color": "#ff4fd8",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.02,
+            0.3
+          ],
+          "size": [
+            0.7,
+            0.02,
+            0.6
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "neon_heart",
+      "variant": "pink",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_led_strip__pink": {
+      "kind": "led_strip",
+      "name": "LED strip",
+      "looks": "",
+      "place": "wall",
+      "on": "wall",
+      "radius": 1.5,
+      "height": 0.05,
+      "width": 3.0,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.025
+          ],
+          "size": [
+            3.0,
+            0.03,
+            0.05
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ff4fd8",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "led_strip",
+      "variant": "pink",
+      "category": "Gaming",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_bar_stool__black": {
+      "kind": "bar_stool",
+      "name": "Bar stool",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.272,
+      "height": 0.8,
+      "width": 0.385,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.7494
+          ],
+          "size": [
+            0.3848,
+            0.3848,
+            0.1013
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.3848
+          ],
+          "size": [
+            0.0608,
+            0.0608,
+            0.7089
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.2532
+          ],
+          "size": [
+            0.3038,
+            0.3038,
+            0.0203
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0203
+          ],
+          "size": [
+            0.3443,
+            0.3443,
+            0.0405
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "bar_stool",
+      "variant": "black",
+      "category": "Furniture",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_arcade",
+  "textures": {},
+  "particles": [
+    "specks"
+  ],
+  "created": 0,
+  "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#5a64c0",
+      0.3
+    ],
+    "rim": [
+      "#e0a0ff",
+      1500.0
+    ]
+  },
+  "contact_shadows": true,
+  "materials": {
+    "floor": "tile",
+    "wall": "plaster"
+  },
+  "room": [
+    10.0,
+    8.0
+  ],
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      2.2
+    ],
+    "dj": [
+      0.0,
+      1.83
+    ]
+  }
+}

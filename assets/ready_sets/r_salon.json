@@ -1,0 +1,1879 @@
+{
+  "id": "r_salon",
+  "name": "Hair Salon",
+  "description": "A hair salon: mirrors with barber chairs, a shampoo sink, a hood dryer and a nail table.",
+  "words": "salon hair hairdresser haircut barber barbershop beauty nails makeover dye style blow dry manicure",
+  "theme": "ready:r_salon",
+  "style": "ready",
+  "ready": true,
+  "indoor": true,
+  "light": "day",
+  "night": false,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#f4f0ec",
+      "#2a2a2a"
+    ],
+    "wall": "#f8eef4",
+    "trim": "#c07a9a",
+    "accent": "#7ad0d0",
+    "fog": "#f8eef4"
+  },
+  "floor": "checker_small",
+  "fog": [
+    12.0,
+    30.0
+  ],
+  "props": [
+    {
+      "kind": "base_lamps",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_vanity_mirror",
+      "pos": [
+        -2.8,
+        3.5
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_barber_chair__black",
+      "pos": [
+        -2.8,
+        2.7
+      ],
+      "rot": 2.7925,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_vanity_mirror",
+      "pos": [
+        -1.0,
+        3.5
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_barber_chair__black",
+      "pos": [
+        -1.0,
+        2.7
+      ],
+      "rot": 3.1416,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_salon_dryer",
+      "pos": [
+        1.6,
+        3.3
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_shampoo_sink",
+      "pos": [
+        3.2,
+        3.3
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_nail_table",
+      "pos": [
+        2.4,
+        1.0
+      ],
+      "rot": -0.3491,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_barber_pole",
+      "pos": [
+        4.0,
+        1.8
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_houseplant__white",
+      "pos": [
+        3.9,
+        0.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_hat_stand",
+      "pos": [
+        -3.9,
+        1.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "base_lamps": {
+      "kind": "base_lamps",
+      "name": "base lamps",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -2.2,
+            1.2,
+            4.85
+          ],
+          "size": [
+            1.4,
+            0.3,
+            0.08
+          ],
+          "color": "#d8dde5"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -2.2,
+            1.2,
+            4.78
+          ],
+          "size": [
+            1.3,
+            0.22,
+            0.04
+          ],
+          "color": "#ffffff",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2,
+            1.2,
+            4.85
+          ],
+          "size": [
+            1.4,
+            0.3,
+            0.08
+          ],
+          "color": "#d8dde5"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2,
+            1.2,
+            4.78
+          ],
+          "size": [
+            1.3,
+            0.22,
+            0.04
+          ],
+          "color": "#ffffff",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            2.4,
+            1.2,
+            4.85
+          ],
+          "size": [
+            1.4,
+            0.3,
+            0.08
+          ],
+          "color": "#d8dde5"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            2.4,
+            1.2,
+            4.78
+          ],
+          "size": [
+            1.3,
+            0.22,
+            0.04
+          ],
+          "color": "#ffffff",
+          "glow": true
+        }
+      ],
+      "exact": true,
+      "height": 5.0,
+      "radius": 0.0,
+      "by": "base",
+      "source": "base",
+      "place": "wall"
+    },
+    "st_vanity_mirror": {
+      "kind": "vanity_mirror",
+      "name": "Dressing table with lights",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.594,
+      "height": 1.8,
+      "width": 1.1,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.38
+          ],
+          "size": [
+            1.1,
+            0.45,
+            0.76
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.2,
+            1.3
+          ],
+          "size": [
+            0.9,
+            0.04,
+            1.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.17,
+            1.3
+          ],
+          "size": [
+            0.76,
+            0.01,
+            0.86
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#bfe6f5",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.45,
+            0.16,
+            0.86
+          ],
+          "size": [
+            0.07,
+            0.07,
+            0.07
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffe680",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.45,
+            0.16,
+            0.86
+          ],
+          "size": [
+            0.07,
+            0.07,
+            0.07
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffe680",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.45,
+            0.16,
+            1.08
+          ],
+          "size": [
+            0.07,
+            0.07,
+            0.07
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffe680",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.45,
+            0.16,
+            1.08
+          ],
+          "size": [
+            0.07,
+            0.07,
+            0.07
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffe680",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.45,
+            0.16,
+            1.3
+          ],
+          "size": [
+            0.07,
+            0.07,
+            0.07
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffe680",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.45,
+            0.16,
+            1.3
+          ],
+          "size": [
+            0.07,
+            0.07,
+            0.07
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffe680",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.45,
+            0.16,
+            1.52
+          ],
+          "size": [
+            0.07,
+            0.07,
+            0.07
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffe680",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.45,
+            0.16,
+            1.52
+          ],
+          "size": [
+            0.07,
+            0.07,
+            0.07
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffe680",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.45,
+            0.16,
+            1.74
+          ],
+          "size": [
+            0.07,
+            0.07,
+            0.07
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffe680",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.45,
+            0.16,
+            1.74
+          ],
+          "size": [
+            0.07,
+            0.07,
+            0.07
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffe680",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.3,
+            -0.05,
+            0.8
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.18,
+            -0.05,
+            0.79
+          ],
+          "size": [
+            0.05,
+            0.05,
+            0.07
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.25,
+            -0.05,
+            0.79
+          ],
+          "size": [
+            0.2,
+            0.14,
+            0.05
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#c3a6e8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "vanity_mirror",
+      "variant": null,
+      "category": "Theatre",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_barber_chair__black": {
+      "kind": "barber_chair",
+      "name": "Barber chair",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.483,
+      "height": 1.6,
+      "width": 0.74,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0603,
+            0.05
+          ],
+          "size": [
+            0.6,
+            0.6,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0603,
+            0.3
+          ],
+          "size": [
+            0.15,
+            0.15,
+            0.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0603,
+            0.55
+          ],
+          "size": [
+            0.6,
+            0.55,
+            0.15
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.3403,
+            1.0
+          ],
+          "size": [
+            0.55,
+            0.1,
+            0.8
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.3603,
+            1.5
+          ],
+          "size": [
+            0.25,
+            0.1,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.33,
+            0.0603,
+            0.75
+          ],
+          "size": [
+            0.08,
+            0.5,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.33,
+            0.0603,
+            0.75
+          ],
+          "size": [
+            0.08,
+            0.5,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.3397,
+            0.25
+          ],
+          "size": [
+            0.4,
+            0.14,
+            0.04
+          ],
+          "rot": [
+            30,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "barber_chair",
+      "variant": "black",
+      "category": "Shop",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_salon_dryer": {
+      "kind": "salon_dryer",
+      "name": "Salon hood dryer",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.456,
+      "height": 1.7,
+      "width": 0.618,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0515,
+            0.4636
+          ],
+          "size": [
+            0.6182,
+            0.5667,
+            0.1236
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.2061,
+            0.7727
+          ],
+          "size": [
+            0.6182,
+            0.0824,
+            0.6182
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.0515,
+            0.2061
+          ],
+          "size": [
+            0.1545,
+            0.1545,
+            0.4121
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0515,
+            1.4424
+          ],
+          "size": [
+            0.5667,
+            0.5667,
+            0.5152
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.2061,
+            1.1848
+          ],
+          "size": [
+            0.0515,
+            0.0515,
+            0.4121
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "salon_dryer",
+      "variant": null,
+      "category": "Shop",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_shampoo_sink": {
+      "kind": "shampoo_sink",
+      "name": "Hair wash basin",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.68,
+      "height": 1.1,
+      "width": 0.553,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.2073,
+            0.3685
+          ],
+          "size": [
+            0.5527,
+            0.5527,
+            0.737
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.3915,
+            0.8291
+          ],
+          "size": [
+            0.5527,
+            0.4606,
+            0.2303
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.3454,
+            0.4145
+          ],
+          "size": [
+            0.5067,
+            0.5527,
+            0.1105
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.5757,
+            0.6909
+          ],
+          "size": [
+            0.5067,
+            0.0921,
+            0.4606
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1842,
+            0.5297,
+            1.0133
+          ],
+          "size": [
+            0.0276,
+            0.0276,
+            0.1842
+          ],
+          "rot": [
+            30,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "shampoo_sink",
+      "variant": null,
+      "category": "Shop",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_nail_table": {
+      "kind": "nail_table",
+      "name": "Nail station",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.571,
+      "height": 0.95,
+      "width": 1.022,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.7559
+          ],
+          "size": [
+            1.0215,
+            0.5108,
+            0.0511
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.4699,
+            -0.2145,
+            0.3677
+          ],
+          "size": [
+            0.0409,
+            0.0409,
+            0.7355
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.4699,
+            0.2145,
+            0.3677
+          ],
+          "size": [
+            0.0409,
+            0.0409,
+            0.7355
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.4699,
+            -0.2145,
+            0.3677
+          ],
+          "size": [
+            0.0409,
+            0.0409,
+            0.7355
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.4699,
+            0.2145,
+            0.3677
+          ],
+          "size": [
+            0.0409,
+            0.0409,
+            0.7355
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.3065,
+            0.1226,
+            0.8376
+          ],
+          "size": [
+            0.0511,
+            0.0511,
+            0.1022
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.2043,
+            0.1226,
+            0.8376
+          ],
+          "size": [
+            0.0511,
+            0.0511,
+            0.1022
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f08fb0",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1022,
+            0.1226,
+            0.8376
+          ],
+          "size": [
+            0.0511,
+            0.0511,
+            0.1022
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a63c9",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.1226,
+            0.8376
+          ],
+          "size": [
+            0.0511,
+            0.0511,
+            0.1022
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1022,
+            0.1226,
+            0.8376
+          ],
+          "size": [
+            0.0511,
+            0.0511,
+            0.1022
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1532,
+            -0.0511,
+            0.7968
+          ],
+          "size": [
+            0.3065,
+            0.2043,
+            0.0409
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f7c1d2",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3269,
+            0.1022,
+            0.8683
+          ],
+          "size": [
+            0.1226,
+            0.1022,
+            0.1634
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffe680",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "nail_table",
+      "variant": null,
+      "category": "Shop",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_barber_pole": {
+      "kind": "barber_pole",
+      "name": "Barber pole",
+      "looks": "",
+      "place": "wall",
+      "on": "wall",
+      "radius": 0.105,
+      "height": 1.0,
+      "width": 0.149,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0023,
+            0.5
+          ],
+          "size": [
+            0.1455,
+            0.1455,
+            0.8182
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0023,
+            0.9545
+          ],
+          "size": [
+            0.1455,
+            0.1455,
+            0.0909
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0023,
+            0.0455
+          ],
+          "size": [
+            0.1455,
+            0.1455,
+            0.0909
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0705,
+            0.8182
+          ],
+          "size": [
+            0.1455,
+            0.0091,
+            0.0455
+          ],
+          "rot": [
+            0,
+            30,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0705,
+            0.6364
+          ],
+          "size": [
+            0.1455,
+            0.0091,
+            0.0455
+          ],
+          "rot": [
+            0,
+            30,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0705,
+            0.4545
+          ],
+          "size": [
+            0.1455,
+            0.0091,
+            0.0455
+          ],
+          "rot": [
+            0,
+            30,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0705,
+            0.2727
+          ],
+          "size": [
+            0.1455,
+            0.0091,
+            0.0455
+          ],
+          "rot": [
+            0,
+            30,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "barber_pole",
+      "variant": null,
+      "category": "Shop",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_houseplant__white": {
+      "kind": "houseplant",
+      "name": "Houseplant",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.357,
+      "height": 1.15,
+      "width": 0.735,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.2
+          ],
+          "size": [
+            0.4,
+            0.4,
+            0.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.41
+          ],
+          "size": [
+            0.44,
+            0.44,
+            0.05
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.6
+          ],
+          "size": [
+            0.04,
+            0.04,
+            0.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.18,
+            0.0,
+            0.78
+          ],
+          "size": [
+            0.32,
+            0.22,
+            0.2
+          ],
+          "rot": [
+            0,
+            -25,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.09,
+            0.0935,
+            0.88
+          ],
+          "size": [
+            0.32,
+            0.22,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            60
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.09,
+            0.0935,
+            0.78
+          ],
+          "size": [
+            0.32,
+            0.22,
+            0.2
+          ],
+          "rot": [
+            0,
+            25,
+            120
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.18,
+            0.0,
+            0.88
+          ],
+          "size": [
+            0.32,
+            0.22,
+            0.2
+          ],
+          "rot": [
+            0,
+            -25,
+            180
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.09,
+            -0.0935,
+            0.78
+          ],
+          "size": [
+            0.32,
+            0.22,
+            0.2
+          ],
+          "rot": [
+            0,
+            0,
+            240
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.09,
+            -0.0935,
+            0.88
+          ],
+          "size": [
+            0.32,
+            0.22,
+            0.2
+          ],
+          "rot": [
+            0,
+            25,
+            300
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "size": [
+            0.3,
+            0.3,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "houseplant",
+      "variant": "white",
+      "category": "Plants",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_hat_stand": {
+      "kind": "hat_stand",
+      "name": "Hat stand",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.418,
+      "height": 1.75,
+      "width": 0.756,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0199
+          ],
+          "size": [
+            0.3977,
+            0.3977,
+            0.0398
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.7955
+          ],
+          "size": [
+            0.0497,
+            0.0497,
+            1.5909
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            1.5909
+          ],
+          "size": [
+            0.358,
+            0.358,
+            0.0298
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            1.6705
+          ],
+          "size": [
+            0.2187,
+            0.2187,
+            0.1591
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1989,
+            0.0,
+            1.2926
+          ],
+          "size": [
+            0.358,
+            0.358,
+            0.0298
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1989,
+            0.0,
+            1.3722
+          ],
+          "size": [
+            0.2187,
+            0.2187,
+            0.1591
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1989,
+            0.0,
+            1.0938
+          ],
+          "size": [
+            0.358,
+            0.358,
+            0.0298
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9a764",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1989,
+            0.0,
+            1.1733
+          ],
+          "size": [
+            0.2187,
+            0.2187,
+            0.1591
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9a764",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "hat_stand",
+      "variant": null,
+      "category": "Shop",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_jazz_clink",
+  "textures": {},
+  "particles": [],
+  "created": 0,
+  "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#b8ccff",
+      0.55
+    ],
+    "rim": [
+      "#ffffff",
+      1200.0
+    ]
+  },
+  "contact_shadows": true,
+  "materials": {
+    "floor": "tile_small",
+    "wall": "plaster"
+  },
+  "room": [
+    10.0,
+    8.0
+  ],
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      2.2
+    ],
+    "chair": [
+      -2.8,
+      1.62
+    ]
+  }
+}

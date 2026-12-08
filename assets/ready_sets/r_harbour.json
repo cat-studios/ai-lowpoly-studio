@@ -1,0 +1,1927 @@
+{
+  "id": "r_harbour",
+  "name": "Harbour",
+  "description": "A harbour at sunset: a wooden dock, a fishing boat and a sailboat, bollards, crates, a shipping container and rope.",
+  "words": "harbour harbor port dock docks boats fishing fisherman sailor pier quay ships seaside seagulls cargo",
+  "theme": "ready:r_harbour",
+  "style": "ready",
+  "ready": true,
+  "indoor": false,
+  "light": "sunset",
+  "night": false,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#8a8a88"
+    ],
+    "wall": "#c8d8e0",
+    "trim": "#5a3a22",
+    "accent": "#d84a3a",
+    "fog": "#f0c8a8",
+    "water": "#3a7ab0"
+  },
+  "floor": "road",
+  "fog": [
+    16.0,
+    48.0
+  ],
+  "props": [
+    {
+      "kind": "base_sea",
+      "pos": [
+        0.0,
+        22.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_dock",
+      "pos": [
+        0.6,
+        7.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_fishing_boat",
+      "pos": [
+        3.2,
+        9.6
+      ],
+      "rot": -0.3491,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_sailboat",
+      "pos": [
+        -3.6,
+        11.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_mooring_bollard",
+      "pos": [
+        -1.0,
+        5.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_mooring_bollard",
+      "pos": [
+        2.0,
+        5.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_shipping_container__blue",
+      "pos": [
+        -4.0,
+        3.6
+      ],
+      "rot": 1.3963,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "crate",
+      "pos": [
+        3.4,
+        2.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "crate",
+      "pos": [
+        3.8,
+        2.9
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_rope_coil",
+      "pos": [
+        1.4,
+        0.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_lifebuoy",
+      "pos": [
+        -2.4,
+        1.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_anchor",
+      "pos": [
+        3.6,
+        0.2
+      ],
+      "rot": -0.3491,
+      "z": 0.0,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "base_sea": {
+      "kind": "base_sea",
+      "name": "base sea",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            0.02
+          ],
+          "size": [
+            80,
+            30,
+            0.04
+          ],
+          "color": "#3a7ab0"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -14.8,
+            0.05
+          ],
+          "size": [
+            80,
+            0.6,
+            0.02
+          ],
+          "color": "#ffffff",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            13.029,
+            4.869,
+            0.06
+          ],
+          "size": [
+            2.566,
+            0.12,
+            0.01
+          ],
+          "color": "#4898dc",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -11.86,
+            -6.024,
+            0.06
+          ],
+          "size": [
+            1.361,
+            0.12,
+            0.01
+          ],
+          "color": "#4898dc",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            7.669,
+            -1.878,
+            0.06
+          ],
+          "size": [
+            1.804,
+            0.12,
+            0.01
+          ],
+          "color": "#4898dc",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -2.898,
+            -3.256,
+            0.06
+          ],
+          "size": [
+            2.186,
+            0.12,
+            0.01
+          ],
+          "color": "#4898dc",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            3.863,
+            -7.84,
+            0.06
+          ],
+          "size": [
+            1.938,
+            0.12,
+            0.01
+          ],
+          "color": "#4898dc",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -6.825,
+            -10.329,
+            0.06
+          ],
+          "size": [
+            1.017,
+            0.12,
+            0.01
+          ],
+          "color": "#4898dc",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            12.7,
+            6.07,
+            0.06
+          ],
+          "size": [
+            2.308,
+            0.12,
+            0.01
+          ],
+          "color": "#4898dc",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -12.075,
+            -11.785,
+            0.06
+          ],
+          "size": [
+            1.112,
+            0.12,
+            0.01
+          ],
+          "color": "#4898dc",
+          "glow": true
+        }
+      ],
+      "exact": true,
+      "height": 0.1,
+      "radius": 0.0,
+      "by": "base",
+      "source": "base",
+      "place": "wall"
+    },
+    "st_dock": {
+      "kind": "dock",
+      "name": "Wooden dock",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.346,
+      "height": 0.6,
+      "width": 1.03,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.4
+          ],
+          "size": [
+            1.0,
+            2.5,
+            0.05
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -1.15,
+            0.4275
+          ],
+          "size": [
+            1.0,
+            0.01,
+            0.005
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.9,
+            0.4275
+          ],
+          "size": [
+            1.0,
+            0.01,
+            0.005
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.65,
+            0.4275
+          ],
+          "size": [
+            1.0,
+            0.01,
+            0.005
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.4,
+            0.4275
+          ],
+          "size": [
+            1.0,
+            0.01,
+            0.005
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.15,
+            0.4275
+          ],
+          "size": [
+            1.0,
+            0.01,
+            0.005
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.1,
+            0.4275
+          ],
+          "size": [
+            1.0,
+            0.01,
+            0.005
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.35,
+            0.4275
+          ],
+          "size": [
+            1.0,
+            0.01,
+            0.005
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.6,
+            0.4275
+          ],
+          "size": [
+            1.0,
+            0.01,
+            0.005
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.85,
+            0.4275
+          ],
+          "size": [
+            1.0,
+            0.01,
+            0.005
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            1.1,
+            0.4275
+          ],
+          "size": [
+            1.0,
+            0.01,
+            0.005
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.475,
+            -1.15,
+            0.3
+          ],
+          "size": [
+            0.08,
+            0.08,
+            0.6
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.475,
+            -0.4,
+            0.3
+          ],
+          "size": [
+            0.08,
+            0.08,
+            0.6
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.475,
+            0.35,
+            0.3
+          ],
+          "size": [
+            0.08,
+            0.08,
+            0.6
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.475,
+            1.1,
+            0.3
+          ],
+          "size": [
+            0.08,
+            0.08,
+            0.6
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.475,
+            -1.15,
+            0.3
+          ],
+          "size": [
+            0.08,
+            0.08,
+            0.6
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.475,
+            -0.4,
+            0.3
+          ],
+          "size": [
+            0.08,
+            0.08,
+            0.6
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.475,
+            0.35,
+            0.3
+          ],
+          "size": [
+            0.08,
+            0.08,
+            0.6
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.475,
+            1.1,
+            0.3
+          ],
+          "size": [
+            0.08,
+            0.08,
+            0.6
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "dock",
+      "variant": null,
+      "category": "Water",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_fishing_boat": {
+      "kind": "fishing_boat",
+      "name": "Fishing boat",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 3.085,
+      "height": 4.0,
+      "width": 5.659,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.3902,
+            0.0,
+            0.5854
+          ],
+          "size": [
+            4.878,
+            1.9512,
+            0.9756
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a6a8a",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            2.3415,
+            0.0,
+            0.5854
+          ],
+          "size": [
+            1.1707,
+            1.9512,
+            0.9756
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#3a6a8a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3902,
+            0.0,
+            1.0927
+          ],
+          "size": [
+            4.878,
+            1.9512,
+            0.0585
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -1.3659,
+            0.0,
+            1.8537
+          ],
+          "size": [
+            1.561,
+            1.561,
+            1.3659
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -1.3659,
+            -0.7902,
+            2.0488
+          ],
+          "size": [
+            1.1707,
+            0.0195,
+            0.4878
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#bfe6f5",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.3902,
+            0.0,
+            2.5366
+          ],
+          "size": [
+            0.0976,
+            0.0976,
+            2.9268
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.1707,
+            0.0,
+            3.5122
+          ],
+          "size": [
+            0.0488,
+            1.7561,
+            0.0488
+          ],
+          "rot": [
+            0,
+            30,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.5854,
+            0.3902,
+            1.2683
+          ],
+          "size": [
+            0.5854,
+            0.5854,
+            0.3902
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "fishing_boat",
+      "variant": null,
+      "category": "Vehicles",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_sailboat": {
+      "kind": "sailboat",
+      "name": "Sailboat",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 2.442,
+      "height": 5.6,
+      "width": 4.499,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.335,
+            0.0096,
+            0.4308
+          ],
+          "size": [
+            3.8291,
+            1.3402,
+            0.7658
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            1.8667,
+            0.0096,
+            0.4786
+          ],
+          "size": [
+            0.9573,
+            1.3402,
+            0.7658
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.335,
+            0.0096,
+            0.8615
+          ],
+          "size": [
+            3.4462,
+            1.1487,
+            0.0957
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1436,
+            0.0096,
+            3.2068
+          ],
+          "size": [
+            0.0957,
+            0.0957,
+            4.7863
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            -0.9094,
+            0.0096,
+            2.8239
+          ],
+          "size": [
+            1.5316,
+            0.0479,
+            3.6376
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            0.6222,
+            0.0096,
+            2.441
+          ],
+          "size": [
+            1.1487,
+            0.0479,
+            2.8718
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.335,
+            -0.6701,
+            0.6222
+          ],
+          "size": [
+            3.6376,
+            0.0191,
+            0.1149
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#2e3e6b",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "sailboat",
+      "variant": "white",
+      "category": "Vehicles",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_mooring_bollard": {
+      "kind": "mooring_bollard",
+      "name": "Mooring bollard",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.376,
+      "height": 0.6,
+      "width": 0.532,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.2419
+          ],
+          "size": [
+            0.3871,
+            0.3871,
+            0.4839
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.5323
+          ],
+          "size": [
+            0.5323,
+            0.5323,
+            0.1355
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.2903
+          ],
+          "size": [
+            0.4258,
+            0.4258,
+            0.0968
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b07a3e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "mooring_bollard",
+      "variant": null,
+      "category": "Harbour",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_shipping_container__blue": {
+      "kind": "shipping_container",
+      "name": "Shipping container",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 3.235,
+      "height": 2.6,
+      "width": 6.0,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.01,
+            1.3
+          ],
+          "size": [
+            6.0,
+            2.4,
+            2.6
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a6a9a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -2.8,
+            -1.2,
+            1.3
+          ],
+          "size": [
+            0.1,
+            0.02,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -2.4,
+            -1.2,
+            1.3
+          ],
+          "size": [
+            0.1,
+            0.02,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -2.0,
+            -1.2,
+            1.3
+          ],
+          "size": [
+            0.1,
+            0.02,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -1.6,
+            -1.2,
+            1.3
+          ],
+          "size": [
+            0.1,
+            0.02,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -1.2,
+            -1.2,
+            1.3
+          ],
+          "size": [
+            0.1,
+            0.02,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.8,
+            -1.2,
+            1.3
+          ],
+          "size": [
+            0.1,
+            0.02,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.4,
+            -1.2,
+            1.3
+          ],
+          "size": [
+            0.1,
+            0.02,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -1.2,
+            1.3
+          ],
+          "size": [
+            0.1,
+            0.02,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.4,
+            -1.2,
+            1.3
+          ],
+          "size": [
+            0.1,
+            0.02,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.8,
+            -1.2,
+            1.3
+          ],
+          "size": [
+            0.1,
+            0.02,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.2,
+            -1.2,
+            1.3
+          ],
+          "size": [
+            0.1,
+            0.02,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.6,
+            -1.2,
+            1.3
+          ],
+          "size": [
+            0.1,
+            0.02,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            2.0,
+            -1.2,
+            1.3
+          ],
+          "size": [
+            0.1,
+            0.02,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            2.4,
+            -1.2,
+            1.3
+          ],
+          "size": [
+            0.1,
+            0.02,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            2.8,
+            -1.2,
+            1.3
+          ],
+          "size": [
+            0.1,
+            0.02,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "shipping_container",
+      "variant": "blue",
+      "category": "Harbour",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_rope_coil": {
+      "kind": "rope_coil",
+      "name": "Coil of rope",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.475,
+      "height": 0.24,
+      "width": 0.672,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0384
+          ],
+          "size": [
+            0.672,
+            0.672,
+            0.0768
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9a764",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.1152
+          ],
+          "size": [
+            0.576,
+            0.576,
+            0.0768
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b07a3e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.192
+          ],
+          "size": [
+            0.48,
+            0.48,
+            0.0768
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9a764",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.192
+          ],
+          "size": [
+            0.192,
+            0.192,
+            0.096
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "rope_coil",
+      "variant": null,
+      "category": "Pirate",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_lifebuoy": {
+      "kind": "lifebuoy",
+      "name": "Lifebuoy",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.644,
+      "height": 0.9,
+      "width": 0.9,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.01,
+            0.45
+          ],
+          "size": [
+            0.9,
+            0.9,
+            0.2
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.0,
+            0.45
+          ],
+          "size": [
+            0.45,
+            0.45,
+            0.24
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#30303a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2438,
+            -0.1,
+            0.7011
+          ],
+          "size": [
+            0.2,
+            0.02,
+            0.2
+          ],
+          "rot": [
+            0,
+            -45.836623610465864,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2581,
+            -0.1,
+            0.6864
+          ],
+          "size": [
+            0.2,
+            0.02,
+            0.2
+          ],
+          "rot": [
+            0,
+            -137.50987083139756,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2541,
+            -0.1,
+            0.2093
+          ],
+          "size": [
+            0.2,
+            0.02,
+            0.2
+          ],
+          "rot": [
+            0,
+            -223.45354010102105,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.248,
+            -0.1,
+            0.2031
+          ],
+          "size": [
+            0.2,
+            0.02,
+            0.2
+          ],
+          "rot": [
+            0,
+            -315.12678732195275,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "lifebuoy",
+      "variant": null,
+      "category": "Beach",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_anchor": {
+      "kind": "anchor",
+      "name": "Anchor",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.641,
+      "height": 1.75,
+      "width": 1.277,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.7715
+          ],
+          "size": [
+            0.103,
+            0.103,
+            1.442
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            1.5955
+          ],
+          "size": [
+            0.309,
+            0.309,
+            0.0618
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            1.2865
+          ],
+          "size": [
+            0.618,
+            0.0824,
+            0.0824
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3296,
+            0.0,
+            0.205
+          ],
+          "size": [
+            0.515,
+            0.103,
+            0.103
+          ],
+          "rot": [
+            0,
+            -40,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3296,
+            0.0,
+            0.205
+          ],
+          "size": [
+            0.515,
+            0.103,
+            0.103
+          ],
+          "rot": [
+            0,
+            40,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            -0.5665,
+            0.0,
+            0.411
+          ],
+          "size": [
+            0.1442,
+            0.103,
+            0.1854
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            0.5665,
+            0.0,
+            0.411
+          ],
+          "size": [
+            0.1442,
+            0.103,
+            0.1854
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "anchor",
+      "variant": null,
+      "category": "Underwater",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_waves",
+  "textures": {},
+  "particles": [],
+  "created": 0,
+  "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#8f9cff",
+      0.5
+    ],
+    "rim": [
+      "#ffa060",
+      1400.0
+    ]
+  },
+  "contact_shadows": true,
+  "materials": {
+    "floor": "asphalt",
+    "wall": "plaster"
+  },
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      3.0
+    ],
+    "dock": [
+      0.6,
+      5.05
+    ]
+  }
+}

@@ -145,6 +145,26 @@
       "rot": 0.0,
       "z": 1.3,
       "scale": 1.4
+    },
+    {
+      "kind": "st_briefcase",
+      "pos": [
+        -1.2,
+        2.7
+      ],
+      "rot": 1.5708,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_lunchbox",
+      "pos": [
+        1.3,
+        2.9
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
     }
   ],
   "custom_props": {
@@ -908,6 +928,188 @@
       "stock": "luggage_rack",
       "variant": null,
       "category": "Vehicles",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_briefcase": {
+      "kind": "briefcase",
+      "name": "Briefcase",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.262,
+      "height": 0.45,
+      "width": 0.505,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0015,
+            0.1893
+          ],
+          "size": [
+            0.5047,
+            0.1346,
+            0.3785
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a5a3a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0015,
+            0.4164
+          ],
+          "size": [
+            0.1682,
+            0.0421,
+            0.0673
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a5a3a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1262,
+            -0.0667,
+            0.3154
+          ],
+          "size": [
+            0.0505,
+            0.0042,
+            0.0336
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1262,
+            -0.0667,
+            0.3154
+          ],
+          "size": [
+            0.0505,
+            0.0042,
+            0.0336
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "briefcase",
+      "variant": "brown",
+      "category": "Office",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_lunchbox": {
+      "kind": "lunchbox",
+      "name": "Lunchbox",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.104,
+      "height": 0.15,
+      "width": 0.192,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0007,
+            0.0577
+          ],
+          "size": [
+            0.1923,
+            0.0769,
+            0.1154
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0007,
+            0.1346
+          ],
+          "size": [
+            0.0769,
+            0.0192,
+            0.0308
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0382,
+            0.0577
+          ],
+          "size": [
+            0.1154,
+            0.002,
+            0.0615
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "lunchbox",
+      "variant": "red",
+      "category": "School",
       "exact": true,
       "checked": true,
       "size_checked": true

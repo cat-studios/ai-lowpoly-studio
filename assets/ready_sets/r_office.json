@@ -165,6 +165,36 @@
       "rot": 0.0,
       "z": 3.4,
       "scale": 1.0
+    },
+    {
+      "kind": "st_desk_phone",
+      "pos": [
+        2.1,
+        2.5
+      ],
+      "rot": 0.0,
+      "z": 0.75,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_shredder",
+      "pos": [
+        3.4,
+        0.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_wall_calendar",
+      "pos": [
+        -3.3,
+        3.84
+      ],
+      "rot": 0.0,
+      "z": 1.8,
+      "scale": 1.0
     }
   ],
   "custom_props": {
@@ -2489,6 +2519,789 @@
       "stock": "wall_clock",
       "variant": "black",
       "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_desk_phone": {
+      "kind": "desk_phone",
+      "name": "Office phone",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.189,
+      "height": 0.12,
+      "width": 0.267,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.0333
+          ],
+          "size": [
+            0.2667,
+            0.2667,
+            0.0667
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.08,
+            0.0,
+            0.0933
+          ],
+          "size": [
+            0.0667,
+            0.24,
+            0.0533
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0533,
+            -0.0333,
+            0.0733
+          ],
+          "size": [
+            0.1333,
+            0.0933,
+            0.0067
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8c890",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0133,
+            0.0533,
+            0.07
+          ],
+          "size": [
+            0.0267,
+            0.02,
+            0.0067
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0533,
+            0.0533,
+            0.07
+          ],
+          "size": [
+            0.0267,
+            0.02,
+            0.0067
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0933,
+            0.0533,
+            0.07
+          ],
+          "size": [
+            0.0267,
+            0.02,
+            0.0067
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0133,
+            0.0867,
+            0.07
+          ],
+          "size": [
+            0.0267,
+            0.02,
+            0.0067
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0533,
+            0.0867,
+            0.07
+          ],
+          "size": [
+            0.0267,
+            0.02,
+            0.0067
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0933,
+            0.0867,
+            0.07
+          ],
+          "size": [
+            0.0267,
+            0.02,
+            0.0067
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "desk_phone",
+      "variant": null,
+      "category": "Office",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_shredder": {
+      "kind": "shredder",
+      "name": "Paper shredder",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.267,
+      "height": 0.78,
+      "width": 0.424,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.3028
+          ],
+          "size": [
+            0.4038,
+            0.3028,
+            0.6057
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.6561
+          ],
+          "size": [
+            0.424,
+            0.323,
+            0.1009
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.7268
+          ],
+          "size": [
+            0.3028,
+            0.0404,
+            0.1009
+          ],
+          "rot": [
+            -10,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.1534,
+            0.3028
+          ],
+          "size": [
+            0.3028,
+            0.0101,
+            0.3028
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "shredder",
+      "variant": null,
+      "category": "Office",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_wall_calendar": {
+      "kind": "wall_calendar",
+      "name": "Wall calendar",
+      "looks": "",
+      "place": "wall",
+      "on": "wall",
+      "radius": 0.25,
+      "height": 0.7,
+      "width": 0.5,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0033,
+            0.35
+          ],
+          "size": [
+            0.5,
+            0.02,
+            0.7
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0088,
+            0.57
+          ],
+          "size": [
+            0.46,
+            0.005,
+            0.22
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.18,
+            -0.0088,
+            0.33
+          ],
+          "size": [
+            0.07,
+            0.005,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.09,
+            -0.0088,
+            0.33
+          ],
+          "size": [
+            0.07,
+            0.005,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0088,
+            0.33
+          ],
+          "size": [
+            0.07,
+            0.005,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.09,
+            -0.0088,
+            0.33
+          ],
+          "size": [
+            0.07,
+            0.005,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.18,
+            -0.0088,
+            0.33
+          ],
+          "size": [
+            0.07,
+            0.005,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.18,
+            -0.0088,
+            0.25
+          ],
+          "size": [
+            0.07,
+            0.005,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.09,
+            -0.0088,
+            0.25
+          ],
+          "size": [
+            0.07,
+            0.005,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0088,
+            0.25
+          ],
+          "size": [
+            0.07,
+            0.005,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.09,
+            -0.0088,
+            0.25
+          ],
+          "size": [
+            0.07,
+            0.005,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.18,
+            -0.0088,
+            0.25
+          ],
+          "size": [
+            0.07,
+            0.005,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.18,
+            -0.0088,
+            0.17
+          ],
+          "size": [
+            0.07,
+            0.005,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.09,
+            -0.0088,
+            0.17
+          ],
+          "size": [
+            0.07,
+            0.005,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0088,
+            0.17
+          ],
+          "size": [
+            0.07,
+            0.005,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.09,
+            -0.0088,
+            0.17
+          ],
+          "size": [
+            0.07,
+            0.005,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.18,
+            -0.0088,
+            0.17
+          ],
+          "size": [
+            0.07,
+            0.005,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.18,
+            -0.0088,
+            0.09
+          ],
+          "size": [
+            0.07,
+            0.005,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.09,
+            -0.0088,
+            0.09
+          ],
+          "size": [
+            0.07,
+            0.005,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0088,
+            0.09
+          ],
+          "size": [
+            0.07,
+            0.005,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.09,
+            -0.0088,
+            0.09
+          ],
+          "size": [
+            0.07,
+            0.005,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.18,
+            -0.0088,
+            0.09
+          ],
+          "size": [
+            0.07,
+            0.005,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.09,
+            -0.0107,
+            0.25
+          ],
+          "size": [
+            0.07,
+            0.005,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "wall_calendar",
+      "variant": null,
+      "category": "Office",
       "exact": true,
       "checked": true,
       "size_checked": true

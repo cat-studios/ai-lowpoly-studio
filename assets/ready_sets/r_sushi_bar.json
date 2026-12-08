@@ -1,0 +1,1893 @@
+{
+  "id": "r_sushi_bar",
+  "name": "Sushi Bar",
+  "description": "A little sushi bar at night: a wooden counter of sushi, stools, red paper lanterns and a lucky cat.",
+  "words": "sushi japan japanese tokyo ramen sashimi fish rice restaurant chef chopsticks noodles izakaya",
+  "theme": "ready:r_sushi_bar",
+  "style": "ready",
+  "ready": true,
+  "indoor": true,
+  "light": "night",
+  "night": true,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#6a4a32",
+      "#5a3e2a"
+    ],
+    "wall": "#3a2a22",
+    "trim": "#1e1612",
+    "accent": "#d8403a",
+    "fog": "#22181a"
+  },
+  "floor": "planks",
+  "fog": [
+    12.0,
+    30.0
+  ],
+  "props": [
+    {
+      "kind": "st_kitchen_counter__wood",
+      "pos": [
+        -1.0,
+        3.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_kitchen_counter__wood",
+      "pos": [
+        0.6,
+        3.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_sushi",
+      "pos": [
+        -1.2,
+        3.0
+      ],
+      "rot": 0.0,
+      "z": 0.94,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_sushi_roll",
+      "pos": [
+        0.4,
+        3.0
+      ],
+      "rot": 0.0,
+      "z": 0.94,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_lucky_cat__gold",
+      "pos": [
+        -0.6,
+        3.0
+      ],
+      "rot": 0.0,
+      "z": 0.94,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_rice_cooker",
+      "pos": [
+        0.9,
+        3.0
+      ],
+      "rot": 0.0,
+      "z": 0.94,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_bar_stool__black",
+      "pos": [
+        -1.0,
+        2.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_bar_stool__black",
+      "pos": [
+        0.6,
+        2.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_paper_lantern__red",
+      "pos": [
+        -2.4,
+        2.8
+      ],
+      "rot": 0.0,
+      "z": 2.5,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_paper_lantern__red",
+      "pos": [
+        2.4,
+        2.8
+      ],
+      "rot": 0.0,
+      "z": 2.5,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_fish_tank",
+      "pos": [
+        -3.4,
+        3.5
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_side_table",
+      "pos": [
+        3.4,
+        1.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_bonsai",
+      "pos": [
+        3.4,
+        1.6
+      ],
+      "rot": 0.0,
+      "z": 0.58,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_tapestry__wine",
+      "pos": [
+        2.8,
+        3.72
+      ],
+      "rot": 0.0,
+      "z": 1.6,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "st_kitchen_counter__wood": {
+      "kind": "kitchen_counter",
+      "name": "Kitchen counter",
+      "looks": "",
+      "place": "wall",
+      "on": "floor",
+      "radius": 0.836,
+      "height": 0.94,
+      "width": 1.575,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0169,
+            0.3726
+          ],
+          "size": [
+            1.5243,
+            0.525,
+            0.7452
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.7706
+          ],
+          "size": [
+            1.5751,
+            0.5589,
+            0.0423
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.5081,
+            -0.2473,
+            0.4065
+          ],
+          "size": [
+            0.4573,
+            0.0085,
+            0.5928
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3557,
+            -0.2557,
+            0.5928
+          ],
+          "size": [
+            0.0339,
+            0.0169,
+            0.1016
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.2473,
+            0.4065
+          ],
+          "size": [
+            0.4573,
+            0.0085,
+            0.5928
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1524,
+            -0.2557,
+            0.5928
+          ],
+          "size": [
+            0.0339,
+            0.0169,
+            0.1016
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.5081,
+            -0.2473,
+            0.4065
+          ],
+          "size": [
+            0.4573,
+            0.0085,
+            0.5928
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.6605,
+            -0.2557,
+            0.5928
+          ],
+          "size": [
+            0.0339,
+            0.0169,
+            0.1016
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.4234,
+            0.0169,
+            0.8468
+          ],
+          "size": [
+            0.2371,
+            0.1694,
+            0.1186
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.4234,
+            0.0593,
+            0.8638
+          ],
+          "size": [
+            0.1186,
+            0.1186,
+            0.1524
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "kitchen_counter",
+      "variant": "wood",
+      "category": "Kitchen",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_sushi": {
+      "kind": "sushi",
+      "name": "Sushi platter",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.152,
+      "height": 0.06,
+      "width": 0.284,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.0063
+          ],
+          "size": [
+            0.2842,
+            0.1105,
+            0.0126
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0884,
+            0.0,
+            0.0316
+          ],
+          "size": [
+            0.0632,
+            0.0442,
+            0.0316
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0884,
+            0.0,
+            0.0537
+          ],
+          "size": [
+            0.0695,
+            0.0474,
+            0.0126
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.0316
+          ],
+          "size": [
+            0.0632,
+            0.0442,
+            0.0316
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.0537
+          ],
+          "size": [
+            0.0695,
+            0.0474,
+            0.0126
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0884,
+            0.0,
+            0.0316
+          ],
+          "size": [
+            0.0632,
+            0.0442,
+            0.0316
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0884,
+            0.0,
+            0.0537
+          ],
+          "size": [
+            0.0695,
+            0.0474,
+            0.0126
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "sushi",
+      "variant": null,
+      "category": "Food",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_sushi_roll": {
+      "kind": "sushi_roll",
+      "name": "Sushi roll",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.039,
+      "height": 0.04,
+      "width": 0.055,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0182
+          ],
+          "size": [
+            0.0545,
+            0.0545,
+            0.0364
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.02
+          ],
+          "size": [
+            0.0436,
+            0.0436,
+            0.0364
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0218
+          ],
+          "size": [
+            0.0182,
+            0.0182,
+            0.0364
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "sushi_roll",
+      "variant": null,
+      "category": "Food",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_lucky_cat__gold": {
+      "kind": "lucky_cat",
+      "name": "Lucky cat",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.098,
+      "height": 0.25,
+      "width": 0.154,
+      "parts": [
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0086,
+            0.0017,
+            0.0685
+          ],
+          "size": [
+            0.137,
+            0.1164,
+            0.137
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0086,
+            0.0017,
+            0.1712
+          ],
+          "size": [
+            0.1233,
+            0.1027,
+            0.1027
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            -0.0497,
+            0.0017,
+            0.2329
+          ],
+          "size": [
+            0.0342,
+            0.0274,
+            0.0342
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            0.0325,
+            0.0017,
+            0.2329
+          ],
+          "size": [
+            0.0342,
+            0.0274,
+            0.0342
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0599,
+            -0.0154,
+            0.1884
+          ],
+          "size": [
+            0.0342,
+            0.0342,
+            0.0685
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0086,
+            -0.0565,
+            0.1096
+          ],
+          "size": [
+            0.0342,
+            0.0342,
+            0.0068
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0086,
+            -0.0531,
+            0.137
+          ],
+          "size": [
+            0.1027,
+            0.0068,
+            0.0137
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "lucky_cat",
+      "variant": "gold",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_rice_cooker": {
+      "kind": "rice_cooker",
+      "name": "Rice cooker",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.228,
+      "height": 0.3,
+      "width": 0.317,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0057,
+            0.1132
+          ],
+          "size": [
+            0.317,
+            0.317,
+            0.2264
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0057,
+            0.2264
+          ],
+          "size": [
+            0.317,
+            0.317,
+            0.0906
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.1528,
+            0.1132
+          ],
+          "size": [
+            0.1132,
+            0.0226,
+            0.0679
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#7ac8ff",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0057,
+            0.283
+          ],
+          "size": [
+            0.1132,
+            0.034,
+            0.034
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "rice_cooker",
+      "variant": null,
+      "category": "Kitchen",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_bar_stool__black": {
+      "kind": "bar_stool",
+      "name": "Bar stool",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.272,
+      "height": 0.8,
+      "width": 0.385,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.7494
+          ],
+          "size": [
+            0.3848,
+            0.3848,
+            0.1013
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.3848
+          ],
+          "size": [
+            0.0608,
+            0.0608,
+            0.7089
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.2532
+          ],
+          "size": [
+            0.3038,
+            0.3038,
+            0.0203
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0203
+          ],
+          "size": [
+            0.3443,
+            0.3443,
+            0.0405
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "bar_stool",
+      "variant": "black",
+      "category": "Furniture",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_paper_lantern__red": {
+      "kind": "paper_lantern",
+      "name": "Paper lantern",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.159,
+      "height": 0.45,
+      "width": 0.225,
+      "parts": [
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            0.1125
+          ],
+          "size": [
+            0.225,
+            0.225,
+            0.225
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0075
+          ],
+          "size": [
+            0.1125,
+            0.1125,
+            0.015
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.225
+          ],
+          "size": [
+            0.1125,
+            0.1125,
+            0.015
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.3375
+          ],
+          "size": [
+            0.0075,
+            0.0075,
+            0.225
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "paper_lantern",
+      "variant": "red",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_fish_tank": {
+      "kind": "fish_tank",
+      "name": "Fish tank",
+      "looks": "",
+      "place": "wall",
+      "on": "floor",
+      "radius": 0.564,
+      "height": 1.35,
+      "width": 1.035,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.3553
+          ],
+          "size": [
+            1.015,
+            0.406,
+            0.7105
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            1.015
+          ],
+          "size": [
+            1.015,
+            0.4263,
+            0.609
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fd4ee",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            1.3297
+          ],
+          "size": [
+            1.0353,
+            0.4466,
+            0.0406
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.203,
+            0.7308
+          ],
+          "size": [
+            1.0353,
+            0.0203,
+            0.0406
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.7511
+          ],
+          "size": [
+            0.9947,
+            0.406,
+            0.0609
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8d8a8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.3045,
+            -0.1015,
+            0.8323
+          ],
+          "size": [
+            0.1421,
+            0.1218,
+            0.1421
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.3857,
+            0.0,
+            0.9135
+          ],
+          "size": [
+            0.0305,
+            0.0305,
+            0.3045
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.3248,
+            0.0,
+            0.9135
+          ],
+          "size": [
+            0.0305,
+            0.0305,
+            0.3045
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.3553,
+            0.0,
+            0.9135
+          ],
+          "size": [
+            0.0305,
+            0.0305,
+            0.3045
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0508,
+            -0.1218,
+            1.0658
+          ],
+          "size": [
+            0.1015,
+            0.0406,
+            0.0609
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.203,
+            -0.1218,
+            0.9643
+          ],
+          "size": [
+            0.1015,
+            0.0406,
+            0.0609
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0508,
+            -0.1218,
+            1.1673
+          ],
+          "size": [
+            0.1015,
+            0.0406,
+            0.0609
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "fish_tank",
+      "variant": null,
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_side_table": {
+      "kind": "side_table",
+      "name": "Side table",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.36,
+      "height": 0.58,
+      "width": 0.509,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.5546
+          ],
+          "size": [
+            0.5088,
+            0.5088,
+            0.0509
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.2798
+          ],
+          "size": [
+            0.0712,
+            0.0712,
+            0.5291
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0254
+          ],
+          "size": [
+            0.346,
+            0.346,
+            0.0509
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "side_table",
+      "variant": null,
+      "category": "Furniture",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_bonsai": {
+      "kind": "bonsai",
+      "name": "Bonsai",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.22,
+      "height": 0.45,
+      "width": 0.413,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.0062,
+            0.0,
+            0.04
+          ],
+          "size": [
+            0.35,
+            0.225,
+            0.08
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#2e5aa0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0062,
+            0.0,
+            0.085
+          ],
+          "size": [
+            0.32,
+            0.2,
+            0.01
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b07a3e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0312,
+            0.0,
+            0.175
+          ],
+          "size": [
+            0.05,
+            0.05,
+            0.175
+          ],
+          "rot": [
+            0,
+            -20,
+            0
+          ],
+          "color": "#7a5236",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0438,
+            0.0,
+            0.275
+          ],
+          "size": [
+            0.035,
+            0.035,
+            0.15
+          ],
+          "rot": [
+            0,
+            40,
+            0
+          ],
+          "color": "#7a5236",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.1063,
+            0.0,
+            0.31
+          ],
+          "size": [
+            0.2,
+            0.15,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.1188,
+            0.0,
+            0.36
+          ],
+          "size": [
+            0.175,
+            0.15,
+            0.09
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0062,
+            0.0,
+            0.41
+          ],
+          "size": [
+            0.15,
+            0.125,
+            0.08
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "bonsai",
+      "variant": null,
+      "category": "Plants",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_tapestry__wine": {
+      "kind": "tapestry",
+      "name": "Wall tapestry",
+      "looks": "",
+      "place": "wall",
+      "on": "wall",
+      "radius": 0.679,
+      "height": 1.1,
+      "width": 1.454,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0121,
+            0.5815
+          ],
+          "size": [
+            1.3568,
+            0.0194,
+            0.9692
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#7a2a4a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.0073,
+            1.0855
+          ],
+          "size": [
+            0.0291,
+            0.0291,
+            1.4537
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0005,
+            0.5815
+          ],
+          "size": [
+            0.4846,
+            0.4846,
+            0.0048
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.0015,
+            0.5815
+          ],
+          "size": [
+            0.2907,
+            0.2907,
+            0.0048
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#7a2a4a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.5815,
+            0.0024,
+            0.0485
+          ],
+          "size": [
+            0.0388,
+            0.0097,
+            0.0969
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3877,
+            0.0024,
+            0.0485
+          ],
+          "size": [
+            0.0388,
+            0.0097,
+            0.0969
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1938,
+            0.0024,
+            0.0485
+          ],
+          "size": [
+            0.0388,
+            0.0097,
+            0.0969
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0024,
+            0.0485
+          ],
+          "size": [
+            0.0388,
+            0.0097,
+            0.0969
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1938,
+            0.0024,
+            0.0485
+          ],
+          "size": [
+            0.0388,
+            0.0097,
+            0.0969
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3877,
+            0.0024,
+            0.0485
+          ],
+          "size": [
+            0.0388,
+            0.0097,
+            0.0969
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.5815,
+            0.0024,
+            0.0485
+          ],
+          "size": [
+            0.0388,
+            0.0097,
+            0.0969
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "tapestry",
+      "variant": "wine",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_jazz_clink",
+  "textures": {},
+  "particles": [],
+  "created": 0,
+  "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#5a64c0",
+      0.3
+    ],
+    "rim": [
+      "#ffc890",
+      1500.0
+    ]
+  },
+  "contact_shadows": true,
+  "materials": {
+    "floor": "wood",
+    "wall": "wood"
+  },
+  "room": [
+    10.0,
+    8.0
+  ],
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      2.2
+    ],
+    "counter": [
+      -1.0,
+      1.56
+    ]
+  }
+}

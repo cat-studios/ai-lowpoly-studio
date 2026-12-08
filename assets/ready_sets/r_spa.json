@@ -1,0 +1,2682 @@
+{
+  "id": "r_spa",
+  "name": "Spa",
+  "description": "A calm spa: a bathtub, a chaise lounge, candles, a bonsai, floor cushions, a salt lamp and plants.",
+  "words": "spa relax relaxing massage sauna bath self care calm zen wellness candles face mask pamper",
+  "theme": "ready:r_spa",
+  "style": "ready",
+  "ready": true,
+  "indoor": true,
+  "light": "day",
+  "night": false,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#f0ece4",
+      "#c8e0d8"
+    ],
+    "wall": "#e8f2ee",
+    "trim": "#7aa898",
+    "accent": "#e8b0a0",
+    "fog": "#eef4f0"
+  },
+  "floor": "checker_small",
+  "fog": [
+    12.0,
+    30.0
+  ],
+  "props": [
+    {
+      "kind": "base_window_l6",
+      "pos": [
+        -0.6,
+        3.94
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "base_lamps",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_bathtub__white",
+      "pos": [
+        2.4,
+        3.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_chaise_lounge__green",
+      "pos": [
+        -2.4,
+        2.4
+      ],
+      "rot": 0.5236,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_side_table",
+      "pos": [
+        -0.9,
+        3.3
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_bonsai",
+      "pos": [
+        -0.9,
+        3.3
+      ],
+      "rot": 0.0,
+      "z": 0.58,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_candle_set",
+      "pos": [
+        1.0,
+        3.5
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_floor_cushion",
+      "pos": [
+        1.4,
+        0.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_salt_lamp",
+      "pos": [
+        -3.6,
+        0.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_towel_rack",
+      "pos": [
+        3.9,
+        1.2
+      ],
+      "rot": -1.5708,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_monstera",
+      "pos": [
+        -3.8,
+        3.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_incense",
+      "pos": [
+        0.6,
+        3.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_rug_round__green",
+      "pos": [
+        0.2,
+        1.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_hanging_plant",
+      "pos": [
+        3.6,
+        3.5
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_bathrobe",
+      "pos": [
+        3.9,
+        2.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_candle_set",
+      "pos": [
+        -1.4,
+        0.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_fern",
+      "pos": [
+        3.6,
+        0.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_floor_cushion",
+      "pos": [
+        2.2,
+        0.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_macrame",
+      "pos": [
+        1.6,
+        3.82
+      ],
+      "rot": 0.0,
+      "z": 1.8,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "base_window_l6": {
+      "kind": "base_window_l6",
+      "name": "base window l6",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            2.7
+          ],
+          "size": [
+            2.24,
+            0.06,
+            1.64
+          ],
+          "color": "#ffffff"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -0.04,
+            2.7
+          ],
+          "size": [
+            2.0,
+            0.02,
+            1.4
+          ],
+          "color": "#bfe6ff",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -0.06,
+            2.7
+          ],
+          "size": [
+            0.06,
+            0.03,
+            1.4
+          ],
+          "color": "#ffffff"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -0.06,
+            2.7
+          ],
+          "size": [
+            2.0,
+            0.03,
+            0.06
+          ],
+          "color": "#ffffff"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -0.12,
+            1.88
+          ],
+          "size": [
+            2.4,
+            0.24,
+            0.07
+          ],
+          "color": "#ffffff"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.4,
+            -0.05,
+            2.28
+          ],
+          "size": [
+            1.1,
+            0.01,
+            0.35
+          ],
+          "color": "#8fd18a",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.44,
+            -0.05,
+            3.008
+          ],
+          "size": [
+            0.6,
+            0.01,
+            0.168
+          ],
+          "color": "#ffffff",
+          "glow": true
+        }
+      ],
+      "exact": true,
+      "height": 3.4,
+      "radius": 0.0,
+      "by": "base",
+      "source": "base",
+      "place": "wall"
+    },
+    "base_lamps": {
+      "kind": "base_lamps",
+      "name": "base lamps",
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -2.2,
+            1.2,
+            4.7
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.6
+          ],
+          "color": "#222222"
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -2.2,
+            1.2,
+            4.25
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "color": "#fff4e4",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.2,
+            1.2,
+            4.7
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.6
+          ],
+          "color": "#222222"
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.2,
+            1.2,
+            4.25
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "color": "#fff4e4",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            2.4,
+            1.2,
+            4.7
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.6
+          ],
+          "color": "#222222"
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            2.4,
+            1.2,
+            4.25
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "color": "#fff4e4",
+          "glow": true
+        }
+      ],
+      "exact": true,
+      "height": 5.0,
+      "radius": 0.0,
+      "by": "base",
+      "source": "base",
+      "place": "wall"
+    },
+    "st_bathtub__white": {
+      "kind": "bathtub",
+      "name": "Bathtub",
+      "looks": "",
+      "place": "wall",
+      "on": "floor",
+      "radius": 0.962,
+      "height": 0.86,
+      "width": 1.74,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.3071
+          ],
+          "size": [
+            1.7405,
+            0.819,
+            0.5119
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.5119
+          ],
+          "size": [
+            1.5357,
+            0.6348,
+            0.1433
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9fd8ee",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.7576,
+            0.0,
+            0.6757
+          ],
+          "size": [
+            0.041,
+            0.041,
+            0.3071
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.6962,
+            0.0,
+            0.8395
+          ],
+          "size": [
+            0.1638,
+            0.041,
+            0.041
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.3071,
+            0.1024,
+            0.6143
+          ],
+          "size": [
+            0.1433,
+            0.1433,
+            0.1024
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.1536,
+            -0.1024,
+            0.6143
+          ],
+          "size": [
+            0.1433,
+            0.1433,
+            0.1024
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.1229,
+            0.6143
+          ],
+          "size": [
+            0.1433,
+            0.1433,
+            0.1024
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.2048,
+            0.0,
+            0.6143
+          ],
+          "size": [
+            0.1433,
+            0.1433,
+            0.1024
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.7167,
+            -0.3071,
+            0.041
+          ],
+          "size": [
+            0.1024,
+            0.1024,
+            0.0819
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.7167,
+            0.3071,
+            0.041
+          ],
+          "size": [
+            0.1024,
+            0.1024,
+            0.0819
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.7167,
+            -0.3071,
+            0.041
+          ],
+          "size": [
+            0.1024,
+            0.1024,
+            0.0819
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.7167,
+            0.3071,
+            0.041
+          ],
+          "size": [
+            0.1024,
+            0.1024,
+            0.0819
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.4095,
+            0.0,
+            0.645
+          ],
+          "size": [
+            0.1433,
+            0.1024,
+            0.1024
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "bathtub",
+      "variant": "white",
+      "category": "Bathroom",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_chaise_lounge__green": {
+      "kind": "chaise_lounge",
+      "name": "Chaise lounge",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.897,
+      "height": 0.8,
+      "width": 1.672,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0929,
+            0.0,
+            0.2323
+          ],
+          "size": [
+            1.4865,
+            0.6503,
+            0.2787
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a7a5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.5574,
+            0.0,
+            0.511
+          ],
+          "size": [
+            0.3716,
+            0.6503,
+            0.4645
+          ],
+          "rot": [
+            0,
+            -25,
+            0
+          ],
+          "color": "#3a7a5a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.7432,
+            0.0,
+            0.511
+          ],
+          "size": [
+            0.1858,
+            0.1858,
+            0.6503
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#3a7a5a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.5574,
+            -0.2601,
+            0.0557
+          ],
+          "size": [
+            0.0557,
+            0.0557,
+            0.1115
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.5574,
+            0.2601,
+            0.0557
+          ],
+          "size": [
+            0.0557,
+            0.0557,
+            0.1115
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.7432,
+            -0.2601,
+            0.0557
+          ],
+          "size": [
+            0.0557,
+            0.0557,
+            0.1115
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.7432,
+            0.2601,
+            0.0557
+          ],
+          "size": [
+            0.0557,
+            0.0557,
+            0.1115
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "chaise_lounge",
+      "variant": "green",
+      "category": "Furniture",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_side_table": {
+      "kind": "side_table",
+      "name": "Side table",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.36,
+      "height": 0.58,
+      "width": 0.509,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.5546
+          ],
+          "size": [
+            0.5088,
+            0.5088,
+            0.0509
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.2798
+          ],
+          "size": [
+            0.0712,
+            0.0712,
+            0.5291
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0254
+          ],
+          "size": [
+            0.346,
+            0.346,
+            0.0509
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "side_table",
+      "variant": null,
+      "category": "Furniture",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_bonsai": {
+      "kind": "bonsai",
+      "name": "Bonsai",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.22,
+      "height": 0.45,
+      "width": 0.413,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.0062,
+            0.0,
+            0.04
+          ],
+          "size": [
+            0.35,
+            0.225,
+            0.08
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#2e5aa0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0062,
+            0.0,
+            0.085
+          ],
+          "size": [
+            0.32,
+            0.2,
+            0.01
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b07a3e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0312,
+            0.0,
+            0.175
+          ],
+          "size": [
+            0.05,
+            0.05,
+            0.175
+          ],
+          "rot": [
+            0,
+            -20,
+            0
+          ],
+          "color": "#7a5236",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0438,
+            0.0,
+            0.275
+          ],
+          "size": [
+            0.035,
+            0.035,
+            0.15
+          ],
+          "rot": [
+            0,
+            40,
+            0
+          ],
+          "color": "#7a5236",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.1063,
+            0.0,
+            0.31
+          ],
+          "size": [
+            0.2,
+            0.15,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.1188,
+            0.0,
+            0.36
+          ],
+          "size": [
+            0.175,
+            0.15,
+            0.09
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0062,
+            0.0,
+            0.41
+          ],
+          "size": [
+            0.15,
+            0.125,
+            0.08
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "bonsai",
+      "variant": null,
+      "category": "Plants",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_candle_set": {
+      "kind": "candle_set",
+      "name": "Candles",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.2,
+      "height": 0.34,
+      "width": 0.283,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0094
+          ],
+          "size": [
+            0.2833,
+            0.2833,
+            0.0189
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0756,
+            0.0,
+            0.1133
+          ],
+          "size": [
+            0.0472,
+            0.0472,
+            0.1889
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -0.0756,
+            0.0,
+            0.2361
+          ],
+          "size": [
+            0.0283,
+            0.0283,
+            0.0567
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffb040",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.1511
+          ],
+          "size": [
+            0.0472,
+            0.0472,
+            0.2644
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0,
+            0.0,
+            0.3117
+          ],
+          "size": [
+            0.0283,
+            0.0283,
+            0.0567
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffb040",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0756,
+            0.0,
+            0.0944
+          ],
+          "size": [
+            0.0472,
+            0.0472,
+            0.1511
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.0756,
+            0.0,
+            0.1983
+          ],
+          "size": [
+            0.0283,
+            0.0283,
+            0.0567
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffb040",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "candle_set",
+      "variant": null,
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_floor_cushion": {
+      "kind": "floor_cushion",
+      "name": "Floor cushion",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.396,
+      "height": 0.12,
+      "width": 0.56,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.048
+          ],
+          "size": [
+            0.56,
+            0.56,
+            0.096
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            0.104
+          ],
+          "size": [
+            0.08,
+            0.08,
+            0.032
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "floor_cushion",
+      "variant": "yellow",
+      "category": "Furniture",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_salt_lamp": {
+      "kind": "salt_lamp",
+      "name": "Salt lamp",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.123,
+      "height": 0.3,
+      "width": 0.185,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.0231
+          ],
+          "size": [
+            0.1731,
+            0.1731,
+            0.0462
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "rock",
+          "pos": [
+            0.0,
+            0.0,
+            0.1731
+          ],
+          "size": [
+            0.1846,
+            0.1615,
+            0.2538
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffb08a",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "salt_lamp",
+      "variant": null,
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_towel_rack": {
+      "kind": "towel_rack",
+      "name": "Towel rack",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.381,
+      "height": 1.5,
+      "width": 0.7,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.3,
+            0.0,
+            0.75
+          ],
+          "size": [
+            0.03,
+            0.03,
+            1.5
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.3,
+            0.0,
+            0.75
+          ],
+          "size": [
+            0.03,
+            0.03,
+            1.5
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.02
+          ],
+          "size": [
+            0.7,
+            0.3,
+            0.04
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            1.2
+          ],
+          "size": [
+            0.025,
+            0.025,
+            0.62
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1,
+            0.0,
+            0.95
+          ],
+          "size": [
+            0.34,
+            0.05,
+            0.5
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3fb0a8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.16,
+            -0.02,
+            1.0
+          ],
+          "size": [
+            0.2,
+            0.05,
+            0.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "towel_rack",
+      "variant": "teal",
+      "category": "Bathroom",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_monstera": {
+      "kind": "monstera",
+      "name": "Monstera",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.521,
+      "height": 1.4,
+      "width": 1.109,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0123,
+            0.0015,
+            0.2391
+          ],
+          "size": [
+            0.4781,
+            0.4781,
+            0.4781
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0123,
+            0.0015,
+            0.4973
+          ],
+          "size": [
+            0.5164,
+            0.5164,
+            0.0574
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1449,
+            0.0342,
+            0.7889
+          ],
+          "size": [
+            0.0239,
+            0.0239,
+            0.5738
+          ],
+          "rot": [
+            0,
+            18.0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.3022,
+            0.0669,
+            1.0519
+          ],
+          "size": [
+            0.4016,
+            0.0765,
+            0.306
+          ],
+          "rot": [
+            20,
+            30,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1573,
+            0.0493,
+            0.765
+          ],
+          "size": [
+            0.0239,
+            0.0239,
+            0.5259
+          ],
+          "rot": [
+            0,
+            -18.0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.3022,
+            0.0971,
+            1.0041
+          ],
+          "size": [
+            0.4016,
+            0.0765,
+            0.306
+          ],
+          "rot": [
+            20,
+            -30,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0123,
+            -0.0942,
+            0.8845
+          ],
+          "size": [
+            0.0239,
+            0.0239,
+            0.765
+          ],
+          "rot": [
+            0,
+            0.0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0123,
+            -0.1898,
+            1.2431
+          ],
+          "size": [
+            0.4016,
+            0.0765,
+            0.306
+          ],
+          "rot": [
+            20,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0167,
+            0.0956,
+            0.6694
+          ],
+          "size": [
+            0.0239,
+            0.0239,
+            0.3347
+          ],
+          "rot": [
+            0,
+            30.0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0458,
+            0.1898,
+            0.8128
+          ],
+          "size": [
+            0.4016,
+            0.0765,
+            0.306
+          ],
+          "rot": [
+            20,
+            50,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.1405,
+            -0.06,
+            0.6933
+          ],
+          "size": [
+            0.0239,
+            0.0239,
+            0.3825
+          ],
+          "rot": [
+            0,
+            -30.0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.2687,
+            -0.1215,
+            0.8606
+          ],
+          "size": [
+            0.4016,
+            0.0765,
+            0.306
+          ],
+          "rot": [
+            20,
+            -50,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "monstera",
+      "variant": null,
+      "category": "Plants",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_incense": {
+      "kind": "incense",
+      "name": "Incense stick",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.084,
+      "height": 0.3,
+      "width": 0.167,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.0067
+          ],
+          "size": [
+            0.1667,
+            0.0267,
+            0.0133
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0333,
+            0.0,
+            0.1
+          ],
+          "size": [
+            0.0033,
+            0.0033,
+            0.2
+          ],
+          "rot": [
+            0,
+            20,
+            0
+          ],
+          "color": "#a83a36",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0067,
+            0.0,
+            0.2067
+          ],
+          "size": [
+            0.01,
+            0.01,
+            0.01
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffb040",
+          "glow": true
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0333,
+            0.0,
+            0.2667
+          ],
+          "size": [
+            0.0467,
+            0.02,
+            0.0667
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "incense",
+      "variant": null,
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_rug_round__green": {
+      "kind": "rug_round",
+      "name": "Round rug",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.768,
+      "height": 0.02,
+      "width": 2.5,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0063
+          ],
+          "size": [
+            2.5,
+            2.5,
+            0.0125
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false,
+          "mat": "fabric"
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0137
+          ],
+          "size": [
+            1.75,
+            1.75,
+            0.005
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false,
+          "mat": "fabric"
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.0175
+          ],
+          "size": [
+            1.0,
+            1.0,
+            0.005
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false,
+          "mat": "fabric"
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "rug_round",
+      "variant": "green",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_hanging_plant": {
+      "kind": "hanging_plant",
+      "name": "Hanging plant",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.242,
+      "height": 0.9,
+      "width": 0.343,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.6857
+          ],
+          "size": [
+            0.0051,
+            0.0051,
+            0.4286
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            0.4286
+          ],
+          "size": [
+            0.2743,
+            0.2743,
+            0.1886
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b07a3e",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0,
+            0.0,
+            0.5143
+          ],
+          "size": [
+            0.3429,
+            0.3429,
+            0.1714
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.12,
+            0.0,
+            0.2143
+          ],
+          "size": [
+            0.0514,
+            0.0343,
+            0.4286
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0371,
+            0.1141,
+            0.2143
+          ],
+          "size": [
+            0.0514,
+            0.0343,
+            0.4286
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0971,
+            0.0705,
+            0.2143
+          ],
+          "size": [
+            0.0514,
+            0.0343,
+            0.4286
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0971,
+            -0.0705,
+            0.2143
+          ],
+          "size": [
+            0.0514,
+            0.0343,
+            0.4286
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0371,
+            -0.1141,
+            0.2143
+          ],
+          "size": [
+            0.0514,
+            0.0343,
+            0.4286
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "hanging_plant",
+      "variant": null,
+      "category": "Plants",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_bathrobe": {
+      "kind": "bathrobe",
+      "name": "Bathrobe on a hook",
+      "looks": "",
+      "place": "wall",
+      "on": "wall",
+      "radius": 0.384,
+      "height": 1.15,
+      "width": 0.754,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.033,
+            1.1311
+          ],
+          "size": [
+            0.0377,
+            0.0377,
+            0.0943
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0141,
+            0.5184
+          ],
+          "size": [
+            0.5184,
+            0.1131,
+            1.0369
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f7c1d2",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3111,
+            -0.0141,
+            0.7541
+          ],
+          "size": [
+            0.132,
+            0.1131,
+            0.5656
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f7c1d2",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3111,
+            -0.0141,
+            0.7541
+          ],
+          "size": [
+            0.132,
+            0.1131,
+            0.5656
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f7c1d2",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0754,
+            0.5656
+          ],
+          "size": [
+            0.5467,
+            0.0094,
+            0.0566
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0754,
+            0.8955
+          ],
+          "size": [
+            0.0943,
+            0.0094,
+            0.377
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "bathrobe",
+      "variant": "pink",
+      "category": "Bathroom",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_fern": {
+      "kind": "fern",
+      "name": "Fern",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.762,
+      "height": 0.55,
+      "width": 1.338,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.3327,
+            0.0,
+            0.3074
+          ],
+          "size": [
+            0.797,
+            0.2277,
+            0.0342
+          ],
+          "rot": [
+            0,
+            -35,
+            0.0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2041,
+            0.2671,
+            0.3074
+          ],
+          "size": [
+            0.797,
+            0.2277,
+            0.0342
+          ],
+          "rot": [
+            0,
+            -35,
+            51.42857142857142
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0849,
+            0.333,
+            0.3074
+          ],
+          "size": [
+            0.797,
+            0.2277,
+            0.0342
+          ],
+          "rot": [
+            0,
+            -35,
+            102.85714285714286
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3166,
+            0.1482,
+            0.3074
+          ],
+          "size": [
+            0.797,
+            0.2277,
+            0.0342
+          ],
+          "rot": [
+            0,
+            -35,
+            154.28571428571428
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3166,
+            -0.1482,
+            0.3074
+          ],
+          "size": [
+            0.797,
+            0.2277,
+            0.0342
+          ],
+          "rot": [
+            0,
+            -35,
+            -154.2857142857143
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0849,
+            -0.333,
+            0.3074
+          ],
+          "size": [
+            0.797,
+            0.2277,
+            0.0342
+          ],
+          "rot": [
+            0,
+            -35,
+            -102.85714285714288
+          ],
+          "color": "#6cbf5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2041,
+            -0.2671,
+            0.3074
+          ],
+          "size": [
+            0.797,
+            0.2277,
+            0.0342
+          ],
+          "rot": [
+            0,
+            -35,
+            -51.42857142857144
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0089,
+            0.0,
+            0.0797
+          ],
+          "size": [
+            0.2277,
+            0.2277,
+            0.1594
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "fern",
+      "variant": null,
+      "category": "Plants",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_macrame": {
+      "kind": "macrame",
+      "name": "Macrame hanging",
+      "looks": "",
+      "place": "wall",
+      "on": "wall",
+      "radius": 0.271,
+      "height": 1.0,
+      "width": 0.69,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.9852
+          ],
+          "size": [
+            0.0296,
+            0.0296,
+            0.6897
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            0.0,
+            0.0,
+            0.5911
+          ],
+          "size": [
+            0.5419,
+            0.0197,
+            0.6897
+          ],
+          "rot": [
+            180,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1773,
+            -0.0099,
+            0.1478
+          ],
+          "size": [
+            0.0197,
+            0.0099,
+            0.2956
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0591,
+            -0.0099,
+            0.1478
+          ],
+          "size": [
+            0.0197,
+            0.0099,
+            0.2956
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0591,
+            -0.0099,
+            0.1478
+          ],
+          "size": [
+            0.0197,
+            0.0099,
+            0.2956
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1773,
+            -0.0099,
+            0.1478
+          ],
+          "size": [
+            0.0197,
+            0.0099,
+            0.2956
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "macrame",
+      "variant": null,
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_waves",
+  "textures": {},
+  "particles": [],
+  "created": 0,
+  "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#b8ccff",
+      0.55
+    ],
+    "rim": [
+      "#fff4e4",
+      1200.0
+    ]
+  },
+  "contact_shadows": true,
+  "materials": {
+    "floor": "tile_small",
+    "wall": "plaster"
+  },
+  "room": [
+    10.0,
+    8.0
+  ],
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      2.2
+    ],
+    "bath": [
+      2.4,
+      1.64
+    ]
+  }
+}
