@@ -1485,6 +1485,19 @@ PLACES.update({
                 T("anvil", 3.0, 1.4), T("barrel", -1.4, 3.0), T("barrel", -1.0, 3.4), T("hay_bale", 2.0, 0.0),
                 T("cottage", -4.0, 11.0), T("cottage", 5.0, 12.0, rot=-20)],
     ),
+    "r_parade_ground": dict(
+        name="Parade Ground", indoor=False, floor="road", light="day", ambience="amb_wind", backdrop="trees",
+        words="parade ground parade march marching soldiers soldier military army drill sergeant salute ceremony "
+              "marching band barracks troops review",
+        description="A wide gravel parade ground: flagpoles, a reviewing stand of bleachers, a horse statue, old "
+                    "cannons, a big drum and a clock tower behind.",
+        palette=dict(floor=["#b8ae98"], wall="#d8d0c0", trim="#5a4a3a", accent="#a83a3a", accent2="#2a4a8a",
+                     fog="#e4e8ec"),
+        things=[T("flagpole", -1.6, 6.4, mark="flags"), T("flagpole", 1.6, 6.4), T("bleachers", -4.2, 4.4, rot=60, v="blue"),
+                T("horse_statue", 3.6, 6.8, rot=-20), T("cannon", -2.8, 1.4, rot=60), T("cannon", 3.0, 1.8, rot=-60),
+                T("drum", 2.0, 0.2), T("trumpet", 2.6, -0.4), T("rope_barrier", -1.0, 3.6),
+                T("clock_tower", -0.4, 13.0), T("bench", 4.2, 3.6, rot=-90)],
+    ),
     "r_tropical_island": dict(
         name="Tropical Island", indoor=False, floor="sand", light="day", ambience="amb_waves", backdrop="sea",
         words="tropical island desert island castaway stranded shipwrecked paradise coconut hut palm tiki "

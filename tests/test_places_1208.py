@@ -78,7 +78,7 @@ class ThousandAndHundred(unittest.TestCase):
     few new things are found by their everyday names."""
     def test_counts(self):
         self.assertEqual(len(stock_props.STOCK), 1000)
-        self.assertEqual(len(ready_sets.PLACES), 100)
+        self.assertEqual(len(ready_sets.PLACES), 101)
 
     def test_every_stock_prop_builds(self):
         for sid in stock_props.STOCK:
@@ -93,7 +93,7 @@ class ThousandAndHundred(unittest.TestCase):
         import catalog
         sets = catalog.all_sets()
         for place, pid in (("pizzeria", "r_pizzeria"), ("graveyard", "r_graveyard"), ("wizard tower", "r_wizard_tower"),
-                           ("night market", "r_night_market")):
+                           ("night market", "r_night_market"), ("grand parade ground", "r_parade_ground")):
             with mock.patch.object(direct_places, "recent_sets", return_value=[]):
                 self.assertEqual(direct_places.match_set(place, sets), pid, place)
 

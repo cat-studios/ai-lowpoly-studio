@@ -1,0 +1,1785 @@
+{
+  "id": "r_parade_ground",
+  "name": "Parade Ground",
+  "description": "A wide gravel parade ground: flagpoles, a reviewing stand of bleachers, a horse statue, old cannons, a big drum and a clock tower behind.",
+  "words": "parade ground parade march marching soldiers soldier military army drill sergeant salute ceremony marching band barracks troops review",
+  "theme": "ready:r_parade_ground",
+  "style": "ready",
+  "ready": true,
+  "indoor": false,
+  "light": "day",
+  "night": false,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#b8ae98"
+    ],
+    "wall": "#d8d0c0",
+    "trim": "#5a4a3a",
+    "accent": "#a83a3a",
+    "fog": "#e4e8ec"
+  },
+  "floor": "road",
+  "fog": [
+    16.0,
+    48.0
+  ],
+  "props": [
+    {
+      "kind": "bush",
+      "pos": [
+        -11.49,
+        9.83
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.42
+    },
+    {
+      "kind": "tree",
+      "pos": [
+        -8.27,
+        11.97
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.15
+    },
+    {
+      "kind": "bush",
+      "pos": [
+        -5.93,
+        11.94
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.36
+    },
+    {
+      "kind": "tree",
+      "pos": [
+        -3.05,
+        11.26
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.55
+    },
+    {
+      "kind": "bush",
+      "pos": [
+        -0.26,
+        9.56
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.24
+    },
+    {
+      "kind": "tree",
+      "pos": [
+        2.38,
+        11.65
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.41
+    },
+    {
+      "kind": "tree",
+      "pos": [
+        5.16,
+        10.33
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.45
+    },
+    {
+      "kind": "tree",
+      "pos": [
+        8.75,
+        10.93
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.5
+    },
+    {
+      "kind": "bush",
+      "pos": [
+        10.99,
+        10.97
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.6
+    },
+    {
+      "kind": "hill",
+      "pos": [
+        -6.0,
+        18.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 9.0
+    },
+    {
+      "kind": "hill",
+      "pos": [
+        7.0,
+        20.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 11.0
+    },
+    {
+      "kind": "st_flagpole",
+      "pos": [
+        -1.6,
+        6.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_flagpole",
+      "pos": [
+        1.6,
+        6.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_bleachers__blue",
+      "pos": [
+        -4.2,
+        4.4
+      ],
+      "rot": 1.0472,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_horse_statue",
+      "pos": [
+        3.6,
+        6.8
+      ],
+      "rot": -0.3491,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_cannon",
+      "pos": [
+        -2.8,
+        1.4
+      ],
+      "rot": 1.0472,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_cannon",
+      "pos": [
+        3.0,
+        1.8
+      ],
+      "rot": -1.0472,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_drum",
+      "pos": [
+        2.0,
+        0.2
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_trumpet",
+      "pos": [
+        2.6,
+        -0.4
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_rope_barrier",
+      "pos": [
+        -1.0,
+        3.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_clock_tower",
+      "pos": [
+        -0.4,
+        13.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "bench",
+      "pos": [
+        4.2,
+        3.6
+      ],
+      "rot": -1.5708,
+      "z": 0.0,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "st_flagpole": {
+      "kind": "flagpole",
+      "name": "Flagpole",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.968,
+      "height": 7.1,
+      "width": 1.842,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.6224,
+            0.0,
+            0.0996
+          ],
+          "size": [
+            0.5975,
+            0.5975,
+            0.1992
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.6224,
+            0.0,
+            3.4853
+          ],
+          "size": [
+            0.0996,
+            0.0996,
+            6.9705
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.6224,
+            0.0,
+            7.0203
+          ],
+          "size": [
+            0.1593,
+            0.1593,
+            0.1593
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1743,
+            0.0,
+            6.3731
+          ],
+          "size": [
+            1.4937,
+            0.0299,
+            0.9958
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1743,
+            -0.0199,
+            6.3731
+          ],
+          "size": [
+            1.4937,
+            0.01,
+            0.1992
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "flagpole",
+      "variant": "red",
+      "category": "Street",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_bleachers__blue": {
+      "kind": "bleachers",
+      "name": "Bleachers",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 2.286,
+      "height": 1.5,
+      "width": 4.027,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.8305,
+            0.2517
+          ],
+          "size": [
+            4.0268,
+            0.5034,
+            0.0805
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.8305,
+            0.1258
+          ],
+          "size": [
+            4.0268,
+            0.0403,
+            0.2517
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.2768,
+            0.6544
+          ],
+          "size": [
+            4.0268,
+            0.5034,
+            0.0805
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.2768,
+            0.3272
+          ],
+          "size": [
+            4.0268,
+            0.0403,
+            0.6544
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.2768,
+            1.057
+          ],
+          "size": [
+            4.0268,
+            0.5034,
+            0.0805
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.2768,
+            0.5285
+          ],
+          "size": [
+            4.0268,
+            0.0403,
+            1.057
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.8305,
+            1.4597
+          ],
+          "size": [
+            4.0268,
+            0.5034,
+            0.0805
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.8305,
+            0.7299
+          ],
+          "size": [
+            4.0268,
+            0.0403,
+            1.4597
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "bleachers",
+      "variant": "blue",
+      "category": "Sports",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_horse_statue": {
+      "kind": "horse_statue",
+      "name": "Horse statue",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.606,
+      "height": 4.0,
+      "width": 2.928,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.1406,
+            0.0,
+            0.8142
+          ],
+          "size": [
+            2.4427,
+            1.2214,
+            1.6285
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a8a49c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1406,
+            0.0,
+            1.6794
+          ],
+          "size": [
+            2.6463,
+            1.3232,
+            0.1018
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8f8a80",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.1406,
+            0.0,
+            2.799
+          ],
+          "size": [
+            1.7303,
+            0.631,
+            0.7125
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5a8a7a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.8263,
+            0.0,
+            3.3079
+          ],
+          "size": [
+            0.3562,
+            0.3053,
+            0.916
+          ],
+          "rot": [
+            0,
+            30,
+            0
+          ],
+          "color": "#5a8a7a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            1.1316,
+            0.0,
+            3.6641
+          ],
+          "size": [
+            0.6107,
+            0.2646,
+            0.2646
+          ],
+          "rot": [
+            0,
+            20,
+            0
+          ],
+          "color": "#5a8a7a",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            0.8772,
+            0.0,
+            3.9186
+          ],
+          "size": [
+            0.1018,
+            0.1018,
+            0.1628
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5a8a7a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -1.1076,
+            0.0,
+            2.6463
+          ],
+          "size": [
+            0.5089,
+            0.1221,
+            0.1221
+          ],
+          "rot": [
+            0,
+            50,
+            0
+          ],
+          "color": "#5a8a7a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.2424,
+            0.0,
+            3.3588
+          ],
+          "size": [
+            0.4071,
+            0.4071,
+            0.5089
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5a8a7a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.2424,
+            0.0,
+            3.7863
+          ],
+          "size": [
+            0.2646,
+            0.2646,
+            0.3053
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5a8a7a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.7513,
+            -0.2036,
+            2.0865
+          ],
+          "size": [
+            0.1425,
+            0.1425,
+            0.8142
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5a8a7a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.7513,
+            0.2036,
+            2.0865
+          ],
+          "size": [
+            0.1425,
+            0.1425,
+            0.8142
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5a8a7a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.47,
+            -0.2036,
+            2.0865
+          ],
+          "size": [
+            0.1425,
+            0.1425,
+            0.8142
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5a8a7a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.47,
+            0.2036,
+            2.0865
+          ],
+          "size": [
+            0.1425,
+            0.1425,
+            0.8142
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5a8a7a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "horse_statue",
+      "variant": "bronze",
+      "category": "Street",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_cannon": {
+      "kind": "cannon",
+      "name": "Cannon",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.082,
+      "height": 0.95,
+      "width": 1.323,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.2437,
+            0.1587,
+            0.2486
+          ],
+          "size": [
+            0.6962,
+            0.9946,
+            0.2984
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#6e4a2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.6216,
+            -0.1396,
+            0.1989
+          ],
+          "size": [
+            0.3978,
+            0.3978,
+            0.0796
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1343,
+            -0.1396,
+            0.1989
+          ],
+          "size": [
+            0.3978,
+            0.3978,
+            0.0796
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.6216,
+            0.5068,
+            0.1989
+          ],
+          "size": [
+            0.3978,
+            0.3978,
+            0.0796
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.1343,
+            0.5068,
+            0.1989
+          ],
+          "size": [
+            0.3978,
+            0.3978,
+            0.0796
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.2437,
+            -0.0402,
+            0.5967
+          ],
+          "size": [
+            0.3978,
+            0.3978,
+            1.3924
+          ],
+          "rot": [
+            80,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.2437,
+            -0.7165,
+            0.7161
+          ],
+          "size": [
+            0.4575,
+            0.4575,
+            0.0995
+          ],
+          "rot": [
+            80,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.2437,
+            0.656,
+            0.5172
+          ],
+          "size": [
+            0.2984,
+            0.2984,
+            0.2984
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.3531,
+            -0.0402,
+            0.1193
+          ],
+          "size": [
+            0.2188,
+            0.2188,
+            0.2188
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.552,
+            -0.0402,
+            0.1193
+          ],
+          "size": [
+            0.2188,
+            0.2188,
+            0.2188
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "cannon",
+      "variant": null,
+      "category": "Pirate",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_drum": {
+      "kind": "drum",
+      "name": "Drum",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.263,
+      "height": 0.36,
+      "width": 0.378,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.1347
+          ],
+          "size": [
+            0.3591,
+            0.3591,
+            0.2694
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#d9524a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.2738
+          ],
+          "size": [
+            0.3681,
+            0.3681,
+            0.0135
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.2604
+          ],
+          "size": [
+            0.3726,
+            0.3726,
+            0.018
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.009
+          ],
+          "size": [
+            0.3726,
+            0.3726,
+            0.018
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0449,
+            0.0,
+            0.2963
+          ],
+          "size": [
+            0.018,
+            0.018,
+            0.3232
+          ],
+          "rot": [
+            0,
+            70,
+            25
+          ],
+          "color": "#a8744a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0449,
+            0.0,
+            0.2963
+          ],
+          "size": [
+            0.018,
+            0.018,
+            0.3232
+          ],
+          "rot": [
+            0,
+            -70,
+            -25
+          ],
+          "color": "#a8744a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "drum",
+      "variant": "red",
+      "category": "Music",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_trumpet": {
+      "kind": "trumpet",
+      "name": "Trumpet",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.398,
+      "height": 0.25,
+      "width": 0.73,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.065,
+            0.0,
+            0.12
+          ],
+          "size": [
+            0.04,
+            0.04,
+            0.6
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            0.285,
+            0.0,
+            0.12
+          ],
+          "size": [
+            0.2,
+            0.2,
+            0.16
+          ],
+          "rot": [
+            0,
+            -90,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.085,
+            0.0,
+            0.05
+          ],
+          "size": [
+            0.3,
+            0.04,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.115,
+            0.0,
+            0.2
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b88a22",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.035,
+            0.0,
+            0.2
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b88a22",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.045,
+            0.0,
+            0.2
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b88a22",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "trumpet",
+      "variant": null,
+      "category": "Music",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_rope_barrier": {
+      "kind": "rope_barrier",
+      "name": "Rope barrier",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.962,
+      "height": 1.05,
+      "width": 1.9,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.8,
+            0.0,
+            0.03
+          ],
+          "size": [
+            0.3,
+            0.3,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.8,
+            0.0,
+            0.5
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.95
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.8,
+            0.0,
+            1.0
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.8,
+            0.0,
+            0.03
+          ],
+          "size": [
+            0.3,
+            0.3,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.8,
+            0.0,
+            0.5
+          ],
+          "size": [
+            0.06,
+            0.06,
+            0.95
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.8,
+            0.0,
+            1.0
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.4,
+            0.0,
+            0.85
+          ],
+          "size": [
+            0.05,
+            0.05,
+            0.44
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#a83a36",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            0.0,
+            0.77
+          ],
+          "size": [
+            0.05,
+            0.05,
+            0.44
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#a83a36",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.4,
+            0.0,
+            0.85
+          ],
+          "size": [
+            0.05,
+            0.05,
+            0.44
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "color": "#a83a36",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "rope_barrier",
+      "variant": null,
+      "category": "Museum",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_clock_tower": {
+      "kind": "clock_tower",
+      "name": "Clock tower",
+      "looks": "",
+      "place": "far",
+      "on": "floor",
+      "radius": 2.985,
+      "height": 16.0,
+      "width": 3.4,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.045,
+            6.0
+          ],
+          "size": [
+            3.0,
+            3.0,
+            12.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#c8b090",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.045,
+            12.5
+          ],
+          "size": [
+            3.4,
+            3.4,
+            1.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a89070",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -1.675,
+            10.5
+          ],
+          "size": [
+            2.2,
+            2.2,
+            0.1
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#efe3c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -1.735,
+            10.8
+          ],
+          "size": [
+            0.1,
+            0.02,
+            0.8
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.3,
+            -1.735,
+            10.5
+          ],
+          "size": [
+            0.7,
+            0.02,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "pyramid",
+          "pos": [
+            0.0,
+            0.045,
+            14.5
+          ],
+          "size": [
+            3.4,
+            3.4,
+            3.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3f8a45",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -1.475,
+            2.0
+          ],
+          "size": [
+            0.8,
+            0.02,
+            1.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -1.475,
+            4.5
+          ],
+          "size": [
+            0.8,
+            0.02,
+            1.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -1.475,
+            7.0
+          ],
+          "size": [
+            0.8,
+            0.02,
+            1.2
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "clock_tower",
+      "variant": null,
+      "category": "Buildings",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_wind",
+  "textures": {},
+  "particles": [],
+  "created": 0,
+  "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#b8ccff",
+      0.55
+    ],
+    "rim": [
+      "#fff2d6",
+      1200.0
+    ]
+  },
+  "contact_shadows": true,
+  "materials": {
+    "floor": "asphalt",
+    "wall": "plaster"
+  },
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      3.0
+    ],
+    "flags": [
+      -1.6,
+      4.83
+    ]
+  }
+}

@@ -184,13 +184,13 @@ cards and in the series popup.
 
 ### Sets
 Four tabs, each with previews and walkable places:
-- **🏛 Ready places** - 100 places built by hand for the vertical wide shot (no AI, the same every time): her room,
+- **🏛 Ready places** - 101 places built by hand for the vertical wide shot (no AI, the same every time): her room,
   Cafe, Park, homes (bedroom, kitchen, living room, bathroom, dining room, attic, hotel room), shops and food (bakery,
   supermarket, pizzeria, sushi bar, pub, ice cream parlour, toy, flower, pet and book shops, boutique, salon), work and
   town (office, classroom, hospital, vet, police station, bank, courtroom, post office, airport, news studio...), fun
   (arcade, cinema, bowling, nightclub, gym, amusement park, circus...), fantasy and history (castle, wizard's tower,
   dungeon, witch's cottage, pharaoh's tomb, haunted house, spaceship, alien planet...) and outside (beach, jungle,
-  volcano, mountain top, zen garden, graveyard, harbour, tropical island, night market...). They're dressed with stock
+  volcano, mountain top, zen garden, graveyard, harbour, tropical island, night market, parade ground...). They're dressed with stock
   props and lit with the studio's own light setup.
   **When a video needs a place, a ready place (or a game map) that fits is always used first** - a new set is only
   made when none fits. ✏️ Edit and 🗺 Layout save your own copy (the original stays for updates); 🗑 hides a place and
