@@ -318,7 +318,7 @@ TEMPLATES = {
         "caption_style": "highlight",
         "desktop": True,
         "place": "a cozy pastel bedroom with a desk and a glowing computer",
-        "direct": {"beat_words": 5, "walk_every": 0, "move_every": 0, "wipe_every": 0},
+        "direct": {"beat_words": 5, "walk_every": 0, "move_every": 0, "wipe_every": 0, "topic": False},
     },
     # the user, 2026-12-03, from a polished duo Reel: two friends in a moving op-art world, more movement than words
     "duo_vibe": {
@@ -436,7 +436,7 @@ def get(tid):
 
 
 MOOD_KEYS = ("camera", "weather", "light", "line_voice", "loop_end", "calm", "stroll", "vibe", "montage_end",
-             "places", "fisheye", "couch", "cams")   # kept with beats off too
+             "places", "fisheye", "couch", "cams", "topic")   # kept with beats off too
 
 
 def pacing(tid, beats_on=True):
@@ -444,7 +444,7 @@ def pacing(tid, beats_on=True):
     d = dict(get(tid)["direct"])
     if not beats_on:
         d = {"beat_words": 0, "walk_every": 0, "move_every": 0, "wipe_every": 0,
-             **{k: d[k] for k in MOOD_KEYS if d.get(k)}}
+             **{k: d[k] for k in MOOD_KEYS if d.get(k) or (k == "topic" and k in d)}}
     return d
 
 

@@ -56,7 +56,8 @@ CAM_CYCLE = ["closeup", "medium", "side", "dramatic", "low", "macro", "high", "c
 WALK_GAP = 5          # an automatic walk never comes within this many shots of another walk
 TIME_WORDS = re.compile(r"\b(night\w*|dark\w*|evening|sunset|dusk|dawn|sunrise|morning|noon|midday|midnight|"
                         r"afternoon|day(?:time|light|s)?|today|tonight|hours?|o'?clock|sleep\w*|asleep|"
-                        r"slept|dream\w*|wak(?:e|es|ing)|woke|bed ?time|moon\w*|stars?|lights? (?:out|off|on))\b", re.I)
+                        r"slept|dream\w*|wak(?:e|es|ing)|woke|bed ?time|moon\w*|stars?|lights? (?:out|off|on)|"
+                        r"sun (?:is )?(?:going|goes|went|coming|comes) (?:down|up)|getting dark)\b", re.I)
 MAX_WALKS = 2        # walks in a whole video, the opening walk-in included (the rest become standing shots)
 # a "camera beat" (move_every): instead of her walking about, the camera does something - a new angle that moves
 CAMERA_BEATS = [("side", "orbit"), ("low", "push_in"), ("high", "pull_out"), ("wide", "orbit"),
@@ -248,7 +249,10 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
         d.pop("scene", None)
         if d.get("want") in catalog.CAST_VERBS:     # "[@library enter]": a verb for other things, not a pose to make
             d.pop("want")
-        if d.get("light") in DAY_LIGHTS and i and not TIME_WORDS.search(text):
+        # the whole script line, not this beat ("[sunset] The sun is going | down already." lost its sunset)
+        whole = " ".join(re.sub(r"\[[^\]]*\]", " ", lines[j]) for j in range(len(lines))
+                         if line_groups[j] is not None and line_groups[j] == line_groups[i]) or text
+        if d.get("light") in DAY_LIGHTS and i and not TIME_WORDS.search(whole):
             # the AI uses [night] like a mood ("[night, surprised] Wait... why is the sun here?") - it went dark at
             # noon. The light only changes on a line that talks about the time of day (or sleep / waking up).
             d.pop("light")
@@ -606,6 +610,7 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
         direct_story.recap_cutaways(shots, cast)
     if camera not in catalog.CAMERAS and not vibe and not montage_end and not cams:
         direct_story.steady_cameras(shots)     # one camera a line: beats punch in / out, no angle every 2 words
+        direct_story.frame_holds(shots, cast)  # a close-up while she holds something cut the thing out of frame
     for s in shots:
         s.pop("_set_expr", None)
         s.pop("_set_cam", None)

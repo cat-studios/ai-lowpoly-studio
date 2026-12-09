@@ -124,9 +124,58 @@ TESTS = {
         "title": "What I keep on my desk", "template": "what_if", "set": "r_talk_show",
         "look": "things that appear beside her stand on free spots - never on her, on the desk or on each other",
         "script": "[+globe appear object] This globe reminds me to travel.\n"
-                  "[+lamp appear object] This lamp keeps me awake.\n"
-                  "[+cactus appear object, +globe vanish] And this cactus judges me.\n"
-                  "[+trophy appear object, +lamp vanish] And this is my trophy for best catgirl."},
+                  "[+cactus appear object] And this cactus judges me.\n"
+                  "[+trophy appear object, +globe vanish] And this is my trophy for best catgirl."},
+    # round 2 (2026-12-09): features from 12-05 on that only ran as dev storyboards
+    "pet": {
+        "title": "Meet my cat", "template": "what_if", "set": "home",
+        "look": "her cat (Settings -> her cat) sits beside her in her room, gets its own shot with a meow when named, "
+                "sits in her arms when she picks it up, bounces when patted",
+        "script": "Okay, I have to introduce someone very important.\n"
+                  "This is my cat, the real boss of this room.\n"
+                  "Let me pick my cat up for a second.\n"
+                  "Good kitty, yes you are, my cat.\n"
+                  "Anyway, that's the boss. Bye!"},
+    "frames": {
+        "title": "Three inventions that changed everything", "template": "quick_facts", "set": "r_museum",
+        "look": "framed pictures on an easel with a brass year plate, shown full screen when the year is said",
+        "script": "Some inventions changed everything.\n"
+                  "[frame: the printing press / 1440] Around 1440 books could suddenly be copied fast.\n"
+                  "In 1876 the first telephone call was made.\n"
+                  "And in 1969 people walked on the moon.\n"
+                  "What will be next?"},
+    "places": {
+        "title": "I visited every dream I ever had", "template": "what_if", "set": "r_pink_suburb",
+        "look": "ready places (pink suburb, pastel poolrooms, endless hills, cloud road) keep their colours, soft "
+                "contact shadows under things, a whoosh before each place change",
+        "script": "Last night I walked through every dream I ever had.\n"
+                  "First a pink street where every house was the same.\n"
+                  "[@ r_pastel_poolrooms] Then pools that went on forever.\n"
+                  "[@ r_endless_hills] Then green hills with nobody on them.\n"
+                  "[@ r_cloud_road] And a road above the clouds.\n"
+                  "I woke up and my feet were wet."},
+    "night": {
+        "title": "My living room at night", "template": "what_if", "set": "r_living_room",
+        "look": "day, then sunset, then night: the sky darkens, lamps glow and light the room, windows turn dark blue",
+        "script": "It's a lazy afternoon in here.\n"
+                  "[sunset] The sun is going down already.\n"
+                  "[night] Now it's night and the lamps are on.\n"
+                  "This is my favourite time of day."},
+    "furniture": {
+        "title": "My perfect lazy day", "template": "what_if", "set": "home",
+        "look": "she sits on a chair facing the room (not her back to you), lies on the bed (on top, not inside it), "
+                "and faces the camera again after",
+        "script": "Today I'm doing absolutely nothing.\n"
+                  "[sit] I sit down on my chair and stare at the wall.\n"
+                  "Then I lie down on the bed for a nap.\n"
+                  "Okay, I'm up. Productivity!"},
+    "holding": {
+        "title": "Things I carry everywhere", "template": "what_if", "set": "r_kitchen",
+        "look": "held things stay hand-sized (about her head at most) and in her hand below her face, even a big one",
+        "script": "These are the things I carry everywhere.\n"
+                  "[hold: coffee mug] Coffee, obviously.\n"
+                  "[hold: umbrella] An umbrella, just in case.\n"
+                  "[hold: school bus] And a tiny school bus. Don't ask."},
 }
 
 

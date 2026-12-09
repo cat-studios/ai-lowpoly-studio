@@ -468,6 +468,10 @@ def settle_things(shots, cast):
     first_shot = {}
     for k, li in enumerate(line_of):
         first_shot.setdefault(li, k)
+    where, cur = [], None
+    for sh in shots:
+        cur = sh.get("set") or cur
+        where.append(cur)
 
     def thing(who):
         info = cast.get(who)
@@ -496,6 +500,11 @@ def settle_things(shots, cast):
             if line_of[k2] - line_of[k1] >= MIN_STAY_LINES:
                 continue
             want = line_of[k1] + MIN_STAY_LINES
+            # never into another place (a house from the pink suburb stood in the poolrooms, 2026-12-09)
+            want = next((li for li in range(line_of[k1] + 1, want) if li in first_shot
+                         and where[first_shot[li]] != where[k1]), want)
+            if want <= line_of[k2]:
+                continue
             shots[k2]["events"].remove(e2)
             if want in first_shot:
                 to = first_shot[want]
@@ -531,6 +540,27 @@ def no_close_holds(shots, cast):
     for w in dropped:
         if not any(e.get("who") == w for s in shots for e in s.get("events") or []):
             cast.pop(w, None)
+
+
+HOLD_CLOSE = ("closeup", "dramatic", "macro")   # head shots: a thing held at her chest is below the frame
+
+
+def frame_holds(shots, cast):
+    """While she holds something, her head shots become waist shots (the feature test 2026-12-09: "Coffee,
+    obviously" was a close-up of her face with the mug out of frame). Not a magnifier (its close-up IS the point),
+    not a camera the script asked for, not cutaways."""
+    holding = set()
+    for s in shots:
+        for e in s.get("events") or []:
+            who = e.get("who")
+            if e.get("do") == "hold" and not (cast.get(who) or {}).get("magnifier"):
+                holding.add(who)
+            elif who in holding:
+                holding.discard(who)
+        if holding and s.get("camera") in HOLD_CLOSE and not s.get("_set_cam") and not s.get("cutaway"):
+            s["camera"] = "waist"
+            if s.get("move") == "orbit":
+                s["move"] = "static"
 
 
 # A meter is a big moment, not every line: production "Do you know where earthquakes start?" (2026-12-05) changed
@@ -1063,7 +1093,11 @@ def gestures(shots):
         if budget <= 0:
             break
         text = shots[k].get("line", "")
-        g = next((g for g, rx in GESTURE_CUES if rx.search(text) and g in catalog.ANIMS), None)
+        line_start = k == 0 or shots[k].get("beat_group") is None \
+            or shots[k - 1].get("beat_group") != shots[k].get("beat_group")
+        # "first / second..." counts only at the start of a script line ("...for a second." was a count)
+        g = next((g for g, rx in GESTURE_CUES if g in catalog.ANIMS and (m := rx.search(text))
+                  and not (g == "count_off" and m.group(1) and not line_start)), None)
         if g and g != prev:
             shots[k]["action"] = g
             if g == "show_big" and shots[k].get("camera") in CLOSE_CAMS:
