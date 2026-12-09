@@ -479,6 +479,7 @@ def animate_person(who, info, side):
             if s["anim"] in B.MOVE_ANIMS and t > T - 0.35 and not s.get("_mid"):       # turn to her when arriving
                 p["yaw"] = B.lerp_angle(p["yaw"], yaw_to(p["loc"], her(fr), p["yaw"]), B.smooth((t - (T - 0.35)) / 0.35))
             B.apply_expression(p, s.get("expr") or B.ANIM_EXPR.get(s["anim"], "neutral"))
+            B.line_hands(p, s)
             B.secondary(p, (fr - 1) / B.FPS + 1.7, talk_at(who, fr))
             g = h
             for f0, n, verb in scale_ev:

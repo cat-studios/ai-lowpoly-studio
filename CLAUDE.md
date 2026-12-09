@@ -1975,6 +1975,23 @@ desktop + phone; never posted live)
 - **Motion**: only a slow pulse on things that are running (the queue dot, a running job in Logs, the 🌙 pill while
   making), a sliding bar for a job without a percentage, short fades / rises for dialogs and popup steps.
 
+## Gestures settle, lines vary (2026-12-09, the user: "a lot of animations repeat and look a bit poor";
+`tests/test_anim_variety.py`; dev motion check `zz_check_anims` (one 4 s shot per gesture); NOT yet rendered in production)
+- **Gestures play, then settle** (`blender_build.settle(t, dur, fade)` x the envelope, `rest()` = `a_idle` under it and
+  `calm` (talking hands) once settled): nod / shake_head 2-3 times, wave 3-4 swings then the arm comes down, clap 4-6,
+  laugh a 1.1-1.8 s burst, celebrate 1.6-2.4 s, blow_kiss one (30 %: two), bow / sneeze once, angry stomps ~1-1.6 s
+  then holds its fists. They ran their rhythm for the whole shot before (a 3 s shot = 12 nods). Timed on the
+  `carry_on` clock, so a gesture over one line's beats plays once. Dance, shiver, scared, look_around keep going.
+- **Per line, not per beat** (`vary(seg)` = 6 numbers seeded by the shot's `beat_group` + where the character
+  stands; cached on the segment): the counts above, their size, `line_hands` = which hand talks (`gesture_side`; it
+  used to swap at every beat's cut by shot parity), `gesture_scale` 0.75-1.2 and `gesture_ph` (the talk rhythm's
+  phase in `secondary`) - also for cast people (`blender_cast`). Holding / selfie still override the side / size.
+- `a_idle` runs on the video's clock (no jump at every cut), its phase from where the character stands.
+- Blinks: `blinking(tg)` = uneven gaps 1.8-5.2 s, 20 % a double blink (was every 3.3 s / 7.9 s).
+- Data animations (`animlib.sample(seed=)`, `_cycle`): looped ones vary every cycle after the first - length
+  0.87-1.13x, about half after a pause of up to 0.3x, head / body / shake 0.85-1.15x; arm poses unchanged; the first
+  cycle is the animation as made and checked. `_anim_player` passes a per-line seed.
+
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no
   procedural tail on actor rigs); speaking people are always Actors - role match, else a generic actor in new colours
