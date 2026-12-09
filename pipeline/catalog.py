@@ -58,6 +58,17 @@ ANIMS = {
     "beckon": ("Beckon: come here", False),
     "shy": ("Shy: hands behind her back, swaying", False),
     "rub_hands": ("Rub her hands together - scheming", False),
+    # more lifelike gestures (2026-12-10)
+    "fan_self": ("Fan her face with her hand - hot, flustered", False),
+    "hand_on_heart": ("Hand on her heart - touched, sincere", False),
+    "giddy": ("Giddy: fists under her chin, bouncing", False),
+    "curtsy": ("A curtsy, holding her skirt out", False),
+    "cup_ear": ("Hand cupped to her ear - what? I can't hear you", False),
+    "hold_up": ("Whoa, hold on: both palms up", False),
+    "heart_hands": ("A big heart with her arms over her head", False),
+    "ta_da": ("Ta-da! A hand swept out to the side", False),
+    "beg": ("Beg: hands together, please please", False),
+    "check_watch": ("Check the time on her wrist", False),
 }
 MOVE_ANIMS = {k for k, (_, moves) in ANIMS.items() if moves}
 

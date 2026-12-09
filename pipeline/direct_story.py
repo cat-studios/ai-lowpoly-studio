@@ -1084,6 +1084,17 @@ GESTURE_CUES = [
     ("rub_hands", re.compile(r"\b(evil plan|my plan|scheme|scheming|mwa+h+a+\w*|muaha\w*|devious)\b", re.I)),
     ("hands_on_hips", re.compile(r"\b(so proud|i'm proud|obviously|told you so|i told you|like a boss)\b", re.I)),
     ("impatient", re.compile(r"\b(hurry up|still waiting|took forever|any minute now|so slow|ugh,? come on)\b", re.I)),
+    ("fan_self", re.compile(r"\b(so hot|it's hot|too hot|sweating|boiling|flustered|is it hot in here)\b", re.I)),
+    ("hand_on_heart", re.compile(r"\b(from the bottom of my heart|i mean it|i promise|i swear|so touching|my heart)\b", re.I)),
+    ("giddy", re.compile(r"\b(so excited|i can't wait|can't wait|eee+|squee+|omg omg)\b", re.I)),
+    ("curtsy", re.compile(r"\b(curtsy|my lady|milady|your majesty|at your service|pleased to meet you)\b", re.I)),
+    ("cup_ear", re.compile(r"\b(what did you say|i can't hear|say that again|come again|pardon|speak up)\b", re.I)),
+    ("hold_up", re.compile(r"\b(hold up|hold on|wait a (second|sec|minute)|one sec\w*|not so fast|stop right there)\b", re.I)),
+    ("heart_hands", re.compile(r"\b(love you all|i love you|love you guys|so much love|sending love)\b", re.I)),
+    ("ta_da", re.compile(r"\b(ta-?da+|voila|behold|presenting|and here it is)\b", re.I)),
+    ("beg", re.compile(r"\b(please,? please|pretty please|i beg|begging|i'm begging)\b", re.I)),
+    ("check_watch", re.compile(r"\b(look at the time|what time is it|running late|we're late|i'm late|"
+                               r"tick tock|any second now)\b", re.I)),
     ("shake_head", re.compile(r"\b(no|nope|never|not true|wrong|myth|doesn't|don't|can't|won't|isn't)\b", re.I)),
     ("nod", re.compile(r"\b(yes|yep|exactly|true|right|really does|it works|correct|totally)\b", re.I)),
     ("think", re.compile(r"\b(imagine|maybe|wonder|what if|picture this|think about|guess|probably|could it)\b", re.I)),
@@ -1745,7 +1756,7 @@ LINE_START_ONLY = {"side", "high", "low", "tiny", "wide", "silhouette", "back", 
                    "lead"}
 HOLD_WORDS = 4        # a camera holds at least this many words (~1.5 s) before the line cuts to another framing
 ROOMY = ("wave", "blow_kiss", "clap", "celebrate", "point", "dance", "spin", "stretch", "show_big", "jump",
-         "facepalm", "shrug", "bow")
+         "facepalm", "shrug", "bow", "heart_hands", "ta_da", "curtsy", "hold_up")
 
 
 def _special_cam(s):

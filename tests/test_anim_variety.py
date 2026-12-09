@@ -106,3 +106,33 @@ class ClipCheckParts(unittest.TestCase):
         self.assertEqual(C.part_of("J_Sec_Hair1_03"), "hair")
         self.assertEqual(C.part_of("J_Bip_C_Head"), "body")
         self.assertEqual(C.part_of("J_Bip_L_UpperLeg"), "body")
+
+
+class MoreGestures(unittest.TestCase):
+    """The second ten (2026-12-10): in the catalog, built in, and picked by the director from their words."""
+    NEW = ["fan_self", "hand_on_heart", "giddy", "curtsy", "cup_ear", "hold_up", "heart_hands", "ta_da", "beg",
+           "check_watch"]
+
+    def test_in_the_catalog(self):
+        import catalog
+        for n in self.NEW:
+            self.assertIn(n, catalog.ANIMS)
+            self.assertNotIn(n, animlib.NOT_ACTIONS)
+            self.assertNotIn(n, catalog.CAST_VERBS)
+
+    def test_director_picks_them_from_words(self):
+        import direct_story as D
+        cases = {"It's so hot in here": "fan_self", "I promise, I mean it": "hand_on_heart", "I can't wait!": "giddy",
+                 "Pleased to meet you, my lady": "curtsy", "What did you say?": "cup_ear",
+                 "Hold up, not so fast": "hold_up", "I love you all": "heart_hands", "Ta-da, behold": "ta_da",
+                 "Pretty please with a cherry": "beg", "Look at the time": "check_watch"}
+        for line, want in cases.items():
+            shots = [{"action": "idle", "line": line}]
+            D.gestures(shots)
+            self.assertEqual(shots[0]["action"], want, line)
+
+    def test_please_alone_is_no_begging(self):
+        import direct_story as D
+        shots = [{"action": "idle", "line": "Please subscribe for more"}]
+        D.gestures(shots)
+        self.assertNotEqual(shots[0]["action"], "beg")
