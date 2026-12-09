@@ -242,11 +242,34 @@ def resolved_keys(a):
     return out
 
 
-def sample(a, t, keys=None):
-    """Channel values at time t: {"armR": ..., "nod": ...}. Arm values are absolute, the rest are added."""
+def _noise(n, seed):
+    """A steady 0..1 number for (cycle, seed)."""
+    x = math.sin(n * 12.9898 + seed * 78.233) * 43758.5453
+    return x - math.floor(x)
+
+
+def _cycle(a, t, seed):
+    """(cycle number, time inside it) for a looped animation. Every cycle after the first runs a little faster or
+    slower and about half start after a short pause: an exact repeat every "length" seconds read as a machine. The
+    first cycle is the animation as made (and as checked)."""
+    L, start, n = a["length"], 0.0, 0
+    while True:
+        ln = L if n == 0 else L * (0.87 + 0.26 * _noise(n, seed))
+        pause = 0.0 if n == 0 else L * 0.3 * max(0.0, 2 * _noise(n + 500, seed) - 1)
+        if t < start + pause + ln or n > 5000:
+            return n, max(0.0, t - start - pause) * L / ln
+        start += pause + ln
+        n += 1
+
+
+def sample(a, t, keys=None, seed=0):
+    """Channel values at time t: {"armR": ..., "nod": ...}. Arm values are absolute, the rest are added.
+    seed: looped animations vary from cycle to cycle (blender_build passes one per script line)."""
     keys = keys or resolved_keys(a)
+    amp = 1.0
     if a["loop"] and a["length"] > 0:
-        t = t % a["length"]
+        n, t = _cycle(a, t, seed)
+        amp = 1.0 if n == 0 else 0.85 + 0.3 * _noise(n + 900, seed)
     if t <= keys[0][0]:
         v = dict(keys[0][1])
     elif t >= keys[-1][0]:
@@ -256,8 +279,10 @@ def sample(a, t, keys=None):
         (t0, v0), (t1, v1) = keys[i - 1], keys[i]
         u = _smooth((t - t0) / max(1e-6, t1 - t0))
         v = {n: v0.get(n, 0.0) + (v1.get(n, 0.0) - v0.get(n, 0.0)) * u for n in set(v0) | set(v1)}
+    if amp != 1.0:                                  # head / body (added) a little bigger or smaller this time
+        v = {n: (x if n[-1] in "RL" and n[:-1] in ARM_KEYS else x * amp) for n, x in v.items()}
     for s in a.get("shake") or []:
-        v[s["channel"]] = v.get(s["channel"], 0.0) + s["amount"] * math.sin(t * s["speed"] * math.tau / 2)
+        v[s["channel"]] = v.get(s["channel"], 0.0) + amp * s["amount"] * math.sin(t * s["speed"] * math.tau / 2)
     return v
 
 

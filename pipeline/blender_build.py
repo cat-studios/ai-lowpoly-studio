@@ -811,6 +811,47 @@ def wob(t, f, ph=0.0):
     return 0.65 * math.sin(t * f + ph) + 0.35 * math.sin(t * f * 2.31 + ph * 1.7 + 1.3)
 
 
+def vary(seg):
+    """Six numbers 0..1, the same for every beat of one script line and different for the next line (and for
+    someone standing elsewhere): how many nods, which hand talks, how big - so two lines never move alike."""
+    v = seg.get("_v")
+    if v is None:
+        si = seg.get("shot")
+        line = SHOTS[si].get("beat_group", si) if isinstance(si, int) and 0 <= si < len(SHOTS) else seg["f0"]
+        r = random.Random(f"{line}|{seg['p0'].x:.1f}|{seg['p0'].y:.1f}")
+        v = seg["_v"] = [r.random() for _ in range(6)]
+    return v
+
+
+def settle(t, dur, fade=0.45):
+    """1 while a gesture plays, then eases to 0: a person nods two or three times and stops - nodding for a whole
+    3-second shot read as a machine."""
+    return 1.0 - smooth((t - dur) / fade)
+
+
+def rest(p, t, T, seg, k):
+    """Standing life under a gesture, and once it has settled (k -> 0) her talking hands come back."""
+    a_idle(p, t, T, seg)
+    p["calm"] = k < 0.3
+
+
+_BLINKS = []
+
+
+def blinking(tg):
+    """Blinks at uneven gaps (1.8-5.2 s), now and then a double blink - a fixed 3.3 s beat looked mechanical."""
+    import bisect
+    if not _BLINKS:
+        r, t = random.Random(7), 0.6
+        while t < TOTAL / FPS + 12:
+            _BLINKS.append(t)
+            if r.random() < 0.2:
+                _BLINKS.append(t + 0.28)
+            t += r.uniform(1.8, 5.2)
+    i = bisect.bisect_right(_BLINKS, tg) - 1
+    return i >= 0 and tg - _BLINKS[i] < 0.13
+
+
 def hip_height():
     return float(getattr(RIG, "hip_h", HIP_Z))
 
@@ -876,8 +917,10 @@ def leg_ik(p, thigh, shin):
 # --------------------------------------------------------------------------- animations
 def a_idle(p, t, T, seg):
     """Alive standing: slow weight shift onto one leg (the other knee relaxes), chest counter-sway,
-    a drifting head and a little arm movement. Seeded per segment so two idles never match."""
-    ph = (seg["f0"] % 97) * 0.37
+    a drifting head and a little arm movement. On the video's own clock (no jump back at every cut), the phase
+    from where she stands so two people never sway in step."""
+    ph = round(seg["p0"].x) * 3.1 + round(seg["p0"].y) * 1.7
+    t = (seg["f0"] - 1) / FPS + t - seg.get("_t0", 0.0)
     sh = 0.022 * wob(t, 0.55, ph)
     p["shift"] += sh
     p["kneeL"] += max(0.0, -sh) * 5.0
@@ -1004,8 +1047,11 @@ def a_jump(p, t, T, seg):
 
 def a_wave(p, t, T, seg):
     """Arm out to the side, forearm up, hand waving from the elbow; the body leans into it."""
-    e = env(t, T, seg)
+    v = vary(seg)
+    k = settle(t, 0.35 + (3 + int(v[3] * 2)) * math.tau / 11, 0.5)      # arm up, 3-4 swings, arm down
+    e = env(t, T, seg) * k
     w = math.sin(t * 11)
+    rest(p, t, T, seg, k)
     p["raiseR"] = lerp(0.16, 1.25, e)
     p["armR"] = -0.25 * e
     p["rotR"] = 1.45 * e
@@ -1049,7 +1095,7 @@ def a_sad(p, t, T, seg):
 
 def a_angry(p, t, T, seg):
     e = env(t, T, seg, 0.15)
-    st = math.sin(t * 8)
+    st = math.sin(t * 8) * settle(t, 1.0 + 0.6 * vary(seg)[3], 0.4)     # stomps a few times, not all shot
     p["legL"] = -0.4 * max(0.0, st) * e
     p["legR"] = -0.4 * max(0.0, -st) * e
     p["kneeL"] = 0.6 * max(0.0, st) * e
@@ -1060,7 +1106,7 @@ def a_angry(p, t, T, seg):
     p["elbowL"] = p["elbowR"] = 1.4 * e + 0.15 * abs(st) * e     # fists up, shaking
     p["lean"] += 0.12 * e
     p["nod"] += 0.08 * e
-    p["turn"] += 0.08 * math.sin(t * 20) * e
+    p["turn"] += 0.08 * math.sin(t * 20) * e * abs(st) ** 0.3
     p["earL"] = p["earR"] = 0.75 * e
     p["ear_spread"] = 0.25 + 0.5 * e
     p["tail_lift"] = 0.8 * e
@@ -1086,7 +1132,10 @@ def a_think(p, t, T, seg):
 
 
 def a_laugh(p, t, T, seg):
-    e = env(t, T, seg, 0.2)
+    v = vary(seg)
+    s_k = settle(t, 1.1 + 0.7 * v[3], 0.6)
+    e = env(t, T, seg, 0.2) * s_k
+    rest(p, t, T, seg, s_k)
     k = abs(math.sin(t * 13))
     p["lean"] -= 0.12 * e
     p["bob"] += 0.015 * k * e
@@ -1134,7 +1183,9 @@ def a_spin(p, t, T, seg):
 
 
 def a_celebrate(p, t, T, seg):
-    e = env(t, T, seg, 0.15)
+    k = settle(t, 1.6 + 0.8 * vary(seg)[3], 0.6)
+    e = env(t, T, seg, 0.15) * k
+    rest(p, t, T, seg, k)
     hop = abs(math.sin(t * math.pi * 2))
     p["loc"] = p["loc"] + Vector((0, 0, 0.25 * hop * e))
     p["raiseL"] = p["raiseR"] = lerp(0.16, 1.75 + 0.2 * math.sin(t * 4 * math.pi), e)   # fist pumps
@@ -1150,14 +1201,19 @@ def a_celebrate(p, t, T, seg):
 
 
 def a_nod(p, t, T, seg):
-    e = env(t, T, seg, 0.1)
+    v = vary(seg)
+    e = env(t, T, seg, 0.1) * settle(t, (2 + int(v[3] * 2)) * math.tau / 8, 0.35) * (0.8 + 0.35 * v[4])
+    a_idle(p, t, T, seg)
     p["nod"] += 0.22 * math.sin(t * 8) * e
     p["lean"] += 0.03 * math.sin(t * 8 - 0.6) * e      # the body follows a little
     p["calm"] = True
 
 
 def a_shake_head(p, t, T, seg):
-    e = env(t, T, seg, 0.1)
+    v = vary(seg)
+    k = settle(t, (2 + int(v[3] * 2)) * math.tau / 9, 0.35)
+    e = env(t, T, seg, 0.1) * k * (0.8 + 0.35 * v[4])
+    rest(p, t, T, seg, k)
     p["turn"] += 0.38 * math.sin(t * 9) * e
     p["twist"] -= 0.05 * math.sin(t * 9 - 0.5) * e
     p["nod"] += 0.06 * e
@@ -1575,9 +1631,12 @@ def a_scared(p, t, T, seg):
 
 
 def a_blow_kiss(p, t, T, seg):
-    """Hand up to the lips, then flung out towards the camera. One kiss about every 0.8 s."""
-    e = env(t, T, seg, 0.2)
-    k = (t * 1.25) % 1.0
+    """Hand up to the lips, then flung out towards the camera - one kiss (now and then two), then she settles."""
+    n = 1 if vary(seg)[3] < 0.7 else 2
+    s_k = settle(t, n / 1.25, 0.5)
+    e = env(t, T, seg, 0.2) * s_k
+    rest(p, t, T, seg, s_k)
+    k = min(t * 1.25, n - 1e-3) % 1.0
     out = smooth(min(1.0, max(0.0, (k - 0.35) * 3.0)))     # the flick: hand leaves the lips
     # lips: arm forward and twisted in so the hand is at her mouth (raising it out to the side read as a wave);
     # the flick throws it forward and a little out, towards the camera (it used to read as pointing sideways)
@@ -1590,8 +1649,10 @@ def a_blow_kiss(p, t, T, seg):
 
 
 def a_clap(p, t, T, seg):
-    """Both hands in front of her, clapping three times a second."""
-    e = env(t, T, seg, 0.15)
+    """Both hands in front of her, four to six claps at three a second, then she settles."""
+    k = settle(t, 0.2 + (4 + int(vary(seg)[3] * 3)) / 3.0, 0.45)
+    e = env(t, T, seg, 0.15) * k
+    rest(p, t, T, seg, k)
     c = 0.5 + 0.5 * math.cos(t * math.tau * 3.0)            # 1 when the hands meet
     p["raiseL"] = p["raiseR"] = lerp(0.16, 0.9, e)
     p["elbowL"] = p["elbowR"] = lerp(0.12, 1.9 - 0.25 * c, e)
@@ -1603,8 +1664,10 @@ def a_clap(p, t, T, seg):
 
 def a_bow(p, t, T, seg):
     """A slow, polite bow: lean forward from the waist and back up, arms relaxed at her sides."""
-    e = env(t, T, seg, 0.25)
-    b = 0.5 - 0.5 * math.cos(t * math.tau / 2.6)            # 0 upright, 1 bowed
+    k = settle(t, 2.6, 0.3)
+    e = env(t, T, seg, 0.25) * k
+    rest(p, t, T, seg, k)
+    b = 0.5 - 0.5 * math.cos(min(t, 2.6) * math.tau / 2.6)  # 0 upright, 1 bowed - once
     p["lean"] += 0.55 * b * e
     p["nod"] += 0.2 * b * e
     p["raiseL"] = p["raiseR"] = lerp(0.16, 0.05, e)
@@ -1612,9 +1675,11 @@ def a_bow(p, t, T, seg):
 
 
 def a_sneeze(p, t, T, seg):
-    """Sneezes: head goes back, the breath builds, then the head snaps forward. Repeats every 1.6 s."""
-    e = env(t, T, seg, 0.1)
-    ph = (t % 1.6) / 1.6
+    """Sneezes once: head goes back, the breath builds, then the head snaps forward; then she settles."""
+    k = settle(t, 1.75, 0.5)
+    e = env(t, T, seg, 0.1) * k
+    rest(p, t, T, seg, k)
+    ph = min(t, 1.6) / 1.6
     wind = smooth(min(1.0, ph / 0.6))
     burst = max(0.0, 1.0 - abs(ph - 0.66) / 0.07)
     p["nod"] += (-0.35 * wind + 0.8 * burst) * e
@@ -1684,7 +1749,7 @@ def _anim_player(a):
 
     def play(p, t, T, seg):
         e = env(t, T, seg, 0.2)
-        for k, v in animlib.sample(a, t, keys).items():
+        for k, v in animlib.sample(a, t, keys, seed=int(vary(seg)[5] * 1000)).items():
             if k[-1] in "RL" and k[:-1] in animlib.ARM_KEYS:
                 p[k] = lerp(p[k], v, e)            # arms: go to the pose
             else:
@@ -1777,26 +1842,36 @@ def secondary(p, tg, talk_t):
     p["lean"] -= 0.012 * br                     # chest rises as she breathes in
     p["earL"] -= 0.35 * max(0.0, math.sin(tg * 1.9)) ** 40
     p["earR"] -= 0.35 * max(0.0, math.sin(tg * 1.3 + 1.0)) ** 40
-    p["blink"] = (tg % 3.3) < 0.14 or (tg % 7.9) < 0.12
+    p["blink"] = blinking(tg)
     if p["eye"][1] > 0.5 and p["blink"]:
         p["eye"][1] *= 0.1
     if talk_t is not None:
         p["talk_amt"] = abs(math.sin(talk_t * 13))
         p["mouth"][1] *= 1.0 + 2.2 * p["talk_amt"]
-        beat = max(0.0, wob(talk_t, 3.1, 0.4)) ** 1.5           # emphasis beats while talking
+        ph = p.get("gesture_ph", 0.0)                           # per line: the hands never repeat the last line
+        beat = max(0.0, wob(talk_t, 3.1, 0.4 + ph)) ** 1.5      # emphasis beats while talking
         p["nod"] += 0.03 * math.sin(talk_t * 7) + 0.06 * beat
         p["tilt"] += 0.04 * wob(talk_t, 1.7, 2.0)
         if p.get("calm"):
             s = p.get("gesture_side", "R")
             o = "L" if s == "R" else "R"
             k = p.get("gesture_scale", 1.0)         # selfie: the lens is an arm's length away - small gestures
-            g = (0.5 + 0.5 * wob(talk_t, 1.3, 1.0)) * k
+            g = (0.5 + 0.5 * wob(talk_t, 1.3, 1.0 + ph)) * k
             p["elbow" + s] += 0.9 * g + 0.3 * beat * k
             p["arm" + s] -= 0.45 * g + 0.1 * beat * k
             p["raise" + s] += 0.12 * g
             if not p.get("phone_arm"):              # the hand holding the phone stays still
-                p["elbow" + o] += 0.25 * max(0.0, wob(talk_t, 0.9, 3.0))
-                p["arm" + o] -= 0.12 * max(0.0, wob(talk_t, 0.9, 3.0))
+                p["elbow" + o] += 0.25 * max(0.0, wob(talk_t, 0.9, 3.0 + ph))
+                p["arm" + o] -= 0.12 * max(0.0, wob(talk_t, 0.9, 3.0 + ph))
+
+
+def line_hands(p, seg):
+    """Which hand talks on this line, how big and on what rhythm - one choice per script line (it used to swap
+    hands at every beat's cut, and every line moved the same way)."""
+    v = vary(seg)
+    p.setdefault("gesture_side", "R" if v[0] < 0.5 else "L")
+    p.setdefault("gesture_scale", 0.75 + 0.45 * v[1])
+    p["gesture_ph"] = math.tau * v[2]
 
 
 def write_pose(R, p, fr):
@@ -2520,7 +2595,7 @@ for who, tr in TRACKS.items():
             apply_expression(p, s["expr"])
             face_extras(p, t, s["expr"])
             ts = (fr - sf0) / FPS - float(shot.get("lead", AUDIO_LEAD))   # first shot has a longer intro
-            p.setdefault("gesture_side", "R" if s["shot"] % 2 == 0 else "L")   # holding_pose may have set it
+            line_hands(p, s)                     # holding_pose may have set the side
             if who == PRIMARY and shot.get("camera") == "selfie":
                 p["gesture_side"] = "L"          # the right hand holds the phone: she talks with her left -
                 p["gesture_scale"] = 0.35        # a little: at full size her palm filled the side of the frame
