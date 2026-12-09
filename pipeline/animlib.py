@@ -68,7 +68,7 @@ ARM = {
     "pat_up":          (-0.95, 0.25, -0.5, 0.45),   # reaching down to you, palm down (patting: with pat_down) -
     "pat_down":        (-0.8, 0.25, -0.5, 0.3),
     "hug_arms":        (-0.7, 1.1, 0.5, 1.2),      # both: arms round someone close in front (hands behind their back)
-    "hug_open":        (-0.9, 1.3, 0.0, 0.25),     # both: arms held open to the lens ("come here", a hug for you)
+    "hug_open":        (-1.2, 0.85, 0.0, 0.45),    # both: arms held open to the lens ("come here", a hug for you)
     "hug_air":         (-1.25, 0.45, -0.85, 1.25),   # both: arms closed round nobody in front (hugging the viewer)
 }
 HEAD = {   # added to whatever the head is doing (nod > 0 = down; turn > 0 = to her left)
@@ -120,12 +120,12 @@ BUILTIN = {
                            {"t": 1.4, "R": "finger_up", "head": "nod_small"}],
                   "shake": [{"channel": "nod", "amount": 0.05, "speed": 5}]},
     "hug": {"description": "A warm hug: arms round the one in front of her, head tilted, swaying a little",
-            "length": 2.0, "keys": [{"t": 0.0, "both": "rest"},
+            "length": 2.0, "hold": True, "keys": [{"t": 0.0, "both": "rest"},
                                     {"t": 0.45, "both": "hug_arms", "head": "head_tilt", "body": "lean_forward"},
                                     {"t": 2.0, "both": "hug_arms", "head": "head_tilt", "body": "lean_forward"}],
             "shake": [{"channel": "sway", "amount": 0.04, "speed": 2}]},
     "hug_you": {"description": "Arms open wide to you, then a warm squeeze in the air (a hug for the viewer)",
-                "length": 2.0, "keys": [{"t": 0.0, "both": "rest"},
+                "length": 2.0, "hold": True, "keys": [{"t": 0.0, "both": "rest"},
                                         {"t": 0.4, "both": "hug_open", "head": "head_tilt"},
                                         {"t": 1.2, "both": "hug_open", "head": "head_tilt"},
                                         {"t": 1.6, "both": "hug_air", "head": "head_tilt", "body": "lean_forward"},
@@ -182,7 +182,7 @@ def validate(a, name=""):
     length = float(a.get("length") or out[-1]["t"] or 1.0)
     return {"name": slug(a.get("name") or name), "description": str(a.get("description") or "")[:200],
             "length": round(max(0.2, min(30.0, length)), 3), "loop": bool(a.get("loop")),
-            "keys": out, "shake": shakes, **({k: a[k] for k in ("by", "checked", "created", "problem", "needs_room", "request", "score", "verified", "aliases") if k in a})}
+            "keys": out, "shake": shakes, **({k: a[k] for k in ("by", "checked", "created", "problem", "needs_room", "request", "score", "verified", "aliases", "hold") if k in a})}
 
 
 def library():
@@ -242,6 +242,14 @@ def resolved_keys(a):
     return out
 
 
+def joint_u(channel, a, b, u):
+    """Easing per joint between two poses: an elbow that bends more gets there first, one that straightens goes
+    last - moving every joint together swung the arm out straight halfway (a T-pose between rest and a hug)."""
+    if not channel.startswith("elbow") or a == b:
+        return u
+    return u ** 0.55 if b > a else u ** 1.8
+
+
 def _noise(n, seed):
     """A steady 0..1 number for (cycle, seed)."""
     x = math.sin(n * 12.9898 + seed * 78.233) * 43758.5453
@@ -278,7 +286,8 @@ def sample(a, t, keys=None, seed=0):
         i = next(j for j in range(1, len(keys)) if keys[j][0] >= t)
         (t0, v0), (t1, v1) = keys[i - 1], keys[i]
         u = _smooth((t - t0) / max(1e-6, t1 - t0))
-        v = {n: v0.get(n, 0.0) + (v1.get(n, 0.0) - v0.get(n, 0.0)) * u for n in set(v0) | set(v1)}
+        v = {n: v0.get(n, 0.0) + (v1.get(n, 0.0) - v0.get(n, 0.0)) * joint_u(n, v0.get(n, 0.0), v1.get(n, 0.0), u)
+             for n in set(v0) | set(v1)}
     if amp != 1.0:                                  # head / body (added) a little bigger or smaller this time
         v = {n: (x if n[-1] in "RL" and n[:-1] in ARM_KEYS else x * amp) for n, x in v.items()}
     for s in a.get("shake") or []:

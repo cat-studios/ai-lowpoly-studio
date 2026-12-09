@@ -823,6 +823,12 @@ def vary(seg):
     return v
 
 
+def bend(e):
+    """Elbow weight for a gesture weight e: the elbow bends first on the way in and straightens last on the way out -
+    blending every joint at once swung the arm out straight halfway (a poke / a T-pose in sneeze, facepalm, hug)."""
+    return math.sqrt(max(0.0, e))
+
+
 def settle(t, dur, fade=0.45):
     """1 while a gesture plays, then eases to 0: a person nods two or three times and stops - nodding for a whole
     3-second shot read as a machine."""
@@ -1063,14 +1069,14 @@ def a_wave(p, t, T, seg):
 
 
 def a_surprised(p, t, T, seg):
-    e = env(t, T, seg, 0.12)
+    e = env(t, T, seg, 0.12) * (1.0 - 0.4 * smooth((t - 1.0) / 0.8))   # the flinch, then the hands come down some
     hop = max(0.0, math.sin(min(1.0, t / 0.35) * math.pi)) * 0.12
     p["loc"] = p["loc"] + Vector((0, 0, hop))
     # startled: hands flung up beside her head (elbows bent, not a T-pose), easing a little after the flinch
     jolt = 1.0 + 0.15 * max(0.0, math.sin(min(1.0, t / 0.35) * math.pi))
     p["raiseL"] = p["raiseR"] = lerp(0.16, 1.05 * jolt, e)
     p["armL"] = p["armR"] = -0.4 * e
-    p["elbowL"] = p["elbowR"] = 1.5 * e
+    p["elbowL"] = p["elbowR"] = 1.5 * bend(e)
     p["lean"] -= 0.18 * e
     p["nod"] -= 0.12 * e
     p["earL"] = p["earR"] = -0.45 * e
@@ -1103,7 +1109,7 @@ def a_angry(p, t, T, seg):
     p["bob"] -= 0.04 * abs(st) * e                    # stomp down into each step
     p["raiseL"] = p["raiseR"] = lerp(0.16, 0.5, e)
     p["armL"] = p["armR"] = -0.55 * e
-    p["elbowL"] = p["elbowR"] = 1.4 * e + 0.15 * abs(st) * e     # fists up, shaking
+    p["elbowL"] = p["elbowR"] = 1.4 * bend(e) + 0.15 * abs(st) * bend(e)     # fists up, shaking
     p["lean"] += 0.12 * e
     p["nod"] += 0.08 * e
     p["turn"] += 0.08 * math.sin(t * 20) * e * abs(st) ** 0.3
@@ -1117,10 +1123,10 @@ def a_angry(p, t, T, seg):
 def a_think(p, t, T, seg):
     e = env(t, T, seg, 0.3)
     p["armR"] = -1.15 * e
-    p["elbowR"] = 2.1 * e          # hand to chin
+    p["elbowR"] = 2.1 * bend(e)          # hand to chin
     p["raiseR"] = lerp(0.16, 0.22, e)
     p["armL"] = -0.55 * e          # other arm across the body, holding the elbow
-    p["elbowL"] = 1.2 * e
+    p["elbowL"] = 1.2 * bend(e)
     p["raiseL"] = lerp(0.16, 0.05, e)
     p["tilt"] += 0.2 * e + 0.04 * wob(t, 0.8) * e
     p["nod"] -= 0.12 * e
@@ -1143,7 +1149,7 @@ def a_laugh(p, t, T, seg):
     p["sway"] += 0.05 * math.sin(t * 3) * e
     p["raiseL"] = p["raiseR"] = lerp(0.16, 0.35, e)
     p["armL"] = p["armR"] = -0.6 * e
-    p["elbowL"] = p["elbowR"] = 1.25 * e     # hands to belly
+    p["elbowL"] = p["elbowR"] = 1.25 * bend(e)     # hands to belly
 
 
 def a_dance(p, t, T, seg):
@@ -1624,7 +1630,7 @@ def a_scared(p, t, T, seg):
     p["tail_lift"] = -0.6 * e
     p["raiseL"] = p["raiseR"] = lerp(0.16, 0.3, e)
     p["armL"] = p["armR"] = -1.2 * e
-    p["elbowL"] = p["elbowR"] = 1.4 * e     # hands up to face
+    p["elbowL"] = p["elbowR"] = 1.4 * bend(e)     # hands up to face
     p["bob"] -= 0.1 * e
     p["lean"] += 0.1 * e
     p["nod"] += 0.1 * e
@@ -1641,7 +1647,7 @@ def a_blow_kiss(p, t, T, seg):
     # lips: arm forward and twisted in so the hand is at her mouth (raising it out to the side read as a wave);
     # the flick throws it forward and a little out, towards the camera (it used to read as pointing sideways)
     p["armR"] = lerp(0.0, lerp(-2.4, -1.15, out), e)
-    p["elbowR"] = lerp(0.12, lerp(2.3, 0.35, out), e)
+    p["elbowR"] = lerp(0.12, lerp(2.3, 0.35, out), bend(e))
     p["raiseR"] = lerp(0.16, lerp(0.0, 0.5, out), e)
     p["rotR"] = lerp(0.0, lerp(-1.7, 0.2, out), e)
     p["tilt"] += 0.15 * e
@@ -1655,7 +1661,7 @@ def a_clap(p, t, T, seg):
     rest(p, t, T, seg, k)
     c = 0.5 + 0.5 * math.cos(t * math.tau * 3.0)            # 1 when the hands meet
     p["raiseL"] = p["raiseR"] = lerp(0.16, 0.9, e)
-    p["elbowL"] = p["elbowR"] = lerp(0.12, 1.9 - 0.25 * c, e)
+    p["elbowL"] = p["elbowR"] = lerp(0.12, 1.9 - 0.25 * c, bend(e))
     p["armL"] = 0.35 * c * e
     p["armR"] = -0.35 * c * e
     p["lean"] += 0.05 * c * e
@@ -1689,7 +1695,7 @@ def a_sneeze(p, t, T, seg):
     # snaps down into it. Raising the arm out to the side (the old pose) read as a wave.
     arm = smooth(min(1.0, ph / 0.35)) * e
     p["armR"] = -2.3 * arm
-    p["elbowR"] = lerp(0.12, 2.4, arm)
+    p["elbowR"] = lerp(0.12, 2.4, bend(arm))
     p["raiseR"] = lerp(0.16, 0.0, arm)
     p["rotR"] = -1.6 * arm
 
@@ -1702,7 +1708,7 @@ def a_facepalm(p, t, T, seg):
     # as a salute; without the twist the hand stays beside her face, at the shoulder's width. Picked from rendered
     # variants (nod > 0 = head down).
     p["armR"] = -2.3 * e
-    p["elbowR"] = lerp(0.12, 2.4, e)
+    p["elbowR"] = lerp(0.12, 2.4, bend(e))
     p["raiseR"] = lerp(0.16, 0.0, e)
     p["rotR"] = -1.6 * e
     p["armL"] = -0.2 * e                # the other arm hangs, a little slumped
@@ -1721,9 +1727,180 @@ def a_shiver(p, t, T, seg):
     p["sway"] += 0.015 * j * e
     p["nod"] += 0.02 * j * e
     p["raiseL"] = p["raiseR"] = lerp(0.16, 0.3, e)
-    p["elbowL"] = p["elbowR"] = lerp(0.12, 1.5, e)
+    p["elbowL"] = p["elbowR"] = lerp(0.12, 1.5, bend(e))
     p["armL"] = 0.4 * e
     p["armR"] = -0.4 * e
+
+
+# --------------------------------------------------------------------------- lifelike gestures (2026-12-09)
+# Each is a few timed key poses (keyed: smooth between them, the springs add the follow-through), on top of her
+# standing life (rest), and most play once and settle. Arm poses come from animlib.ARM where one fits.
+import animlib  # noqa: E402  (the pose vocabulary)
+
+
+def keyed(t, keys):
+    """Channel values at t from [(time, {channel: value})], eased between keys; held before / after."""
+    if t <= keys[0][0]:
+        return dict(keys[0][1])
+    for (t0, a), (t1, b) in zip(keys, keys[1:]):
+        if t < t1:
+            u = smooth((t - t0) / max(1e-6, t1 - t0))
+            return {k: lerp(a.get(k, 0.0), b.get(k, 0.0), animlib.joint_u(k, a.get(k, 0.0), b.get(k, 0.0), u))
+                    for k in set(a) | set(b)}
+    return dict(keys[-1][1])
+
+
+def arm(side, pose):
+    """animlib.ARM pose (or a tuple) as this arm's channels."""
+    v = animlib.ARM[pose] if isinstance(pose, str) else pose
+    return {n + side: x for n, x in zip(animlib.ARM_KEYS, v)}
+
+
+def put(p, vals, e):
+    """Arms go to the keyed pose (weight e); everything else is added (breathing, idle and talking stay)."""
+    for k, x in vals.items():
+        if k[-1] in "LR" and k[:-1] in animlib.ARM_KEYS:
+            p[k] = lerp(p[k], x, bend(e) if k.startswith("elbow") else e)
+        else:
+            p[k] = p.get(k, 0.0) + x * e
+
+
+REST = {**arm("R", "rest"), **arm("L", "rest")}
+
+
+def a_shrug(p, t, T, seg):
+    """Who knows? Palms up and out, shoulders up quick, a head tilt, then everything drops back."""
+    v = vary(seg)
+    k = settle(t, 1.25 + 0.3 * v[3], 0.45)
+    e = env(t, T, seg, 0.12) * k
+    rest(p, t, T, seg, k)
+    tilt = 0.17 if v[4] < 0.5 else -0.17
+    up = {**arm("R", (-0.25, 0.3, 1.1, 1.35)), **arm("L", (-0.25, 0.3, 1.1, 1.35)), "bob": 0.025, "lean": -0.05, "tilt": tilt,
+          "nod": -0.06, "earL": -0.25, "earR": -0.25}
+    put(p, keyed(t, [(0.0, REST), (0.28, up), (0.85, {**up, "bob": 0.012, "tilt": tilt * 1.2}),
+                     (1.25, {**up, "bob": 0.0, "lean": 0.0})]), e)
+
+
+def a_giggle(p, t, T, seg):
+    """A hand up in front of her mouth, the other across her tummy, shoulders bouncing, head tipped away."""
+    v = vary(seg)
+    k = settle(t, 1.4 + 0.6 * v[3], 0.5)
+    e = env(t, T, seg, 0.15) * k
+    rest(p, t, T, seg, k)
+    pose = {**arm("R", (-1.7, 0.1, -0.9, 2.55)), **arm("L", "across_body"), "lean": 0.06, "nod": 0.12,
+            "tilt": 0.14, "turn": 0.15, "earL": -0.2, "earR": -0.2}
+    put(p, keyed(t, [(0.0, REST), (0.22, pose)]), e)
+    b = abs(math.sin(t * 11)) * max(0.0, 1.0 - t / 2.4)          # the giggles, dying down
+    p["bob"] += 0.012 * b * e
+    p["nod"] += 0.05 * b * e
+    p["sway"] += 0.03 * math.sin(t * 5.5) * e
+
+
+def a_hands_on_hips(p, t, T, seg):
+    """Proud: both hands on her hips, chest out, chin up, weight on one leg. Held for the shot."""
+    v = vary(seg)
+    e = env(t, T, seg, 0.3)
+    rest(p, t, T, seg, 1.0)
+    side = 1 if v[4] < 0.5 else -1
+    pose = {**arm("R", (0.2, 0.8, -1.0, 1.9)), **arm("L", (0.2, 0.8, -1.0, 1.9)), "lean": -0.08, "nod": -0.1,
+            "shift": 0.02 * side, "tilt": 0.05 * side, "tail_lift": 0.6}
+    put(p, keyed(t, [(0.0, REST), (0.35, {**pose, "lean": -0.12}), (0.7, pose)]), e)
+    p["kneeL" if side > 0 else "kneeR"] += 0.12 * e        # the other knee relaxes
+
+
+def a_impatient(p, t, T, seg):
+    """Arms crossed, weight on one leg, the other foot tapping, head tilted and turned a little away."""
+    v = vary(seg)
+    e = env(t, T, seg, 0.25)
+    rest(p, t, T, seg, 1.0)
+    put(p, keyed(t, [(0.0, REST), (0.4, {**arm("R", "arms_crossed"), **arm("L", "arms_crossed"),
+                                         "shift": 0.02, "tilt": 0.1, "turn": -0.15 if v[4] < 0.5 else 0.15,
+                                         "nod": -0.04, "lean": -0.03})]), e)
+    tap = max(0.0, math.sin(max(0.0, t - 0.5) * math.tau * 2.2)) ** 2      # front of the foot up and down
+    p["legR"] -= 0.1 * tap * e
+    p["kneeR"] += 0.22 * tap * e
+    p["kneeL"] += 0.04 * e
+    p["earL"] = p["earR"] = 0.3 * e
+
+
+def a_scratch_head(p, t, T, seg):
+    """Confused: a hand up behind her head, scratching, the head tipped towards it, a little frown of a turn."""
+    v = vary(seg)
+    k = settle(t, 1.5 + 0.7 * v[3], 0.5)
+    e = env(t, T, seg, 0.2) * k
+    rest(p, t, T, seg, k)
+    pose = {**arm("R", (-0.4, 2.0, 1.8, 2.5)), "tilt": -0.16, "turn": 0.1, "nod": 0.05, "earR": 0.35}
+    put(p, keyed(t, [(0.0, REST), (0.35, pose)]), e)
+    s = smooth(min(1.0, max(0.0, (t - 0.35) / 0.15)))
+    p["elbowR"] += 0.12 * math.sin(t * 15) * s * e
+    p["rotR"] += 0.08 * math.sin(t * 15 + 1.2) * s * e
+
+
+def a_phew(p, t, T, seg):
+    """Phew: the back of her hand wipes across her brow and flicks away, then a big sigh - shoulders drop."""
+    k = settle(t, 1.7, 0.45)
+    e = env(t, T, seg, 0.12) * k
+    rest(p, t, T, seg, k)
+    brow = {**arm("R", "hand_to_forehead"), "nod": 0.08}
+    flick = {**arm("R", (-0.35, 1.35, 0.9, 0.8)), "nod": 0.02}
+    sigh = {**arm("R", "slump"), **arm("L", "slump"), "lean": 0.1, "bob": -0.03, "nod": 0.16, "earL": 0.4, "earR": 0.4}
+    put(p, keyed(t, [(0.0, REST), (0.3, brow), (0.55, {**brow, "turn": -0.08}), (0.75, flick), (1.05, sigh),
+                     (1.7, {**sigh, "lean": 0.04, "bob": -0.01, "nod": 0.08})]), e)
+
+
+def a_fist_pump(p, t, T, seg):
+    """Yes! A fist comes up, then is yanked down to her side with a little crouch - once, sometimes twice."""
+    v = vary(seg)
+    two = v[3] > 0.6
+    k = settle(t, 1.4 if two else 1.0, 0.45)
+    e = env(t, T, seg, 0.1) * k
+    rest(p, t, T, seg, k)
+    up = {**arm("R", "fist_up"), "lean": -0.04}
+    down = {**arm("R", (-0.45, 0.2, 0.3, 2.3)), "lean": 0.12, "bob": -0.05, "nod": 0.1, "earL": -0.3, "earR": -0.3,
+            "tail_lift": 0.8}
+    keys = [(0.0, REST), (0.25, up), (0.4, down)]
+    if two:
+        keys += [(0.6, {**up, "lean": 0.0}), (0.75, down)]
+    keys.append((keys[-1][0] + 0.45, {**down, "lean": 0.05, "bob": 0.0}))
+    put(p, keyed(t, keys), e)
+
+
+def a_beckon(p, t, T, seg):
+    """Come here: a hand held out palm up, the fingers curled in two or three times, leaning in a little."""
+    v = vary(seg)
+    n = 2 + int(v[3] * 2)
+    k = settle(t, 0.35 + n * 0.5, 0.45)
+    e = env(t, T, seg, 0.15) * k
+    rest(p, t, T, seg, k)
+    put(p, keyed(t, [(0.0, REST), (0.3, {**arm("R", (-0.9, 0.35, 0.2, 0.5)), "lean": 0.06, "tilt": 0.12})]), e)
+    c = 0.5 - 0.5 * math.cos(max(0.0, t - 0.35) * math.tau / 0.5)        # each curl
+    p["elbowR"] += 0.7 * c * e
+    p["armR"] += 0.1 * c * e
+
+
+def a_shy(p, t, T, seg):
+    """Shy: hands behind her back, head down and tilted, knees in, swaying her shoulders side to side."""
+    e = env(t, T, seg, 0.35)
+    rest(p, t, T, seg, 1.0)
+    put(p, keyed(t, [(0.0, REST), (0.45, {**arm("R", "behind_back"), **arm("L", "behind_back"), "nod": 0.2,
+                                          "tilt": 0.12, "lean": 0.04, "knees_in": 0.15, "kneeL": 0.12,
+                                          "earL": 0.35, "earR": 0.35})]), e)
+    p["twist"] += 0.1 * math.sin(t * 2.4) * e
+    p["sway"] += 0.025 * math.sin(t * 2.4 + 0.6) * e
+
+
+def a_rub_hands(p, t, T, seg):
+    """Scheming: hands together in front of her chest, rubbing, leaning in with her head down."""
+    v = vary(seg)
+    e = env(t, T, seg, 0.2)
+    rest(p, t, T, seg, 1.0)
+    put(p, keyed(t, [(0.0, REST), (0.3, {**arm("R", "hands_small"), **arm("L", "hands_small"), "lean": 0.08,
+                                         "nod": 0.12, "bob": -0.01, "turn": 0.08 if v[4] < 0.5 else -0.08})]), e)
+    r = math.sin(t * 9) * settle(t, 1.6 + 0.6 * v[3], 0.4) * smooth(min(1.0, t / 0.35))
+    p["elbowR"] += 0.14 * r * e
+    p["elbowL"] -= 0.14 * r * e
+    p["rotR"] += 0.1 * r * e
+    p["rotL"] -= 0.1 * r * e
 
 
 ANIMS = {
@@ -1738,6 +1915,9 @@ ANIMS = {
     "float_up": a_float_up, "land": a_land,
     "kiss": a_kiss, "pat_head": a_touch, "poke": a_touch, "arm_around": a_touch, "cuddle": a_touch,
     "lap_sit": a_touch, "touched": a_touched,
+    "shrug": a_shrug, "giggle": a_giggle, "hands_on_hips": a_hands_on_hips, "impatient": a_impatient,
+    "scratch_head": a_scratch_head, "phew": a_phew, "fist_pump": a_fist_pump, "beckon": a_beckon,
+    "shy": a_shy, "rub_hands": a_rub_hands,
 }
 
 # animations as data (pipeline/animlib.py: the pose vocabulary + assets/anims/*.json): played like the ones above
@@ -1748,10 +1928,13 @@ def _anim_player(a):
     keys = animlib.resolved_keys(a)
 
     def play(p, t, T, seg):
-        e = env(t, T, seg, 0.2)
+        k = 1.0 if a.get("loop") or a.get("hold") else settle(t, a["length"] + 0.6, 0.5)
+        e = env(t, T, seg, 0.2) * k
+        if k < 1.0:
+            rest(p, t, T, seg, k)
         for k, v in animlib.sample(a, t, keys, seed=int(vary(seg)[5] * 1000)).items():
             if k[-1] in "RL" and k[:-1] in animlib.ARM_KEYS:
-                p[k] = lerp(p[k], v, e)            # arms: go to the pose
+                p[k] = lerp(p[k], v, bend(e) if k.startswith("elbow") else e)     # arms: go to the pose
             else:
                 p[k] = p.get(k, 0.0) + v * e       # head/body: added to what's there (breathing, talking...)
     return play
@@ -1764,7 +1947,9 @@ ANIM_EXPR = {"surprised": "surprised", "sad": "sad", "angry": "angry", "laugh": 
              "celebrate": "happy", "dance": "happy", "stretch": "happy", "scared": "surprised",
              "wave": "happy", "blow_kiss": "happy", "clap": "happy", "bow": "happy", "sneeze": "surprised",
              "facepalm": "sad", "shiver": "sad", "kiss": "kiss", "pat_head": "happy", "poke": "happy",
-             "arm_around": "happy", "cuddle": "happy", "lap_sit": "blush", "touched": "happy"}
+             "arm_around": "happy", "cuddle": "happy", "lap_sit": "blush", "touched": "happy",
+             "giggle": "happy", "hands_on_hips": "smug", "phew": "happy", "fist_pump": "happy", "beckon": "smug",
+             "shy": "blush", "rub_hands": "smug"}
 EXPRESSIONS = {
     "neutral":   dict(eye=[1.0, 1.0], brow=0.0, brow_up=0.0, mouth=[1.0, 1.0]),
     "happy":     dict(eye=[1.05, 0.3], brow=-0.1, brow_up=0.012, mouth=[1.6, 1.6]),
@@ -2529,7 +2714,8 @@ def _lifted_shots():
 
 LIFTED = _lifted_shots()
 RIGHT_ARM_ANIMS = {"wave", "point", "celebrate", "clap", "blow_kiss", "facepalm", "sneeze", "dance", "think",
-                   "float_up", "land", "fall", "float"}
+                   "float_up", "land", "fall", "float", "shrug", "giggle", "hands_on_hips", "impatient",
+                   "scratch_head", "phew", "fist_pump", "beckon", "shy", "rub_hands"}
 
 
 def selfie_pose(p, t, seg):

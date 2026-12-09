@@ -1992,6 +1992,20 @@ desktop + phone; never posted live)
   0.87-1.13x, about half after a pause of up to 0.3x, head / body / shake 0.85-1.15x; arm poses unchanged; the first
   cycle is the animation as made and checked. `_anim_player` passes a per-line seed.
 
+## 10 lifelike gestures + polish of the old ones (2026-12-09, the user: "10 more life like animations... GIFs...
+till we have about 50"; `tests/test_anim_variety.py`; dev renders `zz_check_new10`, `zz_check_pol`, `zz_check_old`, GIFs in
+`output/anim_previews/`; NOT yet rendered in production)
+- New code animations in `blender_build` (after the `keyed` / `arm` / `put` helpers: a few timed key poses on top of
+  `rest()`, arm poses from `animlib.ARM` or tuples picked from renders at 540x960): `shrug`, `giggle`, `hands_on_hips`
+  (held), `impatient` (held: arms crossed, foot tap), `scratch_head`, `phew`, `fist_pump`, `beckon`, `shy` (held, blush),
+  `rub_hands` (held). In `catalog.ANIMS`, `ANIM_EXPR`, `RIGHT_ARM_ANIMS`; `direct_story.GESTURE_CUES` picks each from
+  words (before the head shake: "I don't know" = shrug). Code anims win over a same-named file in assets/anims.
+- Polish: `bend(e)` (elbow weight = sqrt) on the old hands-to-face / crossed gestures and in `put`, and
+  `animlib.joint_u` in data animations and `keyed` - the elbow bends first and straightens last (blending all joints
+  at once swung the arm out straight: a poke in sneeze / blow kiss, a T-pose in hug_you). `hug_open` pose moved
+  forward. Data one-shot animations settle after `length` + 0.6 s unless `"hold": True` (hug, hug_you; passed through
+  `validate`). `surprised` lowers its hands 40 % after the flinch.
+
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no
   procedural tail on actor rigs); speaking people are always Actors - role match, else a generic actor in new colours
