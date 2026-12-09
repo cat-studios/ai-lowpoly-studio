@@ -92,3 +92,17 @@ class NewGestures(unittest.TestCase):
             shots = [{"action": "idle", "line": line}]
             D.gestures(shots)
             self.assertEqual(shots[0]["action"], want, line)
+
+
+class ClipCheckParts(unittest.TestCase):
+    """clipcheck sorts her vertex groups into the hands that test, the forearms, and the body they must stay out of."""
+
+    def test_parts(self):
+        import clipcheck as C
+        self.assertEqual(C.part_of("J_Bip_R_Index2"), "R_hand")
+        self.assertEqual(C.part_of("J_Bip_L_Hand"), "L_hand")
+        self.assertEqual(C.part_of("J_Bip_L_LowerArm"), "L_fore")
+        self.assertEqual(C.part_of("J_Bip_R_UpperArm"), "arm")
+        self.assertEqual(C.part_of("J_Sec_Hair1_03"), "hair")
+        self.assertEqual(C.part_of("J_Bip_C_Head"), "body")
+        self.assertEqual(C.part_of("J_Bip_L_UpperLeg"), "body")

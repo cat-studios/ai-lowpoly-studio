@@ -1194,8 +1194,10 @@ def a_celebrate(p, t, T, seg):
     rest(p, t, T, seg, k)
     hop = abs(math.sin(t * math.pi * 2))
     p["loc"] = p["loc"] + Vector((0, 0, 0.25 * hop * e))
-    p["raiseL"] = p["raiseR"] = lerp(0.16, 1.75 + 0.2 * math.sin(t * 4 * math.pi), e)   # fist pumps
-    p["armL"] = p["armR"] = -0.2 * e
+    # fist pumps, up high and a little forward: straight up (arm -0.2, raise to 1.95) went through her cat ears,
+    # lower read as a T-pose (clipcheck: arm -0.45, raise 1.62-1.78 clean)
+    p["raiseL"] = p["raiseR"] = lerp(0.16, 1.7 + 0.08 * math.sin(t * 4 * math.pi), e)
+    p["armL"] = p["armR"] = -0.45 * e
     p["rotL"] = p["rotR"] = 1.3 * e
     p["elbowL"] = p["elbowR"] = lerp(0.12, 0.7 + 0.5 * hop, e)
     p["legL"], p["legR"] = -0.2 * hop * e, 0.05 * e
@@ -1646,10 +1648,10 @@ def a_blow_kiss(p, t, T, seg):
     out = smooth(min(1.0, max(0.0, (k - 0.35) * 3.0)))     # the flick: hand leaves the lips
     # lips: arm forward and twisted in so the hand is at her mouth (raising it out to the side read as a wave);
     # the flick throws it forward and a little out, towards the camera (it used to read as pointing sideways)
-    p["armR"] = lerp(0.0, lerp(-2.4, -1.15, out), e)
+    p["armR"] = lerp(0.0, lerp(-2.3, -1.15, out), e)          # lips: (-2.3, 0, -0.5, 2.3), clipcheck clean
     p["elbowR"] = lerp(0.12, lerp(2.3, 0.35, out), bend(e))
     p["raiseR"] = lerp(0.16, lerp(0.0, 0.5, out), e)
-    p["rotR"] = lerp(0.0, lerp(-1.7, 0.2, out), e)
+    p["rotR"] = lerp(0.0, lerp(-0.5, 0.2, out), e)
     p["tilt"] += 0.15 * e
     p["sway"] += 0.04 * math.sin(t * 2.5) * e
 
@@ -1676,7 +1678,8 @@ def a_bow(p, t, T, seg):
     b = 0.5 - 0.5 * math.cos(min(t, 2.6) * math.tau / 2.6)  # 0 upright, 1 bowed - once
     p["lean"] += 0.55 * b * e
     p["nod"] += 0.2 * b * e
-    p["raiseL"] = p["raiseR"] = lerp(0.16, 0.05, e)
+    p["raiseL"] = p["raiseR"] = lerp(0.16, 0.2, e)      # hands just clear of her thighs as she leans (clipcheck)
+    p["armL"] = p["armR"] = lerp(-0.06, -0.15, e)
     p["elbowL"] = p["elbowR"] = lerp(0.12, 0.2, e)
 
 
@@ -1688,33 +1691,32 @@ def a_sneeze(p, t, T, seg):
     ph = min(t, 1.6) / 1.6
     wind = smooth(min(1.0, ph / 0.6))
     burst = max(0.0, 1.0 - abs(ph - 0.66) / 0.07)
-    p["nod"] += (-0.35 * wind + 0.8 * burst) * e
+    # into the elbow: the forearm comes up across her face, her head turned a little away so the snap doesn't drive
+    # her face through her own arm (clipcheck: the fist rests at her collar, ~3 cm contact; straight on it was 6 cm in)
+    arm = smooth(min(1.0, ph / 0.35)) * e
+    p["nod"] += (-0.15 * wind + 0.3 * burst) * e
+    p["turn"] += 0.35 * arm
     p["sway"] += 0.12 * burst * e
     p["shift"] += 0.05 * burst * e
-    # into the elbow: the forearm comes up across her mouth (arm forward, twisted in - see facepalm) and the head
-    # snaps down into it. Raising the arm out to the side (the old pose) read as a wave.
-    arm = smooth(min(1.0, ph / 0.35)) * e
-    p["armR"] = -2.3 * arm
-    p["elbowR"] = lerp(0.12, 2.4, bend(arm))
-    p["raiseR"] = lerp(0.16, 0.0, arm)
-    p["rotR"] = -1.6 * arm
+    p["armR"] = -1.9 * arm
+    p["elbowR"] = lerp(0.12, 2.2, arm)        # the arm leads (a bent elbow first swept the hand up through her face)
+    p["raiseR"] = lerp(0.16, 0.2, arm)
+    p["rotR"] = -1.0 * arm
 
 
 def a_facepalm(p, t, T, seg):
     """Hand to the forehead, head drops a little, a small sigh of a sway."""
     e = env(t, T, seg, 0.2)
-    # upper arm swung well forward and twisted in (rot < 0) so the folded forearm lies across her face, and the
-    # head drops into the hand. Raising the arm out to the side (the old pose) put the hand at the temple - it read
-    # as a salute; without the twist the hand stays beside her face, at the shoulder's width. Picked from rendered
-    # variants (nod > 0 = head down).
-    p["armR"] = -2.3 * e
-    p["elbowR"] = lerp(0.12, 2.4, bend(e))
-    p["raiseR"] = lerp(0.16, 0.0, e)
-    p["rotR"] = -1.6 * e
+    # the palm on her forehead, elbow out, head bowed into it. The forearm across her face (arm -2.3, rot -1.6) went
+    # 6 cm into her face; clean versions of it held the hand above her head. clipcheck: ~3 cm contact on 2 frames.
+    p["armR"] = lerp(-0.06, -0.3, e)
+    p["elbowR"] = lerp(0.12, 2.4, e * e)      # the arm lifts first, then the hand folds in (elbow first = through her face)
+    p["raiseR"] = lerp(0.16, 1.0, e)
+    p["rotR"] = 0.6 * e
     p["armL"] = -0.2 * e                # the other arm hangs, a little slumped
     p["elbowL"] = 0.45 * e
     p["raiseL"] = lerp(0.16, 0.08, e)
-    p["nod"] += (0.45 + 0.04 * math.sin(t * 2.0)) * e
+    p["nod"] += (0.3 + 0.04 * math.sin(t * 2.0)) * e
     p["tilt"] += 0.08 * e
     p["sway"] -= 0.03 * e
 
@@ -1787,12 +1789,12 @@ def a_giggle(p, t, T, seg):
     k = settle(t, 1.4 + 0.6 * v[3], 0.5)
     e = env(t, T, seg, 0.15) * k
     rest(p, t, T, seg, k)
-    pose = {**arm("R", (-1.7, 0.1, -0.9, 2.55)), **arm("L", "across_body"), "lean": 0.06, "nod": 0.12,
-            "tilt": 0.14, "turn": 0.15, "earL": -0.2, "earR": -0.2}
+    pose = {**arm("R", (-1.5, 0.25, -0.9, 2.0)), **arm("L", "across_body"), "lean": 0.04, "nod": 0.04,
+            "tilt": 0.1, "earL": -0.2, "earR": -0.2}         # clipcheck: clean (a deeper nod put her face in her hand)
     put(p, keyed(t, [(0.0, REST), (0.22, pose)]), e)
     b = abs(math.sin(t * 11)) * max(0.0, 1.0 - t / 2.4)          # the giggles, dying down
     p["bob"] += 0.012 * b * e
-    p["nod"] += 0.05 * b * e
+    p["nod"] += 0.03 * b * e
     p["sway"] += 0.03 * math.sin(t * 5.5) * e
 
 
@@ -1802,7 +1804,7 @@ def a_hands_on_hips(p, t, T, seg):
     e = env(t, T, seg, 0.3)
     rest(p, t, T, seg, 1.0)
     side = 1 if v[4] < 0.5 else -1
-    pose = {**arm("R", (0.2, 0.8, -1.0, 1.9)), **arm("L", (0.2, 0.8, -1.0, 1.9)), "lean": -0.08, "nod": -0.1,
+    pose = {**arm("R", "hand_on_hip"), **arm("L", "hand_on_hip"), "lean": -0.08, "nod": -0.1,
             "shift": 0.02 * side, "tilt": 0.05 * side, "tail_lift": 0.6}
     put(p, keyed(t, [(0.0, REST), (0.35, {**pose, "lean": -0.12}), (0.7, pose)]), e)
     p["kneeL" if side > 0 else "kneeR"] += 0.12 * e        # the other knee relaxes
@@ -1829,11 +1831,11 @@ def a_scratch_head(p, t, T, seg):
     k = settle(t, 1.5 + 0.7 * v[3], 0.5)
     e = env(t, T, seg, 0.2) * k
     rest(p, t, T, seg, k)
-    pose = {**arm("R", (-0.4, 2.0, 1.8, 2.5)), "tilt": -0.16, "turn": 0.1, "nod": 0.05, "earR": 0.35}
+    pose = {**arm("R", (-0.4, 2.0, 1.88, 2.2)), "tilt": -0.16, "turn": 0.1, "nod": 0.05, "earR": 0.35}
     put(p, keyed(t, [(0.0, REST), (0.35, pose)]), e)
     s = smooth(min(1.0, max(0.0, (t - 0.35) / 0.15)))
-    p["elbowR"] += 0.12 * math.sin(t * 15) * s * e
-    p["rotR"] += 0.08 * math.sin(t * 15 + 1.2) * s * e
+    p["elbowR"] += 0.07 * math.sin(t * 15) * s * e              # clipcheck: clean in elbow 2.13-2.27, rot 1.88-1.96
+    p["rotR"] += 0.04 * (1 + math.sin(t * 15 + 1.2)) * s * e
 
 
 def a_phew(p, t, T, seg):
@@ -1856,7 +1858,7 @@ def a_fist_pump(p, t, T, seg):
     e = env(t, T, seg, 0.1) * k
     rest(p, t, T, seg, k)
     up = {**arm("R", "fist_up"), "lean": -0.04}
-    down = {**arm("R", (-0.45, 0.2, 0.3, 2.3)), "lean": 0.12, "bob": -0.05, "nod": 0.1, "earL": -0.3, "earR": -0.3,
+    down = {**arm("R", (-0.35, 0.25, 0.4, 2.0)), "lean": 0.12, "bob": -0.05, "nod": 0.1, "earL": -0.3, "earR": -0.3,
             "tail_lift": 0.8}
     keys = [(0.0, REST), (0.25, up), (0.4, down)]
     if two:
@@ -1894,13 +1896,14 @@ def a_rub_hands(p, t, T, seg):
     v = vary(seg)
     e = env(t, T, seg, 0.2)
     rest(p, t, T, seg, 1.0)
-    put(p, keyed(t, [(0.0, REST), (0.3, {**arm("R", "hands_small"), **arm("L", "hands_small"), "lean": 0.08,
+    rub = (-0.95, 0.35, -0.25, 1.0)                   # hands_small a little wider: the fingers touch, not cross (clipcheck)
+    put(p, keyed(t, [(0.0, REST), (0.3, {**arm("R", rub), **arm("L", rub), "lean": 0.08,
                                          "nod": 0.12, "bob": -0.01, "turn": 0.08 if v[4] < 0.5 else -0.08})]), e)
     r = math.sin(t * 9) * settle(t, 1.6 + 0.6 * v[3], 0.4) * smooth(min(1.0, t / 0.35))
-    p["elbowR"] += 0.14 * r * e
-    p["elbowL"] -= 0.14 * r * e
-    p["rotR"] += 0.1 * r * e
-    p["rotL"] -= 0.1 * r * e
+    p["armR"] += 0.07 * r * e             # the palms slide forward and back against each other
+    p["armL"] -= 0.07 * r * e
+    p["elbowR"] += 0.05 * r * e
+    p["elbowL"] -= 0.05 * r * e
 
 
 ANIMS = {

@@ -2006,6 +2006,20 @@ till we have about 50"; `tests/test_anim_variety.py`; dev renders `zz_check_new1
   forward. Data one-shot animations settle after `length` + 0.6 s unless `"hold": True` (hug, hug_you; passed through
   `validate`). `surprised` lowers its hands 40 % after the flinch.
 
+## Hands out of her body (2026-12-10, the user: "her hands phase through her body... the next 10 should also not have that")
+- `pipeline/clipcheck.py anim1 anim2...` (dev tool, needs Blender + her model): one 3 s shot per animation built with
+  `_no_render`, then per sampled frame each hand / forearm vertex is tested against the nearest surface of the rest of
+  her (BVH + normal; `part_of` sorts vertex groups; Body head-bone vertices = hair; the Face mesh = head) -> "clean" or
+  "N cm deep (R hand into <bone>) in k/18 frames". Tolerances `DEPTH` 1.2 cm hands, `DEPTH_FORE` 3.5 cm (baggy sleeves),
+  `DEPTH_CLOTH` 2.5 cm against the skirt / hips. Every new gesture must come out clean (a 1-2 frame touch while the arm
+  passes is accepted), AND be looked at - clean poses often stop reading as the gesture (the hand above the head).
+- Fixed with it (each picked from swept variants, measured + rendered): facepalm = palm on the forehead, elbow out
+  (the forearm across the face was 6 cm in; `ARM hand_over_eyes` too); sneeze = into the arm with the head turned
+  away, the arm leads (elbow-first swept the hand through her face); celebrate arms up and a little forward (through
+  her ears); `arms_crossed` folded low (impatient); `hand_on_hip`, `hand_at_mouth`, `hand_to_forehead`,
+  `behind_back` (shy), giggle, fist pump, rub hands, scratch head, bow (hands clear of the thighs), blow kiss.
+  Left: 1-2 frame touches in giggle, phew, fist_pump, think, hug / hug_you, show_small, stretch.
+
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no
   procedural tail on actor rigs); speaking people are always Actors - role match, else a generic actor in new colours
