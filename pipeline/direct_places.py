@@ -207,6 +207,11 @@ def match_set(place, sets, policy="reuse"):
     q = _words(place)
     if not q:
         return "new:" + place
+    # a place named exactly like a ready place / map is that one ("kitchen" went to Restaurant Kitchen by turns)
+    named = sorted(k for k, v in sets.items() if v.get("kind") in FIRST_KINDS
+                   and str(v.get("name") or "").strip().lower() == place.strip().lower())
+    if named:
+        return named[0]
     airy = AIR_WORDS.search(place)
 
     def best_of(pool):

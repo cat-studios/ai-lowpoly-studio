@@ -21,7 +21,7 @@ DARK = "#2b2320"
 PINK = "#ff8fa8"
 
 CAT_WORDS = r"(?:my |the |our |a )?(?:cat|kitty|kitten|kitteh|furball|fluffball)"
-PICK_RX = re.compile(r"\b(pick(?:s|ing|ed)? (?:\w+ )?up|hold(?:s|ing)?|cuddl\w*|snuggl\w*|carry|carrying|hug(?:s|ging)?)\b", re.I)
+PICK_RX = re.compile(r"\b(pick(?:s|ing|ed)? (?:\w+ ){0,3}up|hold(?:s|ing)?|cuddl\w*|snuggl\w*|carry|carrying|hug(?:s|ging)?)\b", re.I)
 PAT_RX = re.compile(r"\b(pet(?:s|ting)?|pat(?:s|ting)?|stroke|stroking|scratch\w*|scritch\w*|boop|good (?:kitty|boy|girl)|"
                     r"who'?s a good)\b", re.I)
 
@@ -160,6 +160,21 @@ def add_to_episode(ep, cfg, log=print):
         return 0                              # the script has its own thing by that name
     cast[who] = {"type": "thing", "looks": f"her cat {c['name']}", "pet": True, "scale": 1.0}
     names = _names(c)
+    # a plain "cat" thing the director brought on in her room IS her cat (a stock cat stood beside the real one)
+    for k in [k for k, v in cast.items() if k != who and not v.get("pet") and v.get("type") != "person"
+              and names.fullmatch(k.replace("_", " "))]:
+        uses = [i for i, s in enumerate(shots) if any(e.get("who") == k for e in s.get("events") or [])
+                or str(s.get("cutaway") or "").replace("_", " ").lower() == k.replace("_", " ").lower()]
+        if uses and all(home[i] for i in uses):
+            for i in uses:
+                shots[i]["events"] = [e for e in shots[i].get("events") or [] if e.get("who") != k]
+                if str(shots[i].get("cutaway") or "").replace("_", " ").lower() == k.replace("_", " ").lower():
+                    shots[i].pop("cutaway")
+                if shots[i].get("action") == "point" and shots[i].get("at"):
+                    shots[i]["action"] = "idle"
+                    shots[i].pop("at", None)
+            cast.pop(k)
+            log(f"  her cat: plays '{k}' too")
     own_shots = CHATTY.get(c.get("chatty"), 1)
     reacts, holding, cut_lines, busy = 0, False, set(), set()
     groups, order = {}, []

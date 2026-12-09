@@ -1358,6 +1358,18 @@ in production)
   signs, her_room, cosy_game, things_beside) directed through `/api/autodirect` (no AI cast / scene steps), saved as
   `episodes/zz_test_<name>.json` with `feature_test` = what to look for, and queued. Co-star tests use your first
   other character with a model (`{co}` in the script). Dev check: all 13 directed and saved against :8766.
+  Round 2 (2026-12-09, `tests/test_feature_round2.py`): 6 more (pet, frames, places, night, furniture, holding) = 19.
+  Directing them in dev found and fixed: "was made" / "you're fine." / "Fine, but..." read as angry (`ANGRY`: `mad\b`,
+  "Fine." only as its own sentence); "the magma sits" made her sit (`sit` needs a person word before it or the line's
+  start); "pressure" = pressing (`HANDLING`); "for a second." counted off (count_off only on a line's first beat);
+  a `[sunset]` / `[night]` bracket was dropped when the time words were in a later beat (the check reads the whole
+  line; "the sun is going down" counts); `[@ kitchen]` went to Restaurant Kitchen by turns (a ready place / map NAMED
+  exactly wins); the desktop meme brought a demo "computer" beside her (template pacing `topic: False`, a MOOD_KEY);
+  a held thing on a close-up head shot was out of frame (`direct_story.frame_holds`: closeup / dramatic / macro ->
+  waist while she holds something, not a magnifier or a script camera); `settle_things` carried a demo thing into the
+  next place; her cat had a stock "cat" demo beside it in her room (`pet.add_to_episode` lets her cat play it) and
+  "pick my cat up" wasn't a pick-up (`PICK_RX` up to 3 words). Not changed: a demo thing the set already has (a house
+  in the pink suburb).
 
 ## Instagram keyword auto-reply + trial reels (2026-12-05, from the growth Reel the user sent; `tests/test_igreply.py`;
 browser-checked in dev; never run against the live API - no token in dev or production yet)

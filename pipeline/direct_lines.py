@@ -7,7 +7,10 @@ import overlays
 import sfx as sfxlib
 
 
-ANGRY = re.compile(r"\b(hate|ugh|stupid|seriously|enough|grr+|hiss\w*|angry|mad|furious|idiot|fine\.)", re.I)
+# "mad" as a whole word ("was made" was angry); a curt "Fine." / "Fine!" only as its own sentence ("you're fine." and
+# "Fine, but I'm hiding" were angry)
+ANGRY = re.compile(r"\b(hate|ugh|stupid|seriously|enough|grr+|hiss\w*|angry|mad\b|furious|idiot)|(?:^|[.!?]\s+)fine(?:[.!]|$)",
+                   re.I)
 SAD = re.compile(r"\b(sorry|sad|cry|crying|alone|miss|nobody|sigh|lonely|why me)\b", re.I)
 LAUGH = re.compile(r"\b(ha(ha)+|he(he)+|lol|lmao)\b", re.I)
 WIN = re.compile(r"\b(yay|yes!|did it|worked|win|genius|perfect|victory|finally)\b", re.I)
@@ -48,7 +51,7 @@ def mood_of(text):
 
 
 # handling something ("turn on the machine"): she points at it - at the thing she stands by if the line names none
-HANDLING = re.compile(r"\b(turn(s|ing)? (it )?on|switch(es|ing)? (it )?on|press\w*|push(es|ing)? the|"
+HANDLING = re.compile(r"\b(turn(s|ing)? (it )?on|switch(es|ing)? (it )?on|press(es|ed|ing)?|push(es|ing)? the|"
                       r"flip(s|ping)? the|button|lever|grab\w*|pick(s|ing)? up|plug\w* in)\b", re.I)
 
 # Action words: a line that says these gets that animation (checked in order; the first match wins).
@@ -67,7 +70,9 @@ ACTION_WORDS = [
     ("jump", re.compile(r"\b(jump\w*|hop|hopping|bounce\w*)\b", re.I)),
     ("stretch", re.compile(r"\b(stretch\w*|yawn\w*|wake up|woke up|good morning)\b", re.I)),
     # (not "rest" / "tired": "the rest of the day", "so tired." sat her on the floor - production 2026-12-06)
-    ("sit", re.compile(r"\b(sit|sits|sitting|sat down|sit down|take a seat|have a seat)\b", re.I)),
+    # someone sitting, not a thing ("the magma sits deep down" made her sit): a person word before it, or it opens the line
+    ("sit", re.compile(r"\b(sat down|sit(?:ting)? down|take a seat|have a seat)\b|(?:^\W*|\b(?:i|i'm|im|she|she's|we|"
+                       r"we're|let's|me|you|you're|to|just|and)\s+(?:\w+\s+)?)(?:sit|sits|sitting)\b", re.I)),
     ("look_around", re.compile(r"\b(look around|where is|where's|where did|looking for|searching)\b", re.I)),
     ("think", re.compile(r"\b(think|thinking|hmm+|wonder|ponder|maybe)\b", re.I)),
     ("nod", re.compile(r"\b(yes|yeah|sure|agree|nod\w*|exactly)\b", re.I)),
