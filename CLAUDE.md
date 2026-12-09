@@ -2020,6 +2020,19 @@ till we have about 50"; `tests/test_anim_variety.py`; dev renders `zz_check_new1
   `behind_back` (shy), giggle, fist pump, rub hands, scratch head, bow (hands clear of the thighs), blow kiss.
   Left: 1-2 frame touches in giggle, phew, fist_pump, think, hug / hug_you, show_small, stretch.
 
+## 10 more gestures (2026-12-10, the user: "next 10", toward ~50; `tests/test_anim_variety.py` MoreGestures; each
+clipcheck-clean (beg: her own hands pressed together) and checked in renders at 540x960, GIFs `output/anim_previews/`)
+- `blender_build`: `fan_self` (a hand fanning fast beside her face), `hand_on_heart`, `giddy` (fists under her chin,
+  bouncing), `curtsy` (skirt held out, a foot behind, the dip), `cup_ear` (out to the side, then folded to the ear -
+  and back the same way: straight down dropped the bent arm onto her chest), `hold_up` (both palms up: whoa),
+  `heart_hands` (arms over her head), `ta_da` (a hand swept out, the other on her hip), `beg` (prayer hands, a
+  pleading crouch), `check_watch` (the LEFT wrist up, head down to it). Catalog, ANIM_EXPR, RIGHT_ARM_ANIMS,
+  `direct_story.GESTURE_CUES` (beg only on "pretty please" / "please please" / "I beg" - a bare "please" is everywhere),
+  ROOMY (heart_hands, ta_da, curtsy, hold_up keep a medium camera).
+- Learned on the rig: no finger bones (no fist, thumbs up, peace sign - a "flex" read as hands up and was dropped);
+  with the upper arm forward, `rot` bends the forearm SIDEWAYS (rot ~0.4 brings it up in front); lowering prayer hands
+  crosses the wrists into an "X". clipcheck now reports when the worst frame is (`at`, seconds into the shot).
+
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no
   procedural tail on actor rigs); speaking people are always Actors - role match, else a generic actor in new colours

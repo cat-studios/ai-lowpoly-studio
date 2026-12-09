@@ -1906,6 +1906,134 @@ def a_rub_hands(p, t, T, seg):
     p["elbowL"] -= 0.05 * r * e
 
 
+def a_fan_self(p, t, T, seg):
+    """Hot / flustered: a hand up beside her face fanning fast, head tipped back a little, then it drops."""
+    v = vary(seg)
+    k = settle(t, 1.8 + 0.6 * v[3], 0.45)
+    e = env(t, T, seg, 0.15) * k
+    rest(p, t, T, seg, k)
+    put(p, keyed(t, [(0.0, REST), (0.3, {**arm("R", (-1.0, 0.2, 0.4, 1.5)), "nod": -0.08, "tilt": -0.08,
+                                         "lean": -0.03})]), e)
+    f = math.sin(t * 22) * smooth(min(1.0, max(0.0, (t - 0.3) / 0.15)))      # the flaps
+    p["rotR"] += 0.3 * f * e
+    p["elbowR"] += 0.12 * f * e
+
+
+def a_hand_on_heart(p, t, T, seg):
+    """Touched / sincere: a hand over her heart, head tilted, a slow breath in. Held for the shot."""
+    e = env(t, T, seg, 0.3)
+    rest(p, t, T, seg, 1.0)
+    put(p, keyed(t, [(0.0, REST), (0.45, {**arm("R", (-0.9, 0.2, -1.0, 1.8)), "nod": 0.08, "tilt": 0.1,
+                                          "earL": 0.25, "earR": 0.25})]), e)
+    b = smooth(min(1.0, max(0.0, (t - 0.4) / 0.9))) * (1 - smooth(min(1.0, max(0.0, (t - 1.5) / 1.0))))
+    p["bob"] += 0.012 * b * e          # the breath: up, then it lets go
+    p["lean"] -= 0.04 * b * e
+
+
+def a_giddy(p, t, T, seg):
+    """Can't contain it: fists under her chin, little bounces on the spot, shoulders wiggling, then she calms."""
+    v = vary(seg)
+    k = settle(t, 1.6 + 0.6 * v[3], 0.5)
+    e = env(t, T, seg, 0.12) * k
+    rest(p, t, T, seg, k)
+    put(p, keyed(t, [(0.0, REST), (0.25, {**arm("R", (-0.8, 0.3, -0.2, 1.9)), **arm("L", (-0.8, 0.3, -0.2, 1.9)),
+                                          "nod": 0.04, "earL": -0.3, "earR": -0.3, "tail_lift": 0.7})]), e)
+    h = abs(math.sin(max(0.0, t - 0.25) * math.pi * 3.2))           # the bounces (heels up and down)
+    p["bob"] += 0.022 * h * e
+    p["kneeL"] += 0.1 * (1 - h) * e
+    p["kneeR"] += 0.1 * (1 - h) * e
+    p["twist"] += 0.08 * math.sin(t * 10) * e
+    p["tilt"] += 0.06 * math.sin(t * 5) * e
+
+
+def a_curtsy(p, t, T, seg):
+    """A curtsy: her hands hold her skirt out, one foot slips behind, knees dip, head bows - then she rises."""
+    k = settle(t, 1.6, 0.45)
+    e = env(t, T, seg, 0.12) * k
+    rest(p, t, T, seg, k)
+    skirt = {**arm("R", (-0.1, 0.55, 0.0, 0.2)), **arm("L", (-0.1, 0.55, 0.0, 0.2))}
+    dip = {**skirt, "bob": -0.08, "nod": 0.22, "legR": 0.3, "kneeR": 0.35, "lean": 0.05}
+    put(p, keyed(t, [(0.0, REST), (0.3, {**skirt, "legR": 0.15}), (0.7, dip), (1.0, dip),
+                     (1.4, {**skirt, "nod": 0.05})]), e)
+
+
+def a_cup_ear(p, t, T, seg):
+    """What? I can't hear you: a hand cupped behind her ear, head turned to bring it forward, leaning in."""
+    v = vary(seg)
+    d = 1.9 + 0.6 * v[3]
+    k = settle(t, d + 0.25, 0.5)
+    e = env(t, T, seg, 0.2) * k
+    rest(p, t, T, seg, k)
+    # out to the side first, then the hand folds up to the ear - and the same way back down (straight there or back
+    # swept the hand through her chest)
+    side = arm("R", (0.0, 0.9, 1.2, 0.9))
+    ear = {**arm("R", (0.2, 0.8, 1.85, 2.6)), "tilt": -0.1, "turn": 0.2, "lean": 0.05, "earR": -0.2}
+    put(p, keyed(t, [(0.0, REST), (0.2, side), (0.45, ear),
+                     (1.0, {**ear, "tilt": -0.12, "turn": 0.24, "lean": 0.09}), (d, ear), (d + 0.25, side)]), e)
+
+
+def a_hold_up(p, t, T, seg):
+    """Whoa, hold on: both palms come up in front of her, patting the air twice, leaning back a little."""
+    v = vary(seg)
+    k = settle(t, 1.3 + 0.4 * v[3], 0.45)
+    e = env(t, T, seg, 0.1) * k
+    rest(p, t, T, seg, k)
+    up = {**arm("R", (-1.1, 0.45, 0.5, 1.6)), **arm("L", (-1.1, 0.45, 0.5, 1.6)), "lean": -0.06, "nod": -0.03}
+    put(p, keyed(t, [(0.0, REST), (0.25, up)]), e)
+    pat = max(0.0, math.sin(max(0.0, t - 0.3) * math.tau * 2.2)) * max(0.0, 1 - (t - 0.3) / 0.95)   # two pats
+    p["armR"] -= 0.12 * pat * e
+    p["armL"] -= 0.12 * pat * e
+    p["turn"] += 0.05 * math.sin(max(0.0, t - 0.3) * 12) * max(0.0, 1 - (t - 0.3) / 0.8) * e
+
+
+def a_heart_hands(p, t, T, seg):
+    """A big heart: both arms curved up over her head, hands meeting, swaying side to side."""
+    v = vary(seg)
+    k = settle(t, 1.8 + 0.6 * v[3], 0.5)
+    e = env(t, T, seg, 0.15) * k
+    rest(p, t, T, seg, k)
+    put(p, keyed(t, [(0.0, REST), (0.45, {**arm("R", (-0.5, 2.3, 1.5, 1.2)), **arm("L", (-0.5, 2.3, 1.5, 1.2)),
+                                          "nod": -0.04})]), e)
+    s = math.sin(max(0.0, t - 0.45) * 4.0)
+    p["sway"] += 0.025 * s * e
+    p["tilt"] += 0.12 * s * e
+
+
+def a_ta_da(p, t, T, seg):
+    """Ta-da! A hand sweeps up and out to the side, palm up, the other on her hip; up on her toes for a moment."""
+    k = settle(t, 1.3, 0.45)
+    e = env(t, T, seg, 0.1) * k
+    rest(p, t, T, seg, k)
+    out = {**arm("R", (-0.3, 1.1, 0.6, 0.3)), **arm("L", "hand_on_hip"), "tilt": 0.1, "lean": -0.04}
+    put(p, keyed(t, [(0.0, REST), (0.18, {**arm("R", (-0.9, 0.4, 0.3, 1.2)), "bob": 0.01}),
+                     (0.4, {**out, "bob": 0.025}), (0.8, out)]), e)
+
+
+def a_beg(p, t, T, seg):
+    """Please, please: hands pressed together under her chin, leaning in, bouncing a little on each please."""
+    v = vary(seg)
+    k = settle(t, 1.8 + 0.6 * v[3], 0.5)
+    e = env(t, T, seg, 0.15) * k
+    rest(p, t, T, seg, k)
+    put(p, keyed(t, [(0.0, REST), (0.3, {**arm("R", (-0.95, 0.15, -0.5, 1.8)), **arm("L", (-0.95, 0.15, -0.5, 1.8)),
+                                         "lean": 0.14, "tilt": 0.12, "knees_in": 0.2, "bob": -0.04, "nod": -0.05,
+                                         "earL": 0.4, "earR": 0.4})]), e)      # a pleading crouch, looking up
+    b = abs(math.sin(max(0.0, t - 0.3) * math.pi * 2.4))
+    p["bob"] -= 0.012 * b * e
+    p["nod"] += 0.04 * b * e
+
+
+def a_check_watch(p, t, T, seg):
+    """Look at the time: her left wrist comes up, her head drops to look at it, then up again."""
+    v = vary(seg)
+    k = settle(t, 1.6 + 0.4 * v[3], 0.45)
+    e = env(t, T, seg, 0.12) * k
+    rest(p, t, T, seg, k)
+    wrist = arm("L", (-0.8, 0.3, -1.0, 1.4))
+    put(p, keyed(t, [(0.0, REST), (0.3, wrist), (0.5, {**wrist, "nod": 0.25, "turn": 0.25}),
+                     (1.1, {**wrist, "nod": 0.25, "turn": 0.25}), (1.35, {**wrist, "nod": -0.03, "tilt": 0.1})]), e)
+
+
 ANIMS = {
     "blow_kiss": a_blow_kiss, "clap": a_clap, "bow": a_bow, "sneeze": a_sneeze, "facepalm": a_facepalm,
     "shiver": a_shiver,
@@ -1921,6 +2049,9 @@ ANIMS = {
     "shrug": a_shrug, "giggle": a_giggle, "hands_on_hips": a_hands_on_hips, "impatient": a_impatient,
     "scratch_head": a_scratch_head, "phew": a_phew, "fist_pump": a_fist_pump, "beckon": a_beckon,
     "shy": a_shy, "rub_hands": a_rub_hands,
+    "fan_self": a_fan_self, "hand_on_heart": a_hand_on_heart, "giddy": a_giddy, "curtsy": a_curtsy,
+    "cup_ear": a_cup_ear, "hold_up": a_hold_up, "heart_hands": a_heart_hands, "ta_da": a_ta_da, "beg": a_beg,
+    "check_watch": a_check_watch,
 }
 
 # animations as data (pipeline/animlib.py: the pose vocabulary + assets/anims/*.json): played like the ones above
@@ -1952,7 +2083,8 @@ ANIM_EXPR = {"surprised": "surprised", "sad": "sad", "angry": "angry", "laugh": 
              "facepalm": "sad", "shiver": "sad", "kiss": "kiss", "pat_head": "happy", "poke": "happy",
              "arm_around": "happy", "cuddle": "happy", "lap_sit": "blush", "touched": "happy",
              "giggle": "happy", "hands_on_hips": "smug", "phew": "happy", "fist_pump": "happy", "beckon": "smug",
-             "shy": "blush", "rub_hands": "smug"}
+             "shy": "blush", "rub_hands": "smug", "fan_self": "blush", "hand_on_heart": "happy", "giddy": "happy",
+             "curtsy": "happy", "heart_hands": "happy", "ta_da": "happy", "beg": "sad"}
 EXPRESSIONS = {
     "neutral":   dict(eye=[1.0, 1.0], brow=0.0, brow_up=0.0, mouth=[1.0, 1.0]),
     "happy":     dict(eye=[1.05, 0.3], brow=-0.1, brow_up=0.012, mouth=[1.6, 1.6]),
@@ -2718,7 +2850,8 @@ def _lifted_shots():
 LIFTED = _lifted_shots()
 RIGHT_ARM_ANIMS = {"wave", "point", "celebrate", "clap", "blow_kiss", "facepalm", "sneeze", "dance", "think",
                    "float_up", "land", "fall", "float", "shrug", "giggle", "hands_on_hips", "impatient",
-                   "scratch_head", "phew", "fist_pump", "beckon", "shy", "rub_hands"}
+                   "scratch_head", "phew", "fist_pump", "beckon", "shy", "rub_hands", "fan_self", "hand_on_heart",
+                   "giddy", "curtsy", "cup_ear", "hold_up", "heart_hands", "ta_da", "beg", "check_watch"}
 
 
 def selfie_pose(p, t, seg):

@@ -67,7 +67,7 @@ def inside_blender(out_path):
     report = {}
     dg = bpy.context.evaluated_depsgraph_get()
     for si, shot in enumerate(timing["shots"]):
-        worst = {"depth": 0.0, "where": "", "frames": 0, "checked": 0}
+        worst = {"depth": 0.0, "where": "", "frames": 0, "checked": 0, "at": 0.0}
         for fr in range(shot["f0"], shot["f0"] + shot["n"], STEP):
             scene.frame_set(fr)
             dg = bpy.context.evaluated_depsgraph_get()
@@ -113,6 +113,7 @@ def inside_blender(out_path):
                         if -d > worst["depth"]:
                             worst["depth"] = -d
                             worst["where"] = f"{k.replace('_', ' ')} into {pbone[keep[idx]]}"
+                            worst["at"] = round((fr - shot["f0"]) / timing.get("fps", 24), 2)   # seconds into the shot
             worst["checked"] += 1
             worst["frames"] += hit_any
         report[names[si]] = worst
@@ -153,5 +154,5 @@ if __name__ == "__main__":
         sys.path.insert(0, str(ROOT / "pipeline"))
         res = check(args)
         for a, w in res.items():
-            mark = "clean" if not w["frames"] else f"{w['depth'] * 100:.1f} cm deep ({w['where']}) in {w['frames']}/{w['checked']} frames"
+            mark = "clean" if not w["frames"] else f"{w['depth'] * 100:.1f} cm deep ({w['where']}) in {w['frames']}/{w['checked']} frames, worst at {w.get('at', 0)} s"
             print(f"{a:16} {mark}")
