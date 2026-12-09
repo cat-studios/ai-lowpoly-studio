@@ -47,6 +47,17 @@ ANIMS = {
     "cuddle": ("Snuggle up to the one beside her", False),
     "arm_around": ("Put an arm round the one beside her", False),
     "lap_sit": ("Sit on the lap of the one beside her", False),
+    # lifelike gestures (2026-12-09)
+    "shrug": ("Shrug: palms up, shoulders up - who knows?", False),
+    "giggle": ("Giggle behind her hand", False),
+    "hands_on_hips": ("Hands on hips, chin up - proud", False),
+    "impatient": ("Arms crossed, tapping her foot", False),
+    "scratch_head": ("Scratch her head - confused", False),
+    "phew": ("Wipe her brow, then a big sigh of relief", False),
+    "fist_pump": ("Fist pump - yes!", False),
+    "beckon": ("Beckon: come here", False),
+    "shy": ("Shy: hands behind her back, swaying", False),
+    "rub_hands": ("Rub her hands together - scheming", False),
 }
 MOVE_ANIMS = {k for k, (_, moves) in ANIMS.items() if moves}
 

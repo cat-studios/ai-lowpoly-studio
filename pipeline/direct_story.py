@@ -1073,6 +1073,17 @@ GESTURE_CUES = [
                             r"tall|taller|tallest|wide|everywhere|entire|whole planet|whole world)\b", re.I)),
     ("show_small", re.compile(r"\b(tiny|teeny|microscopic|miniature|little bit|smaller|smallest|so small|this small|"
                               r"a pinch|barely)\b", re.I)),
+    # lifelike gestures (2026-12-09) - before the head shake, which would take "I don't know"
+    ("shrug", re.compile(r"\b(who knows|no idea|i don't know|i dunno|dunno|beats me|not sure|who cares)\b", re.I)),
+    ("phew", re.compile(r"\b(phew|close one|that was close|what a relief|we made it|i survived)\b", re.I)),
+    ("scratch_head", re.compile(r"\b(confus\w*|makes no sense|wait,? what|how does that even)\b", re.I)),
+    ("fist_pump", re.compile(r"\b(let's go|yes!|we did it|i did it|nailed it|victory)", re.I)),
+    ("giggle", re.compile(r"\b(hehe+|hee hee|tee ?hee|giggl\w*)\b", re.I)),
+    ("beckon", re.compile(r"\b(come here|come closer|follow me|lean in|psst)\b", re.I)),
+    ("shy", re.compile(r"\b(i'm shy|so shy|embarrass\w*|i confess|a crush)\b", re.I)),
+    ("rub_hands", re.compile(r"\b(evil plan|my plan|scheme|scheming|mwa+h+a+\w*|muaha\w*|devious)\b", re.I)),
+    ("hands_on_hips", re.compile(r"\b(so proud|i'm proud|obviously|told you so|i told you|like a boss)\b", re.I)),
+    ("impatient", re.compile(r"\b(hurry up|still waiting|took forever|any minute now|so slow|ugh,? come on)\b", re.I)),
     ("shake_head", re.compile(r"\b(no|nope|never|not true|wrong|myth|doesn't|don't|can't|won't|isn't)\b", re.I)),
     ("nod", re.compile(r"\b(yes|yep|exactly|true|right|really does|it works|correct|totally)\b", re.I)),
     ("think", re.compile(r"\b(imagine|maybe|wonder|what if|picture this|think about|guess|probably|could it)\b", re.I)),

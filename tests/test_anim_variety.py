@@ -53,3 +53,42 @@ class Loops(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Polish(unittest.TestCase):
+    def test_elbow_bends_first_straightens_last(self):
+        self.assertGreater(animlib.joint_u("elbowR", 0.1, 2.0, 0.3), 0.3)     # bending: ahead
+        self.assertLess(animlib.joint_u("elbowR", 2.0, 0.1, 0.3), 0.3)        # straightening: behind
+        self.assertEqual(animlib.joint_u("armR", 0.1, 2.0, 0.3), 0.3)         # other joints: as they were
+
+    def test_hugs_hold_gestures_settle(self):
+        lib = animlib.library()
+        self.assertTrue(lib["hug"].get("hold") and lib["hug_you"].get("hold"))
+        self.assertFalse(lib["show_big"].get("hold"))
+
+    def test_hug_open_is_not_a_t_pose(self):
+        arm, raise_, rot, elbow = animlib.ARM["hug_open"]
+        self.assertLess(raise_, 1.0)            # arms forward to the lens, not straight out to the sides
+
+
+class NewGestures(unittest.TestCase):
+    NEW = ["shrug", "giggle", "hands_on_hips", "impatient", "scratch_head", "phew", "fist_pump", "beckon", "shy",
+           "rub_hands"]
+
+    def test_in_the_catalog(self):
+        import catalog
+        for n in self.NEW:
+            self.assertIn(n, catalog.ANIMS)
+            self.assertNotIn(n, animlib.NOT_ACTIONS)
+
+    def test_director_picks_them_from_words(self):
+        import direct_story as D
+        cases = {"I don't know, who knows?": "shrug", "Phew, that was close": "phew",
+                 "Wait, what? That makes no sense": "scratch_head", "Let's go!": "fist_pump", "Hehe, gotcha": "giggle",
+                 "Come here, I'll show you": "beckon", "Okay I confess, a crush": "shy",
+                 "My evil plan is simple": "rub_hands", "Obviously I was right": "hands_on_hips",
+                 "Hurry up already": "impatient", "No, that's wrong": "shake_head", "Yes, exactly": "nod"}
+        for line, want in cases.items():
+            shots = [{"action": "idle", "line": line}]
+            D.gestures(shots)
+            self.assertEqual(shots[0]["action"], want, line)
