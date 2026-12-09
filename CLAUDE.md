@@ -1283,7 +1283,7 @@ from dev against the user's Redlib and Arctic Shift, not yet run from production
   off. Live in dev with the user's two subreddits: 80 posts -> 71 after the words -> 23 ideas in 26 s.
 - **Reddit first** (the user, 2026-12-07: "it has way more unique ideas"; `tests/test_reddit_first.py`):
   `weekly.pick` (auto-make, weekly plan) uses the pool in tiers - starred, then `PREFER_SOURCES` (reddit), then the
-  rest - each used up before the next, kinds mixed inside a tier; `ideas.fresh` (the 🔥 cards) sorts the same way.
+  rest - each used up before the next, kinds mixed inside a tier; `ideas.fresh` (the 🔥 cards) sorts the same way. Random videos take their topic from the ideas too (2026-12-09, the user: "a lot of the random videos do not use the ideas from reddit"): idle auto-make gives each random item a left-over `weekly.pick` idea (`randomvid.item(idea=)` - topic, angle, id so it's marked used; the topic cards only when none is left) and the browser's 🎲 topic step deals two 🔥 idea cards of three.
 
 ## Settings page redesign + Ideas pull buttons (2026-12-05, the user: "the settings page is messy", "a maintenance
 tab", "split up the AI tools tab"; `tests/test_ideas_pull.py`; browser-checked in dev, desktop + phone)

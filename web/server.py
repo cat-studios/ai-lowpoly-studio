@@ -340,8 +340,8 @@ def run_idle_batch(cfg):
     for _ in range(count):
         if ideas and random.random() * 100 >= chance:
             items.append(ideas.pop(0))
-        else:
-            items.append(randomvid.item(template_ids=kinds))
+        else:   # a random video's topic is a fresh idea too (Reddit first) - the topic cards only when none is left
+            items.append(randomvid.item(template_ids=kinds, idea=ideas.pop(0) if ideas else None))
     # a regular guest now and then (the one who fits the topic), a fitting set reused most of the time
     autopick.plan_items(items, weekly.regulars(), cfg.get("guest_chance", 40), cfg.get("new_set_chance", 30),
                         co_star_chance=cfg.get("co_star_chance", 25))
