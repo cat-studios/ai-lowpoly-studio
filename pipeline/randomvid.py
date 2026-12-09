@@ -52,13 +52,16 @@ def light_for(time_card):
     return next((LIGHT[w] for w in time_card.replace("-", " ").split() if w in LIGHT), "")
 
 
-def item(rng=random, template_ids=()):
-    """One random video, as an idea for batch.py: picks the way the 🎲 card deck does."""
+def item(rng=random, template_ids=(), idea=None):
+    """One random video, as an idea for batch.py: picks the way the 🎲 card deck does. With `idea` (a fresh one from
+    the ideas DB - Reddit first) its topic replaces the topic card's and it is marked used."""
     pick = {k: rng.choice(v) for k, v in CARDS.items()}
     kinds = [t for t in template_ids if t not in NEEDS_CO_STAR]
     kind = rng.choice(kinds) if kinds else "what_if"
     lo, hi = lines_for(pick["length"])
-    return {"id": None, "topic": pick["topic"], "angle": "", "template": kind, "titles": [],
+    idea = idea or {}
+    return {"id": idea.get("id"), "topic": idea.get("topic") or pick["topic"], "angle": idea.get("angle") or "",
+            "trend": idea.get("trend") or "", "titles": idea.get("titles") or [], "template": kind,
             "random": {"scene": pick["scene"], "tone": pick["tone"], "guest": pick["guest"], "time": pick["time"],
                        "length": pick["length"], "lines": [lo, hi], "light": light_for(pick["time"]),
                        "style": rng.choice(STYLES)}}

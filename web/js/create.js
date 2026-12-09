@@ -283,7 +283,7 @@ function mwMagic(box, text) {        // a short pause with a working ring betwee
 
 async function openMakeWizard() {
   const picks = {};
-  // today's trending ideas join the topic cards (one of each three shown, marked 🔥)
+  // today's ideas (Reddit first) join the topic cards (two of each three shown, marked 🔥)
   const trend = ((await api("GET", "/api/ideas/fresh?n=12").catch(() => ({ ideas: [] }))).ideas || []);
   const trendCards = trend.map((it) => "🔥 " + it.topic);
   // the kind of video comes first (templates: pacing and content - the look is the same for all)
@@ -300,7 +300,7 @@ async function openMakeWizard() {
         const st = MW_STEPS[i];
         await mwMagic(box, i === 0 ? "Picking ideas…" : ["Dealing three cards…", "Picking the next cards…"][i % 2]);
         const deal = (not = []) => (st.key === "topic" && trendCards.length
-          ? [...mwPick(trendCards, 1, not), ...mwPick(st.cards, 2, not)].sort(() => Math.random() - 0.5) : mwPick(st.cards, 3, not));
+          ? [...mwPick(trendCards, 2, not), ...mwPick(st.cards, 1, not)].sort(() => Math.random() - 0.5) : mwPick(st.cards, 3, not));
         let shown = deal();
         const draw = () => {
           box.innerHTML = `<div class="mw-step">
