@@ -41,9 +41,9 @@ ARM = {
     "rest":            (-0.06, 0.16, 0.0, 0.12),    # hanging relaxed (default pose)
     "slump":           (-0.2, 0.08, 0.0, 0.45),     # hanging, a little bent (tired, defeated)
     "hand_to_chin":    (-1.15, 0.22, 0.0, 2.1),     # think
-    "hand_at_mouth":   (-2.3, 0.0, -1.6, 2.4),      # forearm across the mouth (sneeze, oops, giggle, gasp)
-    "hand_over_eyes":  (-2.3, 0.0, -1.6, 2.4),      # = hand_at_mouth with "head_down" (facepalm, crying, peek)
-    "hand_to_forehead": (-0.6, 1.0, 0.6, 2.4),     # fingertips at the brow, elbow out (checked: reads as a salute) - hand at the temple/forehead (salute, "phew", shading the eyes)
+    "hand_at_mouth":   (-2.3, 0.0, -0.5, 2.3),      # hand at the mouth (oops, giggle, gasp, blow kiss) - clipcheck clean (was 7 cm in)
+    "hand_over_eyes":  (-0.3, 1.0, 0.6, 2.4),       # palm on the forehead, elbow out (facepalm, "oh no", crying) - clipcheck: contact only (the forearm-across-the-face pose was 6 cm in)
+    "hand_to_forehead": (-0.3, 1.15, 0.6, 2.4),    # fingertips at the brow, elbow out (salute, "phew", shading the eyes) - clipcheck clean (was 3.5 cm in)
     "arm_forward":     (-1.15, 0.5, 0.2, 0.35),     # thrown forward, open hand (blow kiss, "here!", offering)
     "reach_forward":   (-1.4, 0.2, 0.0, 0.15),      # straight out in front (grab, press, push)
     "point_side":      (-0.7, 1.0, 0.25, 0.22),     # pointing out to her side
@@ -53,12 +53,12 @@ ARM = {
     "fist_up":         (-0.55, 0.5, 0.0, 1.4),      # fist raised in front (angry, determined, "let's go")
     "across_body":     (-0.55, 0.05, 0.0, 1.2),     # forearm across the tummy (holding the other elbow, shy)
     "palm_up_out":     (-0.5, 0.55, 0.9, 1.3),      # forearm out, palm up (shrug, "who knows?", presenting)
-    "hand_on_hip":     (0.35, 0.55, -0.9, 1.7),     # hand on the hip (sassy, impatient, proud)
-    "behind_back":     (0.45, 0.1, 0.0, 0.6),       # arm behind her back (shy, innocent, hiding something)
+    "hand_on_hip":     (0.35, 1.0, -0.7, 1.6),      # hand on the hip, elbow out (sassy, proud) - clipcheck: clean (was 0.55 raise: 5 cm into her chest)
+    "behind_back":     (0.45, 0.2, 0.0, 0.6),       # arm behind her back (shy, innocent, hiding something) - clipcheck clean (raise 0.1 was in her thighs)
     # both arms (use "both"), each picked from rendered variants (2026-11-25):
     "hands_on_head":   (-0.45, 1.9, 1.7, 2.4),      # hands behind/on the head, elbows out (relaxed, "oh no", stunned)
     "praying_hands":   (-0.75, 0.15, -0.5, 2.0),    # hands together under the chin (please, pleading, hoping)
-    "arms_crossed":    (-1.0, 0.15, -1.3, 1.9),     # forearms crossed tight over the chest (grumpy, "no", stubborn)
+    "arms_crossed":    (-0.85, 0.15, -1.2, 1.9),    # arms folded low, hands tucked (grumpy, "no", stubborn) - clipcheck: 2 cm contact (was 3.6 cm in; clean versions read as an "X")
     "cover_ears":      (-0.15, 1.0, 1.0, 2.6),      # hands over the ears (too loud, "la la la", not listening)
     "hug_self":        (-0.95, 0.55, -1.0, 2.1),    # hands to the other shoulders (cold, scared, cosy, shy)
     # gestures for "show it, don't just say it" (a viewer, 2026-12-03), each picked from 2-3 rendered variants:
@@ -224,8 +224,6 @@ def _channels(k, prev):
         pose = k.get(side) or prev.get(side) or "rest"
         for name, val in zip(ARM_KEYS, ARM[pose]):
             v[name + side] = val
-        if pose == "hand_over_eyes":               # the hand only reaches the eyes with the head bowed into it
-            v["nod"] = v.get("nod", 0.0) + 0.2
     for slot, table in (("head", HEAD), ("body", BODY)):
         for name, val in table.get(k.get(slot, ""), {}).items():
             v[name] = v.get(name, 0.0) + val
