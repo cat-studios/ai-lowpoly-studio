@@ -2098,6 +2098,14 @@ went through her head")
 - Dropped: conduct (two raised hands read as "hands up"). Strips for checking are now 4 frames a second: the duck's
   X over her face fell between the old 2.4 a second.
 
+## Seventh 10 gestures (2026-12-10, `tests/test_anim_variety.py` SeventhTen)
+- `lasso` (high and out like reach up, circling by arm / raise - turning the forearm and going straight overhead hit
+  her ears; it stops twirling before coming down by the side), `jump_rope`, `wipe` (wax on), `rawr`, `kayak` (each hand
+  stays on its side of the paddle; the high hand at chest height - at her face it read as eating), `climb` (between
+  reaches BOTH arms swing out wide - passing in front, the falling forearm hit her head), `surf`, `tug`, `brush_teeth`
+  (in and out like nom, scrubbing by raise), `texting` (hands meet at her chest - more turned in, they crossed in an X).
+- Dropped: mime wall (two palms up read as "hands up"; rawr took its place).
+
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no
   procedural tail on actor rigs); speaking people are always Actors - role match, else a generic actor in new colours

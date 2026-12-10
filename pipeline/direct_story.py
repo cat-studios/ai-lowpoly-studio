@@ -1134,6 +1134,16 @@ GESTURE_CUES = [
     ("hula", re.compile(r"\b(hula|aloha|hawaii\w*|luau)\b", re.I)),
     ("rock_baby", re.compile(r"\b(baby|lullaby|rock-?a-?bye|newborn)\b", re.I)),
     ("sob", re.compile(r"\b(sob\w*|boo-?hoo|i'm crying|wah+)\b", re.I)),
+    ("lasso", re.compile(r"\b(yee-?haw|lasso|rodeo|giddy-?up|cowgirl|cowboy)\b", re.I)),
+    ("jump_rope", re.compile(r"\b(jump(ing)? rope|skipping rope|skip rope)\b", re.I)),
+    ("wipe", re.compile(r"\b(wax on|wipe it|wiping|polish(ing)? the|scrub\w*)\b", re.I)),
+    ("rawr", re.compile(r"\b(rawr+|roar+|grr+|i'm a monster|dinosaur)\b", re.I)),
+    ("kayak", re.compile(r"\b(kayak\w*|canoe\w*|row(ing)? the boat|row,? row)\b", re.I)),
+    ("climb", re.compile(r"\b(climb\w*|ladder)\b", re.I)),
+    ("surf", re.compile(r"\b(surf\w*|cowabunga|ride the wave|catch a wave)\b", re.I)),
+    ("tug", re.compile(r"\b(tug of war|heave,? ho|pull harder)\b", re.I)),
+    ("brush_teeth", re.compile(r"\b(brush(ing)? (my|your|her) teeth|toothbrush|toothpaste)\b", re.I)),
+    ("texting", re.compile(r"\b(texting|text(ed)? (you|him|her|me) back|left on read|scrolling)\b", re.I)),
     ("check_watch", re.compile(r"\b(look at the time|what time is it|running late|we're late|i'm late|"
                                r"tick tock|any second now)\b", re.I)),
     ("shake_head", re.compile(r"\b(no|nope|never|not true|wrong|myth|doesn't|don't|can't|won't|isn't)\b", re.I)),
@@ -1800,7 +1810,7 @@ ROOMY = ("wave", "blow_kiss", "clap", "celebrate", "point", "dance", "spin", "st
          "facepalm", "shrug", "bow", "heart_hands", "ta_da", "curtsy", "hold_up", "wave_big", "jazz_hands",
          "air_guitar", "swoon", "overwhelmed", "reach_up", "push", "kick", "tantrum", "march", "boxing", "swim", "flap", "zombie",
         "airplane", "knee_slap", "shake_fist", "disco", "robot", "air_drums",
-        "golf", "hula")
+        "golf", "hula", "lasso", "jump_rope", "rawr", "kayak", "climb", "surf", "tug")
 
 
 def _special_cam(s):

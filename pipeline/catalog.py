@@ -109,6 +109,16 @@ ANIMS = {
     "hula": ("Hula: hips swaying, arms flowing", False),
     "rock_baby": ("Cradle and rock a baby", False),
     "sob": ("Sob into her hands", False),
+    "lasso": ("Twirl a lasso over her head", False),
+    "jump_rope": ("Skip with a jump rope", False),
+    "wipe": ("Wax on, wax off: wipe big circles", False),
+    "rawr": ("Rawr! A monster pose with a stomp", False),
+    "kayak": ("Paddle a kayak, side to side", False),
+    "climb": ("Climb a ladder, hand over hand", False),
+    "surf": ("Surf a wave, arms out", False),
+    "tug": ("Tug of war, leaning back", False),
+    "brush_teeth": ("Brush her teeth", False),
+    "texting": ("Texting on her phone, head down", False),
 }
 MOVE_ANIMS = {k for k, (_, moves) in ANIMS.items() if moves}
 BUILTIN_ANIMS = set(ANIMS)       # hand-built in blender_build (+ animlib's built-in data ones, added below)
@@ -140,7 +150,10 @@ ANIM_SYNONYMS = {
     "airplane": "plane fly flying", "shake_fist": "curse_you",
     "disco": "boogie", "robot": "robotic", "yoga_tree": "yoga meditate balance", "doze": "nod_off drowsing snooze",
     "air_drums": "drum drumming drummer", "dj": "deejay scratch", "golf": "golfing golfer", "hula": "luau",
-    "rock_baby": "cradle lullaby", "sob": "weep bawl wail", "kneel": "pray", "lie_down": "lie sleep nap", "dance": "boogie",
+    "rock_baby": "cradle lullaby", "sob": "weep bawl wail",
+    "lasso": "yeehaw cowgirl cowboy rodeo", "jump_rope": "skip skipping", "wipe": "clean polish wax scrub",
+    "rawr": "roar monster growl", "kayak": "canoe row rowing", "climb": "climbing ladder", "surf": "surfing surfer",
+    "tug": "pull pulling heave_ho", "brush_teeth": "toothbrush", "texting": "text phone scroll scrolling", "kneel": "pray", "lie_down": "lie sleep nap", "dance": "boogie",
     "hug_you": "embrace", "blow_kiss": "kiss_you mwah", "stretch": "limber",
 }
 _SYN = {w: a for a, ws in ANIM_SYNONYMS.items() for w in ws.split()}
