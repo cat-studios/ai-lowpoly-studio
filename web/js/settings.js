@@ -213,8 +213,7 @@ const S_TABS = {
   auto: ["🌙 Auto-make", [
     ["🌙 Idle auto-make (the studio makes videos while nobody uses it)", [
       ["idle.live", "", "idlelive"],
-      ["idle.on", "Auto-make when idle", "switch", {}, "When nobody has used the studio for the time below and nothing is rendering, it makes videos from fresh ideas. The switch works at once (no Save needed); while it's on, a 🌙 shows in the top bar. No daily limit: it keeps going while the studio is quiet (it pauses when the disk has under 15 GB free). Never reaches Postiz - these stay on your Videos page."],
-      ["idle.minutes", "Quiet minutes before it starts", "range", { min: 5, max: 120, step: 5 }, "Polling and the status dot don't count as using the studio."],
+      ["idle.on", "Auto-make videos", "switch", {}, "On: it makes videos from fresh ideas one round after another, for as long as it's on (each round waits for whatever is already rendering). Off: it makes nothing. The switch works at once (no Save needed); while it's on, a 🌙 shows in the top bar. It pauses when the disk has under 15 GB free. Never reaches Postiz - these stay on your Videos page."],
       ["idle.count", "Videos each time", "range", { min: 1, max: 3, step: 1 }],
       ["idle.random_chance", "Random videos, in %", "range", { min: 0, max: 100, step: 10 }, "Each video is a random one (a place, vibe, guest, time and length from the 🎲 cards) this often; the rest come from fresh ideas. 0 = ideas only, 100 = random only."],
       ["idle.brainrot_chance", "🧠 Brain rot videos, in %", "range", { min: 0, max: 100, step: 10 }, "This often an idle video is made in brain rot mode (words and pacing: the Brain rot mode tab). 0 = never."],
@@ -625,8 +624,7 @@ function drawSettingsTab(st) {
       <div class="muted small" style="margin-top:4px">Do this on the PC the studio runs on: TikTok sends you back to it. In your TikTok app's Login Kit settings, add this redirect URI exactly: <code id="tt-redirect">…</code>. 💾 Save the client key and secret first.</div></div>`;
     else if (type === "zipcheck") return `<div class="row small" style="gap:8px;align-items:center;margin:4px 0 8px"><span id="zip-check" class="muted">…</span><button type="button" id="zip-recheck" class="ghost small" title="Check again">🔄</button></div>`;
     else if (type === "petpreview") return `<div class="pet-prev"><svg id="pet-svg" viewBox="-0.3 -0.56 0.6 0.6" width="180" height="180"></svg><p class="muted small" style="margin:0">Her cat from the front - the colours change as you pick them. Save to use it in the next video.</p></div>`;
-    else if (type === "idlelive") return `<div id="idle-live" class="idle-live small">${idleText(IDLE)}</div>
-      <div class="row small" style="gap:8px;align-items:center;margin:4px 0 8px"><button type="button" id="idle-now" class="small" title="One auto-make round right now with the settings below - no waiting for a quiet spell. Works with the switch off and leaves it as it is.">▶ Make videos now</button><span class="muted">one round now, with the settings below - the switch stays as it is</span></div>`;
+    else if (type === "idlelive") return `<div id="idle-live" class="idle-live small">${idleText(IDLE)}</div>`;
     else if (type === "select") input = `<select data-key="${key}">${options(opts.map(String), String(v), (typeof o.labels === "function" ? o.labels() : o.labels) || {})}</select>`;
     else if (type === "text") input = `<input type="text" data-key="${key}" value="${esc(v)}" placeholder="${esc(o.placeholder || "")}">`;
     else if (type === "password") input = `<input type="password" data-key="${key}" value="${esc(v || "")}" autocomplete="off" placeholder="${v ? "" : "paste your key"}">${v === "__saved__" ? '<span class="pill ok">saved</span>' : ""}`;
@@ -885,15 +883,6 @@ function drawSettingsTab(st) {
     box.innerHTML = `${r.on ? "🟢 On" : "⚪ Off"} · ${r.videos || 0} video(s) with a keyword · ${r.sent || 0} DM(s) sent in all<br>${last}`;
   };
   if ($("#ig-check", body)) { igCheck(); $("#ig-recheck", body).onclick = guard(igCheck); document.addEventListener("settings-saved", igCheck, { once: true }); }
-  if ($("#idle-now", body)) $("#idle-now", body).onclick = guard(async (e) => busy(e.currentTarget, "▶ Starting…", async () => {
-    const n = Math.max(1, Math.min(3, +((META.settings?.idle || {}).count || 1)));
-    if (!await uiConfirm(`Make ${n} video${n > 1 ? "s" : ""} now with your auto-make settings?`, { ok: "▶ Make them" })) return;
-    const r = await api("POST", "/api/idle/run");
-    if (r.error) return toast("Not started: " + r.error, true);
-    IDLE = r; drawIdle();
-    toast("Auto-make started - the batch shows in the jobs at the top right");
-    setTimeout(refreshIdle, 3000);
-  }));
   if ($("#ig-retry", body)) $("#ig-retry", body).onclick = guard(async (e) => busy(e.currentTarget, "🔁 Retrying…", async () => {
     const r = await api("POST", "/api/autoreply/retry");
     toast(r.retried ? `Tried ${r.retried} failed DM(s) again - see the line above` : "No failed DMs to retry");
@@ -973,13 +962,11 @@ function aiSummary(st) {
 
 /* ---- 🌙 idle auto-make (web/server.py idle_info): the top bar's moon while it's on, the Settings switch */
 let IDLE = null;
-const fmtMin = (sec) => sec < 60 ? "under a minute" : `${Math.ceil(sec / 60)} min`;
 function idleText(i) {
   if (!i) return "";
   if (i.making) return (i.on ? "🟢 <b>On</b>" : "🟢 <b>Making videos</b> (started by hand; the switch is off)") + " - making a video now (see the jobs at the top right).";
   if (!i.on) return "⚪ <b>Off</b> - nothing is made by itself.";
-  if (i.why === "busy") return "🟢 <b>On</b> - waiting: something is rendering or queued. It starts after that and a quiet spell.";
-  if (i.why === "not quiet") return `🟢 <b>On</b> - waiting for quiet: the next video starts in about ${fmtMin(i.wait)} if nobody uses the studio.`;
+  if (i.why === "busy") return "🟢 <b>On</b> - waiting for the job that's running or queued, then it starts the next round.";
   if (i.why === "low disk") return `🟡 <b>On but paused</b> - only ${i.free_gb} GB free on the disk (needs 15 GB). Free up disk space on Settings → 🛠 Maintenance.`;
   return "🟢 <b>On</b> - starting a video within a minute.";
 }
@@ -1007,7 +994,7 @@ async function setIdle(on, el) {
   const word = el?.closest(".switch")?.querySelector(".sw-word");
   if (word) word.textContent = IDLE.on ? "ON" : "OFF";
   drawIdle();
-  toast(IDLE.on ? `Auto-make is ON: a video after ${IDLE.minutes} quiet minutes` : "Auto-make is OFF");
+  toast(IDLE.on ? "Auto-make is ON: it keeps making videos until you switch it off" : "Auto-make is OFF");
 }
 document.getElementById("idle-pill")?.addEventListener("click", () => { S_TAB = "auto"; S_Q = ""; if (location.hash === "#settings") pageSettings(); else location.hash = "#settings"; });
 refreshIdle();

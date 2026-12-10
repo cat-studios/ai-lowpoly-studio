@@ -23,18 +23,17 @@ class IdleReady(unittest.TestCase):
         done = [job("done", NOW - 3600) for _ in range(40)]          # 40 earlier batches today: no limit
         self.assertEqual(server.idle_ready(ON, done, NOW, NOW - 3600, 200.0), "")
 
-    def test_waits_while_something_runs_or_just_finished(self):
+    def test_waits_only_while_something_runs(self):
         self.assertEqual(server.idle_ready(ON, [job("running")], NOW, NOW - 3600, 200.0), "busy")
-        self.assertEqual(server.idle_ready(ON, [job("done", NOW - 120)], NOW, NOW - 3600, 200.0), "not quiet")
-        self.assertEqual(server.idle_ready(ON, [], NOW, NOW - 120, 200.0), "not quiet")   # someone used it
+        self.assertEqual(server.idle_ready(ON, [job("done", NOW - 1)], NOW, NOW - 1, 200.0), "")   # no quiet wait
 
     def test_off_and_low_disk(self):
         self.assertEqual(server.idle_ready({"on": False}, [], NOW, 0, 200.0), "off")
         self.assertEqual(server.idle_ready(ON, [], NOW, 0, server.IDLE_MIN_FREE_GB - 1), "low disk")
 
-    def test_state_says_how_long_until_it_starts(self):
-        st = server.idle_state(ON, [], NOW, NOW - 240, 200.0)        # used 4 min ago, needs 10
-        self.assertEqual((st["why"], st["wait"], st["on"]), ("not quiet", 360, True))
+    def test_state_starts_at_once(self):
+        st = server.idle_state(ON, [], NOW, NOW - 1, 200.0)          # just used: no wait any more
+        self.assertEqual((st["why"], st["on"]), ("", True))
         self.assertEqual(server.idle_state({"on": False}, [], NOW, 0, 200.0)["on"], False)
 
 

@@ -137,6 +137,10 @@ Open items:
     🌙 Auto-make, and a 🌙 pill in the top bar (`#idle-pill`, only while on: auto / making / paused, polled every
     30 s, click = that tab). Settings' 💾 Save always sends the server's current `idle.on` (a page opened earlier
     can't flip it back).
+  - **Just on / off** (the user, 2026-12-10: "it's an off or on switch, when on it will just start making videos
+    constantly"): no quiet wait (`idle.minutes` row gone, `idle_state` never says "not quiet") - a round starts as soon
+    as nothing is queued or running; still pauses on low disk. The ▶ Make videos now button is gone from Settings
+    (`POST /api/idle/run` stays).
   - **▶ Make videos now** (2026-12-06, the user: "add option to manually enable auto making"): `server.run_idle_now`
     = `POST /api/idle/run` -> `run_idle_batch` in a thread (old ideas are fetched first) with the Auto-make settings, no
     quiet wait, switch on or off (untouched); refused while a round is being set up (`IDLE_NOW`) or making, or on low
