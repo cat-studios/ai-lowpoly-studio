@@ -2245,7 +2245,14 @@ CameraPace, `test_hook_and_focus`, `test_caption_styles`, `test_reel_styles`; NO
 - **Writer** (`llm_writer.game_rule`, `SHOW_RULE`): the chain - a real problem, each fix you can see causes the next
   bigger one, the fixes pile up, a recap of them, a 2-5 word sign-off; `do` = she lives the problem (lies in bed, sits
   at the desk), standing and talking last.
-- Not done: invented gadgets ("Wallpaper Whisperer 3000") are still whatever Made 3D draws; the lighting (next).
+- Not done: invented gadgets ("Wallpaper Whisperer 3000") are still whatever Made 3D draws.
+- **Soft light** (the user: "rework the lighting like the example video"; Settings -> Look `look.soft_light`, default
+  on, copied into the episode like dof / glide so the picture key changes; dev storyboard `zz_light_final` vs
+  `zz_light_before`, her room / living room / park at 540x960): `blender_build` (before the render settings) gives the
+  set's sun soft shadows (`SUN_ANGLE`), turns it to `SUN_SIDE` (right-front, picked from 4 rendered angles) and warms
+  it (`SUN_WARM`; a video with light changes keeps its keyed colours), tones prepare_character's 0.55 emission down to
+  `HER_GLOW` 0.25 (her, VRoid actors), dims / cools the ambient light (`AMBIENT_TINT`, its colour - the strength is
+  keyed), hides the blob shadows (real ones now) and turns on AO where EEVEE has it. Off = the old flat look.
 
 ## Fewer things, the right sense (2026-12-10, the user: "too many props and props that do not fit... the linux ones
 said shell but spawned sea shells"; `tests/test_review_fixes_1210.py`; the day's tech scripts directed again offline)

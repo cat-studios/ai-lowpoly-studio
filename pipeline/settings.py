@@ -35,7 +35,8 @@ DEFAULTS = {
         "sharp_pixels": False,           # True = crisp nearest-neighbour pixels, no blur at all
         "line_flash": False,             # a quick dark flash at the cut where a new line starts (read as a glitch)
         "dof": False,                    # background blur: the camera focuses on her (stronger in close-ups)
-        "glide": False,                  # shots that would stand still slowly slide sideways instead
+        "glide": False,
+        "soft_light": True,              # the sun shades her and casts real shadows (2026-12-11, a lit reference Reel)                  # shots that would stand still slowly slide sideways instead
     },
     "captions": {
         "style": "phrase",               # phrase / pixel / boxed / highlight... (run_episode.CAPTION_STYLES)

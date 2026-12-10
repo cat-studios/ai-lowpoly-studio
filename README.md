@@ -1111,7 +1111,8 @@ red/blue fringing, lifted blacks and muted colour, faint scanlines, grain and a 
 low resolution (so they're pixelated with the picture), a short white phrase at a time, each shown when she
 actually says it (the voice engines report when every word is spoken); the title is two lines at the top, white then
 yellow. Optional: a quick dark flash where a new line starts (Settings -> "Dark flash between lines", off by default -
-it read as a glitch).
+it read as a glitch). **Soft light** (Settings -> Look, on by default): the sun shades her and the room and casts
+soft shadows, like a lit low-poly scene; off = the old flat look with round blob shadows.
 
 Two camera options (Settings -> Look, both off unless you switch them on; an episode's look can set them too):
 **Background blur** (`"dof": true`) - the camera focuses on her and the background goes soft, most in close-ups and

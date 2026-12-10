@@ -2680,7 +2680,7 @@ def main():
         ep["samples"] = int(look0.get("samples") or 8)
     # camera options from the look (2026-12-05): they change the frames, so they go into the episode Blender reads
     # (and the picture key) - the rest of the look is the ffmpeg pass
-    for k in ("dof", "glide"):
+    for k in ("dof", "glide", "soft_light"):
         if look0.get(k):
             ep[k] = True
     if pickup_rings_on(ep, cfg):     # glowing pickup rings + name tags under demo things (blender_cast, in the frames)
