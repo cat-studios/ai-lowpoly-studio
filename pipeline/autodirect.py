@@ -327,7 +327,10 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
                         expression=expr if expr != "neutral" else "happy")
         else:
             if i == len(lines) - 1 and (action == "idle" or action == "wave" and not GREETING.search(text)) \
-                    and "action" not in d:                         # (a "Bye!" keeps its wave)
+                    and "action" not in d \
+                    and (starts_line or next((x.get("action") for x in shots if line_groups[i] is not None
+                                              and x.get("beat_group") == line_groups[i]), None) not in LINE_LONG):
+                # (a "Bye!" keeps its wave; "I sit down on my chair | and stare at the wall." stays seated)
                 action, cam, move = "nod", "wide", "orbit"
             if cam is None or cam == prev_cam:
                 cyc = [c for c in (cams or ()) if c in catalog.CAMERAS] or CAM_CYCLE     # a template's own cycle
