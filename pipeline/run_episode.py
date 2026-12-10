@@ -1418,9 +1418,23 @@ def resolve_animations(ep, log=print):
         for a in s.get("actions") or []:
             if isinstance(a, dict) and a.get("anim") in renamed:
                 a["anim"] = renamed[a["anim"]]
+    import catalog
+    known = animlib.library()
     for s in ep["shots"]:        # an older video's "nya" / "fast" pose (made from a non-action word): her plain idle
         if s.get("action") in animlib.NOT_ACTIONS:
             s["action"] = "idle"
+        elif s.get("action"):    # a made animation a built-in covers now ("cheer", "shrug"): the built-in one
+            s["action"] = catalog.prefer_builtin(s["action"])
+            if s["action"] not in catalog.ANIMS and s["action"] not in known:
+                # gone (the made ones went to the trash): made again on demand below, idle until then (Blender
+                # stops on an animation it doesn't know)
+                s.setdefault("want", s["action"])
+                s["action"] = "idle"
+        if s.get("listen") and s["listen"] not in catalog.ANIMS:
+            s["listen"] = catalog.builtin_for(s["listen"]) or "idle"
+        for a in s.get("actions") or []:
+            if isinstance(a, dict) and a.get("anim") and a["anim"] not in catalog.ANIMS:
+                a["anim"] = catalog.builtin_for(a["anim"]) or "idle"
         for a in s.get("actions") or []:
             if isinstance(a, dict) and a.get("anim") in animlib.NOT_ACTIONS:
                 a["anim"] = "idle"

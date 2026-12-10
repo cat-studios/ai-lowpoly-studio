@@ -195,6 +195,58 @@ def make_gifs(redo=False, log=print):
     report(1.0, "Done")
 
 
+BUILTIN_GIFS = animlib.LIB / "builtin"       # the built-in gestures' previews (her own model: per install, not in the repo)
+NO_GIF = {"walk_to", "run_to", "sneak_to", "turn", "fall", "float", "float_up", "land", "kiss", "poke", "cuddle",
+          "arm_around", "lap_sit", "pat_head", "touched", "hug"}    # moves, air-only, or need someone beside her
+
+
+def builtin_gif_names():
+    import catalog
+    return sorted(n for n in catalog.BUILTIN_ANIMS if n not in NO_GIF)
+
+
+def make_builtin_gifs(redo=False, log=print):
+    """A looping GIF of every built-in gesture (Assets -> Animations -> Built-in), all in one Blender run (her real
+    model, medium camera, no look) -> assets/anims/builtin/<name>.gif."""
+    from progress import report
+    import run_episode as R
+    import settings as S
+    todo = [n for n in builtin_gif_names() if redo or not (BUILTIN_GIFS / f"{n}.gif").exists()]
+    log(f"[anims] {len(todo)} built-in GIF preview(s) to make")
+    if not todo:
+        return report(1.0, "Done")
+    report(0.03, f"Rendering {len(todo)} gestures")
+    tmp = Path(tempfile.mkdtemp(prefix="builtingif_"))
+    try:
+        ep = {"title": "", "set": "cafe", "start": "center", "music": "", "ambience": "", "cast": {}, "co_stars": [],
+              "_language": "en", "audio_lead": 0.0, "fps": GIF_FPS, "render_res": [216, 384],
+              "shots": [{"action": n, "camera": "medium", "move": "static", "expression": "neutral", "duration": 3.2,
+                         "line": "", "talk": 0.0, "lead": 0.0} for n in todo]}
+        ep["character"] = R.resolve_character(ep, S.load_settings())
+        (tmp / "ep.json").write_text(json.dumps(ep, default=str), encoding="utf-8")
+        frames = tmp / "frames"
+        frames.mkdir()
+        r = subprocess.run([BLENDER, "-b", "--factory-startup", "--python", str(ROOT / "pipeline" / "blender_build.py"),
+                            "--", str(tmp / "ep.json"), str(frames)], capture_output=True, text=True, encoding="utf-8",
+                           errors="replace")
+        if r.returncode != 0 or not (tmp / "timing.json").exists():
+            log("[anims] the render failed: " + (r.stderr or r.stdout)[-600:])
+            raise SystemExit(1)
+        BUILTIN_GIFS.mkdir(parents=True, exist_ok=True)
+        w, h = GIF_SIZE
+        for i, (n, sh) in enumerate(zip(todo, json.loads((tmp / "timing.json").read_text())["shots"])):
+            report(0.6 + 0.39 * i / len(todo), f"GIF {i + 1}/{len(todo)}: {n}")
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-framerate", str(GIF_FPS), "-start_number", str(sh["f0"]),
+                            "-i", str(frames / "f_%04d.png"), "-frames:v", str(sh["n"]), "-filter_complex",
+                            f"scale={w}:{h}:flags=neighbor,split[a][b];[a]palettegen=max_colors=96[p];"
+                            f"[b][p]paletteuse=dither=bayer:bayer_scale=3", "-loop", "0",
+                            str(BUILTIN_GIFS / f"{n}.gif")], check=True)
+        log(f"[anims] {len(todo)} built-in GIFs -> {BUILTIN_GIFS}")
+        report(1.0, "Done")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def set_verified(name, on):
     """Your own say over the AI's score (Assets -> Animations -> ✅ Verified): a verified animation is used whatever
     its score; un-verifying puts back what the score said."""
@@ -306,6 +358,9 @@ def ensure(word, line="", log=print):
     if not name or name in animlib.NOT_ACTIONS:
         return None
     import catalog
+    built = catalog.builtin_for(name)      # built-in gestures first ("cheering" -> celebrate); made ones only when none fits
+    if built:
+        return built
     lib = animlib.library()
     if name in lib and lib[name].get("checked") is False and (lib[name].get("score") or 0) < 5:
         return None                               # made before but it didn't look right: her mood's action instead
@@ -342,6 +397,8 @@ if __name__ == "__main__":
         report(0.1, f"Making the animation '{sys.argv[2]}'")
         out = make(sys.argv[2], " ".join(sys.argv[3:]))
         print(f"ANIM={out['name']} checked={out.get('checked')}", flush=True)
+    elif len(sys.argv) >= 2 and sys.argv[1] == "builtin-gifs":  # python animgen.py builtin-gifs [--redo]
+        make_builtin_gifs(redo="--redo" in sys.argv)
     elif len(sys.argv) >= 2 and sys.argv[1] == "gifs":          # python animgen.py gifs [--redo]
         make_gifs(redo="--redo" in sys.argv)
     else:

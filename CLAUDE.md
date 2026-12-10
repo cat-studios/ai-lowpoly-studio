@@ -2033,6 +2033,30 @@ clipcheck-clean (beg: her own hands pressed together) and checked in renders at 
   with the upper arm forward, `rot` bends the forearm SIDEWAYS (rot ~0.4 brings it up in front); lowering prayer hands
   crosses the wrists into an "X". clipcheck now reports when the worst frame is (`at`, seconds into the shot).
 
+## Built-in animations first + 10 more (2026-12-10, the user: "Prebuilt built in Animations take priority, Random
+Generated on-demand animations only when nothing fits", like picking a 3D model; then "make 150 of them";
+`tests/test_anim_variety.py` ThirdTen + BuiltinFirst)
+- `catalog.BUILTIN_ANIMS` (the hand-built ones + animlib's built-in data ones), `ANIM_SYNONYMS` (other words per
+  built-in), `builtin_for(word)` (stems: cheering/waving/clapping/startled; then the synonyms), `prefer_builtin(name)`.
+  Order everywhere: a built-in by name or by another word > an animation made earlier > made on demand now. Director
+  (`direct_lines`: an ANIMS word, `[do:x]`, unknown bracket words), `animgen.ensure` (never asks the AI when a built-in
+  fits), `run_episode.resolve_animations` (older videos: a made one a built-in covers plays the built-in; one that's
+  gone - trashed - becomes `want` and idle until remade, since Blender stops on an unknown animation; `listen` and
+  multi-actions fall back to a built-in or idle).
+- Assets -> Animations: ⭐ Built-in tab (default; `GET /api/anims/builtin`: name, description, other words, GIF) and
+  🤖 Made on demand (the old list + "🗑 Move all N to the trash" = `POST /api/anims/trash_made`, every non-built-in
+  library animation -> `assets/anims/.trash`). Built-in GIFs show HER model, so they're per install, not in the repo:
+  `animgen.make_builtin_gifs` (one Blender run, raw frames, 180x320, `animgen.py builtin-gifs [--redo]`,
+  `POST /api/anims/builtin_gifs`) -> `assets/anims/builtin/<name>.gif` (gitignored with assets/anims); `NO_GIF` = moves,
+  air-only and partner gestures. `/animimg/builtin/<name>.gif`.
+- 10 more (each clipcheck-clean or a one-frame passing touch, checked in renders): `wave_big`, `overwhelmed` (the only
+  clean hands-on-head pose; hands arrive before the head bows, the head rises before they leave), `look_far` (scans by
+  turning her chest one way only - the other way / the head alone put the hand in her brow; up and down by the side),
+  `sigh`, `groove`, `neck_rub`, `jazz_hands`, `bored`, `air_guitar`, `swoon`. GESTURE_CUES, ROOMY, ANIM_EXPR.
+  `ANIM_WORDS` "shrugging" -> shrug, "giggling" -> giggle now that those are built in.
+- Shell gotcha: heredocs in this environment turn `` into a backspace byte and `\` into `\` - write Python patches
+  that contain regexes with the Write tool (a scratch `fixbs.py` repaired direct_story.py once).
+
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no
   procedural tail on actor rigs); speaking people are always Actors - role match, else a generic actor in new colours

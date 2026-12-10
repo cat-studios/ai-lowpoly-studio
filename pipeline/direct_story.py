@@ -1093,6 +1093,17 @@ GESTURE_CUES = [
     ("heart_hands", re.compile(r"\b(love you all|i love you|love you guys|so much love|sending love)\b", re.I)),
     ("ta_da", re.compile(r"\b(ta-?da+|voila|behold|presenting|and here it is)\b", re.I)),
     ("beg", re.compile(r"\b(please,? please|pretty please|i beg|begging|i'm begging)\b", re.I)),
+    ("wave_big", re.compile(r"\b(over here|hey you|i'm here|look over here|up here)\b", re.I)),
+    ("overwhelmed", re.compile(r"\b(too much|so much to do|overwhelm\w*|i can't even|my brain hurts)\b", re.I)),
+    ("look_far", re.compile(r"\b(in the distance|far away|on the horizon|i can see it|land ho|look out there)\b",
+                            re.I)),
+    ("sigh", re.compile(r"\b(sigh+|\*sigh\*|ugh, fine|oh well|here we go again)\b", re.I)),
+    ("groove", re.compile(r"\b(this song|my jam|the beat|vibing|vibe check|bop)\b", re.I)),
+    ("neck_rub", re.compile(r"\b(awkward|my bad|well, um|um,? so|that's embarrassing)\b", re.I)),
+    ("jazz_hands", re.compile(r"\b(jazz hands|showtime|razzle dazzle|spectacular|magic!)", re.I)),
+    ("bored", re.compile(r"\b(so bored|i'm bored|boring|nothing to do|yawn)\b", re.I)),
+    ("air_guitar", re.compile(r"\b(rock and roll|rock on|guitar solo|let's rock|shred)\b", re.I)),
+    ("swoon", re.compile(r"\b(i'm fainting|i think i'm in love|be still my heart|swoon\w*|i can't breathe)\b", re.I)),
     ("check_watch", re.compile(r"\b(look at the time|what time is it|running late|we're late|i'm late|"
                                r"tick tock|any second now)\b", re.I)),
     ("shake_head", re.compile(r"\b(no|nope|never|not true|wrong|myth|doesn't|don't|can't|won't|isn't)\b", re.I)),
@@ -1756,7 +1767,8 @@ LINE_START_ONLY = {"side", "high", "low", "tiny", "wide", "silhouette", "back", 
                    "lead"}
 HOLD_WORDS = 4        # a camera holds at least this many words (~1.5 s) before the line cuts to another framing
 ROOMY = ("wave", "blow_kiss", "clap", "celebrate", "point", "dance", "spin", "stretch", "show_big", "jump",
-         "facepalm", "shrug", "bow", "heart_hands", "ta_da", "curtsy", "hold_up")
+         "facepalm", "shrug", "bow", "heart_hands", "ta_da", "curtsy", "hold_up", "wave_big", "jazz_hands",
+         "air_guitar", "swoon", "overwhelmed")
 
 
 def _special_cam(s):
