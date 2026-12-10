@@ -79,6 +79,16 @@ ANIMS = {
     "bored": ("Bored: slouched, head lolling", False),
     "air_guitar": ("Air guitar, head banging", False),
     "swoon": ("A dramatic swoon, hand to her forehead", False),
+    "salute": ("A salute", False),
+    "yawn": ("A big yawn, hand over her mouth", False),
+    "peek": ("Lean over to one side to peek round something", False),
+    "duck_down": ("Duck! Crouch with her hands over her head", False),
+    "dodge": ("Dodge: a quick lean away, hands up", False),
+    "kick": ("A kick", False),
+    "shoo": ("Shoo, go away: the back of her hand flicks out", False),
+    "push": ("Push something heavy, leaning into it", False),
+    "reach_up": ("Reach up high for something, on her toes", False),
+    "tantrum": ("A tantrum: fists down, stomping her feet", False),
 }
 MOVE_ANIMS = {k for k, (_, moves) in ANIMS.items() if moves}
 BUILTIN_ANIMS = set(ANIMS)       # hand-built in blender_build (+ animlib's built-in data ones, added below)
@@ -90,7 +100,7 @@ ANIM_SYNONYMS = {
     "laugh": "lol haha cackle guffaw crack_up", "wave": "hello hi hey greet bye goodbye farewell",
     "think": "ponder wonder hmm consider muse contemplate", "sad": "cry sob weep sulk mope upset",
     "surprised": "gasp shock startle astonish amaze", "scared": "fear terrify panic cower flinch afraid frighten",
-    "angry": "rage fume furious mad tantrum", "clap": "applaud applause", "curtsy": "curtsey",
+    "angry": "rage fume furious mad", "clap": "applaud applause", "curtsy": "curtsey",
     "shrug": "dunno whatever", "nod": "agree yes", "shake_head": "disagree refuse deny nope",
     "point": "indicate gesture_at", "jump": "hop leap bounce_up", "spin": "twirl pirouette",
     "look_around": "search glance scan peer", "shiver": "cold freeze tremble shudder", "sneeze": "achoo",
@@ -101,7 +111,10 @@ ANIM_SYNONYMS = {
     "hold_up": "whoa wait halt", "heart_hands": "heart love", "ta_da": "tada voila reveal present", "beg": "plead implore",
     "check_watch": "late", "wave_big": "over_here flail", "overwhelmed": "stress panic_attack",
     "look_far": "scout lookout gaze spot", "sigh": "exhale", "groove": "vibe bop head_bob jam", "neck_rub": "sheepish",
-    "jazz_hands": "jazz razzle", "bored": "yawnful meh", "air_guitar": "guitar rock_out shred", "swoon": "faint", "kneel": "pray", "lie_down": "lie sleep nap", "dance": "boogie",
+    "jazz_hands": "jazz razzle", "bored": "yawnful meh", "air_guitar": "guitar rock_out shred", "swoon": "faint",
+    "salute": "attention", "yawn": "sleepy drowsy", "peek": "lean_out sneak_peek", "duck_down": "duck cover take_cover",
+    "dodge": "evade sidestep", "kick": "punt", "shoo": "go_away dismiss brush_off", "push": "shove heave", "reach_up": "reach stretch_up grab_high",
+    "tantrum": "throw_a_fit meltdown", "kneel": "pray", "lie_down": "lie sleep nap", "dance": "boogie",
     "hug_you": "embrace", "blow_kiss": "kiss_you mwah", "stretch": "limber",
 }
 _SYN = {w: a for a, ws in ANIM_SYNONYMS.items() for w in ws.split()}

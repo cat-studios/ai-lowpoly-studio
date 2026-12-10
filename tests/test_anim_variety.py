@@ -170,14 +170,14 @@ class BuiltinFirst(unittest.TestCase):
                            "clapping": "clap", "startled": "surprised", "twirling": "spin", "shrug": "shrug",
                            "faint": "swoon"}.items():
             self.assertEqual(catalog.builtin_for(word), want, word)
-        self.assertIsNone(catalog.builtin_for("salute"))
+        self.assertIsNone(catalog.builtin_for("juggle"))
         self.assertIsNone(catalog.builtin_for("watching"))
 
     def test_made_one_a_built_in_covers_plays_the_built_in(self):
         import catalog
         self.assertEqual(catalog.prefer_builtin("cheer"), "celebrate")
         self.assertEqual(catalog.prefer_builtin("wave"), "wave")
-        self.assertEqual(catalog.prefer_builtin("salute"), "salute")
+        self.assertEqual(catalog.prefer_builtin("juggle"), "juggle")
 
     def test_ensure_never_makes_what_a_built_in_covers(self):
         import animgen
@@ -202,3 +202,38 @@ class BuiltinFirst(unittest.TestCase):
         self.assertEqual(ep["shots"][0]["action"], "celebrate")
         self.assertEqual(ep["shots"][1]["action"], "idle")
         self.assertEqual(ep["shots"][2]["listen"], "giggle")
+
+
+class FourthTen(unittest.TestCase):
+    NEW = ["salute", "yawn", "peek", "duck_down", "dodge", "kick", "shoo", "push", "reach_up", "tantrum"]
+
+    def test_in_the_catalog_and_built_in(self):
+        import catalog, animlib
+        for n in self.NEW:
+            self.assertIn(n, catalog.ANIMS)
+            self.assertIn(n, catalog.BUILTIN_ANIMS)
+            self.assertNotIn(n, catalog.CAST_VERBS)
+            self.assertNotIn(n, animlib.NOT_ACTIONS)
+
+    def test_director_picks_them_from_words(self):
+        import direct_story as D
+        cases = {"Yes sir, reporting for duty": "salute", "I am so sleepy": "yawn", "Let me peek": "peek",
+                 "Get down, take cover": "duck_down", "Missed me, dodged it": "dodge", "I kicked it": "kick",
+                 "Shoo, go away": "shoo", "It won't budge, push harder": "push", "I can't reach the top shelf": "reach_up",
+                 "It's not fair": "tantrum"}
+        for line, want in cases.items():
+            shots = [{"action": "idle", "line": line}]
+            D.gestures(shots)
+            self.assertEqual(shots[0]["action"], want, line)
+
+    def test_loose_words_are_not_gestures(self):
+        import direct_story as D
+        for line in ["We kicked off the show", "Turn on push notifications"]:
+            shots = [{"action": "idle", "line": line}]
+            D.gestures(shots)
+            self.assertNotIn(shots[0]["action"], ("kick", "push"), line)
+
+    def test_made_salute_and_yawn_give_way(self):
+        import catalog
+        self.assertEqual(catalog.prefer_builtin("salute"), "salute")
+        self.assertEqual(catalog.builtin_for("sleepy"), "yawn")

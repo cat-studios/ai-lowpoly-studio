@@ -1104,6 +1104,16 @@ GESTURE_CUES = [
     ("bored", re.compile(r"\b(so bored|i'm bored|boring|nothing to do|yawn)\b", re.I)),
     ("air_guitar", re.compile(r"\b(rock and roll|rock on|guitar solo|let's rock|shred)\b", re.I)),
     ("swoon", re.compile(r"\b(i'm fainting|i think i'm in love|be still my heart|swoon\w*|i can't breathe)\b", re.I)),
+    ("salute", re.compile(r"\b(salute|yes,? (sir|ma'am|captain|boss)|reporting for duty|aye aye)\b", re.I)),
+    ("yawn", re.compile(r"\b(yawn\w*|so sleepy|so tired|i'm sleepy|bedtime)\b", re.I)),
+    ("peek", re.compile(r"\b(peek\w*|sneak a look|what's over there|take a look around)\b", re.I)),
+    ("duck_down", re.compile(r"\b(duck!|get down|take cover|incoming)\b", re.I)),
+    ("dodge", re.compile(r"\b(dodge\w*|missed me|whoa,? close|nearly hit)\b", re.I)),
+    ("kick", re.compile(r"\b(kick(s|ed|ing)?)\b(?! off)", re.I)),
+    ("shoo", re.compile(r"\b(shoo|go away|get lost|leave me alone|bye,? felicia)\b", re.I)),
+    ("push", re.compile(r"\b(push(ing)? (it|harder|the|this|that)|shove|it won't budge|so heavy)\b", re.I)),
+    ("reach_up", re.compile(r"\b(can't reach|reach\w* (up|for)|top shelf|so high up)\b", re.I)),
+    ("tantrum", re.compile(r"\b(not fair|it's not fair|i want it|tantrum|no no no)\b", re.I)),
     ("check_watch", re.compile(r"\b(look at the time|what time is it|running late|we're late|i'm late|"
                                r"tick tock|any second now)\b", re.I)),
     ("shake_head", re.compile(r"\b(no|nope|never|not true|wrong|myth|doesn't|don't|can't|won't|isn't)\b", re.I)),
@@ -1768,7 +1778,7 @@ LINE_START_ONLY = {"side", "high", "low", "tiny", "wide", "silhouette", "back", 
 HOLD_WORDS = 4        # a camera holds at least this many words (~1.5 s) before the line cuts to another framing
 ROOMY = ("wave", "blow_kiss", "clap", "celebrate", "point", "dance", "spin", "stretch", "show_big", "jump",
          "facepalm", "shrug", "bow", "heart_hands", "ta_da", "curtsy", "hold_up", "wave_big", "jazz_hands",
-         "air_guitar", "swoon", "overwhelmed")
+         "air_guitar", "swoon", "overwhelmed", "reach_up", "push", "kick", "tantrum")
 
 
 def _special_cam(s):
