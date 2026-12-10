@@ -293,3 +293,26 @@ class SixthTen(unittest.TestCase):
         import catalog
         self.assertEqual(catalog.builtin_for("sobbing"), "sob")
         self.assertEqual(catalog.builtin_for("cry"), "sad")
+
+
+class SeventhTen(unittest.TestCase):
+    NEW = ["lasso", "jump_rope", "wipe", "rawr", "kayak", "climb", "surf", "tug", "brush_teeth", "texting"]
+
+    def test_in_the_catalog_and_built_in(self):
+        import catalog, animlib
+        for n in self.NEW:
+            self.assertIn(n, catalog.ANIMS)
+            self.assertIn(n, catalog.BUILTIN_ANIMS)
+            self.assertNotIn(n, catalog.CAST_VERBS)
+            self.assertNotIn(n, animlib.NOT_ACTIONS)
+
+    def test_director_picks_them_from_words(self):
+        import direct_story as D
+        cases = {"Yeehaw, partner": "lasso", "Time for jump rope": "jump_rope", "Wax on, wax off": "wipe",
+                 "Rawr, I'm a monster": "rawr", "We went kayaking": "kayak", "Climb the ladder": "climb",
+                 "Cowabunga, surf's up": "surf", "Heave ho, tug of war": "tug", "Go brush your teeth": "brush_teeth",
+                 "He never texted me back": "texting"}
+        for line, want in cases.items():
+            shots = [{"action": "idle", "line": line}]
+            D.gestures(shots)
+            self.assertEqual(shots[0]["action"], want, line)
