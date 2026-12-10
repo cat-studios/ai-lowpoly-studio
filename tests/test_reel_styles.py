@@ -87,7 +87,7 @@ class Kinds(unittest.TestCase):
         r = AD.direct("Hello guests!\nWhat do you call a fake noodle?\nAn impasta!\nNobody leave.", "cafe",
                       title="Can you not laugh?", **T.pacing("talk_show"))
         self.assertEqual(r["shots"][0].get("light"), "stage")
-        self.assertEqual(AD.auto_set("anything", template="talk_show")[1], T.TEMPLATES["talk_show"]["place"])
+        self.assertEqual(AD.auto_set("anything", template="talk_show")[0], "r_talk_show")
 
     def test_walk_talk(self):
         r = AD.direct("Long ago, humans played games to learn to be good.\nTwin: Wait, really?\n"

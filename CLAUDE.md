@@ -2205,6 +2205,22 @@ rendered in production)
 - Found on the way: a cutaway person whose name holds an animation word ("the lost robot" -> the robot dance) stood
   beside her from frame 1 - `resolve_cutaways` no longer takes the subject's own words as its action.
 
+## Auto kind + home places (2026-12-10, fixes 4-5 of the "focus" plan; `tests/test_auto_kind.py`; browser-checked
+in dev (Auto -> Top 5 from the title, Change -> Deep theory sticks); NOT yet run in production)
+- Custom Video's kind step: a "✨ Auto" card (default, `W.autoKind`) with the 20 kinds under "Pick it myself"
+  (`details`). Leaving the step with Auto calls `POST /api/ai/kind {title, co_stars}` -> `autopick.kind_for_title`
+  (`KIND_RULES` regexes on the title, first match: top_five, myth_or_fact, pov, this_or_that, guess_what, then the
+  co-star kinds (couch_date / duo_vibe by words, else conversation) only with a co-star, how_it_works, what_if,
+  deep_theory, mini_story, quick_facts; none -> the AI picks 2 of `GENERAL_KINDS`, `learn.rank` orders them; AI down
+  -> `pick_kind` least used lately). Again only when the title / co-star changed (`W.kindFor`). The script step
+  shows "Kind of video: X (✨ picked - why) Change" (= back to step 1). Titles asked while on Auto get no kind starts.
+  Not in the 🎲 random flow, batch or idle (they pick kinds themselves).
+- `templates.HOMES` = 1-3 ready place ids per kind (quick_facts lab / classroom / museum, top_five museum / library,
+  deep_theory home / study / attic, talk_show r_talk_show, conversation cafe / living room, walk_talk park / street...;
+  what_if, mini_story, cosy_explainer and the rest have none). `direct_places.auto_set(template=)` returns the
+  least used one lately (`recent_sets`) before the template's `place` text or the AI - every set-"auto" caller (the
+  script route, autodirect, run_episode, batch - random items now pass `template=`).
+
 ## Fewer things, the right sense (2026-12-10, the user: "too many props and props that do not fit... the linux ones
 said shell but spawned sea shells"; `tests/test_review_fixes_1210.py`; the day's tech scripts directed again offline)
 - `visual_plan.wrong_sense(name, context)`: in computer talk (`TECH_RX`: linux, ubuntu, code, git, server, boot,
