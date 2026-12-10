@@ -4994,6 +4994,41 @@ if _hang:
     print(f"[build] ceiling lamps only on far shots: {sum(1 for s in SHOTS if s.get('camera') in LAMP_CAMS)}"
           f" of {len(SHOTS)} shots")
 
+# --------------------------------------------------------------------------- soft light (2026-12-11)
+# The user's reference Reel (also low poly) is lit, not flat: the sun shades her and casts real shadows under the
+# furniture, corners go darker. Look "soft_light": the sun casts soft shadows, her materials glow less (0.55 -> HER_GLOW,
+# so the light shapes her face and clothes), real shadows replace the blob shadows, ambient occlusion where it exists.
+HER_GLOW = 0.25
+SUN_ANGLE = 0.08           # radians: a small sun = soft-edged shadows
+SUN_SIDE = (0.95, 0.0, -1.0)  # from her right-front, high: shading on her, her shadow on the wall (picked from 4)
+SUN_WARM = (1.0, 0.93, 0.82)  # x the sun's colour: a little warmer, like window light
+AMBIENT_TINT = (0.5, 0.55, 0.72)   # x the ambient light: half as strong, bluer
+if EP.get("soft_light"):
+    for _l in bpy.data.lights:
+        if _l.type == "SUN" and _l.name.startswith("sun"):
+            try:
+                _l.use_shadow, _l.angle = True, SUN_ANGLE
+                _so = next(o for o in bpy.data.objects if o.data == _l)
+                _so.rotation_euler = SUN_SIDE
+                _l.color = tuple(a * b for a, b in zip(_l.color, SUN_WARM))
+            except Exception:
+                pass
+    for _m in bpy.data.materials:
+        for _n in (_m.node_tree.nodes if _m.node_tree else []):
+            if _n.type == "EMISSION" and abs(_n.inputs["Strength"].default_value - 0.55) < 1e-3:
+                _n.inputs["Strength"].default_value = HER_GLOW      # prepare_character's anime glow (her, actors)
+    if "WORLD_NODES" in globals():           # the ambient (the light from everywhere) dimmer and cooler, so the warm
+        _c = WORLD_NODES[0].inputs["Color"]  # sun shapes things and shadows read blue (its strength is keyed by
+        _c.default_value = (*(a * b for a, b in zip(_c.default_value[:3], AMBIENT_TINT)), 1.0)   # light changes)
+    for _o in bpy.data.objects:
+        if _o.name.startswith(("blob_shadow", "shadow_")):
+            _o.hide_render = True
+    for _k, _v in (("use_gtao", True), ("gtao_distance", 0.6), ("use_shadows", True)):
+        try:
+            setattr(scene.eevee, _k, _v)
+        except Exception:
+            pass
+
 # --------------------------------------------------------------------------- render settings
 r = scene.render
 r.engine = "BLENDER_EEVEE"

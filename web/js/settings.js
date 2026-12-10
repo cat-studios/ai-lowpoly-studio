@@ -34,6 +34,7 @@ const S_TABS = {
     ["Camera", [
       ["look.dof", "Background blur", "bool", {}, "The camera focuses on her and the background goes soft - most in close-ups, hardly in wide shots."],
       ["look.glide", "Gliding camera", "bool", {}, "Shots where the camera would stand still slowly slide sideways instead."],
+      ["look.soft_light", "Soft light and real shadows", "bool", {}, "The sun shades her and the room and casts soft shadows (off = the old flat look with round blob shadows). Needs a full render."],
       ["look.line_flash", "Dark flash between lines", "bool", {}, "A quick dip to black where each new line starts (not between the beats of one line)."],
     ]],
   ]],
