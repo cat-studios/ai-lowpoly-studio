@@ -237,3 +237,32 @@ class FourthTen(unittest.TestCase):
         import catalog
         self.assertEqual(catalog.prefer_builtin("salute"), "salute")
         self.assertEqual(catalog.builtin_for("sleepy"), "yawn")
+
+
+class FifthTen(unittest.TestCase):
+    NEW = ["nom", "stir", "march", "knee_slap", "boxing", "swim", "flap", "zombie", "airplane", "shake_fist"]
+
+    def test_in_the_catalog_and_built_in(self):
+        import catalog, animlib
+        for n in self.NEW:
+            self.assertIn(n, catalog.ANIMS)
+            self.assertIn(n, catalog.BUILTIN_ANIMS)
+            self.assertNotIn(n, catalog.CAST_VERBS)
+            self.assertNotIn(n, animlib.NOT_ACTIONS)
+
+    def test_director_picks_them_from_words(self):
+        import direct_story as D
+        cases = {"Mmm, delicious": "nom", "Stir it slowly": "stir", "Left, right, left, we march": "march",
+                 "Stop, I'm dying, this is hilarious": "knee_slap", "Put 'em up, fight me": "boxing",
+                 "I swam all the way": "swim", "Bawk bawk, chicken": "flap", "The zombies want brains": "zombie",
+                 "Zoom zoom, I'm flying like a plane": "airplane", "Curse you, moon": "shake_fist"}
+        for line, want in cases.items():
+            shots = [{"action": "idle", "line": line}]
+            D.gestures(shots)
+            self.assertEqual(shots[0]["action"], want, line)
+
+    def test_other_words(self):
+        import catalog
+        self.assertEqual(catalog.builtin_for("munching"), "nom")
+        self.assertEqual(catalog.builtin_for("swimming"), "swim")
+        self.assertEqual(catalog.builtin_for("punch"), "boxing")

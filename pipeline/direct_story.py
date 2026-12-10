@@ -1114,6 +1114,16 @@ GESTURE_CUES = [
     ("push", re.compile(r"\b(push(ing)? (it|harder|the|this|that)|shove|it won't budge|so heavy)\b", re.I)),
     ("reach_up", re.compile(r"\b(can't reach|reach\w* (up|for)|top shelf|so high up)\b", re.I)),
     ("tantrum", re.compile(r"\b(not fair|it's not fair|i want it|tantrum|no no no)\b", re.I)),
+    ("nom", re.compile(r"\b(nom|yum+y?|delicious|tasty|so good to eat|snack time)\b", re.I)),
+    ("stir", re.compile(r"\b(stir\w*|mix it|cooking up)\b", re.I)),
+    ("march", re.compile(r"\b(march\w*|left,? right,? left|parade)\b", re.I)),
+    ("knee_slap", re.compile(r"\b(i'm dying|i can't breathe|hilarious|so funny|lmao|rofl)\b", re.I)),
+    ("boxing", re.compile(r"\b(box(ing|er)?|punch\w*|fight me|put 'em up|come at me)\b", re.I)),
+    ("swim", re.compile(r"\b(swim\w*|swam|paddl\w+)\b", re.I)),
+    ("flap", re.compile(r"\b(chicken|bawk|bok bok|flap\w*|cluck\w*)\b", re.I)),
+    ("zombie", re.compile(r"\b(zombies?|brains+|undead)\b", re.I)),
+    ("airplane", re.compile(r"\b(airplane|aeroplane|zoom zoom|i'm flying|like a plane)\b", re.I)),
+    ("shake_fist", re.compile(r"\b(curse you|damn you|why me|you'll pay)\b", re.I)),
     ("check_watch", re.compile(r"\b(look at the time|what time is it|running late|we're late|i'm late|"
                                r"tick tock|any second now)\b", re.I)),
     ("shake_head", re.compile(r"\b(no|nope|never|not true|wrong|myth|doesn't|don't|can't|won't|isn't)\b", re.I)),
@@ -1778,7 +1788,8 @@ LINE_START_ONLY = {"side", "high", "low", "tiny", "wide", "silhouette", "back", 
 HOLD_WORDS = 4        # a camera holds at least this many words (~1.5 s) before the line cuts to another framing
 ROOMY = ("wave", "blow_kiss", "clap", "celebrate", "point", "dance", "spin", "stretch", "show_big", "jump",
          "facepalm", "shrug", "bow", "heart_hands", "ta_da", "curtsy", "hold_up", "wave_big", "jazz_hands",
-         "air_guitar", "swoon", "overwhelmed", "reach_up", "push", "kick", "tantrum")
+         "air_guitar", "swoon", "overwhelmed", "reach_up", "push", "kick", "tantrum", "march", "boxing", "swim", "flap", "zombie",
+        "airplane", "knee_slap", "shake_fist")
 
 
 def _special_cam(s):
