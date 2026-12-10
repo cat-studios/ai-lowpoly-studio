@@ -13,6 +13,7 @@ SETTINGS_FILE = ROOT / "config" / "settings.json"
 CHAR_DIR = ROOT / "assets" / "characters"
 
 DEFAULTS = {
+    "review_v": 1,                       # settings changes from reviews applied once (load_settings)
     "active_character": "catgirl",
     "language": "en",                     # the finished videos' language (catalog.LANGUAGES); episodes can override
     "render": {"width": 216, "height": 384, "fps": 30,
@@ -32,12 +33,12 @@ DEFAULTS = {
         "bloom": 0.0,                    # glow around bright areas (0-1)
         "tint": "none",                  # none, warm, cool, purple, sepia, noir, gameboy, sunset
         "sharp_pixels": False,           # True = crisp nearest-neighbour pixels, no blur at all
-        "line_flash": True,              # a quick dark flash at the cut where a new line starts (reference Reels)
+        "line_flash": False,             # a quick dark flash at the cut where a new line starts (read as a glitch)
         "dof": False,                    # background blur: the camera focuses on her (stronger in close-ups)
         "glide": False,                  # shots that would stand still slowly slide sideways instead
     },
     "captions": {
-        "style": "pixel",                # pixel / boxed / highlight (run_episode.CAPTION_STYLES)
+        "style": "phrase",               # phrase / pixel / boxed / highlight... (run_episode.CAPTION_STYLES)
         "mode": "words",                 # "words" = a few words at a time mid-screen, "line" = whole line
         "group": 2,                      # words shown together in "words" mode (1 = one at a time)
         "cycle": ["#ffffff", "#f0e060", "#ff8fb8", "#8fe6ff"],   # word colours, cycling (empty = one colour)
@@ -275,6 +276,15 @@ def load_settings():
     a = out.get("audio") or {}
     if (data.get("audio") or {}).get("pause_v", 1) < 2 and a.get("tail_pad") == 0.6:
         a["tail_pad"] = 0.25   # the old default 0.6 s after each line (2026-12-08: 0.25, faster pace); a picked value stays
+    if int(data.get("review_v", 0) or 0) < 1:
+        # the 2026-12-11 review against a reference Reel: white sentence-case phrases instead of 2 colour-cycled
+        # UPPERCASE words, no dark flash between lines, a short end card - applied once over the saved choices
+        # (Settings' Save then writes review_v 1, and anything picked after that stays)
+        if (out.get("captions") or {}).get("style") == "pixel":
+            out["captions"]["style"] = "phrase"
+        out.setdefault("look", {})["line_flash"] = False
+        b = out.setdefault("branding", {})
+        b["end_seconds"] = min(float(b.get("end_seconds") or 2), 2.0)
     o = out.get("ollama") or {}
     for k in ("url", "model", "vision_model", "design_url", "design_model"):
         if isinstance(o.get(k), str):     # typed by hand: " qwen3-coder-next:latest" was "no such model" on the server

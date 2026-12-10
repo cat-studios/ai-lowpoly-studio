@@ -202,7 +202,13 @@ def game_rule(n):
             f"- middle: in beat {a}" + (f" to {b}" if b > a else "") + ", ONE moment that pushes the game much too "
             "far, played straight, over in a line - not random (it only makes sense in THIS video) and not a second "
             "twist. Best: mention it in passing in an earlier beat (plant it), then bring it back pushed too far, and "
-            "she answers it in about three words.\n")
+            "she answers it in about three words.\n"
+            # the shape of the Reels that flow (the user's reference, 2026-12-11): one problem, each fix makes it worse
+            "- the chain: start from a problem the viewer really has, then each beat is a fix they can SEE that causes "
+            "the next, bigger problem ('Except...', 'But now...', 'So naturally...'). The fixes pile up - each new "
+            "beat builds on the last one, never a new topic. The second-to-last beat names the fixes in order (a "
+            "quick recap: 'a driving bed, an outlet robot, a cooling tower'), the last is a short sign-off of 2-5 "
+            "words.\n")
 
 
 # Visual-first planning (the user, 2026-12-04, from a Reel where every line put a new thing on screen - a longer
@@ -214,8 +220,9 @@ SHOW_RULE = ("SHOW, DON'T JUST TELL: for every beat also decide what the viewer 
              "groups, places or parts of a wall. '' when the line is about her.\n"
              "- Things come back: reuse an earlier object (the same words) when the story returns to it, or change it "
              "('the bed, now with wheels').\n"
-             "- do: what she physically does, in 1-3 words (lies in bed, points at it, holds it up, reaches behind the "
-             "bed, jumps, facepalms, shrugs) - or ''.\n"
+             "- do: what she physically does IN the situation, in 1-3 words - she lives the problem, not explains "
+             "it (lies in bed, sits at the desk, reaches behind the bed, holds it up, crawls under it, jumps, "
+             "facepalms). Standing and talking is the last resort.\n"
              "- shot: 'her' (her face, talking), 'thing' (the object fills the frame), 'pov' (seen through the "
              "viewer's eyes), 'top' (from above), 'wide' (the whole place).\n"
              "Best stories here are a chain: a problem, a fix you can see, the fix causes a new problem, a bigger "

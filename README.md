@@ -595,8 +595,9 @@ Create → 1 Idea → **Kind of video** steers the title ideas, the script and t
   tunnel - your own sets when one fits, else made at render); winks and blushes get the fisheye camera.
 What if, Mini story and Conversation also end on a twist that flips the idea.
 
-**Caption looks** (Settings → 💬 Captions & title → *Caption look*, or per video in ✏️ Edit → Text): *Pixel* (the
-classic: two UPPERCASE words at a time, colour-cycled), *Boxed subtitles* (sentences on a dark see-through box) and
+**Caption looks** (Settings → 💬 Captions & title → *Caption look*, or per video in ✏️ Edit → Text): *Phrase* (the
+default: white sentence-case phrases of up to 5 words, each ending where she pauses), *Pixel* (the old classic: two
+UPPERCASE words at a time, colour-cycled), *Boxed subtitles* (sentences on a dark see-through box) and
 *Highlight* (a few words, one key word in yellow) and *Gradient* (small subtitles low in the frame, the letters going
 cyan -> pink -> yellow). Duo vibe uses Gradient, POV and Talk show use Highlight and Walk and talk uses Boxed, unless
 you change it.
@@ -1107,10 +1108,10 @@ runs in its own Python 3.11 environment (`tools/voice-venv`: chatterbox-tts, CUD
 
 Rendered at 216×384, 30 fps, then post-processed: limited colour depth, chunky nearest-neighbour upscale, soft blur,
 red/blue fringing, lifted blacks and muted colour, faint scanlines, grain and a vignette. Captions are drawn at the
-low resolution (so they're pixelated with the picture), two words at a time in cycling colours, each pair shown
-when she actually says it (the voice engines report when every word is spoken); the title is two lines at the top,
-white then yellow. Where a new line starts, the picture dips to black for a moment (a quick dark flash, like the
-reference Reels; Settings -> "Dark flash between lines", or `"line_flash": false` in an episode's look).
+low resolution (so they're pixelated with the picture), a short white phrase at a time, each shown when she
+actually says it (the voice engines report when every word is spoken); the title is two lines at the top, white then
+yellow. Optional: a quick dark flash where a new line starts (Settings -> "Dark flash between lines", off by default -
+it read as a glitch).
 
 Two camera options (Settings -> Look, both off unless you switch them on; an episode's look can set them too):
 **Background blur** (`"dof": true`) - the camera focuses on her and the background goes soft, most in close-ups and

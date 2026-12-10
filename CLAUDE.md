@@ -2221,6 +2221,32 @@ in dev (Auto -> Top 5 from the title, Change -> Deep theory sticks); NOT yet run
   least used one lately (`recent_sets`) before the template's `place` text or the AI - every set-"auto" caller (the
   script route, autodirect, run_episode, batch - random items now pass `template=`).
 
+## Review against a reference Reel (2026-12-11, the user: "Fix all 9" after the 5 newest production renders were
+compared with a flowing low-poly Reel - the charger / bed-on-wheels one; tests updated + `test_anim_variety`
+CameraPace, `test_hook_and_focus`, `test_caption_styles`, `test_reel_styles`; NOT yet rendered in production)
+- **Settings once** (`settings.load_settings`, `review_v` < 1 in the saved file): caption style pixel -> `phrase`, no
+  `look.line_flash`, `branding.end_seconds` <= 2. Saving Settings writes `review_v: 1` (DEFAULTS), so later picks stay.
+  New defaults: `captions.style` "phrase", `look.line_flash` False.
+- **Captions**: `CAPTION_STYLES["phrase"]` (white, sentence case, up to 5 words, 0.05 H at 0.28); every style's groups
+  come from `run_episode.phrase_chunks` - a group ends where the line pauses (, . ! ? ; : dash) and a longer run is
+  cut into even parts (no lonely last word).
+- **Cameras** (`direct_story.steady_cameras`): `FAR` (wide, tiny, high, top) open a line for one beat, then it cuts in
+  to her (a wide held 3 beats = a speck for 3 s); a pull-out at a line start goes static. The POV template camera
+  locks only every other script line (`autodirect.direct`), the rest go through `steady_cameras` (40 s of one locked
+  POV shot in the puppy-eyes video).
+- **Cold open** (`teaser`): only a cutaway moment counts (a reaction teaser was her celebrating in confetti, far).
+- **Effects** (`story_weather`): no automatic rain on sad lines or confetti on celebrate / dance - only the script's
+  words bring weather / particles.
+- **Props**: a Made 3D model only plays a name whose words cover all of its own (`imported.match`: "figurines cat dog
+  melt" played a cat, "ink dot" a dot, "desktop screenshot" a yellow block); `visual_plan.TECH_SENSES` + terminal,
+  desktop, icon, cursor, screenshot ("terminal window" was a medieval window), `NUMBERS` + multiple / several / many /
+  few; `direct_story.labelled` writes only on papers, books and packages (a phone / suitcase / plane "PACKED" was a
+  cardboard sign over her face) - else a plain held thing.
+- **Writer** (`llm_writer.game_rule`, `SHOW_RULE`): the chain - a real problem, each fix you can see causes the next
+  bigger one, the fixes pile up, a recap of them, a 2-5 word sign-off; `do` = she lives the problem (lies in bed, sits
+  at the desk), standing and talking last.
+- Not done: invented gadgets ("Wallpaper Whisperer 3000") are still whatever Made 3D draws; the lighting (next).
+
 ## Fewer things, the right sense (2026-12-10, the user: "too many props and props that do not fit... the linux ones
 said shell but spawned sea shells"; `tests/test_review_fixes_1210.py`; the day's tech scripts directed again offline)
 - `visual_plan.wrong_sense(name, context)`: in computer talk (`TECH_RX`: linux, ubuntu, code, git, server, boot,

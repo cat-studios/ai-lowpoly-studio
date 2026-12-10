@@ -99,7 +99,7 @@ TIMING = {"fps": 24, "total_frames": 120, "shots": [{"f0": 1, "n": 48}, {"f0": 4
 
 
 def ass(**extra):
-    cap = S.deep_merge(S.DEFAULTS["captions"], {"group": 3, "mode": "words", **extra})
+    cap = S.deep_merge(S.DEFAULTS["captions"], {"group": 3, "mode": "words", "style": "pixel", **extra})
     with tempfile.TemporaryDirectory() as d:
         p = Path(d) / "c.ass"
         RE.write_captions(p, {"title": ""}, SHOTS, TIMING, [216, 384], cap, {})
