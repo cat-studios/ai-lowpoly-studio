@@ -2211,7 +2211,7 @@ def a_duck_down(p, t, T, seg):
     """Duck! She drops into a crouch, hands over her head, then comes back up."""
     v = vary(seg)
     d = 1.5 + 0.5 * v[3]
-    k = settle(t, d + 0.6, 0.45)
+    k = settle(t, d + 1.1, 0.45)
     e = env(t, T, seg, 0.08) * k
     rest(p, t, T, seg, k)
     on = {**arm("R", (-2.5, 0.0, -0.6, 2.4)), **arm("L", (-2.5, 0.0, -0.6, 2.4))}     # clipcheck: clean crouched
@@ -2220,8 +2220,9 @@ def a_duck_down(p, t, T, seg):
     down = {**arm("R", (-0.6, 0.25, -0.3, 0.6)), **arm("L", (-0.6, 0.25, -0.3, 0.6))}
     # hands up first, then the crouch; out of it the hands go up and wide while her head is still bowed, then down
     # (every other way out swept a forearm through her head)
-    put(p, keyed(t, [(0.0, REST), (0.3, on), (0.45, low), (d, low),
-                     (d + 0.25, {**wide, "nod": 0.2, "bob": -0.2, "lean": 0.1}), (d + 0.6, down)]), e)
+    out = {**arm("R", (-1.0, 0.9, 0.5, 1.0)), **arm("L", (-1.0, 0.9, 0.5, 1.0))}
+    put(p, keyed(t, [(0.0, REST), (0.3, on), (0.45, low), (d, low), (d + 0.3, {**on, "nod": 0.35}), (d + 0.55, on),
+                     (d + 0.85, out), (d + 1.1, down)]), e)
 
 
 def a_dodge(p, t, T, seg):
