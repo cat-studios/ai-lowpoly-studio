@@ -1286,6 +1286,14 @@ from dev against the user's Redlib and Arctic Shift, not yet run from production
   post_preview`, no extra fetches) and Arctic Shift's `selftext`; `pick_ideas` lists it as " - post: ..." and drops to
   15 items a batch when bodies are present (30 overflowed a 4k context). Kept out of `blocked()` (a body saying
   "you die" isn't a reason to drop a hypothetical). Live: 14 of 15 r/hypotheticalsituation posts had one, angles use it.
+- **Pictures** (the user, 2026-12-10; `tests/test_reddit_ideas.py` Pictures): a post with no text keeps its picture
+  (`image`: Redlib's `post_media_content` - a video's `poster`, else the `<img src>`; the first src of a video post was
+  the mp4 and the vision call got 400; Arctic Shift `arctic_picture` = a ~640 px preview, else an image `url`).
+  `describe_pictures` (end of `gather`, after the caps) asks the vision model for one line, `REDDIT_PICS` 10 a
+  subreddit, <= `PIC_MAX` 4 MB -> `body` "picture: ...". Live: 10 of 10 in 7 s (~0.7-1.7 s each).
+- **🗑 Clear all** (Ideas page toolbar; `ideas.clear`, `POST /api/ideas/clear`, `ClearAll` test): the database ->
+  `assets/ideas/.trash/ideas-<stamp>.json`, an empty one keeps `fetched` / `pulled` (no automatic refill); refused
+  (409) while an ideas fetch is queued or running.
 - **Reddit first** (the user, 2026-12-07: "it has way more unique ideas"; `tests/test_reddit_first.py`):
   `weekly.pick` (auto-make, weekly plan) uses the pool in tiers - starred, then `PREFER_SOURCES` (reddit), then the
   rest - each used up before the next, kinds mixed inside a tier; `ideas.fresh` (the 🔥 cards) sorts the same way. Random videos take their topic from the ideas too (2026-12-09, the user: "a lot of the random videos do not use the ideas from reddit"): idle auto-make gives each random item a left-over `weekly.pick` idea (`randomvid.item(idea=)` - topic, angle, id so it's marked used; the topic cards only when none is left) and the browser's 🎲 topic step deals two 🔥 idea cards of three.

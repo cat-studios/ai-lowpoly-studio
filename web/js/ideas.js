@@ -34,7 +34,7 @@ async function pageIdeas() {
     <div class="assets-head"><div><h2>Ideas</h2>
       <p class="muted small">What's trending today - Google Trends and News, Wikipedia, NASA, holidays, Reddit, Bluesky,
         Hacker News and YouTube - turned into video ideas by your AI, plus your own. Tap a title to make it a Custom Video.
-        Ideas are never deleted: hide the ones you don't want.</p></div></div>
+        Hide the ones you don't want; 🗑 Clear all empties the list (a copy is kept).</p></div></div>
     <div class="id-top">
       <div class="panel id-trend"><h3>Trending now</h3>
         <div class="id-trend-main"><button id="id-fetch" class="primary">🔄 Get everything trending</button>
@@ -61,7 +61,8 @@ async function pageIdeas() {
         `<button class="chip-btn ${k === IDEA_REGION ? "on" : ""}" data-ir="${k}">${esc(v)}</button>`).join("")}</div>
       <span class="muted small" id="id-count"></span>
       <button id="id-pick" class="${IDEA_PICK ? "primary" : ""}" title="Tick several ideas and make one video from each">☑ ${IDEA_PICK ? "Done picking" : "Pick several"}</button>
-      <button id="id-plan" title="Fresh ideas → videos → Postiz drafts, every week">📅 Weekly plan</button></div>
+      <button id="id-plan" title="Fresh ideas → videos → Postiz drafts, every week">📅 Weekly plan</button>
+      <button id="id-clear" title="Every idea out of the list (kept in assets/ideas/.trash)">🗑 Clear all</button></div>
     ${IDEA_PICK ? `<div class="panel id-batch"><b>🎬 Batch:</b> <span id="id-picked">${IDEA_PICK.size}</span> picked (up to 10) - one video each, in its own kind of video, queued to render one after another.
       <button id="id-batch" class="primary" ${IDEA_PICK.size ? "" : "disabled"}>🎬 Make the videos</button></div>` : ""}
     <div class="chips-row id-sources"><span class="muted small">Source:</span>
@@ -122,6 +123,12 @@ async function pageIdeas() {
     });
   });
   $("#id-fetch").onclick = pull("");
+  $("#id-clear").onclick = guard(async () => {
+    if (!await uiConfirm(`Clear all ${d.ideas.length} ideas? Starred and used ones go too. A copy is kept in assets/ideas/.trash.`, { title: "Clear all ideas?", ok: "🗑 Clear all", danger: true })) return;
+    const r = await api("POST", "/api/ideas/clear");
+    toast(`Cleared ${r.cleared} ideas`);
+    pageIdeas();
+  });
   $$("[data-fetch]").forEach((b) => b.onclick = pull(b.dataset.fetch));
   if (d.fetching) {                         // started by this visit (the ideas were old): look again shortly
     setTimeout(async () => { if (location.hash !== "#ideas") return; const n = await api("GET", "/api/ideas"); if (!n.fetching) pageIdeas(); else $("#id-status") && ($("#id-status").textContent += " ."); }, 8000);

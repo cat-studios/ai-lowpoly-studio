@@ -10,13 +10,14 @@ Sources (free, no accounts, nothing about the user is sent - a generic User-Agen
   Reddit: through the user's own Redlib (a front-end), Arctic Shift as the backup - see reddit_sub.
 Raw items pass a word filter (no tragedies, politics, crime, gossip), then the AI keeps the ones that make a good
 adult-audience "What if / How does" video and writes each as {topic, angle, template}. Stored in
-assets/ideas/ideas.json (gitignored, the user's data): ideas are never deleted - hidden, starred or marked used
+assets/ideas/ideas.json (gitignored, the user's data): ideas are hidden, starred or marked used
 (with the videos that used them).
 
 CLI: python pipeline/ideas.py fetch      (the web app runs it as an "ideas" job)
 """
 import datetime as dt
 import hashlib
+import html
 import json
 import re
 import sys
@@ -274,7 +275,7 @@ def reddit_subs(cfg):
 REDDIT_BODY = 300        # characters of a post's text the AI reads with its title
 
 
-def _reddit_post(sub, title, score, nsfw, link, body=""):
+def _reddit_post(sub, title, score, nsfw, link, body="", image=None):
     """One post -> a trending item (None when it isn't wanted). NSFW posts are kept (adult audience)."""
     import html
     title = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", str(title or "")))).strip()
@@ -288,7 +289,63 @@ def _reddit_post(sub, title, score, nsfw, link, body=""):
           "source": "reddit", "region": "WW", "where": f"r/{sub}", "score": int(score or 0), "url": link}
     if body and body.lower() not in ("[removed]", "[deleted]"):
         it["body"] = body[:REDDIT_BODY]      # the post's own words: the setup is often there, not in the title
+    elif image:
+        it["image"] = image                   # a picture post: described by the vision model (describe_pictures)
     return it
+
+
+REDDIT_PICS = 10         # picture posts (no text) a subreddit gets described per pull (a few seconds each)
+PIC_MAX = 4_000_000      # bytes
+
+
+def arctic_picture(p):
+    """An Arctic Shift post's picture: a ~640 px preview, else the link itself when it is an image."""
+    try:
+        img = p["preview"]["images"][0]
+        res = sorted((r for r in img.get("resolutions") or [] if r.get("width", 0) >= 320), key=lambda r: r["width"])
+        url = (res[0] if res else img["source"])["url"]
+    except Exception:
+        url = p.get("url") if re.search(r"\.(jpe?g|png)$", str(p.get("url") or ""), re.I) else None
+    return html.unescape(url) if url else None
+
+
+def describe_pictures(items, log=print, ollama=None):
+    """Reddit picture posts without text: the vision model says in one line what the picture shows, and that line goes
+    to the idea picker like a post's text. Up to REDDIT_PICS a subreddit; a failure leaves the item as a title."""
+    import base64, time
+    todo, per = [], {}
+    for it in items:
+        if it.get("image") and not it.get("body") and per.get(it.get("where"), 0) < REDDIT_PICS:
+            per[it.get("where")] = per.get(it.get("where"), 0) + 1
+            todo.append(it)
+    if not todo:
+        return
+    if ollama is None:
+        import settings as S
+        ollama = S.load_settings().get("ollama") or {}
+    import llm
+    t0, done = time.time(), 0
+    for it in todo:
+        try:
+            req = urllib.request.Request(it["image"], headers={"User-Agent": UA, "Accept": "image/jpeg,image/png,image/*"})
+            with urllib.request.urlopen(req, timeout=15) as r:
+                data = r.read(PIC_MAX + 1)
+            if len(data) > PIC_MAX:
+                continue
+            r = llm.chat_json(ollama["url"], ollama.get("vision_model") or ollama["model"],
+                              "You describe pictures from Reddit posts in plain words.",
+                              f'The post is titled "{it["text"]}". In one short sentence, what does the picture show? '
+                              'Reply with JSON only: {"picture": "..."}',
+                              temperature=0.2, images=[base64.b64encode(data).decode()], max_tokens=120)
+            pic = re.sub(r"\s+", " ", str((r or {}).get("picture") or "")).strip() if isinstance(r, dict) else ""
+            if pic:
+                it["body"] = "picture: " + pic[:REDDIT_BODY]
+                done += 1
+        except ConnectionError:
+            break                                # no picture model running: the rest stay titles
+        except Exception:
+            continue
+    log(f"[ideas] described {done} of {len(todo)} Reddit picture(s) in {time.time() - t0:.0f}s")
 
 
 def redlib_items(sub, page, base):
@@ -309,7 +366,11 @@ def redlib_items(sub, page, base):
         sc = re.search(r'class="post_score" title="(-?\d+)"', block)
         nsfw = bool(re.search(r'class="[^"]*\bnsfw\b', block))
         bd = re.search(r'<div class="post_body[^"]*">(.*?)</div>', block, re.S)
-        it = _reddit_post(sub, title, sc.group(1) if sc else 0, nsfw, base.rstrip("/") + path, bd.group(1) if bd else "")
+        mb = re.search(r'<div class="post_media_content">(.*?)</div>', block, re.S)
+        md = mb and (re.search(r'poster="(/[^"]+)"', mb.group(1)) or re.search(r'<img[^>]*src="(/[^"]+)"', mb.group(1)))  # a video's still / the image
+        pic = base.rstrip("/") + html.unescape(md.group(1)) if md else None
+        it = _reddit_post(sub, title, sc.group(1) if sc else 0, nsfw, base.rstrip("/") + path,
+                          bd.group(1) if bd else "", pic)
         if it:
             out.append(it)
     return out[:REDDIT_PER_SUB]
@@ -343,7 +404,8 @@ def arctic_items(sub, d):
     out = []
     for p in posts:
         link = f"https://www.reddit.com/r/{sub}/comments/{p['id']}/" if p.get("id") else None
-        it = _reddit_post(sub, p.get("title"), p.get("score"), p.get("over_18"), link, p.get("selftext"))
+        it = _reddit_post(sub, p.get("title"), p.get("score"), p.get("over_18"), link, p.get("selftext"),
+                          arctic_picture(p))
         if it:
             out.append(it)
         if len(out) >= REDDIT_MAX_SUB:
@@ -439,6 +501,7 @@ def gather(log=print, cfg=None, only=None):
     cap = lambda src: 10 ** 6 if only else PER_SOURCE_OF.get(src, PER_SOURCE)       # one source asked for: all of it  # noqa: E731
     keep = [it for src, lst in by_src.items() for it in (random.sample(lst, cap(src)) if len(lst) > cap(src) else lst)]
     random.shuffle(keep)                     # every AI batch sees several sources (each keeps its best)
+    describe_pictures(keep, log)
     log(f"[ideas] {len(items)} trending item(s), {len(keep)} after the word filter")
     return keep
 
@@ -579,6 +642,19 @@ def save(db):
     tmp = DB.with_suffix(".tmp")
     tmp.write_text(json.dumps(db, indent=1, ensure_ascii=False), encoding="utf-8")
     tmp.replace(DB)
+
+
+def clear():
+    """Every idea out: the database goes to assets/ideas/.trash/ (never deleted) and an empty one starts; the pull
+    times stay, so the page doesn't fetch everything again by itself. Returns how many ideas were cleared."""
+    db = load()
+    n = len(db.get("ideas") or [])
+    if DB.exists():
+        trash = DIR / ".trash"
+        trash.mkdir(parents=True, exist_ok=True)
+        DB.replace(trash / f"ideas-{dt.datetime.now():%Y%m%d-%H%M%S}.json")
+    save({"fetched": db.get("fetched", 0), "pulled": db.get("pulled") or {}, "ideas": []})
+    return n
 
 
 def _id(topic):
