@@ -67,6 +67,38 @@ class Fixes(unittest.TestCase):
         finally:
             S.character_ids, S.load_character = old
 
+    def test_repeats_dropped(self):
+        import llm_writer
+        out = llm_writer.drop_repeats(["Five tiny rituals from a film. Which one first?", "Number 5: a navel.",
+                                       "Five tiny rituals, one big choice. Which one first?", "Bye!"])
+        self.assertEqual(len(out), 3)
+        self.assertEqual(llm_writer.drop_repeats(["Cats are liquid.", "Dogs bark.", "Cats are liquid, really."])[-1],
+                         "Cats are liquid, really.")      # the last line may echo the first
+
+    def test_cloud_asks_for_no_thinking(self):
+        import llm
+        self.assertEqual(llm.openrouter_payload({"messages": []}, "m")["reasoning"], {"enabled": False})
+
+    def test_sit_lasts_the_line(self):
+        r = autodirect.direct("Hi.\nI sit down on my chair and stare at the wall.\nOkay, up.", "park", beat_words=4)
+        self.assertTrue(all(s["action"] == "sit" for s in r["shots"] if s.get("beat_group") == 1))
+
+    def test_every_year_framed_after_the_line(self):
+        r = autodirect.direct("Some inventions changed everything.\nAround 1440 books could be copied fast.\n"
+                              "In 1876 the first telephone call was made.\nAnd in 1969 people walked on the moon.",
+                              "park", beat_words=4, title="Three inventions that changed everything")
+        self.assertIn("frame_telephone_call", r["cast"])
+        self.assertEqual(sum(k.startswith("frame_") for k in r["cast"]), 3)
+
+    def test_software_is_not_a_thing(self):
+        import propwords
+        self.assertTrue(propwords.not_a_thing("git"))
+        self.assertFalse(propwords.not_a_thing("laptop"))
+
+    def test_cat_skips_lines_about_something_else(self):
+        import pet
+        self.assertTrue(pet.POINTS.search("That's my desk where the magic happens"))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -60,7 +60,8 @@ ME = {"her", "she", "me", "you", "catgirl", "lavender", "herself", "us"}
 FILLER = {"same", "again", "itself", "just", "simple", "whole", "still", "very", "really", "now"}
 # where the thing's name ends and the plan's description of it begins ("the cable stretched to its limit")
 CUT_AT = {"to", "over", "on", "in", "at", "from", "into", "onto", "against", "under", "behind", "full", "that",
-          "which", "for", "by", "near", "next", "inside", "around", "across", "through", "while", "and"}
+          "which", "for", "by", "near", "next", "inside", "around", "across", "through", "while", "and",
+          "is", "are", "was", "were", "could", "will", "would", "has", "have", "had"}   # "... call was made"
 HEAPS = {"mess", "pile", "stack", "heap", "bunch", "tangle", "ball", "load", "lot", "lots", "set", "pair"}
 ING_OK = {"building", "ring", "string", "spring", "painting", "ceiling", "pudding", "swing", "wing", "charging",
           "sleeping", "washing", "ironing", "fishing", "cutting", "baking", "drawing", "earring", "measuring"}

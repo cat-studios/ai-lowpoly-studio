@@ -95,7 +95,7 @@ BALLOONS = re.compile(r"\bballoons?\b", re.I)
 GROUND_ONLY = {"walk_to", "run_to", "sneak_to", "sit", "jump", "stretch", "lie_down", "kneel", "kneel_place"}
 FLOAT_LINES = 2       # script lines she floats with nothing holding her up (the lift-off line + one), then lands
 FIRE_OFF = {"off", "out", "none", "stop", "gone"}
-LINE_LONG = ("pat", "hug")    # actions that carry on over every beat of their line
+LINE_LONG = ("pat", "hug", "sit")    # actions that carry on over every beat of their line ("I sit down on | my chair": she stood up mid-line)
 
 
 EXITS = ("door", "far")

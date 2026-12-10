@@ -4095,9 +4095,11 @@ def build_track(who, start_pos):
             if anim == "sit" and speaks and a.get("on") and not shot.get("seat"):
                 # sit ON the set's chair / sofa / bench - one that faces the room: at a desk chair turned to the
                 # wall every camera stood behind her or in the wall (production 2026-12-08), so another seat first
+                # the asked kind even when it's turned away (she then sits on it facing the room): "I sit down on my
+                # chair" sat her on the bed (feature test 2026-12-10)
                 st = (seat_place(a["on"], p1, only=[a["on"]], facing=True)
-                      or seat_place(a["on"], p1, only=list(SEAT_H), facing=True)
-                      or seat_place(a["on"], p1, only=[a["on"]]))
+                      or seat_place(a["on"], p1, only=[a["on"]])
+                      or seat_place(a["on"], p1, only=list(SEAT_H), facing=True))
                 if st:
                     c_, yw_, h_, _half = st
                     if math.cos(yw_) < SEAT_AWAY:        # only seats facing away: she sits on it facing the room
