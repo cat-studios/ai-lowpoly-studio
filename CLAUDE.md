@@ -2054,8 +2054,7 @@ Generated on-demand animations only when nothing fits", like picking a 3D model;
   turning her chest one way only - the other way / the head alone put the hand in her brow; up and down by the side),
   `sigh`, `groove`, `neck_rub`, `jazz_hands`, `bored`, `air_guitar`, `swoon`. GESTURE_CUES, ROOMY, ANIM_EXPR.
   `ANIM_WORDS` "shrugging" -> shrug, "giggling" -> giggle now that those are built in.
-- Shell gotcha: heredocs in this environment turn `` into a backspace byte and `\` into `\` - write Python patches
-  that contain regexes with the Write tool (a scratch `fixbs.py` repaired direct_story.py once).
+- Shell gotcha: Python heredocs sent through the Bash tool lose a level of backslashes (a regex's backslash-b became a backspace byte, and a backslash-backtick broke a string) - write patches containing regexes or backslashes to a file with the Write tool and run that (a scratch fixbs.py repaired direct_story.py once).
 
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no
