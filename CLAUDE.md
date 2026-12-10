@@ -2090,6 +2090,14 @@ went through her head")
   scratch head, nom), so head flags are checked by eye on rendered frames. Check each gesture after `idle`
   (`clipcheck.py idle a idle b ...`): back to back, a gesture springs out of the previous gesture's pose.
 
+## Sixth 10 gestures (2026-12-10, `tests/test_anim_variety.py` SixthTen)
+- `disco`, `robot` (snaps of 0.1 s between held right angles), `yoga_tree` (praying hands + the knee bent out:
+  `knees_in` -0.7), `doze` (head droops, jerks awake; face `sleepy`), `air_drums`, `dj` (cup ear's way up),
+  `golf` (the swing stays below her shoulders - a raised forearm crossed her face), `hula`, `rock_baby`, `sob`
+  (hand_over_eyes both, by the sides; "sob/weep/bawl" moved from sad's other words - "cry" is still sad).
+- Dropped: conduct (two raised hands read as "hands up"). Strips for checking are now 4 frames a second: the duck's
+  X over her face fell between the old 2.4 a second.
+
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no
   procedural tail on actor rigs); speaking people are always Actors - role match, else a generic actor in new colours

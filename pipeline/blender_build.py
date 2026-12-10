@@ -2460,6 +2460,158 @@ def a_shake_fist(p, t, T, seg):
     p["raiseR"] += 0.05 * sh * e
 
 
+def a_disco(p, t, T, seg):
+    """Disco: a finger-point arm up to the sky on a diagonal, then down across her body, hips shifting - twice."""
+    v = vary(seg)
+    k = settle(t, 2.2 + 0.4 * v[3], 0.5)
+    e = env(t, T, seg, 0.12) * k
+    rest(p, t, T, seg, k)
+    hip = arm("L", "hand_on_hip")
+    up = {**arm("R", (-0.5, 2.2, 1.3, 0.3)), **hip, "shift": 0.03, "tilt": -0.1, "nod": -0.08}
+    down = {**arm("R", (-0.6, -0.15, -0.3, 0.2)), **hip, "shift": -0.03, "tilt": 0.08, "nod": 0.06}
+    keys = [(0.0, REST), (0.3, {**arm("R", (0.0, 1.0, 1.0, 0.9)), **hip})]     # up by the side
+    for i in range(2):
+        t0 = 0.55 + 0.9 * i
+        keys += [(t0, up), (t0 + 0.4, up), (t0 + 0.6, down), (t0 + 0.85, down)]
+    put(p, keyed(t, keys), e)
+
+
+def a_robot(p, t, T, seg):
+    """The robot: stiff right angles, one forearm up and one forward, snapping to new angles with jerky head turns."""
+    v = vary(seg)
+    k = settle(t, 2.2 + 0.5 * v[3], 0.5)
+    e = env(t, T, seg, 0.1) * k
+    rest(p, t, T, seg, k)
+    UP, FWD = (0.0, 1.2, 1.4, 1.57), (-0.5, 0.35, 0.0, 1.57)
+    a = {**arm("R", UP), **arm("L", FWD), "turn": 0.25, "tilt": 0.0}
+    b = {**arm("R", FWD), **arm("L", UP), "turn": -0.25}
+    c = {**arm("R", UP), **arm("L", UP), "turn": 0.0, "nod": 0.12}
+    poses = [a, b, c, a]
+    keys = [(0.0, REST)]
+    for i, q in enumerate(poses):                     # a snap (0.1 s) and a hold: the jerk is what reads as a robot
+        t0 = 0.3 + 0.5 * i
+        keys += [(t0, keys[-1][1]), (t0 + 0.1, q)]
+    put(p, keyed(t, keys), e)
+
+
+def a_yoga_tree(p, t, T, seg):
+    """Yoga tree pose: hands pressed together at her chest, one foot up against the other knee, a little wobble."""
+    v = vary(seg)
+    e = env(t, T, seg, 0.35)
+    rest(p, t, T, seg, 1.0)
+    put(p, keyed(t, [(0.0, REST), (0.6, {**arm("R", "praying_hands"), **arm("L", "praying_hands"), "nod": 0.05,
+                                         "legR": -0.75, "kneeR": 2.0, "knees_in": -0.7})]), e)
+    w = math.sin(t * 2.3 + v[2] * 6)
+    p["sway"] += 0.012 * w * e                       # the wobble of balancing on one foot
+    p["tilt"] += 0.04 * w * e
+    p["raw_legs"] = True
+
+
+def a_doze(p, t, T, seg):
+    """Nodding off: her head droops slowly, eyes shut, then jerks up awake - twice."""
+    v = vary(seg)
+    k = settle(t, 2.6, 0.4)
+    e = env(t, T, seg, 0.2) * k
+    rest(p, t, T, seg, k)
+    keys = [(0.0, REST)]
+    for t0 in (0.1, 1.3):
+        keys += [(t0, {"nod": 0.0}), (t0 + 0.9, {"nod": 0.45, "lean": 0.05, "tilt": 0.12, "earL": 0.4, "earR": 0.4}),
+                 (t0 + 1.0, {"nod": -0.08, "lean": -0.02, "earL": -0.3, "earR": -0.3})]       # the jerk awake
+    put(p, keyed(t, keys), e)
+
+
+def a_air_drums(p, t, T, seg):
+    """Air drums: both hands hammering down in front, alternating, head banging along."""
+    v = vary(seg)
+    k = settle(t, 2.0 + 0.5 * v[3], 0.45)
+    e = env(t, T, seg, 0.12) * k
+    rest(p, t, T, seg, k)
+    put(p, keyed(t, [(0.0, REST), (0.25, {**arm("R", (-0.6, 0.35, 0.0, 1.3)), **arm("L", (-0.6, 0.35, 0.0, 1.3)),
+                                          "nod": 0.08, "kneeL": 0.1, "kneeR": 0.1})]), e)
+    u = max(0.0, t - 0.25)
+    hit = math.sin(u * math.tau * 3.0)
+    p["elbowR"] += 0.4 * max(0.0, hit) * e           # the stick comes up, then down on the beat
+    p["elbowL"] += 0.4 * max(0.0, -hit) * e
+    p["nod"] += 0.1 * abs(math.sin(u * math.tau * 1.5)) * e
+
+
+def a_dj(p, t, T, seg):
+    """DJ: one hand holding a headphone to her ear, the other scratching a record low in front, nodding to the beat."""
+    v = vary(seg)
+    k = settle(t, 2.2 + 0.5 * v[3], 0.5)
+    e = env(t, T, seg, 0.15) * k
+    rest(p, t, T, seg, k)
+    side = arm("L", (0.0, 0.9, 1.2, 0.9))           # up by the side to the ear (cup ear's way)
+    on = {**arm("L", (0.2, 0.8, 1.85, 2.6)), **arm("R", (-0.8, 0.3, -0.2, 1.3)), "tilt": 0.1, "nod": 0.1}
+    put(p, keyed(t, [(0.0, REST), (0.3, side), (0.65, on)]), e)
+    u = max(0.0, t - 0.65)
+    p["raiseR"] += 0.18 * math.sin(u * math.tau * 2.4) * e
+    p["nod"] += 0.07 * abs(math.sin(u * math.tau * 1.2)) * e
+
+
+def a_golf(p, t, T, seg):
+    """A golf swing: bent over the ball, hands together low, a slow backswing up to one side, then through."""
+    k = settle(t, 2.3, 0.5)
+    e = env(t, T, seg, 0.15) * k
+    rest(p, t, T, seg, k)
+    addr = {**arm("R", (-0.7, 0.05, -0.35, 0.2)), **arm("L", (-0.7, 0.05, -0.35, 0.2)), "lean": 0.15, "nod": 0.2,
+            "kneeL": 0.15, "kneeR": 0.15}
+    # the club stays below her shoulders: a raised forearm swept across her face
+    back = {**arm("R", (-1.1, 0.75, 0.0, 0.5)), **arm("L", (-1.0, 0.05, -0.5, 0.25)), "twist": -0.5, "lean": 0.12,
+            "nod": 0.15, "kneeL": 0.15, "kneeR": 0.15}
+    thru = {**arm("L", (-1.1, 0.75, 0.0, 0.5)), **arm("R", (-1.0, 0.05, -0.5, 0.25)), "twist": 0.55, "lean": 0.0,
+            "nod": -0.05, "turn": 0.3, "shift": 0.03}
+    put(p, keyed(t, [(0.0, REST), (0.4, addr), (0.9, addr), (1.5, back), (1.75, thru), (2.2, thru)]), e)
+
+
+def a_hula(p, t, T, seg):
+    """Hula: hips swaying side to side, both arms flowing out to one side and then the other."""
+    v = vary(seg)
+    k = settle(t, 2.4 + 0.5 * v[3], 0.5)
+    e = env(t, T, seg, 0.2) * k
+    rest(p, t, T, seg, k)
+    u = max(0.0, t - 0.3)
+    s = math.sin(u * math.tau * 0.6)
+    right = {**arm("R", (-0.3, 1.0, 0.3, 0.6)), **arm("L", (-0.6, 0.6, -0.3, 1.3))}
+    left = {**arm("L", (-0.3, 1.0, 0.3, 0.6)), **arm("R", (-0.6, 0.6, -0.3, 1.3))}
+    w = 0.5 + 0.5 * s
+    pose = {c: lerp(left.get(c, 0.0), right.get(c, 0.0), smooth(w)) for c in right}
+    put(p, keyed(t, [(0.0, REST), (0.3, pose)]) if t < 0.3 else pose, e)
+    hips = math.sin(u * math.tau * 1.8)
+    p["shift"] += 0.04 * hips * e
+    p["sway"] += 0.025 * hips * e
+    p["kneeL"] += 0.12 * e
+    p["kneeR"] += 0.12 * e
+
+
+def a_rock_baby(p, t, T, seg):
+    """Cradling a baby: arms folded low as if holding one, rocking it gently side to side, head tilted down to it."""
+    e = env(t, T, seg, 0.35)
+    rest(p, t, T, seg, 1.0)
+    put(p, keyed(t, [(0.0, REST), (0.5, {**arm("R", (-0.8, 0.2, -1.1, 1.5)), **arm("L", (-0.75, 0.2, -1.1, 1.2)),
+                                         "nod": 0.18, "tilt": 0.12})]), e)
+    r = math.sin(max(0.0, t - 0.5) * math.tau * 0.7)
+    p["twist"] += 0.18 * r * e
+    p["sway"] += 0.01 * r * e
+
+
+def a_sob(p, t, T, seg):
+    """Sobbing: both hands over her eyes, head down, shoulders shaking - then she lowers her hands, sniffling."""
+    v = vary(seg)
+    d = 1.8 + 0.5 * v[3]
+    k = settle(t, d + 0.4, 0.5)
+    e = env(t, T, seg, 0.15) * k
+    rest(p, t, T, seg, k)
+    side = {**arm("R", (0.0, 0.9, 1.0, 0.9)), **arm("L", (0.0, 0.9, 1.0, 0.9))}
+    on = {**arm("R", "hand_over_eyes"), **arm("L", "hand_over_eyes"), "nod": 0.05, "lean": 0.05, "earL": 0.8, "earR": 0.8}
+    # in by the sides, then the head bows into the hands; out the same way (straight up swept the hands past her face)
+    put(p, keyed(t, [(0.0, REST), (0.2, side), (0.45, {**on, "nod": 0.0}), (0.7, on), (d, on), (d + 0.2, {**on, "nod": 0.0}),
+                     (d + 0.4, side)]), e)
+    sob = max(0.0, math.sin(max(0.0, t - 0.7) * math.tau * 2.8)) * (1 - smooth(min(1.0, max(0.0, (t - d) / 0.2))))
+    p["bob"] += 0.012 * sob * e
+    p["lean"] += 0.02 * sob * e
+
+
 ANIMS = {
     "blow_kiss": a_blow_kiss, "clap": a_clap, "bow": a_bow, "sneeze": a_sneeze, "facepalm": a_facepalm,
     "shiver": a_shiver,
@@ -2484,6 +2636,8 @@ ANIMS = {
     "kick": a_kick, "shoo": a_shoo, "push": a_push, "reach_up": a_reach_up, "tantrum": a_tantrum,
     "nom": a_nom, "stir": a_stir, "march": a_march, "knee_slap": a_knee_slap, "boxing": a_boxing,
     "swim": a_swim, "flap": a_flap, "zombie": a_zombie, "airplane": a_airplane, "shake_fist": a_shake_fist,
+    "disco": a_disco, "robot": a_robot, "yoga_tree": a_yoga_tree, "doze": a_doze, "air_drums": a_air_drums,
+    "dj": a_dj, "golf": a_golf, "hula": a_hula, "rock_baby": a_rock_baby, "sob": a_sob,
 }
 
 # animations as data (pipeline/animlib.py: the pose vocabulary + assets/anims/*.json): played like the ones above
@@ -2521,7 +2675,9 @@ ANIM_EXPR = {"surprised": "surprised", "sad": "sad", "angry": "angry", "laugh": 
              "swoon": "blush", "salute": "smug", "yawn": "yawn", "duck_down": "scared", "dodge": "surprised",
              "push": "angry", "tantrum": "angry", "peek": "happy",
              "nom": "happy", "knee_slap": "happy", "boxing": "angry", "flap": "happy", "zombie": "sad",
-             "airplane": "happy", "shake_fist": "angry", "march": "smug"}
+             "airplane": "happy", "shake_fist": "angry", "march": "smug",
+             "disco": "smug", "robot": "neutral", "doze": "sleepy", "air_drums": "happy", "dj": "happy", "golf": "smug",
+             "hula": "happy", "rock_baby": "happy", "sob": "sad"}
 EXPRESSIONS = {
     "neutral":   dict(eye=[1.0, 1.0], brow=0.0, brow_up=0.0, mouth=[1.0, 1.0]),
     "happy":     dict(eye=[1.05, 0.3], brow=-0.1, brow_up=0.012, mouth=[1.6, 1.6]),
@@ -2534,6 +2690,7 @@ EXPRESSIONS = {
     "blush":     dict(eye=[1.05, 0.5], brow=-0.3, brow_up=0.01, mouth=[0.9, 1.0]),
     "eyeroll":   dict(eye=[1.0, 0.55], brow=0.2, brow_up=0.0, mouth=[1.2, 0.8]),
     "yawn":      dict(eye=[1.0, 0.12], brow=-0.25, brow_up=0.01, mouth=[0.9, 3.2]),
+    "sleepy":    dict(eye=[1.0, 0.08], brow=-0.15, brow_up=0.0, mouth=[0.8, 1.0]),
     "kiss":      dict(eye=[1.0, 0.1], brow=-0.1, brow_up=0.01, mouth=[0.6, 0.8]),
 }
 
@@ -3292,7 +3449,8 @@ RIGHT_ARM_ANIMS = {"wave", "point", "celebrate", "clap", "blow_kiss", "facepalm"
                    "giddy", "curtsy", "cup_ear", "hold_up", "heart_hands", "ta_da", "beg", "check_watch",
                    "wave_big", "overwhelmed", "look_far", "sigh", "groove", "neck_rub", "jazz_hands", "bored", "air_guitar", "swoon",
                    "salute", "yawn", "peek", "duck_down", "dodge", "kick", "shoo", "push", "reach_up", "tantrum",
-                   "nom", "stir", "march", "knee_slap", "boxing", "swim", "flap", "zombie", "airplane", "shake_fist"}
+                   "nom", "stir", "march", "knee_slap", "boxing", "swim", "flap", "zombie", "airplane", "shake_fist",
+                   "disco", "robot", "yoga_tree", "doze", "air_drums", "dj", "golf", "hula", "rock_baby", "sob"}
 
 
 def selfie_pose(p, t, seg):
