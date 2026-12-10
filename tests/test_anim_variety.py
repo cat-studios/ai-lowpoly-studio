@@ -136,3 +136,69 @@ class MoreGestures(unittest.TestCase):
         shots = [{"action": "idle", "line": "Please subscribe for more"}]
         D.gestures(shots)
         self.assertNotEqual(shots[0]["action"], "beg")
+
+
+class ThirdTen(unittest.TestCase):
+    NEW = ["wave_big", "overwhelmed", "look_far", "sigh", "groove", "neck_rub", "jazz_hands", "bored", "air_guitar",
+           "swoon"]
+
+    def test_in_the_catalog_and_built_in(self):
+        import catalog
+        for n in self.NEW:
+            self.assertIn(n, catalog.ANIMS)
+            self.assertIn(n, catalog.BUILTIN_ANIMS)
+            self.assertNotIn(n, catalog.CAST_VERBS)
+
+    def test_director_picks_them_from_words(self):
+        import direct_story as D
+        cases = {"Over here!": "wave_big", "This is too much": "overwhelmed", "Far away on the horizon": "look_far",
+                 "Sigh, here we go again": "sigh", "This song is my jam": "groove", "Well, that was awkward": "neck_rub",
+                 "Jazz hands, showtime": "jazz_hands", "I am so bored": "bored", "Rock on, guitar solo": "air_guitar",
+                 "I think I'm in love": "swoon"}
+        for line, want in cases.items():
+            shots = [{"action": "idle", "line": line}]
+            D.gestures(shots)
+            self.assertEqual(shots[0]["action"], want, line)
+
+
+class BuiltinFirst(unittest.TestCase):
+    """Built-in gestures take priority; an animation is made on demand only when none fits (the user, 2026-12-10)."""
+
+    def test_other_words_find_the_built_in(self):
+        import catalog
+        for word, want in {"cheering": "celebrate", "chuckles": "giggle", "pleading": "beg", "waving": "wave",
+                           "clapping": "clap", "startled": "surprised", "twirling": "spin", "shrug": "shrug",
+                           "faint": "swoon"}.items():
+            self.assertEqual(catalog.builtin_for(word), want, word)
+        self.assertIsNone(catalog.builtin_for("salute"))
+        self.assertIsNone(catalog.builtin_for("watching"))
+
+    def test_made_one_a_built_in_covers_plays_the_built_in(self):
+        import catalog
+        self.assertEqual(catalog.prefer_builtin("cheer"), "celebrate")
+        self.assertEqual(catalog.prefer_builtin("wave"), "wave")
+        self.assertEqual(catalog.prefer_builtin("salute"), "salute")
+
+    def test_ensure_never_makes_what_a_built_in_covers(self):
+        import animgen
+        from unittest import mock
+        with mock.patch.object(animgen, "_ollama", side_effect=AssertionError("asked the AI to make one")):
+            self.assertEqual(animgen.ensure("cheering"), "celebrate")
+            self.assertEqual(animgen.ensure("plead"), "beg")
+
+    def test_director_uses_built_ins_for_other_words(self):
+        import autodirect as A
+        shots = A.direct("Hello there everyone today\n[do:plead] Give it back now\n[chuckles] okay fine then")["shots"]
+        self.assertEqual([s.get("action") for s in shots[1:]], ["beg", "giggle"])
+        self.assertFalse(any(s.get("want") for s in shots))
+
+    def test_render_swaps_gone_animations(self):
+        import run_episode as R
+        ep = {"shots": [{"action": "cheer"}, {"action": "zz_gone_made_one"}, {"action": "idle", "listen": "chuckles"}]}
+        import animgen
+        from unittest import mock
+        with mock.patch.object(animgen, "ensure", return_value=None):
+            R.resolve_animations(ep, log=lambda m: None)
+        self.assertEqual(ep["shots"][0]["action"], "celebrate")
+        self.assertEqual(ep["shots"][1]["action"], "idle")
+        self.assertEqual(ep["shots"][2]["listen"], "giggle")

@@ -3,6 +3,9 @@ API for animations made as data (mounted by web/server.py under /api/anims). The
 pipeline/animlib.py (format, library) and pipeline/animgen.py (the AI writes one, a render is checked).
 
     GET    /api/anims              -> [{name, description, by, checked, score, problem, picture, builtin}]
+    GET    /api/anims/builtin      -> the built-in gestures [{name, description, words, gif}]
+    POST   /api/anims/builtin_gifs -> a job: their GIF previews (assets/anims/builtin/)
+    POST   /api/anims/trash_made   -> every made-on-demand animation to assets/anims/.trash
     POST   /api/anims/make         -> {"name", "description"} - a background job (Ollama + Blender, ~30-100 s)
     DELETE /api/anims/<name>       -> its .json and .png move to assets/anims/.trash (never hard-deleted)
 """
@@ -40,6 +43,27 @@ def handle(h, method, parts, *, submit, Job, root):
                         "gif": f"/animimg/{name}.gif?v={int(gif.stat().st_mtime)}" if (gif := animlib.LIB / f"{name}.gif").exists() else None,
                         "picture": f"/animimg/{name}.png?v={int(pic.stat().st_mtime)}" if pic.exists() else None})
         return h.send_json(out)
+
+    if method == "GET" and arg == "builtin":    # the built-in gestures (hand-built, always used first)
+        import animgen
+        import catalog
+        out = []
+        for name in sorted(catalog.BUILTIN_ANIMS):
+            gif = animgen.BUILTIN_GIFS / f"{name}.gif"
+            words = catalog.ANIM_SYNONYMS.get(name, "")
+            out.append({"name": name, "description": catalog.ANIMS[name][0] if name in catalog.ANIMS else "",
+                        "words": words.replace("_", " ").split(), "needs_gif": name not in animgen.NO_GIF,
+                        "gif": f"/animimg/builtin/{name}.gif?v={int(gif.stat().st_mtime)}" if gif.exists() else None})
+        return h.send_json(out)
+
+    if method == "POST" and arg == "builtin_gifs":     # 🎞 previews of the built-in gestures (one render, ~2-4 min)
+        cmd = [sys.executable, "-u", str(root / "pipeline" / "animgen.py"), "builtin-gifs"]
+        return h.send_json(submit(Job("anim", "Built-in animation GIFs", cmd)).to_dict())
+
+    if method == "POST" and arg == "trash_made":       # 🗑 every animation made on demand -> the trash (built-ins first now)
+        names = [n for n in animlib.library() if n not in animlib.BUILTIN]
+        moved = [n for n in names if _to_trash(animlib, n)]
+        return h.send_json({"ok": True, "moved": moved})
 
     if method == "POST" and arg == "gifs":     # 🎞 make the missing GIF previews (a Blender render each, ~10-20 s)
         cmd = [sys.executable, "-u", str(root / "pipeline" / "animgen.py"), "gifs"] + \
@@ -89,6 +113,6 @@ def handle(h, method, parts, *, submit, Job, root):
 
 def picture(h, name, root):
     """GET /animimg/<name>.png - an animation's check picture."""
-    if not re.fullmatch(r"[\w-]+\.(png|gif)", name):
+    if not re.fullmatch(r"(builtin/)?[\w-]+\.(png|gif)", name):
         return h.fail("not found", 404)
     return h.send_file(root / "assets" / "anims" / name)

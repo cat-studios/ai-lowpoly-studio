@@ -176,7 +176,7 @@ async function pageAssets(tab) {
   // grouped and wrapping: nine tabs in one scrolling strip ran off the end (the last ones hidden past the edge)
   const groups = [["Things", [["stock", "🧱", "Stock props", stock.length], ["props", "🧊", "Props (3D)", props3d.length],
                               ["sprites", "🖼", "Sprites (2D)", sprites.length], ["imported", "📦", "Imported", nImp]]],
-                  ["People & motion", [["actors", "🧍", "Actors", actors.actors.length], ["anims", "🕺", "Animations", anims.filter((a) => !a.builtin).length]]],
+                  ["People & motion", [["actors", "🧍", "Actors", actors.actors.length], ["anims", "🕺", "Animations", anims.filter((a) => !a.builtin).length + ((META.catalog && META.catalog.builtin_anims) || 0)]]],
                   ["Sound & effects", [["fx", "✨", "Effects", fx.length], ["music", "🎵", "Music", music.length], ["sfx", "🔊", "Sounds", nSfx]]]]
     .map(([g, ts]) => [g, ts.filter(([k, , , n]) => k !== "sprites" || n || AS_TAB === "sprites")]);   // sprites are phased out
   app.innerHTML = `
@@ -202,8 +202,48 @@ async function pageAssets(tab) {
 
 /* ---- animations (pipeline/animlib.py + animgen.py): made by the AI when a script asks for one, or here */
 JOB_ICON.anim = "🕺";
-function assetsAnims(box, anims) {
+let AN_TAB = "builtin";
+async function assetsAnims(box, anims) {
   const own = anims.filter((a) => !a.builtin);
+  const built = await api("GET", "/api/anims/builtin");
+  box.innerHTML = `<div class="seg" role="tablist" style="margin-bottom:12px">
+      <button class="${AN_TAB === "builtin" ? "on" : ""}" data-antab="builtin">⭐ Built-in <span class="seg-n">${built.length}</span></button>
+      <button class="${AN_TAB === "made" ? "on" : ""}" data-antab="made">🤖 Made on demand <span class="seg-n">${own.length}</span></button></div>
+    <div id="an-body"></div>`;
+  $$("[data-antab]").forEach((b) => b.onclick = () => { AN_TAB = b.dataset.antab; assetsAnims(box, anims); });
+  if (AN_TAB === "builtin") return animsBuiltin($("#an-body"), built);
+  return animsMade($("#an-body"), own);
+}
+
+// the hand-built gestures: always used first - a made one only when none of these fits (the user, 2026-12-10)
+function animsBuiltin(box, built) {
+  const noGif = built.filter((a) => a.needs_gif && !a.gif);
+  box.innerHTML = `
+    <div class="asset-toolbar"><p class="muted small" style="margin:0;flex:1">Gestures built into the studio, each checked so her
+      hands stay out of her body. Scripts use them by name (<code>[shrug]</code>) or by another word for them (<code>[cheering]</code> =
+      celebrate), and the director picks them from what she says. An animation is only made on demand when none of these fits.</p></div>
+    ${noGif.length ? `<div class="panel" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
+      <span style="flex:1">${noGif.length} gesture${noGif.length > 1 ? "s have" : " has"} no moving preview on this PC yet.</span>
+      <button id="anb-gifs">🎞 Make ${noGif.length > 1 ? `the ${noGif.length} GIFs` : "its GIF"}</button></div>
+      <div class="inline-job" id="anb-job"></div>` : ""}
+    <div class="asset-grid" style="grid-template-columns:repeat(auto-fill,minmax(180px,1fr))">
+      ${built.map((a) => `<div class="asset-card" style="cursor:default">
+        <div class="asset-thumb checker" style="aspect-ratio:9/16;max-height:300px">${a.gif ? `<img src="${esc(a.gif)}" alt="${esc(a.name)}" loading="lazy" style="max-width:100%;max-height:100%;image-rendering:pixelated">`
+          : `<div class="asset-noimg"><span>🕺</span><small>${a.needs_gif ? "no preview yet" : "moves her or needs someone beside her"}</small></div>`}</div>
+        <div class="asset-info"><div class="asset-name">${esc(a.name.replace(/_/g, " "))}</div>
+          <div class="muted small">${esc(a.description)}</div>
+          ${a.words.length ? `<div class="muted small">Also: ${a.words.map(esc).join(", ")}</div>` : ""}</div></div>`).join("")}</div>`;
+  if ($("#anb-gifs")) $("#anb-gifs").onclick = guard(async () => {
+    const job = await api("POST", "/api/anims/builtin_gifs", {});
+    toast("Making the previews - one render, a few minutes");
+    watchJob(job, $("#anb-job"), async (j) => {
+      toast(j.status === "done" ? "Previews ready ✓" : "The previews failed - see the log", j.status !== "done");
+      await pageAssets("anims");
+    });
+  });
+}
+
+function animsMade(box, own) {
   const card = (a) => {
     const st = a.verified ? `<span class="chip good" title="You checked it yourself - used whatever the AI's score says">✅ verified by you${a.score ? ` (AI: ${a.score}/10)` : ""}</span>`
       : a.checked ? `<span class="chip good">✓ ${a.score ? a.score + "/10" : "checked"}</span>`
@@ -232,7 +272,11 @@ function assetsAnims(box, anims) {
     ${madeUp.length ? `<div class="panel" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
       <span style="flex:1">${madeUp.length} animation${madeUp.length > 1 ? "s were" : " was"} made from words that aren't actions (${madeUp.map((a) => esc(a.name)).join(", ")}). They're never used any more.</span>
       <button id="an-tidy">🧹 Move ${madeUp.length > 1 ? "them" : "it"} to the trash</button></div>` : ""}
-    <div class="asset-toolbar"><p class="muted small" style="margin:0;flex:1">Actions she learned. When a script asks for one she can't do yet
+    ${own.length ? `<div class="panel" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
+      <span style="flex:1">These were made by the AI when no built-in gesture fitted. Built-ins come first now, so you can clear them out -
+        a video that needs one again gets a built-in that fits, or a fresh one made on demand.</span>
+      <button id="an-trash-made">🗑 Move all ${own.length} to the trash</button></div>` : ""}
+    <div class="asset-toolbar"><p class="muted small" style="margin:0;flex:1">Made on demand. When a script asks for an action no built-in gesture covers
       (<code>[salute]</code> or <code>[do:salute]</code>), the AI makes it from poses that are known to look right, renders a quick check and has the
       picture model look at it - about half a minute to two minutes, then every video reuses it. Write <code>[salute]</code> in a script to use one.</p></div>
     <div class="panel"><h3 style="margin-top:0">Make an animation</h3>
@@ -278,6 +322,13 @@ function assetsAnims(box, anims) {
     toast(on ? "Verified ✓ - videos will use it" : "Back to the AI's score");
     await pageAssets("anims");
   }));
+  if ($("#an-trash-made")) $("#an-trash-made").onclick = guard(async () => {
+    if (!(await uiConfirm(`Move all ${own.length} animations made on demand to the animations trash folder? Built-in gestures are used first; one is made again only when nothing built in fits.`,
+      { title: "Clear made animations", ok: "Move to the trash", danger: true }))) return;
+    const r = await api("POST", "/api/anims/trash_made", {});
+    toast(`${r.moved.length} moved to the animations trash folder`);
+    await pageAssets("anims");
+  });
   if ($("#an-tidy")) $("#an-tidy").onclick = guard(async () => {
     const r = await api("POST", "/api/anims/tidy", {});
     toast(`${r.moved.length} moved to the animations trash folder`);

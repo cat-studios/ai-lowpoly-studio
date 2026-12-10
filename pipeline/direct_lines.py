@@ -230,7 +230,7 @@ def parse_directions(line, marks):
         elif t in catalog.ANIMS and "action" in d and t in catalog.EXPRESSIONS:
             d["expression"] = t          # "[run_to_back, scared]": second word is the mood
         elif t in catalog.ANIMS and d.get("action") not in catalog.MOVE_ANIMS:
-            d["action"] = t
+            d["action"] = catalog.prefer_builtin(t)   # a made one a built-in covers ("cheer") plays the built-in
         elif t in catalog.EXPRESSIONS:
             d["expression"] = t
         elif t in marks:
@@ -268,10 +268,12 @@ def parse_directions(line, marks):
             d.setdefault("expression", MOOD_WORDS[t])
         elif t in ANIM_WORDS:                       # "[floating]" - only when no real action was named
             late.append(ANIM_WORDS[t])
-        elif t.startswith("do:") and t[3:] in catalog.ANIMS:      # "[do:pat]": one she already knows
-            d.setdefault("action", t[3:])
+        elif t.startswith("do:") and (t[3:] in catalog.ANIMS or catalog.builtin_for(t[3:])):   # "[do:pat]", "[do:plead]"
+            d.setdefault("action", catalog.prefer_builtin(t[3:]))
         elif t.startswith("do:") and len(t) > 3:    # "[do:salute]": an action she can't do yet - made at render
             d.setdefault("want", t[3:])
+        elif catalog.builtin_for(t):                # "[cheering]", "[chuckles]": a built-in gesture by another word
+            late.append(catalog.builtin_for(t))
         elif re.fullmatch(r"[a-z][a-z_]{2,23}", t):   # an unknown word: maybe an action ("[yawn]") - render decides
             wants.append(t)
     if late and "action" not in d:
@@ -360,11 +362,11 @@ MOOD_WORDS = {   # -> expression
 }
 ANIM_WORDS = {   # -> animation, used only when the brackets name no action of their own
     "floating": "float_up", "flying": "float_up", "hovering": "float_up", "dancing": "dance", "jumping": "jump",
-    "waving": "wave", "laughing": "laugh", "giggling": "laugh", "crying": "sad", "sobbing": "sad",
+    "waving": "wave", "laughing": "laugh", "giggling": "giggle", "crying": "sad", "sobbing": "sad",
     "pointing": "point", "thinking": "think", "confused": "think", "puzzled": "think", "curious": "think",
     "clapping": "clap", "bowing": "bow", "spinning": "spin", "shivering": "shiver", "sneezing": "sneeze",
     "celebrating": "celebrate", "cheering": "celebrate", "stretching": "stretch", "nodding": "nod",
-    "shrug": "shake_head", "shrugging": "shake_head", "facepalming": "facepalm",
+    "shrug": "shrug", "shrugging": "shrug", "facepalming": "facepalm",
     "lying": "lie_down", "sleeping": "lie_down", "asleep": "lie_down", "napping": "lie_down",
     "kneeling": "kneel", "praying": "kneel",
 }

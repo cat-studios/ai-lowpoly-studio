@@ -69,8 +69,68 @@ ANIMS = {
     "ta_da": ("Ta-da! A hand swept out to the side", False),
     "beg": ("Beg: hands together, please please", False),
     "check_watch": ("Check the time on her wrist", False),
+    "wave_big": ("Wave both arms high - over here!", False),
+    "overwhelmed": ("Hands on her head - too much", False),
+    "look_far": ("Shade her eyes and look into the distance", False),
+    "sigh": ("A big sigh, shoulders dropping", False),
+    "groove": ("Vibe to the music: head bobbing, swaying", False),
+    "neck_rub": ("Rub the back of her neck - awkward", False),
+    "jazz_hands": ("Jazz hands!", False),
+    "bored": ("Bored: slouched, head lolling", False),
+    "air_guitar": ("Air guitar, head banging", False),
+    "swoon": ("A dramatic swoon, hand to her forehead", False),
 }
 MOVE_ANIMS = {k for k, (_, moves) in ANIMS.items() if moves}
+BUILTIN_ANIMS = set(ANIMS)       # hand-built in blender_build (+ animlib's built-in data ones, added below)
+
+# other words for the built-in gestures: a script's "[cheering]" or "[do:plead]" gets the built-in one - an animation is
+# made on demand only when nothing here fits (the user, 2026-12-10: "prebuilt built in animations take priority")
+ANIM_SYNONYMS = {
+    "celebrate": "cheer hooray yay woohoo victory rejoice", "giggle": "chuckle snicker titter teehee hehe",
+    "laugh": "lol haha cackle guffaw crack_up", "wave": "hello hi hey greet bye goodbye farewell",
+    "think": "ponder wonder hmm consider muse contemplate", "sad": "cry sob weep sulk mope upset",
+    "surprised": "gasp shock startle astonish amaze", "scared": "fear terrify panic cower flinch afraid frighten",
+    "angry": "rage fume furious mad tantrum", "clap": "applaud applause", "curtsy": "curtsey",
+    "shrug": "dunno whatever", "nod": "agree yes", "shake_head": "disagree refuse deny nope",
+    "point": "indicate gesture_at", "jump": "hop leap bounce_up", "spin": "twirl pirouette",
+    "look_around": "search glance scan peer", "shiver": "cold freeze tremble shudder", "sneeze": "achoo",
+    "facepalm": "face_palm smh", "phew": "relief wipe_brow", "fist_pump": "nailed_it", "beckon": "come_here summon",
+    "shy": "bashful timid", "rub_hands": "scheme plot", "hands_on_hips": "proud sassy akimbo",
+    "impatient": "tap_foot foot_tap cross_arms arms_crossed", "scratch_head": "confuse puzzle baffle",
+    "fan_self": "fan overheat", "hand_on_heart": "pledge sincere", "giddy": "excite squee", "cup_ear": "hear eavesdrop",
+    "hold_up": "whoa wait halt", "heart_hands": "heart love", "ta_da": "tada voila reveal present", "beg": "plead implore",
+    "check_watch": "late", "wave_big": "over_here flail", "overwhelmed": "stress panic_attack",
+    "look_far": "scout lookout gaze spot", "sigh": "exhale", "groove": "vibe bop head_bob jam", "neck_rub": "sheepish",
+    "jazz_hands": "jazz razzle", "bored": "yawnful meh", "air_guitar": "guitar rock_out shred", "swoon": "faint", "kneel": "pray", "lie_down": "lie sleep nap", "dance": "boogie",
+    "hug_you": "embrace", "blow_kiss": "kiss_you mwah", "stretch": "limber",
+}
+_SYN = {w: a for a, ws in ANIM_SYNONYMS.items() for w in ws.split()}
+
+
+def _stems(w):
+    """walking -> walk, waving -> wave, clapping -> clap, cheers -> cheer, startled -> startle."""
+    out = [w]
+    for end in ("ing", "ed", "es", "s"):
+        if w.endswith(end) and len(w) > len(end) + 2:
+            b = w[:-len(end)]
+            out += [b, b + "e"] + ([b[:-1]] if len(b) > 2 and b[-1] == b[-2] else [])
+    return out
+
+
+def builtin_for(word):
+    """The built-in gesture a word means ("cheering" -> celebrate, "plead" -> beg), or None."""
+    w = str(word or "").strip().lower().replace(" ", "_").replace("-", "_")
+    for c in _stems(w):
+        if c in BUILTIN_ANIMS:
+            return c
+        if c in _SYN and _SYN[c] in BUILTIN_ANIMS:
+            return _SYN[c]
+    return None
+
+
+def prefer_builtin(name):
+    """An animation name with built-ins first: a made one a built-in covers ("cheer") becomes that built-in."""
+    return name if name in BUILTIN_ANIMS else (builtin_for(name) or name)
 
 # animations made as data (pipeline/animlib.py, assets/anims/*.json) are actions too - in script brackets, the
 # Create page and the AI writer's list. The built-in "x_" examples only prove the format (they copy built-ins).
@@ -78,6 +138,8 @@ try:
     import animlib as _animlib
     for _n, _a in _animlib.library().items():
         usable = _a.get("checked") is not False or (_a.get("score") or 0) >= 5   # not ones that failed the check
+        if _n in _animlib.BUILTIN and not _n.startswith("x_"):
+            BUILTIN_ANIMS.add(_n)
         if not _n.startswith("x_") and _n not in ANIMS and usable and _n not in _animlib.NOT_ACTIONS:
             ANIMS[_n] = (_a["description"] or _n.replace("_", " "), False)
 except Exception as _exc:          # a broken library never stops the studio
@@ -268,6 +330,7 @@ def as_dict():
         "templates": templates.as_list(),     # kinds of video (pacing/content - never the look)
         "set_styles": SET_STYLES,
         "anims": {k: {"description": d, "moves": m} for k, (d, m) in ANIMS.items()},
+        "builtin_anims": len(BUILTIN_ANIMS),
         "expressions": EXPRESSIONS,
         "cameras": CAMERAS,
         "moves": MOVES,
