@@ -1124,6 +1124,16 @@ GESTURE_CUES = [
     ("zombie", re.compile(r"\b(zombies?|brains+|undead)\b", re.I)),
     ("airplane", re.compile(r"\b(airplane|aeroplane|zoom zoom|i'm flying|like a plane)\b", re.I)),
     ("shake_fist", re.compile(r"\b(curse you|damn you|why me|you'll pay)\b", re.I)),
+    ("disco", re.compile(r"\b(disco|boogie|stayin' alive|saturday night)\b", re.I)),
+    ("robot", re.compile(r"\b(beep boop|do the robot|i am a robot|robot dance|bleep bloop)\b", re.I)),
+    ("yoga_tree", re.compile(r"\b(yoga|namaste|find my balance|inner peace)\b", re.I)),
+    ("doze", re.compile(r"\b(falling asleep|nodding off|dozing|zzz+|can't stay awake)\b", re.I)),
+    ("air_drums", re.compile(r"\b(drums?|drumroll|ba dum tss)\b", re.I)),
+    ("dj", re.compile(r"\b(dj|drop the beat|turn it up|mixtape)\b", re.I)),
+    ("golf", re.compile(r"\b(golf\w*|fore!|hole in one)\b", re.I)),
+    ("hula", re.compile(r"\b(hula|aloha|hawaii\w*|luau)\b", re.I)),
+    ("rock_baby", re.compile(r"\b(baby|lullaby|rock-?a-?bye|newborn)\b", re.I)),
+    ("sob", re.compile(r"\b(sob\w*|boo-?hoo|i'm crying|wah+)\b", re.I)),
     ("check_watch", re.compile(r"\b(look at the time|what time is it|running late|we're late|i'm late|"
                                r"tick tock|any second now)\b", re.I)),
     ("shake_head", re.compile(r"\b(no|nope|never|not true|wrong|myth|doesn't|don't|can't|won't|isn't)\b", re.I)),
@@ -1789,7 +1799,8 @@ HOLD_WORDS = 4        # a camera holds at least this many words (~1.5 s) before 
 ROOMY = ("wave", "blow_kiss", "clap", "celebrate", "point", "dance", "spin", "stretch", "show_big", "jump",
          "facepalm", "shrug", "bow", "heart_hands", "ta_da", "curtsy", "hold_up", "wave_big", "jazz_hands",
          "air_guitar", "swoon", "overwhelmed", "reach_up", "push", "kick", "tantrum", "march", "boxing", "swim", "flap", "zombie",
-        "airplane", "knee_slap", "shake_fist")
+        "airplane", "knee_slap", "shake_fist", "disco", "robot", "air_drums",
+        "golf", "hula")
 
 
 def _special_cam(s):

@@ -266,3 +266,30 @@ class FifthTen(unittest.TestCase):
         self.assertEqual(catalog.builtin_for("munching"), "nom")
         self.assertEqual(catalog.builtin_for("swimming"), "swim")
         self.assertEqual(catalog.builtin_for("punch"), "boxing")
+
+
+class SixthTen(unittest.TestCase):
+    NEW = ["disco", "robot", "yoga_tree", "doze", "air_drums", "dj", "golf", "hula", "rock_baby", "sob"]
+
+    def test_in_the_catalog_and_built_in(self):
+        import catalog, animlib
+        for n in self.NEW:
+            self.assertIn(n, catalog.ANIMS)
+            self.assertIn(n, catalog.BUILTIN_ANIMS)
+            self.assertNotIn(n, catalog.CAST_VERBS)
+            self.assertNotIn(n, animlib.NOT_ACTIONS)
+
+    def test_director_picks_them_from_words(self):
+        import direct_story as D
+        cases = {"Let's boogie, disco time": "disco", "Beep boop, I am a robot": "robot", "Namaste, yoga time": "yoga_tree",
+                 "I keep nodding off": "doze", "Ba dum tss": "air_drums", "I am the DJ tonight": "dj", "A hole in one": "golf",
+                 "Aloha from Hawaii": "hula", "Shh, the baby is sleeping": "rock_baby", "Boo-hoo, I'm crying": "sob"}
+        for line, want in cases.items():
+            shots = [{"action": "idle", "line": line}]
+            D.gestures(shots)
+            self.assertEqual(shots[0]["action"], want, line)
+
+    def test_sob_is_its_own_gesture_cry_stays_sad(self):
+        import catalog
+        self.assertEqual(catalog.builtin_for("sobbing"), "sob")
+        self.assertEqual(catalog.builtin_for("cry"), "sad")

@@ -99,6 +99,16 @@ ANIMS = {
     "zombie": ("A zombie: arms stiff out in front, lurching", False),
     "airplane": ("Play airplane: arms out like wings, banking", False),
     "shake_fist": ("Shake a fist at the sky", False),
+    "disco": ("Disco: point up to the sky, then down across", False),
+    "robot": ("Do the robot: stiff right angles, jerky", False),
+    "yoga_tree": ("Yoga tree pose, hands together, one foot up", False),
+    "doze": ("Nod off, then jerk awake", False),
+    "air_drums": ("Play the air drums", False),
+    "dj": ("DJ: headphone to her ear, scratching a record", False),
+    "golf": ("A golf swing", False),
+    "hula": ("Hula: hips swaying, arms flowing", False),
+    "rock_baby": ("Cradle and rock a baby", False),
+    "sob": ("Sob into her hands", False),
 }
 MOVE_ANIMS = {k for k, (_, moves) in ANIMS.items() if moves}
 BUILTIN_ANIMS = set(ANIMS)       # hand-built in blender_build (+ animlib's built-in data ones, added below)
@@ -108,7 +118,7 @@ BUILTIN_ANIMS = set(ANIMS)       # hand-built in blender_build (+ animlib's buil
 ANIM_SYNONYMS = {
     "celebrate": "cheer hooray yay woohoo victory rejoice", "giggle": "chuckle snicker titter teehee hehe",
     "laugh": "lol haha cackle guffaw crack_up", "wave": "hello hi hey greet bye goodbye farewell",
-    "think": "ponder wonder hmm consider muse contemplate", "sad": "cry sob weep sulk mope upset",
+    "think": "ponder wonder hmm consider muse contemplate", "sad": "cry sulk mope upset",
     "surprised": "gasp shock startle astonish amaze", "scared": "fear terrify panic cower flinch afraid frighten",
     "angry": "rage fume furious mad", "clap": "applaud applause", "curtsy": "curtsey",
     "shrug": "dunno whatever", "nod": "agree yes", "shake_head": "disagree refuse deny nope",
@@ -127,7 +137,10 @@ ANIM_SYNONYMS = {
     "tantrum": "throw_a_fit meltdown",
     "nom": "eat eating munch chew bite", "stir": "mix stirring cook", "march": "marching parade", "knee_slap": "rofl crack_up",
     "boxing": "box punch jab fight", "swim": "swimming paddle", "flap": "chicken flapping", "zombie": "undead",
-    "airplane": "plane fly flying", "shake_fist": "curse_you", "kneel": "pray", "lie_down": "lie sleep nap", "dance": "boogie",
+    "airplane": "plane fly flying", "shake_fist": "curse_you",
+    "disco": "boogie", "robot": "robotic", "yoga_tree": "yoga meditate balance", "doze": "nod_off drowsing snooze",
+    "air_drums": "drum drumming drummer", "dj": "deejay scratch", "golf": "golfing golfer", "hula": "luau",
+    "rock_baby": "cradle lullaby", "sob": "weep bawl wail", "kneel": "pray", "lie_down": "lie sleep nap", "dance": "boogie",
     "hug_you": "embrace", "blow_kiss": "kiss_you mwah", "stretch": "limber",
 }
 _SYN = {w: a for a, ws in ANIM_SYNONYMS.items() for w in ws.split()}
