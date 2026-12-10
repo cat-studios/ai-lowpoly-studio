@@ -392,6 +392,7 @@ def visual_plan_vague(name):
 # each one a Made 3D model or a loose imported match. limit_things (in direct, before place_objects) keeps the first
 # MAX_VIDEO_THINGS real things; a name that says nothing is dropped, and the same thing again under another name
 # ("snowflakes", "nose snowflake") is the one already made.
+MAX_CUTAWAYS = 5          # different cutaway subjects a video (a Top 5 needs five)
 MAX_VIDEO_THINGS = 3       # was 4 (the user, 2026-12-07: "props spawn too much")
 KEEP_THINGS = ("vice", "magnifier", "place_sign", "label", "explainer", "actor")
 
@@ -414,8 +415,23 @@ def limit_things(shots, cast, title="", cap=MAX_VIDEO_THINGS, log=None):
             if info.get("demo") or info.get("held") or (e.get("do") == "appear" and e.get("kind") == "thing") \
                     or e.get("do") == "hold":
                 first[who] = i
+    seen = []                                       # cutaways: MAX_CUTAWAYS different things a video ("What 5 open
+    for s in shots:                                 # source tools" cut to 8, 2026-12-10)
+        c = s.get("cutaway")
+        if c and str(c).lower() not in seen:
+            if len(seen) >= MAX_CUTAWAYS or visual_plan.wrong_sense(c, title):
+                s.pop("cutaway")
+                continue
+            seen.append(str(c).lower())
+        elif c and str(c).lower() not in seen[:MAX_CUTAWAYS]:
+            s.pop("cutaway")
     kept, keys, drop = [], {}, []
+    import propwords                                # "+git enter": software isn't a thing, whatever its verb
+    drop += [(w, "not one solid thing") for w, i in cast.items() if isinstance(i, dict) and i.get("type") == "thing"
+             and not any(i.get(k) for k in KEEP_THINGS) and propwords.not_a_thing(w.replace("_", " "))]
     for who in sorted(first, key=first.get):
+        if any(w == who for w, _ in drop):
+            continue
         name = who.replace("_", " ")
         k = visual_plan.key_of(name)
         g = shots[first[who]].get("beat_group")
@@ -768,7 +784,7 @@ door doors window windows wall floor bed chair sofa couch table desk lamp shelf 
 DETS = set("""a an the this that these those my your our their its his her some every each any one two three four five
 six seven eight nine ten no another giant tiny huge little big old""".split())
 DEMO_EVERY = 2         # at most one line in this many shows its thing (the others are her, talking to you)
-MAX_TOPIC = 6          # things shown per video by show_topic
+MAX_TOPIC = 3          # things on screen per video, the script's own included (was 6 + the script's)
 _IMPORTED_WORDS = None
 
 
@@ -1030,7 +1046,11 @@ def show_topic(shots, cast, title="", every=DEMO_EVERY, cap=MAX_TOPIC):
     import phone
     lines = _groups(shots)
     screen = phone.screen_of(shots)                   # phone mode: the screen is the picture, no demos
-    gap, made, taken = every, 0, []
+    gap, taken = every, []
+    # one budget for the video: things the script / plan already brings on count too (the user, 2026-12-10: "too
+    # many props")
+    things = {e.get("who") for x in shots for e in x.get("events") or [] if e.get("kind") == "thing"}   # "+robot appear object"
+    made = sum(1 for w, i in (cast or {}).items() if isinstance(i, dict) and (i.get("type") != "person" or w in things))
     for li, idx in enumerate(lines):
         ss = [shots[k] for k in idx]
         shows = any(s.get("cutaway") or s.get("show")
@@ -1053,6 +1073,8 @@ def show_topic(shots, cast, title="", every=DEMO_EVERY, cap=MAX_TOPIC):
             continue
         phrase, who, noun = found
         import visual_plan
+        if visual_plan.wrong_sense(noun, title + " " + " ".join(x.get("line", "") for x in shots)):
+            continue                                  # "a second shell" in a Linux video: not a sea shell
         if visual_plan.is_metaphor(" ".join(s.get("line", "") for s in ss), noun):
             continue                                  # "a bit like a bakery": a comparison, not a thing to show
         if who in cast and not cast[who].get("demo"):

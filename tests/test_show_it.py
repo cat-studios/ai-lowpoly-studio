@@ -38,8 +38,9 @@ class Topic(unittest.TestCase):
         shots, cast = r["shots"], r["cast"]
         demos = [w for w, c in cast.items() if c.get("demo")]
         cuts = [s["cutaway"] for s in shots if s.get("cutaway")]
-        self.assertGreaterEqual(len(demos), 2)
+        self.assertTrue(demos)                        # (3 things a video in all since 2026-12-10)
         self.assertTrue(cuts)
+        self.assertLessEqual(len(demos) + len(set(cuts)), 3)
         for w in demos:
             first = next(k for k, s in enumerate(shots) if any(e["who"] == w and e["do"] == "appear"
                                                                for e in s.get("events") or []))

@@ -2173,6 +2173,16 @@ director re-run in dev on the tests' scripts; NOT yet re-rendered)
   platypus / mantis shrimp were Made 3D models (TRELLIS), not stand-ins: delete one to have it made again. Not done: writer nonsense from trending
   items (cloud AI should help).
 
+## Fewer things, the right sense (2026-12-10, the user: "too many props and props that do not fit... the linux ones
+said shell but spawned sea shells"; `tests/test_review_fixes_1210.py`; the day's tech scripts directed again offline)
+- `visual_plan.wrong_sense(name, context)`: in computer talk (`TECH_RX`: linux, ubuntu, code, git, server, boot,
+  cyber...) a thing named only with `TECH_SENSES` words (shell, loop, script, cover, text line, command, bug, tree,
+  window...) isn't a prop - "sea shell" / "computer mouse" still are. Used by `is_junk` (title), `show_topic` (title +
+  script), `limit_things` (cutaways) and `run_episode.resolve_cutaways` (title + the line).
+- One budget: `show_topic` counts the things the script / plan already brings on (`MAX_TOPIC` 3 in all, was 6 on
+  top of them); `limit_things` keeps `MAX_CUTAWAYS` 5 different cutaway subjects a video (the writer gave 8) and drops
+  cast things `propwords.not_a_thing` names whatever their verb ("+git enter"); `is_junk` includes `not_a_thing`.
+
 ## Calmer cameras (2026-12-10, the user: "camera angles change too fast and things are out of frame";
 `tests/test_anim_variety.py` CameraPace; measured on 7 production videos; dev storyboard `zz_check_walk_office`)
 - The newest production videos changed camera every ~1.3 s, mostly INSIDE one spoken line (walk-and-talk / brain rot:

@@ -101,5 +101,20 @@ class Fixes(unittest.TestCase):
         self.assertTrue(pet.POINTS.search("That's my desk where the magic happens"))
 
 
+    def test_computer_words_are_not_props(self):
+        import visual_plan as V
+        self.assertTrue(V.wrong_sense("second shell", "How does Ubuntu boot?"))
+        self.assertTrue(V.is_junk("text line", "How does Linux boot?"))
+        self.assertFalse(V.wrong_sense("shell", "A day at the beach"))
+        self.assertFalse(V.wrong_sense("sea shell", "Linux shells"))
+
+    def test_one_thing_budget(self):
+        r = autodirect.direct("Volcanoes are wild.\n[+robot appear object] A robot checks it.\nA volcano erupts.\n"
+                              "Then a meteor lands.\nAnd a dinosaur runs.\nA comet passes.\nA rocket flies.\n"
+                              "A dragon wakes.\nThe end.", "park", beat_words=4, title="Volcanoes")
+        shown = {k for k, v in r["cast"].items() if v.get("type") != "person"}
+        shown |= {s["cutaway"] for s in r["shots"] if s.get("cutaway")}
+        self.assertLessEqual(len(shown), 3)
+
 if __name__ == "__main__":
     unittest.main()

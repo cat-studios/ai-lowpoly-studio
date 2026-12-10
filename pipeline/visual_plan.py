@@ -281,15 +281,34 @@ OVERLAYS = {"meter", "gauge", "healthbar", "hp", "pov", "header", "heading", "ba
             "subtitle", "hud"}    # on-screen words, never a model ("POV: you are curious" became a Made 3D blob, 2026-12-07)
 
 
+# computer talk: these words mean something else there ("a second shell" in a Linux video was a sea shell,
+# "the loop", "the script", "the cover" all became props - production 2026-12-10)
+TECH_RX = re.compile(r"\b(linux|ubuntu|debian|windows|macos|systemd|kernel|terminal|software|program(?:ming|mer)?s?|"
+                     r"code|coding|coder|git|github|server|computer|pc|laptop|cpu|gpu|boot(?:s|ing)?|app|apps|"
+                     r"open source|cyber\w*|hack\w*|password|malware|virus|internet|website|browser|database|"
+                     r"algorithm|ai|bug|debug\w*|compile\w*|script(?:s|ing)?|command line|os)\b", re.I)
+TECH_SENSES = set("""shell loop script cover command line text bug virus worm cookie cache stack thread pipe socket port
+root branch tree key driver window mouse cloud field record tab cell string table menu file folder bit byte boot
+process service daemon kernel container image instance node packet token session patch build release library
+package module function class object variable array queue heap trash bin memory chain service step tool""".split())
+
+
+def wrong_sense(name, context=""):
+    """True when `context` is computer talk and the thing's head word means something else there."""
+    ws = thing_name(str(name or "").replace("_", " ")).split("_")      # "sea shell" / "computer mouse" are real things
+    return bool(TECH_RX.search(str(context or ""))) and all(PW.singular(w) in TECH_SENSES for w in ws if w)
+
+
 def is_junk(name, title=""):
     """True when a planned / asked thing's name can't be shown: empty, vague, an overlay word, or one word the studio
     knows no thing for ("tiny", "keep", "dot", "drive" - 2026-12-06)."""
     ws = [w for w in re.findall(r"[a-z]+", str(name or "").lower().replace("_", " ")) if w not in STOP]
-    if not ws or is_vague(name) or OVERLAYS & set(ws) or not thing_name(str(name).replace("_", " ")):
+    if not ws or is_vague(name) or OVERLAYS & set(ws) or not thing_name(str(name).replace("_", " ")) \
+            or PW.not_a_thing(str(name).replace("_", " ")):            # git, vim, rain...
         return True
     ws = re.findall(r"[a-z]+", thing_name(str(name).replace("_", " ")).replace("_", " "))
     k = key_of(name)
-    if k in NOT_SHOWN or k in STATE or k in NUMBERS or k in PW.DESCRIBING:
+    if k in NOT_SHOWN or k in STATE or k in NUMBERS or k in PW.DESCRIBING or wrong_sense(name, title):
         return True
     if len(ws) == 1:                    # one word the studio knows no thing for: only when the title is about it
         v = vocab()
