@@ -380,6 +380,41 @@ def talk_at(who, fr):
     return None
 
 
+GUEST_SKIP = {"sit", "lie_down", "kneel", "kneel_place", "jump", "spin", "dance", "fall", "float", "float_up", "land",
+              "bow", "hug", "hug_you", "point"}     # need a seat / partner / target, or move them about
+ARRIVE_EARLY = 0.25                                # seconds: a guest stands still this long before their first word
+WALK_MAX = 4.0                                     # m/s: the fastest a late arrival is hurried in (a run)
+
+
+def line_acts(who, f0, n, pos, present):
+    """A guest's idle stretch cut at their own lines: each line plays its shot's action (laugh, think, a gesture...)
+    and face, as hers does - before, a guest only moved on their events and stood idle through every line."""
+    out, cur, end = [], f0, f0 + n
+    for si, shot in enumerate(B.SHOTS):
+        a0, a1 = B.shot_info[si]["f0"], B.shot_info[si]["f0"] + B.shot_info[si]["n"]
+        if B.speaker_of(shot) != who or a1 <= cur or a0 >= end or shot.get("cutaway"):
+            continue
+        anim = shot.get("action", "idle")
+        if anim not in B.ANIMS or anim in B.MOVE_ANIMS or anim in GUEST_SKIP:
+            anim = "idle"
+        a0, a1 = max(a0, cur), min(a1, end)
+        if a0 > cur:
+            out.append(dict(f0=cur, n=a0 - cur, anim="idle", p0=pos.copy(), p1=pos.copy(), present=present))
+        out.append(dict(f0=a0, n=a1 - a0, anim=anim, p0=pos.copy(), p1=pos.copy(), present=present, shot=si,
+                        a={k: shot[k] for k in ("times",) if k in shot}, expr=shot.get("expression")))
+        cur = a1
+    if cur < end:
+        out.append(dict(f0=cur, n=end - cur, anim="idle", p0=pos.copy(), p1=pos.copy(), present=present))
+    return out
+
+
+def first_word(who, f):
+    """The first frame at or after f where `who` starts speaking (their shot's start + its lead), else None."""
+    starts = [B.shot_info[si]["f0"] + round(float(s.get("lead", B.AUDIO_LEAD)) * B.FPS)
+              for si, s in enumerate(B.SHOTS) if B.speaker_of(s) == who and s.get("line")]
+    return min((x for x in starts if x >= f), default=None)
+
+
 def animate_person(who, info, side):
     look = dict(info.get("look") or {})
     if info.get("actor_model"):                      # a rigged actor: their own .blend, animated like a character
@@ -405,10 +440,9 @@ def animate_person(who, info, side):
     for k, (f, e) in enumerate(evs):
         verb = e.get("do", "enter")
         f = max(f, cur)
-        if f > cur:
-            segs.append(dict(f0=cur, n=f - cur, anim="idle", p0=pos.copy(), p1=pos.copy(), present=present))
-            cur = f
-        if verb in ("enter", "walk_to", "run_to", "sneak_to", "exit"):
+        f_asked = f
+        moving = verb in ("enter", "walk_to", "run_to", "sneak_to", "exit")
+        if moving:
             if verb == "enter":
                 p1 = spot(e, f, side, 0.3)
                 p0 = pos if present else offstage(p1, e, side, f, 0.3)
@@ -417,10 +451,24 @@ def animate_person(who, info, side):
             else:
                 p0, p1 = pos.copy(), spot(e, f, side, 0.3)
             anim = verb if verb in B.MOVE_ANIMS else ("run_to" if e.get("run") else "walk_to")
-            n = dur_frames(e, verb, (p1 - p0).length)
+            dist = (p1 - p0).length
+            n = dur_frames(e, verb, dist)
+            talk = first_word(who, f) if verb != "exit" else None
+            if talk is not None and f + n > talk - round(ARRIVE_EARLY * B.FPS):
+                # still walking when their line starts = filmed from behind on their own words (production
+                # 2026-12-10): set off earlier, then hurry, so they stand facing her by their first word
+                deadline = talk - round(ARRIVE_EARLY * B.FPS)
+                f = max(cur, deadline - n)
+                n = max(deadline - f, round(dist / WALK_MAX * B.FPS), 1)
+                if dist / (n / B.FPS) > 2.4 and anim == "walk_to":
+                    anim = "run_to"
+        if f > cur:
+            segs += line_acts(who, cur, f - cur, pos, present)
+            cur = f
+        if moving:
             segs.append(dict(f0=f, n=n, anim=anim, p0=p0, p1=p1, present=True, gone_after=verb == "exit"))
             if verb == "enter":
-                note_focus(f, p1)
+                note_focus(f_asked, p1)
             pos, present = p1, verb != "exit"
         elif verb == "hug":
             # (blender_build HUG_*) to her screen-right side, then the hug until the end of that shot
@@ -449,7 +497,7 @@ def animate_person(who, info, side):
                              expr=e.get("expression")))
         cur = f + segs[-1]["n"]
     if cur <= B.TOTAL:
-        segs.append(dict(f0=cur, n=B.TOTAL - cur + 1, anim="idle", p0=pos.copy(), p1=pos.copy(), present=present))
+        segs += line_acts(who, cur, B.TOTAL - cur + 1, pos, present)
     segs = split_walks(segs)                      # round her and the co-stars, never through them
     for i, s in enumerate(segs):
         s.setdefault("a", {})
@@ -461,6 +509,7 @@ def animate_person(who, info, side):
         if "hug_yaw" in s:
             yaw = s["hug_yaw"]
         s["y1"] = yaw
+    B.carry_on([s for s in segs if "shot" in s])  # one line's action over its beats plays once
     sm = B.Smoother()
     track = {}                                    # frame -> where they stand (the camera follows a speaking actor)
     yaws = {}                                     # frame -> which way they face (so the camera films their face)
@@ -477,7 +526,7 @@ def animate_person(who, info, side):
             # her in its sight line and swung round to their back / a wall (production 2026-12-10)
             face = s["hug_yaw"] if "hug_yaw" in s else B.lerp_angle(0.0, yaw_to(s["p0"], her(fr), s["y0"]), B.TALK_TURN)
             p["yaw"] = s["y0"] if s["anim"] in B.MOVE_ANIMS else B.lerp_angle(s["y0"], face, B.smooth(min(1.0, t / 0.4)))
-            B.ANIMS[s["anim"]](p, t, T, s)
+            B.ANIMS[s["anim"]](p, t + s.get("_t0", 0.0), s.get("_T", T), s)
             if s["anim"] in B.MOVE_ANIMS and t > T - 0.35 and not s.get("_mid"):       # turn to her when arriving
                 p["yaw"] = B.lerp_angle(p["yaw"], yaw_to(p["loc"], her(fr), p["yaw"]), B.smooth((t - (T - 0.35)) / 0.35))
             B.apply_expression(p, s.get("expr") or B.ANIM_EXPR.get(s["anim"], "neutral"))
