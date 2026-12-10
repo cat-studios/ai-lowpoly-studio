@@ -473,7 +473,9 @@ def animate_person(who, info, side):
             t = k / B.FPS
             p = B.default_pose()
             p["loc"] = s["p0"].copy()
-            face = s["hug_yaw"] if "hug_yaw" in s else yaw_to(s["p0"], her(fr), s["y0"])
+            # turned only part of the way to her, like a co-star (B.TALK_TURN): facing her fully, their own camera had
+            # her in its sight line and swung round to their back / a wall (production 2026-12-10)
+            face = s["hug_yaw"] if "hug_yaw" in s else B.lerp_angle(0.0, yaw_to(s["p0"], her(fr), s["y0"]), B.TALK_TURN)
             p["yaw"] = s["y0"] if s["anim"] in B.MOVE_ANIMS else B.lerp_angle(s["y0"], face, B.smooth(min(1.0, t / 0.4)))
             B.ANIMS[s["anim"]](p, t, T, s)
             if s["anim"] in B.MOVE_ANIMS and t > T - 0.35 and not s.get("_mid"):       # turn to her when arriving

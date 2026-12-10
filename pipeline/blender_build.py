@@ -4087,7 +4087,7 @@ for si, shot in enumerate(SHOTS):
         # person they talk to: turn the camera offset with them, or it films the back of their head - and swing it
         # further round when she would stand between the camera and them (it filmed her back instead).
         fm = (f0 + f1) // 2
-        a0 = SP["yaw"].get(fm, 0.0)
+        a0 = SP["yaw"].get(f1, SP["yaw"].get(fm, 0.0))     # where they settle: mid-shot they may still be walking in
         sp_at, her_at = SP["loc"][fm].copy(), char_loc[fm].copy()
         sp_at.z = her_at.z = 0.0
         best_off = None
@@ -4100,7 +4100,8 @@ for si, shot in enumerate(SHOTS):
             # frame is narrow: ~0.3 rad each side) - "0.55 m off the sight line" let her back fill half of their
             # medium shots (production 2026-12-07)
             ang = to_sp.angle(to_her) if to_her.length > 0.05 and to_sp.length > 0.05 else 0.0
-            if to_her.length >= to_sp.length * 0.97 or ang > 0.36:
+            # a far camera (wide...) has her in the frame anyway: there she only must not cover them
+            if to_her.length >= to_sp.length * 0.97 or ang > (0.12 if name in ("wide", "tiny", "high", "top") else 0.36):
                 best_off = o
                 break
         off = best_off or Vector((off.x * math.cos(a0) - off.y * math.sin(a0),

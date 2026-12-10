@@ -2123,8 +2123,11 @@ went through her head")
 - `walk_and_talk`: the camera cycle advances per script line (was per beat), `STROLL_CAMS` lost `lead` (it filmed
   them from behind), and the stroll pauses from a cast person's arrival until they leave (`people` = the cast's
   persons, passed by `autodirect.direct`): guests don't stroll, so she walked back behind the guest every shot.
-- Not fixed yet: a speaking cast GUEST is still filmed from behind / against a wall on their own lines (seen with a
-  ghost guest in r_office).
+- A speaking cast GUEST was filmed from behind / against a wall on their own lines: they turned fully to her, so
+  their front camera had her in its sight line and swung up to 1.7 rad round. Now guests turn `B.TALK_TURN` 0.65 of
+  the way (`blender_cast`, like co-stars), a far camera (wide / tiny / high / top) only avoids her COVERING them
+  (0.12 rad, not 0.36), and the speaker's camera follows their facing at the shot's END. Left: a guest still walking
+  in during their first line is seen from behind until they arrive.
 
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no
