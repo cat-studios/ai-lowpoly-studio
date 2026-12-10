@@ -3964,18 +3964,23 @@ def _view_blocked(cam, tgt, fr=None):
     return False
 
 
-def _clear_view(views, off):
+def _clear_view(views, off, front=Vector((0.0, -1.0, 0.0))):
     """views: [(camera centre, her position, frame)] over the shot (a tracking camera moves with her): the first
-    camera offset - as given, then swung round her - from which nothing blocks any of them."""
+    camera offset - as given, then swung round her - from which nothing blocks any of them. front = the way the one
+    filmed faces (a guest turned to her: "the camera's side" is theirs, not the world's -y - a guest's side shot
+    swung round to their back, 2026-12-10)."""
     def clear(o):
         return not any(_view_blocked(c + o, t, fr) for c, t, fr in views)
+
+    def behind(o):
+        return o.x * front.x + o.y * front.y < -0.3
     if clear(off):
         return off
     turned = []
     for da in (0.45, -0.45, 0.9, -0.9, 1.3, -1.3):
         o = Vector((off.x * math.cos(da) - off.y * math.sin(da), off.x * math.sin(da) + off.y * math.cos(da), off.z))
         if clear(o):
-            turned.append(((o.y > 0.3) != (off.y > 0.3), abs(da), o))   # stay on the camera's side of her (a lead camera: ahead of her)
+            turned.append((behind(o) != behind(off), abs(da), o))   # stay on the camera's side of her (a lead camera: ahead of her)
     if turned:
         return min(turned, key=lambda x: x[:2])[2]
     # every side blocked (the park's trees all round a co-star's side shot: the frame was all leaves, 2026-12-03):
@@ -4235,7 +4240,8 @@ for si, shot in enumerate(SHOTS):
             views = [(loc_of[fr], loc_of[fr], fr) for fr in (f0, fm, f1)]
         else:
             views = [(center, loc_of[fr], fr) for fr in (f0, fm, f1)]
-        off = _clear_view(views, off)
+        fy = SP["yaw"].get(f1, 0.0) if SP is not TRACKS[PRIMARY] and SP.get("yaw") and not both else 0.0
+        off = _clear_view(views, off, Vector((math.sin(fy), -math.cos(fy), 0.0)))
     if MAP_BVH is not None and not cut:
         fm = (f0 + f1) // 2
         move_ = shot.get("move", "static")

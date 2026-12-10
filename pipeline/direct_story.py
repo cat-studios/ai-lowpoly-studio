@@ -1167,8 +1167,9 @@ MAX_GESTURE_SHARE = 0.6      # at most this share of her standing beats get a ge
 
 def gestures(shots):
     """A gesture on a beat where she'd stand still, from its words ("huge" = arms wide, "tiny" = a small pinch,
-    "no" = head shake, "first" = counting on her fingers...); never the same gesture on two beats in a row."""
-    idle = [k for k, s in enumerate(shots) if s.get("action", "idle") == "idle" and not s.get("speaker")
+    "no" = head shake, "first" = counting on her fingers...); never the same gesture on two beats in a row. Guests'
+    and co-stars' lines too (2026-12-10: they only ever stood and talked) - Blender plays it on whoever speaks."""
+    idle = [k for k, s in enumerate(shots) if s.get("action", "idle") == "idle"
             and not s.get("cutaway") and not s.get("want") and not s.get("both")]
     budget = max(3, round(len(idle) * MAX_GESTURE_SHARE))
     prev = None

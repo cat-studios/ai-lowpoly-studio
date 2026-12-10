@@ -360,3 +360,11 @@ class CameraPace(unittest.TestCase):
         self.assertEqual(len({s["camera"] for s in shots[:3]}), 1)
         self.assertTrue(shots[0].get("stroll"))
         self.assertFalse(shots[3].get("stroll") or shots[4].get("stroll"))
+
+
+class GuestGestures(unittest.TestCase):
+    def test_a_guest_line_gets_a_gesture(self):
+        import direct_story as D
+        shots = [{"action": "idle", "line": "I don't know, honestly", "speaker": "mom"}]
+        D.gestures(shots)
+        self.assertEqual(shots[0]["action"], "shrug")

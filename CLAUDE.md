@@ -2139,8 +2139,14 @@ went through her head")
 - A speaking cast GUEST was filmed from behind / against a wall on their own lines: they turned fully to her, so
   their front camera had her in its sight line and swung up to 1.7 rad round. Now guests turn `B.TALK_TURN` 0.65 of
   the way (`blender_cast`, like co-stars), a far camera (wide / tiny / high / top) only avoids her COVERING them
-  (0.12 rad, not 0.36), and the speaker's camera follows their facing at the shot's END. Left: a guest still walking
-  in during their first line is seen from behind until they arrive.
+  (0.12 rad, not 0.36), and the speaker's camera follows their facing at the shot's END.
+- Guests (2026-12-10, the user: "fix the guest walking... more animations like the main character"; dev storyboard
+  `zz_check_guest_walk`): `blender_cast.first_word` - an enter / walk still going at their first word sets off
+  earlier (from the previous segment's end), then hurries (`WALK_MAX` 4 m/s, a run past 2.4) so they stand
+  `ARRIVE_EARLY` 0.25 s before speaking. `line_acts`: on their own lines a guest plays the shot's action and face
+  (laugh, think, any gesture; `GUEST_SKIP` seat / partner / target ones), `carry_on` per line - they only moved on
+  events before. `direct_story.gestures` now cues guests' and co-stars' lines too. `_clear_view(front=)`: swinging
+  round a tree keeps the camera on the GUEST's front (it used the world's -y: a side shot of Mom ended at her back).
 
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no
