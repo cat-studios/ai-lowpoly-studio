@@ -1134,7 +1134,7 @@ get the same lights (and, for made sets, the shadows and textures) - Settings â†
 The gliding camera slides less, or not at all, when a prop would come into the way, and cameras keep clear of tall
 things right in front of the lens.
 
-Presets: N64 Haze (default), Clean Retro, VHS Tape, PS1 Crunch, Game Boy, Dreamy Pastel, Spooky Night, Toy Box (crisp big pixels, full colour, none of the haze),
+Presets: N64 Haze (default), Clean Retro, VHS Tape, PS1 Crunch, Dreamy Pastel, Spooky Night, Toy Box (crisp big pixels, full colour, none of the haze),
 HD Anime (rendered at 540Ã—960 with smooth edges and a soft glow - slower to render; her model's textures are still
 small, so close-ups stay a little soft) - globally
 (Settings) or per episode. Every value can be changed in Settings, and an episode can override any of them:

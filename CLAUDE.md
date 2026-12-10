@@ -3432,7 +3432,7 @@ render. CSS `.mw-*` in style.css (respects prefers-reduced-motion).
 ## Working with this user
 - Windows + PowerShell; give commands as PowerShell. They use the web app (often from their phone) while you work,
   so settings/profile files may change under you - treat on-disk state as theirs (e.g. their global look preset
-  may be "Game Boy" on purpose).
+  may be a custom one on purpose; the Game Boy preset was removed on 2026-12-11 - the "gameboy" tint is still in Look).
 - **No test renders or long encodes unless they ask.** They check videos themselves in the UI. Code-only changes
   are fine; say what was not run. When they do ask for verification: render, inspect frames/contact sheets
   (`output/*_shots.png`), measure audio (`volumedetect`/`astats`), drive the web app in the browser pane (also at
