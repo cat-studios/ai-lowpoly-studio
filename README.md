@@ -554,7 +554,7 @@ side so you see the arm and the thing.
   one per line - each becomes its own video, queued to render one after another.
 
 ### Kinds of video (templates)
-Create → 1 Idea → **Kind of video** steers the title ideas, the script and the pacing (the look never changes):
+Create → 1 Idea → **Kind of video** steers the title ideas, the script and the pacing (the look never changes) - and, when the set is Auto, where the video starts: each kind has 2-3 home places it reuses (Top 5 in the museum or library, Deep theory in her room, study or attic...). **✨ Auto** (the default) picks the kind from your title: "Top 5…" = Top 5, "Is it true…" = Myth or fact, "How does…" = How it works, "What if…" = What if, "Why…" = Quick facts; with a co-star picked it's a Conversation (or a Couch date / Duo vibe when the title says so); no rule fits = the AI chooses. The script step shows what it picked - **Change** to choose under *Pick it myself*:
 - 💭 **What if…** - the classic: she imagines something silly and acts it out.
 - 🔧 **How it works** - she presents a model of one real thing, opens it and shows how its parts work.
 - ⚡ **Quick facts** - a few surprising true facts, each shown with a cutaway, faster cuts.

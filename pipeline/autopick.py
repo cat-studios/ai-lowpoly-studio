@@ -166,3 +166,53 @@ def plan_items(items, regulars, guest_chance, new_set_chance, rng=random, co_sta
                 rnd["guest"] = "nobody - just her"
         it["new_set"] = new_set_roll(new_set_chance, rng)
     return items
+
+
+# ✨ Auto kind of video (Custom Video, the user 2026-12-10): plain rules on the title first, the AI only when none fits
+GENERAL_KINDS = ("what_if", "quick_facts", "how_it_works", "mini_story", "deep_theory", "guess_what")
+KIND_RULES = (     # (kind, pattern, needs a co-star) - first match wins
+    ("top_five", r"^\s*(top|the)?\s*(\d+|three|five|ten)\b.*\b(things|ways|reasons|facts|times|signs|animals|places|"
+                 r"foods|types|kinds|best|worst|weirdest|biggest|smallest|ever)\b|\btop\s*\d+\b", False),
+    ("myth_or_fact", r"\bmyths?\b|\bmyth or fact\b|\bis it true\b|\b(true|real)\s*\?\s*$|\breally true\b", False),
+    ("pov", r"^\s*pov\b", False),
+    ("this_or_that", r"^\s*would you rather\b|^\W*\w+(\s\w+)?\s+or\s+\w+(\s\w+)?\W*$|\bwhich is (better|worse)\b", False),
+    ("guess_what", r"\bguess\b|\bcan you guess\b", False),
+    ("couch_date", r"\b(date night|first date|on a date|cuddl|couch|sofa|kiss)", True),
+    ("duo_vibe", r"\b(trippy|vibe|vibing|dance|dancing|psychedelic)\b", True),
+    ("conversation", r".", True),
+    ("how_it_works", r"^\s*how (does|do|is|are)\b.*\b(work|works|made|built|happen)\b|^\s*how does\b", False),
+    ("what_if", r"^\s*what (if|would happen if)\b", False),
+    ("deep_theory", r"\b(theory|secretly|conspiracy|nobody talks about|what really|the truth about|dark side)\b", False),
+    ("mini_story", r"\b(story|day in the life|once upon|the day (she|i|we)|tried to)\b", False),
+    ("quick_facts", r"^\s*(why|what (is|are|makes)|how (many|much|long|big|fast|far|old|hot|cold|deep))\b", False),
+)
+PICK_KIND = ("Pick the kind of short vertical video that fits this title best. Kinds: what_if (a funny "
+             "hypothetical played out), quick_facts (3-5 true surprising facts), how_it_works (how a thing works, step by "
+             "step), mini_story (a little story with a twist), deep_theory (a slow eerie theory), guess_what (clues, "
+             "then the reveal). Answer JSON: {\"kinds\": [best, second]} using only those ids.")
+
+
+def kind_for_title(title, co_stars=False, ollama=None, rng=random):
+    """(kind id, why) for a title: the first rule that fits, else the AI's two best general kinds (the one your numbers
+    favour first - learn.rank), else the least used general kind lately (learning included)."""
+    t = str(title or "").strip()
+    for kind, rx, co in KIND_RULES:
+        if co and not co_stars:
+            continue
+        if re.search(rx, t, re.I):
+            return kind, ("you picked someone to talk with" if kind == "conversation" else "from the title's words")
+    if ollama:
+        try:
+            import llm
+            got = llm.chat_json(ollama["url"], ollama["model"], PICK_KIND, t, temperature=0.2, max_tokens=60)
+            kinds = [k for k in (got.get("kinds") if isinstance(got, dict) else None) or [] if k in GENERAL_KINDS]
+            if kinds:
+                try:
+                    import learn
+                    kinds = learn.rank("kind", kinds[:2])
+                except Exception:
+                    pass
+                return kinds[0], "the AI read the title"
+        except Exception:
+            pass
+    return pick_kind(GENERAL_KINDS, recent_kinds(), rng), "no rule fitted - the one made least lately"

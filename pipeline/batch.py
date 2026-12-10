@@ -160,7 +160,7 @@ def main(spec_path):
                 # the card's place was drawn at random, apart from the topic ("a busy train station" for a hair
                 # video, production 2026-12-06): a place that fits the TITLE comes first when one exists
                 try:
-                    fit, place = autodirect.auto_set(title, "loose")
+                    fit, place = autodirect.auto_set(title, "loose", template=tpl_id)
                 except Exception as exc:
                     fit, place = "", ""
                     print(f"  (no place from the title: {exc.__class__.__name__})")

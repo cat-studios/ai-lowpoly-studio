@@ -59,13 +59,13 @@ async function openCustomWizard() {
   const [music, sets] = await Promise.all([api("GET", "/api/music").catch(() => []), api("GET", "/api/sets").catch(() => setsCache)]);
   setsCache = sets;
   const setInfo = (id) => sets.find((s) => s.id === id) || { id, name: cat.sets[id]?.name || id };
-  const fresh = () => ({ step: 0, max: 0, template: "what_if", title: "", topic: "", ideas: [], character: "", co_stars: [], regulars: [],
+  const fresh = () => ({ step: 0, max: 0, template: "what_if", autoKind: true, title: "", topic: "", ideas: [], character: "", co_stars: [], regulars: [],
     look: "", language: "", music: "__default", ambience: "__default", cap: capStyleOf(), beats: true, length: "medium",
     tone: "", places: "auto", note: "", script: "", start: "auto", castAI: true, fresh: false,
     setStyle: META.settings.sets.style || "base" });
   if (!CS.wiz) CS.wiz = fresh();
   if (CS.wizPreset) {                      // started from the Ideas page
-    Object.assign(CS.wiz, fresh(), { template: CS.wizPreset.template, title: CS.wizPreset.title, topic: CS.wizPreset.topic,
+    Object.assign(CS.wiz, fresh(), { template: CS.wizPreset.template, autoKind: !CS.wizPreset.template, title: CS.wizPreset.title, topic: CS.wizPreset.topic,
       idea: CS.wizPreset.idea });
     CS.wizPreset = null;
   }
@@ -110,7 +110,9 @@ async function openCustomWizard() {
           W.regulars = W.regulars.filter((id) => regs.some((a) => a.id === id));      // one deleted since
           box.innerHTML = frame("What's your video about?", `
             <p class="cw-label">Kind of video</p>
-            ${cwCards(tpls.map((t) => ({ v: t.id, label: `${t.icon} ${t.name}`, sub: t.about })), W.template, "tpl", "four")}
+            ${cwCards([{ v: "auto", label: "✨ Auto", sub: "picks the kind from your title - you can change it later" }], W.autoKind ? "auto" : "", "tpl", "four")}
+            <details class="cw-more" ${W.autoKind ? "" : "open"}><summary>Pick it myself</summary>
+            ${cwCards(tpls.map((t) => ({ v: t.id, label: `${t.icon} ${t.name}`, sub: t.about })), W.autoKind ? "" : W.template, "tpl", "four")}</details>
             <p class="cw-label">🔥 Trending ideas <span class="muted small">- tap one for titles about it (<a href="#ideas">all ideas</a>)</span></p>
             <div class="chips cw-trend" id="cw-trend"><span class="muted small">Looking…</span></div>
             <p class="cw-label">Title <span class="muted small">- the question at the top of the video</span></p>
@@ -129,19 +131,24 @@ async function openCustomWizard() {
             if (!(await uiConfirm("Clear every pick and start a new video?", { title: "Start over", ok: "↺ Start over" }))) return;
             Object.assign(W, fresh()); W.scenes = W.shots = null; STEPS[0]();
           });
-          wire(() => {
+          wire(async () => {
             W.title = $("#cw-title", box).value.trim();
             if (!W.title) { toast("Give your video a title - or press ✨ Give me ideas", true); $("#cw-title", box).focus(); return false; }
+            const key = JSON.stringify([W.title, W.co_stars.length > 0]);
+            if (W.autoKind && W.kindFor !== key) {      // ✨ Auto: the kind from the title (rules first, then the AI)
+              const r = await api("POST", "/api/ai/kind", { title: W.title, co_stars: W.co_stars });
+              Object.assign(W, { template: r.template, kindWhy: r.why, kindFor: key, tone: "" });
+            }
           });
           $("#cw-title", box).oninput = (e) => { W.title = e.target.value; };
           $("#cw-topic", box).oninput = (e) => { W.topic = e.target.value; };
-          pick("tpl", (v) => { W.template = v; W.tone = ""; });
+          pick("tpl", (v) => { W.autoKind = v === "auto"; W.kindFor = ""; if (!W.autoKind) W.template = v; W.tone = ""; });
           const bindIdeas = () => $$("[data-idea]", box).forEach((b) => b.onclick = (ev) => {
             W.title = W.ideas[Number(b.dataset.idea)]; $("#cw-title", box).value = W.title; sparkle(b, ev);
           });
           bindIdeas();
           $("#cw-ideas", box).onclick = guard(async (e) => busy(e.currentTarget, "✨ Thinking…", async () => {
-            const r = await api("POST", "/api/ai/titles", { theme: W.topic, character: W.character, model: CS.model, template: W.template });
+            const r = await api("POST", "/api/ai/titles", { theme: W.topic, character: W.character, model: CS.model, template: W.autoKind ? "" : W.template });
             W.ideas = r.titles || [];
             $("#cw-chips", box).innerHTML = W.ideas.map((t, k) => `<button class="chip-btn cw-deal" data-idea="${k}" style="--d:${k}">${esc(t)}</button>`).join("");
             bindIdeas();
@@ -155,7 +162,7 @@ async function openCustomWizard() {
             $$("[data-tidea]", tb).forEach((b) => b.onclick = (ev) => {
               const it = list[Number(b.dataset.tidea)];
               sparkle(b, ev);
-              Object.assign(W, { topic: it.topic + (it.angle ? ` - ${it.angle}` : ""), template: it.template || W.template, idea: it.id });
+              Object.assign(W, { topic: it.topic + (it.angle ? ` - ${it.angle}` : ""), template: it.template || W.template, autoKind: W.autoKind && !it.template, idea: it.id });
               STEPS[0]().then(() => $("#cw-ideas", box)?.click());
             });
           }).catch(() => { const tb = $("#cw-trend", box); if (tb) tb.innerHTML = ""; });
@@ -233,6 +240,8 @@ async function openCustomWizard() {
         async () => {
           const t = tpl(), tone = W.tone || t.tone || "funny";
           box.innerHTML = frame("Let's write the script", `
+            <p class="muted small">Kind of video: <b>${esc(`${t.icon || ""} ${t.name || W.template}`)}</b>${W.autoKind ? ` (✨ picked - ${esc(W.kindWhy || "from the title")})` : ""}
+              <button class="ghost small-btn" id="cw-kind">Change</button></p>
             <div class="cw-two">
               <div><p class="cw-label">Length</p>${cwCards(Object.entries(CW_LEN).map(([k, v]) => ({ v: k, label: v[0], sub: v[1] })), W.length, "len", "three")}</div>
               <div><p class="cw-label">Places</p>${cwCards(Object.entries(CW_PLACES).map(([k, v]) => ({ v: k, label: v[0], sub: v[1] })), W.places, "places", "three")}</div></div>
@@ -271,6 +280,7 @@ async function openCustomWizard() {
             W.script = $("#cw-script", box).value.trim();
             if (!W.script) { toast("Write the script first - ✨ Write my script does it for you", true); return false; }
           });
+          $("#cw-kind", box).onclick = () => go(0);
           pick("len", (v) => { W.length = v; });
           pick("places", (v) => { W.places = v; });
           pick("tone", (v) => { W.tone = v; });

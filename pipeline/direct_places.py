@@ -280,6 +280,12 @@ def auto_set(title, policy="reuse", ollama=None, log=print, template=None):
     import llm
     import settings as S
     import templates
+    sets = catalog.all_sets()
+    homes = [h for h in templates.HOMES.get(str(template or ""), []) if h in sets]
+    if homes:                          # the kind's own few places, the one used least lately
+        used = recent_sets()
+        home = min(homes, key=lambda sid: (used.count(sid), homes.index(sid)))
+        return home, sets[home].get("name", home)
     own = templates.TEMPLATES.get(str(template or ""), {}).get("place")
     if own:
         return match_set(own, catalog.all_sets(), policy), own
