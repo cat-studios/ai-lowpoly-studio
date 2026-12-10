@@ -2056,6 +2056,19 @@ Generated on-demand animations only when nothing fits", like picking a 3D model;
   `ANIM_WORDS` "shrugging" -> shrug, "giggling" -> giggle now that those are built in.
 - Shell gotcha: Python heredocs sent through the Bash tool lose a level of backslashes (a regex's backslash-b became a backspace byte, and a backslash-backtick broke a string) - write patches containing regexes or backslashes to a file with the Write tool and run that (a scratch fixbs.py repaired direct_story.py once).
 
+## Fourth 10 gestures (2026-12-10, toward the user's 150; ideas from production's made-on-demand list;
+`tests/test_anim_variety.py` FourthTen)
+- `salute` (up and down by the side), `yawn` (in and out by the giggle pose, head back; face `yawn` = eyes shut, mouth
+  open), `peek`, `duck_down` (hands up, then the crouch; out of it the hands go up and WIDE while the head is still
+  bowed - every other way out swept a forearm through her head), `dodge`, `kick` (a knee-up kick, raw legs), `shoo`
+  (the back of the hand flicks out twice), `push` (held), `reach_up` (arm high, on her toes, straining), `tantrum`
+  (fists stiff down, stomping, head shaking). GESTURE_CUES (kick not "kicked off", push not "push notifications"),
+  ROOMY, ANIM_EXPR, ANIM_SYNONYMS.
+- Dropped: a knock - from the front camera the rap goes toward the lens and it reads as a raised hand.
+- clipcheck gotcha: the FIRST shot of a run starts from the T-pose springs and reports a deep clip that isn't there -
+  put `idle` first (`clipcheck.py idle <anims>`). The scratch `tunekeys.py` sweeps whole key sequences (entry / exit
+  routes) the same way `tune.py` sweeps held poses.
+
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no
   procedural tail on actor rigs); speaking people are always Actors - role match, else a generic actor in new colours
