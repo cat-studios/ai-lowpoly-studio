@@ -196,18 +196,27 @@ PACKAGES = {"bag": "bag", "bags": "bag", "box": "box", "boxes": "box", "can": "c
 LABEL_SKIP = {"the", "a", "an", "some", "my", "your", "our", "their", "this", "that", "of", "fresh", "old", "free"}
 
 
+PACKAGE_END = {",", ".", ";", ":", "!", "?", "with", "and", "that", "which", "for", "to", "in", "on", "from", "but"}
+
+
 def package_of(text):
     """("nuts_bag", "NUTS") for "bag of nuts" / "nuts bag" / "a can of 'soup'"; None when it isn't a package."""
-    ws = [w for w in re.findall(r"[a-z0-9']+", str(text).lower()) if w]
+    ws = [w for w in re.findall(r"[a-z0-9']+|[,.;:!?]", str(text).lower()) if w]
     for j, w in enumerate(ws):
         if w not in PACKAGES:
             continue
         kind = PACKAGES[w]
-        after = [x.strip("'") for x in ws[j + 1:] if x.strip("'") not in LABEL_SKIP]
+        after = []
+        for x in ws[j + 2:] if j + 1 < len(ws) and ws[j + 1] == "of" else ():
+            if x in PACKAGE_END:                # "a bag of sugar, with a very serious label" was "SUGAR WITH"
+                break
+            if x.strip("'") not in LABEL_SKIP:
+                after.append(x.strip("'"))
         if j + 1 < len(ws) and ws[j + 1] == "of" and after:          # "bag of nuts"
             what = after[:2] if len(after) > 1 and len(after[0]) + len(after[1]) < 11 else after[:1]
         else:                                                         # "nuts bag", "[hold: NUT bag]"
-            what = [x.strip("'") for x in ws[:j] if x.strip("'") not in LABEL_SKIP][-2:]
+            k = max([i for i in range(j) if not ws[i][0].isalnum()], default=-1)    # this sentence only
+            what = [x.strip("'") for x in ws[k + 1:j] if x.strip("'") not in LABEL_SKIP][-2:]
             if not what or (j + 1 < len(ws) and ws[j + 1] == "of"):
                 return None
         if kind == "can" and w == "can" and not (j + 1 < len(ws) and ws[j + 1] == "of") and len(ws) > j + 1:
@@ -659,7 +668,10 @@ def held_things(shots, cast, text_of=lambda s: s.get("line", "")):
 SMOKE_RX = re.compile(r"\b(cigarettes?|cigs?|ciggies?|ciggy|cigars?|smok(?:e|es|ing|ed)|vap(?:e|es|ing)|"
                       r"light (?:me|one|it) up|lighter|drag of)\b", re.I)
 NOT_SMOKING = re.compile(r"\bsmoke (?:alarm|detector|signal|screen|bomb|machine|and mirrors)\b|\bholy smok|"
-                         r"\bsmoking hot\b|\bwhere there's smoke\b|\bsmok\w* (?:meat|salmon|ham|brisket)", re.I)
+                         r"\bsmoking hot\b|\bwhere there's smoke\b|\bsmok\w* (?:meat|salmon|ham|brisket)|"
+                         # "the pack gets lighter per watt" (a battery video lit a cigarette, 2026-12-10)
+                         r"\blighter\s+(?:than|per|and|weight|load|colou?rs?|shades?)\b|"
+                         r"\b(?:gets?|getting|got|is|are|was|much|way|even|bit|feels?|slightly|lot|and)\s+lighter\b", re.I)
 DRINK_KINDS = [("beer", r"beers?|pints?|lager|ale"), ("wine", r"(?:red |white )?wine|ros[eé]"),
                ("champagne", r"champagne|prosecco|bubbly"), ("whiskey", r"whiske?y|bourbon|scotch|rum"),
                ("shot", r"tequila|vodka|shots? of|a shot\b|jager\w*"),
@@ -1871,10 +1883,16 @@ ROOMY = ("wave", "blow_kiss", "clap", "celebrate", "point", "dance", "spin", "st
          "ballet", "macarena", "raise_roof", "superhero", "pom_poms", "tennis")
 
 
+def _arrives(s):
+    """Something comes on in this shot (a thing leaving needs no framing: a "vanish" kept the cycle's high camera on
+    two lines in a row - she was a speck, production feature test 2026-12-10)."""
+    return any(e.get("do") not in ("vanish", "exit") for e in s.get("events") or [])
+
+
 def _special_cam(s):
     """Shots whose camera means something: the script chose it, a cutaway / shown thing / arrival, a walk, a
     two-shot, a hug or kiss, a seat, a template's own camera."""
-    return bool(s.get("_set_cam") or s.get("cutaway") or s.get("expression") in ("wink", "blush", "eyeroll") or s.get("show") or s.get("events") or s.get("both")
+    return bool(s.get("_set_cam") or s.get("cutaway") or s.get("expression") in ("wink", "blush", "eyeroll") or s.get("show") or _arrives(s) or s.get("both")
                 or s.get("hug") or s.get("kiss") or s.get("seat") or s.get("touch") or s.get("stroll")
                 or s.get("action") in catalog.MOVE_ANIMS or s.get("action") in ("hug", "kiss", "lie_down", "sit")
                 or s.get("camera") in ("selfie", "pov", "fisheye", "face_off", "lead"))
@@ -1896,6 +1914,13 @@ def steady_cameras(shots):
             s = shots[k]
             words = len(str(s.get("line") or "").split())
             if _special_cam(s):
+                if n == 0 and s.get("camera") in LINE_START_ONLY and not s.get("_set_cam") and _arrives(s) \
+                        and not s.get("cutaway") and li - far_line < 2:
+                    s["camera"] = "medium"               # an arrival framed from far, but not two far lines running
+                    if s.get("move") in ("orbit", "pull_out"):
+                        s["move"] = "static"
+                elif n == 0 and s.get("camera") in LINE_START_ONLY:
+                    far_line = li
                 prev_cam, held = s.get("camera"), words
                 continue
             cam = s.get("camera") or "waist"
@@ -1919,6 +1944,9 @@ def steady_cameras(shots):
                     cam = next(c for c in LINE_CYCLE if c != line_cam)
                 if cam != s.get("camera") and s.get("move") in ("orbit", "pull_out"):
                     s["move"] = "static"
+            elif prev_cam == "macro":
+                cam = "closeup"                          # the eyes are a flash, not a whole line (production
+                s["move"] = "static"                     # 2026-12-10: three beats of eyes through a header)
             elif prev_cam and (held < HOLD_WORDS or reframed):
                 cam = prev_cam                           # too soon for a new framing: the same camera carries on
                 s["move"] = "static"
@@ -1930,7 +1958,7 @@ def steady_cameras(shots):
             if cam != prev_cam:
                 held = 0
                 reframed = reframed or n > 0
-            if cam in ("closeup", "dramatic", "waist") and s.get("action") in ROOMY:
+            if cam in ("closeup", "dramatic", "waist", "macro") and s.get("action") in ROOMY:
                 cam = "medium"                           # a wave or a clap needs her hands in the frame
             if prev_cam == cam and n:
                 s["move"] = "static"                     # an unseen cut: no move restarting mid-sentence

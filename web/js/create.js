@@ -55,6 +55,7 @@ async function directEpisode(script) {
     cast_ai: true, character: CS.ep.character || "", scene_ai: true, title: CS.ep.title, scene_policy: "reuse",
     template: CS.ep.template || "" });
   CS.ep.shots = r.shots; CS.ep.start = r.start; CS.ep.script = script;
+  if (r.co_stars && r.co_stars.length) CS.ep.co_stars = r.co_stars;   // your characters the script names
   if (r.set && r.set !== CS.ep.set) CS.ep.set = r.set;
   if (r.cast && Object.keys(r.cast).length) CS.ep.cast = r.cast; else delete CS.ep.cast;
   return r;

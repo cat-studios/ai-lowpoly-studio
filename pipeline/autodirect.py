@@ -100,6 +100,8 @@ LINE_LONG = ("pat", "hug")    # actions that carry on over every beat of their l
 
 EXITS = ("door", "far")
 PLAIN_MARKS = ("center", "front", "left", "right", "back", "far")   # places, not things she could point at                 # walking there mid-line looks like she's leaving
+# "Bye!" lost its wave to the happy-line rotation (feature tests 2026-12-10: a laugh, a celebrate)
+GREETING = re.compile(r"\b(hi|hello|hey|bye|bye-bye|goodbye|see ya|see you|wave|waving)\b", re.I)
 HAPPY_ANIMS = ["nod", "laugh", "clap", "idle", "celebrate", "nod", "laugh", "idle"]   # happy lines that aren't greetings
 SHOW_ANIMS = ("wave", "blow_kiss", "clap", "celebrate", "point")   # gestures that need the front and her hands
 
@@ -304,7 +306,7 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
                 expr = action
             if action in catalog.MOVE_ANIMS:
                 action = "idle"
-        if mood == "happy" and action == "wave":
+        if mood == "happy" and action == "wave" and not GREETING.search(text):
             # a wave is a greeting (hi/bye words are caught by action_of above); other happy lines get an upbeat
             # move that changes from shot to shot - every "nya!" used to be a wave
             recent = [s.get("action") for s in shots[-2:]]
@@ -324,7 +326,8 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
             shot.update(action="walk_to", to=dest, camera="wide", move="static",
                         expression=expr if expr != "neutral" else "happy")
         else:
-            if i == len(lines) - 1 and action in ("idle", "wave") and "action" not in d:
+            if i == len(lines) - 1 and (action == "idle" or action == "wave" and not GREETING.search(text)) \
+                    and "action" not in d:                         # (a "Bye!" keeps its wave)
                 action, cam, move = "nod", "wide", "orbit"
             if cam is None or cam == prev_cam:
                 cyc = [c for c in (cams or ()) if c in catalog.CAMERAS] or CAM_CYCLE     # a template's own cycle
@@ -639,3 +642,24 @@ It worked. I am a genius barista.
 [+mom enter] Mom?! Why are you here?
 [+car crash_in from_left] AND WHY IS THERE A CAR IN MY CAFE?!"""
     print(json.dumps(direct(demo, "cafe", "door"), indent=1))
+
+
+def characters_named(script, main, co=()):
+    import settings as S
+    """Your other characters the script brings in by name ("[+rosie enter] Rosie: ..." - the puppygirl profile's name
+    is Rosie) without being picked as co-stars: they're co-stars, not a cast thing to design (2026-12-10)."""
+    out = []
+    low = str(script or "").lower()
+    for cid in S.character_ids():
+        if cid == main or cid in co:
+            continue
+        try:
+            names = [n.lower() for n in S.speaker_names(S.load_character(cid)) + [cid]]
+        except Exception:
+            continue
+        for n in names:
+            slug = re.sub(r"[^a-z0-9]+", "_", n).strip("_")
+            if slug and re.search(rf"(?m)\+{re.escape(slug)}\b|^(?:\[[^\]]*\]\s*)*{re.escape(n)}\s*:", low):
+                out.append(cid)
+                break
+    return out

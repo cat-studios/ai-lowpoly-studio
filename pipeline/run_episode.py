@@ -26,6 +26,7 @@ from progress import FrameWatcher, report, quiet  # noqa: E402
 import sfx as sfxlib  # noqa: E402
 import overlays  # noqa: E402
 import propwords as PW  # noqa: E402
+import visual_plan as VP  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 BLENDER_DEFAULT = r"C:\Program Files\Blender Foundation\Blender 5.3\blender.exe"
@@ -1573,13 +1574,15 @@ def resolve_cutaways(ep, log=print):
             shot.pop("cutaway", None)
             log(f"  cutaway (shot {i + 1}) '{text}' skipped - the line doesn't talk about it")
             continue
-        if autodirect.is_abstract(subject or words) or PW.not_a_thing(" ".join(subject or words)):
+        if autodirect.is_abstract(subject or words) or PW.not_a_thing(" ".join(subject or words)) \
+                or VP.is_vague(" ".join(subject or words)):     # "[cutaway: a tiny thing]" was a 4/10 blob
             # (also walls, ceilings, floors: production 2026-12-07's pet door Top 5 cut to "wall", "high wall",
             # "low wall" and "ceiling")
             shot.pop("cutaway", None)
             log(f"  cutaway (shot {i + 1}) '{text}' skipped - nothing solid to show")
             continue
-        key = re.sub(r"[^a-z0-9_]+", "", "_".join(subject[-2:]) or "thing")[:24] or "thing"
+        # the plan's own naming first ("coin tower taller than her" was the thing "tower_taller_than", 2026-12-10)
+        key = VP.thing_name(text) or re.sub(r"[^a-z0-9_]+", "", "_".join(subject[-2:]) or "thing")[:24] or "thing"
         # a cast entry for it already (the script's own, or a swap picked on Custom Video's cards) is reused
         whole = re.sub(r"[^a-z0-9_]+", "", "_".join(words))[:24]      # "bed with wheels" = the cast's bed_with_wheels
         who = whole if whole in cast else key if key in cast else next((w for w in words if w in cast), None)
@@ -1854,6 +1857,14 @@ def resolve_cast(ep, cfg, log=print):
                 s["events"] = [e for e in s["events"] if e.get("who") != who]
     for who, info in list(cast.items()):
         info = dict(info) if isinstance(info, dict) else {}
+        if info.get("actor") and info.pop("demo", None):
+            # a regular brought on as "+dragon appear object": not a little thing beside her - their real size, a
+            # spot with room (production 2026-12-10: a 3 m dragon stood on her, a co-star inside it, for 40 shots)
+            for s in ep["shots"]:
+                for e in s.get("events") or []:
+                    if e.get("who") == who and isinstance(e.get("to"), list):
+                        e.pop("to")
+            cast[who] = info
         if info.get("sign_text") and not info.get("def") and not info.get("model_id"):
             info["type"], info["def"] = "thing", place_sign_def(who, info["sign_text"])
             log(f"  cast: {who} (a sign saying '{info['sign_text']}')")

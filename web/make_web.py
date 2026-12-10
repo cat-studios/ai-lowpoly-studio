@@ -132,6 +132,8 @@ def handle(h, method, parts):
         if b.get("set") == "auto":                 # pick where it starts from the title
             b["set"], _place = autodirect.auto_set(b.get("title"), policy, template=b.get("template"))
         co = [str(c) for c in (b.get("co_stars") or []) if str(c)]
+        co += autodirect.characters_named(b.get("script", ""), b.get("character") or S.load_settings()["active_character"],
+                                          co)
         speakers = {}
         for cid in co:                              # the names a line can start with: "Ethan: ..."
             try:
@@ -158,6 +160,12 @@ def handle(h, method, parts):
             res = run_direct()
         res["set"] = b.get("set", "cafe")
         res["co_stars"] = co
+        mains = {re.sub(r"[^a-z0-9]+", "_", n).strip("_") for n in speakers}
+        for who in [w for w in res.get("cast") or {} if w in mains]:
+            res["cast"].pop(who)                     # "[+rosie enter]": she's a co-star, not a thing to design
+            for sh in res["shots"]:
+                if sh.get("events"):
+                    sh["events"] = [e for e in sh["events"] if e.get("who") != who]
         if b.get("scene_ai") and res["shots"]:      # let Ollama spot scene changes + weather/effects
             try:
                 o = S.load_settings()["ollama"]

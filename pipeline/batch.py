@@ -214,6 +214,7 @@ def main(spec_path):
                   "template": tpl_id, "idea": idea.get("id"),
                   "set_style": rnd["style"] if rnd else (spec.get("set_style") or "base"),
                   "batch": {"id": stamp, "part": i, "of": len(ideas)}}      # the Videos page's 🎬 Batch pill
+            co = d.get("co_stars") or co             # + your characters the script names ("Rosie: ...")
             if co:
                 ep["co_stars"] = co                    # run_episode loads their profiles (resolve_co_stars)
             if br_on:

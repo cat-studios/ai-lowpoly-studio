@@ -170,6 +170,11 @@ def fix_label(line, main=()):
     # the plan's role words after a speaker's name ("Adventure Man: Re-hook: if you...", "puppygirl: The punchline:
     # you'd be..." - spoken aloud in production, 2026-12-04): the name stays, the role goes
     line = ROLE_AFTER_NAME.sub(r"\1", line)
+    # "Pip: Lavender: That's a real thing" (a guest's line, production 2026-12-10): the second name was read aloud
+    two = re.match(r"^((?:\[[^\]]*\]\s*)*)([A-Za-z][\w']*(?:\s+[A-Za-z][\w']*)?)(\s*:\s*)[A-Z][\w']*(?:\s+[A-Z][\w']*)?\s*:\s+",
+                   line)
+    if two and not SPOKEN_LABEL.match(two.group(2)) and two.group(2).lower().split()[-1] not in SEQ_WORDS:
+        line = "".join(two.group(1, 2, 3)) + line[two.end():]
     m = re.match(r"^((?:\[[^\]]*\]\s*)*)([A-Za-z][\w' ]{0,30}?)\s*:\s+(\S.*)$", line or "")
     if not m:
         return line

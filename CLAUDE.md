@@ -2142,6 +2142,30 @@ LastThirtyFour; each clipcheck-clean or a hand-to-hand / one-frame touch, and ch
 - Hands at her mouth (stinky, shush, like nom / brush_teeth) always get head flags from clipcheck - checked by eye on
   close-ups: in and out by `(-1.3, 0.3, -0.7, 1.8)`, the head keeping its pose until the hand is away.
 
+## Review of the feature tests + the day's auto-made videos (2026-12-10; `tests/test_review_fixes_1210.py`; the
+director re-run in dev on the tests' scripts; NOT yet re-rendered)
+- Cameras: a shot only keeps its camera for an event that brings something ON (`direct_story._arrives` - a "vanish"
+  kept the cycle's `high` / pull-out on two lines running: she was a speck), and an arrival's far camera follows the
+  "not two far lines in a row" rule (-> medium); `macro` (her eyes) is one beat, the line's later beats are closeup.
+- "Bye!" keeps its wave (`autodirect.GREETING`: the happy-line rotation and the last-line nod replaced it).
+- `parse_directions`: "[cutaway: a, cutaway: b]" (the writer lists the line before's and this one's) keeps the one the
+  line names, else the last - the other became a `want` ("gav", "trophy") and all 6 cutaways of a Top 5 were lost.
+- `llm_lines.fix_label`: "Pip: Lavender: That's real" - the second name was read aloud (not after a list label).
+- `visual_plan.thing_name`: accents off ("résumés" was "r_sum_s"), "taller than ..." / "side by side" out, "with
+  catgirl" out; `VAGUE` row / collection / kind / type (a Made 3D "pilots row" played "a whole row" in 2 videos).
+  `resolve_cutaways` names its cast entry with `thing_name` and skips vague subjects ("a tiny thing").
+- `package_of` stops at punctuation / with / and ("a bag of sugar, with a very serious label" was "SUGAR WITH").
+- `NOT_SMOKING`: "the pack gets lighter per watt" lit a cigarette in a battery video.
+- A regular (actor) brought on as "+dragon appear object" isn't a demo thing (`resolve_cast` drops `demo` and the
+  close spot): the user's 3 m Silly Dragon stood on her, with co-star Pip inside it, for 40 shots.
+- Your characters named in a script ("[+rosie enter] Rosie: ..." - puppygirl's profile name) become co-stars
+  (`autodirect.characters_named`, in `/api/autodirect`, which drops them from the cast and returns `co_stars`; Custom
+  Video, the random flow and batch keep them) - "rosie" was a thing to design.
+- Seen, not changed: the cat's chatty cutaways land on lines about something else (the desk, the wall); a frame needs
+  2 lines between years (one framed invention of three); a sit on "my chair" picks the bed when the chair faces the
+  wall; an imported crescent moon / spiky axolotl stand-in; software cutaways (git, vim) are boxes; writer nonsense
+  (Tamil-film rituals, a "BEST" countries list) from trending items.
+
 ## Calmer cameras (2026-12-10, the user: "camera angles change too fast and things are out of frame";
 `tests/test_anim_variety.py` CameraPace; measured on 7 production videos; dev storyboard `zz_check_walk_office`)
 - The newest production videos changed camera every ~1.3 s, mostly INSIDE one spoken line (walk-and-talk / brain rot:

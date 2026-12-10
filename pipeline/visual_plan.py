@@ -15,6 +15,7 @@ Rules (all in code, the model only fills the plan):
 The recap ("a driving bed, an outlet robot, a cooling tower...") is the director's: direct_story.recap_cutaways.
 """
 import re
+import unicodedata
 
 import catalog
 import propwords as PW
@@ -50,9 +51,12 @@ STOP = {"a", "an", "the", "her", "his", "your", "my", "their", "its", "some", "t
 
 
 def _words(text):
-    return re.findall(r"[a-z0-9']+", str(text or "").lower())
+    # accents off first: "résumés" was the thing "r_sum_s" (production 2026-12-10)
+    text = unicodedata.normalize("NFKD", str(text or "")).encode("ascii", "ignore").decode()
+    return re.findall(r"[a-z0-9']+", text.lower())
 
 
+ME = {"her", "she", "me", "you", "catgirl", "lavender", "herself", "us"}
 FILLER = {"same", "again", "itself", "just", "simple", "whole", "still", "very", "really", "now"}
 # where the thing's name ends and the plan's description of it begins ("the cable stretched to its limit")
 CUT_AT = {"to", "over", "on", "in", "at", "from", "into", "onto", "against", "under", "behind", "full", "that",
@@ -92,6 +96,8 @@ def thing_name(show):
     (sizes, colours, looks) and the plan's description after the noun (a participle, a preposition) out, cut on a
     word boundary to the 24 characters the director keeps. It is also what the thing will look like."""
     show = SPLIT.split(str(show or ""))[0]           # "candle, then bag" / "a mug and a spoon": the first thing
+    # "coin tower taller than her", "padlocks side by side": not part of the thing (production names, 2026-12-10)
+    show = re.sub(r"(?i)\b(?:side by side|one by one|\w+er than\b.*|(?:more|less) \w+ than\b.*)", " ", show)
     ws = [w for w in _words(show) if (w not in STOP or w in CUT_AT) and w not in FILLER
           and not w.isdigit() and w not in NUMBERS]   # "five tools" / "meter stress 9": counts aren't the thing
     while ws and ws[0] in CUT_AT:
@@ -122,6 +128,8 @@ def thing_name(show):
         keep.pop()
     if not keep:
         return ""
+    if "with" in keep and keep[keep.index("with") + 1:][:1] and keep[keep.index("with") + 1] in ME:
+        keep = keep[:keep.index("with")]                  # "folder icon with catgirl": she's not part of it
     if "with" in keep:            # "bed with wheels" stays; a longer "with ..." goes ("clipboard with notes on top",
         i = keep.index("with")    # "milk can with cloud shape" - cut to "clipboard_with" / "...cloud_shap", 2026-12-05).
         if len(keep) - i - 1 != 1 or len("_".join(keep)) > 24:   # The matchers read "X with Y" as X (propwords.head:
@@ -208,7 +216,8 @@ bookshelf cabinet cupboard wardrobe dresser rug carpet curtain stairs staircase 
 # words that don't say what the thing is: "[hold: model]" became a big orange figure in her selfie (production
 # "Do you know where earthquakes start?", 2026-12-05)
 VAGUE = set("""model models figure figures thing things object objects item items stuff prop props piece pieces part
-parts example examples sample samples shape shapes bundle bundles bunch bunches""".split())
+parts example examples sample samples shape shapes bundle bundles bunch bunches row rows collection collections
+kind kinds sort sorts type types""".split())     # "they kept a whole row" was an imported row of seats
 
 
 def is_vague(name):

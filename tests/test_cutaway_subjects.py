@@ -22,7 +22,7 @@ class Subjects(unittest.TestCase):
         self.assertEqual(subject("a cheetah running"), ["cheetah"])
 
     def test_ing_nouns_stay(self):
-        self.assertEqual(subject("a tall building"), ["tall_building"])
+        self.assertEqual(subject("a tall building"), ["building"])   # describing words live in its looks
         self.assertEqual(subject("a diamond ring sparkling"), ["diamond_ring"])
 
     def test_a_cast_entry_of_that_name_is_reused(self):
