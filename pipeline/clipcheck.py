@@ -25,7 +25,9 @@ DEPTH_CLOTH = 0.025     # a hanging hand rests against her flared skirt / hips: 
 CLOTH = ("Skirt", "TopsUpperLeg", "J_Bip_C_Hips")
 NEAR = 0.12             # further than this from any surface = outside (a nearest-normal test is only trusted close)
 SHOT_S = 3.0
-STEP = 2                # every second frame
+STEP = 1                # every frame (every second one let a fast pass through her head slip between samples)
+HEAD_SHELL = 0.85       # the head + hair volume = this share of the hair's box round her face (hair has no inside)
+HEAD_DEPTH = 0.02       # a hand / forearm this far inside that volume = through her head
 
 FINGERS = ("Hand", "Thumb", "Index", "Middle", "Ring", "Little")
 
@@ -71,7 +73,7 @@ def inside_blender(out_path):
         for fr in range(shot["f0"], shot["f0"] + shot["n"], STEP):
             scene.frame_set(fr)
             dg = bpy.context.evaluated_depsgraph_get()
-            verts, polys, owner, pbone = [], [], [], []
+            verts, polys, owner, pbone, head_kind = [], [], [], [], []
             testers = []                                   # (side, part, world co)
             for o in meshes:
                 ev = o.evaluated_get(dg)
@@ -81,6 +83,7 @@ def inside_blender(out_path):
                 vp = parts[o.name]
                 co = [mw @ v.co for v in me.vertices]
                 verts += co
+                head_kind += [("face" if "Face" in o.name else "hair") if b == "J_Bip_C_Head" else "" for b in bones[o.name]]
                 for p in me.polygons:
                     kinds = {vp[i] for i in p.vertices}
                     if len(kinds) == 1:
@@ -94,6 +97,30 @@ def inside_blender(out_path):
                         testers.append((k, co[i]))
                 ev.to_mesh_clear()
             hit_any = False
+            # her hair is a shell with no inside, so it isn't an obstacle above - test the volume round her head instead:
+            # an ellipsoid fitted to the hair near her face, shrunk to HEAD_SHELL
+            face = [v for v, k in zip(verts, head_kind) if k == "face"]
+            if face:
+                cx = sum(v.x for v in face) / len(face)
+                cy = sum(v.y for v in face) / len(face)
+                cz = sum(v.z for v in face) / len(face)
+                near = [v for v, k in zip(verts, head_kind) if k in ("hair", "face")
+                        and abs(v.z - cz) < 0.2 and (v.x - cx) ** 2 + (v.y - cy) ** 2 < 0.25 ** 2]
+                if near:
+                    import mathutils
+                    lo = mathutils.Vector((min(v.x for v in near), min(v.y for v in near), min(v.z for v in near)))
+                    hi = mathutils.Vector((max(v.x for v in near), max(v.y for v in near), max(v.z for v in near)))
+                    mid, half = (lo + hi) / 2, (hi - lo) / 2 * HEAD_SHELL
+                    rmin = min(half)
+                    for k, c in testers:
+                        q = ((c.x - mid.x) / half.x) ** 2 + ((c.y - mid.y) / half.y) ** 2 + ((c.z - mid.z) / half.z) ** 2
+                        d = (1 - q ** 0.5) * rmin               # roughly how far inside the shell
+                        if q < 1 and d > HEAD_DEPTH:
+                            hit_any = True
+                            if d > worst["depth"]:
+                                worst["depth"] = d
+                                worst["where"] = f"{k.replace('_', ' ')} into her head / hair"
+                                worst["at"] = round((fr - shot["f0"]) / timing.get("fps", 24), 2)
             for side in "LR":
                 # this arm against the body and the other arm (its own polygons left out)
                 keep = [i for i, k in enumerate(owner) if not k.startswith(side + "_")]

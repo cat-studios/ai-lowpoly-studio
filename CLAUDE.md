@@ -2078,6 +2078,18 @@ Generated on-demand animations only when nothing fits", like picking a 3D model;
 - Dropped after renders: cat paws (open hands - no finger bones - read as "hi"), brushing a shoulder (read as
   thinking). Rule of thumb: a gesture must read in silhouette from the front; motion toward the lens doesn't show.
 
+## Arms through her head: duck fixed, clipcheck sees hair (2026-12-10, the user: "one of the animations her arm
+went through her head")
+- `duck_down`'s way out crossed her forearms in an X over her face (lifting the hands off the top of a bowed head
+  drags them through it, whatever the route). Now: stand up with the head still bowed, raise the head with the hands
+  on it, then the hands out and down (overwhelmed's way out).
+- clipcheck missed it twice over: her hair is a shell with no inside (head-bone vertices on Body = "hair", neither a
+  tester nor an obstacle) and it sampled every second frame at 12 fps. Now `STEP` 1 and a head volume: an ellipsoid
+  fitted to the hair + face near her face, shrunk to `HEAD_SHELL` 0.85, a hand / forearm `HEAD_DEPTH` 2 cm inside =
+  "into her head / hair". It also flags hands resting on her hair or held just in front of her face (overwhelmed,
+  scratch head, nom), so head flags are checked by eye on rendered frames. Check each gesture after `idle`
+  (`clipcheck.py idle a idle b ...`): back to back, a gesture springs out of the previous gesture's pose.
+
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no
   procedural tail on actor rigs); speaking people are always Actors - role match, else a generic actor in new colours
