@@ -2069,6 +2069,15 @@ Generated on-demand animations only when nothing fits", like picking a 3D model;
   put `idle` first (`clipcheck.py idle <anims>`). The scratch `tunekeys.py` sweeps whole key sequences (entry / exit
   routes) the same way `tune.py` sweeps held poses.
 
+## Fifth 10 gestures (2026-12-10, `tests/test_anim_variety.py` FifthTen)
+- `nom` (three bites by the giggle pose), `stir`, `march` (knees high, the OPPOSITE arm forward - same-side swung the
+  forearm into the thigh), `knee_slap` (bent over laughing, the slap from up high - a small bend doesn't show from the
+  front), `boxing` (clean guard + jabs with a shoulder turn), `swim` (breaststroke: the wide sweep is what reads),
+  `flap`, `zombie` (arms at chest height with the chest twisted - straight at the lens they shortened to two hands
+  beside her face), `airplane` (wings + whole-body `roll` banking, a foot back), `shake_fist` (up by the side).
+- Dropped after renders: cat paws (open hands - no finger bones - read as "hi"), brushing a shoulder (read as
+  thinking). Rule of thumb: a gesture must read in silhouette from the front; motion toward the lens doesn't show.
+
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no
   procedural tail on actor rigs); speaking people are always Actors - role match, else a generic actor in new colours

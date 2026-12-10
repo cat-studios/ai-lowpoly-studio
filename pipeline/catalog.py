@@ -89,6 +89,16 @@ ANIMS = {
     "push": ("Push something heavy, leaning into it", False),
     "reach_up": ("Reach up high for something, on her toes", False),
     "tantrum": ("A tantrum: fists down, stomping her feet", False),
+    "nom": ("Nom nom: quick bites of food", False),
+    "stir": ("Stir a pot, hand going round and round", False),
+    "march": ("March on the spot, knees high", False),
+    "knee_slap": ("Bend over laughing and slap her knee", False),
+    "boxing": ("Boxing: fists up, quick jabs", False),
+    "swim": ("Swim in the air, breaststroke", False),
+    "flap": ("Flap her elbows like a chicken", False),
+    "zombie": ("A zombie: arms stiff out in front, lurching", False),
+    "airplane": ("Play airplane: arms out like wings, banking", False),
+    "shake_fist": ("Shake a fist at the sky", False),
 }
 MOVE_ANIMS = {k for k, (_, moves) in ANIMS.items() if moves}
 BUILTIN_ANIMS = set(ANIMS)       # hand-built in blender_build (+ animlib's built-in data ones, added below)
@@ -114,7 +124,10 @@ ANIM_SYNONYMS = {
     "jazz_hands": "jazz razzle", "bored": "yawnful meh", "air_guitar": "guitar rock_out shred", "swoon": "faint",
     "salute": "attention", "yawn": "sleepy drowsy", "peek": "lean_out sneak_peek", "duck_down": "duck cover take_cover",
     "dodge": "evade sidestep", "kick": "punt", "shoo": "go_away dismiss brush_off", "push": "shove heave", "reach_up": "reach stretch_up grab_high",
-    "tantrum": "throw_a_fit meltdown", "kneel": "pray", "lie_down": "lie sleep nap", "dance": "boogie",
+    "tantrum": "throw_a_fit meltdown",
+    "nom": "eat eating munch chew bite", "stir": "mix stirring cook", "march": "marching parade", "knee_slap": "rofl crack_up",
+    "boxing": "box punch jab fight", "swim": "swimming paddle", "flap": "chicken flapping", "zombie": "undead",
+    "airplane": "plane fly flying", "shake_fist": "curse_you", "kneel": "pray", "lie_down": "lie sleep nap", "dance": "boogie",
     "hug_you": "embrace", "blow_kiss": "kiss_you mwah", "stretch": "limber",
 }
 _SYN = {w: a for a, ws in ANIM_SYNONYMS.items() for w in ws.split()}
