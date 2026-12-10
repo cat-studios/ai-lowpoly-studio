@@ -900,8 +900,8 @@ def cold_open_at(ep, shots, timing):
     fps = timing["fps"]
     if not shots or not timing["shots"]:
         return 0.0
-    g = shots[0].get("beat_group")
-    k = 0
+    k = next((i for i, s in enumerate(shots) if s.get("line") and not s.get("aside")), 0)   # past a cold open
+    g = shots[k].get("beat_group")
     while k + 1 < len(shots) and g is not None and shots[k + 1].get("beat_group") == g:
         k += 1
     tm = timing["shots"][k]
@@ -992,7 +992,7 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
     cyc = [ass_color(c) for c in (cap.get("cycle") or []) if c]   # word colours, in order through the video
     color_i = 0
     # the hook: in the first line, its key word pops up big (2x, a bounce) as it is said
-    first_line = next((i for i, s in enumerate(shots) if s.get("line")), None)
+    first_line = next((i for i, s in enumerate(shots) if s.get("line") and not s.get("aside")), None)
     hook = None
     if cap.get("hook_pop", True) and first_line is not None and cap["mode"] == "words":
         g = shots[first_line].get("beat_group")
@@ -1516,7 +1516,7 @@ def relocate_cutaways(ep, log=print):
         groups.append(groups[-1] + (g != shots[k - 1].get("beat_group", f"s{k - 1}")) if k else 0)
     for i, shot in enumerate(shots):
         text = str(shot.get("cutaway") or "").strip()
-        if not text:
+        if not text or shot.get("teaser"):         # the cold open shows a later line's cutaway on purpose
             continue
         _, subject = _cut_words(text)
         if not subject:
@@ -1567,8 +1567,9 @@ def resolve_cutaways(ep, log=print):
             log(f"  cutaway (shot {i + 1}): {text} -> {whole0}")
             continue
         group = shot.get("beat_group")
-        said = " ".join(str(s.get("line_src") or s.get("line") or "") for s in ep["shots"]
-                        if s is shot or (group is not None and s.get("beat_group") == group)).lower()
+        said = " ".join([str(s.get("line_src") or s.get("line") or "") for s in ep["shots"]
+                         if s is shot or (group is not None and s.get("beat_group") == group)]
+                        + [str(shot.get("teaser_of") or "")]).lower()
         said_w = {w.rstrip("s") for w in re.findall(r"[a-z]+", said)}
         if subject and not any(w.rstrip("s") in said_w for w in subject if len(w) > 2):
             shot.pop("cutaway", None)
@@ -1599,7 +1600,7 @@ def resolve_cutaways(ep, log=print):
         ev = {"who": who, "do": verb if cast[who].get("type") != "person" or verb in ("enter",) else "appear",
               "cutaway": True}
         if cast[who].get("type") == "person":
-            act = next((a for a in catalog.ANIMS if a in low), None)
+            act = next((a for a in catalog.ANIMS if a in low and a not in subject), None)   # "the lost robot" isn't the robot dance
             ev["do"] = act or "appear"
         shot["events"] = evs + [ev]
         log(f"  cutaway (shot {i + 1}): {text} -> {who} ({ev['do']})")
@@ -2278,7 +2279,7 @@ def home_bookends(ep, cfg):
         return 0
     base = {"line": "", "set": "home", "bookend": True, "sfx": "", "expression": "happy", "start": "center"}
     added = 0
-    if mode in ("start", "both"):
+    if mode in ("start", "both") and not shots[0].get("teaser"):    # the cold open is the opening
         shots.insert(0, {**base, "camera": "wide", "move": "push_in", "action": "look_around",
                          "duration": BOOKEND_S["start"]})
         if not shots[1].get("set"):
@@ -2942,7 +2943,8 @@ def main():
         cap["highlight_words"] = br.get("words") or []          # the bank's words show in their own colour
         cap["highlight_color"] = br.get("highlight_color") or "#ffe14d"
     stickers = ()
-    if cap.get("stickers", True):                  # every sound effect shows its word ("BOOM!", "WHOOSH!")
+    import templates                              # a kind without sound words in its two extras: none (2026-12-10)
+    if cap.get("stickers", True) and (not ep.get("template") or "stickers" in templates.extras(ep["template"])):
         try:
             stickers = overlays.sound_stickers(ep, timing, S.deep_merge(cfg["sfx"], ep.get("sfx", {})), sfx_events,
                                                sfxlib.all_slots, sfxlib.word_rx)

@@ -2177,6 +2177,34 @@ director re-run in dev on the tests' scripts; NOT yet re-rendered)
   platypus / mantis shrimp were Made 3D models (TRELLIS), not stand-ins: delete one to have it made again. Not done: writer nonsense from trending
   items (cloud AI should help).
 
+## Focus, cold open, sillier (2026-12-10, the user: videos "feel a bit all over the place... a bit boring and not
+engaging, we need to hook the audience more... a bit more silly"; they picked fixes 1-3; `tests/test_hook_and_focus.py`;
+30 production scripts directed again offline (teaser on 17, deadpan on 12); dev storyboard `zz_check_teaser`; NOT yet
+rendered in production)
+- **Two extras a kind** (`templates.EXTRAS`, `extras(tid)`, `HUD_EXTRAS`; `pacing()` adds `extras`, a MOOD_KEY):
+  extras = HUD kinds + emotes (automatic) / stickers (sound words) / things (show_topic) / frames (automatic framed
+  pictures) / signs (automatic place signs). `direct(extras=)` skips the others (auto_header, place_signs auto,
+  framed_pictures auto, show_topic, emotes) and strips other HUD kinds from every shot - the script's too;
+  `generate_script(extras=)` (make_web passes `templates.extras(template)`) adds the others to the writer's "never
+  write" list; `run_episode` shows sound words only when the episode's template has `stickers`. `extras=None` (no
+  template: old callers, tests) = no gating.
+- **Cold open** (`direct_story.teaser`, `direct(teaser=)`, on in `pacing` unless the template's direct says
+  `teaser: False` - Desktop meme): the most absurd moment 35-90 % in, in the opening's place (a cutaway = 3, a
+  `BIG_ACTS` reaction = 2, surprised / scared / angry +1, close camera +0.5; needs 2) copied to the front as a silent
+  `TEASER_S` 1.1 s shot (`teaser`, `teaser_of` = its line for the render's cutaway check; the opening's set / light),
+  then an `aside` line from `ASIDES` ("Okay. Let me explain.", by the title's md5), then the hook. Not with calm /
+  vibe / stroll / couch / a template camera / phone / desktop. Render: `relocate_cutaways` skips teasers,
+  `resolve_cutaways` reads `teaser_of`, the caption hook pop and `cold_open_at` skip the aside, no home bookend at the
+  start, `review` doesn't flag the late first word.
+- **Deadpan** (`direct_story.deadpan`, `direct(deadpan=)`, on in `pacing`): after her last line with "!" 40-80 % in,
+  a silent `DEADPAN_S` 0.7 s neutral close-up (`deadpan`); no loud line = none.
+- **Writer**: `game_rule` - beats climb normal -> weird -> completely unhinged; `llm_writer.bits_note(character)` =
+  her running bits (`HER_BITS`: knocks things off tables, distracted mid-sentence, overreacts, deadpan "...nya.",
+  grudge against Mondays; a profile's own `bits` list wins; only cat characters get the default) in the plan and
+  draft prompts, one at most a video.
+- Found on the way: a cutaway person whose name holds an animation word ("the lost robot" -> the robot dance) stood
+  beside her from frame 1 - `resolve_cutaways` no longer takes the subject's own words as its action.
+
 ## Fewer things, the right sense (2026-12-10, the user: "too many props and props that do not fit... the linux ones
 said shell but spawned sea shells"; `tests/test_review_fixes_1210.py`; the day's tech scripts directed again offline)
 - `visual_plan.wrong_sense(name, context)`: in computer talk (`TECH_RX`: linux, ubuntu, code, git, server, boot,

@@ -37,6 +37,7 @@ Cutaways show something else instead of her while her line plays as a voice-over
 
 import re
 import catalog
+import templates
 import sfx as sfxlib
 
 
@@ -145,14 +146,18 @@ DAY_LIGHTS = ("day", "sunset", "night", "dawn")   # times of day; the mood light
 def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse", speakers=None, beat_words=0,
            beat_sets=None, walk_every=0, wipe_every=0, move_every=0, opening="hook", title="", story_fx=True,
            camera=None, weather=None, light=None, line_voice=None, loop_end=False, calm=False, topic=True,
-           stroll=False, vibe=False, montage_end=False, places=None, fisheye=False, couch=False, cams=None):
+           stroll=False, vibe=False, montage_end=False, places=None, fisheye=False, couch=False, cams=None,
+           extras=None, teaser=False, deadpan=False):
     """weather / light / line_voice / loop_end / calm: a template's mood ("Deep theory": rain, night, a slower calm
     voice on every line, the last line back in the opening's place and framing, no gasps or comic face close-ups).
     walk_every: every Nth beat she walks, with the camera following her (0 = never), never within WALK_GAP shots
     of another walk. move_every: every Nth beat the camera moves instead (orbit / push in / pull out from a new
     angle) - she walked about too much when every 3rd beat was a walk.
     wipe_every: a blurred foreground wipe at every Nth cut (0 = never)."""
-    """places: [[place, light], ...] - a new place for every script line, each with its own mood light (Fake lore:
+    """teaser / deadpan (on for the kinds of video, templates.pacing): the absurd moment first + "Okay. Let me
+    explain.", and a silent deadpan look after the biggest line.
+    extras: the on-screen extras this kind of video may use (templates.EXTRAS) - None = all of them (old videos).
+    places: [[place, light], ...] - a new place for every script line, each with its own mood light (Fake lore:
     a lamp-lit study, a backstage, a ruin with sun shafts...); the first is where it starts. fisheye: her comic face
     close-ups (wink, blush, eye-roll) use the fisheye camera.
     speakers: {lower-case name or id: character id} for the main characters in this video. A line that
@@ -184,7 +189,8 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
         lines = [llm.fix_label(l, her) for l in lines]
     except ImportError:
         pass
-    lines = end_headers([auto_header(l) for l in lines])
+    ok = lambda x: extras is None or x in extras          # noqa: E731
+    lines = end_headers([auto_header(l) for l in lines]) if ok("header") else lines
     lines = bring_labelled(lines, speakers, cast)
     brought = [ev["who"] for l in lines for ev in parse_directions(l, marks)[0].get("events", [])]
     for who in brought:
@@ -553,7 +559,7 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
         magnifiers(shots, cast)
         held_things(shots, cast)
     hats(shots)                                 # "[hat: propeller]" stays on until "[hat: off]"
-    place_signs(shots, cast, auto=story_fx)     # "[sign: PRAGUE / 1601]" and a sign where the story moves on
+    place_signs(shots, cast, auto=story_fx and ok("signs"))     # "[sign: PRAGUE / 1601]" and a sign where the story moves on
     if story_fx:
         if not calm:
             face_closeups(shots, cam="fisheye" if fisheye else "closeup")
@@ -564,9 +570,10 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
                 s["camera"], s["move"] = "fisheye", "static"
     conversations(shots, {"main"} | set((speakers or {}).values()))
     # a framed painting with a year plate, full screen, on a line that says a year (or "[frame: ...]")
-    direct_story.framed_pictures(shots, cast, title, auto=story_fx and camera not in catalog.CAMERAS and not vibe)
+    direct_story.framed_pictures(shots, cast, title, auto=story_fx and camera not in catalog.CAMERAS and not vibe
+                                 and ok("frames"))
     if story_fx:
-        if topic and camera not in catalog.CAMERAS and not stroll and not vibe:   # (selfie / walking / dancing duo)
+        if topic and camera not in catalog.CAMERAS and not stroll and not vibe and ok("things"):   # (selfie / walking / dancing duo)
             show_topic(shots, cast, title)
         gestures(shots)
         eye_contact(shots)
@@ -583,7 +590,8 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
             s["drag"] = True
     if story_fx and not calm:
         reactions(shots)
-        emotes(shots)
+        if ok("emotes"):
+            emotes(shots)
     for s in shots:
         if s.get("emote") == "":
             s.pop("emote")            # "[emote: off]" kept the automatic ones away; nothing to draw
@@ -612,6 +620,13 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
     direct_story.no_close_holds(shots, cast)  # nothing in her hand on selfie / POV shots (it filled the lens)
     direct_story.settle_things(shots, cast)   # things stay 2 lines at least, no same-shot flashes
     direct_story.limit_meters(shots)          # a meter changes 3 times a video at most
+    if extras is not None:                     # the other on-screen extras stay out, the script's own too
+        for s in shots:
+            if s.get("hud"):
+                s["hud"] = [h for h in s["hud"] if not isinstance(h, dict) or h.get("kind") in extras
+                            or h.get("kind") not in templates.HUD_EXTRAS]
+                if not s["hud"]:
+                    s.pop("hud")
     if story_fx:                           # a recap line cuts back to each thing it names
         direct_story.recap_cutaways(shots, cast)
     if camera not in catalog.CAMERAS and not vibe and not montage_end and not cams:
@@ -625,6 +640,12 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
     _merge_cutaway_beats(shots)
     tidy_events(shots, cast)
     apply_styles(shots, cast)
+    if story_fx and not calm and not vibe and not stroll and not couch and camera not in catalog.CAMERAS \
+            and not any(s.get("phone") or s.get("desk") for s in shots):
+        if deadpan:
+            direct_story.deadpan(shots)        # a silent deadpan look after the biggest line
+        if teaser:
+            direct_story.teaser(shots, title, set_name)   # the absurd moment first, then "Okay. Let me explain."
     used = {e["who"] for s in shots for e in s.get("events", [])}
     cuts = {re.sub(r"[^a-z0-9_]+", "", "_".join(re.findall(r"[a-z]+", str(s.get("cutaway") or "").lower())))[:24]
             for s in shots if s.get("cutaway")}

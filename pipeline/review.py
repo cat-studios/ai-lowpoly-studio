@@ -260,7 +260,7 @@ def pace_issues(ep, timing, cfg, out, res):
         return
     miss = []
     first_aim, gap_aim = aims(cfg)
-    if p["first_word"] > first_aim:
+    if p["first_word"] > first_aim and not ep["shots"][0].get("teaser"):     # a cold open is on purpose
         miss.append(f"first word at {p['first_word']:.1f} s (aim: by {first_aim:.1f} s)")
     if p["gaps_over"]:
         miss.append(f"pauses between lines {p['gap_avg']:.1f} s on average (aim: {gap_aim:.1f} s or less)")

@@ -860,6 +860,93 @@ def topic_thing(text, title="", taken=()):
     return (best[1], best[2], best[3]) if best else None
 
 
+# ------------------------------------------------------------------ cold open + deadpan beat
+# The user, 2026-12-10 ("we need to hook the audience more... they can be a bit more silly"): the video opens on its
+# most absurd moment for a second (TEASER_S, silent - the title card sits over it and the opening sound cue plays),
+# then a hard cut to her: "Okay. Let me explain." (ASIDES), then the real hook line. And after the biggest line in
+# the middle, a short silent deadpan close-up of her (DEADPAN_S) - the pause is the punchline.
+TEASER_S = 1.1
+DEADPAN_S = 0.7
+ASIDES = ("Okay. Let me explain.", "Wait. Let me back up.", "So. How did we get here?", "Okay, rewind.")
+BIG_ACTS = {"surprised", "scared", "angry", "celebrate", "tantrum", "overwhelmed", "dizzy", "facepalm", "laugh",
+            "spin", "dance", "swoon", "sob", "knee_slap", "fist_pump", "jazz_hands", "rawr", "huff", "shake_fist",
+            "fall", "duck_down", "dodge", "zombie", "headbang"}    # a shrug / clap / look-around isn't a cold open
+TEASER_KEEP = ("set", "camera", "zoom", "move", "action", "expression", "cutaway", "particles", "weather", "hat",
+               "face", "times", "turns", "height")
+
+
+def _effective_sets(shots, base):
+    out, cur = [], base
+    for s in shots:
+        cur = s.get("set") or cur
+        out.append(cur)
+    return out
+
+
+def teaser(shots, title="", base=None):
+    """Copy the video's most absurd moment (35-90 % in, the start place only: a cutaway best, else her big reaction)
+    to the front as a silent shot, with an aside line after it. Returns True when it did."""
+    import hashlib
+    if not shots or len([g for g in _groups(shots)]) < 4 or shots[0].get("teaser"):
+        return False
+    eff = _effective_sets(shots, base)
+    n, best = len(shots), None
+    for k, s in enumerate(shots):
+        if not 0.35 <= k / n <= 0.9 or eff[k] != eff[0] or s.get("speaker") or s.get("events") or s.get("seat") \
+                or s.get("hug") or s.get("on") or s.get("kiss") or s.get("phone") or s.get("desk") \
+                or s.get("stroll") or s.get("show") or s.get("action") in catalog.MOVE_ANIMS \
+                or str(s.get("cutaway") or "").startswith("frame "):
+            continue
+        sc = 3 if s.get("cutaway") else 2 if s.get("action") in BIG_ACTS else 0
+        sc += 1 if s.get("expression") in ("surprised", "scared", "angry") else 0
+        sc += 0.5 if s.get("camera") in ("closeup", "dramatic", "low") else 0
+        if sc >= 2 and (best is None or sc > best[0]):
+            best = (sc, k)
+    if not best:
+        return False
+    src = shots[best[1]]
+    t = {key: src[key] for key in TEASER_KEEP if key in src}
+    t.update(line="", sfx="", duration=TEASER_S, teaser=True)
+    if src.get("cutaway"):                 # the render checks a cutaway against its line: this one's is later on
+        g = src.get("beat_group")
+        t["teaser_of"] = " ".join(x.get("line", "") for x in shots if x is src or (g is not None and x.get("beat_group") == g))
+    aside = ASIDES[int(hashlib.md5(str(title).encode()).hexdigest(), 16) % len(ASIDES)]
+    a = {"line": aside, "camera": "closeup", "move": "static", "action": "idle", "expression": "neutral",
+         "sfx": "", "aside": True}
+    for x in (t, a):                      # the opening's place and light (a talk show's stage light from frame 1)
+        for key in ("set", "light"):
+            if shots[0].get(key):
+                x[key] = shots[0][key]
+    shots[:0] = [t, a]
+    return True
+
+
+def deadpan(shots):
+    """A silent deadpan close-up of her after the biggest line in the middle (the last '!' line of hers 40-80 % in;
+    none = no deadpan). Returns True when it did."""
+    lines = [g for g in _groups(shots) if not any(shots[k].get("teaser") or shots[k].get("aside") for k in g)]
+    if len(lines) < 5 or any(s.get("deadpan") for s in shots):
+        return False
+    pick = [g for i, g in enumerate(lines) if 0.4 <= i / len(lines) <= 0.8]
+    loud = [g for g in pick if "!" in " ".join(shots[k].get("line", "") for k in g)
+            and not any(shots[k].get("speaker") for k in g)]
+    if not loud:
+        return False                       # only after a line that lands loud - not a formula on every video
+    g = loud[-1]
+    last = shots[g[-1]]
+    if last.get("action") in catalog.MOVE_ANIMS or last.get("seat") or last.get("stroll"):
+        return False
+    d = {"line": "", "camera": "closeup", "move": "static", "action": "idle", "expression": "neutral", "sfx": "",
+         "duration": DEADPAN_S, "deadpan": True}
+    for key in ("set", "hat", "particles", "weather", "light"):
+        if key in last and not last.get("cutaway"):
+            d[key] = last[key]
+    if last.get("set"):
+        d["set"] = last["set"]
+    shots.insert(g[-1] + 1, d)
+    return True
+
+
 def _groups(shots):
     groups, order = {}, []
     for k, s in enumerate(shots):

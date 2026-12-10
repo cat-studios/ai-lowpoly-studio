@@ -125,7 +125,7 @@ def plan_script(url, model, title, character, lines, tone, extra="", facts="", t
               '"head_fake": "what they expect -> what is really true", "punchline": "..."}. '
               f'"beats" is required: {n} of them.')
     user = (f"Title: {title}\nCharacter: {character.get('name') or 'the character'}. "
-            f"{str(character.get('about') or '')[:300]}\nTone: {tone}\n"
+            f"{str(character.get('about') or '')[:300]} {bits_note(character)}\nTone: {tone}\n"
             + (f"Notes for this kind of video: {extra[:900]}\n" if extra else "")
             + (f"Background facts (true, from Wikipedia):\n{facts}\n" if facts else ""))
     r = None
@@ -172,12 +172,29 @@ def middle_beats(n):
     return a, max(a, min(n - 1, round(n * 0.6)))
 
 
+# Her running bits (the user, 2026-12-10: "they can be a bit more silly"): a fixed personality the writer reuses, so
+# she's a character people come back for. A profile's own "bits" list wins; a cat character gets these.
+HER_BITS = ("knocks something off a table while looking right at you", "gets distracted mid-sentence by something "
+            "tiny (a dot, a noise) and snaps back", "overreacts hugely to something small", "a flat, deadpan "
+            "'...nya.' after something ridiculous", "her running grudge against Mondays")
+
+
+def bits_note(character):
+    """The writer's note about her running bits ('' for a character without any)."""
+    c = character or {}
+    bits = c.get("bits") or (HER_BITS if "cat" in f"{c.get('id', '')} {c.get('name', '')} {c.get('about', '')}".lower()
+                             else ())
+    return ("Her running bits - use ONE of them at most, only where it fits the game: " + "; ".join(bits) + ".") \
+        if bits else ""
+
+
 def game_rule(n):
     a, b = middle_beats(n)
     return ("Before the beats, decide four things:\n"
             "- game: the ONE unusual thing in this video, in one sentence (shaped like 'everyone treats <a small "
             "problem> like <something huge>, except her' - about THIS title). Every beat is a step of that game - played completely "
-            "straight, set up, then repeated bigger, then topped or broken. Anything that isn't a step of it is cut.\n"
+            "straight, set up, then repeated bigger, then topped or broken: the beats climb normal -> weird -> "
+            "completely unhinged, never back down. Anything that isn't a step of it is cut.\n"
             "- story: the whole video in 4-6 plain sentences joined by 'so' and 'but' (never 'and then'), so a "
             "stranger could retell why each thing happens.\n"
             "- ending: write the LAST line FIRST - it lands the game and answers the question the first line asks. "
@@ -455,7 +472,7 @@ def _draft(url, model, system, user, temperature, lines, others, character):
 
 def generate_script(url, model, title, character, set_info, lines=6, tone="funny", extra="", temperature=0.85,
                     others=None, polish=True, scenes="auto", explain=False, brainrot=None, hook_style=None,
-                    steps=True, facts_first=True, visual=True, game=True, log=print):
+                    steps=True, facts_first=True, visual=True, game=True, extras=None, log=print):
     """others: the other main characters in the video, [{"name", "about"}] - they get some lines too.
     scenes: "stay" (one place), "move" (the story travels: 1-3 [@ place] changes) or "auto" (only when it moves).
     brainrot: the words to use (pick_brainrot_words) - the brain rot style is added to the writer's extra notes.
@@ -463,6 +480,7 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
     steps: facts -> plan -> two drafts (best kept) -> fix the weak lines (False = one draft + polish, the old way).
     facts_first: look the title up on Wikipedia first (off for made-up kinds: templates.wants_facts).
     visual: the plan also decides what's seen on each line, and visual_plan.apply writes it in as directions.
+    extras: the on-screen extras this kind of video uses (templates.extras) - the other HUD kinds are never written.
     game: plan one game, the ending first and an over-the-top middle, then a cold read before the review
     (templates.wants_game: off for the list kinds)."""
     if hook_style not in HOOK_STYLES:
@@ -471,6 +489,9 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
         extra = (extra + " " + brainrot_rule(brainrot)).strip()
     others = [o for o in (others or []) if isinstance(o, dict) and o.get("name")]
     off = off_overlays()
+    if extras is not None:                 # the kind's two extras only (templates.EXTRAS)
+        import templates
+        off |= set(templates.HUD_EXTRAS) - set(extras)
     if off:
         extra = (extra + " Never write these on-screen extras (they're switched off): "
                  + ", ".join(f"[{k}:]" for k in sorted(off)) + ".").strip()
@@ -487,7 +508,7 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
                 log(f"  [writer] the game: {plan['game'][:120]}")
     user = (
         f"Video title: {title}\n"
-        f"Character: {character.get('name', 'the character')}. {character.get('about', '')}\n"
+        f"Character: {character.get('name', 'the character')}. {character.get('about', '')} {bits_note(character)}\n"
         + name_rule(character) + "\n"
         + ("Other main characters in this video (they talk too - give each of them a few lines, reacting to and "
            "talking with the main character). Start each of their lines with EXACTLY the name shown here and a "
