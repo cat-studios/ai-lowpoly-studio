@@ -380,7 +380,9 @@ async function openCustomWizard() {
             await mwMagic(box, "Directing your shots…");
             const r = await api("POST", "/api/autodirect", { script: W.directScript, set: W.set, cast: {}, co_stars: W.co_stars,
               beat_words: W.beats ? 4 : 0, brainrot: brainrotOn(), cast_ai: W.castAI, character: W.character, scene_ai: false, title: W.title, template: W.template });
-            W.shots = r.shots; W.start = r.start; W.cast = r.cast || {}; W.shotsFor = key;
+            W.shots = r.shots; W.start = r.start; W.cast = r.cast || {};
+            if (r.co_stars) W.co_stars = r.co_stars;         // your characters the script names ("Rosie: ...")
+            W.shotsFor = cwKey(W);
             for (const id of W.regulars || []) if (W.cast[id]) Object.assign(W.cast[id], { type: "person", actor: id });   // played by their own actor
             if (r.set) W.set = r.set;
           }

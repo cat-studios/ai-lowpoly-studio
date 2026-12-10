@@ -1,0 +1,72 @@
+"""Fixes from the 2026-12-10 review of the feature tests and the auto-made videos."""
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
+
+import autodirect  # noqa: E402
+import direct_lines  # noqa: E402
+import direct_story  # noqa: E402
+import llm_lines  # noqa: E402
+import settings as S  # noqa: E402
+import visual_plan  # noqa: E402
+
+
+class Fixes(unittest.TestCase):
+    def test_two_cutaways_keep_the_named_one(self):
+        d, _ = direct_lines.parse_directions(
+            "[cutaway: a tiebreaker sign, cutaway: a judge's gavel] Number 2: The judge's vote.", [])
+        self.assertEqual(d.get("cutaway"), "a judge's gavel")
+        self.assertNotIn("want", d)
+
+    def test_second_name_label_goes(self):
+        self.assertEqual(llm_lines.fix_label("Pip: Lavender: That's real.", ["lavender"]), "Pip: That's real.")
+        self.assertEqual(llm_lines.fix_label("Speed round: Cats: yes.", ["lavender"]), "Speed round: Cats: yes.")
+
+    def test_thing_names(self):
+        self.assertEqual(visual_plan.thing_name("résumés"), "resumes")
+        self.assertEqual(visual_plan.thing_name("coin tower taller than her"), "coin_tower")
+        self.assertEqual(visual_plan.thing_name("padlocks side by side"), "padlocks")
+        self.assertEqual(visual_plan.thing_name("folder icon with catgirl"), "folder_icon")
+        self.assertTrue(visual_plan.is_vague("row"))
+
+    def test_package_label_stops(self):
+        self.assertEqual(direct_story.package_of("A bag of sugar, with a very serious label."), ("sugar_bag", "SUGAR"))
+        self.assertEqual(direct_story.package_of("Look. NUT bag"), ("nut_bag", "NUT"))
+
+    def test_lighter_is_not_smoking(self):
+        line = "the pack gets lighter per watt!"
+        self.assertTrue(direct_story.NOT_SMOKING.search(line))
+
+    def test_bye_waves(self):
+        r = autodirect.direct("Welcome to my room!\nOkay, that is the tour, nya!\nBye!", "park")
+        self.assertEqual(r["shots"][-1]["action"], "wave")
+
+    def test_no_far_camera_two_lines_running(self):
+        r = autodirect.direct("Ever wondered what is inside a volcano?\n"
+                              "A volcano is a mountain with a hot heart of melted rock.\n"
+                              "First, the magma sits deep down in a huge chamber.\n"
+                              "Second, the pressure builds and builds like a shaken soda.", "park", beat_words=4)
+        far = set(direct_story.LINE_START_ONLY)
+        groups = []
+        for s in r["shots"]:
+            if not groups or groups[-1][0] != s.get("beat_group"):
+                groups.append((s.get("beat_group"), s.get("camera")))
+        for (_, a), (_, b) in zip(groups, groups[1:]):
+            self.assertFalse(a in far and b in far, groups)
+
+    def test_characters_named_become_co_stars(self):
+        old = S.character_ids, S.load_character
+        S.character_ids = lambda: ["catgirl", "puppygirl"]
+        S.load_character = lambda c: {"name": "Rosie" if c == "puppygirl" else "Lavender"}
+        try:
+            script = "Hi!\n[+rosie enter] Rosie: The law says barley."
+            self.assertEqual(autodirect.characters_named(script, "catgirl"), ["puppygirl"])
+            self.assertEqual(autodirect.characters_named("I met rosie today", "catgirl"), [])
+        finally:
+            S.character_ids, S.load_character = old
+
+
+if __name__ == "__main__":
+    unittest.main()

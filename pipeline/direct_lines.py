@@ -189,7 +189,17 @@ def parse_directions(line, marks):
     hud, inner = overlays.parse(inner)               # "meter: stress 99", "tag: BOSS: ME"... (game overlays)
     if hud:
         d["hud"] = hud
-    cut = re.search(r"\bcut(?:away)?\s*:\s*([^,\]]+)", inner, re.I)   # "cutaway: a plane flying past"
+    cuts = list(re.finditer(r"\bcut(?:away)?\s*:\s*([^,\]]+)", inner, re.I))   # "cutaway: a plane flying past"
+    if len(cuts) > 1:
+        # "[cutaway: a tiebreaker sign, cutaway: a judge's gavel] Number 2: The judge's vote." - the writer lists the
+        # line before's and this line's; keep the one the line names (else the last), the rest were wants ("gav")
+        said = set(re.findall(r"[a-z]{3,}", m.group(2).lower()))
+        keep = next((c for c in cuts if said & set(re.findall(r"[a-z]{3,}", c.group(1).lower())) - {"the", "and"}),
+                    cuts[-1])
+        for c in cuts[::-1]:
+            if c is not keep:
+                inner = inner[:c.start()] + inner[c.end():]
+    cut = re.search(r"\bcut(?:away)?\s*:\s*([^,\]]+)", inner, re.I)
     if cut:
         what = cut.group(1).strip()
         cam_only = [w for w in re.split(r"[\s_-]+", what.lower()) if w]
