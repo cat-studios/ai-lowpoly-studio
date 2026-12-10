@@ -2115,6 +2115,17 @@ went through her head")
   there is no leg-spread channel), `dizzy`, `karate_chop`. Cue words kept narrow: no bare "spell" / "wizard" /
   "workout". Hands touching each other (not her body) in cast_spell's swirl are accepted.
 
+## Calmer cameras (2026-12-10, the user: "camera angles change too fast and things are out of frame";
+`tests/test_anim_variety.py` CameraPace; measured on 7 production videos; dev storyboard `zz_check_walk_office`)
+- The newest production videos changed camera every ~1.3 s, mostly INSIDE one spoken line (walk-and-talk / brain rot:
+  0.3-1 s). `steady_cameras`: `HOLD_WORDS` 4 -> 8 and at most ONE re-framing inside a line (`reframed`). Re-run on
+  those 7 videos' shots: changes roughly halved, average hold 0.9-2.1 s -> 2.3-3.4 s.
+- `walk_and_talk`: the camera cycle advances per script line (was per beat), `STROLL_CAMS` lost `lead` (it filmed
+  them from behind), and the stroll pauses from a cast person's arrival until they leave (`people` = the cast's
+  persons, passed by `autodirect.direct`): guests don't stroll, so she walked back behind the guest every shot.
+- Not fixed yet: a speaking cast GUEST is still filmed from behind / against a wall on their own lines (seen with a
+  ghost guest in r_office).
+
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no
   procedural tail on actor rigs); speaking people are always Actors - role match, else a generic actor in new colours

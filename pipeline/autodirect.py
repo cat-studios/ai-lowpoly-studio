@@ -586,7 +586,7 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
     set_mood(shots, set_name, weather=weather, light=light, line_voice=line_voice, loop_end=loop_end, calm=calm)
     direct_story.mood_light_fx(shots)
     if stroll:
-        walk_and_talk(shots)
+        walk_and_talk(shots, {w for w, c in (cast or {}).items() if c.get("type") == "person"})
     if couch:                              # Couch date: on the sofa, touches, a kiss from several angles
         direct_story.couch_date(shots, ["main"] + [v for v in dict.fromkeys((speakers or {}).values()) if v != "main"])
     if vibe:                               # Duo vibe: movement over words
