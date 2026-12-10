@@ -119,6 +119,16 @@ ANIMS = {
     "tug": ("Tug of war, leaning back", False),
     "brush_teeth": ("Brush her teeth", False),
     "texting": ("Texting on her phone, head down", False),
+    "surrender": ("Hands up: I give up", False),
+    "side_stretch": ("Stretch side to side, an arm over", False),
+    "squat": ("Do squats, arms out in front", False),
+    "penguin": ("Waddle like a penguin", False),
+    "sweep": ("Sweep with a broom", False),
+    "cast_spell": ("Cast a magic spell", False),
+    "pat_belly": ("Rub her full tummy", False),
+    "jumping_jacks": ("Do jumping jacks", False),
+    "dizzy": ("Dizzy, wobbling in circles", False),
+    "karate_chop": ("Karate chop: hi-yah!", False),
 }
 MOVE_ANIMS = {k for k, (_, moves) in ANIMS.items() if moves}
 BUILTIN_ANIMS = set(ANIMS)       # hand-built in blender_build (+ animlib's built-in data ones, added below)
@@ -153,7 +163,7 @@ ANIM_SYNONYMS = {
     "rock_baby": "cradle lullaby", "sob": "weep bawl wail",
     "lasso": "yeehaw cowgirl cowboy rodeo", "jump_rope": "skip skipping", "wipe": "clean polish wax scrub",
     "rawr": "roar monster growl", "kayak": "canoe row rowing", "climb": "climbing ladder", "surf": "surfing surfer",
-    "tug": "pull pulling heave_ho", "brush_teeth": "toothbrush", "texting": "text phone scroll scrolling", "kneel": "pray", "lie_down": "lie sleep nap", "dance": "boogie",
+    "tug": "pull pulling heave_ho", "brush_teeth": "toothbrush", "texting": "text phone scroll scrolling", "surrender": "give_up hands_up", "side_stretch": "warm_up", "squat": "squats workout", "penguin": "waddle", "sweep": "broom sweeping", "cast_spell": "spell magic abracadabra", "pat_belly": "full stuffed", "jumping_jacks": "exercise", "dizzy": "wobble", "karate_chop": "karate chop hiyah", "kneel": "pray", "lie_down": "lie sleep nap", "dance": "boogie",
     "hug_you": "embrace", "blow_kiss": "kiss_you mwah", "stretch": "limber",
 }
 _SYN = {w: a for a, ws in ANIM_SYNONYMS.items() for w in ws.split()}

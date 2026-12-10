@@ -1144,6 +1144,16 @@ GESTURE_CUES = [
     ("tug", re.compile(r"\b(tug of war|heave,? ho|pull harder)\b", re.I)),
     ("brush_teeth", re.compile(r"\b(brush(ing)? (my|your|her) teeth|toothbrush|toothpaste)\b", re.I)),
     ("texting", re.compile(r"\b(texting|text(ed)? (you|him|her|me) back|left on read|scrolling)\b", re.I)),
+    ("surrender", re.compile(r"\b(i give up|i surrender|hands up|don't shoot|you win)\b", re.I)),
+    ("side_stretch", re.compile(r"\b(warm(ing)? up|side stretch)\b", re.I)),
+    ("squat", re.compile(r"\b(squats?|leg day)\b", re.I)),
+    ("penguin", re.compile(r"\b(penguins?|waddl\w*)\b", re.I)),
+    ("sweep", re.compile(r"\b(sweep\w*|broom)\b", re.I)),
+    ("cast_spell", re.compile(r"\b(abracadabra|cast(ing)? a spell|bibbidi|hocus pocus)\b", re.I)),
+    ("pat_belly", re.compile(r"\b(so full|i'm stuffed|food coma|my tummy|my belly|ate too much)\b", re.I)),
+    ("jumping_jacks", re.compile(r"\b(jumping jacks?|cardio)\b", re.I)),
+    ("dizzy", re.compile(r"\b(dizzy|everything'?s spinning|room is spinning|woozy)\b", re.I)),
+    ("karate_chop", re.compile(r"\b(karate|hi-?yah+|kung fu|ninja)\b", re.I)),
     ("check_watch", re.compile(r"\b(look at the time|what time is it|running late|we're late|i'm late|"
                                r"tick tock|any second now)\b", re.I)),
     ("shake_head", re.compile(r"\b(no|nope|never|not true|wrong|myth|doesn't|don't|can't|won't|isn't)\b", re.I)),
@@ -1810,7 +1820,8 @@ ROOMY = ("wave", "blow_kiss", "clap", "celebrate", "point", "dance", "spin", "st
          "facepalm", "shrug", "bow", "heart_hands", "ta_da", "curtsy", "hold_up", "wave_big", "jazz_hands",
          "air_guitar", "swoon", "overwhelmed", "reach_up", "push", "kick", "tantrum", "march", "boxing", "swim", "flap", "zombie",
         "airplane", "knee_slap", "shake_fist", "disco", "robot", "air_drums",
-        "golf", "hula", "lasso", "jump_rope", "rawr", "kayak", "climb", "surf", "tug")
+        "golf", "hula", "lasso", "jump_rope", "rawr", "kayak", "climb", "surf", "tug",
+        "surrender", "side_stretch", "squat", "penguin", "jumping_jacks", "dizzy", "karate_chop", "cast_spell")
 
 
 def _special_cam(s):
