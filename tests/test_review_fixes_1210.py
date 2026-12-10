@@ -80,8 +80,9 @@ class Fixes(unittest.TestCase):
         self.assertEqual(llm.openrouter_payload({"messages": []}, "m")["reasoning"], {"enabled": False})
 
     def test_sit_lasts_the_line(self):
-        r = autodirect.direct("Hi.\nI sit down on my chair and stare at the wall.\nOkay, up.", "park", beat_words=4)
-        self.assertTrue(all(s["action"] == "sit" for s in r["shots"] if s.get("beat_group") == 1))
+        for end in ("\nOkay, up.", ""):          # also as the last line
+            r = autodirect.direct("Hi.\nI sit down on my chair and stare at the wall." + end, "park", beat_words=4)
+            self.assertTrue(all(s["action"] == "sit" for s in r["shots"] if s.get("beat_group") == 1))
 
     def test_every_year_framed_after_the_line(self):
         r = autodirect.direct("Some inventions changed everything.\nAround 1440 books could be copied fast.\n"

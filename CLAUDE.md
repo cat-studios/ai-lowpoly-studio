@@ -2169,7 +2169,8 @@ director re-run in dev on the tests' scripts; NOT yet re-rendered)
   sit asks for its own kind even turned away (she sits facing the room) before another seat, and `sit` lasts its
   line (`LINE_LONG`); `FRAME_GAP` 0 (each year of a list framed, `MAX_FRAMES` 3) and a frame's subject comes from its
   line (`thing_name(picture_words)`, cut at is / was / could...); software names (git, vim, grep, linux, code...) are
-  `propwords.NOT_THINGS`. Not done: an imported crescent moon / spiky axolotl stand-in; writer nonsense from trending
+  `propwords.NOT_THINGS`; the last-line nod never cuts a line-long action (sit, hug, pat) short. The spiky axolotl /
+  platypus / mantis shrimp were Made 3D models (TRELLIS), not stand-ins: delete one to have it made again. Not done: writer nonsense from trending
   items (cloud AI should help).
 
 ## Calmer cameras (2026-12-10, the user: "camera angles change too fast and things are out of frame";
