@@ -2106,6 +2106,15 @@ went through her head")
   (in and out like nom, scrubbing by raise), `texting` (hands meet at her chest - more turned in, they crossed in an X).
 - Dropped: mime wall (two palms up read as "hands up"; rawr took its place).
 
+## Eighth 10 gestures (2026-12-10, `tests/test_anim_variety.py` EighthTen)
+- `surrender` (hands up by her head, up by the side), `side_stretch` (arm over, hand on hip, `roll` the other way,
+  then the other side), `squat` (arms out front, 2-3 reps), `penguin` (arms stiff, hands flicked out, rocking by
+  `roll`), `sweep` (both hands LOW to one side - a bent left arm brought the hand to her chin and read as thinking),
+  `cast_spell` (hands swirl at her chest, then one arm flung out), `pat_belly` (hands low on her tummy - higher they
+  sat on her chest), `jumping_jacks` (arms to a V above the shoulders, never over her head; knees out by `knees_in`:
+  there is no leg-spread channel), `dizzy`, `karate_chop`. Cue words kept narrow: no bare "spell" / "wizard" /
+  "workout". Hands touching each other (not her body) in cast_spell's swirl are accepted.
+
 ## Summary of the 2026-11-26 work (newest first; each has its own section or bullet further down)
 - **Actors and people**: VRoid upload for actors (`POST /api/actors/<id>/model` → `assets/actors/rigs/`, no
   procedural tail on actor rigs); speaking people are always Actors - role match, else a generic actor in new colours

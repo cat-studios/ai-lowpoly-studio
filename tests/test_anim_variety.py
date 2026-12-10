@@ -316,3 +316,27 @@ class SeventhTen(unittest.TestCase):
             shots = [{"action": "idle", "line": line}]
             D.gestures(shots)
             self.assertEqual(shots[0]["action"], want, line)
+
+
+class EighthTen(unittest.TestCase):
+    NEW = ["surrender", "side_stretch", "squat", "penguin", "sweep", "cast_spell", "pat_belly", "jumping_jacks",
+           "dizzy", "karate_chop"]
+
+    def test_in_the_catalog_and_built_in(self):
+        import catalog, animlib
+        for n in self.NEW:
+            self.assertIn(n, catalog.ANIMS)
+            self.assertIn(n, catalog.BUILTIN_ANIMS)
+            self.assertNotIn(n, catalog.CAST_VERBS)
+            self.assertNotIn(n, animlib.NOT_ACTIONS)
+
+    def test_director_picks_them_from_words(self):
+        import direct_story as D
+        cases = {"Okay, I surrender": "surrender", "Let me warm up first": "side_stretch", "Leg day means squats": "squat",
+                 "Waddle like a penguin": "penguin", "Grab a broom and sweep": "sweep", "Abracadabra, be gone": "cast_spell",
+                 "I'm stuffed after that pizza": "pat_belly", "Ten jumping jacks": "jumping_jacks",
+                 "The room is spinning, so dizzy": "dizzy", "Hi-yah, karate time": "karate_chop"}
+        for line, want in cases.items():
+            shots = [{"action": "idle", "line": line}]
+            D.gestures(shots)
+            self.assertEqual(shots[0]["action"], want, line)
