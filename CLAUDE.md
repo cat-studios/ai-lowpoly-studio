@@ -2128,6 +2128,20 @@ went through her head")
   there is no leg-spread channel), `dizzy`, `karate_chop`. Cue words kept narrow: no bare "spell" / "wizard" /
   "workout". Hands touching each other (not her body) in cast_spell's swirl are accepted.
 
+## The last 34 gestures (2026-12-10, the user: "34 more animations" - 160 built-ins; `tests/test_anim_variety.py`
+LastThirtyFour; each clipcheck-clean or a hand-to-hand / one-frame touch, and checked in renders at 540x960)
+- hammer, throw, bow_arrow, fishing, sprinkler, drive, ride_horse, arm_circles, bunny_hop, peekaboo, high_five, huff,
+  point_self, shimmy, lift_weights, shoot_hoop, air_violin, dab, headbang, gorilla, stinky, jog, hula_hoop, shush,
+  tightrope, ballet, macarena, dig, itchy, air_piano, raise_roof, superhero, pom_poms, tennis. Cues in
+  `GESTURE_CUES` (air_violin first: "world's smallest" was show_small; count_off moved to the top: "First, you dig." is
+  a count; `hula` skips "hula hoop", `peek` skips "peekaboo"); old synonyms (sulk, pirouette, rock_out, balance, hop)
+  keep their old gestures.
+- Dropped after renders (they didn't read from the front): toe touch (bending toward the lens = a nod), juggle (= "stop"
+  hands), self-hug / holler / binoculars / drink (any pose with both hands at her chest or face reads as crossed arms
+  or sinks in), and "who, me?" with both hands on her chest (crossed arms again: one hand + an open palm now).
+- Hands at her mouth (stinky, shush, like nom / brush_teeth) always get head flags from clipcheck - checked by eye on
+  close-ups: in and out by `(-1.3, 0.3, -0.7, 1.8)`, the head keeping its pose until the hand is away.
+
 ## Calmer cameras (2026-12-10, the user: "camera angles change too fast and things are out of frame";
 `tests/test_anim_variety.py` CameraPace; measured on 7 production videos; dev storyboard `zz_check_walk_office`)
 - The newest production videos changed camera every ~1.3 s, mostly INSIDE one spoken line (walk-and-talk / brain rot:
