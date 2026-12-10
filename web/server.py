@@ -369,7 +369,7 @@ IDLE_MIN_FREE_GB = 15                           # idle auto-make pauses below th
 
 
 def idle_ready(cfg, jobs, now, activity_at, free_gb):
-    """"" when idle auto-make should make a batch now, else why not: off / busy / not quiet / low disk.
+    """"" when idle auto-make should make a batch now, else why not: off / busy / low disk.
     Quiet = since the last time someone used the studio AND since the last job finished (after a batch and its
     renders, the next one waits another quiet spell). No daily limit."""
     return idle_state(cfg, jobs, now, activity_at, free_gb)["why"]
@@ -377,20 +377,17 @@ def idle_ready(cfg, jobs, now, activity_at, free_gb):
 
 def idle_state(cfg, jobs, now, activity_at, free_gb):
     """What idle auto-make is doing, for the loop, the Settings switch and the top bar's 🌙:
-    {on, minutes, why ("" = make one now / off / busy / not quiet / low disk), wait (seconds of quiet still needed)}."""
+    {on, minutes, why ("" = make one now / off / busy / low disk), wait (always 0 now)}."""
     minutes = float(cfg.get("minutes", 10))
     out = {"on": bool(cfg.get("on")), "minutes": minutes, "why": "", "wait": 0, "free_gb": round(free_gb, 1)}
     if not cfg.get("on"):
         out["why"] = "off"
     elif any(j.status in ("queued", "running") for j in jobs):
         out["why"] = "busy"
-    else:
-        last_end = max([j.ended or 0 for j in jobs] + [0])
-        left = minutes * 60 - (now - max(activity_at, last_end))
-        if left > 0:
-            out.update(why="not quiet", wait=int(left))
-        elif free_gb < IDLE_MIN_FREE_GB:          # with no daily limit: never fill the disk
-            out["why"] = "low disk"
+    elif free_gb < IDLE_MIN_FREE_GB:              # with no daily limit: never fill the disk
+        out["why"] = "low disk"
+    # no quiet wait any more (the user, 2026-12-10: "an off or on switch, when on it will just start making videos
+    # constantly"): the next round starts as soon as nothing is queued or running
     return out
 
 
