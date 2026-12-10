@@ -21,7 +21,7 @@ class PictureKey(unittest.TestCase):
     def test_sound_and_text_changes_keep_the_picture(self):
         k = R.picture_key(EP)
         ep = copy.deepcopy(EP)
-        ep.update(music="b.mp3", look_preset="Game Boy", captions={"group": 1}, brainrot=True, hook_style="question",
+        ep.update(music="b.mp3", look_preset="VHS Tape", captions={"group": 1}, brainrot=True, hook_style="question",
                   branding={"watermark": "@me"}, translations={"lt": {}})
         ep["shots"][0]["sfx"] = "boing"
         self.assertEqual(R.picture_key(ep), k)
