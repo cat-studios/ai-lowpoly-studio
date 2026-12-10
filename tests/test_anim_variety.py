@@ -340,3 +340,23 @@ class EighthTen(unittest.TestCase):
             shots = [{"action": "idle", "line": line}]
             D.gestures(shots)
             self.assertEqual(shots[0]["action"], want, line)
+
+
+class CameraPace(unittest.TestCase):
+    def test_one_reframe_a_line_after_eight_words(self):
+        import direct_story as D
+        shots = [{"beat_group": 0, "line": "one two three", "camera": c, "action": "idle"}
+                 for c in ("waist", "closeup", "dramatic", "medium", "closeup", "dramatic")]
+        D.steady_cameras(shots)
+        cams = [s["camera"] for s in shots]
+        self.assertLessEqual(sum(a != b for a, b in zip(cams, cams[1:])), 1, cams)
+        self.assertEqual(cams[0], cams[2])           # 6 words in: too soon
+
+    def test_walk_and_talk_one_camera_a_line_and_pauses_for_guests(self):
+        import direct_story as D
+        shots = [{"beat_group": g, "line": "hi there", "action": "idle"} for g in (0, 0, 0, 1, 1)]
+        shots[3]["events"] = [{"who": "mom", "do": "enter"}]
+        D.walk_and_talk(shots, {"mom"})
+        self.assertEqual(len({s["camera"] for s in shots[:3]}), 1)
+        self.assertTrue(shots[0].get("stroll"))
+        self.assertFalse(shots[3].get("stroll") or shots[4].get("stroll"))

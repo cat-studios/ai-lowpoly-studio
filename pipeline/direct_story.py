@@ -1334,17 +1334,25 @@ def hugs(shots, cast, mains):
 
 
 
-STROLL_CAMS = [("medium", "follow"), ("lead", "static"), ("medium", "follow"), ("wide", "follow"),
-               ("closeup", "static")]
+STROLL_CAMS = [("medium", "follow"), ("wide", "follow"), ("closeup", "static")]
+# no "lead": it kept filming them from behind (production 2026-12-10)
 
 
-def walk_and_talk(shots):
+def walk_and_talk(shots, people=()):
     """Walk and talk (a stroll towards the camera, with whoever else is in the video beside her): every shot of hers
     is a "stroll" - Blender walks everyone towards the camera, starting each shot from the same spot. Her own walks
     go (the stroll is the walk); the cameras follow it, unless the script chose one. Cutaways, explainer objects
     and arrivals stay as they are. A close-up stops the walk for a moment (a reaction)."""
-    n = 0
+    n, group, here = -1, object(), set()
     for s in shots:
+        g = s.get("beat_group", object())
+        if g != group:
+            group, n = g, n + 1                 # one camera a script line: per beat it cut every 0.3-1 s
+        for e in s.get("events") or []:
+            if e.get("who") in people:
+                (here.discard if e.get("do") in ("exit", "vanish") else here.add)(e["who"])
+        if here:
+            continue                            # cast people don't stroll: she walked behind a guest (2026-12-10)
         if s.get("cutaway") or s.get("show") or any(e.get("do") in ("enter", "crash_in", "appear") for e in s.get("events") or []):
             continue
         s["stroll"] = True
@@ -1356,7 +1364,6 @@ def walk_and_talk(shots):
             if cam == "closeup" and s.get("action") not in (None, "idle", "nod", "think", "shake_head", "laugh"):
                 cam, move = "medium", "static"       # a gesture: in frame
             s["camera"], s["move"] = cam, move      # (on a close-up they stop for a beat: Blender)
-        n += 1
 
 
 # ------------------------------------------------------------------ duo vibe: movement over words, a montage ending
@@ -1815,7 +1822,8 @@ ANGLE_EVERY = 3
 PUNCH = ("waist", "closeup", "dramatic")        # waist up is the talking shot (the user's pick, 2026-12-07)
 LINE_START_ONLY = {"side", "high", "low", "tiny", "wide", "silhouette", "back", "macro", "top", "worm", "dutch",
                    "lead"}
-HOLD_WORDS = 4        # a camera holds at least this many words (~1.5 s) before the line cuts to another framing
+HOLD_WORDS = 8        # a camera holds at least this many words (~2.7 s) before the line cuts to another framing
+                      # (4 = a new framing every ~1.3 s: too fast, the user 2026-12-10); and only once a line
 ROOMY = ("wave", "blow_kiss", "clap", "celebrate", "point", "dance", "spin", "stretch", "show_big", "jump",
          "facepalm", "shrug", "bow", "heart_hands", "ta_da", "curtsy", "hold_up", "wave_big", "jazz_hands",
          "air_guitar", "swoon", "overwhelmed", "reach_up", "push", "kick", "tantrum", "march", "boxing", "swim", "flap", "zombie",
@@ -1844,7 +1852,7 @@ def steady_cameras(shots):
     far_line, line_cam, turn = -9, None, 0
     for li, g in enumerate(order):
         idx = groups[g]
-        prev_cam, held = None, 0
+        prev_cam, held, reframed = None, 0, False
         for n, k in enumerate(idx):
             s = shots[k]
             words = len(str(s.get("line") or "").split())
@@ -1872,7 +1880,7 @@ def steady_cameras(shots):
                     cam = next(c for c in LINE_CYCLE if c != line_cam)
                 if cam != s.get("camera") and s.get("move") in ("orbit", "pull_out"):
                     s["move"] = "static"
-            elif prev_cam and held < HOLD_WORDS:
+            elif prev_cam and (held < HOLD_WORDS or reframed):
                 cam = prev_cam                           # too soon for a new framing: the same camera carries on
                 s["move"] = "static"
             else:
@@ -1882,6 +1890,7 @@ def steady_cameras(shots):
                     s["move"] = "static"
             if cam != prev_cam:
                 held = 0
+                reframed = reframed or n > 0
             if cam in ("closeup", "dramatic", "waist") and s.get("action") in ROOMY:
                 cam = "medium"                           # a wave or a clap needs her hands in the frame
             if prev_cam == cam and n:
