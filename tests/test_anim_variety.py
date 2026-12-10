@@ -368,3 +368,44 @@ class GuestGestures(unittest.TestCase):
         shots = [{"action": "idle", "line": "I don't know, honestly", "speaker": "mom"}]
         D.gestures(shots)
         self.assertEqual(shots[0]["action"], "shrug")
+
+
+class LastThirtyFour(unittest.TestCase):
+    NEW = ["hammer", "throw", "bow_arrow", "fishing", "sprinkler", "drive", "ride_horse", "arm_circles", "bunny_hop",
+           "peekaboo", "high_five", "huff", "point_self", "shimmy", "lift_weights", "shoot_hoop", "air_violin", "dab",
+           "headbang", "gorilla", "stinky", "jog", "hula_hoop", "shush", "tightrope", "ballet", "macarena", "dig",
+           "itchy", "air_piano", "raise_roof", "superhero", "pom_poms", "tennis"]
+
+    def test_in_the_catalog_and_built_in(self):
+        import catalog, animlib
+        self.assertEqual(len(self.NEW), 34)
+        self.assertGreaterEqual(len(catalog.BUILTIN_ANIMS), 160)
+        for n in self.NEW:
+            self.assertIn(n, catalog.ANIMS)
+            self.assertIn(n, catalog.BUILTIN_ANIMS)
+            self.assertNotIn(n, catalog.CAST_VERBS)
+            self.assertNotIn(n, animlib.NOT_ACTIONS)
+
+    def test_director_picks_them_from_words(self):
+        import direct_story as D
+        cases = {"Hammer it in": "hammer", "Throw it to me": "throw", "A bow and arrow": "bow_arrow",
+                 "Gone fishing today": "fishing", "Do the sprinkler": "sprinkler", "Road trip!": "drive",
+                 "Ride a horse": "ride_horse", "Time to loosen up": "arm_circles", "Hop like a bunny": "bunny_hop",
+                 "Peekaboo!": "peekaboo", "High five!": "high_five", "Hmph.": "huff", "Who, me?": "point_self",
+                 "Shimmy shimmy": "shimmy", "Time to pump iron": "lift_weights", "Slam dunk": "shoot_hoop",
+                 "The world's smallest violin": "air_violin", "Time to dab": "dab", "Headbanging all night": "headbang",
+                 "Like a gorilla": "gorilla", "It stinks in here": "stinky", "Morning run": "jog",
+                 "Hula hoop time": "hula_hoop", "Shh, it's our secret": "shush", "Walking a tightrope": "tightrope",
+                 "I did ballet": "ballet", "Do the macarena": "macarena", "Start digging": "dig", "So itchy": "itchy",
+                 "Play the piano": "air_piano", "Raise the roof": "raise_roof", "A superhero": "superhero",
+                 "A cheerleader": "pom_poms", "Tennis, anyone?": "tennis"}
+        for line, want in cases.items():
+            shots = [{"action": "idle", "line": line}]
+            D.gestures(shots)
+            self.assertEqual(shots[0]["action"], want, line)
+
+    def test_old_synonyms_kept(self):
+        import catalog
+        for w, a in {"sulk": "sad", "pirouette": "spin", "rock_out": "air_guitar", "balance": "yoga_tree",
+                     "hop": "jump"}.items():
+            self.assertEqual(catalog._SYN.get(w), a, w)

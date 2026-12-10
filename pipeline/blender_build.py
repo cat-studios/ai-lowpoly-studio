@@ -2921,6 +2921,536 @@ def a_karate_chop(p, t, T, seg):
     p["raw_legs"] = True
 
 
+def a_hammer(p, t, T, seg):
+    """Hammering a nail: the other hand holds it low in front, the hammer hand comes up by her side and bangs down."""
+    v = vary(seg)
+    n = 3 + (v[0] > 0.5)
+    d = 0.35 + 0.45 * n
+    k = settle(t, d + 0.3, 0.45)
+    e = env(t, T, seg, 0.12) * k
+    rest(p, t, T, seg, k)
+    hold = arm("L", (-0.8, 0.25, -0.5, 0.35))
+    up = {**hold, **arm("R", (-0.35, 1.25, 1.1, 1.5)), "nod": 0.18, "lean": 0.04}
+    hit = {**hold, **arm("R", (-0.85, 0.42, -0.1, 0.55)), "nod": 0.24, "lean": 0.08, "bob": -0.01}
+    keys = [(0.0, REST), (0.35, up)]
+    for i in range(n):
+        keys += [(0.35 + 0.45 * i + 0.15, hit), (0.35 + 0.45 * (i + 1), up if i < n - 1 else hit)]
+    put(p, keyed(t, keys), e)
+
+
+def a_throw(p, t, T, seg):
+    """An overhand throw: the arm winds back up by her side, the other one aims, a step and the throw."""
+    k = settle(t, 1.3, 0.45)
+    e = env(t, T, seg, 0.1) * k
+    rest(p, t, T, seg, k)
+    wind = {**arm("R", (0.25, 1.35, 1.3, 1.4)), **arm("L", (-1.2, 0.5, 0.2, 0.3)), "lean": -0.08, "turn": 0.2,
+            "twist": -0.25, "legR": 0.2}
+    go = {**arm("R", (-1.3, 0.6, 0.0, 0.2)), **arm("L", (-0.2, 0.45, 0.0, 0.6)), "lean": 0.12, "turn": -0.05,
+          "twist": 0.3, "legL": -0.25, "kneeL": 0.25, "nod": -0.05}
+    put(p, keyed(t, [(0.0, REST), (0.2, arm("R", (0.0, 1.0, 1.0, 0.9))), (0.5, wind), (0.75, wind), (0.9, go),
+                     (1.25, go)]), e)
+    p["raw_legs"] = True
+
+
+def a_bow_arrow(p, t, T, seg):
+    """Bow and arrow: one arm straight out to the side holding the bow, the other draws the string back, aims, lets go."""
+    v = vary(seg)
+    d = 1.4 + 0.4 * v[3]
+    k = settle(t, d + 0.5, 0.5)
+    e = env(t, T, seg, 0.12) * k
+    rest(p, t, T, seg, k)
+    side = {**arm("R", (0.0, 1.0, 1.0, 0.9)), **arm("L", (0.0, 1.0, 1.0, 0.9))}
+    bow = arm("L", (-0.35, 1.45, 0.0, 0.05))
+    nock = {**bow, **arm("R", (-0.75, 1.3, 0.0, 0.6)), "turn": 0.35, "twist": 0.15}
+    drawn = {**bow, **arm("R", (-0.15, 1.35, -0.2, 2.0)), "turn": 0.45, "twist": 0.25, "lean": -0.03, "tilt": 0.08}
+    loose = {**bow, **arm("R", (0.15, 1.45, -0.1, 1.2)), "turn": 0.45, "twist": 0.25, "lean": -0.05}
+    put(p, keyed(t, [(0.0, REST), (0.25, side), (0.5, nock), (0.9, drawn), (d, drawn), (d + 0.08, loose),
+                     (d + 0.4, side)]), e)
+
+
+def a_fishing(p, t, T, seg):
+    """Gone fishing: the rod held up by her shoulder, a flick forward to cast, then reeling in with little turns."""
+    k = settle(t, 2.8, 0.5)
+    e = env(t, T, seg, 0.15) * k
+    rest(p, t, T, seg, k)
+    back = {**arm("R", (-0.3, 1.6, 1.3, 1.3)), **arm("L", (-0.95, 0.25, -0.05, 0.8)), "lean": -0.08, "turn": -0.1}
+    cast = {**arm("R", (-1.25, 0.62, 0.15, 0.35)), **arm("L", (-1.05, 0.22, -0.05, 0.6)), "lean": 0.1, "nod": -0.05}
+    reel = {**arm("R", (-0.6, 0.72, 0.25, 1.0)), **arm("L", (-1.0, 0.25, -0.2, 0.7)), "lean": 0.02, "nod": 0.05}
+    put(p, keyed(t, [(0.0, REST), (0.3, {**arm("R", (0.0, 1.0, 1.0, 0.9)), **arm("L", (-0.95, 0.25, -0.05, 0.8))}), (0.6, back), (0.8, back), (0.95, cast),
+                     (1.3, cast), (1.55, reel)]), e)
+    a = max(0.0, t - 1.55) * math.tau * 2.2
+    on = smooth(min(1.0, max(0.0, (t - 1.55) / 0.15)))
+    p["armR"] += 0.12 * math.sin(a) * on * e                          # winding the reel
+    p["raiseR"] += 0.06 * math.cos(a) * on * e
+
+
+def a_sprinkler(p, t, T, seg):
+    """The sprinkler: a hand on her hip, the other arm straight out in front, ticking across in little jerks and
+    sweeping back."""
+    v = vary(seg)
+    k = settle(t, 2.4 + 0.5 * v[3], 0.5)
+    e = env(t, T, seg, 0.15) * k
+    rest(p, t, T, seg, k)
+    put(p, keyed(t, [(0.0, REST), (0.3, {**arm("R", (-0.9, 1.0, 0.0, 0.15)), **arm("L", "hand_on_hip")})]), e)
+    u = max(0.0, t - 0.3) % 1.6
+    tick = min(u, 1.2) / 1.2                                         # across in steps...
+    step = (math.floor(tick * 6) + smooth(min(1.0, (tick * 6 % 1) / 0.35))) / 6
+    back = smooth(max(0.0, u - 1.2) / 0.4)                           # ...and one sweep back
+    w = step if u < 1.2 else 1 - back
+    p["armR"] += -0.45 * w * e                                       # out to the side -> in front (more ran into her face)
+    p["raiseR"] += -0.2 * w * e
+    p["twist"] += 0.2 * (w - 0.5) * e
+    p["bob"] += 0.008 * abs(math.sin(t * 9)) * e
+
+
+def a_drive(p, t, T, seg):
+    """Driving: both hands on a wheel in front, turning it one way and back, leaning into the corners."""
+    e = env(t, T, seg, 0.3)
+    rest(p, t, T, seg, 1.0)
+    put(p, keyed(t, [(0.0, REST), (0.4, {**arm("R", (-0.8, 0.45, 0.05, 0.75)), **arm("L", (-0.8, 0.45, 0.05, 0.75))})]),
+        e)
+    s = math.sin(max(0.0, t - 0.4) * math.tau * 0.45)
+    p["armR"] -= 0.18 * s * e                                          # one hand up, the other down: the wheel turns
+    p["armL"] += 0.18 * s * e
+    p["raiseR"] += 0.08 * s * e
+    p["raiseL"] -= 0.08 * s * e
+    p["sway"] += 0.02 * s * e
+    p["tilt"] -= 0.08 * s * e
+    p["bob"] += 0.006 * math.sin(t * 13) * e                          # the road
+
+
+def a_ride_horse(p, t, T, seg):
+    """Giddy-up: fists low in front holding the reins, bouncing in the saddle, a flick of the reins."""
+    e = env(t, T, seg, 0.25)
+    rest(p, t, T, seg, 1.0)
+    put(p, keyed(t, [(0.0, REST), (0.3, {**arm("R", (-0.8, 0.22, -0.3, 0.95)), **arm("L", (-0.8, 0.22, -0.3, 0.95)),
+                                         "kneeL": 0.35, "kneeR": 0.35, "lean": 0.06})]), e)
+    u = max(0.0, t - 0.3)
+    hop = abs(math.sin(u * math.tau * 1.3))
+    p["bob"] += (0.045 * hop - 0.035) * e
+    p["nod"] += 0.05 * hop * e
+    flick = max(0.0, math.sin(u * math.tau * 0.65)) ** 6              # now and then: hyah
+    p["elbowR"] -= 0.4 * flick * e
+    p["elbowL"] -= 0.4 * flick * e
+    p["armR"] -= 0.2 * flick * e
+    p["armL"] -= 0.2 * flick * e
+    p["raw_legs"] = True
+
+
+def a_arm_circles(p, t, T, seg):
+    """Warm-up arm circles: both arms straight out to her sides, turning in circles."""
+    v = vary(seg)
+    k = settle(t, 2.4 + 0.6 * v[3], 0.5)
+    e = env(t, T, seg, 0.15) * k
+    rest(p, t, T, seg, k)
+    out = {**arm("R", (0.0, 1.45, 0.0, 0.05)), **arm("L", (0.0, 1.45, 0.0, 0.05))}
+    put(p, keyed(t, [(0.0, REST), (0.35, out)]), e)
+    a = max(0.0, t - 0.35) * math.tau * 1.4
+    on = smooth(min(1.0, max(0.0, (t - 0.35) / 0.2)))
+    for s in "RL":
+        p["arm" + s] += 0.35 * math.sin(a) * on * e
+        p["raise" + s] += 0.3 * math.cos(a) * on * e
+
+
+def a_bunny_hop(p, t, T, seg):
+    """Bunny hop: both hands up on top of her head as floppy ears, hopping on the spot."""
+    v = vary(seg)
+    k = settle(t, 2.2 + 0.5 * v[3], 0.5)
+    e = env(t, T, seg, 0.15) * k
+    rest(p, t, T, seg, k)
+    side = {**arm("R", (0.0, 1.0, 1.0, 0.9)), **arm("L", (0.0, 1.0, 1.0, 0.9))}       # up by the sides (past her ears)
+    ears = {**arm("R", (-0.45, 2.35, 1.3, 1.05)), **arm("L", (-0.45, 2.35, 1.3, 1.05)), "earL": 0.5, "earR": 0.5}
+    put(p, keyed(t, [(0.0, REST), (0.2, side), (0.45, ears)]), e)
+    u = max(0.0, t - 0.45)
+    on = smooth(min(1.0, u / 0.2))
+    hop = max(0.0, math.sin(u * math.tau * 1.6))
+    p["bob"] += (0.07 * hop - 0.02) * on * e
+    p["kneeL"] += 0.3 * (1 - hop) * on * e
+    p["kneeR"] += 0.3 * (1 - hop) * on * e
+    p["elbowR"] += 0.1 * math.sin(u * math.tau * 3.2) * on * e      # the ears flop
+    p["elbowL"] += 0.1 * math.sin(u * math.tau * 3.2 + 1) * on * e
+    p["raw_legs"] = True
+
+
+def a_peekaboo(p, t, T, seg):
+    """Peekaboo: both hands over her face, a beat, then they fly open wide - surprise - and again."""
+    v = vary(seg)
+    n = 1 + (v[0] > 0.5)
+    k = settle(t, 0.2 + 1.3 * n, 0.5)
+    e = env(t, T, seg, 0.12) * k
+    rest(p, t, T, seg, k)
+    side = {**arm("R", (0.0, 0.9, 1.0, 0.9)), **arm("L", (0.0, 0.9, 1.0, 0.9))}
+    hide = {**arm("R", "hand_over_eyes"), **arm("L", "hand_over_eyes"), "nod": 0.05}
+    boo = {**arm("R", "arms_wide"), **arm("L", "arms_wide"), "lean": 0.06, "nod": -0.06, "earL": 0.5, "earR": 0.5}
+    keys = [(0.0, REST), (0.2, side)]
+    for i in range(n):
+        t0 = 0.2 + 1.3 * i
+        keys += [(t0 + 0.3, hide), (t0 + 0.8, hide), (t0 + 0.95, boo), (t0 + 1.3, boo if i == n - 1 else side)]
+    put(p, keyed(t, keys), e)
+    p["bob"] += 0.02 * sum(max(0.0, 1 - abs(t - (0.2 + 1.3 * i + 0.95)) / 0.15) for i in range(n)) * e
+
+
+def a_high_five(p, t, T, seg):
+    """Up top! A hand goes up high to her side, palm out, a quick slap out sideways with a little hop, then down."""
+    k = settle(t, 1.25, 0.45)
+    e = env(t, T, seg, 0.1) * k
+    rest(p, t, T, seg, k)
+    up = {**arm("R", (-0.25, 1.35, 1.45, 1.2)), "tilt": -0.06}
+    slap = {**arm("R", (-0.25, 1.6, 1.45, 0.9)), "tilt": -0.1, "sway": -0.02, "bob": 0.02}
+    put(p, keyed(t, [(0.0, REST), (0.2, arm("R", (0.0, 1.0, 1.0, 0.9))), (0.45, up), (0.75, up), (0.85, slap),
+                     (1.05, up)]), e)
+
+
+def a_huff(p, t, T, seg):
+    """Hmph: arms folded, she turns her head away with her nose up, a little stamp."""
+    e = env(t, T, seg, 0.3)
+    rest(p, t, T, seg, 1.0)
+    put(p, keyed(t, [(0.0, REST), (0.4, {**arm("R", (-1.0, 0.25, -1.1, 1.8)), **arm("L", (-1.0, 0.25, -1.1, 1.8))}),
+                     (0.55, {**arm("R", (-1.0, 0.25, -1.1, 1.8)), **arm("L", (-1.0, 0.25, -1.1, 1.8)), "turn": 0.55,
+                             "nod": -0.14, "tilt": 0.05, "earL": -0.5, "earR": -0.5, "bob": -0.015})]), e)
+    p["bob"] += 0.01 * max(0.0, 1 - abs(t - 0.6) / 0.1) * e
+
+
+def a_point_self(p, t, T, seg):
+    """Who, me? Both hands to her chest, leaning back a little, head tilted."""
+    v = vary(seg)
+    k = settle(t, 1.6 + 0.4 * v[3], 0.5)
+    e = env(t, T, seg, 0.12) * k
+    rest(p, t, T, seg, k)
+    me = {**arm("R", (-0.9, 0.2, -1.0, 1.8)), **arm("L", "palm_up_out"), "lean": -0.08, "tilt": 0.15,
+          "nod": 0.04, "earL": 0.4, "earR": 0.4}
+    put(p, keyed(t, [(0.0, REST), (0.35, me)]), e)
+
+
+def a_shimmy(p, t, T, seg):
+    """Shimmy: elbows out, shoulders shaking fast side to side, knees bent, leaning back a little."""
+    v = vary(seg)
+    k = settle(t, 1.8 + 0.5 * v[3], 0.45)
+    e = env(t, T, seg, 0.15) * k
+    rest(p, t, T, seg, k)
+    put(p, keyed(t, [(0.0, REST), (0.3, {**arm("R", (-0.35, 0.75, 0.2, 1.3)), **arm("L", (-0.35, 0.75, 0.2, 1.3)),
+                                         "lean": -0.06, "kneeL": 0.2, "kneeR": 0.2, "bob": -0.02})]), e)
+    s = math.sin(max(0.0, t - 0.3) * math.tau * 5.0)
+    p["twist"] += 0.16 * s * e
+    p["armR"] += 0.1 * s * e
+    p["armL"] -= 0.1 * s * e
+    p["raw_legs"] = True
+
+
+def a_lift_weights(p, t, T, seg):
+    """Lifting weights: fists at her shoulders, pressing a barbell up over her head (a wide grip) and down again."""
+    v = vary(seg)
+    n = 2 + (v[0] > 0.5)
+    d = 0.4 + 1.0 * n
+    k = settle(t, d + 0.3, 0.45)
+    e = env(t, T, seg, 0.15) * k
+    rest(p, t, T, seg, k)
+    side = {**arm("R", (0.0, 1.0, 1.0, 0.9)), **arm("L", (0.0, 1.0, 1.0, 0.9))}
+    low = {**arm("R", (-0.35, 1.35, 1.4, 1.65)), **arm("L", (-0.35, 1.35, 1.4, 1.65)), "kneeL": 0.15, "kneeR": 0.15}
+    high = {**arm("R", (-0.3, 2.2, 1.3, 0.35)), **arm("L", (-0.3, 2.2, 1.3, 0.35)), "nod": -0.08, "lean": -0.04}
+    keys = [(0.0, REST), (0.2, side), (0.4, low)]
+    for i in range(n):
+        keys += [(0.4 + 1.0 * i + 0.45, high), (0.4 + 1.0 * (i + 1), low)]
+    keys += [(d + 0.25, side)]
+    put(p, keyed(t, keys), e)
+    p["raw_legs"] = True
+
+
+def a_shoot_hoop(p, t, T, seg):
+    """Shooting a basketball: knees bend, both hands up over her head, a little jump and the flick - then she watches it."""
+    k = settle(t, 1.7, 0.45)
+    e = env(t, T, seg, 0.1) * k
+    rest(p, t, T, seg, k)
+    side = {**arm("R", (0.0, 1.0, 1.0, 0.9)), **arm("L", (0.0, 1.0, 1.0, 0.9))}
+    set_ = {**arm("R", (-0.45, 1.75, 1.45, 1.3)), **arm("L", (-0.45, 1.75, 1.45, 1.3)), "kneeL": 0.45, "kneeR": 0.45,
+            "bob": -0.06, "nod": -0.1}
+    shot = {**arm("R", (-0.45, 2.3, 1.3, 0.3)), **arm("L", (-0.4, 2.0, 1.3, 0.8)), "bob": 0.06, "nod": -0.2}
+    watch = {**arm("R", (-0.45, 2.25, 1.3, 0.5)), **arm("L", (0.0, 1.0, 1.0, 0.9)), "nod": -0.2}
+    put(p, keyed(t, [(0.0, REST), (0.2, side), (0.45, set_), (0.7, set_), (0.85, shot), (1.0, shot), (1.3, watch),
+                     (1.6, side)]), e)
+    p["raw_legs"] = True
+
+
+def a_air_violin(p, t, T, seg):
+    """Air violin: the violin up under her chin on one arm, the bow hand sawing back and forth, swaying, eyes shut."""
+    e = env(t, T, seg, 0.3)
+    rest(p, t, T, seg, 1.0)
+    put(p, keyed(t, [(0.0, REST), (0.45, {**arm("L", (-0.9, 1.0, 0.4, 0.5)), **arm("R", (-1.0, 0.5, -0.3, 1.2)),
+                                          "tilt": 0.18, "turn": 0.12, "nod": 0.08})]), e)
+    s = math.sin(max(0.0, t - 0.45) * math.tau * 0.9)
+    p["elbowR"] -= 0.35 * s * e                                        # the bow, back and forth
+    p["raiseR"] += 0.08 * s * e
+    p["sway"] += 0.015 * math.sin(max(0.0, t - 0.45) * math.tau * 0.45) * e
+    p["lean"] += 0.04 * math.sin(max(0.0, t - 0.45) * math.tau * 0.45) * e
+
+
+def a_dab(p, t, T, seg):
+    """The dab: head ducks into one bent elbow, the other arm thrown straight up and out - held, then back."""
+    k = settle(t, 1.45, 0.45)
+    e = env(t, T, seg, 0.1) * k
+    rest(p, t, T, seg, k)
+    side = {**arm("R", (0.0, 1.0, 1.0, 0.9)), **arm("L", (0.0, 1.0, 1.0, 0.9))}
+    dab = {**arm("R", (-1.1, 1.3, 0.3, 1.8)), **arm("L", (-0.3, 1.85, 0.0, 0.05)), "nod": 0.1, "turn": -0.5,
+           "tilt": -0.12, "lean": 0.05}
+    off = {**arm("R", (-1.1, 1.2, 0.3, 0.7)), **arm("L", (-0.2, 1.5, 0.0, 0.4))}       # straighten out first
+    put(p, keyed(t, [(0.0, REST), (0.18, side), (0.35, dab), (0.95, dab), (1.1, off), (1.3, side)]), e)
+
+
+def a_headbang(p, t, T, seg):
+    """Headbanging: fists up by her shoulders, her head banging down hard to the beat, knees bouncing."""
+    v = vary(seg)
+    k = settle(t, 2.0 + 0.5 * v[3], 0.45)
+    e = env(t, T, seg, 0.12) * k
+    rest(p, t, T, seg, k)
+    put(p, keyed(t, [(0.0, REST), (0.3, {**arm("R", (-0.5, 0.55, 0.0, 1.5)), **arm("L", (-0.5, 0.55, 0.0, 1.5))})]), e)
+    b = max(0.0, math.sin(max(0.0, t - 0.3) * math.tau * 2.2)) ** 1.5
+    p["nod"] += 0.38 * b * e
+    p["lean"] += 0.08 * b * e
+    p["bob"] -= 0.02 * b * e
+    p["earL"] += 0.4 * b * e
+    p["earR"] += 0.4 * b * e
+
+
+def a_gorilla(p, t, T, seg):
+    """Gorilla: knees bent, leaning forward, fists drumming on her chest in turn."""
+    v = vary(seg)
+    k = settle(t, 1.9 + 0.4 * v[3], 0.45)
+    e = env(t, T, seg, 0.15) * k
+    rest(p, t, T, seg, k)
+    put(p, keyed(t, [(0.0, REST), (0.3, {**arm("R", (-0.6, 0.9, 0.0, 1.9)), **arm("L", (-0.6, 0.9, 0.0, 1.9)),
+                                         "lean": 0.08, "nod": -0.08, "kneeL": 0.35, "kneeR": 0.35, "bob": -0.04})]), e)
+    a = max(0.0, t - 0.3) * math.tau * 2.5
+    for s, ph in (("R", 0.0), ("L", math.pi)):
+        hit = max(0.0, math.sin(a + ph))
+        p["arm" + s] += 0.25 * hit * e                                 # out a little, then thump
+        p["raise" + s] += 0.1 * hit * e
+    p["raw_legs"] = True
+
+
+def a_stinky(p, t, T, seg):
+    """Something stinks: pinching her nose, head turned away, the other hand waving the smell off."""
+    d = 1.8 + 0.4 * vary(seg)[3]
+    k = settle(t, d + 0.35, 0.4)                                     # the way out is the way in (straight down hit her face)
+    e = env(t, T, seg, 0.25) * k
+    rest(p, t, T, seg, k)
+    via = arm("R", (-1.3, 0.3, -0.7, 1.8))
+    nose = {**arm("R", "hand_at_mouth"), **arm("L", (-0.6, 0.75, 0.7, 1.3)), "turn": -0.35, "lean": -0.06,
+            "nod": -0.06, "earL": -0.5, "earR": -0.5}
+    put(p, keyed(t, [(0.0, REST), (0.2, via), (0.4, nose), (d, nose), (d + 0.3, {**nose, **via})]), e)      # head stays turned till the hand is away
+    p["raiseL"] += 0.14 * math.sin(max(0.0, t - 0.4) * math.tau * 3.0) * e      # fanning it away
+
+
+def a_jog(p, t, T, seg):
+    """Jogging on the spot: elbows bent, arms pumping, little springy steps."""
+    e = env(t, T, seg, 0.25)
+    rest(p, t, T, seg, 1.0)
+    put(p, keyed(t, [(0.0, REST), (0.3, {**arm("R", (-0.4, 0.3, 0.0, 1.5)), **arm("L", (-0.4, 0.3, 0.0, 1.5)),
+                                         "lean": 0.05})]), e)
+    a = max(0.0, t - 0.3) * math.tau * 1.5
+    s = math.sin(a)
+    p["armR"] -= 0.35 * s * e                                       # opposite arm to leg
+    p["armL"] += 0.35 * s * e
+    p["legL"] -= 0.35 * max(0.0, s) * e
+    p["kneeL"] += 0.7 * max(0.0, s) * e
+    p["legR"] -= 0.35 * max(0.0, -s) * e
+    p["kneeR"] += 0.7 * max(0.0, -s) * e
+    p["bob"] += 0.025 * abs(math.cos(a)) * e
+    p["raw_legs"] = True
+
+
+def a_hula_hoop(p, t, T, seg):
+    """Hula hoop: hands up out of the way, hips going round and round to keep the hoop up."""
+    v = vary(seg)
+    k = settle(t, 2.6 + 0.5 * v[3], 0.5)
+    e = env(t, T, seg, 0.15) * k
+    rest(p, t, T, seg, k)
+    side = {**arm("R", (0.0, 1.0, 1.0, 0.9)), **arm("L", (0.0, 1.0, 1.0, 0.9))}
+    put(p, keyed(t, [(0.0, REST), (0.2, side), (0.45, {**arm("R", (-0.3, 1.6, 1.4, 1.2)), **arm("L", (-0.3, 1.6, 1.4, 1.2)),
+                                                       "kneeL": 0.12, "kneeR": 0.12})]), e)
+    a = max(0.0, t - 0.45) * math.tau * 2.0
+    on = smooth(min(1.0, max(0.0, (t - 0.45) / 0.3)))
+    p["shift"] += 0.05 * math.sin(a) * on * e                       # the hips go round
+    p["lean"] += 0.05 * math.cos(a) * on * e
+    p["sway"] -= 0.02 * math.sin(a) * on * e
+    p["bob"] += 0.006 * math.sin(2 * a) * on * e
+    p["raw_legs"] = True
+
+
+def a_shush(p, t, T, seg):
+    """Shh: a finger to her lips, leaning in a little - a secret."""
+    v = vary(seg)
+    k = settle(t, 1.6 + 0.4 * v[3], 0.4)
+    e = env(t, T, seg, 0.12) * k
+    rest(p, t, T, seg, k)
+    via = arm("R", (-1.3, 0.3, -0.7, 1.8))
+    shh = {**arm("R", "hand_at_mouth"), "lean": 0.07, "tilt": 0.1, "nod": 0.04}
+    d = 1.2 + 0.4 * v[3]
+    put(p, keyed(t, [(0.0, REST), (0.25, via), (0.45, shh), (d, shh), (d + 0.3, {**shh, **via})]), e)
+
+
+def a_tightrope(p, t, T, seg):
+    """Tightrope: arms straight out to the sides, one foot in front of the other, wobbling to keep her balance."""
+    v = vary(seg)
+    e = env(t, T, seg, 0.3)
+    rest(p, t, T, seg, 1.0)
+    put(p, keyed(t, [(0.0, REST), (0.4, {**arm("R", (0.0, 1.4, 0.0, 0.1)), **arm("L", (0.0, 1.4, 0.0, 0.1)),
+                                         "legR": -0.15, "knees_in": 0.25, "nod": 0.1})]), e)
+    w = math.sin(max(0.0, t - 0.4) * math.tau * (0.55 + 0.2 * v[3]))
+    w += 0.4 * math.sin(max(0.0, t - 0.4) * math.tau * 1.7)
+    p["roll"] = p.get("roll", 0.0) + 0.05 * w * e
+    p["raiseR"] += 0.2 * w * e                                       # the arms see-saw against the wobble
+    p["raiseL"] -= 0.2 * w * e
+    p["tilt"] -= 0.06 * w * e
+    p["raw_legs"] = True
+
+
+def a_ballet(p, t, T, seg):
+    """Ballet: arms open to the sides, then curved up over her head as she rises onto her toes, and open again."""
+    v = vary(seg)
+    k = settle(t, 2.3 + 0.4 * v[3], 0.5)
+    e = env(t, T, seg, 0.15) * k
+    rest(p, t, T, seg, k)
+    second = {**arm("R", (-0.2, 1.25, 0.6, 0.45)), **arm("L", (-0.2, 1.25, 0.6, 0.45)), "nod": -0.04}
+    fifth = {**arm("R", (-0.5, 2.3, 1.5, 1.2)), **arm("L", (-0.5, 2.3, 1.5, 1.2)), "nod": -0.1, "tilt": 0.1,
+             "bob": 0.04, "knees_in": 0.2}
+    put(p, keyed(t, [(0.0, REST), (0.4, second), (0.9, fifth), (1.6, fifth), (2.1, second)]), e)
+    p["raw_legs"] = True
+
+
+def a_macarena(p, t, T, seg):
+    """The macarena: one arm then the other straight out in front, palms flip up, hands to her hips, a hip wiggle."""
+    v = vary(seg)
+    k = settle(t, 3.0 + 0.4 * v[3], 0.45)
+    e = env(t, T, seg, 0.12) * k
+    rest(p, t, T, seg, k)
+    out = (-1.35, 0.5, 0.0, 0.1)
+    up = (-1.35, 0.55, 1.2, 0.1)
+    s1 = arm("R", out)
+    s2 = {**s1, **arm("L", out)}
+    s3 = {**arm("R", up), **arm("L", out)}
+    s4 = {**arm("R", up), **arm("L", up)}
+    s5 = {**arm("R", "hand_on_hip"), **arm("L", up)}
+    s6 = {**arm("R", "hand_on_hip"), **arm("L", "hand_on_hip")}
+    put(p, keyed(t, [(0.0, REST), (0.3, s1), (0.65, s2), (1.0, s3), (1.35, s4), (1.7, s5), (2.05, s6)]), e)
+    hips = smooth(min(1.0, max(0.0, (t - 2.05) / 0.2))) * math.sin(max(0.0, t - 2.05) * math.tau * 1.6)
+    p["shift"] += 0.05 * hips * e
+    p["sway"] += 0.025 * hips * e
+    p["bob"] += 0.008 * abs(math.sin(t * math.tau * 1.43)) * e      # in time
+
+
+def a_dig(p, t, T, seg):
+    """Digging: both hands low to one side on a shovel, a push down with her knees, then a lift and a toss out."""
+    v = vary(seg)
+    n = 2 + (v[0] > 0.5)
+    d = 0.35 + 1.1 * n
+    k = settle(t, d + 0.3, 0.45)
+    e = env(t, T, seg, 0.15) * k
+    rest(p, t, T, seg, k)
+    grip = {**arm("R", (-0.35, 0.42, -0.2, 0.3)), **arm("L", (-0.65, 0.2, -0.4, 0.65))}
+    push = {**grip, "lean": 0.18, "nod": 0.2, "kneeL": 0.35, "kneeR": 0.35, "bob": -0.05, "turn": 0.1}
+    lift = {**arm("R", (-0.6, 0.8, 0.3, 0.6)), **arm("L", (-0.9, 0.35, -0.3, 0.9)), "lean": 0.02, "twist": -0.3,
+            "nod": 0.05}
+    keys = [(0.0, REST), (0.35, grip)]
+    for i in range(n):
+        t0 = 0.35 + 1.1 * i
+        keys += [(t0 + 0.35, push), (t0 + 0.7, lift), (t0 + 1.1, grip)]
+    put(p, keyed(t, keys), e)
+    p["raw_legs"] = True
+
+
+def a_itchy(p, t, T, seg):
+    """So itchy: one arm held out, the other hand scratching it fast, wriggling, then the other side of her neck."""
+    e = env(t, T, seg, 0.25)
+    rest(p, t, T, seg, 1.0)
+    put(p, keyed(t, [(0.0, REST), (0.35, {**arm("L", ITCH_ARM), **arm("R", ITCH_HAND), "nod": 0.15, "turn": 0.15})]), e)
+    p["armR"] += 0.06 * math.sin(t * math.tau * 5.5) * e                  # scratch scratch
+    p["elbowR"] += 0.12 * math.sin(t * math.tau * 5.5) * e
+    p["shift"] += 0.02 * math.sin(t * math.tau * 1.3) * e                 # wriggling
+    p["sway"] += 0.015 * math.sin(t * math.tau * 1.3 + 0.8) * e
+
+
+ITCH_ARM = (-0.9, 0.45, 0.3, 0.6)
+ITCH_HAND = (-1.1, 0.3, -0.55, 1.3)
+
+
+def a_air_piano(p, t, T, seg):
+    """Air piano: both hands out low in front, fingers going, her body leaning along the keys, head swaying."""
+    e = env(t, T, seg, 0.3)
+    rest(p, t, T, seg, 1.0)
+    put(p, keyed(t, [(0.0, REST), (0.4, {**arm("R", (-0.85, 0.55, 0.1, 0.9)), **arm("L", (-0.85, 0.55, 0.1, 0.9)),
+                                         "nod": 0.15, "lean": 0.05})]), e)
+    s = math.sin(max(0.0, t - 0.4) * math.tau * 0.4)
+    p["twist"] += 0.22 * s * e                                       # along the keyboard
+    p["sway"] += 0.012 * s * e
+    p["tilt"] += 0.12 * math.sin(max(0.0, t - 0.4) * math.tau * 0.8) * e
+    p["elbowR"] += 0.12 * max(0.0, math.sin(t * 19)) * e            # the keys
+    p["elbowL"] += 0.12 * max(0.0, math.sin(t * 17 + 1)) * e
+
+
+def a_raise_roof(p, t, T, seg):
+    """Raise the roof: palms up by her shoulders, pushing up again and again, bouncing to it."""
+    v = vary(seg)
+    k = settle(t, 2.0 + 0.5 * v[3], 0.45)
+    e = env(t, T, seg, 0.12) * k
+    rest(p, t, T, seg, k)
+    side = {**arm("R", (0.0, 1.0, 1.0, 0.9)), **arm("L", (0.0, 1.0, 1.0, 0.9))}
+    put(p, keyed(t, [(0.0, REST), (0.2, side), (0.4, {**arm("R", (-0.25, 1.3, 1.45, 1.3)), **arm("L", (-0.25, 1.3, 1.45, 1.3))})]),
+        e)
+    push = max(0.0, math.sin(max(0.0, t - 0.4) * math.tau * 2.0))
+    p["elbowR"] -= 0.55 * push * e
+    p["elbowL"] -= 0.55 * push * e
+    p["raiseR"] += 0.25 * push * e
+    p["raiseL"] += 0.25 * push * e
+    p["kneeL"] += 0.2 * (1 - push) * e
+    p["kneeR"] += 0.2 * (1 - push) * e
+    p["raw_legs"] = True
+
+
+def a_superhero(p, t, T, seg):
+    """Superhero: fists on her hips, chest out - then one fist shoots straight up, up on her toes, ready to fly."""
+    k = settle(t, 2.3, 0.5)
+    e = env(t, T, seg, 0.15) * k
+    rest(p, t, T, seg, k)
+    hips = {**arm("R", "hand_on_hip"), **arm("L", "hand_on_hip"), "lean": -0.08, "nod": -0.08}
+    fly = {**arm("R", (-0.2, 2.45, 1.3, 0.1)), **arm("L", "hand_on_hip"), "nod": -0.15, "bob": 0.04, "earL": 0.6,
+           "earR": 0.6}
+    put(p, keyed(t, [(0.0, REST), (0.35, hips), (1.0, hips), (1.2, {**arm("R", (0.0, 1.2, 1.0, 0.9)), **arm("L", "hand_on_hip")}),
+                     (1.45, fly)]), e)
+
+
+def a_pom_poms(p, t, T, seg):
+    """Cheerleader: fists shaking pom-poms, one arm up high and one down low, then they swap, hopping."""
+    v = vary(seg)
+    k = settle(t, 2.2 + 0.4 * v[3], 0.45)
+    e = env(t, T, seg, 0.12) * k
+    rest(p, t, T, seg, k)
+    a = {**arm("R", (-0.3, 2.2, 1.3, 0.3)), **arm("L", (0.0, 0.65, 0.0, 0.1))}
+    b = {**arm("L", (-0.3, 2.2, 1.3, 0.3)), **arm("R", (0.0, 0.65, 0.0, 0.1))}
+    side = {**arm("R", (0.0, 1.0, 1.0, 0.9)), **arm("L", (0.0, 1.0, 1.0, 0.9))}
+    put(p, keyed(t, [(0.0, REST), (0.15, side), (0.35, a), (0.9, a), (1.1, side), (1.3, b), (1.85, b), (2.05, side),
+                     (2.25, a)]), e)
+    shake = math.sin(t * math.tau * 7)
+    p["raiseR"] += 0.06 * shake * e
+    p["raiseL"] -= 0.06 * shake * e
+    p["bob"] += 0.03 * abs(math.sin(t * math.tau * 1.8)) * e
+
+
+def a_tennis(p, t, T, seg):
+    """A tennis forehand: the racket back by her side, a step, the swing across in front, the follow-through."""
+    k = settle(t, 2.4, 0.5)
+    e = env(t, T, seg, 0.15) * k
+    rest(p, t, T, seg, k)
+    back = {**arm("R", (0.25, 1.0, 0.4, 0.5)), **arm("L", (-0.9, 0.45, 0.0, 0.5)), "twist": -0.4, "turn": 0.2,
+            "kneeL": 0.25, "kneeR": 0.25, "bob": -0.02}
+    hit = {**arm("R", (-1.2, 0.85, 0.2, 0.25)), **arm("L", (-0.2, 0.5, 0.0, 0.5)), "twist": 0.15, "turn": 0.0}
+    follow = {**arm("R", (-1.3, 0.75, -0.2, 0.9)), **arm("L", (-0.1, 0.45, 0.0, 0.5)), "twist": 0.4,
+              "turn": -0.15, "legR": 0.15}
+    ready = {**arm("R", (-0.7, 0.35, 0.0, 0.9)), **arm("L", (-0.7, 0.35, 0.0, 0.9)), "kneeL": 0.2, "kneeR": 0.2}
+    put(p, keyed(t, [(0.0, REST), (0.3, ready), (0.7, back), (0.95, back), (1.1, hit), (1.3, follow),
+                     (1.7, follow), (2.1, ready)]), e)
+    p["raw_legs"] = True
+
+
 ANIMS = {
     "blow_kiss": a_blow_kiss, "clap": a_clap, "bow": a_bow, "sneeze": a_sneeze, "facepalm": a_facepalm,
     "shiver": a_shiver,
@@ -2951,6 +3481,9 @@ ANIMS = {
     "climb": a_climb, "surf": a_surf, "tug": a_tug, "brush_teeth": a_brush_teeth, "texting": a_texting,
     "surrender": a_surrender, "side_stretch": a_side_stretch, "squat": a_squat, "penguin": a_penguin, "sweep": a_sweep,
     "cast_spell": a_cast_spell, "pat_belly": a_pat_belly, "jumping_jacks": a_jumping_jacks, "dizzy": a_dizzy, "karate_chop": a_karate_chop,
+    "hammer": a_hammer, "throw": a_throw, "bow_arrow": a_bow_arrow, "fishing": a_fishing, "sprinkler": a_sprinkler, "drive": a_drive, "ride_horse": a_ride_horse, "arm_circles": a_arm_circles, "bunny_hop": a_bunny_hop,
+    "high_five": a_high_five, "huff": a_huff, "point_self": a_point_self, "shimmy": a_shimmy, "lift_weights": a_lift_weights, "shoot_hoop": a_shoot_hoop, "air_violin": a_air_violin, "dab": a_dab, "headbang": a_headbang, "gorilla": a_gorilla,
+    "stinky": a_stinky, "jog": a_jog, "hula_hoop": a_hula_hoop, "shush": a_shush, "tightrope": a_tightrope, "ballet": a_ballet, "macarena": a_macarena, "dig": a_dig, "itchy": a_itchy, "air_piano": a_air_piano, "raise_roof": a_raise_roof, "superhero": a_superhero, "pom_poms": a_pom_poms, "tennis": a_tennis, "peekaboo": a_peekaboo,
 }
 
 # animations as data (pipeline/animlib.py: the pose vocabulary + assets/anims/*.json): played like the ones above
@@ -2993,7 +3526,10 @@ ANIM_EXPR = {"surprised": "surprised", "sad": "sad", "angry": "angry", "laugh": 
              "hula": "happy", "rock_baby": "happy", "sob": "sad",
              "lasso": "happy", "jump_rope": "happy", "rawr": "angry", "surf": "happy", "tug": "angry", "climb": "smug",
              "surrender": "scared", "squat": "angry", "penguin": "happy", "cast_spell": "smug", "pat_belly": "happy",
-             "jumping_jacks": "happy", "karate_chop": "angry"}
+             "jumping_jacks": "happy", "karate_chop": "angry",
+             "hammer": "angry", "throw": "happy", "bow_arrow": "smug", "fishing": "happy", "sprinkler": "happy", "drive": "happy", "ride_horse": "happy", "peekaboo": "happy",
+             "high_five": "happy", "huff": "angry", "point_self": "surprised", "shimmy": "happy", "lift_weights": "happy", "shoot_hoop": "surprised", "dab": "smug", "headbang": "happy", "gorilla": "angry",
+             "stinky": "angry", "hula_hoop": "happy", "shush": "smug", "tightrope": "scared", "ballet": "happy", "macarena": "happy", "itchy": "angry", "air_piano": "happy", "raise_roof": "happy", "superhero": "smug", "pom_poms": "happy", "tennis": "smug"}
 EXPRESSIONS = {
     "neutral":   dict(eye=[1.0, 1.0], brow=0.0, brow_up=0.0, mouth=[1.0, 1.0]),
     "happy":     dict(eye=[1.05, 0.3], brow=-0.1, brow_up=0.012, mouth=[1.6, 1.6]),
@@ -3768,7 +4304,10 @@ RIGHT_ARM_ANIMS = {"wave", "point", "celebrate", "clap", "blow_kiss", "facepalm"
                    "nom", "stir", "march", "knee_slap", "boxing", "swim", "flap", "zombie", "airplane", "shake_fist",
                    "disco", "robot", "yoga_tree", "doze", "air_drums", "dj", "golf", "hula", "rock_baby", "sob",
                    "lasso", "jump_rope", "wipe", "rawr", "kayak", "climb", "surf", "tug", "brush_teeth", "texting",
-                   "surrender", "side_stretch", "squat", "penguin", "sweep", "cast_spell", "pat_belly", "jumping_jacks", "dizzy", "karate_chop"}
+                   "surrender", "side_stretch", "squat", "penguin", "sweep", "cast_spell", "pat_belly", "jumping_jacks", "dizzy", "karate_chop",
+                   "hammer", "throw", "bow_arrow", "fishing", "sprinkler", "drive", "ride_horse", "arm_circles", "bunny_hop", "peekaboo",
+                   "high_five", "huff", "point_self", "shimmy", "lift_weights", "shoot_hoop", "air_violin", "dab", "headbang", "gorilla",
+                   "stinky", "jog", "hula_hoop", "shush", "tightrope", "ballet", "macarena", "dig", "itchy", "air_piano", "raise_roof", "superhero", "pom_poms", "tennis"}
 
 
 def selfie_pose(p, t, seg):

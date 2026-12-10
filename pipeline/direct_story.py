@@ -1069,6 +1069,10 @@ def show_topic(shots, cast, title="", every=DEMO_EVERY, cap=MAX_TOPIC):
 
 # words -> a gesture on a beat where she'd only stand there (the "demonstrate with movements" half)
 GESTURE_CUES = [
+    # counting first: "First, you dig." is a count, not digging
+    ("count_off", re.compile(r"^\W*(first|second|third|next|finally)\b|\b(number|step|reason|clue|round) "
+                             r"(one|two|three|four|five|\d)\b", re.I)),
+    ("air_violin", re.compile(r"\b(violin|fiddle|world's smallest)\b", re.I)),
     ("show_big", re.compile(r"\b(huge|giant|gigantic|enormous|massive|colossal|so big|this big|bigger|biggest|as big as|"
                             r"tall|taller|tallest|wide|everywhere|entire|whole planet|whole world)\b", re.I)),
     ("show_small", re.compile(r"\b(tiny|teeny|microscopic|miniature|little bit|smaller|smallest|so small|this small|"
@@ -1106,7 +1110,7 @@ GESTURE_CUES = [
     ("swoon", re.compile(r"\b(i'm fainting|i think i'm in love|be still my heart|swoon\w*|i can't breathe)\b", re.I)),
     ("salute", re.compile(r"\b(salute|yes,? (sir|ma'am|captain|boss)|reporting for duty|aye aye)\b", re.I)),
     ("yawn", re.compile(r"\b(yawn\w*|so sleepy|so tired|i'm sleepy|bedtime)\b", re.I)),
-    ("peek", re.compile(r"\b(peek\w*|sneak a look|what's over there|take a look around)\b", re.I)),
+    ("peek", re.compile(r"\b(peek(?!-?a-?boo)\w*|sneak a look|what's over there|take a look around)\b", re.I)),
     ("duck_down", re.compile(r"\b(duck!|get down|take cover|incoming)\b", re.I)),
     ("dodge", re.compile(r"\b(dodge\w*|missed me|whoa,? close|nearly hit)\b", re.I)),
     ("kick", re.compile(r"\b(kick(s|ed|ing)?)\b(?! off)", re.I)),
@@ -1131,7 +1135,7 @@ GESTURE_CUES = [
     ("air_drums", re.compile(r"\b(drums?|drumroll|ba dum tss)\b", re.I)),
     ("dj", re.compile(r"\b(dj|drop the beat|turn it up|mixtape)\b", re.I)),
     ("golf", re.compile(r"\b(golf\w*|fore!|hole in one)\b", re.I)),
-    ("hula", re.compile(r"\b(hula|aloha|hawaii\w*|luau)\b", re.I)),
+    ("hula", re.compile(r"\b(hula(?! ?hoop)|aloha|hawaii\w*|luau)\b", re.I)),
     ("rock_baby", re.compile(r"\b(baby|lullaby|rock-?a-?bye|newborn)\b", re.I)),
     ("sob", re.compile(r"\b(sob\w*|boo-?hoo|i'm crying|wah+)\b", re.I)),
     ("lasso", re.compile(r"\b(yee-?haw|lasso|rodeo|giddy-?up|cowgirl|cowboy)\b", re.I)),
@@ -1154,13 +1158,44 @@ GESTURE_CUES = [
     ("jumping_jacks", re.compile(r"\b(jumping jacks?|cardio)\b", re.I)),
     ("dizzy", re.compile(r"\b(dizzy|everything'?s spinning|room is spinning|woozy)\b", re.I)),
     ("karate_chop", re.compile(r"\b(karate|hi-?yah+|kung fu|ninja)\b", re.I)),
+    ("hammer", re.compile(r"\b(hammer\w*|nail (?:it|that)|bang,? bang)\b", re.I)),
+    ("throw", re.compile(r"\b(throw (?:it|this|that|the|a)|toss (?:it|this|that)|pitch(?:es|ed)? (?:it|the ball))\b", re.I)),
+    ("bow_arrow", re.compile(r"\b(bow and arrow|archer\w*|bullseye|shoot an arrow)\b", re.I)),
+    ("fishing", re.compile(r"\b(go(?:ne|ing)? fishing|cast (?:a|my|the) line|reel(?:ing)? (?:it|him|her|them) in|caught a (?:big )?fish)\b", re.I)),
+    ("sprinkler", re.compile(r"\b(sprinkler)\b", re.I)),
+    ("drive", re.compile(r"\b(driving|behind the wheel|steer\w*|road trip|buckle up)\b", re.I)),
+    ("ride_horse", re.compile(r"\b(ride a horse|riding a horse|horseback|saddle up|hold your horses)\b", re.I)),
+    ("arm_circles", re.compile(r"\b(arm circles|loosen up|limber up)\b", re.I)),
+    ("bunny_hop", re.compile(r"\b(bunny hop\w*|hop(?:pity)? hop|like a bunny|easter bunny)\b", re.I)),
+    ("peekaboo", re.compile(r"\b(peek-?a-?boo)\b", re.I)),
+    ("high_five", re.compile(r"\b(high[- ]?five|up top)\b", re.I)),
+    ("huff", re.compile(r"\b(hmph+|humph|fine,? be that way|whatever,? i don't care|i'm not talking to you)\b", re.I)),
+    ("point_self", re.compile(r"\b(who,? me|wait,? me\?|you mean me|little old me)\b", re.I)),
+    ("shimmy", re.compile(r"\b(shimm(?:y|ies|ying)|shake (?:it|that))\b", re.I)),
+    ("lift_weights", re.compile(r"\b(lift(?:ing)? weights|pump(?:ing)? iron|bench press|gym bro|deadlift)\b", re.I)),
+    ("shoot_hoop", re.compile(r"\b(basketball|shoot(?:ing)? hoops|slam dunk|swish|three[- ]pointer)\b", re.I)),
+    ("dab", re.compile(r"\b(dab(?:bing)?|dab on)\b", re.I)),
+    ("headbang", re.compile(r"\b(head ?bang\w*|rock out|heavy metal|metal)\b", re.I)),
+    ("gorilla", re.compile(r"\b(gorilla|ape|beat (?:my|your|his|her) chest|king kong)\b", re.I)),
+    ("stinky", re.compile(r"\b(stinks?|stinky|smelly|what's that smell|pee-?yew|gross smell)\b", re.I)),
+    ("jog", re.compile(r"\b(jog(?:ging)?|go for a run|cardio day|morning run)\b", re.I)),
+    ("hula_hoop", re.compile(r"\b(hula ?hoop\w*)\b", re.I)),
+    ("shush", re.compile(r"\b(shh+|hush|keep (?:it|this) (?:quiet|down|a secret)|don't tell (?:anyone|anybody))\b", re.I)),
+    ("tightrope", re.compile(r"\b(tightrope|balanc\w+|wobbl\w+ on)\b", re.I)),
+    ("ballet", re.compile(r"\b(ballet|ballerina|pirouette|tutu|gracefully)\b", re.I)),
+    ("macarena", re.compile(r"\b(macarena)\b", re.I)),
+    ("dig", re.compile(r"\b(dig(?:ging)?|shovel\w*|bury it|buried treasure)\b", re.I)),
+    ("itchy", re.compile(r"\b(itch(?:y|ing)?|mosquito\w*|bug bites?|fleas?)\b", re.I)),
+    ("air_piano", re.compile(r"\b(piano|pianist|tickle the ivories)\b", re.I)),
+    ("raise_roof", re.compile(r"\b(raise the roof|turn it up|let's go+|make some noise)\b", re.I)),
+    ("superhero", re.compile(r"\b(super ?hero\w*|up,? up,? and away|to the rescue|save the day|with great power)\b", re.I)),
+    ("pom_poms", re.compile(r"\b(cheerlead\w*|pom-?poms?|give me an? [a-z]|go,? team)\b", re.I)),
+    ("tennis", re.compile(r"\b(tennis|racket|forehand|backhand|serve it|wimbledon)\b", re.I)),
     ("check_watch", re.compile(r"\b(look at the time|what time is it|running late|we're late|i'm late|"
                                r"tick tock|any second now)\b", re.I)),
     ("shake_head", re.compile(r"\b(no|nope|never|not true|wrong|myth|doesn't|don't|can't|won't|isn't)\b", re.I)),
     ("nod", re.compile(r"\b(yes|yep|exactly|true|right|really does|it works|correct|totally)\b", re.I)),
     ("think", re.compile(r"\b(imagine|maybe|wonder|what if|picture this|think about|guess|probably|could it)\b", re.I)),
-    ("count_off", re.compile(r"^\W*(first|second|third|next|finally)\b|\b(number|step|reason|clue|round) "
-                             r"(one|two|three|four|five|\d)\b", re.I)),
 ]
 MAX_GESTURE_SHARE = 0.6      # at most this share of her standing beats get a gesture (some calm is fine)
 
@@ -1830,7 +1865,10 @@ ROOMY = ("wave", "blow_kiss", "clap", "celebrate", "point", "dance", "spin", "st
          "air_guitar", "swoon", "overwhelmed", "reach_up", "push", "kick", "tantrum", "march", "boxing", "swim", "flap", "zombie",
         "airplane", "knee_slap", "shake_fist", "disco", "robot", "air_drums",
         "golf", "hula", "lasso", "jump_rope", "rawr", "kayak", "climb", "surf", "tug",
-        "surrender", "side_stretch", "squat", "penguin", "jumping_jacks", "dizzy", "karate_chop", "cast_spell")
+        "surrender", "side_stretch", "squat", "penguin", "jumping_jacks", "dizzy", "karate_chop", "cast_spell",
+         "bow_arrow", "arm_circles", "peekaboo",
+         "high_five", "shimmy", "gorilla",
+         "ballet", "macarena", "raise_roof", "superhero", "pom_poms", "tennis")
 
 
 def _special_cam(s):
