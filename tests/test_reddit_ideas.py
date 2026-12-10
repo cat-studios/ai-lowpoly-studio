@@ -175,3 +175,41 @@ class PostBody(unittest.TestCase):
         import ideas
         self.assertIsNone(ideas.blocked({"text": "Immortal man offers you his curse", "source": "reddit",
                                          "body": "he was killed by a gun"}))
+
+
+class Pictures(unittest.TestCase):
+    def test_redlib_picture_and_video_still(self):
+        import ideas
+        page = ('<div class="post"><h2 class="post_title"><a href="/r/a/comments/1/x/">A cat on a roof</a></h2>'
+                '<div class="post_media_content"><a href="/img/p.jpeg"><img src="/img/p.jpeg"/></a></div>'
+                '<div class="post_body post_preview"> </div></div>'
+                '<div class="post"><h2 class="post_title"><a href="/r/a/comments/2/y/">A dog surfing</a></h2>'
+                '<div class="post_media_content"><video src="/v/x.mp4" poster="/preview/s.jpg?a=1&#38;b=2"></video></div></div>')
+        a, b = ideas.redlib_items("a", page, "https://r")
+        self.assertEqual(a["image"], "https://r/img/p.jpeg")
+        self.assertEqual(b["image"], "https://r/preview/s.jpg?a=1&b=2")
+
+    def test_arctic_picture_and_text_wins(self):
+        import ideas
+        p = {"preview": {"images": [{"source": {"url": "https://i/big.jpg"},
+                                     "resolutions": [{"width": 108, "url": "https://i/s.jpg"}, {"width": 640, "url": "https://i/m.jpg?a&amp;b"}]}]}}
+        self.assertEqual(ideas.arctic_picture(p), "https://i/m.jpg?a&b")
+        self.assertEqual(ideas.arctic_picture({"url": "https://i.redd.it/x.png"}), "https://i.redd.it/x.png")
+        it = ideas._reddit_post("a", "T", 1, False, None, "some text", "https://i/m.jpg")
+        self.assertNotIn("image", it)                  # text posts aren't described
+
+
+class ClearAll(unittest.TestCase):
+    def test_clear_moves_db_to_trash(self):
+        import ideas, tempfile, pathlib
+        old = (ideas.DIR, ideas.DB)
+        with tempfile.TemporaryDirectory() as d:
+            ideas.DIR = pathlib.Path(d); ideas.DB = ideas.DIR / "ideas.json"
+            try:
+                ideas.save({"fetched": 5, "pulled": {"reddit": 4}, "ideas": [{"id": "a"}, {"id": "b"}]})
+                self.assertEqual(ideas.clear(), 2)
+                db = ideas.load()
+                self.assertEqual((db["ideas"], db["fetched"], db["pulled"]), ([], 5, {"reddit": 4}))
+                self.assertEqual(len(list((ideas.DIR / ".trash").glob("ideas-*.json"))), 1)
+            finally:
+                ideas.DIR, ideas.DB = old

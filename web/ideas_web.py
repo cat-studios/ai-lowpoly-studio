@@ -72,6 +72,10 @@ def handle(h, method, parts, *, submit, Job, root, jobs):
         if src and (src not in ideas.SOURCES or src == "mine"):
             return h.send_json({"error": f"unknown source {src}"}, 400)
         return h.send_json(start_fetch(submit, Job, root, jobs, src).to_dict())
+    if method == "POST" and arg == "clear":
+        if _running(jobs):
+            return h.send_json({"error": "ideas are being fetched - try again when that's done"}, 409)
+        return h.send_json({"cleared": ideas.clear()})
     if method == "POST" and not arg:
         b = h.body_json() or {}
         topic = " ".join(str(b.get("topic") or "").split())[:80]
