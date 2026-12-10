@@ -4,6 +4,7 @@ section headers."""
 import re
 
 import catalog
+import visual_plan
 from direct_lines import (  # noqa: F401
     GROUP_WORDS, LIE_ON_WORDS, cast_kind)
 from direct_places import (  # noqa: F401
@@ -930,7 +931,7 @@ def place_signs(shots, cast, auto=True, cap=MAX_AUTO_SIGNS):
 # about, with a small brass plate under it saying the year ("1477"). "[frame: the printing press / 1440]" asks for
 # one; a line that says a year gets one by itself (story videos), about its thing or the video's topic.
 MAX_FRAMES = 3
-FRAME_GAP = 2         # script lines between two automatic frames at least
+FRAME_GAP = 0         # script lines between two automatic frames at least (2 framed one invention of three, 2026-12-10)
 
 
 def frame_parts(asked, line, title):
@@ -946,7 +947,8 @@ def frame_parts(asked, line, title):
         subject, plate = "", (y.group(1) if y else "")
     if not subject:
         found = topic_thing(line, title)
-        subject = found[0] if found else re.sub(r"^(what|why|how|when|who|where)\b.*?\b(if|is|are|did|do|does|was|were)\s+",
+        said = visual_plan.thing_name(picture_words(line)).replace("_", " ")   # "the first telephone call"
+        subject = found[0] if found else said or re.sub(r"^(what|why|how|when|who|where)\b.*?\b(if|is|are|did|do|does|was|were)\s+",
                                                 "", str(title or ""), flags=re.I).strip(" ?!.")
     return subject[:60], str(plate).upper()[:14]
 

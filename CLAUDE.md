@@ -2161,10 +2161,16 @@ director re-run in dev on the tests' scripts; NOT yet re-rendered)
 - Your characters named in a script ("[+rosie enter] Rosie: ..." - puppygirl's profile name) become co-stars
   (`autodirect.characters_named`, in `/api/autodirect`, which drops them from the cast and returns `co_stars`; Custom
   Video, the random flow and batch keep them) - "rosie" was a thing to design.
-- Seen, not changed: the cat's chatty cutaways land on lines about something else (the desk, the wall); a frame needs
-  2 lines between years (one framed invention of three); a sit on "my chair" picks the bed when the chair faces the
-  wall; an imported crescent moon / spiky axolotl stand-in; software cutaways (git, vim) are boxes; writer nonsense
-  (Tamil-film rituals, a "BEST" countries list) from trending items.
+- Second round (the user: "do all of those"): cloud AI was on since 19:47 only (7 of 9 writing calls went there);
+  `openrouter_payload` sends `reasoning: {enabled: false}` (like Ollama's think false - an empty "length" answer
+  marked the model down and sent 5 minutes of writing to local AI); `llm_writer.drop_repeats` (60 % of a line's words
+  in an earlier line = gone; the last line may echo the first) replaces the exact-duplicate drop and runs on every
+  script; the cat's chatty cutaways skip lines pointing at something (`pet.POINTS`: this / that / my / look...); a
+  sit asks for its own kind even turned away (she sits facing the room) before another seat, and `sit` lasts its
+  line (`LINE_LONG`); `FRAME_GAP` 0 (each year of a list framed, `MAX_FRAMES` 3) and a frame's subject comes from its
+  line (`thing_name(picture_words)`, cut at is / was / could...); software names (git, vim, grep, linux, code...) are
+  `propwords.NOT_THINGS`. Not done: an imported crescent moon / spiky axolotl stand-in; writer nonsense from trending
+  items (cloud AI should help).
 
 ## Calmer cameras (2026-12-10, the user: "camera angles change too fast and things are out of frame";
 `tests/test_anim_variety.py` CameraPace; measured on 7 production videos; dev storyboard `zz_check_walk_office`)

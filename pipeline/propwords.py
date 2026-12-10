@@ -92,6 +92,8 @@ thunder thunderstorm hurricane tornado blizzard weather smoke steam vapor vapour
 starlight shadow darkness glow shine sparkle reflection light lights sky skies horizon atmosphere air sound noise
 orion constellation galaxy nebula aurora cosmos universe milky_way stars night day sunset sunrise
 review rating opinion comment vibe vibes mood concept theory meme trend joke story lesson plan idea feeling memory
+software app program code git github gitlab vim emacs grep linux unix kernel algorithm website internet wifi password
+data file files database cloud_storage api
 """) | {"milky", "way"}
 SURFACES = {"wall", "strip", "panel", "hull", "surface", "floor", "ceiling", "trim", "plating", "seam", "border",
             "background", "backdrop", "terrain", "ground", "texture", "pattern", "siding", "cladding", "edge", "layer",

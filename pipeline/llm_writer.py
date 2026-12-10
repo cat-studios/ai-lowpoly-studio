@@ -563,16 +563,6 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
         if n_fixed:
             log(f"  [writer] the check rewrote {n_fixed} weak line(s)")
         out, _ = tidy_writer_lines(out, character)
-        # the same words twice (the check's new line can repeat its neighbour - "He taps his paw..." x2)
-        seen, uniq = set(), []
-        for ln in out:
-            m = _LINE_HEAD.match(ln)
-            k = re.sub(r"\W+", " ", (m.group(2) if m else ln).lower()).strip()
-            if k and k in seen:
-                continue
-            seen.add(k)
-            uniq.append(ln)
-        out = uniq
     elif polish:
         out = polish_script(url, model, title, out, tone)
         out, _ = tidy_writer_lines(out, character)
@@ -580,7 +570,23 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
     if plan and visual and plan.get("visuals"):
         import visual_plan
         out = visual_plan.apply(out, plan["beats"], plan["visuals"], log=log, title=title)
-    return drop_off_overlays(limit_cutaways(out), off)
+    return drop_off_overlays(limit_cutaways(drop_repeats(out)), off)
+
+
+def drop_repeats(lines):
+    """A line saying what an earlier one said goes (the check's new line repeated its neighbour - "He taps his paw..."
+    x2; a rituals video ended on four lines of "Pip, which tiny ritual would you try?", 2026-12-10): 60 % of its words
+    already in one earlier line. The last line may echo the first (the loop ending)."""
+    kept, sets = [], []
+    for i, ln in enumerate(lines):
+        m = _LINE_HEAD.match(ln)
+        ws = set(re.findall(r"[a-z']{3,}", (m.group(2) if m else ln).lower())) - {"nya", "and", "the", "you", "that"}
+        last = i == len(lines) - 1
+        if ws and any(len(ws & o) >= max(2, 0.6 * len(ws)) for o in (sets[1:] if last else sets)):
+            continue
+        kept.append(ln)
+        sets.append(ws)
+    return kept
 
 
 def polish_script(url, model, title, lines, tone="funny", temperature=0.4):

@@ -16,6 +16,7 @@ DEFAULTS = {"on": True, "name": "Mochi", "pattern": "tabby", "fur": "#e8954a", "
             "collar": "#e0457a", "size": 1.0, "chatty": "normal"}
 PATTERNS = ("plain", "tabby", "tuxedo", "calico", "siamese", "socks")
 CHATTY = {"quiet": 0, "normal": 1, "lots": 2}
+POINTS = re.compile(r"\b(this|that|that's|these|those|here|there|look|see|my)\b", re.I)
 MAX_REACTS = 3          # bounces / spins to her lines a video
 DARK = "#2b2320"
 PINK = "#ff8fa8"
@@ -234,7 +235,10 @@ def add_to_episode(ep, cfg, log=print):
     if own_shots:                              # its own shots on lines that don't mention it (the middle ones)
         cands = [g for g in order[1:-1] if home[groups[g][0]] and g not in cut_lines | busy and len(groups[g]) > 1
                  and not any(shots[k].get("cutaway") or shots[k].get("speaker") or shots[k].get("bookend")
-                             for k in groups[g])]
+                             for k in groups[g])
+                 # not a line about something else: "That's my desk where the magic happens", "my chair and stare at
+                 # the wall" cut to the cat instead (feature tests 2026-12-10)
+                 and not POINTS.search(" ".join(str(shots[k].get("line") or "") for k in groups[g]))]
         step = max(1, len(cands) // (own_shots + 1))
         for g in cands[step - 1::step][:own_shots]:
             k = groups[g][-1]

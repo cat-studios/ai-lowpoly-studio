@@ -291,7 +291,10 @@ def openrouter_payload(payload, model):
             else m.get("content", "")
         msgs.append({"role": m.get("role", "user"), "content": content})
     out = {"model": model, "messages": msgs, "stream": False, "usage": {"include": True},   # = its cost in the answer
-           "temperature": float((payload.get("options") or {}).get("temperature", 0.8))}
+           "temperature": float((payload.get("options") or {}).get("temperature", 0.8)),
+           # like Ollama's "think": false - a thinking model spent the whole max_tokens thinking and answered
+           # nothing ("empty answer (length)"), which sent the next 5 minutes of writing to local AI (2026-12-10)
+           "reasoning": {"enabled": False}}
     if payload.get("format") == "json":
         out["response_format"] = {"type": "json_object"}
     cap = (payload.get("options") or {}).get("num_predict")
