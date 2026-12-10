@@ -1575,7 +1575,8 @@ def resolve_cutaways(ep, log=print):
             log(f"  cutaway (shot {i + 1}) '{text}' skipped - the line doesn't talk about it")
             continue
         if autodirect.is_abstract(subject or words) or PW.not_a_thing(" ".join(subject or words)) \
-                or VP.is_vague(" ".join(subject or words)):     # "[cutaway: a tiny thing]" was a 4/10 blob
+                or VP.is_vague(" ".join(subject or words)) \
+                or VP.wrong_sense(" ".join(subject or words), ep.get("title", "") + " " + said):   # "[cutaway: a tiny thing]" was a 4/10 blob
             # (also walls, ceilings, floors: production 2026-12-07's pet door Top 5 cut to "wall", "high wall",
             # "low wall" and "ceiling")
             shot.pop("cutaway", None)
