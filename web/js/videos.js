@@ -676,7 +676,7 @@ async function openVideoEditor(id) {
   const choicesFor = (obj, k) => {
     if (obj === "look" && k === "tint") return META.tints;
     if (obj === "captions" && k === "mode") return VE_MODES;
-    if (obj === "captions" && k === "style") return ["pixel", "boxed", "highlight", "gradient", "game"];
+    if (obj === "captions" && k === "style") return ["phrase", "pixel", "boxed", "highlight", "gradient", "game"];
     if (obj === "captions" && k === "effect") return META.effects;
     if (obj === "captions" && k === "font" && fontNames.length) return fontNames;
     if (obj === "branding" && k === "watermark_corner") return VE_CORNERS;

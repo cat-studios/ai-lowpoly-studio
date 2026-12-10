@@ -777,6 +777,9 @@ def hud_shots(shots, cap):
 # Sizes at least ~0.042 of the height (2026-12-08: 0.03 / 0.032 were unreadable on a phone at 216x384)
 CAPTION_STYLES = {
     "pixel": {},
+    # white sentence-case phrases of up to 5 words, cut where she pauses (2026-12-11, like the reference Reels)
+    "phrase": {"uppercase": False, "group": 5, "cycle": [], "size": 0.05, "position": 0.28, "outline": 1,
+               "color": "#ffffff", "shadow_color": "#101018"},
     "boxed": {"uppercase": False, "group": 6, "cycle": [], "size": 0.044, "position": 0.2, "box": True,
               "color": "#ffffff"},
     "highlight": {"uppercase": False, "group": 4, "cycle": [], "size": 0.042, "outline": 1, "key": True,
@@ -834,6 +837,21 @@ def caption_look(cap):
     out = {**cap, **style}
     if style and int(cap.get("group", 2) or 2) == 1:
         out["group"] = 1
+    return out
+
+
+def phrase_chunks(words, grp):
+    """Caption groups of up to `grp` words, each ending where the line pauses (a word ending in , . ! ? ; : or a
+    dash) - "upside down off the edge," / "like a bat." instead of "OKAY. LET / ME EXPLAIN". A longer run is cut
+    into even parts (8 words -> 4 + 4, never 6 + a lonely last word)."""
+    out, start = [], 0
+    for k, w in enumerate(words):
+        if k == len(words) - 1 or re.search(r"[,.!?;:\u2014\u2013-]$", w):
+            n = k + 1 - start
+            parts = -(-n // grp)
+            for i in range(parts):
+                out.append(range(start + n * i // parts, start + n * (i + 1) // parts))
+            start = k + 1
     return out
 
 
@@ -1045,13 +1063,14 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
         t = start
         marks = highlight_marks(words, cap.get("highlight_words"))       # 🧠 brain rot: the bank's words pop
         hl = ass_color(cap.get("highlight_color"), "#ffe14d")
+        chunks = phrase_chunks(ass_text(up(shot["line"])).split(), grp)
         if cap.get("key"):             # highlight style: one key word per group in yellow (not a bigger pop)
-            keys = {key_word(words, list(range(g0, min(len(words), g0 + grp)))) for g0 in range(0, len(words), grp)}
+            keys = {key_word(words, list(c)) for c in chunks}
             keys.discard(None)
         else:
             keys = set()
-        for g0 in range(0, len(words), grp):
-            chunk = range(g0, min(len(words), g0 + grp))
+        for chunk in chunks:
+            g0 = chunk[0]
             dur = shot["talk"] * sum(weights[k] for k in chunk) / total_w
             last = chunk[-1] == len(words) - 1
             if wt:                     # shown as the first word is said, until the next group's first word

@@ -79,7 +79,9 @@ class Kinds(unittest.TestCase):
         r = AD.direct("[pov: you are tired / after a long day, battery: you 12] Long day, huh?\n"
                       "[do:pat] Come here, you did so well today.\nSee? Back to full.", "cafe", title="POV: a long day",
                       **T.pacing("pov"))
-        self.assertTrue(all(s["camera"] == "pov" for s in r["shots"]))
+        cams = [s["camera"] for s in r["shots"]]        # POV every other line, other cameras between (2026-12-11)
+        self.assertEqual((cams[0], cams[-1]), ("pov", "pov"))
+        self.assertNotIn("pov", cams[1:-1])
         pats = [s for s in r["shots"] if s.get("line") and s.get("beat_group") == r["shots"][1].get("beat_group")]
         self.assertTrue(pats and all(s["action"] == "pat" for s in pats))     # the pat lasts the whole line
 

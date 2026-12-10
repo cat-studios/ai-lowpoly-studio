@@ -39,7 +39,7 @@ const S_TABS = {
   ]],
   captions: ["💬 Captions & title", [
     ["Caption style", [
-      ["captions.style", "Caption look", "select", { options: ["pixel", "boxed", "highlight", "gradient", "game"], labels: { game: "Game - one small word, yellow to orange, watermark under it", pixel: "Pixel - 2 UPPERCASE words, colour-cycled (classic)", boxed: "Boxed subtitles - sentences on a dark box", highlight: "Highlight - a few words, one key word yellow", gradient: "Gradient - small subtitles, letters cyan to pink to yellow" } }, "The kind of video can bring its own (POV and Talk show use their own). A video keeps the look it was first made with - change it per video in ✏️ Edit → Text."],
+      ["captions.style", "Caption look", "select", { options: ["phrase", "pixel", "boxed", "highlight", "gradient", "game"], labels: { phrase: "Phrase - white sentence-case phrases cut where she pauses (default)", game: "Game - one small word, yellow to orange, watermark under it", pixel: "Pixel - 2 UPPERCASE words, colour-cycled (classic)", boxed: "Boxed subtitles - sentences on a dark box", highlight: "Highlight - a few words, one key word yellow", gradient: "Gradient - small subtitles, letters cyan to pink to yellow" } }, "The kind of video can bring its own (POV and Talk show use their own). A video keeps the look it was first made with - change it per video in ✏️ Edit → Text."],
       ["captions.mode", "Words at a time", "select", { options: ["words", "line", "off"] }, "words = a few words at a time mid-screen (how many: the Create page's caption style), line = the whole line."],
       ["captions.font", "Font", "font", {}, "Any font installed in Windows."],
       ["captions.effect", "Entrance effect", "select", { options: () => META.effects }],

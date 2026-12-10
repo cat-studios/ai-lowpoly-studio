@@ -352,6 +352,16 @@ class CameraPace(unittest.TestCase):
         self.assertLessEqual(sum(a != b for a, b in zip(cams, cams[1:])), 1, cams)
         self.assertEqual(cams[0], cams[2])           # 6 words in: too soon
 
+    def test_a_far_shot_is_one_beat_then_in_to_her(self):
+        import direct_story as D
+        shots = [{"beat_group": 0, "line": "intro words"}] + \
+                [{"beat_group": 1, "line": "one two", "camera": "wide", "move": "pull_out", "action": "idle"}
+                 for _ in range(3)]
+        shots += [{"beat_group": g, "line": "x"} for g in (2, 3)]
+        D.steady_cameras(shots)
+        self.assertEqual([s["camera"] for s in shots[1:4]], ["wide", "waist", "waist"])
+        self.assertEqual(shots[1]["move"], "static")
+
     def test_walk_and_talk_one_camera_a_line_and_pauses_for_guests(self):
         import direct_story as D
         shots = [{"beat_group": g, "line": "hi there", "action": "idle"} for g in (0, 0, 0, 1, 1)]

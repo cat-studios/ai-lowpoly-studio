@@ -11,11 +11,11 @@ DAY = ("I woke up so happy today!\nThen my ice cream fell. I am so sad.\nNobody 
 
 
 class StoryWeather(unittest.TestCase):
-    def test_sad_lines_rain_outdoors_and_lose_party_confetti(self):
+    def test_no_automatic_rain_and_sad_lines_lose_party_confetti(self):
         shots = A.direct(DAY, "park", beat_words=0)["shots"]
-        self.assertEqual(shots[1].get("particles"), ["rain"])
-        self.assertEqual(shots[2].get("particles"), ["rain"])                # "party" gave it confetti
-        self.assertEqual(shots[3].get("particles"), ["confetti"])
+        self.assertIsNone(shots[1].get("particles"))                         # sad, outdoors: no rain any more
+        self.assertIsNone(shots[2].get("particles"))                         # "party" gave it confetti
+        self.assertEqual(shots[3].get("particles"), ["confetti"])            # "Party time!" asks for it
 
     def test_no_rain_indoors(self):
         self.assertIsNone(A.direct("I am so sad.", "cafe", beat_words=0)["shots"][0].get("particles"))

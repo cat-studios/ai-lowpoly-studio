@@ -23,7 +23,7 @@ class CapWord(unittest.TestCase):
 
 class Captions(unittest.TestCase):
     def ass(self, line, **cap):
-        c = dict(S.DEFAULTS["captions"], mode="words", group=2, hook_pop=False, hud=False, **cap)
+        c = dict(S.DEFAULTS["captions"], style="pixel", mode="words", group=2, hook_pop=False, hud=False, **cap)
         shots = [{"line": line, "talk": 2.0, "lead": 0.1}]
         timing = {"fps": 24, "total_frames": 72, "shots": [{"f0": 1, "n": 72}]}
         p = Path(tempfile.mkdtemp()) / "c.ass"

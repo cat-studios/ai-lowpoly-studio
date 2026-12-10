@@ -23,11 +23,11 @@ FESTIVE_FX = {"confetti", "hearts", "sparkles", "music_notes", "candy", "coins",
 
 def story_weather(shots, text, set_name):
     """Weather and time that follow the story, when the script didn't set them itself:
-    - sad lines outdoors: rain for that line (an indoor or unknown place gets none)
-    - a big celebration (celebrate / dance): confetti for that shot
+    - a sad line loses party confetti a word gave it
+    (no more automatic rain on sad lines or confetti on celebrations - 2026-12-11: confetti in "a person vanished
+    without a trace" and rain on an egg farm read as random; weather comes from the script's own words)
     - a whole day in one video ("a day in the life", "from morning to night"): the light goes day -> sunset ->
       night over the lines (only when no shot sets a light)."""
-    sets = catalog.all_sets()
     groups = {}
     for k, s in enumerate(shots):
         groups.setdefault(s.get("beat_group", f"s{k}"), []).append(k)
@@ -38,15 +38,6 @@ def story_weather(shots, text, set_name):
             for s in line:
                 if s.get("particles") and set(s["particles"]) <= FESTIVE_FX:
                     s.pop("particles")
-        if any("particles" in s for s in line) or any(s.get("cutaway") for s in line):
-            continue
-        sid = line[0].get("set", set_name)
-        if sad and _indoor(sid, sets) is False:
-            for s in line:
-                s["particles"] = ["rain"]
-        for s in line:
-            if s.get("action") in ("celebrate", "dance") and "particles" not in s:
-                s["particles"] = ["confetti"]
     if DAY_ARC.search(text or "") and not any(s.get("light") for s in shots):
         order = list(groups.values())
         n = len(order)
@@ -259,8 +250,10 @@ def labelled(asked):
     if pk:
         return pk[0], label
     ws = [w for w in re.findall(r"[a-z0-9]+", rest.lower()) if w not in LABEL_SKIP and w not in ("with", "saying", "says")]
-    noun = next((w for w in ws[::-1] if w in SHEETS or w in BOOKS), None) or (ws[-1] if ws else "paper")
-    return re.sub(r"[^a-z0-9_]+", "", noun)[:24] or "paper", label
+    noun = next((w for w in ws[::-1] if w in SHEETS or w in BOOKS or w in PACKAGES), None)
+    if not noun and ws:      # writing only on papers, books, packages: a phone / suitcase / plane saying "PACKED"
+        return re.sub(r"[^a-z0-9_]+", "", ws[-1])[:24], None    # was a cardboard sign over her face (2026-12-11)
+    return re.sub(r"[^a-z0-9_]+", "", noun or "paper")[:24] or "paper", label
 
 
 # ------------------------------------------------------------------ the magnifying glass (2026-12-05)
@@ -884,8 +877,9 @@ def _effective_sets(shots, base):
 
 
 def teaser(shots, title="", base=None):
-    """Copy the video's most absurd moment (35-90 % in, the start place only: a cutaway best, else her big reaction)
-    to the front as a silent shot, with an aside line after it. Returns True when it did."""
+    """Copy the video's most absurd moment (35-90 % in, the start place only) to the front as a silent shot, with an
+    aside line after it. Only a cutaway counts (2026-12-11: a reaction teaser was her celebrating in confetti from
+    far away - nothing to be curious about); a big reaction ranks among them. Returns True when it did."""
     import hashlib
     if not shots or len([g for g in _groups(shots)]) < 4 or shots[0].get("teaser"):
         return False
@@ -900,7 +894,7 @@ def teaser(shots, title="", base=None):
         sc = 3 if s.get("cutaway") else 2 if s.get("action") in BIG_ACTS else 0
         sc += 1 if s.get("expression") in ("surprised", "scared", "angry") else 0
         sc += 0.5 if s.get("camera") in ("closeup", "dramatic", "low") else 0
-        if sc >= 2 and (best is None or sc > best[0]):
+        if s.get("cutaway") and (best is None or sc > best[0]):
             best = (sc, k)
     if not best:
         return False
@@ -1981,6 +1975,7 @@ ANGLE_EVERY = 3
 PUNCH = ("waist", "closeup", "dramatic")        # waist up is the talking shot (the user's pick, 2026-12-07)
 LINE_START_ONLY = {"side", "high", "low", "tiny", "wide", "silhouette", "back", "macro", "top", "worm", "dutch",
                    "lead"}
+FAR = {"wide", "tiny", "high", "top"}    # she's small in these: one beat, then the line cuts in to her
 HOLD_WORDS = 8        # a camera holds at least this many words (~2.7 s) before the line cuts to another framing
                       # (4 = a new framing every ~1.3 s: too fast, the user 2026-12-10); and only once a line
 ROOMY = ("wave", "blow_kiss", "clap", "celebrate", "point", "dance", "spin", "stretch", "show_big", "jump",
@@ -2043,8 +2038,10 @@ def steady_cameras(shots):
                         cam = "waist"                    # not two far / odd angles on lines in a row
                     else:
                         far_line = li
-                elif s.get("move") in ("orbit", "pull_out") and cam in PUNCH:
+                elif s.get("move") == "orbit" and cam in PUNCH:
                     s["move"] = "static"
+                if s.get("move") == "pull_out":
+                    s["move"] = "static"                 # a pull-out ended with her a speck (2026-12-11)
                 # waist / closeup / medium / dramatic are all straight-on at her: a video of only those looked like
                 # one long shot (production 2026-12-08, a stomach video). Every ANGLE_EVERY lines opens on a really
                 # different view, and two lines in a row never open on the same framing
@@ -2058,7 +2055,7 @@ def steady_cameras(shots):
             elif prev_cam == "macro":
                 cam = "closeup"                          # the eyes are a flash, not a whole line (production
                 s["move"] = "static"                     # 2026-12-10: three beats of eyes through a header)
-            elif prev_cam and (held < HOLD_WORDS or reframed):
+            elif prev_cam and prev_cam not in FAR and (held < HOLD_WORDS or reframed):
                 cam = prev_cam                           # too soon for a new framing: the same camera carries on
                 s["move"] = "static"
             else:

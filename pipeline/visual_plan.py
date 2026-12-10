@@ -76,7 +76,7 @@ starts stops resets reset wakes wake sleeps runs jumps appears appear vanishes v
 fade lights hums hum shakes shake wobbles wobble leaks leak drips drip changes change becomes become sits stands
 lies hangs hang tilts tilt cools warms heats fills empties""".split())
 NUMBERS = set("""zero one two three four five six seven eight nine ten eleven twelve hundred thousand million billion
-first second third fourth fifth half dozen""".split())
+first second third fourth fifth half dozen multiple several many few""".split())
 # her own body is never a separate thing ("her giant paw blocking the inch")
 SPLIT = re.compile(r"\s*(?:,|;|/|\+|&|\bthen\b|\band\b|\bor\b|\bplus\b|\bnext to\b)\s*", re.I)
 BODY = {"paw", "paws", "tail", "tails", "whisker", "whiskers", "fur"}
@@ -290,13 +290,14 @@ TECH_RX = re.compile(r"\b(linux|ubuntu|debian|windows|macos|systemd|kernel|termi
 TECH_SENSES = set("""shell loop script cover command line text bug virus worm cookie cache stack thread pipe socket port
 root branch tree key driver window mouse cloud field record tab cell string table menu file folder bit byte boot
 process service daemon kernel container image instance node packet token session patch build release library
-package module function class object variable array queue heap trash bin memory chain service step tool""".split())
+package module function class object variable array queue heap trash bin memory chain service step tool
+terminal desktop icon cursor screenshot""".split())   # a "desktop with icons" was a yellow block (2026-12-11)
 
 
 def wrong_sense(name, context=""):
     """True when `context` is computer talk and the thing's head word means something else there."""
     ws = thing_name(str(name or "").replace("_", " ")).split("_")      # "sea shell" / "computer mouse" are real things
-    return bool(TECH_RX.search(str(context or ""))) and all(PW.singular(w) in TECH_SENSES for w in ws if w)
+    return bool(TECH_RX.search(str(context or ""))) and all(PW.singular(w) in TECH_SENSES for w in ws if w and w != "with")
 
 
 def is_junk(name, title=""):

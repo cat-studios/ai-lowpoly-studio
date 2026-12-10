@@ -58,9 +58,13 @@ class ColdOpen(unittest.TestCase):
         shots = [{"line": f"line {i}", "action": "shrug" if i == 4 else "idle", "beat_group": i} for i in range(8)]
         self.assertFalse(direct_story.teaser(shots, "t"))
 
+    def test_a_reaction_alone_is_no_cold_open(self):
+        shots = [{"line": f"line {i}", "action": "celebrate" if i == 4 else "idle", "beat_group": i} for i in range(8)]
+        self.assertFalse(direct_story.teaser(shots, "t"))
+
     def test_keeps_the_opening_light(self):
         shots = [{"line": f"line {i}", "beat_group": i, "light": "stage" if i == 0 else None,
-                  "action": "surprised" if i == 4 else "idle"} for i in range(8)]
+                  "cutaway": "a dragon" if i == 4 else None} for i in range(8)]
         self.assertTrue(direct_story.teaser(shots, "t"))
         self.assertEqual((shots[0]["light"], shots[1]["light"]), ("stage", "stage"))
 

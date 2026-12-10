@@ -608,7 +608,13 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
     if montage_end:                        # the last line as a burst of quick cuts
         direct_story.montage_end(shots)
     if camera in catalog.CAMERAS:          # a template that films the whole video one way ("Talk to you": selfie)
-        for s in shots:                    # - also over the writer's own camera words ([wide] broke the phone call)
+        line_no = {}                       # - also over the writer's own camera words ([wide] broke the phone call)
+        for k, s in enumerate(shots):
+            line_no.setdefault(s.get("beat_group", ("_", k)), len(line_no))
+        for k, s in enumerate(shots):
+            # POV only every other line: 40 s of one locked camera was the dullest video of a review (2026-12-11)
+            if camera == "pov" and line_no[s.get("beat_group", ("_", k))] % 2:
+                continue
             if not s.get("cutaway") and not s.get("show"):
                 s["camera"], s["move"] = camera, "static"
                 if s.get("action") in catalog.MOVE_ANIMS:
@@ -629,7 +635,7 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
                     s.pop("hud")
     if story_fx:                           # a recap line cuts back to each thing it names
         direct_story.recap_cutaways(shots, cast)
-    if camera not in catalog.CAMERAS and not vibe and not montage_end and not cams:
+    if (camera not in catalog.CAMERAS or camera == "pov") and not vibe and not montage_end and not cams:
         direct_story.steady_cameras(shots)     # one camera a line: beats punch in / out, no angle every 2 words
         direct_story.frame_holds(shots, cast)  # a close-up while she holds something cut the thing out of frame
     for s in shots:

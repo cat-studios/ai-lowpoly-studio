@@ -36,7 +36,12 @@ class Styles(unittest.TestCase):
         style = next(ln for ln in t.splitlines() if ln.startswith("Style: Caption,"))
         self.assertEqual(style.split(",")[15], "3")   # BorderStyle 3 = a box
         self.assertIn("Hello guests", t)              # sentence case
-        self.assertEqual(len(dialogue(t)), 2)
+        self.assertEqual(len(dialogue(t)), 3)         # cut at the comma, the rest in two even halves
+
+    def test_phrase_is_the_default(self):
+        t = ass(S.DEFAULTS["captions"]["style"])
+        texts = [R.re.sub(r"\{[^}]*\}", "", ln.split(",,", 2)[-1]) for ln in dialogue(t)]
+        self.assertEqual(texts, ["Hello guests", "I want to play", "a game with you"])
 
     def test_highlight_one_key_word_a_group(self):
         t = ass("highlight")
