@@ -13,7 +13,8 @@ SETTINGS_FILE = ROOT / "config" / "settings.json"
 CHAR_DIR = ROOT / "assets" / "characters"
 
 DEFAULTS = {
-    "review_v": 1,                       # settings changes from reviews applied once (load_settings)
+    "review_v": 1,
+    "looks_random": [],                  # look presets a new video picks one of by chance ([] = Settings' own look)                       # settings changes from reviews applied once (load_settings)
     "active_character": "catgirl",
     "language": "en",                     # the finished videos' language (catalog.LANGUAGES); episodes can override
     "render": {"width": 216, "height": 384, "fps": 30,
@@ -235,6 +236,11 @@ LOOK_PRESETS = {
                   "dither": False, "bloom": 0.15, "tint": "none", "sharp_pixels": True,
                   "hd_res": [360, 640], "samples": 4},
 }
+# the look before soft light (2026-12-11, the user: "add the old style as a classic filter"): N64 Haze, flat-lit,
+# round blob shadows. Every other preset turns soft light (back) on, so picking one after Classic doesn't keep it off.
+LOOK_PRESETS["Classic"] = {**LOOK_PRESETS["N64 Haze"], "soft_light": False}
+for _p in LOOK_PRESETS.values():
+    _p.setdefault("soft_light", True)
 TINTS = ["none", "warm", "cool", "purple", "sunset", "pink", "sepia", "noir", "gameboy"]
 CAPTION_EFFECTS = ["none", "pop", "bounce", "fade"]
 

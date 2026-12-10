@@ -10,6 +10,7 @@ import importlib
 import json
 import mimetypes
 import os
+import random
 import re
 import shutil
 import subprocess
@@ -526,7 +527,11 @@ def remember_look(path):
         return
     cfg = S.load_settings()
     changed = False
-    if "look" not in ep and "look_preset" not in ep:
+    pool = [p for p in cfg.get("looks_random") or [] if p in S.LOOK_PRESETS]
+    if "look" not in ep and "look_preset" not in ep and pool and not ep.get("look_usual"):
+        ep["look_preset"] = random.choice(pool)          # one of the looks ticked 🎲 in Settings -> Look
+        changed = True
+    elif "look" not in ep and "look_preset" not in ep:
         ep["look"] = json.loads(json.dumps(cfg["look"]))
         changed = True
     for key in ("captions", "branding"):
