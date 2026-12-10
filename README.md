@@ -1112,7 +1112,10 @@ low resolution (so they're pixelated with the picture), a short white phrase at 
 actually says it (the voice engines report when every word is spoken); the title is two lines at the top, white then
 yellow. Optional: a quick dark flash where a new line starts (Settings -> "Dark flash between lines", off by default -
 it read as a glitch). **Soft light** (Settings -> Look, on by default): the sun shades her and the room and casts
-soft shadows, like a lit low-poly scene; off = the old flat look with round blob shadows.
+soft shadows, like a lit low-poly scene; off = the old flat look with round blob shadows (also the **Classic** look).
+Settings -> Look shows an example picture of every look; tick **🎲 Random** on the ones you like and each new video
+gets one of them by chance (none ticked = your own look every time; Custom Video's "My usual look" always keeps yours).
+After changing a preset, `python pipeline/look_previews.py` redraws the pictures.
 
 Two camera options (Settings -> Look, both off unless you switch them on; an episode's look can set them too):
 **Background blur** (`"dof": true`) - the camera focuses on her and the background goes soft, most in close-ups and

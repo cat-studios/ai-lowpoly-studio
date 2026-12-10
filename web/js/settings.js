@@ -659,8 +659,11 @@ function drawSettingsTab(st) {
       return;
     }
     const main = S_TAB === "maintenance" ? maintenanceHtml()
-      : (S_TAB === "look" ? `<div class="panel"><h3>Presets</h3><div class="presets">${Object.keys(META.presets).map((p) => `<button data-preset="${esc(p)}">${esc(p)}</button>`).join("")}</div>
-          <p class="muted small" style="margin:0">A preset fills in the values below - tweak anything, then Save. Each video can also pick its own look.</p></div>` : "")
+      : (S_TAB === "look" ? `<div class="panel"><h3>Presets</h3><div class="look-cards">${Object.keys(META.presets).map((p) => `<div class="look-card">
+            <img src="/static/looks/${p.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "")}.jpg" alt="${esc(p)}" loading="lazy">
+            <b>${esc(p)}</b><button data-preset="${esc(p)}">Use</button>
+            <label class="small"><input type="checkbox" data-lrand="${esc(p)}" ${(st.looks_random || []).includes(p) ? "checked" : ""}> 🎲 Random</label></div>`).join("")}</div>
+          <p class="muted small" style="margin:0">Use fills in the values below - tweak anything, then Save. Tick 🎲 Random on the looks you like: each new video then gets one of them by chance (none ticked = your look below for every video). Each video can also pick its own look.</p></div>` : "")
         + (groups || []).map(group).join("")
         + (S_TAB === "ai" ? `<div class="panel"><div class="btns" style="margin:0"><button id="t-ollama">🖥 Test Ollama</button></div><div id="t-out" class="small" style="margin-top:8px"></div></div>` : "")
         + (S_TAB === "comfy" ? `<div class="panel"><div class="btns" style="margin:0"><button id="t-comfy">🖼 Check ComfyUI</button></div><div id="t-out" class="small" style="margin-top:8px"></div></div>` : "")
@@ -675,6 +678,11 @@ function drawSettingsTab(st) {
     settingsNav(); drawSettingsTab(st); window.scrollTo({ top: 0 });
   });
 
+  $$("[data-lrand]", body).forEach((c) => c.onchange = () => {
+    const keep = (st.looks_random || []).filter((x) => x !== c.dataset.lrand);
+    st.looks_random = c.checked ? [...keep, c.dataset.lrand] : keep;
+    settingsDirty(true);
+  });
   $$("[data-preset]", body).forEach((b) => b.onclick = () => { st.look = { ...st.look, ...JSON.parse(JSON.stringify(META.presets[b.dataset.preset])) }; settingsDirty(true); drawSettingsTab(st); toast(`${b.dataset.preset} applied - Save to keep it`); });
   $$("[data-key]", body).forEach((el) => el.addEventListener(el.tagName === "SELECT" || el.type === "checkbox" ? "change" : "input", () => {
     const key = el.dataset.key;

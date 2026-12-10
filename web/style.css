@@ -177,6 +177,9 @@ details summary { cursor: pointer; color: var(--text2); }
 .setcard .btns { margin-top: 8px; gap: 4px; }
 .setcard .btns button { padding: 4px 8px; font-size: 12px; }
 .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.look-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 12px; margin-bottom: 12px; }
+.look-card { display: flex; flex-direction: column; gap: 6px; }
+.look-card img { width: 100%; aspect-ratio: 9 / 16; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
 input[type=color] { width: 48px; height: 30px; padding: 0; border: 1px solid var(--line); border-radius: 6px;
   background: var(--panel2); }
 

@@ -2253,6 +2253,16 @@ CameraPace, `test_hook_and_focus`, `test_caption_styles`, `test_reel_styles`; NO
   it (`SUN_WARM`; a video with light changes keeps its keyed colours), tones prepare_character's 0.55 emission down to
   `HER_GLOW` 0.25 (her, VRoid actors), dims / cools the ambient light (`AMBIENT_TINT`, its colour - the strength is
   keyed), hides the blob shadows (real ones now) and turns on AO where EEVEE has it. Off = the old flat look.
+- **Classic + look pictures + random looks** (the user: "add the old style as a classic filter... previews showing
+  each look... the generator can auto select a random filter"; `tests/test_looks.py`; browser-checked in dev, desktop +
+  phone): `settings.LOOK_PRESETS["Classic"]` = N64 Haze + `soft_light: False`; every other preset gets `soft_light:
+  True` (picking one after Classic turns it back on). `pipeline/look_previews.py` runs `assets/looks/soft.png` /
+  `flat.png` (dev storyboard frames of her in the living room, 540x960) through each preset's picture chain (a copy of
+  run_episode's final encode without captions / wipes / fades - keep both in step) -> `web/looks/<slug>.jpg` (in the
+  repo; run it again after changing a preset). Settings -> Look's Presets panel = picture cards (Use + a 🎲 Random
+  tick) -> settings `looks_random` (list of preset names). `server.remember_look`: a video's first render with no look
+  of its own and a non-empty pool gets `look_preset` = one of them by chance; Custom Video's "My usual look" sets
+  `look_usual` so it keeps Settings' look.
 
 ## Fewer things, the right sense (2026-12-10, the user: "too many props and props that do not fit... the linux ones
 said shell but spawned sea shells"; `tests/test_review_fixes_1210.py`; the day's tech scripts directed again offline)

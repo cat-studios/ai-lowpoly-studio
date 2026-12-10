@@ -480,7 +480,7 @@ async function openCustomWizard() {
               captions: { ...(CS.ep.captions || {}), ...CAP_STYLES[W.cap].caps } };
             if (W.character) ep.character = W.character;
             if (W.co_stars.length) ep.co_stars = W.co_stars;
-            if (W.look) ep.look_preset = W.look;
+            if (W.look) ep.look_preset = W.look; else ep.look_usual = true;   // "My usual look": no random look
             if (W.language) ep.language = W.language;
             if (brainrotOn()) ep.brainrot = true;               // 🧠 one word per caption at render
             if (W.hookStyle) ep.hook_style = W.hookStyle;        // the opening the writer was asked for (📊 Stats)
