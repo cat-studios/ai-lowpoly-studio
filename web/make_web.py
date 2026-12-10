@@ -67,7 +67,8 @@ def handle(h, method, parts):
                                                   if b.get("brainrot") else None),
                                         hook_style=hook_style,
                                         facts_first=templates.wants_facts(b.get("template")),
-                                        game=templates.wants_game(b.get("template")))
+                                        game=templates.wants_game(b.get("template")),
+                                        extras=templates.extras(b.get("template")))
             import igreply
             cta = igreply.resolve_cta(b.get("cta"), b.get("title") or "")
             if cta:                       # the keyword ending ("Comment VOLCANO and I'll send you the wallpaper!")

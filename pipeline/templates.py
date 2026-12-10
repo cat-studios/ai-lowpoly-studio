@@ -318,7 +318,7 @@ TEMPLATES = {
         "caption_style": "highlight",
         "desktop": True,
         "place": "a cozy pastel bedroom with a desk and a glowing computer",
-        "direct": {"beat_words": 5, "walk_every": 0, "move_every": 0, "wipe_every": 0, "topic": False},
+        "direct": {"teaser": False, "beat_words": 5, "walk_every": 0, "move_every": 0, "wipe_every": 0, "topic": False},
     },
     # the user, 2026-12-03, from a polished duo Reel: two friends in a moving op-art world, more movement than words
     "duo_vibe": {
@@ -435,13 +435,39 @@ def get(tid):
     return TEMPLATES.get(str(tid or ""), TEMPLATES[DEFAULT])
 
 
+# The on-screen extras a kind of video may use - two at most (the user, 2026-12-10: videos "feel a bit all over the
+# place": every video had meters, emotes, headers, sound words, framed pictures, signs and things beside her at
+# once). HUD kinds (overlays.KINDS: meter, count, tag, label, bubble, header, arrow, pov, dialog, card, hp, gauge)
+# and studio additions: emotes (automatic ones), stickers (sound words), things (show_topic), frames (automatic
+# framed pictures), signs (automatic place signs). Everything else is left out of that video - the script's own
+# brackets too. The kind's content itself (Top 5 cutaways, How it works models, cosy hats / magnifiers) isn't an extra.
+EXTRAS = {
+    "what_if": ("emotes", "things"), "how_it_works": ("emotes", "stickers"), "quick_facts": ("header", "things"),
+    "mini_story": ("emotes", "signs"), "top_five": ("header", "things"), "myth_or_fact": ("header", "things"),
+    "this_or_that": ("things", "stickers"), "guess_what": ("header", "things"), "conversation": ("emotes", "stickers"),
+    "talk_to_you": ("meter", "bubble"), "pov": ("pov", "meter"), "cosy_explainer": ("hp", "gauge"),
+    "talk_show": ("pov", "emotes"), "walk_talk": ("emotes", "stickers"), "gadget_story": ("label", "count"),
+    "deep_theory": ("frames", "things"), "desktop": ("dialog", "emotes"), "duo_vibe": ("emotes", "stickers"),
+    "fake_lore": ("card", "things"), "couch_date": ("emotes", "stickers"),
+}
+HUD_EXTRAS = ("meter", "count", "tag", "label", "bubble", "header", "arrow", "pov", "dialog", "card", "hp", "gauge")
+
+
+def extras(tid):
+    """The extras a kind of video uses (unknown / empty = the default kind's)."""
+    return set(EXTRAS.get(str(tid or "") if str(tid or "") in TEMPLATES else DEFAULT, ()))
+
+
 MOOD_KEYS = ("camera", "weather", "light", "line_voice", "loop_end", "calm", "stroll", "vibe", "montage_end",
-             "places", "fisheye", "couch", "cams", "topic")   # kept with beats off too
+             "places", "fisheye", "couch", "cams", "topic", "extras", "teaser", "deadpan")   # kept with beats off too
 
 
 def pacing(tid, beats_on=True):
     """autodirect.direct keyword arguments for a template (beats off = one shot per line, no walks/beats)."""
     d = dict(get(tid)["direct"])
+    d["extras"] = sorted(extras(tid))
+    d.setdefault("teaser", True)           # the absurd moment first (direct_story.teaser) - Desktop meme: off
+    d.setdefault("deadpan", True)
     if not beats_on:
         d = {"beat_words": 0, "walk_every": 0, "move_every": 0, "wipe_every": 0,
              **{k: d[k] for k in MOOD_KEYS if d.get(k) or (k == "topic" and k in d)}}
