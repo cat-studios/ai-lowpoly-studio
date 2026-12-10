@@ -157,3 +157,21 @@ class PullMore(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PostBody(unittest.TestCase):
+    def test_redlib_and_arctic_bodies(self):
+        import ideas
+        page = ('<div class="post" id="a"><h2 class="post_title"><a href="/r/whatif/comments/x/y/">What if rain was soup?</a>'
+                '</h2><div class="post_score" title="12">12</div><div class="post_body post_preview"><div class="md">'
+                '<p>Hot &amp; <b>salty</b>, every day.</p></div></div></div>')
+        it = ideas.redlib_items("whatif", page, "https://r")[0]
+        self.assertEqual(it["body"], "Hot & salty, every day.")
+        a = ideas.arctic_items("whatif", {"data": [{"id": "q", "title": "What if cats ran?", "score": 3,
+                                                     "selftext": "Like **real** [jobs](https://x.y)"}]})[0]
+        self.assertEqual(a["body"], "Like real jobs")
+
+    def test_body_not_blocked(self):
+        import ideas
+        self.assertIsNone(ideas.blocked({"text": "Immortal man offers you his curse", "source": "reddit",
+                                         "body": "he was killed by a gun"}))

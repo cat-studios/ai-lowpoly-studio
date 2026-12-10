@@ -271,7 +271,10 @@ def reddit_subs(cfg):
     return out
 
 
-def _reddit_post(sub, title, score, nsfw, link):
+REDDIT_BODY = 300        # characters of a post's text the AI reads with its title
+
+
+def _reddit_post(sub, title, score, nsfw, link, body=""):
     """One post -> a trending item (None when it isn't wanted). NSFW posts are kept (adult audience)."""
     import html
     title = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", str(title or "")))).strip()
@@ -279,8 +282,13 @@ def _reddit_post(sub, title, score, nsfw, link):
     if not title or (only and not only.search(title)):
         return None
     title = re.sub(r"^(TIL|ELI5|TIFU|PSA|CMV)\s*[:\-–]?\s*((that|about|of)\s+)?", "", title, flags=re.I).strip()
-    return {"text": title[:200], "context": f"r/{sub}, {int(score or 0)} upvotes" + (", NSFW" if nsfw else ""),
-            "source": "reddit", "region": "WW", "where": f"r/{sub}", "score": int(score or 0), "url": link}
+    body = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", html.unescape(re.sub(r"<[^>]+>", " ", str(body or ""))))  # [text](link)
+    body = re.sub(r"\s+([,.!?;:])", r"\1", re.sub(r"\s+", " ", re.sub(r"https?://\S+|[*_#>~`]+", " ", body))).strip()
+    it = {"text": title[:200], "context": f"r/{sub}, {int(score or 0)} upvotes" + (", NSFW" if nsfw else ""),
+          "source": "reddit", "region": "WW", "where": f"r/{sub}", "score": int(score or 0), "url": link}
+    if body and body.lower() not in ("[removed]", "[deleted]"):
+        it["body"] = body[:REDDIT_BODY]      # the post's own words: the setup is often there, not in the title
+    return it
 
 
 def redlib_items(sub, page, base):
@@ -300,7 +308,8 @@ def redlib_items(sub, page, base):
         path, title = links[-1]
         sc = re.search(r'class="post_score" title="(-?\d+)"', block)
         nsfw = bool(re.search(r'class="[^"]*\bnsfw\b', block))
-        it = _reddit_post(sub, title, sc.group(1) if sc else 0, nsfw, base.rstrip("/") + path)
+        bd = re.search(r'<div class="post_body[^"]*">(.*?)</div>', block, re.S)
+        it = _reddit_post(sub, title, sc.group(1) if sc else 0, nsfw, base.rstrip("/") + path, bd.group(1) if bd else "")
         if it:
             out.append(it)
     return out[:REDDIT_PER_SUB]
@@ -334,7 +343,7 @@ def arctic_items(sub, d):
     out = []
     for p in posts:
         link = f"https://www.reddit.com/r/{sub}/comments/{p['id']}/" if p.get("id") else None
-        it = _reddit_post(sub, p.get("title"), p.get("score"), p.get("over_18"), link)
+        it = _reddit_post(sub, p.get("title"), p.get("score"), p.get("over_18"), link, p.get("selftext"))
         if it:
             out.append(it)
         if len(out) >= REDDIT_MAX_SUB:
@@ -513,9 +522,12 @@ def pick_ideas(items, ollama, log=print, batch=30, generous=False):
     `generous` (one source pulled on purpose): keep every item that could work."""
     import llm
     out = []
+    if any(it.get("body") for it in items):
+        batch = min(batch, 15)               # with post texts 30 items overflow a 4k context (the prompt's start is cut)
     for k in range(0, len(items), batch):
         chunk = items[k:k + batch]
         listing = "\n".join(f"{i}. [{it['source']}] {it['text']}" + (f" ({it['context'][:120]})" if it.get("context") else "")
+                            + (f" - post: {it['body']}" if it.get("body") else "")
                             for i, it in enumerate(chunk))
         ask = f"Trending items:\n{listing}" + ("\n\nThese were picked on purpose: keep EVERY item that could become a "
                                               "video - at least half of them." if generous else "")

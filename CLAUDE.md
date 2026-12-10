@@ -1281,6 +1281,11 @@ from dev against the user's Redlib and Arctic Shift, not yet run from production
   keep EVERY Reddit item that could work and never to mention the catgirl in topic / angle; `pick_ideas(generous=)`
   (a one-source pull) asks for at least half; a batch whose answer fails is asked once more (cooler) unless the AI is
   off. Live in dev with the user's two subreddits: 80 posts -> 71 after the words -> 23 ideas in 26 s.
+- **Post bodies** (the user, 2026-12-10: the AI only saw titles; `tests/test_reddit_ideas.py` PostBody): `_reddit_post(body=)`
+  -> item `body` (`REDDIT_BODY` 300 chars, tags / markdown links / urls out) from Redlib's list page (`div.post_body
+  post_preview`, no extra fetches) and Arctic Shift's `selftext`; `pick_ideas` lists it as " - post: ..." and drops to
+  15 items a batch when bodies are present (30 overflowed a 4k context). Kept out of `blocked()` (a body saying
+  "you die" isn't a reason to drop a hypothetical). Live: 14 of 15 r/hypotheticalsituation posts had one, angles use it.
 - **Reddit first** (the user, 2026-12-07: "it has way more unique ideas"; `tests/test_reddit_first.py`):
   `weekly.pick` (auto-make, weekly plan) uses the pool in tiers - starred, then `PREFER_SOURCES` (reddit), then the
   rest - each used up before the next, kinds mixed inside a tier; `ideas.fresh` (the 🔥 cards) sorts the same way. Random videos take their topic from the ideas too (2026-12-09, the user: "a lot of the random videos do not use the ideas from reddit"): idle auto-make gives each random item a left-over `weekly.pick` idea (`randomvid.item(idea=)` - topic, angle, id so it's marked used; the topic cards only when none is left) and the browser's 🎲 topic step deals two 🔥 idea cards of three.
