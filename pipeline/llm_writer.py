@@ -207,7 +207,7 @@ def game_rule(n):
             "- the chain: start from a problem the viewer really has, then each beat is a fix they can SEE that causes "
             "the next, bigger problem ('Except...', 'But now...', 'So naturally...'). The fixes pile up - each new "
             "beat builds on the last one, never a new topic. The second-to-last beat names the fixes in order (a "
-            "quick recap: 'a driving bed, an outlet robot, a cooling tower'), the last is a short sign-off of 2-5 "
+            "quick recap: '<fix 1>, <fix 2>, <fix 3>' - THIS video's own fixes), the last is a short sign-off of 2-5 "
             "words.\n")
 
 
