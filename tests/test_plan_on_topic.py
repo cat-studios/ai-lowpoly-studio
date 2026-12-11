@@ -47,3 +47,17 @@ class OnTopic(unittest.TestCase):
         self.assertIn("REAL consequence", W.game_rule(8, what_if=True))
         self.assertNotIn("REAL consequence", W.game_rule(8))
         self.assertIn("hold nothing", templates.get("fake_lore")["script"])
+
+
+class StepNames(unittest.TestCase):
+    def test_step_names_said_out_loud_are_caught(self):
+        lines = ["Lavender: Your name can vanish from a bill!", "Pip: So what's the big question here?",
+                 "Lavender: Here's the head fake.", "Pip: Wait, who types the name in?"]
+        self.assertEqual(W.role_lines(lines), [1, 2])
+        self.assertLess(W.score_script(lines, 0, "How does your name disappear from a bill?", [], 4),
+                        W.score_script([lines[0], lines[3]] * 2, 0, "How does your name disappear from a bill?", [], 4))
+
+    def test_prompts_say_it(self):
+        with mock.patch("llm.chat_json", return_value={}) as cj:
+            W.plan_script("u", "m", "A title", {"name": "Lavender"}, 6, "funny")
+        self.assertIn("Never say the plan's step names", cj.call_args[0][2])

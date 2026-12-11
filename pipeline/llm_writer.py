@@ -149,7 +149,7 @@ def plan_script(url, model, title, character, lines, tone, extra="", facts="", t
               + ("animated characters talk" if names else "one animated character talks to the camera")
               + ". Before anything is written, decide WHAT happens, line by line.\n" + cast_rule
               + (game_rule(n, chain=game == "chain", what_if=bool(re.match(r"\s*what if\b", str(title), re.I)))
-                 if game else "") + loop_rule(n, game) +
+                 if game else "") + loop_rule(n, game) + NO_ROLES +
               "Every beat follows from the one before (cause -> effect, or the next step of the answer) and stays on "
               "the title's topic - nothing random, no new people or places unless the notes ask for them.\n"
               "The answer to the title must be true; use the background facts when they're given (for a 'what if', "
@@ -318,6 +318,24 @@ STIFF = re.compile(r"(?i)\b(i am|i do not|do not|does not|did not|cannot|will no
                    r"it is not|that is|let us|as you know|i will|i would like)\b")
 
 
+# the plan's step names said out loud (Haiku's script, 2026-12-12: "Pip: So what's the big question here?") - a
+# better model follows the plan too literally
+ROLE_SAID = re.compile(r"(?i)\b(big question|the stakes|head fake|re-?hook|the hook|the punchline|plot twist|"
+                       r"cold open|the game is|the payoff|the setup)\b")
+NO_ROLES = ("Never say the plan's step names (hook, stakes, big question, head fake, re-hook, punchline) or talk about "
+            "the video itself - DO each step: ask the real question, make the real turn.\n")
+
+
+def role_lines(lines):
+    """0-based numbers of lines that say a plan step's name (ROLE_SAID)."""
+    out = []
+    for i, ln in enumerate(lines):
+        m = _LINE_HEAD.match(ln)
+        if ROLE_SAID.search(m.group(2) if m else ln):
+            out.append(i)
+    return out
+
+
 def stiff_lines(lines):
     """0-based numbers of lines that read like a textbook (STIFF) or run past 16 words."""
     out = []
@@ -386,6 +404,7 @@ def score_script(lines, bad, title, beats=(), want=6):
     sc -= sum(1.0 for t in spoken if len(t.split()) > 16)
     sc -= 0.6 * sum(1 for t in spoken if STIFF.search(t))
     sc -= 2.0 * len(third_person_lines(lines))
+    sc -= 2.0 * len(role_lines(lines))
     if len(spoken) >= 4:                         # the story loop: a question before the end, a turn in the middle
         sc += 1.5 * any("?" in t for t in spoken[:-1])
         sc += 1.5 * any(TURN_WORDS.search(t) for t in spoken[1:-1])
@@ -642,7 +661,7 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
                      for i, (b, v) in enumerate(zip(plan["beats"], plan.get("visuals") or [{}] * len(plan["beats"]))))
            + ("Name the thing that's on screen in its line, so the viewer hears what they see.\n"
               if any(v.get("show") for v in plan.get("visuals") or []) else "") if plan else "")
-        + "Write the script now."
+        + NO_ROLES + "Write the script now."
     )
     beats = plan["beats"] if plan else []
     drafts = []
@@ -683,6 +702,11 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
             log(f"  [writer] cold read: {cr['joke'][:90]}" + (f" - lost at {cr['lost']}" if cr["lost"] else "")
                 + (f", stiff {cr['stiff']}" if cr["stiff"] else "") + (f", off {cr['off']}" if cr["off"] else ""))
         notes = cold_notes(cr, (plan or {}).get("game", ""), stiff_lines(out))
+        said = role_lines(out)
+        if said:
+            notes += ("\nLine(s) " + ", ".join(str(i + 1) for i in said) + " say the plan's step names out loud "
+                      "('the big question', 'the stakes'...) - rewrite them to DO that step: ask the real question, "
+                      "make the real turn.")
         she = third_person_lines(out)
         if she:
             notes += ("\nThe main character talks about herself as 'she' in line(s) " + ", ".join(str(i + 1) for i in she)

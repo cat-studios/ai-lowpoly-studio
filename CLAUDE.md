@@ -3548,3 +3548,8 @@ jar of his nose; the user: "All four"; `tests/test_plan_on_topic.py`; NOT yet ru
   body part").
 - Fake lore: `[hold: bag of X]` only when the subject is a thing to hold; a person / band / place / event opens on the
   legend's boldest claim, never a person or body part in a jar.
+- **Step names said out loud** (Haiku's one script, 2026-12-12: "Pip: So what's the big question here?" - a better
+  model follows the plan too literally): `llm_writer.NO_ROLES` in the plan and draft prompts (never say hook / stakes /
+  big question / head fake / re-hook / punchline - do the step), `role_lines` (`ROLE_SAID`) costs a draft 2 points a
+  line and names the lines in the review's notes. The traces showed the user's "cloud test" was mostly
+  `deepseek/deepseek-v4.1-flash` (19 scripts) = the same model as local; Haiku 5.5 wrote one script.
