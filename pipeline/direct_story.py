@@ -390,6 +390,17 @@ MAX_VIDEO_THINGS = 3       # was 4 (the user, 2026-12-07: "props spawn too much"
 KEEP_THINGS = ("vice", "magnifier", "place_sign", "label", "explainer", "actor")
 
 
+def named_in(name, said):
+    """True when the spoken words name the thing: its head word ("game console" -> console), plurals and -ing forms
+    too (a 5-letter stem)."""
+    import propwords
+    h = propwords.head(str(name).replace("_", " "))
+    if not h:
+        return True
+    n = min(len(h), 5)
+    return any(w[:n] == h[:n] and len(w) <= len(h) + 3 for w in re.findall(r"[a-z]+", str(said).lower()))
+
+
 def limit_things(shots, cast, title="", cap=MAX_VIDEO_THINGS, log=None):
     """Drop junk-named, repeated and extra things brought on beside her / into her hand (see above). Things the
     script itself names with a verb of its own (+van crash_in), people, signs, drinks and labelled packages stay."""
@@ -422,6 +433,22 @@ def limit_things(shots, cast, title="", cap=MAX_VIDEO_THINGS, log=None):
     import propwords                                # "+git enter": software isn't a thing, whatever its verb
     drop += [(w, "not one solid thing") for w, i in cast.items() if isinstance(i, dict) and i.get("type") == "thing"
              and not any(i.get(k) for k in KEEP_THINGS) and propwords.not_a_thing(w.replace("_", " "))]
+    # a thing comes on only when its line (or the next one) names it (the user, 2026-12-11: a game console while she
+    # talked about Pikachu - "better having nothing than something")
+    groups = [s.get("beat_group", i) for i, s in enumerate(shots)]
+    for who, info in cast.items():
+        if not isinstance(info, dict) or info.get("type") == "person" or any(info.get(k) for k in KEEP_THINGS) \
+                or info.get("style") or info.get("frame") or info.get("pet") or "balloon" in str(who) \
+                or any(w == who for w, _ in drop):
+            continue
+        evs = [(i, e) for i, s in enumerate(shots) for e in s.get("events") or [] if e.get("who") == who]
+        if not evs or not (info.get("demo") or any(e.get("kind") == "thing" for _, e in evs)):
+            continue                     # the script's own "+lamp enter" / "[hold: x]" is asked for: it stays
+        at = evs[0][0]
+        nxt = next((g for g in groups[at:] if g != groups[at]), None)
+        said = " ".join(s.get("line", "") for s, g in zip(shots, groups) if g in (groups[at], nxt))
+        if not named_in(who, said):
+            drop.append((who, "its line doesn't name it"))
     for who in sorted(first, key=first.get):
         if any(w == who for w, _ in drop):
             continue

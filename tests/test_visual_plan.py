@@ -130,7 +130,7 @@ class Recap(unittest.TestCase):
         self.assertEqual(out[2], "Two here.")
 
     def test_planned_objects_stand_beside_her_demo_sized(self):
-        r = autodirect.direct("[+fridge appear object] One.\n[+piano appear object] Two.", "cafe")
+        r = autodirect.direct("[+fridge appear object] My fridge.\n[+piano appear object] A piano.", "cafe")
         evs = {e["who"]: e for s in r["shots"] for e in s.get("events", []) if e.get("do") == "appear"}
         self.assertTrue(r["cast"]["fridge"]["demo"] and r["cast"]["piano"]["demo"])
         self.assertEqual(len(evs["fridge"]["to"]), 2)

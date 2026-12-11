@@ -81,6 +81,13 @@ def add_cast_plan(result, plan, skip=()):
         if e.get("do") in ARRIVALS and any(x["who"] == who and x.get("do") in ARRIVALS
                                             for s in shots for x in s.get("events", [])):
             continue                         # the script brings them in itself: one entrance, not two
+        g = shot.get("beat_group")
+        said = " ".join(s.get("line", "") for s in shots[i:i + 8] if g is None or s.get("beat_group") in (g, g + 1)) \
+            if isinstance(g, int) else shot.get("line", "")
+        if cast[who]["type"] == "thing" and not any(x["who"] == who for s in shots for x in s.get("events", [])):
+            import direct_story
+            if not direct_story.named_in(who, said):
+                continue                     # only things the line names come on (the user, 2026-12-11)
         verb = e.get("do") if (e.get("do") in catalog.CAST_VERBS or e.get("do") in catalog.ANIMS) else "enter"
         if cast[who]["type"] == "thing" and verb in catalog.ANIMS and verb not in catalog.CAST_VERBS:
             verb = "shake"

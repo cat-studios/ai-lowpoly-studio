@@ -517,7 +517,8 @@ PICK = (
     "myth_or_fact = common beliefs checked, this_or_that = two things compared, guess_what = guess a thing from "
     "clues). From the trending items, keep ONLY "
     "those that can become such a video: science, nature, animals, space, food, drinks, nightlife, games, "
-    "inventions, places, holidays, horror and spooky things, sports in general, everyday mysteries. Skip anything about a real person by name, "
+    "inventions, places, holidays, horror and spooky things, sports in general, everyday mysteries. Famous people are welcome (musicians and bands, actors, "
+    "artists, inventors, historic figures - the Beatles, John Lennon); skip private people, "
     "politics, tragedies, crime, weapons, gossip, betting and anything sad, and never name a company or "
     "product brand. Games, anime, films, shows, memes and pop culture are welcome topics - name them freely "
     "(what if you lived in a block game for a year, why anime eyes are so big). Write topic and angle in ENGLISH even when the item is in another language. "
@@ -531,11 +532,11 @@ PICK = (
     "\"" + "|".join(TEMPLATE_IDS) + "\"}]}")
 
 
-# Companies, products, teams and stars that got through the AI's "no brands, no people" rule (2026-12-03: the
+# Companies, products and teams that got through the AI's "no brands, no people" rule (2026-12-03: the
 # 76ers, Starlink, Boeing 787). Games / anime / films are fine topics since 2026-12-11 (propwords.FRANCHISE keeps
-# them out of the picture instead)
+# them out of the picture instead), famous people too
 BRAND_WORDS = set("""starlink spacex tesla iphone ipad samsung boeing airbus nba nfl nhl fifa uefa 76ers lakers
-youtube tiktok instagram twitter facebook google amazon chatgpt openai bts taylor swift""".split())
+youtube tiktok instagram twitter facebook google amazon chatgpt openai""".split())
 
 
 def name_problem(text, trend="", subject=None):
