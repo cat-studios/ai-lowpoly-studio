@@ -4917,6 +4917,8 @@ import blender_fire    # flames on things (shot "fire", fire-named cast things) 
 blender_fire.build(_types.SimpleNamespace(**globals()))
 import blender_puff    # cartoon smoke puffs (shot "puff")
 blender_puff.build(_types.SimpleNamespace(**globals()))
+import blender_events  # "a giant wave engulfed the city": waves, blasts, meteors (shot "big")
+blender_events.build(_types.SimpleNamespace(**globals()))
 
 
 # --------------------------------------------------------------------------- time of day
@@ -4930,10 +4932,13 @@ LIGHT_KEYS = {"day": (2.2, "#ffffff", 0.4, "#9ec4f0"), "sunset": (1.5, "#ffb070"
               # from a cinematic duo Reel (2026-12-03) - their lights are in blender_lights.PRACTICALS
               "lamp": (0.05, "#ffb070", 0.035, "#120c08"),      # a dark room, a warm desk lamp beside her
               "rays": (0.7, "#ffe2b0", 0.09, "#2a2620"),        # a dim ruin, sun shafts and dust
-              "backstage": (0.05, "#ff8060", 0.03, "#140609")}  # dark red, a warm side spotlight
+              "backstage": (0.05, "#ff8060", 0.03, "#140609"),  # dark red, a warm side spotlight
+              # "the lights went out" (direct_story.big_events) and back on: "lights_on" = the set's own light again
+              "blackout": (0.0, "#404060", 0.012, "#040408"), "lights_on": None}
 SKY_TOP = {"day": "#5f8fd8", "sunset": "#3a3a7c", "night": "#060a1e", "dawn": "#4f63ac"}   # mood lights: flat
 _sun = bpy.data.objects.get("sun")
-_lk = [(shot_info[si]["f0"], (*LIGHT_KEYS[s["light"]], SKY_TOP.get(s["light"], LIGHT_KEYS[s["light"]][3])))
+_lk = [(shot_info[si]["f0"], None if LIGHT_KEYS[s["light"]] is None else
+        (*LIGHT_KEYS[s["light"]], SKY_TOP.get(s["light"], LIGHT_KEYS[s["light"]][3])))
        for si, s in enumerate(SHOTS) if s.get("light") in LIGHT_KEYS]
 if _sun is not None and _lk and "WORLD_NODES" in globals():
     _ld = _sun.data
@@ -4963,7 +4968,9 @@ if _sun is not None and _lk and "WORLD_NODES" in globals():
              tuple(_lo.default_value[:3]), tuple(_hi.default_value[:3]))              # hexcol() passes tuples through
     _set_light(_prev)
     _key_light(1)
+    _own = _prev
     for _f0, _v in _lk:
+        _v = _v or _own
         if _f0 > 2:
             _set_light(_prev)
             _key_light(_f0 - 1)

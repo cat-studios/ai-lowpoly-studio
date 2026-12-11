@@ -2292,6 +2292,32 @@ in dev; NOT yet run in production. Cloud AI was tried by the user too - "wasn't 
   `llm_lines.HATE` / `is_hate` (replacement chants, 14 words / 1488, white power / genocide, heil / sieg heil, blood
   and soil...) - `tidy_writer_lines` drops such a line (every writer path). Hand-written scripts aren't checked.
 
+## Things grow, big events, room round big things (2026-12-11, production "Why is he called a femboy?": "the shadow
+has grown" and nothing grew, a 2.2 m dragon stood through Pip; the user: "a giant wave (tsunami) engulfed the city"
+should happen - "All three"; `tests/test_big_events.py`; dev storyboard `zz_check_big` in r_suburb_street; NOT yet
+rendered in production)
+- **Spacing**: a director-chosen spot (`to` [x, y]) goes through `blender_cast.demo_spot` for every appear / enter /
+  crash_in / fall, not only demo things (the user's regular dragon - an actor, so not a demo - took its spot 1.15 m
+  from her unchecked). `room_for(r)` = PERSON_R + min(1, 0.4 r) clear of a character (`_clash`, `spot`, the beside-her
+  offsets grow with it); `_people` samples co-stars along each walk (5 points), not only its ends.
+- **Grow / shrink**: cast verbs `grow` / `shrink` (`catalog.CAST_VERBS`, `VERB_FORMS` grows / shrinks...). Director
+  `direct_story.grow_shrink` (after `limit_meters`): `GROW_RX` / `SHRINK_RX` on a line ("grew up" no) with a cast
+  member on stage named by a word of its name (else "it" with one on stage) -> event `{do, factor}` (x1.8, x3 for
+  `GROW_BIG` fills the ... / giant; x0.5, x0.3 tiny), `MAX_GROWS` 3; a grow line goes wide + pull_out. Blender
+  `growth` / `grow_mult`: things (`sc`, shadow too) and people (root scale) scale smoothly and stay that size.
+- **Big events** (`direct_story.big_events`, after `steady_cameras`; shot `big`; `BIG_EVENTS` regexes, `NOT_YET`
+  could / might / not before the word = none, "explosion of" / "flood of" no): wave, quake (move shake + dust), meteor,
+  blast (move shake), blackout (light `blackout` to the line's end, the next line `lights_on`); `BIG_SFX` when the
+  beat has no sound; `MAX_BIG` 3 of the `BUILT` ones; a cutaway / demo thing named like the event goes (a stand-in rock
+  cutaway hid the meteor); wave -> wide, meteor / blast -> medium unless the script set the camera.
+  `pipeline/blender_events.py` (after blender_puff): `spans` = the beat's start + lead to its line's end; wave = a
+  curling 24 m mesh (`WAVE_PROFILE`) + white crest from `WAVE_FROM` 9 m behind her past the camera in `WAVE_S`, then a
+  40 m water plane at `WATER_Z` 0.55 m to the line's end, `DRAIN_S`; blast = an unlit fireball + core (`BLAST_R`), a
+  point-light flash, `CHUNKS` 10 flying debris cubes, at `BLAST_SPOT` beside / behind her; meteor = a glowing rock with
+  a tail from the sky to that spot in `METEOR_S`, then a blast. `LIGHT_KEYS` `blackout` (sun 0) and `lights_on` (None
+  = the set's own light again: `_own` in the light loop; `blender_lights.current_lights` maps it to None, so lamps /
+  the place rig follow the set). The writer isn't told: the words do it.
+
 ## Fewer things, the right sense (2026-12-10, the user: "too many props and props that do not fit... the linux ones
 said shell but spawned sea shells"; `tests/test_review_fixes_1210.py`; the day's tech scripts directed again offline)
 - `visual_plan.wrong_sense(name, context)`: in computer talk (`TECH_RX`: linux, ubuntu, code, git, server, boot,
@@ -3193,6 +3219,7 @@ too. CLI `python pipeline/review.py episodes/<id>.json` (needs the build folder)
 | `pipeline/picture_colors.py` | voice-venv (Pillow): sky/middle/ground colours and palette of a picture (scene from a picture). |
 | `pipeline/blender_lights.py` | The mood lights' lights (stage spotlight, desk lamp, backstage, sun shafts for `rays`), following her, on while their light is current. |
 | `pipeline/blender_puff.py` | Cartoon smoke puffs (shot `puff`) blown from her mouth. |
+| `pipeline/blender_events.py` | Big events a line talks about (shot `big`): a wave + flood, a blast, a meteor (quake / blackout are the camera and the lights). |
 | `pipeline/blender_hats.py` | Silly hats on her head (shot `hat`): built on the head bone, shown per shot, the propeller spun. |
 | `pipeline/blender_fire.py` | Fire: flames on cast things / set props / the ground (shot `fire`, fire-named cast things). |
 | `pipeline/blender_fx.py` | Particle effects `FX` (rain, snow, droplets, bubbles, dust, specks, sparkles, embers, petals, leaves, confetti, beams, stars, speed_lines, fireflies, hearts, music_notes, coins, candy, puffs, sprinkles, pixels, bolts, bats, paws). Shared mesh per shape, per-object colour, world-space motion wrapped in a box between each shot's camera (`CAM_POS`) and her. Shot `particles` or the set's default. Runs after the cameras. `effective()` applies `assets/fx_overrides.json`. |

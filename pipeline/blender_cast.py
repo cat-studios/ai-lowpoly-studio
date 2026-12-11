@@ -43,6 +43,24 @@ def yaw_to(a, b, cur=0.0):
     return math.atan2(d.x, -d.y) if d.length > 1e-3 else cur
 
 
+def grow_mult(grows, fr):
+    """How much bigger a cast member is at frame fr after its grow / shrink events [(frame, frames, factor)]:
+    "his shadow grows" now really grows it (it didn't - production, 2026-12-11)."""
+    m = 1.0
+    for f0, n, fac in grows:
+        if fr >= f0 + n:
+            m *= fac
+        elif fr >= f0:
+            m *= fac ** B.smooth((fr - f0) / max(1, n))
+    return m
+
+
+def growth(evs):
+    """The grow / shrink events of event_frames() as [(frame, frames, factor)]."""
+    return [(f, dur_frames(e, e["do"]), float(e.get("factor") or (1.8 if e["do"] == "grow" else 0.5)))
+            for f, e in evs if e.get("do") in ("grow", "shrink")]
+
+
 def event_frames(who):
     """[(start_frame, event)] for one cast member, in time order."""
     out = []
@@ -167,7 +185,7 @@ def spot(e, fr, side, radius, claim=True):
     ys = [m[1] for m in B.MARKS.values()] + [0.0]
     x0, x1, y0, y1 = min(xs) - 0.3, max(xs) + 0.3, min(ys) - 0.3, max(ys) + 0.8
     inward = (-1 if h.x > 0 else 1) if abs(h.x) > 1.0 else side
-    a = 0.7 + radius
+    a = 0.25 + radius + room_for(radius)
     # beside her first, then further back (a 9:16 medium shot only sees about |dx| < 0.34 * (dy + 4))
     cands = [(a, 0.5), (a, 1.5), (-a, 0.5), (-a, 1.5), (a * 0.7, 2.6), (-a * 0.7, 2.6), (a * 1.3, 2.8),
              (-a * 1.3, 2.8), (a, 3.6), (-a, 3.6), (a * 1.3, 4.6), (-a * 1.3, 4.6)]
@@ -182,8 +200,8 @@ def spot(e, fr, side, radius, claim=True):
         c = h + Vector((inward * dx, dy, 0.0))
         if not (x0 <= c.x <= x1 and y0 <= c.y <= y1):
             reason = "outside the set's places"
-        elif not (all((c - p).length > r + radius + 0.25 for p, r in TAKEN) and (c - h).length > radius + 0.45
-                  and all((c - p).length > radius + PERSON_R for p in mains)):
+        elif not (all((c - p).length > r + radius + 0.25 for p, r in TAKEN) and (c - h).length > radius + room_for(radius)
+                  and all((c - p).length > radius + room_for(radius) for p in mains)):
             reason = "someone is there"
         elif not all(math.hypot(c.x - ox, c.y - oy) > r + radius + 0.15 for ox, oy, r in B.OBST):
             reason = "furniture"
@@ -216,15 +234,22 @@ def _people(f0, f1):
         for sg in t.get("segs", []):
             if sg["f0"] > f1 or sg["f0"] + sg["n"] <= f0:
                 continue
-            for p in (sg["p0"], sg["p1"]):
+            for k in (0.0, 0.25, 0.5, 0.75, 1.0):       # along the walk too, not only its two ends
+                p = sg["p0"].lerp(sg["p1"], k)
                 pts.append(Vector((p.x, p.y, 0.0)))
     return pts
+
+
+def room_for(r):
+    """Clear space a thing of radius r keeps from a character: more for big things (a 2.2 m dragon stood with its
+    wing through Pip - production "Why is he called a femboy?", 2026-12-11)."""
+    return PERSON_R + min(1.0, 0.4 * r)
 
 
 def _clash(c, r, f0, f1, people, mine):
     """Why a demo thing of radius r can't stand at c from f0 to f1 ("" = free): on someone, in the set's furniture,
     or on another thing that is there at the same time (things that left already don't count)."""
-    if any((c - p).length < r + PERSON_R for p in people):
+    if any((c - p).length < r + room_for(r) for p in people):
         return "on a character"
     if any(math.hypot(c.x - ox, c.y - oy) < r + orad + 0.1 for ox, oy, orad in B.OBST):
         return "in the set's furniture"
@@ -249,7 +274,7 @@ def demo_spot(who, e, f0, f1, r):
     best = asked
     if why:
         s = 1.0 if asked.x >= h.x else -1.0
-        a = 0.75 + r
+        a = 0.3 + r + room_for(r)
         cands = [(s * a, 0.3), (s * a, 1.0), (-s * a, 0.3), (-s * a, 1.0), (s * (a + 0.6), 0.6),
                  (-s * (a + 0.6), 0.6), (s * a * 0.8, 1.8), (-s * a * 0.8, 1.8), (s * (a + 1.2), 1.2),
                  (-s * (a + 1.2), 1.2), (0.0, 1.7 + r)]
@@ -261,7 +286,7 @@ def demo_spot(who, e, f0, f1, r):
             if not _clash(c, r, f0, f1, people, mine):
                 best = c
                 break
-            gap = min([(c - p).length - r - PERSON_R for p in people] +
+            gap = min([(c - p).length - r - room_for(r) for p in people] +
                       [math.hypot(c.x - ox, c.y - oy) - r - orad for ox, oy, orad in B.OBST] +
                       [(c - p).length - r - r2 for p, r2, a2, b2 in LIVE if a2 <= f1 and f0 <= b2] + [9.0])
             if gap > room:
@@ -426,6 +451,7 @@ def animate_person(who, info, side):
     h = max(0.5, min(1.6, float(info.get("height", 1.0))))
     R.shadow["r"] = 0.34 * h
     evs = event_frames(who)
+    grows = growth(evs)
     first = evs[0][1].get("do") if evs else None
     present = not (first in ("enter", "appear") or (not evs and not info.get("start")))
     start = info.get("start")
@@ -532,13 +558,13 @@ def animate_person(who, info, side):
             B.apply_expression(p, s.get("expr") or B.ANIM_EXPR.get(s["anim"], "neutral"))
             B.line_hands(p, s)
             B.secondary(p, (fr - 1) / B.FPS + 1.7, talk_at(who, fr))
-            g = h
+            g = h * grow_mult(grows, fr)
             for f0, n, verb in scale_ev:
                 if f0 <= fr < f0 + n:
                     u = (fr - f0) / n
                     # a vanish is counted from 1 (as for things): a one-frame vanish at a cutaway's end is gone on
                     # that frame instead of standing full size inside her
-                    g = h * (B.smooth(u) * (1 + 0.25 * math.sin(math.pi * u)) if verb == "appear"
+                    g = h * grow_mult(grows, fr) * (B.smooth(u) * (1 + 0.25 * math.sin(math.pi * u)) if verb == "appear"
                              else 1 - B.smooth(min(1.0, (fr - f0 + 1) / n)))
             sm.apply(p)
             visible = s["present"] or (s.get("gone_after") and k < s["n"] - 1)
@@ -760,6 +786,7 @@ def animate_thing(who, info, side):
     shadow = B.make_shadow(max(0.2, r * 0.8), f"shadow_{who}")
     colors = [p.get("color", "#888888") for p in (d or {}).get("parts", [])][:4] or ["#888888"]
     evs = event_frames(who)
+    grows = growth(evs)
     first = evs[0][1].get("do") if evs else None
     start = info.get("start")
     present = bool(start) or (evs and first not in ("enter", "crash_in", "fall", "fly_by", "appear", "hold"))
@@ -771,7 +798,10 @@ def animate_thing(who, info, side):
     for f, e in evs:
         verb = e.get("do", "enter")
         f = max(f, cur)
-        if info.get("demo") and verb == "appear" and isinstance(e.get("to"), (list, tuple)) and len(e["to"]) >= 2:
+        if verb in ("appear", "enter", "crash_in", "fall") and isinstance(e.get("to"), (list, tuple)) \
+                and len(e["to"]) >= 2:
+            # a spot the director chose is checked for everything, not only demo things: an actor's dragon (not a
+            # demo) took its spot 1.15 m beside her unchecked, with a 2.2 m radius
             f_end = next((f2 for f2, e2 in evs if f2 > f and e2.get("do") in ("vanish", "exit", "hold")), B.TOTAL)
             tgt = demo_spot(who, e, f, f_end, r)
         else:
@@ -865,6 +895,7 @@ def animate_thing(who, info, side):
                 tilt = 0.08 * math.sin(u * 70) * (1 - u)
             elif verb in B.ANIMS:      # a person's verb given to a thing: just wobble a little
                 tilt = 0.1 * math.sin(u * math.pi * 4) * (1 - u)
+        sc *= grow_mult(grows, fr)
         if not vis:
             loc, sc = AWAY.copy(), 0.0
         root.location = loc
