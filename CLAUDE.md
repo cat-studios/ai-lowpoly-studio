@@ -3534,3 +3534,17 @@ render. CSS `.mw-*` in style.css (respects prefers-reduced-motion).
 - `… (3).mp4` (44 s, 716×1274, -14.1 LUFS): one town street throughout, single white words with outline, tracking
   shots, blurred brown wipes, day → dusk → night → dawn lighting.
 These drove the beats, `macro` camera, wipes and per-shot `light`.
+
+## Plans that stay on topic (2026-12-12, production "What if John Lennon never existed?" - a Fake lore script about a
+jar of his nose; the user: "All four"; `tests/test_plan_on_topic.py`; NOT yet run with the real model)
+- `llm_writer.topic_share(plan, title, facts)` = the share of plan beats sharing a word with the title or a name in
+  the facts, or pointing back at it (he / it / they); under `OFF_TOPIC` 0.5 -> `plan_script` once more with "your last
+  plan left the topic: only N of M steps..." in its notes, kept when it scores higher (the Lennon plan: 0.4).
+- `names_someone(title)` (capitalised words after the first; in a Title Case title a run of 2+): made-up kinds look
+  the title up too. `research` accepts a singer / band / film page when its name is in the title (`named_in_title`) -
+  `NOT_A_SUBJECT_PAGE` refused "John Lennon was an English singer".
+- `game_rule(what_if=)` (a title starting "What if"): the game is the most interesting REAL consequence pushed a step
+  further each beat, not "everyone treats <a small problem> like <something huge>" (it made the Lennon one "a missing
+  body part").
+- Fake lore: `[hold: bag of X]` only when the subject is a thing to hold; a person / band / place / event opens on the
+  legend's boldest claim, never a person or body part in a jar.
