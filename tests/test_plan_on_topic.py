@@ -61,3 +61,25 @@ class StepNames(unittest.TestCase):
         with mock.patch("llm.chat_json", return_value={}) as cj:
             W.plan_script("u", "m", "A title", {"name": "Lavender"}, 6, "funny")
         self.assertIn("Never say the plan's step names", cj.call_args[0][2])
+
+
+class JealousThoughts(unittest.TestCase):
+    """2026-12-12: a doe from "does", symbol props with their actions left behind, a jump to the Vending Hall."""
+
+    def test_does_is_no_doe(self):
+        import direct_story
+        self.assertIsNone(direct_story.topic_thing("So why does a thought with no real threat feel like an emergency?"))
+
+    def test_unnamed_symbols_and_their_actions_go(self):
+        import visual_plan
+        lines = ["Jealous thoughts feel like a fire.", "You'd think it's just anger.", "Grab the phone charger now."]
+        vis = [{"show": "", "do": "", "shot": "her"},
+               {"show": "a cracked cup on a table", "do": "touches the cup", "shot": "thing"},
+               {"show": "a phone charger", "do": "holds it up", "shot": "thing"}]
+        out = visual_plan.apply(lines, lines, vis, log=lambda m: None)
+        self.assertEqual(out[1], lines[1])                       # no cup, no "touches", no camera for it
+        self.assertIn("phone charger", out[2])
+
+    def test_deep_theory_stays_put(self):
+        self.assertEqual(templates.get("deep_theory").get("scenes"), "stay")
+        self.assertEqual(W.stay_put(["[@ a quiet room] Yet it fires.", "[sad, @ park] Hi."]), ["Yet it fires.", "[sad] Hi."])

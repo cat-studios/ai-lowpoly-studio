@@ -278,6 +278,7 @@ TEMPLATES = {
     },
     "deep_theory": {
         "name": "Deep theory",
+        "scenes": "stay",        # one moody place (a jealousy theory cut to the Vending Hall, 2026-12-12)
         "icon": "🌧️",
         "about": "A slow, serious explainer of a big idea (simulation theory, déjà vu, quantum immortality): calm "
                  "voice, longer shots, rain and night, and an ending that loops back to the opening.",

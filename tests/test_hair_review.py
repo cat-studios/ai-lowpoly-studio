@@ -46,7 +46,7 @@ class Comparisons(unittest.TestCase):
     def test_plan_and_director_leave_it_out(self):
         out = V.apply(["Hi!", "Your scalp is basically a greasy factory."], ["Hi!", "Your scalp is a factory."],
                       [{}, {"show": "a greasy factory", "do": "points", "shot": "thing"}], log=lambda *a: None)
-        self.assertNotIn("factory", out[1].split("]")[0])
+        self.assertNotIn("+", out[1])                   # no factory brought on
         r = autodirect.direct("Hi.\n[+factory appear object] Your scalp is basically a greasy factory.", "cafe")
         self.assertNotIn("factory", r["cast"])
 

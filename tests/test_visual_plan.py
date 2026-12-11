@@ -54,7 +54,7 @@ class Apply(unittest.TestCase):
 
     def test_stage_limit(self):
         vis = [{"show": s, "do": "points", "shot": "thing"} for s in ("a fridge", "a piano", "a car")]
-        out = self.run_it(["One.", "Two.", "Three."], vis)
+        out = self.run_it(["My fridge.", "A piano.", "A car."], vis)
         self.assertIn("+fridge vanish", out[2])
         self.assertIn("+car appear object", out[2])
 
@@ -72,13 +72,14 @@ class Apply(unittest.TestCase):
 
     def test_not_a_thing_and_new_do_cap(self):
         vis = [{"show": "", "do": "waves", "shot": "high"}, {"show": "rain", "do": "juggles", "shot": "her"},
-               {"show": "", "do": "yodels", "shot": "her"}, {"show": "", "do": "moonwalks", "shot": "her"}]
-        out = self.run_it(["Hook.", "One.", "Two.", "Three."], vis)
+               {"show": "", "do": "juggles", "shot": "her"}, {"show": "", "do": "yodels", "shot": "her"},
+               {"show": "", "do": "moonwalks", "shot": "her"}]
+        out = self.run_it(["Hook.", "Rain.", "One.", "Two.", "Three."], vis)
         self.assertEqual(out[0], "Hook.")             # the hook keeps the director's close-up push-in
-        self.assertNotIn("rain", out[1])
-        self.assertIn("do:juggles", out[1])
-        self.assertIn("do:yodels", out[2])
-        self.assertNotIn("do:", out[3])
+        self.assertEqual(out[1], "Rain.")             # not a thing - and its action goes with it
+        self.assertIn("do:juggles", out[2])
+        self.assertIn("do:yodels", out[3])
+        self.assertNotIn("do:", out[4])
 
     def test_a_new_place_clears_the_stage(self):
         vis = [{"show": "a fridge", "do": "", "shot": "thing"}, {"show": "a piano", "do": "", "shot": "thing"},
@@ -124,7 +125,7 @@ class Recap(unittest.TestCase):
         self.assertEqual(V.thing_name("a mug and a spoon"), "mug")
         vis = [{"show": "", "do": "", "shot": "her"}, {"show": "a fridge", "do": "", "shot": "thing"},
                {"show": "the fridge", "do": "", "shot": "thing"}]
-        lines = ["Hook.", "One here.", "Two here."]
+        lines = ["Hook.", "One fridge here.", "Two here."]
         out = V.apply(lines, lines, vis, **QUIET)
         self.assertIn("medium", out[1])
         self.assertEqual(out[2], "Two here.")

@@ -3553,3 +3553,11 @@ jar of his nose; the user: "All four"; `tests/test_plan_on_topic.py`; NOT yet ru
   big question / head fake / re-hook / punchline - do the step), `role_lines` (`ROLE_SAID`) costs a draft 2 points a
   line and names the lines in the review's notes. The traces showed the user's "cloud test" was mostly
   `deepseek/deepseek-v4.1-flash` (19 scripts) = the same model as local; Haiku 5.5 wrote one script.
+- **Jealous-thoughts review** (production `why_do_jealous_thoughts_feel_so_intense_k3a32`, written by Haiku 5.5 -
+  clear script, poor extras; the user: "all three"): `direct_story.SHOW_STOP` gained verbs that look like plurals
+  (does, goes, has...: "So why does a thought" brought on a Made 3D doe, kept as a souvenir); `SHOW_RULE` = show only
+  an object the line NAMES, never a symbol for a feeling (cracked cup, lock), most beats of a feelings / ideas topic
+  show nothing; `visual_plan.apply` drops a planned thing its line doesn't name (`direct_story.named_in`) and, when a
+  planned thing isn't brought on, its `do` too ("clips the papers" became a made-up "clips" pose); template
+  `scenes: "stay"` (Deep theory) wins over the request's scenes and `llm_writer.stay_put` strips "[@ ...]" from the
+  finished script (a draft's "[@ a quiet room with an empty chair]" became the Vending Hall).
