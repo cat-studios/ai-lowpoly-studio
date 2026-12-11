@@ -259,9 +259,11 @@ CHAIN = ("- the chain: start from a problem the viewer really has, then each bea
 # cable, a binder clip, an outlet robot, a bed on wheels - each fix causing the next problem, then a recap of them
 # all): the plan decides what is SEEN on each line, not only what is said. visual_plan.apply turns it into directions.
 SHOW_RULE = ("SHOW, DON'T JUST TELL: for every beat also decide what the viewer SEES.\n"
-             "- show: ONE solid, buildable object that line is about (a phone charger, a binder clip, a robot, a bed "
-             "with wheels) - a thing you could hold or put on a table or floor. Never weather, light, feelings, ideas, "
-             "groups, places or parts of a wall. '' when the line is about her.\n"
+             "- show: the ONE solid, buildable object that line NAMES (a phone charger, a binder clip, a robot, a bed "
+             "with wheels) - a thing you could hold or put on a table or floor. '' when the line names no real object: "
+             "never a symbol or comparison for an idea or feeling (no cracked cup for insecurity, no lock for trust), "
+             "never weather, light, groups, places or parts of a wall. On a topic about feelings or ideas most beats "
+             "show nothing - that's fine.\n"
              "- Things come back: reuse an earlier object (the same words) when the story returns to it, or change it "
              "('the bed, now with wheels').\n"
              "- do: what she physically does IN the situation, in 1-3 words - she lives the problem, not explains "
@@ -724,7 +726,21 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
     if plan and visual and plan.get("visuals"):
         import visual_plan
         out = visual_plan.apply(out, plan["beats"], plan["visuals"], log=log, title=title)
-    return drop_off_overlays(limit_cutaways(drop_repeats(out)), off)
+    out = drop_off_overlays(limit_cutaways(drop_repeats(out)), off)
+    return stay_put(out) if scenes == "stay" else out
+
+
+def stay_put(lines):
+    """One place: "[@ ...]" parts out of the brackets (a draft moved anyway - '[@ a quiet room with an empty chair]'
+    in a Deep theory became the Vending Hall, 2026-12-12)."""
+    out = []
+    for ln in lines:
+        ln = re.sub(r"\[([^\]]*)\]", lambda m: (lambda k: f"[{k}]" if k else "")(
+            ", ".join(p.strip() for p in m.group(1).split(",") if p.strip() and not p.strip().startswith("@"))), ln)
+        ln = re.sub(r"\s{2,}", " ", ln).strip()
+        if ln:
+            out.append(ln)
+    return out
 
 
 def drop_repeats(lines):

@@ -798,7 +798,9 @@ SHOW_STOP = set("""world place thing things stuff part side back front home life
 light body mind head heart face self lot bit kind sort end start top bottom base set pack piece model version low poly
 free simple small large big new old one two three left right
 single double triple whole only same other last first next real true full empty perfect entire extra main
-door doors window windows wall floor bed chair sofa couch table desk lamp shelf counter rug curtain stairs""".split())
+door doors window windows wall floor bed chair sofa couch table desk lamp shelf counter rug curtain stairs
+does goes has was uses makes takes gives sees says gets puts wants needs feels seems means""".split())
+# (verbs that look like plurals: "So why does a thought..." brought on a Made 3D doe, 2026-12-12)
 # (describing words: an imported model named "Flower Single" made "every single time" bring on a flower;
 # furniture is the set's own: "the windows are on fire" / "I lay down on the bed" mean the room's, not a model)
 DETS = set("""a an the this that these those my your our their its his her some every each any one two three four five

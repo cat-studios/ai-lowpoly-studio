@@ -370,6 +370,11 @@ def apply(lines, beats, visuals, log=print, title=""):
         if name and is_furniture(name):
             log(f"  [plan] line {li + 1}: '{show}' is furniture - the set has its own, not brought on")
             name = ""
+        if name and not has_cast:
+            import direct_story
+            if not direct_story.named_in(name, text):
+                log(f"  [plan] line {li + 1}: '{show}' - the line doesn't name it, not brought on")
+                name = ""            # a symbol for a feeling (a cracked cup, a lock: production 2026-12-12)
         if name and not has_cast and not PW.not_a_thing(name):
             same = next((t for t in made if key_of(t) == key_of(name)), None)
             do_text = (v.get("do") or "").lower()
@@ -412,6 +417,8 @@ def apply(lines, beats, visuals, log=print, title=""):
             if cam:
                 add.append(cam)
         anim, is_new = _do_word(v.get("do"))
+        if show and not (arrived or held or name in stage):
+            anim = None          # its action was about the thing ("clips the papers" -> a made-up "clips" pose)
         if anim in SOCIAL and not SOCIAL_SAID.search(text):
             anim = None          # a hug / kiss only when the line says so (production 2026-12-07: "[hug]" on
                                  # "Every hallway memory gone..." - she hugged puppygirl for no reason)

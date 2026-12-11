@@ -61,7 +61,7 @@ def handle(h, method, parts):
                                          "marks": list(s["marks"])},
                                         lines=int(b.get("lines", 6)), tone=b.get("tone") or tpl["tone"],
                                         extra=extra, temperature=o["temperature"], others=others,
-                                        scenes=str(b.get("scenes") or "auto"),
+                                        scenes=str(tpl.get("scenes") or b.get("scenes") or "auto"),
                                         explain=b.get("template") == "how_it_works",   # [show:] models only there
                                         brainrot=(llm.pick_brainrot_words(br.get("words"), br.get("words_per_video", 3))
                                                   if b.get("brainrot") else None),
