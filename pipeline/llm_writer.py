@@ -69,12 +69,14 @@ def research(title, log=print, url=None, model=None):
         for name in names:
             u, t = _article_text(name)
             first = t.split("\n", 1)[0][:300]
-            if u and not factcheck.NOT_A_SUBJECT_PAGE.search(first) and (tw & factcheck._keywords(name + " " + first)):
+            if u and (named_in_title(name, title) or not factcheck.NOT_A_SUBJECT_PAGE.search(first)) \
+                    and (tw & factcheck._keywords(name + " " + first)):
                 url_, text = u, factcheck.relevant(t, str(title), 1500)
                 break
         if not url_:
             u, t = factcheck.article(" ".join(words), str(title))
-            if u and not factcheck.NOT_A_SUBJECT_PAGE.search(t.split("\n", 1)[0][:300]):
+            page = re.sub(r"[_()]", " ", str(u).rsplit("/", 1)[-1])
+            if u and (named_in_title(page, title) or not factcheck.NOT_A_SUBJECT_PAGE.search(t.split("\n", 1)[0][:300])):
                 url_, text = u, t
         url = url_
     except Exception as exc:
@@ -89,6 +91,43 @@ def research(title, log=print, url=None, model=None):
     if url:
         log(f"  [writer] facts from {url}")
     return url, text
+
+
+def named_in_title(name, title):
+    """True when every word of an article's name is in the title ("John Lennon" in "What if John Lennon never
+    existed?"): then a singer / band / film page IS the subject, not a wrong hit."""
+    ws = re.findall(r"[a-z0-9]+", str(name).lower())
+    return bool(ws) and all(re.search(rf"\b{re.escape(w)}\b", str(title).lower()) for w in ws)
+
+
+def names_someone(title):
+    """The title names a real person / band / place / thing ("What if John Lennon never existed?"): capitalised
+    words after the first one - in a Title Case title only a run of two or more. Made-up kinds look those up too
+    (the user, 2026-12-12: the Lennon fake lore knew nothing about him and wrote "the world thinks he's dead")."""
+    ws = re.findall(r"[A-Za-z][\w'-]*", str(title or ""))[1:]
+    caps = [bool(w[:1].isupper() and w.lower() not in Q_STOP) for w in ws]
+    long_ws = [w for w in ws if len(w) > 3]
+    title_case = long_ws and sum(w[:1].isupper() for w in long_ws) / len(long_ws) >= 0.6
+    if not title_case:
+        return any(caps)
+    return any(a and b for a, b in zip(caps, caps[1:]))
+
+
+def topic_share(plan, title, facts=""):
+    """How much of the plan is about the title: the share of beats sharing a word with the title (or a name from
+    the facts), or pointing back at it (he / she / it / they). The Lennon plan was 3 of 10 - a jar of his nose."""
+    import factcheck
+    beats = (plan or {}).get("beats") or []
+    if not beats:
+        return 1.0
+    keys = factcheck._keywords(" ".join(w for w in re.findall(r"[A-Za-z0-9']+", str(title)) if w.lower() not in Q_STOP))
+    keys |= factcheck._keywords(" ".join(re.findall(r"\b[A-Z][a-z]{3,}", str(facts)[:600])))
+    back = re.compile(r"\b(he|him|his|she|her|it|its|they|them|their)\b", re.I)
+    on = [b for b in beats if factcheck._keywords(str(b)) & keys or back.search(str(b))]
+    return len(on) / len(beats)
+
+
+OFF_TOPIC = 0.5        # under half the beats about the title = plan it once more
 
 
 def plan_script(url, model, title, character, lines, tone, extra="", facts="", temperature=0.5, others=None,
@@ -109,7 +148,8 @@ def plan_script(url, model, title, character, lines, tone, extra="", facts="", t
     system = ("You plan the story of a short vertical video (a Reel) where "
               + ("animated characters talk" if names else "one animated character talks to the camera")
               + ". Before anything is written, decide WHAT happens, line by line.\n" + cast_rule
-              + (game_rule(n, chain=game == "chain") if game else "") + loop_rule(n, game) +
+              + (game_rule(n, chain=game == "chain", what_if=bool(re.match(r"\s*what if\b", str(title), re.I)))
+                 if game else "") + loop_rule(n, game) +
               "Every beat follows from the one before (cause -> effect, or the next step of the answer) and stays on "
               "the title's topic - nothing random, no new people or places unless the notes ask for them.\n"
               "The answer to the title must be true; use the background facts when they're given (for a 'what if', "
@@ -188,11 +228,13 @@ def bits_note(character):
         if bits else ""
 
 
-def game_rule(n, chain=False):
+def game_rule(n, chain=False, what_if=False):
     a, b = middle_beats(n)
+    shape = ("the most interesting REAL consequence of the 'what if', pushed one step further each beat - about THIS "
+             "title" if what_if else          # "everyone treats..." made the Lennon what-if "a missing body part"
+             "shaped like 'everyone treats <a small problem> like <something huge>, except her' - about THIS title")
     return ("Before the beats, decide four things:\n"
-            "- game: the ONE unusual thing in this video, in one sentence (shaped like 'everyone treats <a small "
-            "problem> like <something huge>, except her' - about THIS title). Every beat is a step of that game - played completely "
+            "- game: the ONE unusual thing in this video, in one sentence (" + shape + "). Every beat is a step of that game - played completely "
             "straight, set up, then repeated bigger, then topped or broken: the beats climb normal -> weird -> "
             "completely unhinged, never back down. Anything that isn't a step of it is cut.\n"
             "- story: the whole video in 4-6 plain sentences joined by 'so' and 'but' (never 'and then'), so a "
@@ -550,10 +592,20 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
     system = writer_system(title, tone, extra, scenes, explain, others, hook_style)
     facts, plan = "", None
     if steps:
-        if facts_first:
+        if facts_first or names_someone(title):
             _, facts = research(title, log, url, model)
         plan = plan_script(url, model, title, character, lines, tone, extra, facts, others=others, visual=visual,
                            game=game)
+        share = topic_share(plan, title, facts) if plan else 1.0
+        if share < OFF_TOPIC:
+            n_on, n_all = round(share * len(plan["beats"])), len(plan["beats"])
+            log(f"  [writer] the plan left the topic ({n_on} of {n_all} steps about it) - planning it once more")
+            again = plan_script(url, model, title, character, lines, tone,
+                                (extra + f" Your last plan left the topic: only {n_on} of {n_all} steps were about "
+                                 f"'{title}'. EVERY step must be about it - no unrelated object or body part.").strip(),
+                                facts, others=others, visual=visual, game=game)
+            if again and topic_share(again, title, facts) > share:
+                plan = again
         if plan:
             log(f"  [writer] plan: {plan['answer'][:90]}")
             if plan.get("game"):
