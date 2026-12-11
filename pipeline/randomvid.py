@@ -60,6 +60,10 @@ def item(rng=random, template_ids=(), idea=None):
     kind = rng.choice(kinds) if kinds else "what_if"
     lo, hi = lines_for(pick["length"])
     idea = idea or {}
+    # an idea keeps the kind it was picked for: a random kind squeezed "Top 5 countries" into Fake lore (2026-12-11)
+    import templates
+    if idea.get("template") in templates.TEMPLATES and idea["template"] not in NEEDS_CO_STAR:
+        kind = idea["template"]
     return {"id": idea.get("id"), "topic": idea.get("topic") or pick["topic"], "angle": idea.get("angle") or "",
             "trend": idea.get("trend") or "", "titles": idea.get("titles") or [], "template": kind,
             "random": {"scene": pick["scene"], "tone": pick["tone"], "guest": pick["guest"], "time": pick["time"],

@@ -497,6 +497,9 @@ def tidy_writer_lines(lines, character=None):
                        rf"\s+[a-z]+s)\b", re.I) if name else re.compile(r"^(?:the catgirl|our catgirl)\s+[a-z]+s\b", re.I)
     out, bad, carry = [], 0, []
     for raw in lines:
+        if re.search(r"<[a-z][^<>]{0,30}>", raw, re.I):  # a prompt placeholder copied word for word ("<fix 1> and <fix 2>")
+            bad += 1
+            continue
         line = fix_label(raw.strip(), {name.lower(), "catgirl"} if name else {"catgirl"})
         heads = []
         while True:                                       # every leading bracket group
