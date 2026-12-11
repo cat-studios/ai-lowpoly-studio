@@ -6,7 +6,7 @@ import re
 import catalog
 import visual_plan
 from direct_lines import (  # noqa: F401
-    GROUP_WORDS, LIE_ON_WORDS, cast_kind)
+    GROUP_WORDS, LIE_ON_WORDS, _says, cast_kind)
 from direct_places import (  # noqa: F401
     ABSTRACT_THINGS, BODY_PARTS, _indoor)
 
@@ -2074,3 +2074,113 @@ def steady_cameras(shots):
             if n == 0:
                 line_cam = cam
             prev_cam, held = cam, held + words
+
+
+# ----------------------------------------------------------------------------- things grow / shrink, big events
+# The user (2026-12-11, "Why is he called a femboy?"): the script said the shadow grows and it didn't - "things like
+# this should actually happen", e.g. "A giant wave engulfed the city". These passes turn such words into events.
+GROW_RX = re.compile(r"\b(grows?|growing|grew|grown|gets? (?:bigger|huge|massive)|getting bigger|swell(?:s|ed|ing)?|"
+                     r"expand(?:s|ed|ing)?)\b(?! up)", re.I)
+SHRINK_RX = re.compile(r"\b(shrinks?|shrinking|shrank|shrunk|gets? (?:smaller|tiny)|getting smaller)\b", re.I)
+GROW_BIG = re.compile(r"\b(fill(?:s|ed|ing)? (?:up )?the (?:whole |entire )?\w+|giant|enormous|"
+                      r"massive|huge|twice|double)\b", re.I)
+SHRINK_TINY = re.compile(r"\b(tiny|mouse|ant|pocket|teeny|itty)\b", re.I)
+MAX_GROWS = 3
+
+
+def grow_shrink(shots, cast):
+    """A line that says a cast member on stage grows / shrinks gets a grow / shrink event for them (named by a word
+    of their name, else "it" when only one is on stage). Factor: x1.8 (x3 "fills the room", "giant"), x0.5
+    (x0.3 "tiny"). Her own growing ("I grew up") is left alone."""
+    on, n, done = [], 0, set()
+    for s in shots:
+        for e in s.get("events") or []:
+            if e.get("cutaway"):
+                continue
+            if e.get("do") in ON_VERBS and e.get("who") not in on:
+                on.append(e.get("who"))
+            elif e.get("do") in OFF_VERBS and e.get("who") in on:
+                on.remove(e.get("who"))
+        text = str(s.get("line") or "")
+        grow, shrink = _says(GROW_RX, text), _says(SHRINK_RX, text)
+        if n >= MAX_GROWS or not (grow or shrink) or not on:
+            continue
+        low = text.lower()
+        named = [w for w in on if any(len(p) >= 3 and re.search(rf"\b{re.escape(p.rstrip('s'))}s?\b", low)
+                                      for p in str(w).split("_"))]
+        who = named[0] if named else (on[-1] if len(on) == 1 and re.search(r"\b(it|its|it's)\b", low) else None)
+        g = s.get("beat_group")
+        if not who or (g, who) in done or any(e.get("who") == who for e in s.get("events") or []):
+            continue
+        if grow:
+            fac = 3.0 if GROW_BIG.search(text) else 1.8
+        else:
+            fac = 0.3 if SHRINK_TINY.search(text) else 0.5
+        s.setdefault("events", []).append({"who": who, "do": "grow" if grow else "shrink", "factor": fac})
+        if grow and not s.get("_set_cam"):
+            s["camera"], s["move"] = "wide", "pull_out"     # (a side camera stood inside the grown dragon's leg)
+        done.add((g, who))
+        n += 1
+    return shots
+
+
+# shot "big": blender_events draws it. Checked on the line's own words, first match per line, MAX_BIG a video.
+BIG_EVENTS = [
+    ("wave", re.compile(r"\b(tsunami|tidal wave|(?:giant|huge|massive|big|monster) wave|engulf(?:s|ed|ing)?|"
+                        r"flood(?:s|ed|ing)?(?! of)|under ?water now)\b", re.I)),
+    ("quake", re.compile(r"\b(earthquake|quake|(?:ground|floor|earth|everything|building) (?:is )?"
+                         r"(?:shak(?:es|ing)|trembl(?:es|ing)|rumbl(?:es|ing)))\b", re.I)),
+    ("meteor", re.compile(r"\b(meteor(?:ite)?s?|asteroids?|fireball|f[ae]ll(?:s|ing)? from the sky)\b", re.I)),
+    ("blast", re.compile(r"\b(explo(?:de|des|ded|ding|sion)(?! of)|blows? up|blew up|ka-?boom)\b", re.I)),
+    ("blackout", re.compile(r"\b(blackout|power (?:goes|went|is) out|power cut|lights? (?:go|goes|went|are) (?:out|off)|"
+                            r"pitch black|(?:everything|it all) (?:goes|went) dark)\b", re.I)),
+]
+NOT_YET = re.compile(r"\b(could|might|may|can|not|never|n't)\s+(?:\w+\s+){0,1}$", re.I)   # "could explode any day"
+BIG_SFX = {"wave": "whoosh", "quake": "stomp", "meteor": "boom", "blast": "boom", "blackout": "click"}
+MAX_BIG = 3                         # of the built ones (BUILT); a quake / blackout costs nothing
+BUILT = ("wave", "meteor", "blast")
+
+
+def big_events(shots, cast=None):
+    """Wave / tsunami / flood, earthquake, meteor, explosion, blackout from the line's words -> shot "big" on the
+    beat that says it (+ its sound unless the beat has one; a quake shakes the camera, a blast too; a blackout
+    stays dark to the end of the line and the next line has the lights on again)."""
+    n, used = 0, set()
+    for k, s in enumerate(shots):
+        g = s.get("beat_group", f"s{k}")
+        if g in used or s.get("big"):
+            continue
+        text = str(s.get("line") or "")
+        kind = next((kind for kind, rx in BIG_EVENTS if any(
+            not NOT_YET.search(text[:m.start()]) for m in rx.finditer(text)) and _says(rx, text)), None)
+        if not kind or (n >= MAX_BIG and kind in BUILT):
+            continue
+        used.add(g)
+        n += kind in BUILT
+        s["big"] = kind
+        rx = dict(BIG_EVENTS)[kind]
+        if rx.search(str(s.get("cutaway") or "")):       # a stand-in rock cutaway hid the meteor itself
+            s.pop("cutaway")
+        for e in list(s.get("events") or []):            # ...and a demo "meteor" beside her
+            info = (cast or {}).get(e.get("who")) or {}
+            if info.get("demo") and rx.search(str(e.get("who")).replace("_", " ")):
+                s["events"].remove(e)
+                if not any(x.get("who") == e.get("who") for t in shots for x in t.get("events") or []):
+                    (cast or {}).pop(e.get("who"), None)
+        if kind in BUILT and not s.get("_set_cam"):
+            s["camera"] = "wide" if kind == "wave" else "medium"   # far enough to see it happen
+        if not s.get("sfx"):
+            s["sfx"] = BIG_SFX[kind]
+        if kind in ("quake", "blast", "meteor"):
+            s["move"] = "shake"
+        if kind == "quake":
+            s["particles"] = list(dict.fromkeys(list(s.get("particles") or []) + ["dust"]))
+        if kind == "blackout":
+            s["light"] = "blackout"
+            rest = [x for x in shots[k + 1:] if x.get("beat_group", None) == g and g is not None]
+            for x in rest:
+                x["light"] = "blackout"
+            j = k + 1 + len(rest)
+            if j < len(shots) and not shots[j].get("light"):
+                shots[j]["light"] = "lights_on"
+    return shots

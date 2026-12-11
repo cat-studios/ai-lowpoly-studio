@@ -27,7 +27,7 @@ def current_lights(shots, keys):
     """The light in force for each shot (a light carries on until the next one; None before the first)."""
     out, cur = [], None
     for s in shots:
-        cur = s.get("light") if s.get("light") in keys else cur
+        cur = (None if s["light"] == "lights_on" else s["light"]) if s.get("light") in keys else cur   # = the set's own
         out.append(cur)
     return out
 

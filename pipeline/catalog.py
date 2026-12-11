@@ -309,6 +309,8 @@ CAST_VERBS = {
     "spin":     ("Spins on the spot", "both", 1.2, None, None),
     "shake":    ("Rattles on the spot", "thing", 1.0, None, None),
     "hold":     ("She holds it (balloons, a sign, a cup...)", "thing", 0.1, None, None),
+    "grow":     ("Grows bigger (\"its shadow grows\")", "both", 1.2, None, None),
+    "shrink":   ("Shrinks smaller", "both", 1.0, None, None),
 }
 FROM_SIDES = ["left", "right", "back", "top"]
 PARTICLE_ALIASES = {"water": "droplets", "drops": "droplets", "raindrops": "rain", "bubble": "bubbles",

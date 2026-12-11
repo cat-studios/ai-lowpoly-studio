@@ -753,6 +753,12 @@ bed or sofa), `[kneel]` ("at her grave", praying) and `[kneel_place]` ("I placed
 a cast thing, `[fire]` a fire beside her; it keeps burning until `[fire: off]` (`[fire: car off]` = just that one).
 Lines like "The house is on fire!" or "the burning car" do it by themselves. `+campfire appear`, `+bonfire`, `+fire`
 bring a fire in. Embers rise while anything burns.
+
+**Things that happen in the words:** a line saying something on screen grows or shrinks ("the shadow has grown to
+fill the room", "then it shrinks") makes it grow / shrink (`[+dragon grow]` works too). "A giant wave engulfed the
+city" sends a wave through and floods the street; "a meteor crashed down", "the car explodes", "an earthquake", "the
+lights went out" do what they say (a meteor, a blast, a shaking camera with dust, the lights off until the next line).
+"Could explode" / "not an earthquake" don't count. Three waves / meteors / blasts a video at most.
 ```
 [+mom enter] Mom?! What are you doing here?
 Mom: You forgot your lunch again.
@@ -764,7 +770,7 @@ Mom: You forgot your lunch again.
   `vanish`, or do any action. They speak lines written as `Name: …` (like `Mom:` above), in their actor's voice.
 - **Things** are designed by the AI prop maker when the video renders (and kept in the prop library): `enter`,
   `exit`, `crash_in` (debris + shake + boom), `fall`, `fly_by`, `appear`, `vanish`, `bounce`, `spin`, `shake`,
-  `hold` (she holds it). Add `from_left` / `from_right` / `from_back` / `from_top`. Things can't talk.
+  `grow`, `shrink`, `hold` (she holds it). Add `from_left` / `from_right` / `from_back` / `from_top`. Things can't talk.
 - No `+` in a hand-written script? Tick **🎭 Let the AI add other people & things** before *Direct shots*. Each
   shot also has a **🎭 Others in this shot** field (`mom enter, car crash_in`).
 - **Crowds**: `[+crowd enter]`, `+audience`, `+soldiers`, `[cutaway: a herd of cows]` bring in a group made from your

@@ -632,6 +632,7 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
     direct_story.no_close_holds(shots, cast)  # nothing in her hand on selfie / POV shots (it filled the lens)
     direct_story.settle_things(shots, cast)   # things stay 2 lines at least, no same-shot flashes
     direct_story.limit_meters(shots)          # a meter changes 3 times a video at most
+    direct_story.grow_shrink(shots, cast)     # "the shadow grows": it really grows
     if extras is not None:                     # the other on-screen extras stay out, the script's own too
         for s in shots:
             if s.get("hud"):
@@ -644,6 +645,8 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
     if (camera not in catalog.CAMERAS or camera == "pov") and not vibe and not montage_end and not cams:
         direct_story.steady_cameras(shots)     # one camera a line: beats punch in / out, no angle every 2 words
         direct_story.frame_holds(shots, cast)  # a close-up while she holds something cut the thing out of frame
+    if story_fx:                           # "a giant wave engulfed the city": it happens (after the cameras: a quake shakes)
+        direct_story.big_events(shots, cast)
     for s in shots:
         s.pop("_set_expr", None)
         s.pop("_set_cam", None)
