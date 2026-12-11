@@ -768,6 +768,16 @@ Both old modules re-export every name, so nothing else changed. Unused imports /
   and a stock prop, BEFORE an imported stand-in or the library -> `nothing_def` (a cutaway of it is dropped);
   `resolve_cast` the same for cast things (not built-in props), and a non-speaking franchise-named person nobody
   plays (`+pikachu enter`) is nothing too (a speaking one still gets a generic actor).
+- **A thing comes on only when its line names it** (the user: "yes, only show a thing when its line names it"):
+  `direct_story.named_in(name, said)` = the name's head word (`propwords.head`; 5-letter stem: consoles, van) in the
+  spoken words. `limit_things` drops a planner thing (`appear ... object` = event kind thing, or `demo`) whose arrival
+  line and the line after don't name it; `add_cast_plan` skips the AI cast step's things the same way. The script's own
+  `+lamp enter` / `[hold: x]` brackets, people, KEEP_THINGS, frames, the pet and styled cast stay. Cutaways already
+  need their line to name them (`resolve_cutaways`).
+- **Famous people in ideas** (the user: "let in celebrities... the Beatles, John Lennon"): `PICK` welcomes musicians,
+  bands, actors, artists, inventors, historic figures (private people, gossip, crime, tragedies still skipped);
+  `BRAND_WORDS` lost bts / taylor / swift. On screen they're never modelled: `IS_REAL` says a named real person or
+  band is no thing (nothing shown); a `+john_lennon` person gets a generic actor like any role.
 - **Facts**: `factcheck.TEMPLATES` + how_it_works, deep_theory. In `batch.py` (render on) the check runs BEFORE saving;
   `factcheck.fix_lines` rewrites each contradicted line once from Wikipedia's note (`FIX`, local model), or leaves it
   out (never line 1, never a line with +cast / @ place), then the script is directed again.

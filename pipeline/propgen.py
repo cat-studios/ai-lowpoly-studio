@@ -844,8 +844,8 @@ def nothing_def(kind, looks=""):
 
 IS_REAL = ("Decide if a name from a short video is ONE real, physical thing that could stand in front of a camera: "
            "an object, tool, food, animal, plant, vehicle, building, body of nature, or a generic creature (a dragon, "
-           "a ghost). NOT real: a video game, film, show, book, app, brand or franchise, a character from one, an "
-           "idea, feeling, event, process, sound, place, period of time, or anything abstract. Reply with JSON only: "
+           "a ghost). NOT real: a video game, film, show, book, app, brand or franchise, a character from one, a named real "
+           "person or band, an idea, feeling, event, process, sound, place, period of time, or anything abstract. Reply with JSON only: "
            "{\"real\": true|false}")
 REAL_CACHE = LIB / ".real_check.json"
 

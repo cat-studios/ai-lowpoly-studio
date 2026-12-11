@@ -54,7 +54,7 @@ class LimitThings(unittest.TestCase):
     def test_keeps_three_real_different_things(self):
         names = ["snowflake", "snowflake_flickers_off", "counter_reads_6", "tiny", "moon", "lemon", "rubber_duck",
                  "globe", "volcano"]
-        shots = [{"line": f"line {i}", "events": [appear(n)]} for i, n in enumerate(names)]
+        shots = [{"line": f"look, the {n.replace('_', ' ')}", "events": [appear(n)]} for i, n in enumerate(names)]
         shots[4]["action"], shots[4]["at"] = "point", "moon"
         cast = {n: {"type": "thing", "looks": n} for n in names}
         cast["mom"] = {"type": "person"}
@@ -148,3 +148,32 @@ class RealThingsOnly(unittest.TestCase):
             self.assertTrue(propgen.is_real("idea", "", None))             # no AI: shown as before
             d = propgen.design("pokemon_platinum_game", "", ollama=o, save=False, use_imported=False)
             self.assertTrue(d.get("nothing"))
+
+
+class NamedThingsOnly(unittest.TestCase):
+    def test_a_planned_thing_its_line_never_names_stays_off(self):
+        self.assertTrue(direct_story.named_in("game_console", "my old consoles"))
+        self.assertTrue(direct_story.named_in("mail_van", "the van!"))
+        self.assertFalse(direct_story.named_in("game_console", "Pikachu lives in a game"))
+        shots = [{"line": "Pikachu is the cutest", "beat_group": 0, "events": [appear("game_console")]},
+                 {"line": "and the fridge hums", "beat_group": 1, "events": [appear("fridge")]},
+                 {"line": "watch out", "beat_group": 2, "events": [{"who": "lamp", "do": "enter"}]}]
+        cast = {w: {"type": "thing", "looks": w} for w in ("game_console", "fridge", "lamp")}
+        drop = dict(direct_story.limit_things(shots, cast))
+        self.assertIn("doesn't name", drop["game_console"])
+        self.assertEqual(sorted(cast), ["fridge", "lamp"])        # the script's own "+lamp enter" stays
+
+    def test_the_next_line_may_name_it(self):
+        shots = [{"line": "Wait for it", "beat_group": 0, "events": [appear("piano")]},
+                 {"line": "a whole piano", "beat_group": 1}]
+        cast = {"piano": {"type": "thing", "looks": "piano"}}
+        self.assertEqual(direct_story.limit_things(shots, cast), [])
+
+    def test_the_ai_cast_step_brings_on_only_named_things(self):
+        import direct_places
+        res = {"shots": [{"line": "Pikachu is the cutest", "beat_group": 0}, {"line": "my toaster agrees", "beat_group": 1}],
+               "cast": {}}
+        plan = {"cast": {"console": {"type": "thing"}, "toaster": {"type": "thing"}},
+                "events": [{"line": 0, "who": "console", "do": "appear"}, {"line": 1, "who": "toaster", "do": "appear"}]}
+        out = direct_places.add_cast_plan(res, plan)
+        self.assertEqual(sorted(out["cast"]), ["toaster"])
