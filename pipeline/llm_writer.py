@@ -109,7 +109,7 @@ def plan_script(url, model, title, character, lines, tone, extra="", facts="", t
     system = ("You plan the story of a short vertical video (a Reel) where "
               + ("animated characters talk" if names else "one animated character talks to the camera")
               + ". Before anything is written, decide WHAT happens, line by line.\n" + cast_rule
-              + (game_rule(n) if game else "") + loop_rule(n, game) +
+              + (game_rule(n, chain=game == "chain") if game else "") + loop_rule(n, game) +
               "Every beat follows from the one before (cause -> effect, or the next step of the answer) and stays on "
               "the title's topic - nothing random, no new people or places unless the notes ask for them.\n"
               "The answer to the title must be true; use the background facts when they're given (for a 'what if', "
@@ -117,7 +117,7 @@ def plan_script(url, model, title, character, lines, tone, extra="", facts="", t
               + (SHOW_RULE if visual else "") + "Reply with JSON only: "
               '{"answer": "one sentence", '
               + ('"game": "one sentence", "ending": "the last line, written first", ' if game else "") + '"beats": '
-              + (f'[{n} items like {{"say": "the beat", "show": "one solid object on screen, or \'\'", '
+              + (f'[{n} items like {{"say": "the beat, as she would say it - I, never she", "show": "one solid object on screen, or \'\'", '
                  '"do": "what she does, or \'\'", "shot": "her|thing|pov|top|wide"}}]' if visual else '["...", "..."]')
               + (', "story": "4-6 sentences joined by so / but", "middle": "the over-the-top moment and where it was '
                  'planted"' if game else "")
@@ -188,7 +188,7 @@ def bits_note(character):
         if bits else ""
 
 
-def game_rule(n):
+def game_rule(n, chain=False):
     a, b = middle_beats(n)
     return ("Before the beats, decide four things:\n"
             "- game: the ONE unusual thing in this video, in one sentence (shaped like 'everyone treats <a small "
@@ -203,12 +203,14 @@ def game_rule(n):
             "far, played straight, over in a line - not random (it only makes sense in THIS video) and not a second "
             "twist. Best: mention it in passing in an earlier beat (plant it), then bring it back pushed too far, and "
             "she answers it in about three words.\n"
-            # the shape of the Reels that flow (the user's reference, 2026-12-11): one problem, each fix makes it worse
-            "- the chain: start from a problem the viewer really has, then each beat is a fix they can SEE that causes "
+            + (CHAIN if chain else ""))
+
+
+# the shape of the Reels that flow (the user's reference, 2026-12-11): one problem, each fix makes it worse
+CHAIN = ("- the chain: start from a problem the viewer really has, then each beat is a fix they can SEE that causes "
             "the next, bigger problem ('Except...', 'But now...', 'So naturally...'). The fixes pile up - each new "
             "beat builds on the last one, never a new topic. The second-to-last beat names the fixes in order (a "
-            "quick recap: '<fix 1>, <fix 2>, <fix 3>' - THIS video's own fixes), the last is a short sign-off of 2-5 "
-            "words.\n")
+            "quick recap naming the fixes it already showed), the last is a short sign-off of 2-5 words.\n")
 
 
 # Visual-first planning (the user, 2026-12-04, from a Reel where every line put a new thing on screen - a longer
@@ -224,9 +226,7 @@ SHOW_RULE = ("SHOW, DON'T JUST TELL: for every beat also decide what the viewer 
              "it (lies in bed, sits at the desk, reaches behind the bed, holds it up, crawls under it, jumps, "
              "facepalms). Standing and talking is the last resort.\n"
              "- shot: 'her' (her face, talking), 'thing' (the object fills the frame), 'pov' (seen through the "
-             "viewer's eyes), 'top' (from above), 'wide' (the whole place).\n"
-             "Best stories here are a chain: a problem, a fix you can see, the fix causes a new problem, a bigger "
-             "and sillier fix... Near the end one beat can list the things in order (a quick recap).\n")
+             "viewer's eyes), 'top' (from above), 'wide' (the whole place).\n")
 SHOTS = {"her": "", "face": "closeup", "thing": "medium", "object": "medium", "pov": "pov", "top": "high",
          "above": "high", "wide": "wide", "closeup": "closeup", "close": "closeup", "low": "low", "side": "side"}
 
@@ -287,6 +287,50 @@ def stiff_lines(lines):
     return out
 
 
+# her own lines about herself as "she" ("So she invented the Grip-O-Matic" - 33 of 112 overnight videos, 2026-12-11)
+SHE = re.compile(r"(?i)\b(she|she's|she'd|she'll|herself|the catgirl)\b")
+
+
+def third_person_lines(lines):
+    """0-based numbers of her own lines (no Name: label) that talk about her as 'she'."""
+    return [i for i, ln in enumerate(lines)
+            if ":" not in re.sub(r"\[[^\]]*\]", "", _LINE_HEAD.match(ln).group(1)) and SHE.search(re.sub(r"\[[^\]]*\]", "", ln))]
+
+
+IRREGULAR = {"is": "am", "has": "have", "does": "do", "goes": "go", "was": "was", "'s": "'m"}
+SHE_SUBJECT = re.compile(r"(?i)(^|[.!?]\s+|\b(?:so|then|but|and|now|except|until|because)\s+)(she|the catgirl)(\s+|'s\s+)"
+                         r"(?:(really|just|finally|actually|still|even|never)\s+)?([a-z']+)")
+
+
+def first_person(lines):
+    """What the check left: "So she grabs it" on her own line -> "So I grab it" (only she as a sentence's subject, so
+    "Mom says she's fine" stays); her / herself after that -> my / myself."""
+    def verb(v):
+        lv = v.lower()
+        if lv in IRREGULAR:
+            return IRREGULAR[lv]
+        if re.search(r"(ss|sh|ch|x|z|o)es$", lv):
+            return v[:-2]
+        if lv.endswith("ies") and len(lv) > 4:
+            return v[:-3] + "y"
+        return v[:-1] if lv.endswith("s") and not lv.endswith("ss") else v
+
+    out = []
+    for ln in lines:
+        if third_person_lines([ln]):
+            def rep(m):
+                lead, gap, adv, v = m.group(1), m.group(3), m.group(4), m.group(5)
+                if gap.startswith("'"):                     # she's -> I'm
+                    return f"{lead}I'm" + (f" {adv}" if adv else "") + f" {v}"
+                return f"{lead}I {adv + ' ' if adv else ''}{verb(v)}"
+            head = re.match(r"^(\s*(?:\[[^\]]*\]\s*)*)", ln).group(1)      # the brackets stay as they are
+            ln = head + SHE_SUBJECT.sub(rep, ln[len(head):])
+            if not SHE.search(re.sub(r"\[[^\]]*\]", "", ln)):
+                ln = re.sub(r"\bherself\b", "myself", re.sub(r"\bher\b", "my", ln))
+        out.append(ln)
+    return out
+
+
 def score_script(lines, bad, title, beats=(), want=6):
     """A draft's score in code (higher = better): few slips, the right length, on the title's topic, the plan
     followed, no line said twice."""
@@ -299,6 +343,7 @@ def score_script(lines, bad, title, beats=(), want=6):
     sc -= 3.0 * (len(norm) - len(set(norm)))
     sc -= sum(1.0 for t in spoken if len(t.split()) > 16)
     sc -= 0.6 * sum(1 for t in spoken if STIFF.search(t))
+    sc -= 2.0 * len(third_person_lines(lines))
     if len(spoken) >= 4:                         # the story loop: a question before the end, a turn in the middle
         sc += 1.5 * any("?" in t for t in spoken[:-1])
         sc += 1.5 * any(TURN_WORDS.search(t) for t in spoken[1:-1])
@@ -586,11 +631,16 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
             log(f"  [writer] cold read: {cr['joke'][:90]}" + (f" - lost at {cr['lost']}" if cr["lost"] else "")
                 + (f", stiff {cr['stiff']}" if cr["stiff"] else "") + (f", off {cr['off']}" if cr["off"] else ""))
         notes = cold_notes(cr, (plan or {}).get("game", ""), stiff_lines(out))
+        she = third_person_lines(out)
+        if she:
+            notes += ("\nThe main character talks about herself as 'she' in line(s) " + ", ".join(str(i + 1) for i in she)
+                      + " - she is the one speaking: rewrite them with 'I' / 'my'.")
         out, n_fixed = review_script(url, model, title, out, tone, facts, beats, game=(plan or {}).get("game", ""),
                                      notes=notes)
         if n_fixed:
             log(f"  [writer] the check rewrote {n_fixed} weak line(s)")
         out, _ = tidy_writer_lines(out, character)
+        out = first_person(out)
     elif polish:
         out = polish_script(url, model, title, out, tone)
         out, _ = tidy_writer_lines(out, character)

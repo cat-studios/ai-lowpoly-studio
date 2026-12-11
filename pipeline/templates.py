@@ -420,9 +420,15 @@ MADE_UP = {"mini_story", "talk_to_you", "pov", "talk_show", "walk_talk", "gadget
 LIST_KINDS = {"quick_facts", "top_five", "myth_or_fact", "this_or_that", "guess_what"}
 
 
+# kinds that tell a story: only they get the fix-makes-it-worse chain (on facts, debates and chats it turned
+# "Which is better for starting CTFs?" into a mouse, a wrist rest and a keyboard eating a button - 2026-12-11)
+CHAIN_KINDS = {"what_if", "gadget_story", "mini_story"}
+
+
 def wants_game(tid):
-    """Plan this kind as one game, the ending first and an over-the-top middle?"""
-    return str(tid or DEFAULT) not in LIST_KINDS
+    """Plan this kind as one game, the ending first and an over-the-top middle? "chain" = also the chain of fixes."""
+    tid = str(tid or DEFAULT)
+    return False if tid in LIST_KINDS else ("chain" if tid in CHAIN_KINDS else True)
 
 
 def wants_facts(tid):

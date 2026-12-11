@@ -2264,6 +2264,23 @@ CameraPace, `test_hook_and_focus`, `test_caption_styles`, `test_reel_styles`; NO
   of its own and a non-empty pool gets `look_preset` = one of them by chance; Custom Video's "My usual look" sets
   `look_usual` so it keeps Settings' look.
 
+## Overnight writing fixes (2026-12-11, the user after 112 auto-made videos: titles don't make sense, Lavender talks
+in the third person, dialogue doesn't make sense; "Fix 1-4"; `tests/test_overnight_writing.py`; one local writer run
+in dev; NOT yet run in production. Cloud AI was tried by the user too - "wasn't any better")
+- **An idea keeps its kind** (`randomvid.item`): idle's random items took a Reddit idea's topic but a random kind
+  (44 of 112) - "Top 5 countries" became Fake lore "The Forbidden History of Country Borders". Now the idea's own
+  template wins (not a co-star kind).
+- **First person**: `llm_writer.third_person_lines` (her own, unlabelled lines with she / she's / herself / the
+  catgirl) costs a draft 2 points each (`score_script`), is named in the review's notes, and `first_person` rewrites
+  what's left after the review: she / the catgirl as a sentence's subject (line start, after . ! ?, or after so / then /
+  but / because...) -> I + the verb without its -s (`IRREGULAR` is/has/does/goes, 's -> 'm), then her / herself ->
+  my / myself. "Mom says she is fine" and co-stars' lines stay. The plan's "say" asks for I, never she.
+- **The fix chain only for stories**: `templates.wants_game` = "chain" for `CHAIN_KINDS` (what_if, gadget_story,
+  mini_story), True for the rest, False for list kinds; `game_rule(n, chain=)` adds `CHAIN` only then. SHOW_RULE lost
+  its chain sentence. (The chain's "So naturally..." beats came out as narration: "So she invented the Grip-O-Matic".)
+- **Placeholders**: `tidy_writer_lines` drops a line with a `<...>` placeholder; the chain's recap example has none
+  now ("<fix 1> and <fix 2>, and now the edge is inside her head" was said in 5 videos).
+
 ## Fewer things, the right sense (2026-12-10, the user: "too many props and props that do not fit... the linux ones
 said shell but spawned sea shells"; `tests/test_review_fixes_1210.py`; the day's tech scripts directed again offline)
 - `visual_plan.wrong_sense(name, context)`: in computer talk (`TECH_RX`: linux, ubuntu, code, git, server, boot,
