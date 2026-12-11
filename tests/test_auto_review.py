@@ -121,12 +121,17 @@ class Nya(unittest.TestCase):
 
 class Titles(unittest.TestCase):
     def test_problems(self):
-        bad = ["What if your Fortnite island disappeared forever?", "What if every 76ers player left the building?",
+        bad = ["What if every 76ers player left the building?",
                "What would happen if Fate/Apocrypha swapped every character's gender?",
                "Why would Lithuania date a catgirl?", "What if the Boeing 787 forgets where it's going?"]
         for t in bad:
             self.assertTrue(IDB.name_problem(t), t)
-        self.assertTrue(IDB.name_problem("What if Caleb is back by December?", "Caleb returns to the team"))
+        # pop culture is a fine topic, and Title Case words from the post are no names (2026-12-11)
+        for t, trend in [("What if you lived in Minecraft for a year?", ""), ("Why do anime eyes look so big?", ""),
+                         ("The Best Doctor", "The Best Doctor Ever"), ("Green Flash", "Green Flash At Sunset"),
+                         ("Japan in WWI", "Japan In WWI")]:
+            self.assertEqual(IDB.name_problem(t, trend), "", t)
+        self.assertTrue(IDB.blocked({"text": "Denver Body Dump"}))
         good = ["What if a catgirl's tail could talk?"]           # (about herself: still skipped)
         self.assertTrue(IDB.name_problem(good[0]))
         for t in ["What if a Kuiper Belt visitor wrecked into Uranus?", "What if a storm came back every 405,000 years?",

@@ -119,3 +119,12 @@ class Sitting(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FranchiseThings(unittest.TestCase):
+    def test_franchise_things_are_never_built(self):
+        import propwords
+        for k in ("pikachu", "minecraft_creeper", "Hogwarts castle"):
+            self.assertTrue(propwords.not_a_thing(k), k)
+        for k in ("pickaxe", "castle", "sonic screwdriver"):
+            self.assertFalse(propwords.not_a_thing(k), k)

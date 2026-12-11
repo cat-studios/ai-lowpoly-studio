@@ -751,10 +751,15 @@ Both old modules re-export every name, so nothing else changed. Unused imports /
 - **Writer**: `limit_nya` (at most 2 "nya" a script, first and last kept; ~40 % had one on every line); a sentence
   narrating her mid-line ("...Lavender turns red, tears in her eyes") goes; a steps script under 60 % of its lines
   gets one more draft ("Write ALL n lines"; 3-5 line videos).
-- **Titles / ideas** (`ideas.name_problem`, `same_sides`): brands/franchises (`BRAND_WORDS`: Fortnite, 76ers,
-  Fate/Apocrypha, Boeing...), letter+digit names, a capitalised word from the trending item that isn't a known
-  place/science name (`PROPER_OK`), titles about the catgirl herself, "a magnet or a magnet". Used by
-  `pick_ideas` (dropped), `weekly.pick` (older ideas skipped) and `batch.title_for` (`title_ok`; items carry `trend`).
+- **Titles / ideas** (`ideas.name_problem`, `same_sides`): company / product brands, teams, stars (`BRAND_WORDS`:
+  76ers, Boeing, Tesla...), letter+digit names and slashes (Fate/Apocrypha), titles about the catgirl herself, "a
+  magnet or a magnet". Used by `pick_ideas` (dropped), `weekly.pick` (older ideas skipped) and `batch.title_for`
+  (`title_ok`; items carry `trend`). **Pop culture is a topic** since 2026-12-11 (the user: "I'd like to talk about
+  Minecraft and other pop culture, anime"): games / anime / films / memes are no longer dropped and `PICK` welcomes
+  them; the picture stays original - `propwords.FRANCHISE` names (pikachu, creeper, hogwarts...) are `not_a_thing`,
+  so no prop / cutaway / Made 3D model is built for them. The "capitalised word from the trending item" rule is gone
+  (Title Case posts dropped "Best", "Flash", "Japan"); real people are left to `PICK`'s "no real person" rule.
+  `BLOCK` gained body dump / true crime / serial killer.
 - **Facts**: `factcheck.TEMPLATES` + how_it_works, deep_theory. In `batch.py` (render on) the check runs BEFORE saving;
   `factcheck.fix_lines` rewrites each contradicted line once from Wikipedia's note (`FIX`, local model), or leaves it
   out (never line 1, never a line with +cast / @ place), then the script is directed again.
