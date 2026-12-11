@@ -2288,6 +2288,9 @@ in dev; NOT yet run in production. Cloud AI was tried by the user too - "wasn't 
   `match("meow")`, which hit a model in the assorted pack's folder called "meow" (folders are tags) - a group/person
   model must now have the noun in its NAME (or be a stand-in). A bare "pack" (the plan's "the whole pack" = stickers)
   was a crowd of 5 people: with no thing named and no people word (`PEOPLE_GROUPS`, `PERSON_NOUNS`) there's no crowd.
+- **Hate slogans**: the same script had "The 'You will not replace us' masterpiece!" (the local model, identity topic).
+  `llm_lines.HATE` / `is_hate` (replacement chants, 14 words / 1488, white power / genocide, heil / sieg heil, blood
+  and soil...) - `tidy_writer_lines` drops such a line (every writer path). Hand-written scripts aren't checked.
 
 ## Fewer things, the right sense (2026-12-10, the user: "too many props and props that do not fit... the linux ones
 said shell but spawned sea shells"; `tests/test_review_fixes_1210.py`; the day's tech scripts directed again offline)

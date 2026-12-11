@@ -7,6 +7,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
 import autodirect  # noqa: E402
 import imported  # noqa: E402
+import llm_lines  # noqa: E402
 
 
 class IdentityTie(unittest.TestCase):
@@ -21,6 +22,12 @@ class IdentityTie(unittest.TestCase):
     def test_a_thing_brought_on_without_lines_stays_a_thing(self):
         r = autodirect.direct("Look at this!\n[+lamp appear] It glows.", title="lamp")
         self.assertEqual(r["cast"]["lamp"]["type"], "thing")
+
+    def test_hate_slogans_are_dropped(self):
+        out, _ = llm_lines.tidy_writer_lines(["Hi there!", "[high] The 'You will not replace us' masterpiece!",
+                                              "Bye now!"], {"name": "Lavender"})
+        self.assertEqual(out, ["Hi there!", "Bye now!"])
+        self.assertFalse(llm_lines.is_hate("Kill all the bugs! The great pyramid replaced us."))
 
     def test_a_bare_pack_is_no_crowd_of_people(self):
         self.assertIsNone(imported.crowd_def("pack", "pack", "cafe"))

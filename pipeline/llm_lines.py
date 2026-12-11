@@ -478,6 +478,17 @@ def _bracket_ok(tok, vocab):
     return near[0] if near else None
 
 
+# hate slogans (the local model wrote "The 'You will not replace us' masterpiece!" for an identity topic, 2026-12-11):
+# a script line with one is dropped
+HATE = re.compile(r"(?i)\b(?:(?:you|jews) will not replace us|great replacement|white (?:genocide|power|pride world)|"
+                  r"fourteen words|14 words|1488|heil hitler|sieg heil|blood and soil|day of the rope|race war|"
+                  r"it'?s okay to be white|final solution|white lives matter)\b")
+
+
+def is_hate(text):
+    return bool(HATE.search(re.sub(r"[^\w']+", " ", str(text or ""))))
+
+
 def tidy_writer_lines(lines, character=None):
     """The AI writer's lines, tidied: only known words in the brackets (typos of camera names mapped), directions
     taken out of the spoken words (+name verb into the brackets), stray quotes, "the X says" tails, empty lines and
@@ -497,6 +508,10 @@ def tidy_writer_lines(lines, character=None):
                        rf"\s+[a-z]+s)\b", re.I) if name else re.compile(r"^(?:the catgirl|our catgirl)\s+[a-z]+s\b", re.I)
     out, bad, carry = [], 0, []
     for raw in lines:
+        if is_hate(raw):                                  # never said, whatever the joke around it
+            print(f"  [writer] dropped a line with a hate slogan: {raw[:60]}")
+            bad += 1
+            continue
         if re.search(r"<[a-z][^<>]{0,30}>", raw, re.I):  # a prompt placeholder copied word for word ("<fix 1> and <fix 2>")
             bad += 1
             continue
