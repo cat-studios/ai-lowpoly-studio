@@ -193,8 +193,12 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
     lines = end_headers([auto_header(l) for l in lines]) if ok("header") else lines
     lines = bring_labelled(lines, speakers, cast)
     brought = [ev["who"] for l in lines for ev in parse_directions(l, marks)[0].get("events", [])]
+    talkers = set()                        # brought on AND given "Name:" lines: whatever the name, they speak
     for who in brought:
-        if cast_kind(who) == "person" or cast_style(who):   # "[+mom enter] ..." then "Mom: ..." - mom says it
+        label = re.compile(r"^\s*(?:\[[^\]]*\]\s*)*" + re.escape(who.replace("_", " ")) + r"\s*:", re.I)
+        if cast_kind(who) != "person" and not cast_style(who) and any(label.match(l) for l in lines):
+            talkers.add(who)               # "[+meow enter] Meow: RAWR XD" - a thing never speaks, so she read it
+        if cast_kind(who) == "person" or cast_style(who) or who in talkers:   # "[+mom enter] ..." then "Mom: ..."
             speakers.setdefault(who.replace("_", " "), who)
             speakers.setdefault(who, who)
     for who in (cast or {}):               # cast people can say lines too: "Clerk: ..." or "store clerk: ..."
@@ -212,6 +216,8 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
     shots, prev_cam, pos = [], None, start
     visits, prev_set = {}, set_name        # where she has walked (walks spread over the set); the last shot's set
     cast = dict(cast or {})
+    for who in talkers:
+        cast.setdefault(who, {"type": "person", "looks": who.replace("_", " ")})
     for who in cast:                       # cast people can say lines too: "Clerk: ..." or "store clerk: ..."
         if (cast[who] or {}).get("type") != "thing":
             speakers.setdefault(who.replace("_", " ").lower(), who)

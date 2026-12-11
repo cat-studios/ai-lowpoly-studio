@@ -2281,6 +2281,14 @@ in dev; NOT yet run in production. Cloud AI was tried by the user too - "wasn't 
 - **Placeholders**: `tidy_writer_lines` drops a line with a `<...>` placeholder; the chain's recap example has none
   now ("<fix 1> and <fix 2>, and now the edge is inside her head" was said in 5 videos).
 
+- **"Who Wins in an Identity Tie?"** (production, `tests/test_identity_tie.py`): `[+meow enter] Meow: RAWR XD` -
+  "meow" isn't a person word, so it was a thing, never a speaker, and she read "Meow: ..." aloud. `autodirect.direct`
+  now treats anyone brought on with `+name` who also has `Name:` lines as a person who speaks (`talkers`, seeded in
+  the cast) - at render a speaking person gets an actor. Its body came from an imported "wall": `crowd_def` took
+  `match("meow")`, which hit a model in the assorted pack's folder called "meow" (folders are tags) - a group/person
+  model must now have the noun in its NAME (or be a stand-in). A bare "pack" (the plan's "the whole pack" = stickers)
+  was a crowd of 5 people: with no thing named and no people word (`PEOPLE_GROUPS`, `PERSON_NOUNS`) there's no crowd.
+
 ## Fewer things, the right sense (2026-12-10, the user: "too many props and props that do not fit... the linux ones
 said shell but spawned sea shells"; `tests/test_review_fixes_1210.py`; the day's tech scripts directed again offline)
 - `visual_plan.wrong_sense(name, context)`: in computer talk (`TECH_RX`: linux, ubuntu, code, git, server, boot,
