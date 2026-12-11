@@ -842,6 +842,45 @@ def nothing_def(kind, looks=""):
             "height": 0.0, "width": 0.0, "radius": 0.0, "checked": False, "look_score": 0, "by": "none"}
 
 
+IS_REAL = ("Decide if a name from a short video is ONE real, physical thing that could stand in front of a camera: "
+           "an object, tool, food, animal, plant, vehicle, building, body of nature, or a generic creature (a dragon, "
+           "a ghost). NOT real: a video game, film, show, book, app, brand or franchise, a character from one, an "
+           "idea, feeling, event, process, sound, place, period of time, or anything abstract. Reply with JSON only: "
+           "{\"real\": true|false}")
+REAL_CACHE = LIB / ".real_check.json"
+
+
+def is_real(kind, looks="", ollama=None, log=print):
+    """False when the name can't be shown as a real thing (a franchise - propwords.FRANCHISE -, an idea, a game):
+    then nothing is shown (the user, 2026-12-11: "it would just be better having nothing than something" - Pokemon
+    game cutaways were AI-designed consoles). Asks the AI once per name (cached); no AI = True."""
+    import propwords as PW
+    if set(PW.words(kind)) & PW.FRANCHISE:
+        return False
+    if not ollama or _preview():
+        return True
+    try:
+        seen = json.loads(REAL_CACHE.read_text(encoding="utf-8"))
+    except Exception:
+        seen = {}
+    if kind in seen:
+        return seen[kind]
+    import llm
+    try:
+        r = llm.chat_json(ollama["url"], ollama["model"], IS_REAL,
+                          f"Name: {kind.replace('_', ' ')}\nDescribed as: {looks or '-'}", temperature=0.1)
+        ok = r.get("real") is not False
+    except Exception as exc:
+        log(f"[props] couldn't ask if '{kind}' is a real thing ({exc.__class__.__name__}) - assuming it is")
+        return True
+    seen[kind] = ok
+    try:
+        REAL_CACHE.write_text(json.dumps(seen, indent=1), encoding="utf-8")
+    except Exception:
+        pass
+    return ok
+
+
 def model_gone(d):
     """True when a def points at an imported / Made 3D model file that isn't there any more."""
     m = (d or {}).get("model") or {}
@@ -912,6 +951,9 @@ def design(kind, looks, setting="", ollama=None, log=print, save=True, comfy_cfg
         st = stock_for(kind, looks, log) if use_imported else None
         if st:
             return st
+    if not is_real(kind, looks, ollama, log):     # before a stand-in or the library (it kept old game "consoles")
+        log(f"[props] '{kind}' isn't a real thing you could film (a game, a franchise, an idea) - nothing is shown")
+        return nothing_def(kind, looks)
     if real:
         return real
     have = have or library_find(kind, lib)

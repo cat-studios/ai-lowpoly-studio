@@ -1970,6 +1970,12 @@ def resolve_cast(ep, cfg, log=print):
             log(f"  cast: {who} is a human, so it's a person (things can't talk)")
         act = AC.pick(who, info.get("actor"), person=info["type"] == "person")   # the actor who plays them
         speaks = any(s.get("speaker") == who and s.get("line") for s in ep["shots"])
+        if not speaks and not info.get("actor") and not info.get("model_id") \
+                and set(PW.words(who)) & PW.FRANCHISE:   # a Pikachu nobody plays: nothing (a copy is no option)
+            info["type"], info["def"] = "thing", propgen.nothing_def(who, info.get("looks") or "")
+            log(f"  cast: {who} is a character from a game / show - nothing is shown")
+            cast[who] = info
+            continue
         if info["type"] == "person" and speaks and not info.get("actor") and (not act or act.get("builtin")):
             # speaking people come from your Actors (the user): one of them, not a random imported person - those
             # are posed background figures with no animation, for people who don't speak
@@ -2021,7 +2027,11 @@ def resolve_cast(ep, cfg, log=print):
             stock = None
             if (not real or real.get("stand_in")) and not wants_generated and kind not in setgen.PROPS:
                 stock = propgen.stock_for(kind, info.get("looks") or "", log=lambda m: log("  " + m))
-            if stock:                                 # a stock prop beats an imported stand-in
+            if not stock and (not real or real.get("stand_in")) and not wants_generated and kind not in setgen.PROPS \
+                    and not propgen.is_real(kind, info.get("looks") or "", cfg.get("ollama"), log=lambda m: log("  " + m)):
+                info["def"] = propgen.nothing_def(kind, info.get("looks") or "")    # no stand-in for a game / an idea
+                log(f"  cast: {who} isn't a real thing you could film - nothing is shown")
+            elif stock:                               # a stock prop beats an imported stand-in
                 info["def"] = stock
                 log(f"  cast: {who} (stock prop '{stock['name']}')")
             elif real:                                # a real imported model beats both built-in and generated
