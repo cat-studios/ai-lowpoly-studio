@@ -760,6 +760,14 @@ Both old modules re-export every name, so nothing else changed. Unused imports /
   so no prop / cutaway / Made 3D model is built for them. The "capitalised word from the trending item" rule is gone
   (Title Case posts dropped "Best", "Flash", "Japan"); real people are left to `PICK`'s "no real person" rule.
   `BLOCK` gained body dump / true crime / serial killer.
+- **Only real things on screen** (the user, same day: "better having nothing than something" - the Pokemon Top 5's
+  cutaways "Pokemon Platinum"... were AI-designed consoles, kept in the prop library): `propgen.is_real(kind, looks,
+  ollama)` = False for a FRANCHISE word, else the AI's yes/no (`IS_REAL`: one physical thing - objects, food, animals,
+  vehicles, buildings, generic creatures; not games, films, brands, their characters, ideas, events, places),
+  cached in `assets/props/.real_check.json`; no AI / preview = True. `design` asks it after an exact imported model
+  and a stock prop, BEFORE an imported stand-in or the library -> `nothing_def` (a cutaway of it is dropped);
+  `resolve_cast` the same for cast things (not built-in props), and a non-speaking franchise-named person nobody
+  plays (`+pikachu enter`) is nothing too (a speaking one still gets a generic actor).
 - **Facts**: `factcheck.TEMPLATES` + how_it_works, deep_theory. In `batch.py` (render on) the check runs BEFORE saving;
   `factcheck.fix_lines` rewrites each contradicted line once from Wikipedia's note (`FIX`, local model), or leaves it
   out (never line 1, never a line with +cast / @ place), then the script is directed again.

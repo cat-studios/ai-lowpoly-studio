@@ -128,3 +128,23 @@ class FranchiseThings(unittest.TestCase):
             self.assertTrue(propwords.not_a_thing(k), k)
         for k in ("pickaxe", "castle", "sonic screwdriver"):
             self.assertFalse(propwords.not_a_thing(k), k)
+
+
+class RealThingsOnly(unittest.TestCase):
+    def test_only_real_things_get_a_model(self):
+        import tempfile
+        import propgen
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(propgen, "REAL_CACHE", Path(tmp) / "real.json"), \
+                mock.patch("llm.chat_json", side_effect=lambda *a, **k: {"real": "console" in a[3]}) as cj:
+            o = {"url": "x", "model": "m"}
+            self.assertFalse(propgen.is_real("pikachu", "", o))            # a franchise: no AI needed
+            self.assertEqual(cj.call_count, 0)
+            self.assertFalse(propgen.is_real("pokemon_platinum_game", "", o))   # a franchise word too
+            self.assertTrue(propgen.is_real("game_console", "", o))
+            self.assertTrue(propgen.is_real("game_console", "", o))         # cached
+            self.assertEqual(cj.call_count, 1)
+            self.assertFalse(propgen.is_real("the_meaning_of_life", "", o))  # the AI says no
+            self.assertTrue(propgen.is_real("idea", "", None))             # no AI: shown as before
+            d = propgen.design("pokemon_platinum_game", "", ollama=o, save=False, use_imported=False)
+            self.assertTrue(d.get("nothing"))
