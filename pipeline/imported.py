@@ -1188,7 +1188,10 @@ def crowd_def(name, looks="", setting="", n=None, seed=0):
     if noun:
         for w in noun:                                         # "army of cats", "herd of cows", "feline army"
             d = match(w, looks, setting)
-            if d and cats.get(d["model"]["id"]) != "People":
+            # the model must BE the thing, by its name - a "wall" in a pack folder called "meow" played a talking
+            # cat (the folder is one of its tags), 2026-12-11
+            if d and cats.get(d["model"]["id"]) != "People" and (
+                    w.rstrip("s") in {x.rstrip("s") for x in words(d.get("name") or "")} or d.get("stand_in")):
                 thing = d
                 break
     named = noun
@@ -1197,6 +1200,8 @@ def crowd_def(name, looks="", setting="", n=None, seed=0):
         members = [dict(thing) for _ in range(n or (3 if big > 2.5 else 4 if big > 1.2 else rng.randint(4, 6)))]
     elif named:
         return None                                      # "an army of cats" with no cat model: not people
+    elif not ws & PEOPLE_GROUPS and not ws & PERSON_NOUNS:
+        return None                                      # "pack" alone (a sticker pack) is no group of people
     else:
         seats = bool(ws & SEAT_WORDS)                    # sitting models sit on thin air unless there are seats
         people = _one_per_name([(p, m) for p in packs() for m in p.get("models", [])
