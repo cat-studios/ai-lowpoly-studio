@@ -72,7 +72,7 @@ BLOCK = re.compile(r"\b(dies|died|dead|death|killed|kill|murder|shooting|shot|st
                    r"russia|politic\w*|democrat\w*|republican\w*|nazi|porn\w*|sex\w*|drugs?|cocaine|overdose|"
                    r"cancers?|obituar\w*|funerals?|earthquakes?|hurricanes?|floods?|flooding|wildfires?|fires?|famine|"
                    r"massacre\w*|genocide|disasters?|explosions?|riots?|invasions?|secession|occup\w*|scandals?|"
-                   r"divorce|nfl|nba|"
+                   r"divorce|nfl|nba|body\s+dumps?|true\s+crime|serial\s+killers?|"
                    r"premier league|vs\.?|odds|bet|betting|lottery|stock|stocks|crypto\w*|bitcoin|guns?|rifles?|sniper\w*|"
                    r"weapons?|missiles?|grenades?)\b", re.I)
 
@@ -518,10 +518,9 @@ PICK = (
     "clues). From the trending items, keep ONLY "
     "those that can become such a video: science, nature, animals, space, food, drinks, nightlife, games, "
     "inventions, places, holidays, horror and spooky things, sports in general, everyday mysteries. Skip anything about a real person by name, "
-    "politics, tragedies, crime, weapons, gossip, betting and anything sad, and never name a brand, "
-    "company, film, TV show, game, book or franchise or its characters - the videos are original, so take the "
-    "general idea behind it instead (a trending space film -> how black holes work; a car game -> why cars "
-    "drift). Write topic and angle in ENGLISH even when the item is in another language. "
+    "politics, tragedies, crime, weapons, gossip, betting and anything sad, and never name a company or "
+    "product brand. Games, anime, films, shows, memes and pop culture are welcome topics - name them freely "
+    "(what if you lived in a block game for a year, why anime eyes are so big). Write topic and angle in ENGLISH even when the item is in another language. "
     "Each item says its source in [brackets]: from every source in the list keep at least the best one or two "
     "that could work with a general angle (an odd fact about a person -> the thing they did or made; a historic "
     "first -> how that invention works), unless none can work. Items from [reddit] are questions, facts and what-ifs "
@@ -532,23 +531,16 @@ PICK = (
     "\"" + "|".join(TEMPLATE_IDS) + "\"}]}")
 
 
-# Names that got through the AI's "no brands, no people" rule into auto-made videos (2026-12-03: Fate/Apocrypha,
-# Fortnite, the 76ers, Starlink, Boeing 787, "Caleb", a video about the catgirl dating Lithuania)
-BRAND_WORDS = set("""fortnite minecraft roblox pokemon pikachu mario zelda sonic fate apocrypha marvel disney pixar netflix
-starlink spacex tesla iphone ipad android samsung boeing airbus nba nfl nhl fifa uefa 76ers lakers barbie lego nintendo
-playstation xbox youtube tiktok instagram twitter facebook google amazon chatgpt openai gta warcraft overwatch valorant
-genshin anime manga naruto kpop bts taylor swift""".split())
-PROPER_OK = set("""i earth moon mars sun venus jupiter saturn uranus neptune mercury pluto milky way christmas halloween easter
-new year january february march april may june july august september october november december monday tuesday
-wednesday thursday friday saturday sunday europe africa asia america antarctica arctic pacific atlantic everest
-sahara mariana trench egypt egyptian roman romans greek viking vikings lithuania lithuanian poland polish estonia
-latvia vilnius kaunas north south east west pole einstein newton kuiper belt voyager nasa hubble apollo artemis webb
-titanic""".split())
+# Companies, products, teams and stars that got through the AI's "no brands, no people" rule (2026-12-03: the
+# 76ers, Starlink, Boeing 787). Games / anime / films are fine topics since 2026-12-11 (propwords.FRANCHISE keeps
+# them out of the picture instead)
+BRAND_WORDS = set("""starlink spacex tesla iphone ipad samsung boeing airbus nba nfl nhl fifa uefa 76ers lakers
+youtube tiktok instagram twitter facebook google amazon chatgpt openai bts taylor swift""".split())
 
 
 def name_problem(text, trend="", subject=None):
-    """Why a title / idea names something it shouldn't ("" = fine): a brand or franchise, a name from the trending
-    item it came from, a model number, or the catgirl herself as the subject (`subject` = the part that says what
+    """Why a title / idea names something it shouldn't ("" = fine): a company / product brand, a model number, or
+    the catgirl herself as the subject (`subject` = the part that says what
     it's about, e.g. an idea's topic - its angle may well say "the catgirl explains...")."""
     t = str(text or "")
     words = re.findall(r"[A-Za-z0-9][\w'’/-]*", t)
@@ -557,16 +549,9 @@ def name_problem(text, trend="", subject=None):
         return "it's about the catgirl herself"
     hit = next((w for w in low for part in re.split(r"[/-]", w) if part in BRAND_WORDS), None)
     if hit:
-        return f"names a brand or franchise ({hit})"
+        return f"names a brand ({hit})"
     if re.search(r"[A-Za-z]/[A-Za-z]|\b\d+(?!st\b|nd\b|rd\b|th\b|am\b|pm\b|s\b)[a-z]{2,}\b|\b[a-z]+\d+\b", t, re.I):
         return "has a model number or a name with a slash"
-    trend_caps = {w.lower() for w in re.findall(r"\b[A-Z][a-z’']+", str(trend or ""))}
-    for m in re.finditer(r"[A-Za-z0-9][\w'’/-]*", t):
-        w = m.group(0)
-        if m.start() == 0 or re.search(r"[.!?:;]\s*$", t[:m.start()]):
-            continue                               # a sentence's first word is capitalised anyway ("... . Why ...")
-        if w[:1].isupper() and w.lower() not in PROPER_OK and w.lower() in trend_caps:
-            return f"names '{w}' from the trending item"
     return ""
 
 

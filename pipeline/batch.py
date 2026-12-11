@@ -42,7 +42,7 @@ def wait_job(base, jid, limit=40 * 60):
 
 
 def title_ok(title, idea, log=print):
-    """A title fit for a video made without you: no brand / franchise / trending person's name, not about the catgirl
+    """A title fit for a video made without you: no company brand or model number, not about the catgirl
     herself, not "a magnet or a magnet" (all in auto-made videos, 2026-12-03)."""
     import ideas as IDB
     why = IDB.name_problem(title, idea.get("trend") or "") or ("both sides are the same" if IDB.same_sides(title) else "")

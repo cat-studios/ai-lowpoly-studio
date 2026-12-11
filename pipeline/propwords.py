@@ -95,6 +95,11 @@ review rating opinion comment vibe vibes mood concept theory meme trend joke sto
 software app program code git github gitlab vim emacs grep linux unix kernel algorithm website internet wifi password
 data file files database cloud_storage api
 """) | {"milky", "way"}
+# Videos may TALK about games / anime / films (the user, 2026-12-11), but a thing named after one is never built:
+# a made Pikachu or Creeper would be a copy, not original content
+FRANCHISE = set("""minecraft creeper enderman roblox fortnite pokemon pokeball pikachu mario luigi zelda kirby
+pacman nintendo marvel avengers spiderman batman superman disney pixar mickey elsa naruto goku genshin
+warcraft overwatch valorant gta halo starwars jedi lightsaber hogwarts""".split())
 SURFACES = {"wall", "strip", "panel", "hull", "surface", "floor", "ceiling", "trim", "plating", "seam", "border",
             "background", "backdrop", "terrain", "ground", "texture", "pattern", "siding", "cladding", "edge", "layer",
             "coating", "finish", "paint", "wallpaper"}
@@ -123,7 +128,7 @@ def not_a_thing(kind, looks=""):
         return True
     core = core_words(kind)
     h = singular(raw[-1]) if "of" not in raw[1:] else singular(raw[0])
-    if is_group(kind):
+    if is_group(kind) or set(raw) & FRANCHISE:
         return True
     if all(w in NOT_THINGS or singular(w) in NOT_THINGS for w in core):
         return True

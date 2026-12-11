@@ -151,7 +151,6 @@ class PullMore(unittest.TestCase):
     def test_times_and_sentence_starts_are_not_names(self):
         self.assertEqual(ideas.name_problem("3am stress wakeups. Why you wake at 3am", "", subject="3am stress wakeups"), "")
         self.assertEqual(ideas.name_problem("Relationship dynamics. Why couples argue", "Why do couples fight?"), "")
-        self.assertTrue(ideas.name_problem("Life with Jensen today", "How does Jensen Huang stay calm"))
         self.assertTrue(ideas.name_problem("The RTX5090 heat", ""))
 
 
