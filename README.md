@@ -270,7 +270,8 @@ never.
     at random: men get trousers and short hair), with a voice of their own to match. The same name always keeps the
     same colours, look and voice.
   - **🎙 Voice** (every actor): automatic (from their name and role) or tick *Choose their voice myself*
-    and pick one; **🔊 Test voice** says a line in it.
+    and pick one (Microsoft voices from a list, by language) or upload a reference voice to clone (Local clone,
+    save the actor first); **🔊 Test voice** says a line in it.
   - **Rigged model** - a VRoid character like the main ones: **📤 Upload a VRoid model (.vrm)** and it walks, talks
     with its mouth and faces, and poses like the catgirl. Best for regulars.
   - **Imported model** - any of your imported models; ones from an animated pack play their own clips (idle, walk,

@@ -300,7 +300,9 @@ const ENGINES = {
   elevenlabs: "ElevenLabs (paid API)",
   windows: "Windows built-in (offline, robotic)",
 };
-async function voiceEditor(box, voice, onChange, { charId } = {}) {
+// uploadUrl: where a reference voice goes (an actor's); charId = a character's (/api/characters/<id>/voice-ref)
+async function voiceEditor(box, voice, onChange, { charId, uploadUrl, noUpload } = {}) {
+  const upUrl = uploadUrl || (charId ? `/api/characters/${charId}/voice-ref` : "");
   const v = voice;
   v.engine = v.engine || "edge";
   const field = (k, label, type = "text", extra = "") =>
@@ -309,12 +311,12 @@ async function voiceEditor(box, voice, onChange, { charId } = {}) {
   if (v.engine === "local") {
     html += field("exaggeration", "Default emotion (0.25–1)", "number", 'step="0.05" min="0.25" max="1" placeholder="0.5"') + "</div>";
     html += `<div class="help-box" style="margin-top:8px">Reference voice: <code>${esc(v.ref || "none (built-in voice)")}</code>
-      ${charId ? `<br><label style="margin-top:6px">Upload a new reference (10–30 s of clean speech you have rights to; wav/mp3/m4a)
-      <input type="file" accept="audio/*" data-upload="voice"></label>` : ""}</div>`;
+      ${upUrl ? `<br><label style="margin-top:6px">Upload a new reference (10–30 s of clean speech you have rights to; wav/mp3/m4a)
+      <input type="file" accept="audio/*" data-upload="voice"></label>` : noUpload ? `<br><span class="muted small">${esc(noUpload)}</span>` : ""}</div>`;
   } else if (v.engine === "edge") {
-    html += `<label>Voice<input type="text" data-k="name" list="edge-voices" value="${esc(v.name ?? "en-US-AnaNeural")}"></label>`;
+    v.name = v.name || "en-US-AnaNeural";
+    html += `<label>Voice<select data-k="name" data-edge><option value="${esc(v.name)}" selected>${esc(v.name)}</option></select></label>`;
     html += field("rate", "Rate", "text", 'placeholder="+8%"') + field("pitch", "Pitch", "text", 'placeholder="+15Hz"') + "</div>";
-    html += `<datalist id="edge-voices"></datalist>`;
   } else if (v.engine === "elevenlabs") {
     html += field("voice_id", "Voice ID") + field("model", "Model", "text", 'placeholder="eleven_multilingual_v2"') + "</div>";
     html += `<p class="help-box">Needs the <code>ELEVENLABS_API_KEY</code> environment variable set before starting the server.</p>`;
@@ -326,23 +328,34 @@ async function voiceEditor(box, voice, onChange, { charId } = {}) {
     let val = el.value;
     if (el.type === "number") val = val === "" ? undefined : Number(val);
     if (val === undefined || val === "") delete v[k]; else v[k] = val;
-    if (k === "engine") { for (const key of Object.keys(v)) if (key !== "engine" && key !== "shift" && !(val === "local" && key === "ref")) delete v[key]; voiceEditor(box, v, onChange, { charId }); }
+    if (k === "engine") { for (const key of Object.keys(v)) if (key !== "engine" && key !== "shift" && !(val === "local" && key === "ref")) delete v[key]; voiceEditor(box, v, onChange, { charId, uploadUrl, noUpload }); }
     onChange(v);
   }));
   const up = $("[data-upload=voice]", box);
   if (up) up.addEventListener("change", guard(async () => {
     const f = up.files[0]; if (!f) return;
     toast("Uploading reference voice…");
-    const info = await api("POST", `/api/characters/${charId}/voice-ref`, undefined, { body: f, headers: { "X-Filename": encodeURIComponent(f.name) } });
-    Object.assign(v, info.profile.voice);
+    const info = await api("POST", upUrl, undefined, { body: f, headers: { "X-Filename": encodeURIComponent(f.name) } });
+    Object.assign(v, (info.profile || info).voice);
     toast("Reference voice saved");
-    voiceEditor(box, v, onChange, { charId });
+    voiceEditor(box, v, onChange, { charId, uploadUrl, noUpload });
     onChange(v);
   }));
   if (v.engine === "edge") {
-    api("GET", "/api/voices/edge").then((list) => {
-      const dl = $("#edge-voices", box);
-      if (dl) dl.innerHTML = list.map((x) => `<option value="${esc(x.name)}">${esc(x.gender)} · ${esc(x.locale)}</option>`).join("");
+    api("GET", "/api/voices/edge").then((list) => {      // a dropdown grouped by language, English first
+      const sel = $("[data-edge]", box);
+      if (!sel || !list.length) return;
+      let lang;
+      try { lang = new Intl.DisplayNames(["en"], { type: "language" }); } catch { lang = null; }
+      const name = (loc) => { try { return lang ? lang.of(loc) : loc; } catch { return loc; } };
+      const groups = {};
+      for (const x of list) (groups[name(x.locale.split("-")[0])] ||= []).push(x);
+      const order = Object.keys(groups).sort((a, b) => (b === "English") - (a === "English") || a.localeCompare(b));
+      const short = (n) => n.replace(/^[a-z]{2,3}-[A-Z]{2,}-/, "").replace(/Neural$/, "");
+      const known = list.some((x) => x.name === v.name);
+      sel.innerHTML = (known ? "" : `<option value="${esc(v.name)}">${esc(v.name)}</option>`) + order.map((g) =>
+        `<optgroup label="${esc(g)}">${groups[g].map((x) => `<option value="${esc(x.name)}" ${x.name === v.name ? "selected" : ""}>${esc(short(x.name))} · ${esc(x.gender)} · ${esc(name(x.locale))}</option>`).join("")}</optgroup>`).join("");
+      sel.value = v.name;
     }).catch(() => {});
   }
 }
