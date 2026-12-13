@@ -245,6 +245,9 @@ const S_TABS = {
     ]],
   ]],
   ai: ["🧠 AI models", [
+    ["✍ How videos are made", [
+      ["story.simple", "Story mode (simple, calm videos)", "bool", {}, "On: the AI writes one short story in one call, and the director only does what the script asks - no automatic props beside her, gestures on every beat, emotes, signs, cold opens, sound cues or the cat's own shots. Off: the full pipeline with every extra (plan, two drafts, review, visual plan)."],
+    ]],
     ["Which AI to use", [
       ["ai.local", "🖥 Local AI - Ollama on this PC (and the big model server)", "switch", {}, "Free and private: nothing leaves your network. Off = never used, not even when the cloud fails. Press 💾 Save settings to apply."],
       ["ai.cloud", "☁️ Cloud AI - OpenRouter (Gemini, Claude, GPT…)", "switch", {}, "Online models - usually smarter, paid per use from your OpenRouter credit. What it works on (scripts, check pictures) is sent to OpenRouter and the model's company. With both on, the cloud does the jobs ticked below and local AI takes over whenever it fails (no credit, a limit, offline). Press 💾 Save settings to apply."],

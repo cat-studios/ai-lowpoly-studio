@@ -68,7 +68,8 @@ def handle(h, method, parts):
                                         hook_style=hook_style,
                                         facts_first=templates.wants_facts(b.get("template")),
                                         game=templates.wants_game(b.get("template")),
-                                        extras=templates.extras(b.get("template")))
+                                        extras=templates.extras(b.get("template")),
+                                        story=bool((cfg.get("story") or {}).get("simple", True)))
             import igreply
             cta = igreply.resolve_cta(b.get("cta"), b.get("title") or "")
             if cta:                       # the keyword ending ("Comment VOLCANO and I'll send you the wallpaper!")
@@ -147,6 +148,8 @@ def handle(h, method, parts):
             except Exception:
                 pass
         pace = templates.pacing(b.get("template"), beats_on=bool(int(b.get("beat_words", 4) or 0)))
+        if (S.load_settings().get("story") or {}).get("simple", True):   # Story mode: only what the script asks
+            pace.update(simple=True, teaser=False, deadpan=False, move_every=0)
         if b.get("brainrot") and pace.get("beat_words"):    # 🧠 brain rot mode: its own (faster) cutting
             br = S.load_settings().get("brainrot") or {}
             pace["beat_words"] = max(1, int(br.get("beat_words", 2)))
@@ -270,7 +273,8 @@ def handle(h, method, parts):
                 # walks and pointing use the new set's places: direct the same script again there
                 res = autodirect.direct(ep.get("script") or "\n".join(s.get("line", "") for s in ep["shots"]),
                                         v["set"], None, ep.get("cast"), title=ep.get("title") or "",
-                                        **templates.pacing(ep.get("template")))
+                                        **templates.pacing(ep.get("template")),
+                                        simple=bool(ep.get("simple", (S.load_settings().get("story") or {}).get("simple", True))))
                 ep.update(set=v["set"], start=res["start"], shots=res["shots"])
                 ep["cast"] = {**(ep.get("cast") or {}), **(res.get("cast") or {})}
                 what.append(catalog.all_sets()[v["set"]].get("name", v["set"]))

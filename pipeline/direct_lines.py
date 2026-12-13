@@ -643,6 +643,9 @@ def bring_labelled(lines, speakers, cast=None):
         spoken, not_sp = llm.SPOKEN_LABEL, llm.NOT_SPEAKERS
     except Exception:
         spoken, not_sp = re.compile(r"(?i)(number|clue|myth|fact|round|step|tip)\b|.*\d"), set()
+    # people the script brings on itself count too: "[+past_self appear ghost] Past Lavender: ..." is that ghost
+    speakers = {**{w.replace("_", " "): w for x in lines for w in re.findall(r"\+([a-z][a-z0-9_]*)", x.lower())},
+                **speakers}
     known = {k.lower() for k in speakers} | {str(k).lower().replace("_", " ") for k in (cast or {})}
     labels, firsts = collections.Counter(), {}
     for i, raw in enumerate(lines):

@@ -3573,3 +3573,22 @@ jar of his nose; the user: "All four"; `tests/test_plan_on_topic.py`; NOT yet ru
 - Known, not fixed: blank green / grey shots in two videos (graphics cards in r_lab, a Duo vibe in the zebra world).
 - After `git pull` in production, restart the studio: script writing runs in the server process (overnight 12-12 used
   the writer from before the 01:20 pull).
+
+## Story mode (2026-12-12, the user: "too many checks and issues now that has degraded the output", after the old
+`zz_test_fire_ghost` video - "this is how the flow should be"; `tests/test_overnight_1212.py` StoryMode; the writer
+tried live with the local model in dev; NOT yet rendered)
+- Settings `story.simple` (default ON; Settings -> AI models -> "How videos are made"). Off = the full pipeline as before.
+- Writer: `llm_writer.generate_script(story=True)` (make_web passes it) -> `story_script` = ONE call with `STORY_RULES`
+  (one small first-person story, a hook, a turn, a payoff; brackets only for mood / one action / one camera, at most one
+  big moment: fire, a ghost, someone entering, a held thing), one Wikipedia lookup for fact kinds / named people, then
+  only the cleanup (`_draft` tidy, first_person, limit_nya, fix_self_names, drop_repeats, limit_cutaways, every HUD
+  kind dropped, `stay_put` unless scenes "move"). No plan, second draft, cold read, review or visual plan.
+- Director: `autodirect.direct(simple=True)` (make_web `/api/autodirect` adds `simple`, no teaser / deadpan,
+  `move_every` 0; remixes use the episode's `simple`): `auto_fx` = story_fx and not simple turns off story weather,
+  vices, magnifiers, automatic holds, place signs, face close-ups, framed pictures, show_topic, gestures, reactions,
+  emotes, recap cutaways, auto headers, teaser, deadpan. Beats, moods, cameras (steady_cameras, eye_contact), the
+  script's own brackets, fire and big events stay.
+- Render: `run_episode` sets `ep["simple"]` from Settings when the episode has none -> no sound cues (`cue_events`),
+  no cat shots of its own (`pet.add_to_episode`; the cat still sits in her room).
+- `direct_lines.bring_labelled` counts people the script brings on itself: "[+past_self appear ghost] Past Lavender:"
+  no longer adds a second person `past_lavender`.

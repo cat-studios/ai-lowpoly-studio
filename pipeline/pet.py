@@ -176,7 +176,7 @@ def add_to_episode(ep, cfg, log=print):
                     shots[i].pop("at", None)
             cast.pop(k)
             log(f"  her cat: plays '{k}' too")
-    own_shots = CHATTY.get(c.get("chatty"), 1)
+    own_shots = 0 if ep.get("simple") else CHATTY.get(c.get("chatty"), 1)   # Story mode: no shots of its own
     reacts, holding, cut_lines, busy = 0, False, set(), set()
     groups, order = {}, []
     for k, s in enumerate(shots):

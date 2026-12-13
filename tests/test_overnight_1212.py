@@ -47,5 +47,29 @@ class Actors(unittest.TestCase):
             AC.all_actors = old
 
 
+class StoryMode(unittest.TestCase):
+    def test_on_by_default(self):
+        import settings as S
+        self.assertTrue(S.DEFAULTS["story"]["simple"])
+
+    def test_director_adds_no_extras(self):
+        import autodirect
+        script = ("Wait, my shadow just blinked on its own?\n[surprised] I waved, and it waved a cup of coffee back.\n"
+                  "So I asked my shadow nicely, like a grown-up.\n[sad] It just shrugged and walked off the wall.\n"
+                  "[happy] Now I have the whole floor to myself, nya.")
+        r = autodirect.direct(script, "home", title="What if your shadow stopped copying you?", simple=True,
+                              teaser=False, deadpan=False)
+        for s in r["shots"]:
+            for k in ("emote", "react", "teaser", "deadpan", "hud", "cutaway"):
+                self.assertNotIn(k, s)
+        self.assertFalse([w for w, c in r["cast"].items() if c.get("demo")])
+
+    def test_a_label_for_someone_brought_on_is_them(self):
+        import autodirect
+        r = autodirect.direct("[+past_self appear ghost] Past Lavender: You did.\nPast Lavender: Some memories burn.",
+                              "home")
+        self.assertEqual(list(r["cast"]), ["past_self"])
+
+
 if __name__ == "__main__":
     unittest.main()

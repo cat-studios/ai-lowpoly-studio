@@ -9,7 +9,8 @@ import urllib.request
 import llm
 from llm_lines import (  # noqa: F401
     HOOK_STYLES, _LINE_HEAD, _clean_lines, brainrot_rule, fix_self_names, limit_nya, limit_cutaways,
-    name_rule, pick_hook_style, tidy_writer_lines, writer_system, off_overlays, drop_off_overlays)
+    name_rule, pick_hook_style, tidy_writer_lines, writer_system, off_overlays, drop_off_overlays, hook_rule,
+    AUDIENCE_RULE)
 
 
 # ---- the writer, in steps (2026-11-28, the user: "better writing with only local models or my brother's server").
@@ -585,9 +586,58 @@ def _draft(url, model, system, user, temperature, lines, others, character):
     return tidy_writer_lines(out, character)
 
 
+# Story mode (the user, 2026-12-12, after an old video that flowed - one small story in her room: smoke, the windows
+# burn, her past self says "you did", she says sorry, the fire stops, she sleeps): ONE writing call with a short
+# brief, then only the cleanup. No plan, second draft, cold read, review or visual plan - each pass added noise.
+STORY_RULES = (
+    "Write ONE small story told by her in the first person (I / my), as it happens to her: it starts in the middle "
+    "of a moment, gets stranger or bigger line by line, has one turn, and ends on a payoff that lands (quiet, sweet "
+    "or funny) - it may echo the first line. Every line follows from the one before and is about the title. A real "
+    "question in the title gets a true answer inside the story.\n"
+    "- Short spoken lines (4-12 words), contractions, no stage directions in the words, never 'she' about herself.\n"
+    "- Line 1 is the hook (8 words at most): it drops us into the moment. No greeting, no 'today we'.\n"
+    "- Brackets are optional, at the START of a line only: her mood (happy, sad, surprised, scared, angry, think, "
+    "smug), maybe one action (wave, point, sit, lie_down, kneel, jump, dance, celebrate, facepalm, shrug, hug, "
+    "think) and maybe one camera (wide, medium, closeup, low, high). Most lines need only a mood or nothing.\n"
+    "- At most ONE big moment in the whole video, only if the story needs it: [fire: <what burns>], "
+    "[+<name> appear ghost] (a ghost who then speaks as 'Name: ...'), [+<name> enter] (someone comes in and speaks "
+    "as 'Name: ...'), or [hold: <a small object>] for a thing she holds. Nothing else in brackets - no meters, "
+    "signs, labels, cutaways, effects or emojis.\n")
+
+
+def story_script(url, model, title, character, set_info, lines, tone, extra, others, scenes, facts, hook_style, off,
+                 temperature, log=print):
+    """Story mode's script: one call, then the cleanup every script gets."""
+    system = (f"You write short scripts for vertical animated Reels starring {character.get('name') or 'the main character'}"
+              f", a low-poly 3D character who talks to the camera. " + STORY_RULES + AUDIENCE_RULE + "\n"
+              + hook_rule(hook_style) + "\n" + name_rule(character) + "\nAnswer with the script only, one line per line.")
+    user = (f"Video title: {title}\n"
+            f"Character: {character.get('name', 'the character')}. {character.get('about', '')}\n"
+            + ("Other characters who talk with her (start their lines with the name and a colon):\n"
+               + "".join(f"- {o['name']}: {str(o.get('about') or '')[:200]}\n" for o in others) if others else "")
+            + f"Where it happens: {set_info.get('name', '')} - {set_info.get('description', '')}\n"
+            + {"move": "The story may move to one other place, marked [@ place] at the start of that line.\n"}
+              .get(scenes, "It all happens in this one place - no [@ ...].\n")
+            + f"Tone: {tone}. Exactly {int(lines)} lines.\n"
+            + (f"The kind of video: {extra}\n" if extra else "")
+            + (f"True facts you can use (say them simply):\n{facts[:1000]}\n" if facts else "")
+            + "Write the script now.")
+    out, _ = _draft(url, model, system, user, temperature, lines, others, character)
+    if len(out) < max(3, int(lines * 0.6)):
+        log(f"  [writer] only {len(out)} of {lines} lines - writing it once more")
+        again, _ = _draft(url, model, system, user + f"\nWrite ALL {int(lines)} lines.", temperature, lines, others,
+                          character)
+        out = again if len(again) > len(out) else out
+    if not out:
+        raise RuntimeError("The model returned no usable lines - try again or pick another model.")
+    out = limit_nya(fix_self_names(first_person(out), character))
+    out = drop_off_overlays(limit_cutaways(drop_repeats(out)), off)
+    return out if scenes == "move" else stay_put(out)
+
+
 def generate_script(url, model, title, character, set_info, lines=6, tone="funny", extra="", temperature=0.85,
                     others=None, polish=True, scenes="auto", explain=False, brainrot=None, hook_style=None,
-                    steps=True, facts_first=True, visual=True, game=True, extras=None, log=print):
+                    steps=True, facts_first=True, visual=True, game=True, extras=None, story=False, log=print):
     """others: the other main characters in the video, [{"name", "about"}] - they get some lines too.
     scenes: "stay" (one place), "move" (the story travels: 1-3 [@ place] changes) or "auto" (only when it moves).
     brainrot: the words to use (pick_brainrot_words) - the brain rot style is added to the writer's extra notes.
@@ -610,6 +660,11 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
     if off:
         extra = (extra + " Never write these on-screen extras (they're switched off): "
                  + ", ".join(f"[{k}:]" for k in sorted(off)) + ".").strip()
+    if story:                              # Story mode: one call, the script's own words only
+        import templates
+        facts = research(title, log, url, model)[1] if facts_first or names_someone(title) else ""
+        return story_script(url, model, title, character, set_info, lines, tone, extra, others, scenes, facts,
+                            hook_style, off | set(templates.HUD_EXTRAS), temperature, log)
     system = writer_system(title, tone, extra, scenes, explain, others, hook_style)
     facts, plan = "", None
     if steps:

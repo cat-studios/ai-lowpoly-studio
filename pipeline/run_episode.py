@@ -1298,7 +1298,7 @@ def cue_events(ep, timing, sx, others=()):
     """[(slot, seconds, volume)] for the structural cues (see CUE_VOLUME)."""
     cues = sx.get("cues")
     cues = cues if isinstance(cues, dict) else {}
-    if ep.get("cues") is False or not any(cues.get(k, True) for k in ("hook", "place", "turn", "punch")):
+    if ep.get("cues") is False or ep.get("simple") or not any(cues.get(k, True) for k in ("hook", "place", "turn", "punch")):
         return []
     spans = speech_spans(ep, timing)
     if not spans:
@@ -2704,6 +2704,7 @@ def main():
     if home_bookends(ep, cfg):
         print("  her room: a short shot there at the " + ("start and end" if sum(1 for s in ep["shots"] if s.get("bookend")) > 1
                                                      else "start" if ep["shots"][0].get("bookend") else "end"))
+    ep.setdefault("simple", bool((cfg.get("story") or {}).get("simple", True)))   # Story mode: fewer extras
     import pet
     pet.add_to_episode(ep, cfg)               # her cat, only in her room (Settings -> Sets, props & her room)
     embed_set(ep)
