@@ -3592,3 +3592,23 @@ tried live with the local model in dev; NOT yet rendered)
   no cat shots of its own (`pet.add_to_episode`; the cat still sits in her room).
 - `direct_lines.bring_labelled` counts people the script brings on itself: "[+past_self appear ghost] Past Lavender:"
   no longer adds a second person `past_lavender`.
+
+## Party chaos + no music in Custom Video (2026-12-13, from an eggnog Reel the user sent - "making errors and issues
+chaotic and fun"; they dropped the sung-song idea and music: "I like using the built in ones from tiktok or youtube,
+just mainly use ambience"; `tests/test_party.py`; dev storyboard `zz_check_party` in her room; NOT yet rendered)
+- Template `party` ("🎉 Party chaos", lines 10-14, `teaser` off): a get-together that spirals while the real facts
+  land as `[header: RAW EGGS + SUGAR]` (no commas: a comma ends a bracket part), `[search: ...]` on line 2, guests
+  (`[+aunt enter]`), chaos on ANYTHING the line names (the user: "it could be chickens or fish... not theme exclusive").
+  `hud_always` ("header", "search") = shown even with Settings' on-screen extras off (`write_captions`);
+  `story_tools` = the bracket words Story mode's writer may use for this kind (`story_script(tools=)`).
+- Chaos verbs (`catalog.CAST_VERBS`, `VERB_FORMS` flung / yeeted / tips_over / topples...): `fling` (things: a high
+  tumbling arc past her and out; people: segment anim `fall` with `fling`, arc + spin + roll, gone after) and
+  `tip_over` (things: `roll` to `TIP_DOWN` 1.45 rad with a bounce, stays down - `rotation_euler` y).
+- Director `direct_story.party` (`direct(party=True)`, a MOOD_KEY): every shot `party`, `listen` = `PARTY_DANCES` in
+  turn, two of three of her idle beats dance (never the hook), a fling / tip-over shot goes wide (`_set_cam`). Blender
+  `line_acts.wait`: cast people dance a shot at a time between their lines (each their own moves). `resolve_cast`:
+  at a party a non-speaking person is a body (not a posed imported figure) so they can dance.
+- `overlays._search`: a white pill with a magnifier near the top, the question typed in, `SEARCH_SECONDS` 3.
+- Custom Video's Sound step: no Music cards any more (ambience only); its episodes save `music: ""`.
+- `catalog.PERSON_WORDS` += aunt, auntie, niece, nephew, stepmom, stepdad, godmother, godfather, relative(s).
+- Not done: a sung song (ACE-Step lyrics) - the user asked for no music; "chicken" may match a roast-chicken prop.

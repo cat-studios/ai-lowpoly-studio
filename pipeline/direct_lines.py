@@ -455,6 +455,10 @@ VERB_FORMS = {
     **dict.fromkeys("exits exiting exited leaves leaving left_scene walks_out runs_out drives_off".split(), "exit"),
     **dict.fromkeys("falls falling fell drops_in".split(), "fall"),
     **dict.fromkeys("flies_by flying_by flew_by zooms_by zooming_by".split(), "fly_by"),
+    **dict.fromkeys("flings flung flinging thrown throws yeeted yeet launched launches tumbles flies_across".split(),
+                    "fling"),
+    **dict.fromkeys("tips_over tipped_over tipping_over tips topples toppled falls_over fell_over knocked_over".split(),
+                    "tip_over"),
     "bounces": "bounce", "bouncing": "bounce", "spins": "spin", "spinning": "spin", "shakes": "shake",
     "shaking": "shake", "holds": "hold", "holding": "hold",
 }

@@ -25,10 +25,11 @@ KINDS = {"meter": "meter", "bar": "meter", "battery": "meter", "count": "count",
          "header": "header", "heading": "header", "section": "header", "chapter": "header",
          "arrow": "arrow", "pov": "pov", "dialog": "dialog", "popup": "dialog", "alert": "dialog",
          "card": "card", "title_card": "card", "interstitial": "card",
-         "hp": "hp", "health": "hp", "healthbar": "hp", "risk": "gauge", "gauge": "gauge", "dial": "gauge"}
+         "hp": "hp", "health": "hp", "healthbar": "hp", "risk": "gauge", "gauge": "gauge", "dial": "gauge",
+         "search": "search", "google": "search"}
 HUD_RX = re.compile(r"\b(meter|bar|battery|count|counter|score|tag|label|bubble|sticker|header|heading|section|"
                     r"chapter|arrow|pov|dialog|popup|alert|card|title_card|interstitial|hp|health|healthbar|risk|gauge|"
-                    r"dial)\s*:\s*([^,\]]+)", re.I)
+                    r"dial|search|google)\s*:\s*([^,\]]+)", re.I)
 # over a character's head (2026-12-05, from a cosy life-sim Reel): "[hp: 100]" / "[hp: ratboy 40]" a green "HP : 100"
 # bar, "[risk: high]" / "[gauge: fear 70]" a half-circle dial with a needle; they follow the head on screen
 # (Blender writes where it is: timing shots' "head") and stay until changed or "off"
@@ -118,6 +119,10 @@ def parse(inner):
                 parts = [x.strip() for x in parts[0].split(":", 1)]
             if parts[0]:
                 items.append({"kind": kind, "text": parts[0][:24], "sub": (parts[1] if len(parts) > 1 else "")[:28]})
+        elif kind == "search":                   # "[search: what is eggnog actually made of]" - a whole question
+            text = re.sub(r"\s+", " ", body.replace("_", " ")).strip()[:44]
+            if text:
+                items.append({"kind": kind, "text": text})
         else:
             text = re.sub(r"\s+", " ", body.replace("_", " ")).strip()[:28]
             if text:
@@ -212,6 +217,8 @@ def events(shots, timing, res, total, stop_at, stickers=(), lead_default=0.15, s
                 lines += _arrow(h["text"], W, H, at, min(b, at + 3.0))
             elif k == "dialog":
                 lines += desktop.dialog(h, W, H, at, min(b, at + 3.5))
+            elif k == "search":
+                lines += _search(h["text"], W, H, at, min(stop_at, b + 0.6, at + SEARCH_SECONDS))
             elif k == "pov":
                 pov_lines, pov_bottom = _pov(h, W, H, a, min(stop_at, a + POV_SECONDS), header_colors[1])
                 lines += pov_lines
@@ -517,6 +524,41 @@ def _wrap(words, per_line):
             cur = []
         cur.append(w)
     return lines + ([cur] if cur else [])
+
+
+SEARCH_SECONDS = 3.0
+
+
+def _search(text, W, H, a, b):
+    """A search box typing a question in (an eggnog Reel, 2026-12-12: "what is eggnog actually made of"): a white
+    pill near the top with a magnifier, the letters typed in over a second, then held."""
+    text = re.sub(r"\s+", " ", str(text)).strip().lower()[:44]
+    if not text or b <= a:
+        return []
+    size = max(4, round(H * 0.022))
+    bw = min(W * 0.9, 0.56 * size * len(text) + size * 3.2)
+    bh, r = size * 2.0, size
+    x0, y0 = (W - bw) / 2, H * 0.06
+    box = (f"m {r:.0f} 0 l {bw - r:.0f} 0 b {bw:.0f} 0 {bw:.0f} {bh:.0f} {bw - r:.0f} {bh:.0f} l {r:.0f} {bh:.0f} "
+           f"b 0 {bh:.0f} 0 0 {r:.0f} 0")
+    c, cr = size * 1.1, size * 0.36             # the magnifier: a ring and a handle
+    glass = (f"m {c - cr:.0f} {bh / 2:.0f} b {c - cr:.0f} {bh / 2 - cr * 1.3:.0f} {c + cr:.0f} {bh / 2 - cr * 1.3:.0f} "
+             f"{c + cr:.0f} {bh / 2:.0f} b {c + cr:.0f} {bh / 2 + cr * 1.3:.0f} {c - cr:.0f} {bh / 2 + cr * 1.3:.0f} "
+             f"{c - cr:.0f} {bh / 2:.0f} m {c + cr * 0.7:.0f} {bh / 2 + cr * 0.7:.0f} l {c + cr * 1.6:.0f} "
+             f"{bh / 2 + cr * 1.6:.0f}")
+    pop = "\\fad(120,200)"
+    out = [f"Dialogue: 6,{_t(a)},{_t(b)},Hud,,0,0,0,,{{\\an7\\pos({x0:.0f},{y0:.0f})\\p1\\bord1\\3c&H00C8C8C8&"
+           f"\\1c&H00FFFFFF&\\shad0{pop}}}{box}{{\\p0}}",
+           f"Dialogue: 7,{_t(a)},{_t(b)},Hud,,0,0,0,,{{\\an7\\pos({x0:.0f},{y0:.0f})\\p1\\bord{max(1, size // 6)}"
+           f"\\3c&H00606060&\\1a&HFF&\\shad0{pop}}}{glass}{{\\p0}}"]
+    steps = min(len(text), 24)                   # typed in over ~1 s, a few letters at a time
+    for k in range(1, steps + 1):
+        t0 = a + 0.15 + (k - 1) * 0.05
+        t1 = a + 0.15 + k * 0.05 if k < steps else b
+        shown = text[:round(len(text) * k / steps)]
+        out.append(f"Dialogue: 7,{_t(t0)},{_t(max(t1, t0 + 0.01))},Hud,,0,0,0,,{{\\an4\\pos({x0 + size * 2.2:.0f},"
+                   f"{y0 + bh / 2:.0f})\\fs{size}\\bord0\\shad0\\c&H00404040&}}{_esc(shown)}")
+    return out
 
 
 def _pov(h, W, H, a, b, hl):

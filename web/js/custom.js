@@ -1,8 +1,8 @@
 "use strict";
-/* Low Poly Studio - Create page: the Custom Video popup (idea -> look -> music -> captions -> script -> scenes -> shots). */
+/* Low Poly Studio - Create page: the Custom Video popup (idea -> look -> ambience -> captions -> script -> scenes -> shots). */
 
 /* ---- "Custom video": the whole Create page as a step-by-step popup, in the same card style as the random one.
-   Order: idea → look & language → music & ambience → captions → script → scenes → shots → summary & render.
+   Order: idea → look & language → ambience → captions → script → scenes → shots → summary & render.
    The script comes before the scenes on purpose: it says where the story goes ([@ place]), the Scenes step
    reuses or makes those sets, and the shots are directed last, in the real sets (walks to their own places).
    The picks live in CS.wiz, so closing the popup and opening it again carries on where you were. */
@@ -56,7 +56,7 @@ function cwCards(list, cur, attr, cls = "") {   // list: [{v, label, sub, html}]
 
 async function openCustomWizard() {
   const cat = META.catalog, tpls = cat.templates || [];
-  const [music, sets] = await Promise.all([api("GET", "/api/music").catch(() => []), api("GET", "/api/sets").catch(() => setsCache)]);
+  const sets = await api("GET", "/api/sets").catch(() => setsCache);
   setsCache = sets;
   const setInfo = (id) => sets.find((s) => s.id === id) || { id, name: cat.sets[id]?.name || id };
   const fresh = () => ({ step: 0, max: 0, template: "what_if", autoKind: true, title: "", topic: "", ideas: [], character: "", co_stars: [], regulars: [],
@@ -197,29 +197,16 @@ async function openCustomWizard() {
           pick("look", (v) => { W.look = v; });
           pick("lang", (v) => { W.language = v; });
         },
-        // 3 - music and the background sound of the place
+        // 3 - the background sound of the place
         async () => {
           const amb = Object.keys(META.sfx).filter((k) => META.sfx[k].kind === "ambience");
-          const dm = META.settings.audio.default_music;
+          // no music (the user, 2026-12-13: they add the platform's own music when posting) - ambience only
           box.innerHTML = frame("What does it sound like?", `
-            <p class="cw-label">Music <span class="muted small">- quiet, under her voice</span></p>
-            ${cwCards([{ v: "__default", label: "⭐ My usual", sub: dm ? dm.split("/").pop() : "no music" }, { v: "__none", label: "🔇 No music" },
-              ...music.map((t) => ({ v: t.path, label: "🎵 " + t.name.replace(/\.\w+$/, "").replace(/[-_]+/g, " "),
-                html: `<span class="cw-play" data-play="${esc(t.url)}" title="Listen">▶</span>` }))], W.music, "music", "four")}
             <p class="cw-label">Ambience <span class="muted small">- the sound of the place (birds, rain, a busy cafe…)</span></p>
             ${cwCards([{ v: "__default", label: "⭐ My usual", sub: META.settings.sfx.ambience || "off" }, { v: "auto", label: "🗺 Match each scene" },
-              { v: "__none", label: "🔇 None" }, ...amb.map((k) => ({ v: k, label: "🌿 " + META.sfx[k].label.replace("Ambience: ", "") }))], W.ambience, "amb", "four")}
-            <audio id="cw-audio" hidden></audio>`);
-          wire(() => { $("#cw-audio", box).pause(); });
-          pick("music", (v) => { W.music = v; });
+              { v: "__none", label: "🔇 None" }, ...amb.map((k) => ({ v: k, label: "🌿 " + META.sfx[k].label.replace("Ambience: ", "") }))], W.ambience, "amb", "four")}`);
+          wire();
           pick("amb", (v) => { W.ambience = v; });
-          $$("[data-play]", box).forEach((p) => p.onclick = (ev) => {
-            ev.stopPropagation();
-            const a = $("#cw-audio", box);
-            if (!a.paused && a.dataset.src === p.dataset.play) { a.pause(); p.textContent = "▶"; return; }
-            $$("[data-play]", box).forEach((x) => { x.textContent = "▶"; });
-            a.src = p.dataset.play; a.dataset.src = p.dataset.play; a.play().catch(() => {}); p.textContent = "⏸";
-          });
         },
         // 4 - captions, shown as they'll look
         async () => {
@@ -442,14 +429,13 @@ async function openCustomWizard() {
         async () => {
           const t = tpl(), scenes = W.scenes || [...new Set(W.shots.map((s) => s.set || W.set))].map((choice) => ({ choice }));
           const pill = (k, txt) => `<button class="cw-pill" data-goto="${k}">${txt}</button>`;
-          const mus = W.music === "__default" ? "my usual music" : W.music === "__none" ? "no music" : W.music.split("/").pop();
           const amb = W.ambience === "__default" ? "usual ambience" : W.ambience === "__none" ? "no ambience" : W.ambience === "auto" ? "ambience per scene" : W.ambience;
           box.innerHTML = frame("Ready to render", `
             <div class="cw-sum-title">“${esc(W.title)}”</div>
             <div class="mw-sum cw-sum">
               ${pill(0, `${t.icon || "🎬"} ${esc(t.name || "")}`)}${pill(0, `⭐ ${esc(titleCase(W.character || META.settings.active_character))}${W.co_stars.length ? " + " + esc(W.co_stars.map(titleCase).join(", ")) : ""}${(W.regulars || []).length ? " + " + esc(W.regulars.map(titleCase).join(", ")) : ""}`)}
               ${pill(1, `🎨 ${esc(W.look || "usual look")}`)}${pill(1, `🌐 ${esc(langName(W.language || META.settings.language))}`)}
-              ${pill(2, `🎵 ${esc(mus)}`)}${pill(2, `🌿 ${esc(amb)}`)}
+              ${pill(2, `🌿 ${esc(amb)}`)}
               ${pill(3, `💬 ${esc(CAP_STYLES[W.cap]?.label || "")}`)}
               ${pill(4, `✍️ ${W.script.split("\n").filter((l) => l.trim()).length} lines`)}
               ${pill(5, `🗺 ${scenes.map((s) => esc(String(s.choice).startsWith("new:") ? "✨ " + s.choice.slice(4) : setInfo(s.choice).name)).join(" → ")}`)}
@@ -485,7 +471,7 @@ async function openCustomWizard() {
             if (brainrotOn()) ep.brainrot = true;               // 🧠 one word per caption at render
             if (W.hookStyle) ep.hook_style = W.hookStyle;        // the opening the writer was asked for (📊 Stats)
             if (W.cta && W.cta.on) ep.cta = { word: W.cta.word || ctaWord(W.title), gift: W.cta.gift || "text", message: W.cta.message || "" };
-            if (W.music !== "__default") ep.music = W.music === "__none" ? "" : W.music;
+            ep.music = "";                                       // no music: the platform's own is added when posting
             if (W.ambience !== "__default") ep.ambience = W.ambience === "__none" ? "" : W.ambience;
             const cast = JSON.parse(JSON.stringify(W.cast || {}));
             for (const [who, pick] of Object.entries(W.castPick || {})) {        // swaps from the "who appears" cards

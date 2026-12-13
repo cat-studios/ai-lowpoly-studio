@@ -403,6 +403,32 @@ TEMPLATES = {
         "place": "a cosy pastel bedroom with a big sofa, paw print posters and fairy lights",
         "direct": {"beat_words": 4, "walk_every": 0, "move_every": 0, "wipe_every": 0, "couch": True},
     },
+    # from an eggnog Reel the user sent (2026-12-12: "making errors and issues chaotic and fun"): a get-together that
+    # spirals while the true facts land as big text - everyone dancing, people and things flying through the room
+    "party": {
+        "name": "Party chaos",
+        "icon": "🎉",
+        "about": "A get-together about the topic spirals out of control: everyone dances, people and things go "
+                 "flying, something tips over - while the real facts land as big text on screen.",
+        "title_starts": ["What is", "Why do we", "What's actually in", "The chaotic history of", "What happens when"],
+        "title_hint": "a food, drink, holiday, tradition or party thing everyone knows but few know the history of",
+        "script": ("PARTY CHAOS: she tells, in the present tense, a get-together that gets crazier line by line while "
+                   "the real facts about the title come out. Bring on 2-3 people in the first lines ([+aunt enter], "
+                   "[+uncle enter], [+grandma enter] - anyone who fits) and let them talk now and then ('Grandma: ...'). "
+                   "Every second line has ONE short true fact as big text at the start: [header: RAW EGGS + SUGAR] "
+                   "or [header: WEST POINT 1826] (2-5 words, no commas: a number, a year or a list). Line 2 may open with "
+                   "[search: <the title as someone would search it>]. The chaos gets bigger: [+<anyone or anything> "
+                   "fling] throws them tumbling across the room (a person, a chicken, a fish, a chair - whatever the "
+                   "line names), [+<a thing> tip_over] knocks something over. Two or three chaos moments a video, "
+                   "the biggest near the end. The last line is a dry punchline about the topic. Short lines "
+                   "(4-12 words), a bouncy rhythm."),
+        "tone": "chaotic, funny and fast",
+        "lines": (10, 14),
+        "hud_always": ("header", "search"),
+        "story_tools": "[header: FACT], [search: question], [+name enter], [+anything fling], [+thing tip_over]",      # the facts as big text, even with Settings' extras off
+        "direct": {"beat_words": 4, "walk_every": 0, "move_every": 0, "wipe_every": 0, "party": True,
+                   "teaser": False},
+    },
 }
 DEFAULT = "what_if"
 # twist endings (the user, 2026-11-27, from game-HUD Reels): story kinds end on a line that flips the premise
@@ -476,9 +502,10 @@ EXTRAS = {
     "talk_to_you": ("meter", "bubble"), "pov": ("pov", "meter"), "cosy_explainer": ("hp", "gauge"),
     "talk_show": ("pov", "emotes"), "walk_talk": ("emotes", "stickers"), "gadget_story": ("label", "count"),
     "deep_theory": ("frames", "things"), "desktop": ("dialog", "emotes"), "duo_vibe": ("emotes", "stickers"),
-    "fake_lore": ("card", "things"), "couch_date": ("emotes", "stickers"),
+    "fake_lore": ("card", "things"), "couch_date": ("emotes", "stickers"), "party": ("header", "search"),
 }
-HUD_EXTRAS = ("meter", "count", "tag", "label", "bubble", "header", "arrow", "pov", "dialog", "card", "hp", "gauge")
+HUD_EXTRAS = ("meter", "count", "tag", "label", "bubble", "header", "arrow", "pov", "dialog", "card", "hp", "gauge",
+              "search")
 
 
 def extras(tid):
@@ -487,7 +514,7 @@ def extras(tid):
 
 
 MOOD_KEYS = ("camera", "weather", "light", "line_voice", "loop_end", "calm", "stroll", "vibe", "montage_end",
-             "places", "fisheye", "couch", "cams", "topic", "extras", "teaser", "deadpan")   # kept with beats off too
+             "places", "fisheye", "couch", "cams", "topic", "extras", "teaser", "deadpan", "party")   # kept with beats off too
 
 
 def pacing(tid, beats_on=True):

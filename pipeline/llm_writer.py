@@ -606,10 +606,14 @@ STORY_RULES = (
 
 
 def story_script(url, model, title, character, set_info, lines, tone, extra, others, scenes, facts, hook_style, off,
-                 temperature, log=print):
-    """Story mode's script: one call, then the cleanup every script gets."""
+                 temperature, log=print, tools=""):
+    """Story mode's script: one call, then the cleanup every script gets. tools: the kind's own bracket words
+    (Party chaos: big-text facts, a search bar, things flung across the room) - allowed on top of the story's."""
+    rules = STORY_RULES if not tools else STORY_RULES.replace(
+        "Nothing else in brackets - no meters, signs, labels, cutaways, effects or emojis.",
+        f"This kind of video also uses {tools} as 'The kind of video' explains - nothing else in brackets.")
     system = (f"You write short scripts for vertical animated Reels starring {character.get('name') or 'the main character'}"
-              f", a low-poly 3D character who talks to the camera. " + STORY_RULES + AUDIENCE_RULE + "\n"
+              f", a low-poly 3D character who talks to the camera. " + rules + AUDIENCE_RULE + "\n"
               + hook_rule(hook_style) + "\n" + name_rule(character) + "\nAnswer with the script only, one line per line.")
     user = (f"Video title: {title}\n"
             f"Character: {character.get('name', 'the character')}. {character.get('about', '')}\n"
@@ -637,7 +641,8 @@ def story_script(url, model, title, character, set_info, lines, tone, extra, oth
 
 def generate_script(url, model, title, character, set_info, lines=6, tone="funny", extra="", temperature=0.85,
                     others=None, polish=True, scenes="auto", explain=False, brainrot=None, hook_style=None,
-                    steps=True, facts_first=True, visual=True, game=True, extras=None, story=False, log=print):
+                    steps=True, facts_first=True, visual=True, game=True, extras=None, story=False, story_tools="",
+                    log=print):
     """others: the other main characters in the video, [{"name", "about"}] - they get some lines too.
     scenes: "stay" (one place), "move" (the story travels: 1-3 [@ place] changes) or "auto" (only when it moves).
     brainrot: the words to use (pick_brainrot_words) - the brain rot style is added to the writer's extra notes.
@@ -664,7 +669,8 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
         import templates
         facts = research(title, log, url, model)[1] if facts_first or names_someone(title) else ""
         return story_script(url, model, title, character, set_info, lines, tone, extra, others, scenes, facts,
-                            hook_style, off | set(templates.HUD_EXTRAS), temperature, log)
+                            hook_style, off | (set(templates.HUD_EXTRAS) - set(extras or ())), temperature, log,
+                            tools=story_tools)
     system = writer_system(title, tone, extra, scenes, explain, others, hook_style)
     facts, plan = "", None
     if steps:
