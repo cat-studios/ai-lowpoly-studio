@@ -306,11 +306,19 @@ never.
 
 ### Videos
 Every render has three buttons - **✏️ Edit**, **📤 Post** and **More** - and everything else opens in a popup:
-- ✏️ **Edit** - a popup editor. It opens on **▶ Timeline**: the video plays beside a strip of its shots (one picture
-  each, from the render), and the check's warnings sit on their shots (⚠). Tap a shot: the video jumps there and a
-  popup fixes it - the words, place, camera and move, action, face, light, sound, a cutaway, what comes on or goes in
-  that shot (🗑 takes one out), or delete the shot. The other tabs: scenes, shots, look and filters, text, watermark,
-  music and sound, and who and what appears. 🎬 Save & re-render makes the same video again.
+- ✏️ **Edit** - a video editor in a popup. It opens on **▶ Timeline**: the video (or the storyboard pictures, before
+  the first render) on top with the picked shot's settings beside it, and under them tracks laid out in seconds -
+  🎞 Shots (a picture each), 🎙 Voice (one clip per line, with a tick per word), 🔤 on-screen text, 👥 who comes on,
+  🔊 sound effects and the background sound - with one playhead (click or drag the time ruler to move it; ▶ / Space
+  plays). Click any clip to edit its shot: the words, place, camera and move, action, face, light, sound, a cutaway,
+  what comes on (🗑 takes one out). Drag a shot to move it, drag its right edge to make it longer, ✂ Split cuts the
+  shot under the playhead in two (a line is cut at the word being said, still voiced as one take), 🔗 Merge joins the
+  picked shot with the next, 🗑 deletes it, ↩ Undo (Ctrl+Z) takes any of these back. Dashed shots have estimated
+  timing (changed since the render). 👀 Storyboard and 🎞 Rough preview show the shots as they are now without a full
+  render. Under the editor it says what 🎬 Save & re-render will cost: **quick** (only sound, text or the look
+  changed - the 3D frames are reused) or **full** (every frame again). On a phone the tracks scroll sideways and a
+  tapped shot opens in a popup (move it earlier / later there). The other tabs: scenes, shots, look and filters, text,
+  watermark, music and sound, and who and what appears.
 - 📤 **Post** - tick where it goes (📸 Instagram, 📘 Facebook, ▶ YouTube, 🎵 TikTok - TikTok as a draft, so it starts
   unticked), then 📤 Post now or 📅 Schedule at one time for all of them; "✏️ Caption & options" opens one platform's
   own box (your own caption, trial reel, cover, privacy...). Postiz drafts and a Zipline link are in the same popup.

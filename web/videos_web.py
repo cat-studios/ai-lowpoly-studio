@@ -187,20 +187,43 @@ def list_previous_videos():
 
 
 
-def timeline(p):
-    """The last render of an episode, shot by shot, for the video editor's ▶ Timeline: {video, sheet, tiles (the shot
-    sheet has one tile per rendered shot), shots: [{shot (the episode's index), tile, start, end}], issues, stale}.
-    Rendered shots the episode doesn't have (the 🏠 bookends) get shot None; `stale` = the shots changed since."""
+def timeline(p, src=""):
+    """The last render of an episode, shot by shot, for the video editor's timeline: {video, sheet, pics, tiles, src,
+    shots: [{shot (the episode's index), tile, start, end, lead, talk, word_t, sfx}], issues, stale}.
+    src "" = the full render, else (or when there is none) the newest storyboard / rough preview
+    (build/<name>__preview: storyboard = a picture per shot, rough = its mp4). Rendered shots the episode doesn't have
+    (the 🏠 bookends) get shot None; `stale` = the shots changed since."""
     name = SV.slug(p.stem)
     vid, sheet = SV.OUTPUT / f"{name}.mp4", SV.OUTPUT / f"{name}_shots.png"
-    out = {"video": None, "sheet": None, "tiles": 0, "shots": [], "issues": [], "stale": False}
-    if not vid.exists():
-        return out
-    v = int(vid.stat().st_mtime)
-    out["video"] = f"/media/{vid.name}?v={v}"
-    if sheet.exists():
-        out["sheet"] = f"/media/{sheet.name}?v={v}"
+    out = {"video": None, "sheet": None, "pics": None, "tiles": 0, "shots": [], "issues": [], "stale": False, "src": "render"}
     build = SV.ROOT / "build" / name
+    made = vid
+    out["rendered"] = vid.exists()
+    if src or not vid.exists():
+        prev = SV.OUTPUT / "previews"
+        rough, board = prev / f"{name}_rough.mp4", prev / name / "storyboard.json"
+        build, vid, sheet = SV.ROOT / "build" / f"{name}__preview", None, None
+        times = {k: f.stat().st_mtime for k, f in (("rough", rough), ("storyboard", board)) if f.exists()}
+        if not times:
+            return out
+        out["src"] = max(times, key=times.get)
+        made = rough if out["src"] == "rough" else board
+        if out["src"] == "rough":
+            vid = rough
+        else:
+            try:
+                sb = json.loads(board.read_text(encoding="utf-8"))
+                v = int(board.stat().st_mtime)
+                out["pics"] = [f"/media/previews/{name}/{s.get('image')}?v={v}" for s in sb.get("shots") or []]
+            except (OSError, ValueError):
+                return out
+    if vid is not None:
+        if not vid.exists():
+            return out
+        v = int(vid.stat().st_mtime)
+        out["video"] = f"/media/{vid.relative_to(SV.OUTPUT).as_posix()}?v={v}"
+        if sheet is not None and sheet.exists():
+            out["sheet"] = f"/media/{sheet.name}?v={v}"
     try:
         timing = json.loads((build / "timing.json").read_text(encoding="utf-8"))
         rshots = json.loads((build / "resolved.json").read_text(encoding="utf-8-sig")).get("shots") or []
@@ -218,8 +241,12 @@ def timeline(p):
             k += 1
         start = (float(ts.get("f0", 1)) - 1) / fps
         out["shots"].append({"shot": own, "tile": t_i, "start": round(start, 3),
-                             "end": round(start + float(ts.get("n", 0)) / fps, 3)})
-    out["stale"] = k != len(ep.get("shots") or []) or vid.stat().st_mtime < p.stat().st_mtime - 5
+                             "end": round(start + float(ts.get("n", 0)) / fps, 3),
+                             "lead": rs.get("lead") or 0, "talk": rs.get("talk") or 0,
+                             "word_t": rs.get("word_t") or [], "sfx": rs.get("sfx") or ""})
+    out["stale"] = k != len(ep.get("shots") or []) or made.stat().st_mtime < p.stat().st_mtime - 5
+    if out["src"] != "render":
+        return out
     try:
         chk = json.loads((SV.OUTPUT / f"{name}_check.json").read_text(encoding="utf-8"))
         out["issues"] = [i for i in chk.get("issues") or [] if i.get("kind") != "pace"]
@@ -240,8 +267,9 @@ def handle(h, method, parts):
         if method == "POST" and sub == "apply":      # the video editor's save (web/episode_edit.py)
             import episode_edit
             return h.send_json(episode_edit.apply(p, h.body_json()))
-        if method == "GET" and sub == "timeline":   # the video editor's ▶ Timeline tab
-            return h.send_json(timeline(p))
+        if method == "GET" and sub == "timeline":   # the video editor's ▶ Timeline tab (?src=preview)
+            from urllib.parse import parse_qs, urlparse
+            return h.send_json(timeline(p, (parse_qs(urlparse(h.path).query).get("src") or [""])[0]))
         if method == "GET":
             if not p.exists():
                 return h.fail("no such episode", 404)
