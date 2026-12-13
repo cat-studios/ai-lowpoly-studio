@@ -2404,6 +2404,9 @@ def set_furniture(sid):
     return out
 
 
+SEATED_ACTS = {"sit", "lie_down", "kneel", "kneel_place"}
+
+
 def furniture_poses(ep, log=print):
     """Each sit / lie down shot -> the set's furniture to do it on (shot "on"), else the floor when the line says so,
     else standing (idle). Couch-date shots (shot "seat") have their own seat."""
@@ -2431,6 +2434,9 @@ def furniture_poses(ep, log=print):
         embed_set(ep)
     if moved:
         log(f"  {moved} couch shot(s) moved to {COUCH_SET}: that set has no sofa")
+    for s in ep["shots"]:                             # the macro camera sits at standing eye height: on a sitting /
+        if (s.get("action") in SEATED_ACTS or s.get("seat")) and s.get("camera") == "macro":   # lying one it filmed
+            s["camera"] = "closeup"                   # her hand (production shortest-day video, 2026-12-13)
     for s in ep["shots"]:
         act = s.get("action")
         if act not in ("sit", "lie_down") or s.get("seat") or s.get("cutaway"):

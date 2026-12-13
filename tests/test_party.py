@@ -47,5 +47,15 @@ class Party(unittest.TestCase):
         self.assertIn("aunt", catalog.PERSON_WORDS)
 
 
+class SeatedMacro(unittest.TestCase):
+    def test_no_macro_while_sitting(self):
+        import run_episode as R
+        ep = {"set": "zz_none", "shots": [{"action": "sit", "camera": "macro", "line": "x"},
+                                          {"action": "idle", "camera": "macro", "line": "y"}]}
+        R.furniture_poses(ep, log=lambda *a: None)
+        self.assertEqual(ep["shots"][0]["camera"], "closeup")
+        self.assertEqual(ep["shots"][1]["camera"], "macro")
+
+
 if __name__ == "__main__":
     unittest.main()
