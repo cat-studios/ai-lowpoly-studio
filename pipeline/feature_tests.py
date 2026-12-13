@@ -18,7 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import settings as S  # noqa: E402
-from series import call  # noqa: E402
+from batch import call  # noqa: E402
 
 CO = "{co}"        # replaced by one of your other characters (tests that need a co-star are skipped without one)
 

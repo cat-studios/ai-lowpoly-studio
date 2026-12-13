@@ -10,12 +10,10 @@ let IDEA_FILTER = "new", IDEA_REGION = "", IDEA_SOURCE = "";
 let IDEA_PICK = null;            // a Set of idea ids while "☑ Pick several" is on (Batch from Ideas)
 const ideaSrc = (it) => (it.source === "calendar" ? "holidays" : it.source);      // older ideas said "calendar"
 const tplOf = (id) => (META.catalog.templates || []).find((t) => t.id === id) || {};
-// start the Custom Video popup from an idea (and maybe one of its titles)
+// a new video in the editor (Create page) from an idea (and maybe one of its titles)
 function customFromIdea(it, title) {
-  CS.wiz = null;
-  CS.wizPreset = { title: title || "", template: it.template || "what_if", topic: it.topic, idea: it.id };
-  CS.openWiz = true;
-  if (location.hash === "#create") pageCreate(); else location.hash = "#create";
+  CS.preset = { title: title || "", template: it.template || "what_if", topic: it.topic + (it.angle ? ` - ${it.angle}` : ""), idea: it.id };
+  if (location.hash === "#create/new") pageCreate(); else location.hash = "#create/new";
 }
 
 async function pageIdeas() {
@@ -80,12 +78,11 @@ async function pageIdeas() {
       <h4>${it.starred ? "⭐ " : ""}${esc(it.topic)}</h4>
       ${it.angle ? `<p class="muted small">${esc(it.angle)}</p>` : ""}
       ${it.trend && it.trend.toLowerCase() !== it.topic.toLowerCase() ? `<p class="idea-trend">trending: ${esc(it.trend)}</p>` : ""}
-      <div class="chips idea-titles">${(it.titles || []).map((x, k) => `<button class="chip-btn" data-title="${k}" title="Make this as a Custom Video">${esc(x)}</button>`).join("")}</div>
+      <div class="chips idea-titles">${(it.titles || []).map((x, k) => `<button class="chip-btn" data-title="${k}" title="Make a video with this title">${esc(x)}</button>`).join("")}</div>
       ${it.used.length ? `<span class="pill ok">used in ${it.used.length} video${it.used.length > 1 ? "s" : ""}</span>` : ""}
       <div class="btns">
         <button data-ia="titles">✨ ${(it.titles || []).length ? "New titles" : "Titles"}</button>
-        <button data-ia="custom" title="Custom Video from this idea">🪄</button>
-        <button data-ia="series" title="A series about this idea">📺</button>
+        <button data-ia="custom" title="Make a video from this idea">🪄</button>
         <button data-ia="star" title="${it.starred ? "Unstar" : "Star"}">${it.starred ? "★" : "☆"}</button>
         <button data-ia="hide" title="${it.hidden ? "Show again" : "Hide"}">${it.hidden ? "👁" : "🙈"}</button></div></div>`;
   };
@@ -141,7 +138,6 @@ async function pageIdeas() {
       pageIdeas();
     }));
     $("[data-ia=custom]", c).onclick = () => customFromIdea(it, "");
-    $("[data-ia=series]", c).onclick = guard(() => openSeriesDialog({ idea: it.topic + (it.angle ? ` - ${it.angle}` : ""), template: it.template, idea_id: it.id }));
     $("[data-ia=star]", c).onclick = guard(async () => { await api("PUT", `/api/ideas/${encodeURIComponent(it.id)}`, { starred: !it.starred }); pageIdeas(); });
     $("[data-ia=hide]", c).onclick = guard(async () => { await api("PUT", `/api/ideas/${encodeURIComponent(it.id)}`, { hidden: !it.hidden }); pageIdeas(); });
   });
@@ -163,46 +159,6 @@ async function openPlan() {
       toast("This week's videos are on their way - follow them at the top right ✓");
     } }, { label: "Close" }],
   });
-}
-
-// 🎬 Make a Batch (Create page): tick ideas (fresh ones first, starred on top) and/or type your own topics, then the
-// same batch dialog as the Ideas page's "Pick several"
-async function openBatchPicker() {
-  const d = await api("GET", "/api/ideas");
-  const list = d.ideas.filter((it) => !it.hidden && !it.used.length)
-    .sort((a, b) => (b.starred - a.starred) || (b.added || 0) - (a.added || 0)).slice(0, 60);
-  const picked = new Set();
-  const ok = await openModal({
-    title: "🎬 Make a Batch", wide: true,
-    body: `<p class="muted small" style="margin-top:0">Pick up to 10 - each becomes its own video (its own kind, title, script and scene).</p>
-      <label class="modal-field">Your own topics <span class="muted">(optional, one per line)</span>
-        <textarea id="bp-own" rows="3" placeholder="why cats knock things off tables&#10;what if it rained candy"></textarea></label>
-      <p class="cw-label">💡 From your ideas <span class="muted small" id="bp-n"></span></p>
-      <div class="batch-pick">${list.map((it) => `<label class="check bp-item"><input type="checkbox" data-bp="${esc(it.id)}">
-        ${it.starred ? "⭐ " : ""}${tplOf(it.template).icon || "💭"} <b>${esc(it.topic)}</b>
-        <span class="muted small">${esc(it.angle || "")}</span></label>`).join("")
-        || '<div class="empty"><p>No fresh ideas yet - type your own above, or fetch some on the 💡 Ideas page.</p></div>'}</div>`,
-    buttons: [{ label: "Cancel", value: null }, { label: "Next →", primary: true, onClick: async (m) => {
-      const own = $("#bp-own", m).value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
-      if (own.length + picked.size > 10) { toast("Up to 10 videos in one batch", true); return false; }
-      for (const topic of own) {
-        const it = await api("POST", "/api/ideas", { topic });
-        picked.add(it.id);
-        if (!d.ideas.find((x) => x.id === it.id)) d.ideas.push(it);
-      }
-      if (!picked.size) { toast("Pick an idea or type a topic first", true); return false; }
-      return true;
-    } }],
-    onOpen: (m) => {
-      const count = () => { $("#bp-n", m).textContent = picked.size ? `- ${picked.size} picked` : ""; };
-      $$("[data-bp]", m).forEach((c) => c.onchange = () => {
-        if (c.checked && picked.size >= 10) { c.checked = false; toast("Up to 10 videos in one batch", true); return; }
-        if (c.checked) picked.add(c.dataset.bp); else picked.delete(c.dataset.bp);
-        count();
-      });
-    },
-  });
-  if (ok) await openBatchDialog([...picked], d.ideas);
 }
 
 // 🎬 Batch from Ideas: the picked ideas -> one video each (pipeline/batch.py, through the studio's own API)

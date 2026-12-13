@@ -1,363 +1,264 @@
 "use strict";
-/* Low Poly Studio - Create page: the four big buttons, Make a Series, the random-video cards. */
+/* Low Poly Studio - Create page = the video editor (web/js/videos.js editorPage, web/js/vtimeline.js) on a new or saved
+   video, and its ✍ Script panel: the idea, the kind, who's in it, the AI writer, directing the shots, the fact check.
+   Random videos and batches are made by 🌙 Auto-make (Settings) and the Ideas page; series were removed 2026-12-13. */
 
-/* ------------------------------------------------------------------ CREATE */
-let setsCache = [];
-const blankEpisode = () => ({ title: "", set: "cafe", start: "door", shots: [] });
-// the video being made: `ep` is the episode, `id` its file (empty = a new one), `keepId` = an existing video opened for
-// editing keeps its file, `result` = the last finished video shown on the page
-const CS = { id: "", ep: blankEpisode(), model: "", beats: true, keepId: false, result: null };
-// caption looks: how many words show at once, the colour cycle, and the outline
-const CAP_COLORS = ["#ffffff", "#f0e060", "#ff8fb8", "#8fe6ff"];
-const CAP_STYLES = {
-  "two-colour": { label: "Two words, each word a colour", caps: { group: 2, cycle: CAP_COLORS, outline: 0 } },
-  "one-colour": { label: "One word, each word a colour", caps: { group: 1, cycle: CAP_COLORS, outline: 0 } },
-  "one-white": { label: "One word, white with an outline", caps: { group: 1, cycle: [], outline: 2 } },
-};
-function capStyleOf() {
-  const c = { ...(META?.settings?.captions || {}), ...(CS.ep.captions || {}) };
-  if (Number(c.group) === 1) return (c.cycle || []).length ? "one-colour" : "one-white";
-  return "two-colour";
-}
+// `model` = the AI model asked for (empty = Settings'), `preset` = fields for the next new video (Ideas / Sets pages)
+const CS = { model: "", preset: null };
+const blankEpisode = () => ({ title: "", set: "auto", start: "front", shots: [], music: "" });   // no music: the platform's own is added when posting
 const TONES = ["funny", "wholesome", "chaotic", "sarcastic", "dramatic", "spooky", "cute", "deadpan",
   "excited", "romantic", "nervous", "grumpy", "confused", "proud", "silly", "heartfelt", "mysterious", "motivational"];
-
+const brainrotOn = () => localStorage.getItem("lp_brainrot") === "1";
 // a new video's file name: the title + a short stamp (every new video is its own episode)
 const episodeId = (title) => ((title || "episode").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 40) || "episode")
   + "_" + Date.now().toString(36).slice(-5);
-
 const FACT_KINDS = new Set(["quick_facts", "myth_or_fact", "how_it_works", "deep_theory"]);   // factcheck.TEMPLATES
-async function saveEpisode() {
-  if (!CS.ep.shots.length) throw new Error("Add at least one shot (write a script and direct it)");
-  if (!CS.id) CS.id = episodeId(CS.ep.title);
-  await api("PUT", `/api/episodes/${CS.id}`, CS.ep);
-  return CS.id;
-}
 
-// save, render, and show the video at the top of the Create page when it's done (resolves with the job)
-async function renderEpisode({ fresh = false } = {}) {
-  const id = await saveEpisode();
-  const job = await api("POST", "/api/render", { id, fresh_voice: !!fresh, reuse_frames: false });
-  return new Promise((resolve, reject) => watchJob(job, $("#job"), (j) => {
-    if (j.status !== "done") { toast("Render failed - see the log", true); return reject(new Error("render failed - see the log")); }
-    CS.result = { video: j.result.video + "?t=" + Date.now(), sheet: j.result.sheet + "?t=" + Date.now() };
-    showResult(CS.result.video, CS.result.sheet);
-    toast("Video ready");
-    resolve(j);
-  }));
-}
-
-// script -> shots for CS.ep (the AI adds the cast and the scene changes)
-async function directEpisode(script) {
-  if (!script.trim()) throw new Error("Write a script first");
-  const r = await api("POST", "/api/autodirect", { script, set: CS.ep.set, start: CS.ep.start, cast: CS.ep.cast || {},
-    co_stars: CS.ep.co_stars || [], beat_words: CS.beats === false ? 0 : 4, brainrot: brainrotOn(), beat_sets: [],
-    cast_ai: true, character: CS.ep.character || "", scene_ai: true, title: CS.ep.title, scene_policy: "reuse",
-    template: CS.ep.template || "" });
-  CS.ep.shots = r.shots; CS.ep.start = r.start; CS.ep.script = script;
-  if (r.co_stars && r.co_stars.length) CS.ep.co_stars = r.co_stars;   // your characters the script names
-  if (r.set && r.set !== CS.ep.set) CS.ep.set = r.set;
-  if (r.cast && Object.keys(r.cast).length) CS.ep.cast = r.cast; else delete CS.ep.cast;
-  return r;
-}
-
-async function pageCreate() {
-  const setsList = await api("GET", "/api/sets");
-  setsCache = setsList;
-  for (const s of setsList) if (META.catalog.sets[s.id]) META.catalog.sets[s.id].preview = s.preview;
-  app.innerHTML = `
-  <section class="panel create-hero">
-    <div class="hero-head">
-      <div><h2 class="hero-title page-title">Create</h2>
-        <p class="hero-sub">The studio writes the script, builds the set, voices every line and renders a vertical Reel</p></div>
-      <label class="check brainrot-check" title="Short chaotic lines, fast cuts, one word at a time, with the words from Settings → Brain rot mode">
-        <input type="checkbox" id="br-on" ${brainrotOn() ? "checked" : ""}> Brain rot mode</label>
-    </div>
-    <div class="hero-btns">
-      <button id="make-all" class="hero-btn hb-main" style="--d:0"><span class="hb-ico">${pixelIcon("die")}</span><b>Make a Random Video</b>
-        <small>Pick a few cards, the studio does the rest</small></button>
-      <button id="make-series" class="hero-btn" style="--d:1"><span class="hb-ico">${pixelIcon("tv")}</span><b>Make a Series</b>
-        <small>One idea, 1-4 episodes, each made and rendered</small></button>
-      <button id="make-batch" class="hero-btn" style="--d:2"><span class="hb-ico">${pixelIcon("clap")}</span><b>Make a Batch</b>
-        <small>Several ideas at once, one video each</small></button>
-      <button id="make-custom" class="hero-btn" style="--d:3"><span class="hb-ico">${pixelIcon("wand")}</span><b>Custom Video</b>
-        <small>Step by step: idea, look, script, scenes, shots</small></button>
-    </div>
-    <div class="hero-foot"><span id="make-status" class="muted small"></span></div>
-    <div class="make-bar"><i id="make-fill"></i></div>
-    <div class="inline-job" id="make-job"></div>
-    <div id="job"></div>
-    <div id="result" class="hero-result"></div>
-  </section>`;
-  if (CS.result) showResult(CS.result.video, CS.result.sheet);
-
-  const waitJob = (job, box) => new Promise((resolve, reject) => watchJob(job, box, (j) =>
-    (j.status === "done" && j.result?.set ? resolve(j) : reject(new Error("the scene could not be made - see the log")))));
-  $("#make-series").onclick = guard(() => openSeriesDialog());
-  // the step-by-step popup fills CS in (episode, file, voice), then it's saved or rendered here
-  $("#make-custom").onclick = guard(async () => {
-    const r = await openCustomWizard();
-    if (!r) return;
-    if (r.how === "render") await renderEpisode({ fresh: r.fresh });
-    else { await saveEpisode(); toast("Saved ✓"); }
-  });
-  $("#br-on").onchange = (e) => { localStorage.setItem("lp_brainrot", e.target.checked ? "1" : "0"); toast(e.target.checked ? "Brain rot mode on" : "Brain rot mode off"); };
-  if (CS.openWiz) { CS.openWiz = false; $("#make-custom").click(); }     // "Open in Custom Video" from the Videos page
-  $("#make-batch").onclick = guard(() => openBatchPicker());
-  $("#make-all").onclick = guard(async (e) => {
-    const btnEl = e.currentTarget;
-    const picks = await openMakeWizard();        // the cards: place, topic, vibe, guest, time, length + a note
-    if (!picks) return;
-    const panel = btnEl.closest(".panel");
-    panel.classList.add("making");
-    $("#make-fill").style.width = "4%";
-    try { await busy(btnEl, "🎲 Making…", async () => {
-    // the status line and the bar move on together: step n of 5 fills (n - 1) fifths and a bit more
-    // you may be on another page by now (the render takes minutes), so every element may be gone
-    const status = (t) => {
-      const st = $("#make-status"), fill = $("#make-fill");
-      if (st) st.textContent = t;
-      const n = Number((t.match(/^(\d)\/5/) || [])[1]);
-      if (n && fill) fill.style.width = ((n - 1) * 20 + 10) + "%";
-      if (t.startsWith("Done") && fill) fill.style.width = "100%";
-    };
-    const pick = (a) => a[Math.floor(Math.random() * a.length)];
-    // a new video every time (the last one's file is never reused)
-    CS.ep = blankEpisode(); CS.id = ""; CS.keepId = false;
-    status("1/5 Thinking up an idea…");
-    const kind = (META.catalog.templates || []).find((t) => `${t.icon} ${t.name}` === picks.kind);
-    CS.ep.template = kind?.id || "what_if";
-    const tr = await api("POST", "/api/ai/titles", { theme: picks.topic, character: "", model: CS.model, template: CS.ep.template });
-    if (!tr.titles?.length) throw new Error("No idea came back - try again");
-    CS.ep.title = pick(tr.titles);
-    // the length card picks the number of lines; music, ambience and look use their defaults, not a random pick
-    // lines -> seconds: each line is ~4-5 s once split into beats (a 12-line "medium" video ran 60 s)
-    const [lo, hi] = picks.length.startsWith("short") ? [4, 5] : picks.length.startsWith("long") ? [10, 13] : [6, 8];
-    const lines = lo + Math.floor(Math.random() * (hi - lo + 1));
-    const guest = picks.guest.startsWith("nobody") ? "" : `${picks.guest} shows up and plays a part (bring them in with +name). `;
-    const when = /turning into/.test(picks.time) ? `Time: ${picks.time} - change the light along the way with [sunset], [night] or [dawn]. ` : `Time: ${picks.time}. `;
-    const extra = `Place: ${picks.scene}. ${guest}${when}${picks.note ? "Also: " + picks.note : ""}`.trim();
-    if (picks.idea) CS.ep.idea = picks.idea;
-    status("2/5 Writing the script…");
-    // the script is written for the picked place (the set is made after it) - not for whatever set was selected
-    CS.ep.brainrot = brainrotOn();
-    const r = await api("POST", "/api/ai/script", { title: CS.ep.title, set: "new:" + picks.scene, scene_policy: "reuse", character: "",
-      model: CS.model, lines, tone: picks.tone, extra, co_stars: [], template: CS.ep.template, brainrot: brainrotOn(),
-      cta: "auto" });                                         // a comment keyword when Settings -> 📸 Instagram says so
-    if (r.hook_style) CS.ep.hook_style = r.hook_style;
-    if (r.cta) CS.ep.cta = r.cta; else delete CS.ep.cta;        // the opening the writer was asked for (📊 Stats)
-    if (r.set && !String(r.set).startsWith("new:")) {
-      // a ready-made place (or a game map) fits the picked place: no new set (the server matched it)
-      status("3/5 Using a ready-made place…");
-      CS.ep.set = r.set;
-      CS.ep.start = "front";
-    } else {
-    // the scene comes from the title and the script, not the other way round
-    const idea = `${picks.scene}. ${CS.ep.title}. ${(r.lines || []).slice(0, 2).join(" ")}`.slice(0, 300);
-    const firstLight = picks.time.split(/\W+/).map((w) => MW_LIGHT[w]).find(Boolean);       // the first light word
-    // the set style is a random pick of the three (A hand-built base / B palette / C judged against the Cafe / Park)
-    const setStyle = ["base", "palette", "judged"][Math.floor(Math.random() * 3)];
-    status(`3/5 Making a scene that fits the script - ${(META.catalog.set_styles || {})[setStyle] || setStyle} (a few minutes)…`);
-    CS.ep.set_style = setStyle;
-    const done = await waitJob(await api("POST", "/api/sets/generate", { idea, where: "", light: firstLight || "", style: setStyle }), $("#make-job"));
-    await refreshMeta();
-    CS.ep.set = done.result.set;
-    CS.ep.start = "front";
-    }
-    status("4/5 Directing the shots…");
-    await directEpisode(r.script);
-    if (FACT_KINDS.has(CS.ep.template || "")) {
-      // nobody reads the check before a random video renders: wrong facts are rewritten first (as in batches)
-      status("4/5 Checking the facts on Wikipedia…");
-      const id = await saveEpisode();
-      const job = await api("POST", "/api/factcheck", { id, fix: true });
-      const fj = await new Promise((res) => watchJob(job, $("#make-job"), (j) => res(j.status === "done" ? j : null)));
-      if (fj && fj.result && fj.result.fixed) {
-        status(`4/5 ${fj.result.fixed} wrong fact${fj.result.fixed > 1 ? "s" : ""} fixed - directing again…`);
-        await directEpisode(fj.result.fixed_script);
-      }
-    }
-    status("5/5 Rendering the video (a few minutes)…");
-    await renderEpisode();
-    status("Done - the video is ready below.");
-    }); } finally { panel.classList.remove("making"); }
-  });
-}
-
-/* ---- "Make a series": one idea -> 1-4 episodes, made and queued to render by a server job (pipeline/series.py),
-   so it carries on with the phone locked. */
-async function openSeriesDialog(preset = {}) {
-  const tpls = META.catalog.templates || [];
-  let ideaId = preset.idea_id || "";
-  const v = await openModal({
-    title: "📺 Make a series", wide: true,
-    body: `<p class="muted small" style="margin-top:0">One idea, a few episodes: each gets its own question as the title, a script that knows the other episodes, its own scene and shots, and is rendered one after another. They appear on the Videos page as they finish.</p>
-      <label>The idea<input type="text" id="se-idea" value="${esc(preset.idea || "")}" placeholder="e.g. how the human body works, life in the deep sea, what if cats ruled the world"></label>
-      <div class="chips" id="se-trend" style="margin-top:6px"></div>
-      <div class="row" style="margin-top:8px">
-        <label>Episodes<select id="se-n">${[1, 2, 3, 4].map((n) => `<option ${n === 3 ? "selected" : ""}>${n}</option>`).join("")}</select></label>
-        <label style="flex:2">Kind of video<select id="se-tpl">${tpls.map((t) => `<option value="${t.id}">${t.icon} ${esc(t.name)}</option>`).join("")}</select></label>
-        <label>Length<select id="se-len"><option value="short">Short (~20 s)</option><option value="medium" selected>Medium (~40 s)</option><option value="long">Long (~1 min)</option></select></label></div>
-      <p class="muted small" id="se-about"></p>
-      <label>Anything else? (optional)<input type="text" id="se-note" placeholder="e.g. she's scared of spiders; keep it cosy"></label>`,
-    onOpen: (m) => {
-      const about = () => { const t = tpls.find((x) => x.id === $("#se-tpl", m).value); $("#se-about", m).textContent = t ? t.about : ""; };
-      if (preset.template) $("#se-tpl", m).value = preset.template;
-      $("#se-tpl", m).onchange = about; about();
-      $("#se-idea", m).oninput = () => { ideaId = ""; };
-      api("GET", "/api/ideas/fresh?n=5").then((r) => {             // 🔥 trending ideas to start from
-        const list = r.ideas || [], tb = $("#se-trend", m);
-        if (!tb || !list.length) return;
-        tb.innerHTML = '<span class="muted small">🔥 Trending:</span> ' + list.map((it, k) => `<button class="chip-btn" data-st="${k}" title="${esc(it.angle || "")}">${esc(it.topic)}</button>`).join("");
-        $$("[data-st]", tb).forEach((b) => b.onclick = () => {
-          const it = list[Number(b.dataset.st)];
-          $("#se-idea", m).value = it.topic + (it.angle ? ` - ${it.angle}` : "");
-          $("#se-tpl", m).value = it.template || $("#se-tpl", m).value; about();
-          ideaId = it.id;
-        });
-      }).catch(() => {});
-      $("#se-idea", m).focus();
-    },
-    buttons: [{ label: "Cancel", left: true, value: null },
-      { label: "📺 Make the series", primary: true, onClick: (m) => {
-        const idea = $("#se-idea", m).value.trim();
-        if (!idea) { toast("Give the series an idea", true); return false; }
-        return { idea, count: Number($("#se-n", m).value), template: $("#se-tpl", m).value, length: $("#se-len", m).value,
-          note: $("#se-note", m).value.trim(), idea_id: ideaId };
-      } }],
-  });
-  if (!v) return;
-  const job = await api("POST", "/api/series", { ...v, character: $("#ep-char")?.value || "", model: CS.model, brainrot: brainrotOn() });
-  toast(`Series started: ${v.count} episode${v.count > 1 ? "s" : ""} - follow it in the queue (top right)`);
-  watchJob(job, $("#make-job"), (j) => toast(j.status === "done" ? "Series planned - the episodes are rendering one by one" : "The series failed - see the log", j.status !== "done"));
-}
-
-/* ---- "Make a whole video" wizard: a little magic show between steps, three random cards per step (re-roll for three
-   more), then an optional note. The picks steer the title, the scene, the script and the light. */
-const MW_STEPS_BASE = [
-  { key: "scene", q: "Where does it happen?", icon: "📍", cards: [
-    "a cozy cafe", "a haunted library", "a candy factory", "a busy train station", "a tropical beach", "a snowy mountain cabin",
-    "a space station", "a giant kitchen", "a neon arcade", "a misty forest", "an underwater city", "a rooftop at night",
-    "a school classroom", "a farm with a red barn", "a desert canyon", "a cloud kingdom in the sky", "a toy shop",
-    "a museum after closing", "a bakery at dawn", "a pirate ship", "a bubble bath", "a laundromat", "a volcano island",
-    "a supermarket", "a park in autumn", "a hospital waiting room", "a castle courtyard", "a tiny dollhouse",
-    "a camping site by a lake", "a city street in the rain", "a greenhouse full of plants", "a bowling alley",
-    "an old lighthouse", "a submarine", "the moon", "a music studio", "a bedroom at 3 am", "a zoo",
-    "a neon tunnel", "a swirling trippy pattern void", "a psychedelic rainbow dreamscape"] },
-  { key: "topic", q: "What's it about?", icon: "💡", cards: [
-    "gravity", "dreams", "black holes", "why cats purr", "the deepest ocean", "time travel", "volcanoes", "the human brain",
-    "lightning", "dinosaurs", "how plants eat", "the speed of light", "money", "sleep", "ants", "chocolate",
-    "the moon landing", "rainbows", "earthquakes", "memory", "yawning", "the internet", "bees", "ice ages", "magnets",
-    "hiccups", "the pyramids", "octopuses", "snowflakes", "the sun", "hair", "sneezing", "coffee", "sharks", "clouds",
-    "robots", "taste buds", "fireflies", "the north pole", "music"] },
-  { key: "tone", q: "What's the vibe?", icon: "🎭", cards: [
-    "funny", "wholesome", "chaotic", "dramatic", "spooky", "cute", "deadpan", "excited", "mysterious", "silly",
-    "heartfelt", "sarcastic", "nervous", "proud", "motivational", "grumpy"] },
-  { key: "guest", q: "Who drops in?", icon: "🚪", cards: [
-    "nobody - just her", "a mischievous dog", "her mom", "a lost robot", "a tiny dragon", "a grumpy pigeon", "a talking cactus",
-    "a confused tourist", "a ghost", "a delivery driver", "a giant snail", "a pirate", "a scientist", "a sleepy bear",
-    "an alien", "a chef", "a cow", "a mail truck", "a rubber duck", "a wizard"] },
-  { key: "time", q: "When?", icon: "🌗", cards: [
-    "a sunny day", "a golden sunset", "a starry night", "day turning into night", "a rainy evening", "a snowy morning",
-    "a foggy dawn", "a stormy night", "night turning into dawn"] },
-  { key: "length", q: "How long?", icon: "⏱", cards: ["short (about 20 s)", "medium (about 40 s)", "long (about a minute)"] },
-];
-// 🧠 Brain rot mode: the checkmark on the Create page (kept in this browser). Its words and pacing: Settings → Brain rot mode
-const brainrotOn = () => localStorage.getItem("lp_brainrot") === "1";
-
-const MW_LIGHT = { day: "day", sunny: "day", morning: "day", sunset: "sunset", golden: "sunset", evening: "sunset",
-  night: "night", starry: "night", stormy: "night", dawn: "sunset", foggy: "sunset", rainy: "sunset", snowy: "day" };
-
-function mwPick(list, n, not = []) {
-  const pool = list.filter((x) => !not.includes(x));
-  const out = [];
-  while (out.length < n && pool.length) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
-  return out;
-}
-
-function mwMagic(box, text) {        // a short pause with a working ring between the popup's steps
-  return new Promise((res) => {
-    box.innerHTML = `<div class="mw-magic"><div class="mw-orbit"></div><p>${esc(text)}</p></div>`;
-    setTimeout(res, matchMedia("(prefers-reduced-motion: reduce)").matches ? 150 : 600);
-  });
-}
-
-async function openMakeWizard() {
-  const picks = {};
-  // today's ideas (Reddit first) join the topic cards (two of each three shown, marked 🔥)
-  const trend = ((await api("GET", "/api/ideas/fresh?n=12").catch(() => ({ ideas: [] }))).ideas || []);
-  const trendCards = trend.map((it) => "🔥 " + it.topic);
-  // the kind of video comes first (templates: pacing and content - the look is the same for all)
-  const MW_STEPS = [{ key: "kind", q: "What kind of video?", icon: "🎬",
-    cards: (META.catalog.templates || []).map((t) => `${t.icon} ${t.name}`) }, ...MW_STEPS_BASE];
-  return openModal({
-    title: "🎲 Make a whole video", wide: true,
-    body: `<div id="mw-box" class="mw-box"></div>`,
-    buttons: [{ label: "Cancel", left: true, value: null }],
-    onOpen: async (m, close) => {
-      const box = $("#mw-box", m);
-      const showStep = async (i) => {
-        if (i >= MW_STEPS.length) return lastStep();
-        const st = MW_STEPS[i];
-        await mwMagic(box, i === 0 ? "Picking ideas…" : ["Dealing three cards…", "Picking the next cards…"][i % 2]);
-        const deal = (not = []) => (st.key === "topic" && trendCards.length
-          ? [...mwPick(trendCards, 2, not), ...mwPick(st.cards, 1, not)].sort(() => Math.random() - 0.5) : mwPick(st.cards, 3, not));
-        let shown = deal();
-        const draw = () => {
-          box.innerHTML = `<div class="mw-step">
-            <div class="mw-dots">${MW_STEPS.map((_, k) => `<i class="${k < i ? "done" : k === i ? "on" : ""}"></i>`).join("")}<i class="${i >= MW_STEPS.length ? "on" : ""}"></i></div>
-            <h3>${st.icon} ${esc(st.q)}</h3>
-            <div class="mw-cards">${shown.map((c, k) => `<button class="mw-card" data-mw="${k}" style="--d:${k}">${esc(c)}</button>`).join("")}</div>
-            <div class="btns" style="justify-content:center"><button id="mw-roll">🎲 Three more</button>
-              ${i > 0 ? '<button id="mw-back">← Back</button>' : ""}</div></div>`;
-          $$("[data-mw]", box).forEach((b) => b.onclick = () => { picks[st.key] = shown[Number(b.dataset.mw)]; showStep(i + 1); });
-          $("#mw-roll", box).onclick = () => { shown = deal(shown); draw(); };
-          if (i > 0) $("#mw-back", box).onclick = () => showStep(i - 1);
-        };
-        draw();
-      };
-      const lastStep = async () => {
-        await mwMagic(box, "Last step…");
-        box.innerHTML = `<div class="mw-step">
-          <div class="mw-dots">${MW_STEPS.map(() => '<i class="done"></i>').join("")}<i class="on"></i></div>
-          <h3>Anything else <span class="muted small">(optional)</span></h3>
-          <p class="mw-sum">${MW_STEPS.map((s) => `<span>${s.icon} ${esc(picks[s.key] || "")}</span>`).join("")}</p>
-          <textarea id="mw-note" rows="3" placeholder="e.g. she's scared of the dark; end with a twist - or leave it empty"></textarea>
-          <div class="btns" style="justify-content:center"><button id="mw-back">← Back</button>
-            <button class="primary" id="mw-go">✨ Make my video</button></div></div>`;
-        $("#mw-note", box).focus();
-        $("#mw-back", box).onclick = () => showStep(MW_STEPS.length - 1);
-        $("#mw-go", box).onclick = () => {
-              const t = trend.find((it) => "🔥 " + it.topic === picks.topic);     // a trending card: its idea is used
-              close({ ...picks, topic: t ? t.topic + (t.angle ? ` - ${t.angle}` : "") : picks.topic, idea: t?.id || "",
-                note: $("#mw-note", box).value.trim() });
-            };
-      };
-      showStep(0);
-    },
-  });
-}
-
-// Pressed buttons used to throw a burst of stars; the popups still call this, it does nothing now (unslop, 2026-12-08)
+// Pressed buttons used to throw a burst of stars; some pages still call this, it does nothing now (unslop, 2026-12-08)
 function sparkle() {}
 
-// The Create page's four buttons each carry one tiny pixel-art picture (12 x 12, drawn crisp) - the page's one bit of colour
-const PIXEL_PAL = { L: "#c9aed8", D: "#2a2430", W: "#f3ead8", P: "#ffb3cf", Y: "#e8c06a", B: "#8fb8de" };
-const PIXEL_ART = {
-  die: [".LLLLLLLLLL.", "LWWWWWWWWWWL", "LWDDWWWWDDWL", "LWDDWWWWDDWL", "LWWWWWWWWWWL", "LWWWWDDWWWWL",
-        "LWWWWDDWWWWL", "LWWWWWWWWWWL", "LWDDWWWWDDWL", "LWDDWWWWDDWL", "LWWWWWWWWWWL", ".LLLLLLLLLL."],
-  tv: ["...L....L...", "....L..L....", ".....LL.....", "LLLLLLLLLLLL", "LDDDDDDDDLLL", "LDBBBBBBDLYL",
-       "LDBWBBBBDLLL", "LDBBBBBBDLYL", "LDBBBBBPDLLL", "LDDDDDDDDLLL", "LLLLLLLLLLLL", ".D........D."],
-  clap: ["DWWDDWWDDWWD", "DWWDDWWDDWWD", "............", "LLLLLLLLLLLL", "LWWWWWWWWWWL", "LWDDDDDDDDWL",
-         "LWWWWWWWWWWL", "LWDDDDDWWWWL", "LWWWWWWWWWWL", "LWDDDDDDDWWL", "LWWWWWWWWWWL", "LLLLLLLLLLLL"],
-  wand: [".........Y..", "........YYY.", ".........Y..", ".....P......", "....PPP.....", ".....P..L...",
-         ".......LD...", "......LD....", ".....LD.....", "....LD......", "...LD.......", "..WD........"],
-};
-function pixelIcon(name) {
-  const rows = PIXEL_ART[name] || [];
-  let rects = "";
-  rows.forEach((row, y) => [...row].forEach((c, x) => {
-    if (PIXEL_PAL[c]) rects += `<rect x="${x}" y="${y}" width="1" height="1" fill="${PIXEL_PAL[c]}"/>`;
-  }));
-  return `<svg class="px" viewBox="0 0 12 12" aria-hidden="true">${rects}</svg>`;
+// 💬 the comment keyword (pipeline/igreply.py answers it on Instagram): the title's longest real word, in capitals
+const CTA_GIFTS = { text: "only my message", facts: "the facts with sources", wallpaper: "a phone wallpaper (the cover)", gif: "the video as a GIF" };
+const CTA_STOP = new Set("the a an and or of to in on at for with is are was were be you your my me i we it this that what why how when where who which do does did can could would should will if than then so just not no yes".split(" "));
+function ctaWord(title) {
+  const ws = (String(title || "").match(/[A-Za-z]+/g) || []).filter((w) => w.length >= 3 && !CTA_STOP.has(w.toLowerCase()));
+  if (!ws.length) return "CAT";
+  return ws.reduce((a, b) => (Math.min(b.length, 10) > Math.min(a.length, 10) ? b : a)).toUpperCase().slice(0, 16);
+}
+function ctaDefault() {
+  const ig = (META.settings || {}).instagram || {};
+  return { on: !!ig.cta_auto && Number(ig.cta_chance ?? 30) >= 100, word: "", gift: ig.cta_gift || "text", message: ig.cta_message || "" };
+}
+
+/* ------------------------------------------------------------------ CREATE
+   #create/<id> = that video, #create/new = a new one (CS.preset fills it in), #create = the last one you had open. */
+async function pageCreate() {
+  const arg = decodeURIComponent(location.hash.split("/")[1] || "");
+  let id = arg === "new" ? "" : arg;
+  if (!arg) {
+    const last = localStorage.getItem("lp_edit");
+    if (last && await api("GET", `/api/episodes/${last}`).then(() => true, () => false)) {
+      id = last;
+      history.replaceState(null, "", "#create/" + encodeURIComponent(id));
+    }
+  }
+  const preset = arg === "new" && CS.preset ? CS.preset : null;
+  CS.preset = null;
+  app.innerHTML = '<div id="create-ed"></div>';
+  await editorPage(id, $("#create-ed"), preset);
+}
+
+// 📂 Open: your videos and drafts, newest first
+async function openEpisodePicker() {
+  const list = await api("GET", "/api/episodes");
+  const row = (e) => `<button class="ep-pick" data-ep="${esc(e.id)}"><b>${esc(e.title || e.id)}</b>
+    <span class="muted small">${e.video ? "🎬 rendered" : "draft"} · ${e.shots} shot${e.shots === 1 ? "" : "s"} · ${esc(new Date(e.updated * 1000).toLocaleDateString())}</span></button>`;
+  return openModal({
+    title: "📂 Open a video", wide: true,
+    body: `<input type="text" id="ep-q" placeholder="🔎 Search titles">
+      <div class="chips" style="margin:8px 0"><button class="chip-btn on" data-epf="all">All</button><button class="chip-btn" data-epf="draft">Drafts</button><button class="chip-btn" data-epf="video">Rendered</button></div>
+      <div id="ep-list" class="ep-list"></div>`,
+    buttons: [{ label: "Close", value: null }],
+    onOpen: (m, close) => {
+      let f = "all";
+      const draw = () => {
+        const q = $("#ep-q", m).value.trim().toLowerCase();
+        const shown = list.filter((e) => (f === "all" || (f === "video") === !!e.video) && (!q || `${e.title} ${e.id}`.toLowerCase().includes(q)));
+        $("#ep-list", m).innerHTML = shown.slice(0, 150).map(row).join("") || '<p class="muted small">Nothing here.</p>';
+        $$("[data-ep]", m).forEach((b) => b.onclick = () => { close(null); location.hash = "#create/" + encodeURIComponent(b.dataset.ep); });
+      };
+      $("#ep-q", m).oninput = draw;
+      $$("[data-epf]", m).forEach((b) => b.onclick = () => { f = b.dataset.epf; $$("[data-epf]", m).forEach((x) => x.classList.toggle("on", x === b)); draw(); });
+      draw();
+      $("#ep-q", m).focus();
+    },
+  });
+}
+
+/* ---- ✍ Script panel: o = {ep, root, isNew, save, id(), redraw, undoPoint, directed, topic} */
+const SP_LEN = { short: ["Short", "about 20 s", 4, 5], medium: ["Medium", "the kind's usual length"], long: ["Long", "about a minute", 10, 13] };
+const SP_PLACES = { auto: "Let the AI decide", stay: "One place", move: "A little journey (1-3 places)" };
+function scriptPanel(o) {
+  const ep = o.ep;
+  const S = { autoKind: !ep.template, kindWhy: "", topic: o.topic || "", ideas: [], length: "medium", tone: "", places: "auto",
+    note: "", regulars: [], regs: null, trend: null, facts: null };
+  const tpls = () => META.catalog.templates || [];
+  const tpl = () => tpls().find((t) => t.id === ep.template) || {};
+  const opts = (pairs, cur) => pairs.map(([v, l]) => `<option value="${esc(v)}" ${String(v) === String(cur) ? "selected" : ""}>${esc(l)}</option>`).join("");
+  const star = () => ep.character || META.settings.active_character;
+  const titleBox = () => $("#ve-title", o.root);
+  const setTitle = (t) => { ep.title = t; if (titleBox()) titleBox().value = t; };
+
+  const factsHtml = () => {
+    const r = S.facts;
+    if (!r) return "";
+    if (r.status !== "done") return `<p class="muted small">The check couldn't run: ${esc(r.error || r.status)}</p>`;
+    if (!r.claims.length) return '<p class="muted small">No checkable facts in this script.</p>';
+    const bad = r.claims.filter((c) => c.verdict === "contradicted").length;
+    const icon = { supported: "✅", contradicted: "❌", unknown: "❔" };
+    return `<p class="small"><b>${bad ? `❌ ${bad} may be wrong` : "✅ Nothing contradicted"}</b> - ${r.claims.length} checked.</p>
+      ${r.fixed ? `<button data-sp="usefix" class="small-btn primary">✏ Use the fixed lines (${r.fixed})</button>` : ""}
+      <ul class="small sp-facts">${r.claims.map((c) => `<li>${icon[c.verdict] || "❔"} ${esc(c.claim)}${c.note ? `<div class="muted">${esc(c.note)}</div>` : ""}${c.source ? ` <a href="${esc(c.source)}" target="_blank" rel="noopener">source ↗</a>` : ""}</li>`).join("")}</ul>`;
+  };
+
+  const html = () => {
+    const cat = META.catalog, others = META.characters.filter((c) => c !== star());
+    const kinds = [["", "✨ Auto - picked from the title"], ...tpls().map((t) => [t.id, `${t.icon || ""} ${t.name}`])];
+    return `<div class="sp">
+      <label class="sp-l">Kind of video <select data-sp="kind">${opts(kinds, S.autoKind ? "" : ep.template)}</select></label>
+      ${S.autoKind && ep.template ? `<p class="muted small sp-why">✨ ${esc(`${tpl().icon || ""} ${tpl().name || ep.template}`)} - ${esc(S.kindWhy || "picked from the title")}</p>` : ""}
+      <p class="sp-h">Need a title? <span class="muted small">(it goes in the box at the top)</span></p>
+      <div class="sp-row"><input type="text" data-sp="topic" placeholder="A topic: space, cooking…" value="${esc(S.topic)}"><button data-sp="ideas">✨ Ideas</button></div>
+      <div class="chips">${S.ideas.map((t, k) => `<button class="chip-btn" data-sp-idea="${k}">${esc(t)}</button>`).join("")}</div>
+      <div class="chips sp-trend">${S.trend === null ? '<span class="muted small">Looking for trending ideas…</span>'
+        : S.trend.map((it, k) => `<button class="chip-btn" data-sp-trend="${k}" title="${esc(it.angle || "")}">🔥 ${esc(it.topic)}</button>`).join("")}</div>
+      ${META.characters.length > 1 ? `<label class="sp-l">Starring <select data-sp="star">${opts(META.characters.map((c) => [c, titleCase(c)]), star())}</select></label>` : ""}
+      ${others.length ? `<p class="sp-h">Also in it <span class="muted small">- they talk too</span></p><div class="chips">${others.map((c) =>
+        `<button class="chip-btn ${(ep.co_stars || []).includes(c) ? "on" : ""}" data-sp-co="${esc(c)}">${esc(titleCase(c))}</button>`).join("")}</div>` : ""}
+      ${S.regs && S.regs.length ? `<p class="sp-h">⭐ Regulars <span class="muted small">- they come in and say their own lines</span></p><div class="chips">${S.regs.map((a) =>
+        `<button class="chip-btn ${S.regulars.includes(a.id) ? "on" : ""}" data-sp-reg="${esc(a.id)}">${esc(a.name)}</button>`).join("")}</div>` : ""}
+      <div class="sp-grid">
+        <label class="sp-l">Length <select data-sp="length">${opts(Object.entries(SP_LEN).map(([k, v]) => [k, `${v[0]} - ${v[1]}`]), S.length)}</select></label>
+        <label class="sp-l">Places <select data-sp="places">${opts(Object.entries(SP_PLACES), S.places)}</select></label>
+        <label class="sp-l">Vibe <select data-sp="tone">${opts([["", `The kind's own (${tpl().tone || "funny"})`], ...TONES.map((t) => [t, t])], S.tone)}</select></label></div>
+      <label class="sp-l">Anything the AI should know? <input type="text" data-sp="note" placeholder="e.g. she's afraid of cucumbers" value="${esc(S.note)}"></label>
+      <label class="check"><input type="checkbox" data-sp="brainrot" ${brainrotOn() ? "checked" : ""}> 🧠 Brain rot mode - slang, faster cuts, one word per caption</label>
+      <div class="btns"><button data-sp="write" class="primary">✨ Write the script</button></div>
+      <label class="sp-l">Script <span class="muted small">- one line per moment; <code>[brackets]</code> are directions</span>
+        <textarea data-sp="script" rows="10" placeholder="Write it yourself, or ✨ Write the script">${esc(ep.script || "")}</textarea></label>
+      <details class="cw-more"><summary>📖 Words you can use in [brackets]</summary><div class="help-box small">
+        <b>Camera:</b> ${Object.keys(cat.cameras).map((c) => `<code>${c}</code>`).join(" ")}<br>
+        <b>Move:</b> ${Object.keys(cat.moves).map((c) => `<code>${c}</code>`).join(" ")}<br>
+        <b>Action:</b> ${Object.keys(cat.anims).map((c) => `<code>${c}</code>`).join(" ")} - or any verb as <code>do:salute</code><br>
+        <b>Expression:</b> ${cat.expressions.map((c) => `<code>${c}</code>`).join(" ")}<br>
+        <b>Light</b> (from this line on): ${Object.keys(cat.lights || {}).map((c) => `<code>${c}</code>`).join(" ")}<br>
+        <b>Who says it:</b> start the line with a name - <code>Mom: Lunch!</code> for someone brought in with <code>+mom</code>.<br>
+        <b>New place:</b> <code>[@ on the moon]</code> - lasts until the next <code>@</code>.<br>
+        <b>Cutaway:</b> <code>[cutaway: a plane flying past]</code> · <b>Model:</b> <code>[show: volcano]</code> <code>[show: volcano open]</code><br>
+        <b>Effects:</b> ${Object.keys(cat.particles || {}).map((c) => `<code>${c}</code>`).join(" ")}<br>
+        <b>Others:</b> <code>[+mom enter]</code> <code>[+car crash_in from_left]</code> - ${Object.keys(cat.cast_verbs || {}).map((c) => `<code>${c}</code>`).join(" ")}</div></details>
+      <div class="btns"><button data-sp="direct" class="primary">🎬 Direct it - make the shots</button>
+        ${FACT_KINDS.has(ep.template) ? '<button data-sp="facts">🔎 Check facts</button>' : ""}</div>
+      ${ep.shots.length ? `<p class="muted small">Directing again replaces the ${ep.shots.length} shots - ↩ Undo brings them back.</p>` : ""}
+      <div class="inline-job" id="sp-job"></div><div id="sp-facts">${factsHtml()}</div></div>`;
+  };
+
+  const kindFromTitle = async () => {        // ✨ Auto: the kind from the title (rules first, then the AI)
+    if (!S.autoKind) return;
+    const r = await api("POST", "/api/ai/kind", { title: ep.title, co_stars: ep.co_stars || [] });
+    ep.template = r.template; S.kindWhy = r.why;
+  };
+  const needTitle = () => {
+    ep.title = (titleBox()?.value || ep.title || "").trim();
+    if (ep.title) return true;
+    toast("Give the video a title first - the box at the top (✨ Ideas helps)", true);
+    titleBox()?.focus();
+    return false;
+  };
+  const act = {
+    ideas: async (b) => busy(b, "✨ Thinking…", async () => {
+      const r = await api("POST", "/api/ai/titles", { theme: S.topic, character: ep.character || "", model: CS.model, template: S.autoKind ? "" : ep.template });
+      S.ideas = r.titles || []; o.redraw();
+    }),
+    write: async (b) => {
+      if (!needTitle()) return;
+      if ((ep.script || "").trim() && !(await uiConfirm("Write a new script? The one in the box is replaced.", { title: "New script", ok: "✨ Write a new one" }))) return;
+      await busy(b, "✨ Writing… (about half a minute)", async () => {
+        await kindFromTitle();
+        const t = tpl(), L = SP_LEN[S.length], [lo, hi] = L[2] ? L.slice(2) : (t.lines || [6, 8]);
+        const r = await api("POST", "/api/ai/script", { title: ep.title, set: "auto", scene_policy: "reuse", character: ep.character || "",
+          model: CS.model, lines: lo + Math.floor(Math.random() * (hi - lo + 1)), tone: S.tone || t.tone || "funny", extra: S.note,
+          co_stars: ep.co_stars || [], regulars: S.regulars, template: ep.template, scenes: S.places, brainrot: brainrotOn(),
+          cta: ep.cta ? { word: ep.cta.word, gift: ep.cta.gift, message: ep.cta.message } : null });
+        ep.script = r.script;
+        if (r.set) ep.set = r.set;
+        if (r.hook_style) ep.hook_style = r.hook_style;              // the opening the writer was asked for (📊 Stats)
+        if (r.cta && ep.cta) ep.cta.word = r.cta.word;
+        S.facts = null; o.redraw();
+      });
+    },
+    direct: async (b) => {
+      if (!needTitle()) return;
+      if (!(ep.script || "").trim()) return toast("Write the script first - ✨ Write the script does it for you", true);
+      await busy(b, "🎬 Directing…", async () => {
+        await kindFromTitle();
+        const r = await api("POST", "/api/autodirect", { script: ep.script, set: ep.set || "auto", start: ep.start, cast: {},
+          co_stars: ep.co_stars || [], beat_words: 4, brainrot: brainrotOn(), beat_sets: [], cast_ai: true, character: ep.character || "",
+          scene_ai: true, title: ep.title, scene_policy: "reuse", template: ep.template || "" });
+        o.undoPoint();
+        ep.shots = r.shots; ep.start = r.start;
+        if (r.set) ep.set = r.set;
+        if (r.co_stars && r.co_stars.length) ep.co_stars = r.co_stars;      // your characters the script names
+        const cast = r.cast || {};
+        for (const id of S.regulars) if (cast[id]) Object.assign(cast[id], { type: "person", actor: id });   // played by their own actor
+        if (Object.keys(cast).length) ep.cast = cast; else delete ep.cast;
+        if (brainrotOn()) ep.brainrot = true; else delete ep.brainrot;
+        o.directed();
+        toast(`${ep.shots.length} shots - 👀 Storyboard for a quick look, 🎬 Render when it's right`);
+      });
+    },
+    facts: async (b) => {
+      if (!ep.shots.length) return toast("Direct it first - the check reads the shots", true);
+      b.disabled = true;
+      try {
+        await o.save();
+        const job = await api("POST", "/api/factcheck", { id: o.id(), fix: true });
+        watchJob(job, $("#sp-job", o.root), (j) => {
+          b.disabled = false;
+          S.facts = j.status === "done" ? j.result : { status: "error", error: "Details shows why", claims: [] };
+          o.redraw();
+        });
+      } catch (err) { b.disabled = false; throw err; }
+    },
+    usefix: async () => {
+      ep.script = S.facts.fixed_script; S.facts = null;
+      toast("Fixed lines in - check them, then 🎬 Direct it again");
+      o.redraw();
+    },
+  };
+
+  const bind = (box) => {
+    if (S.trend === null) api("GET", "/api/ideas/fresh?n=6").then((r) => { S.trend = r.ideas || []; }, () => { S.trend = []; }).then(o.redraw);
+    if (S.regs === null) api("GET", "/api/actors").then((r) => { S.regs = r.actors.filter((a) => a.regular); }, () => { S.regs = []; }).then(o.redraw);
+    box.oninput = (e) => {
+      const k = e.target.dataset.sp;
+      if (k === "script") ep.script = e.target.value;
+      else if (k === "topic") S.topic = e.target.value;
+      else if (k === "note") S.note = e.target.value;
+    };
+    box.onchange = (e) => {
+      const el = e.target, k = el.dataset.sp;
+      if (k === "kind") { S.autoKind = !el.value; if (el.value) ep.template = el.value; o.redraw(); }
+      else if (k === "star") { if (el.value === META.settings.active_character) delete ep.character; else ep.character = el.value;
+        ep.co_stars = (ep.co_stars || []).filter((c) => c !== el.value); o.redraw(); }
+      else if (k === "length" || k === "places" || k === "tone") S[k] = el.value;
+      else if (k === "brainrot") localStorage.setItem("lp_brainrot", el.checked ? "1" : "0");
+    };
+    box.onclick = guard(async (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      if (b.dataset.spIdea) return setTitle(S.ideas[+b.dataset.spIdea]);
+      if (b.dataset.spTrend) {                 // a trending idea: its topic + kind, then title ideas about it
+        const it = S.trend[+b.dataset.spTrend];
+        S.topic = it.topic + (it.angle ? ` - ${it.angle}` : "");
+        if (it.template && S.autoKind) { S.autoKind = false; ep.template = it.template; }
+        ep.idea = it.id;                       // marks the idea used when the video is saved
+        o.redraw();
+        return act.ideas($('[data-sp="ideas"]', o.root));
+      }
+      if (b.dataset.spCo) {
+        const c = b.dataset.spCo, l = ep.co_stars || [];
+        ep.co_stars = l.includes(c) ? l.filter((x) => x !== c) : [...l, c];
+        if (!ep.co_stars.length) delete ep.co_stars;
+        return b.classList.toggle("on");
+      }
+      if (b.dataset.spReg) {
+        const id = b.dataset.spReg;
+        S.regulars = S.regulars.includes(id) ? S.regulars.filter((x) => x !== id) : [...S.regulars, id];
+        return b.classList.toggle("on");
+      }
+      if (act[b.dataset.sp]) await act[b.dataset.sp](b);
+    });
+  };
+  return { html, bind };
 }

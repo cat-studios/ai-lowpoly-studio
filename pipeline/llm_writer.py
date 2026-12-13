@@ -937,33 +937,6 @@ def generate_titles(url, model, character, theme="", count=8, temperature=1.0, s
     return rank_titles(url, model, out[: int(count)])
 
 
-def series_titles(url, model, idea, count=3, starts=None, hint="", temperature=0.9):
-    """Episode titles for a series about one idea: each a curious question of its own, together telling the idea
-    from different angles (no "Part 1" - each video must stand alone), in a good watching order."""
-    count = max(1, min(4, int(count)))
-    system = ("You plan a short series of educational-but-funny Reels about ONE idea. Each episode answers its own "
-              "curious question about the idea, from a different angle, so each video stands alone but together "
-              "they cover the idea; order them so the first one hooks people. "
-              f"Start each title with one of: {', '.join(starts or TITLE_STARTS)}. "
-              + (f"Each title is about {hint}. " if hint else "")
-              # "What if cats ruled the world?" became gravity / naps / silence: the titles must stay on the idea
-              + "Every title must clearly be about the idea itself - keep its main subject in the title. "
-              + "Rules: under 10 words; no character names, no emoji, no numbering, no 'Part 1'"
-              + ("" if re.search(r"\bcats?\b|\bkitt", str(idea), re.I) else ", no cat words") + ". "
-              'Reply with JSON only: {"titles": ["...", "..."]}')
-    # a few extra, then the best ones by rank_titles (it scores "a real question with a real answer" - the first
-    # try gave "How does your skin know when you're full?")
-    r = llm.chat_json(url, model, system, f"Idea: {idea}\nNumber of episodes: {count + 3}", temperature)
-    out = []
-    for t in (r.get("titles") or []):
-        t = clean_title(str(t))
-        if 8 < len(t) < 90 and t.lower() not in (x.lower() for x in out):
-            out.append(t)
-    if not out:
-        raise RuntimeError("The model returned no episode titles - try again")
-    return rank_titles(url, model, out)[:count]
-
-
 def rank_titles(url, model, titles):
     """The titles best first: a second look scores each one (makes you curious, clear, correct English, a real
     question with a real answer). A title with broken grammar is fixed when the fix is small. Any problem -> as

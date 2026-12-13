@@ -1,8 +1,6 @@
-"""Random videos for the server: the same cards as the Create page's 🎲 Make a Random Video (web/js/create.js MW_STEPS_BASE),
+"""Random videos for the server: the cards the old 🎲 Make a Random Video button used (removed 2026-12-13: auto-make does it),
 so an idle batch (web/server.py idle_loop) can make one with no browser open. A random item is an "idea" for
 pipeline/batch.py with a "random" part: the place, vibe, guest, time and length the browser flow would pick.
-
-tests/test_randomvid.py checks these lists against create.js, so the two can't drift apart.
 """
 import random
 

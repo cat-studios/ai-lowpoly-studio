@@ -18,10 +18,11 @@ function vtPicture(ep) {
 const vtClock = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`;
 
 // c = { ep, TL (mutable), tile(t), fixBody(i), bindFix(root, i, after), issues(i), main, runs(), openShotFix(i, m), save(m), id,
-//       panels: [[key, icon, label]] (the first is the clip), panelHtml(key), changed() }
+//       panels: [[key, icon, label]], panel (the one open at first), panelHtml(key), panelBind(key, box), changed() }
+// The editor lives on the Create page (#create/<id>); `c.id` is read each time (a new video gets its id on its first save).
 function veTimeline(c) {
   const { ep } = c;
-  const T = { z: 0, sel: null, t: 0, undo: [], playing: false, raf: 0, m: null, panel: "clip" };
+  const T = { z: 0, sel: null, t: 0, undo: [], playing: false, raf: 0, m: null, panel: c.panel || "clip" };
   const narrow = () => matchMedia("(max-width: 760px)").matches;
   const tag = () => {
     ep.shots.forEach((s) => delete s._tl);
@@ -209,6 +210,7 @@ function veTimeline(c) {
     if (T.panel !== "clip") {
       const [, , label] = c.panels.find((p) => p[0] === T.panel) || [];
       box.innerHTML = `<div class="vt-ihead"><b>${esc(label || "")}</b></div>${c.panelHtml(T.panel)}`;
+      if (c.panelBind) c.panelBind(T.panel, box);
       box.scrollTop = keep;
       return;
     }
@@ -434,12 +436,12 @@ function veTimeline(c) {
   };
   const key = (e) => {
     if (!T.m || !document.body.contains(T.m) || !$(".vt", T.m)) return document.removeEventListener("keydown", key);
-    if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || document.querySelectorAll(".modal").length > 1) return;
+    if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || document.querySelector(".modal")) return;   // typing, or a popup is open
     if (e.key === " ") { e.preventDefault(); play(!T.playing); }
     else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); undo(); }
     else if (e.key === "s" || e.key === "S") split();
     else if (e.key === "Delete") del();
   };
   document.addEventListener("keydown", key);
-  return { mount, refresh, stop: () => play(false) };
+  return { mount, refresh, push, reload, panel, stop: () => play(false) };
 }

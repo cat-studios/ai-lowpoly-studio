@@ -15,25 +15,7 @@ import batch  # noqa: E402
 import randomvid  # noqa: E402
 
 
-def js_cards():
-    """The card lists as web/js/create.js has them (MW_STEPS_BASE): key -> cards."""
-    js = (ROOT / "web" / "js" / "create.js").read_text(encoding="utf-8")
-    block = js[js.index("const MW_STEPS_BASE = ["):]
-    block = block[:block.index("\n];")]
-    out = {}
-    for seg in re.split(r'\{ key: "', block)[1:]:
-        key = seg[:seg.index('"')]
-        out[key] = re.findall(r'"([^"]+)"', seg[seg.index("cards:"):])
-    return out
-
-
 class Cards(unittest.TestCase):
-    def test_the_server_cards_match_the_browser_cards(self):
-        js = js_cards()
-        self.assertEqual(set(js), set(randomvid.CARDS))
-        for key, cards in randomvid.CARDS.items():
-            self.assertEqual(js[key], cards, f"'{key}' cards differ from create.js")
-
     def test_an_item_is_an_idea_with_a_random_part(self):
         it = randomvid.item(random.Random(3), template_ids=["quick_facts", "top_five"])
         self.assertIsNone(it["id"])

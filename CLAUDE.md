@@ -70,8 +70,8 @@ python -m unittest discover tests   # quick tests (director, script cleanup, cut
 - **Last production tests** (2026-11-26): `zz_test_new_features` (holding, reactions, faces, story weather, covers),
   `zz_test_new_actors` (animated imported actors, generic stand-in), `zz_test_vroid_mom` (a VRoid actor; fixes for
   her tail and the park-tree camera pushed after it, not re-rendered yet).
-- **Newest features, by area** (details in the dated sections below): Create = 🎲 Random / 📺 Series / 🎬 Batch /
-  🪄 Custom Video popup with storyboard + rough previews and the "who and what appears" cards; 💡 Ideas (trending
+- **Newest features, by area** (details in the dated sections below): Create = the video editor as a page (✍ Script
+  panel, timeline, storyboard / rough previews; since 2026-12-13 - Random / Series / Batch / Custom Video are gone); 💡 Ideas (trending
   sources, batch, weekly plan); templates (9 kinds incl. Conversation); Actors (generic / rigged incl. VRoid upload /
   imported incl. animated packs; regulars with catchphrase, gag, history); after every render: cover A + B, the
   check (`_check.json`), regulars' lines remembered, her room's souvenir; Videos: Guests, Variation, Remix +
@@ -2932,7 +2932,7 @@ blue-green slab), other slots = built-in or imported. Known: an outdoor ground p
   Assets -> Imported: ✏️ / click a card = your own name, description, category (`imported.edit_model`,
   `PUT /api/imported/model/<id>`; category "" = automatic).
 
-## Create page = three buttons + the Custom Video popup (2026-11-25, the user's mock-up)
+## Create page = three buttons + the Custom Video popup (2026-11-25, the user's mock-up) - REPLACED 2026-12-13 by the editor page (see "Create = the editor")
 - The page shows only 🎲 Make a Random Video, 📺 Make a Series and 🪄 Custom Video (`.hero-btn`, star bursts from
   `sparkle()`), the progress (`#make-status`, `#job`) and the finished video (`#result`). The old step-by-step page
   was removed on 2026-12-04 (the random flow and the popup's Save / Render call `saveEpisode` / `renderEpisode` /
@@ -3311,7 +3311,7 @@ too. CLI `python pipeline/review.py episodes/<id>.json` (needs the build folder)
 | `pipeline/factcheck.py` | Fact check before the render (Quick facts, Myth or fact): claims -> Wikipedia -> local judge -> `build/<name>/facts.json`. |
 | `pipeline/randomvid.py` | The 🎲 random-video cards for the server (idle auto-make), as batch items with a `"random"` part. |
 | `pipeline/autopick.py` | Choices for videos made without you: a regular guest by topic, the least used kind, reuse a set or make one. |
-| `pipeline/castcards.py` | Custom Video's "who and what appears" cards: what plays each cast member / cutaway, no AI. |
+| `pipeline/castcards.py` | "Who and what appears" cards (`POST /api/castcards`; was Custom Video's, no UI uses it since 2026-12-13): what plays each cast member / cutaway, no AI. |
 | `pipeline/batch.py` | Batch from Ideas: several ideas -> one video each through the studio's own API. |
 | `pipeline/desktop.py` | Desktop meme videos: her picture in a window on a made-up desktop (PurrOS), drags, dialog boxes. |
 | `pipeline/phone.py` | Phone mode: lock / home / call screens of a made-up phone round her picture, and her texts as notifications. |
@@ -3319,7 +3319,6 @@ too. CLI `python pipeline/review.py episodes/<id>.json` (needs the build folder)
 | `pipeline/gif.py` | Video → GIF: palette from all frames, Sierra dithering; keeps under 10 MB by stepping down fps, then size, then colours. |
 | `pipeline/templates.py` | Kinds of video (`TEMPLATES`: what_if, how_it_works, quick_facts, mini_story, top_five, myth_or_fact, this_or_that, guess_what, conversation): title starts, writer rules, tone, line range, director `pacing()`. Never the look. |
 | `pipeline/ideas.py` | Trending sources → family-friendly ideas (`gather`, `BLOCK`, `pick_ideas`), the ideas DB `assets/ideas/ideas.json`, `mark_used`. |
-| `pipeline/series.py` | A series job: `llm.series_titles`, then each episode through the studio's own API (`call`, `slug`, `LENGTHS` are reused by batch). |
 | `pipeline/weekly.py` | Weekly plan: `due()`, `pick()` (fresh ideas, starred first, mixed kinds); `server.plan_loop` submits the batch (+ Postiz drafts). |
 | `pipeline/ytpost.py` | ▶ YouTube uploads: OAuth connect, resumable upload, thumbnail, first comment, daily quota. |
 | `pipeline/ttpost.py` | 🎵 TikTok drafts: OAuth connect (PKCE, rotating refresh token), chunked inbox upload, status. |
@@ -3337,7 +3336,7 @@ too. CLI `python pipeline/review.py episodes/<id>.json` (needs the build folder)
 |---|---|
 | `web/server.py` | Stdlib HTTP server + job queue, REST API, Range-capable media, optional PIN (cookie; localhost exempt). Queue `LANES` = `render` (videos) / `scene` (set jobs: make_set, previews, 3D views, starter sets) / `other` (props, fx, music, sfx, imports, character previews, Postiz, GIF, voice tests); one job at a time per lane, `lane_of()` picks it from the job kind. `remember_look`, `AREAS` / `ROUTES` (most `/api/<head>` areas live in `web/*_web.py`), `POST /api/jobs/<id>/retry`, `POST /api/server/restart` (starts a detached copy that waits for the port). |
 | `web/js/icons.js`, `icons_data.js`, `web/fonts/` | Emoji in labels -> lucide line icons at run time; the three fonts (Inter, JetBrains Mono, VT323) with their licences. See "The web app's look". |
-| `web/js/*.js`, `style.css`, `index.html` | Vanilla SPA (no build), one file per page (see Code split: load order matters only for load-time code). Pages: Create (four buttons + the Custom Video popup), Ideas, Sets, Assets (tabs Props / Sprites / Imported / Actors / Animations / Effects / Music / Sounds; `#audio` still routes to Music/Sounds), Videos, Stats, Characters, GIF, Settings. Dialogs: `openModal({title, body, buttons, wide, onOpen})`, `uiConfirm()`, `uiPrompt()` - use these, never `prompt()`/`confirm()`. Mobile layout ≤760 px; PWA manifest + icons (`web/make_icons.py`). Create-page state is `CS`. |
+| `web/js/*.js`, `style.css`, `index.html` | Vanilla SPA (no build), one file per page (see Code split: load order matters only for load-time code). Pages: Create (the video editor: `create.js` pageCreate / scriptPanel + `videos.js` editorPage + `vtimeline.js`), Ideas, Sets, Assets (tabs Props / Sprites / Imported / Actors / Animations / Effects / Music / Sounds; `#audio` still routes to Music/Sounds), Videos, Stats, Characters, GIF, Settings. Dialogs: `openModal({title, body, buttons, wide, onOpen})`, `uiConfirm()`, `uiPrompt()` - use these, never `prompt()`/`confirm()`. Mobile layout ≤760 px; PWA manifest + icons (`web/make_icons.py`). Create-page state is `CS`. |
 | `web/js/vtimeline.js` | The video editor (one screen): player, panel column + inspector, tracks in seconds, playhead, drag / trim / split / merge / add / undo, previews. |
 | `web/js/actors.js`, `actors_web.py` | Assets → Actors tab UI (loaded after the page files; generic actors grouped first) and `/api/actors` (+ `guests`/`keep`, `POST /api/actors/<id>/model` = VRoid upload → `assets/actors/rigs/`, previews at `/actorimg/`). |
 | `web/make_web.py` | `/api/ai` (titles, script), `series`, `batch`, `scenes`, `autodirect`, `variation`, `remix`, `factcheck`, `castcards`, `preview`, `translate`. |
@@ -3662,3 +3661,28 @@ just mainly use ambience"; `tests/test_party.py`; dev storyboard `zz_check_party
 - `ideas.LOOKS_ORIGIN` (nationality, ethnicity, "european looks"...): `blocked` drops such trending items and
   `name_problem` such titles / topics - guessing origin from looks = stereotypes.
 
+## Create = the editor (2026-12-13, the user: "instead of buttons it's just the time line editor... remove the make a
+series button... remove the make a batch... custom video button should just be transformed to be the time line
+editor"; they picked "Editor is the page" and "Remove series everywhere"; browser-checked in dev, desktop + phone)
+- `#create/<id>` = that video in the editor, `#create/new` = a new one (`CS.preset` {title, template, idea, topic, set,
+  start} from the Ideas page's 🪄 / title chips and a set's Use button), `#create` = the last one opened (localStorage
+  `lp_edit`) else new. `videos.js` `editorPage(id, root, preset)` (was the `openVideoEditor` popup; `openVideoEditor(id)`
+  now just goes to `#create/<id>`): a page head (title input, state "not saved yet / saved, not rendered / rendered",
+  ＋ New, 📂 Open = `openEpisodePicker` (GET /api/episodes, search, All / Drafts / Rendered), 💾 Save, 🎬 Render - when
+  it's done the player reloads the render), then the editor as before. A new video gets `episodeId(title)` on its first
+  save (PUT, so its idea is marked used; `history.replaceState` to `#create/<id>`), later saves go through `/apply`.
+  `veTimeline` options gained `panel` (the one open first: script with no shots), `panelBind(key, box)`, and `c.id` is a
+  getter; it returns `push`, `reload`, `panel` too.
+- **✍ Script panel** (`create.js` `scriptPanel(o)`, first in `VE_PANELS`): kind (✨ Auto = `/api/ai/kind` before writing
+  or directing), topic + ✨ Ideas (`/api/ai/titles`), 🔥 trending (`/api/ideas/fresh?n=6`: topic, kind, `ep.idea`, then
+  ideas), starring, co-stars, ⭐ regulars, length (medium = the kind's own lines), places, vibe, note, 🧠 brain rot,
+  ✨ Write the script (`/api/ai/script`, as Custom Video sent it), the script box (`ep.script`), 🎬 Direct it
+  (`/api/autodirect` with the AI scene / cast steps; an undo point first; the old render's times are dropped - `TL`
+  emptied and the editor remounted), 🔎 Check facts for `FACT_KINDS` (saves, `/api/factcheck {fix}`, ✏ Use the fixed lines).
+- Gone: `web/js/custom.js` (the Custom Video popup; `ctaWord` / `ctaDefault` / `CTA_GIFTS` moved to create.js), the
+  random-video flow (`MW_STEPS_BASE`; `randomvid.py` keeps the cards for auto-make, its browser-match test went),
+  `openBatchPicker` (Ideas' ☑ Pick several batch stays), the pixel-art buttons, and series everywhere:
+  `pipeline/series.py` (`call` / `slug` / `LENGTHS` moved into `batch.py`; feature_tests imports `call` from there),
+  `llm_writer.series_titles`, `/api/series`, the Ideas card's 📺. Old series videos keep their 📺 pill.
+- Not carried over from Custom Video: the "who and what appears" cards (the 👥 Cast panel does the swaps), the
+  set-style cards (Settings' default is used), "record the voice again", the caption-style cards (🔤 Text panel).
