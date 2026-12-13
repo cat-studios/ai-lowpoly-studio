@@ -523,7 +523,9 @@ side so you see the arm and the thing.
   those settings - no waiting for the studio to be quiet. It works with the switch off and leaves the switch as it is.
 - **Videos made without you** (the weekly plan and 🌙 Auto-make) now:
   - bring in one of your ⭐ regulars now and then (*A regular joins, in %*): the one whose role fits the topic
-    (Business Man for money, Beach Dude for the ocean, the dragon for myths...), else any of them;
+    (Business Man for money, Beach Dude for the ocean, the construction worker for buildings, the dragon for myths...),
+    and ONLY when one fits - otherwise nobody. Your models play only people their role is about ("+builder" is your
+    construction worker; a plain "man" or "worker" never is); everyone else is a generic actor;
   - pick the kind of video used least lately, so it isn't What if every time;
   - use a set you already have that fits the place most of the time (*New set, in %*).
   - Before rendering, a quick-facts / how-it-works / myth / deep-theory video has its facts checked on Wikipedia,

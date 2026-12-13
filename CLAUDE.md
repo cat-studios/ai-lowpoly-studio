@@ -3716,4 +3716,12 @@ dev storyboard `zz_check_generic_people` in the park)
   gender words keep their voice (their model's gender isn't known); an actor's own voice always wins.
 - Bug found on the way: a speaking stand-in (`side_character`) brought its actor's ROLE into the person's words - in dev
   the generic actor "Mom" dressed every stand-in as a woman. The stand-in copy now has `role: ""`.
+- **Your models only for their role** (the user, same day: "Harry the construction worker should ONLY be used in videos
+  relating to construction... if there are no models I have set in 'your models' it will always use a generic
+  character"): `autopick.pick_guest` no longer falls back to a random regular when none fits the topic (None = just her);
+  `GUEST_TOPICS` lost loose words (office, work, shop, moon / space for the explorer, fire / volcano / dinosaur for the
+  dragon). `actors.pick` (cast name -> actor): `PLAIN_PEOPLE` words (man, woman, guy, worker, stranger...) never cast a
+  model ("+old_man" was Paul via "man"), and an actor's tags gain its role's group words from `GUEST_TOPICS`
+  ("Construction" -> worker / builder: "+construction_worker" and "+builder" are Harry). Checked against production's
+  actor files (read only).
 

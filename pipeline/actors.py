@@ -157,8 +157,21 @@ def get(aid):
     return None
 
 
+# words that say "a person" and nothing about the role: never enough to cast one of your models ("+old_man" is not
+# Paul the business man; "business_man" matches him by "business")
+PLAIN_PEOPLE = {"man", "men", "woman", "women", "guy", "guys", "lady", "ladies", "boy", "girl", "kid", "dude", "person",
+                "human", "someone", "somebody", "stranger", "worker", "workers", "employee", "staff"}
+
+
 def _tags(a):
-    return words(a.get("name")) | words(a.get("role"))
+    """The words that cast an actor: its name and role, plus the other words for that role (autopick.GUEST_TOPICS'
+    groups: "Construction" is also a worker / builder)."""
+    import autopick
+    own = words(a.get("name")) | words(a.get("role"))
+    for group in autopick.GUEST_TOPICS:
+        if own & set(group.split()):
+            own |= set(group.split())
+    return own - PLAIN_PEOPLE
 
 
 def pick(who, explicit=None, looks="", person=False):
@@ -166,7 +179,7 @@ def pick(who, explicit=None, looks="", person=False):
     cast name (at least half its words), else the generic human when `person` is true, else None."""
     if explicit:
         return get(explicit) or (BUILTIN if explicit == GENERIC_ID else None)
-    want = words(who)
+    want = words(who) - PLAIN_PEOPLE
     head = [w for w in re.split(r"[^a-z0-9]+", str(who or "").lower()) if w in want][-1:]
     best, best_ratio = None, 0.0
     for a in all_actors():
