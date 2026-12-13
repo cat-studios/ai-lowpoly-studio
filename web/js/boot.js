@@ -16,14 +16,22 @@ window.addEventListener("hashchange", route);
   askInterrupted();
 })();
 
-/* ---- 🔁 jobs a restart / reboot stopped (web/jobsave.py): offered again, ticked = resume (asked once a visit) */
+/* ---- 🔁 jobs a restart / reboot stopped (web/jobsave.py): offered again, ticked = resume. Checked when the page
+   opens, every 30 s and when you come back to the tab - a tab left open over a reboot (the phone) asks too; it used to
+   ask once a tab, ever (the user, 2026-12-14: "isn't always popping up"). Later = not again for those jobs in this tab,
+   but jobs a NEW restart stopped are asked about. */
+const INTR_SEEN = new Set(JSON.parse(sessionStorage.getItem("lp_intr_seen") || "[]"));
+let INTR_OPEN = false;
 async function askInterrupted(force) {
-  if (!force && sessionStorage.getItem("lp_intr_asked")) return;
+  if (INTR_OPEN || (!force && document.querySelector(".modal-wrap"))) return;   // never over another popup: next check
   let r;
   try { r = await api("GET", "/api/jobs/interrupted"); } catch { return; }
   const jobs = r.jobs || [];
   if (!jobs.length) { if (force) toast("Nothing was stopped by a restart"); return; }
-  sessionStorage.setItem("lp_intr_asked", "1");
+  if (!force && jobs.every((j) => INTR_SEEN.has(j.id))) return;
+  jobs.forEach((j) => INTR_SEEN.add(j.id));
+  sessionStorage.setItem("lp_intr_seen", JSON.stringify([...INTR_SEEN]));
+  INTR_OPEN = true;
   const when = (t) => t ? new Date(t * 1000).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" }) : "";
   const body = `<p class="small">The studio was restarted while ${jobs.length === 1 ? "this job was" : "these jobs were"} waiting or running. Tick the ones to start again - a render keeps the frames it had already made.</p>
     <div class="intr-list">${jobs.map((j) => `<label class="check intr-row"><input type="checkbox" data-intr="${esc(j.id)}" ${j.tick ? "checked" : ""}>
@@ -45,8 +53,10 @@ async function askInterrupted(force) {
       toast(`▶ ${x.jobs.length} job(s) started again${rest ? ` - ${rest} left out` : ""}`);
       updateQueue();
     } },
-  ] });
+  ] }).finally(() => { INTR_OPEN = false; });
 }
+setInterval(() => { if (!document.hidden) askInterrupted(); }, 30000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) askInterrupted(); });
 
 /* ---- the status dot (top bar): every service the studio needs, green / amber / red (web/status_web.py) */
 const STATUS_ICON = { ok: "🟢", warn: "🟡", bad: "🔴" };
