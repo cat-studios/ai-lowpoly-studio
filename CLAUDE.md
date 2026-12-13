@@ -3724,4 +3724,8 @@ dev storyboard `zz_check_generic_people` in the park)
   model ("+old_man" was Paul via "man"), and an actor's tags gain its role's group words from `GUEST_TOPICS`
   ("Construction" -> worker / builder: "+construction_worker" and "+builder" are Harry). Checked against production's
   actor files (read only).
-
+- **Actor voices on Assets -> Actors** (the user, same day): the actor dialog has a 🎙 Voice part - "Choose their voice
+  myself" (the shared `voiceEditor`; unticked = automatic, saved as `ACTOR_VOICE`, so `role_voice` picks one) and
+  🔊 Test voice = `POST /api/actors/say {text, voice, name, role, kind, look}` -> `run_episode.py --say --voice <json>`
+  (automatic = the voice a video would give them). A generic actor standing in for someone (`info.stand_in`) never
+  brings its own voice along - each stand-in keeps their own.
