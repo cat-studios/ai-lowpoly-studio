@@ -39,7 +39,7 @@ async function pageIdeas() {
           <span class="muted small" id="id-status">${d.fetching ? "🔄 Getting trending ideas (about a minute)…"
             : d.fetched ? `Everything last updated ${ago(d.fetched)}.` : "No trending ideas yet."}</span></div>
         <div class="muted small" style="margin:10px 0 6px">Or pull just one place:</div>
-        <div class="id-src-btns">${Object.entries(d.sources || {}).filter(([k]) => k !== "mine").map(([k, v]) => {
+        <div class="id-src-btns">${Object.entries(d.sources || {}).filter(([k]) => k !== "mine" && k !== "ai").map(([k, v]) => {
           const s = (d.source_state || {})[k] || {}, busy = (d.fetching_sources || []).includes(k);
           const when = (d.pulled || {})[k];
           const tip = s.needs ? `Needs ${s.needs}` : `${s.on === false ? "Switched off in Settings (this button still pulls it). " : ""}${when ? "Last pulled " + ago(when) : "Never pulled yet"}`;
@@ -51,6 +51,9 @@ async function pageIdeas() {
         <div class="row" style="align-items:end;margin:0">
           <label style="flex:1">Idea<input type="text" id="id-new" placeholder="e.g. why cats knead blankets"></label>
           <button id="id-add">➕ Add</button></div>
+        <div class="row" style="align-items:center;margin:10px 0 0">
+          <button id="id-gen" title="The AI makes up new ideas - about what's in the box above, or anything">✨ Generate ideas</button>
+          <span class="muted small">about what you typed above, or anything</span></div>
         <p class="muted small" style="margin:8px 0 0">Sources are switched on or off in Settings → 💡 Ideas & fact check.</p></div>
     </div>
     <div class="asset-toolbar">
@@ -108,6 +111,11 @@ async function pageIdeas() {
     await api("POST", "/api/ideas", { topic });
     toast("Idea added"); IDEA_FILTER = "new"; pageIdeas();
   });
+  $("#id-gen").onclick = guard(async (e) => busy(e.currentTarget, "✨ Thinking…", async () => {
+    const r = await api("POST", "/api/ideas/generate", { theme: $("#id-new").value.trim(), count: 8, model: CS.model });
+    toast(r.ideas.length ? `${r.ideas.length} new idea${r.ideas.length > 1 ? "s" : ""}` : "The AI had nothing new - try again", !r.ideas.length);
+    IDEA_FILTER = "new"; pageIdeas();
+  }));
   $("#id-new").onkeydown = (e) => { if (e.key === "Enter") $("#id-add").click(); };
   const pull = (source) => guard(async (e) => {
     const btn = e.currentTarget;             // gone from the event after the await

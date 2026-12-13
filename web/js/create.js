@@ -260,5 +260,12 @@ function scriptPanel(o) {
       if (act[b.dataset.sp]) await act[b.dataset.sp](b);
     });
   };
-  return { html, bind };
+  // an idea picked for this video (the 🎲 by the title): its topic, its kind, and it's marked used on save
+  const useIdea = (it) => {
+    S.topic = it.topic + (it.angle ? ` - ${it.angle}` : "");
+    if (it.template && S.autoKind) { S.autoKind = false; ep.template = it.template; }
+    ep.idea = it.id;
+    o.redraw();
+  };
+  return { html, bind, useIdea };
 }

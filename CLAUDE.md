@@ -3686,3 +3686,9 @@ editor"; they picked "Editor is the page" and "Remove series everywhere"; browse
   `llm_writer.series_titles`, `/api/series`, the Ideas card's 📺. Old series videos keep their 📺 pill.
 - Not carried over from Custom Video: the "who and what appears" cards (the 👥 Cast panel does the swaps), the
   set-style cards (Settings' default is used), "record the voice again", the caption-style cards (🔤 Text panel).
+- **🎲 by the title** (the user, same day): a random `/api/ideas/fresh?n=30` idea -> one of its titles, else
+  `POST /api/ideas/<id>/titles`, else (no AI) its topic; `scriptPanel(...).useIdea(it)` sets the topic, its kind (when
+  on Auto) and `ep.idea`. **✨ Generate ideas** (Ideas page, under Your own idea): `POST /api/ideas/generate {theme,
+  count}` -> `ideas.invent` (`INVENT` prompt, the box's text as the theme, the newest 60 topics as "don't repeat",
+  `blocked` + `name_problem` like trending ones) -> source `ai` ("✨ Made up by the AI"; never a fetch button / pulled
+  time); Ollama off = 503 with a plain message. `tests/test_ideas_generate.py`.
