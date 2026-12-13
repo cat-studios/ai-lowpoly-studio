@@ -45,7 +45,7 @@ def research(title, log=print, url=None, model=None):
     words = [w for w in re.findall(r"[A-Za-z][A-Za-z'-]+", str(title or "")) if w.lower() not in Q_STOP]
     if not words:
         return None, ""
-    key = hashlib.sha1(" ".join(words).lower().encode("utf-8")).hexdigest()[:14]
+    key = hashlib.sha1(("v2 " + " ".join(words)).lower().encode("utf-8")).hexdigest()[:14]   # v2: stricter match (2026-12-13)
     cache = RESEARCH_DIR / f"{key}.json"
     try:
         got = json.loads(cache.read_text(encoding="utf-8"))
@@ -65,13 +65,14 @@ def research(title, log=print, url=None, model=None):
                     if isinstance(r, dict) else []
             except Exception:
                 names = []
-        tw = factcheck._keywords(str(title))
         url_, text = None, ""
         for name in names:
             u, t = _article_text(name)
             first = t.split("\n", 1)[0][:300]
+            # the article's name shares a word with the title, or its intro two: "Airport Mystery - A surreal
+            # encounter with a man" got Trompe-l'oeil through "surreal" alone (2026-12-13), and its facts took over
             if u and (named_in_title(name, title) or not factcheck.NOT_A_SUBJECT_PAGE.search(first)) \
-                    and (tw & factcheck._keywords(name + " " + first)):
+                    and (_stems4(title) & _stems4(name) or len(_stems4(title) & _stems4(first)) >= 2):
                 url_, text = u, factcheck.relevant(t, str(title), 1500)
                 break
         if not url_:
@@ -92,6 +93,11 @@ def research(title, log=print, url=None, model=None):
     if url:
         log(f"  [writer] facts from {url}")
     return url, text
+
+
+def _stems4(s):
+    """The words of 3+ letters that say something, cut to 4 letters (sky ~ sky, purring ~ purr)."""
+    return {w[:4] for w in re.findall(r"[a-z]+", str(s).lower()) if len(w) > 2 and w not in Q_STOP}
 
 
 def named_in_title(name, title):

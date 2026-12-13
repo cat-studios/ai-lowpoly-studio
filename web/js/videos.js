@@ -1001,12 +1001,14 @@ async function editorPage(id, root, preset) {
     <div class="ve-pagehead">
       <input type="text" id="ve-title" class="ve-title" aria-label="Title" placeholder="Your video's title - a question works best" value="${esc(ep.title || "")}">
       <button id="ve-dice" title="A random topic from your ideas, with a title for it">🎲</button>
+      <button id="ve-ideas" title="Title ideas - about the idea you started from, or what's in the box">✨ Titles</button>
       <span class="muted small" id="ve-state"></span>
       <div class="btns ve-filebtns">
         <button id="ve-new" title="Start a new video">＋ New</button>
         <button id="ve-open" title="Open one of your videos or drafts">📂 Open</button>
         <button id="ve-save">💾 Save</button>
         <button id="ve-render" class="primary">🎬 Render</button></div></div>
+    <div id="ve-sugg" class="chips ve-sugg" hidden></div>
     <div id="ve-body" class="ve-body"></div>
     <div class="inline-job" id="ve-job"></div>
     <p class="muted small" id="ve-cost" style="margin-top:10px"></p></div>`;
@@ -1014,6 +1016,7 @@ async function editorPage(id, root, preset) {
   if (id) localStorage.setItem("lp_edit", id);
   $("#ve-new", m).onclick = () => { location.hash = "#create/new"; };
   $("#ve-open", m).onclick = guard(() => openEpisodePicker());
+  $("#ve-ideas", m).onclick = guard((e) => SP.suggest(e.currentTarget));
   $("#ve-dice", m).onclick = guard(async (e) => busy(e.currentTarget, "🎲", async () => {   // a random idea -> a title
     const list = (await api("GET", "/api/ideas/fresh?n=30")).ideas || [];
     if (!list.length) return toast("No fresh ideas yet - get some on the 💡 Ideas page", true);

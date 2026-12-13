@@ -80,7 +80,7 @@ const SP_LEN = { short: ["Short", "about 20 s", 4, 5], medium: ["Medium", "the k
 const SP_PLACES = { auto: "Let the AI decide", stay: "One place", move: "A little journey (1-3 places)" };
 function scriptPanel(o) {
   const ep = o.ep;
-  const S = { autoKind: !ep.template, kindWhy: "", topic: o.topic || "", ideas: [], length: "medium", tone: "", places: "auto",
+  const S = { autoKind: !ep.template, kindWhy: "", topic: o.topic || "", length: "medium", tone: "", places: "auto",
     note: "", regulars: [], regs: null, trend: null, facts: null };
   const tpls = () => META.catalog.templates || [];
   const tpl = () => tpls().find((t) => t.id === ep.template) || {};
@@ -107,9 +107,9 @@ function scriptPanel(o) {
     return `<div class="sp">
       <label class="sp-l">Kind of video <select data-sp="kind">${opts(kinds, S.autoKind ? "" : ep.template)}</select></label>
       ${S.autoKind && ep.template ? `<p class="muted small sp-why">✨ ${esc(`${tpl().icon || ""} ${tpl().name || ep.template}`)} - ${esc(S.kindWhy || "picked from the title")}</p>` : ""}
-      <p class="sp-h">Need a title? <span class="muted small">(it goes in the box at the top)</span></p>
-      <div class="sp-row"><input type="text" data-sp="topic" placeholder="A topic: space, cooking…" value="${esc(S.topic)}"><button data-sp="ideas">✨ Ideas</button></div>
-      <div class="chips">${S.ideas.map((t, k) => `<button class="chip-btn" data-sp-idea="${k}">${esc(t)}</button>`).join("")}</div>
+      ${S.topic ? `<p class="sp-idea small">💡 From the idea: <b>${esc(S.topic)}</b> <span class="muted">- the script follows it</span>
+        <button class="ghost small-btn" data-sp="noidea" title="Don't use this idea">✕</button></p>` : ""}
+      <p class="sp-h">🔥 Start from a trending idea <span class="muted small">- then pick a title at the top</span></p>
       <div class="chips sp-trend">${S.trend === null ? '<span class="muted small">Looking for trending ideas…</span>'
         : S.trend.map((it, k) => `<button class="chip-btn" data-sp-trend="${k}" title="${esc(it.angle || "")}">🔥 ${esc(it.topic)}</button>`).join("")}</div>
       ${META.characters.length > 1 ? `<label class="sp-l">Starring <select data-sp="star">${opts(META.characters.map((c) => [c, titleCase(c)]), star())}</select></label>` : ""}
@@ -156,10 +156,7 @@ function scriptPanel(o) {
     return false;
   };
   const act = {
-    ideas: async (b) => busy(b, "✨ Thinking…", async () => {
-      const r = await api("POST", "/api/ai/titles", { theme: S.topic, character: ep.character || "", model: CS.model, template: S.autoKind ? "" : ep.template });
-      S.ideas = r.titles || []; o.redraw();
-    }),
+    noidea: async () => { S.topic = ""; delete ep.idea; o.redraw(); },
     write: async (b) => {
       if (!needTitle()) return;
       if ((ep.script || "").trim() && !(await uiConfirm("Write a new script? The one in the box is replaced.", { title: "New script", ok: "✨ Write a new one" }))) return;
@@ -167,7 +164,8 @@ function scriptPanel(o) {
         await kindFromTitle();
         const t = tpl(), L = SP_LEN[S.length], [lo, hi] = L[2] ? L.slice(2) : (t.lines || [6, 8]);
         const r = await api("POST", "/api/ai/script", { title: ep.title, set: "auto", scene_policy: "reuse", character: ep.character || "",
-          model: CS.model, lines: lo + Math.floor(Math.random() * (hi - lo + 1)), tone: S.tone || t.tone || "funny", extra: S.note,
+          model: CS.model, lines: lo + Math.floor(Math.random() * (hi - lo + 1)), tone: S.tone || t.tone || "funny",
+          extra: [S.topic && `The video's angle: ${S.topic}.`, S.note].filter(Boolean).join(" "),   // the idea it came from
           co_stars: ep.co_stars || [], regulars: S.regulars, template: ep.template, scenes: S.places, brainrot: brainrotOn(),
           cta: ep.cta ? { word: ep.cta.word, gift: ep.cta.gift, message: ep.cta.message } : null });
         ep.script = r.script;
@@ -223,7 +221,6 @@ function scriptPanel(o) {
     box.oninput = (e) => {
       const k = e.target.dataset.sp;
       if (k === "script") ep.script = e.target.value;
-      else if (k === "topic") S.topic = e.target.value;
       else if (k === "note") S.note = e.target.value;
     };
     box.onchange = (e) => {
@@ -237,14 +234,9 @@ function scriptPanel(o) {
     box.onclick = guard(async (e) => {
       const b = e.target.closest("button");
       if (!b) return;
-      if (b.dataset.spIdea) return setTitle(S.ideas[+b.dataset.spIdea]);
       if (b.dataset.spTrend) {                 // a trending idea: its topic + kind, then title ideas about it
-        const it = S.trend[+b.dataset.spTrend];
-        S.topic = it.topic + (it.angle ? ` - ${it.angle}` : "");
-        if (it.template && S.autoKind) { S.autoKind = false; ep.template = it.template; }
-        ep.idea = it.id;                       // marks the idea used when the video is saved
-        o.redraw();
-        return act.ideas($('[data-sp="ideas"]', o.root));
+        useIdea(S.trend[+b.dataset.spTrend]);
+        return suggest($("#ve-ideas", o.root));
       }
       if (b.dataset.spCo) {
         const c = b.dataset.spCo, l = ep.co_stars || [];
@@ -267,5 +259,15 @@ function scriptPanel(o) {
     ep.idea = it.id;
     o.redraw();
   };
-  return { html, bind, useIdea };
+  // ✨ Titles (beside the title box): ideas about the idea it came from, else what's in the box, else anything
+  const suggest = async (btn) => busy(btn, "✨ Thinking…", async () => {
+    const r = await api("POST", "/api/ai/titles", { theme: S.topic || (titleBox()?.value || "").trim(), character: ep.character || "",
+      model: CS.model, template: S.autoKind ? "" : ep.template });
+    const box = $("#ve-sugg", o.root);
+    box.innerHTML = `<span class="muted small">Pick a title:</span>${(r.titles || []).map((t) => `<button class="chip-btn">${esc(t)}</button>`).join("")}
+      <button class="ghost small-btn" title="Hide these">✕</button>`;
+    box.hidden = false;
+    $$("button", box).forEach((b) => b.onclick = () => { if (b.classList.contains("chip-btn")) setTitle(b.textContent); box.hidden = true; });
+  });
+  return { html, bind, useIdea, suggest };
 }
