@@ -81,7 +81,7 @@ const SP_PLACES = { auto: "Let the AI decide", stay: "One place", move: "A littl
 function scriptPanel(o) {
   const ep = o.ep;
   const S = { autoKind: !ep.template, kindWhy: "", topic: o.topic || "", length: "medium", tone: "", places: "auto",
-    note: "", regulars: [], regs: null, trend: null, facts: null };
+    note: "", regulars: [], regs: null, facts: null };
   const tpls = () => META.catalog.templates || [];
   const tpl = () => tpls().find((t) => t.id === ep.template) || {};
   const opts = (pairs, cur) => pairs.map(([v, l]) => `<option value="${esc(v)}" ${String(v) === String(cur) ? "selected" : ""}>${esc(l)}</option>`).join("");
@@ -109,9 +109,6 @@ function scriptPanel(o) {
       ${S.autoKind && ep.template ? `<p class="muted small sp-why">✨ ${esc(`${tpl().icon || ""} ${tpl().name || ep.template}`)} - ${esc(S.kindWhy || "picked from the title")}</p>` : ""}
       ${S.topic ? `<p class="sp-idea small">💡 From the idea: <b>${esc(S.topic)}</b> <span class="muted">- the script follows it</span>
         <button class="ghost small-btn" data-sp="noidea" title="Don't use this idea">✕</button></p>` : ""}
-      <p class="sp-h">🔥 Start from a trending idea <span class="muted small">- then pick a title at the top</span></p>
-      <div class="chips sp-trend">${S.trend === null ? '<span class="muted small">Looking for trending ideas…</span>'
-        : S.trend.map((it, k) => `<button class="chip-btn" data-sp-trend="${k}" title="${esc(it.angle || "")}">🔥 ${esc(it.topic)}</button>`).join("")}</div>
       ${META.characters.length > 1 ? `<label class="sp-l">Starring <select data-sp="star">${opts(META.characters.map((c) => [c, titleCase(c)]), star())}</select></label>` : ""}
       ${others.length ? `<p class="sp-h">Also in it <span class="muted small">- they talk too</span></p><div class="chips">${others.map((c) =>
         `<button class="chip-btn ${(ep.co_stars || []).includes(c) ? "on" : ""}" data-sp-co="${esc(c)}">${esc(titleCase(c))}</button>`).join("")}</div>` : ""}
@@ -216,7 +213,6 @@ function scriptPanel(o) {
   };
 
   const bind = (box) => {
-    if (S.trend === null) api("GET", "/api/ideas/fresh?n=6").then((r) => { S.trend = r.ideas || []; }, () => { S.trend = []; }).then(o.redraw);
     if (S.regs === null) api("GET", "/api/actors").then((r) => { S.regs = r.actors.filter((a) => a.regular); }, () => { S.regs = []; }).then(o.redraw);
     box.oninput = (e) => {
       const k = e.target.dataset.sp;
@@ -234,10 +230,6 @@ function scriptPanel(o) {
     box.onclick = guard(async (e) => {
       const b = e.target.closest("button");
       if (!b) return;
-      if (b.dataset.spTrend) {                 // a trending idea: its topic + kind, then title ideas about it
-        useIdea(S.trend[+b.dataset.spTrend]);
-        return suggest($("#ve-ideas", o.root));
-      }
       if (b.dataset.spCo) {
         const c = b.dataset.spCo, l = ep.co_stars || [];
         ep.co_stars = l.includes(c) ? l.filter((x) => x !== c) : [...l, c];
