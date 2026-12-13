@@ -259,13 +259,13 @@ CHAIN = ("- the chain: start from a problem the viewer really has, then each bea
 # cable, a binder clip, an outlet robot, a bed on wheels - each fix causing the next problem, then a recap of them
 # all): the plan decides what is SEEN on each line, not only what is said. visual_plan.apply turns it into directions.
 SHOW_RULE = ("SHOW, DON'T JUST TELL: for every beat also decide what the viewer SEES.\n"
-             "- show: the ONE solid, buildable object that line NAMES (a phone charger, a binder clip, a robot, a bed "
-             "with wheels) - a thing you could hold or put on a table or floor. '' when the line names no real object: "
+             "- show: the ONE solid, buildable object that line NAMES ('<the object the line names>') - a "
+             "thing you could hold or put on a table or floor. '' when the line names no real object: "
              "never a symbol or comparison for an idea or feeling (no cracked cup for insecurity, no lock for trust), "
              "never weather, light, groups, places or parts of a wall. On a topic about feelings or ideas most beats "
              "show nothing - that's fine.\n"
              "- Things come back: reuse an earlier object (the same words) when the story returns to it, or change it "
-             "('the bed, now with wheels').\n"
+             "('<the object>, now <changed>').\n"
              "- do: what she physically does IN the situation, in 1-3 words - she lives the problem, not explains "
              "it (lies in bed, sits at the desk, reaches behind the bed, holds it up, crawls under it, jumps, "
              "facepalms). Standing and talking is the last resort.\n"

@@ -3561,3 +3561,15 @@ jar of his nose; the user: "All four"; `tests/test_plan_on_topic.py`; NOT yet ru
   planned thing isn't brought on, its `do` too ("clips the papers" became a made-up "clips" pose); template
   `scenes: "stay"` (Deep theory) wins over the request's scenes and `llm_writer.stay_put` strips "[@ ...]" from the
   finished script (a draft's "[@ a quiet room with an empty chair]" became the Vending Hall).
+
+## Overnight review fixes (2026-12-12, 123 auto-made videos; `tests/test_overnight_1212.py`; NOT yet rendered)
+- `llm_lines.tidy_writer_lines` drops the plan's "(on screen: X)" notes copied onto lines (read aloud in 5 videos) and
+  lines left as only "Pip:"; `fix_label`: a label starting with `SAID_STARTS` (think, enter, imagine...) or holding
+  it / this / that / me / us is said with a comma ("Think about it:" was cast `+think_about_it`).
+- `llm_writer.SHOW_RULE` has no example objects (binder clip / phone charger / bed with wheels were copied into 14 lines).
+- `direct_story.vice_of`: "smoke" alone needs a cigarette / vape word or her smoking (`SMOKE_THING`, `HER_SMOKE`) -
+  "my card is smoking?!" gave her a cigarette (kept as a souvenir).
+- `actors.pick`: the cast name's last word must be in the actor's name / role ("beach_towel" was the Beach Dude).
+- Known, not fixed: blank green / grey shots in two videos (graphics cards in r_lab, a Duo vibe in the zebra world).
+- After `git pull` in production, restart the studio: script writing runs in the server process (overnight 12-12 used
+  the writer from before the 01:20 pull).

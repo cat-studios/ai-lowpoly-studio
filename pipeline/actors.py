@@ -138,9 +138,11 @@ def pick(who, explicit=None, looks="", person=False):
     if explicit:
         return get(explicit) or (BUILTIN if explicit == GENERIC_ID else None)
     want = words(who)
+    head = [w for w in re.split(r"[^a-z0-9]+", str(who or "").lower()) if w in want][-1:]
     best, best_ratio = None, 0.0
     for a in all_actors():
-        if a.get("builtin") or not want:
+        # the name's last word is the thing itself: "beach_towel" is a towel, never the Beach Dude (2026-12-12)
+        if a.get("builtin") or not want or not set(head) & _tags(a):
             continue
         ratio = len(want & _tags(a)) / len(want)
         if ratio >= 0.5 and ratio > best_ratio:
