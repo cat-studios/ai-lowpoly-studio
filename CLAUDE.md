@@ -3614,3 +3614,16 @@ just mainly use ambience"; `tests/test_party.py`; dev storyboard `zz_check_party
 - Not done: a sung song (ACE-Step lyrics) - the user asked for no music; "chicken" may match a roast-chicken prop.
 - Seated close-ups (2026-12-13, the shortest-day video): `run_episode.furniture_poses` turns a `macro` camera on a
   sit / lie / kneel / seat shot into `closeup` (macro sits at standing eye height and filmed her hand).
+
+## Batch review fixes (2026-12-13, "Does your face give away your nationality?" / "Who wins in the dark?";
+`tests/test_batch_review_1213.py`; NOT yet rendered)
+- `llm_lines.tidy_writer_lines`: a mid-sentence `+Name verb` keeps the name as a word ("I need a Mooch to fix this",
+  was "I need a to fix this"), a mid-line `[label: X]` keeps X in the sentence, a label repeated after the directions
+  ("Beach Dude: [+beach_dude enter] Beach Dude: ...") is read once, and a line whose words are only its speaker's
+  name is dropped (its brackets go to the next line).
+- Story mode (`/api/autodirect` with `story.simple`): no AI scene / cast steps (`scene_ai`, `cast_ai` off - batch.py
+  asked for both: a "tv flies by", a move to Cloud Road); `STORY_RULES`: the title and the angle are the subject of
+  every line, the kind / guest / extras only shape how it's told.
+- `ideas.LOOKS_ORIGIN` (nationality, ethnicity, "european looks"...): `blocked` drops such trending items and
+  `name_problem` such titles / topics - guessing origin from looks = stereotypes.
+

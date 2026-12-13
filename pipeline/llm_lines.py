@@ -550,6 +550,10 @@ def tidy_writer_lines(lines, character=None):
                 label = pm.group(1).replace("_", " ").title()
             while True:              # "Business Man: [+business_man enter] I run..." - directions after the label
                 m = re.match(r"^\[([^\]]*)\]\s*", line)    # (were dropped as mid-line brackets: he never came on)
+                again = re.match(rf"^{re.escape(label.strip())}\s*:\s*", line, re.I)
+                if again:                                  # "Beach Dude: [+beach_dude enter] Beach Dude: ..." twice
+                    line = line[again.end():]
+                    continue
                 if not m:
                     break
                 heads += [x for x in _bsplit(m.group(1))]
@@ -562,6 +566,8 @@ def tidy_writer_lines(lines, character=None):
             if s.startswith("[") and re.match(r"^\[\s*(?:label|count|meter|bubble|sticker|cutaway|cut|show|fire)\s*:",
                                               s, re.I):
                 moved.append(s[1:-1].strip())             # "[label: Cloud-O-Matic]" mid-line: to the front, not lost
+                if re.match(r"^\[\s*label\s*:", s, re.I) and mm.string[:mm.start()].strip():
+                    return " " + s[1:-1].split(":", 1)[1].strip() + " "   # "with a [label: X]" - its name is said
                 return " "
             if s.startswith("["):                         # "... [+mom enter] ...": the entrance isn't lost
                 moved.extend(x.strip() for x in s[1:-1].split(",") if x.strip().startswith("+"))
@@ -570,6 +576,8 @@ def tidy_writer_lines(lines, character=None):
                 return " "
             if " " in s:                                  # "+mail_truck crash_in": a direction - out of the words
                 moved.append(s)
+                if mm.string[:mm.start()].strip():        # "I need a +Mooch appear to fix this": mid-sentence, the
+                    return " " + s[1:].split()[0].replace("_", " ") + " "   # name stays ("I need a to fix" before)
                 return " "
             # "Here comes +robot_hiccup to help me out": the name is part of the sentence - it stays as words
             # (it was cut to "Here comes to help me out"), and the person / thing comes on
@@ -611,6 +619,8 @@ def tidy_writer_lines(lines, character=None):
             if kept_parts and len(kept_parts) < len(parts):
                 text2 = " ".join(kept_parts)
                 changed = True
+        if label and re.sub(r"\W+", "", text2).lower() == re.sub(r"\W+", "", label).lower():
+            text2 = ""                                    # "Beach Dude: Beach Dude" - only the name was left
         if not re.search(r"[A-Za-z]{2}", text2):          # nothing left to say: its +cast goes to the next line
             carry += [k for k in kept if k.startswith(("+", "@")) or
                       re.match(r"^(?:label|count|meter|bubble|sticker|cutaway|show|fire)\s*:", k, re.I)]
