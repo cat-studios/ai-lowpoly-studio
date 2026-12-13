@@ -77,11 +77,21 @@ BLOCK = re.compile(r"\b(dies|died|dead|death|killed|kill|murder|shooting|shot|st
                    r"weapons?|missiles?|grenades?)\b", re.I)
 
 
+# guessing where someone is from by their face / skin: stereotypes (2026-12-13, "Does your face give away your
+# nationality?" from a "european looks" post)
+LOOKS_ORIGIN = re.compile(r"\b(?:nationalit\w*|ethnicit\w*|racial|racis[mt]\w*|skin colou?r|"
+                          r"(?:european|asian|african|latin[oa]?|arab|indian|slavic|nordic|white|black|brown)\s+"
+                          r"(?:looks|features|faces?|people look)|(?:look|looks|looking)\s+(?:european|asian|african|"
+                          r"latin[oa]?|arab|indian|slavic|nordic|foreign|ethnic))\b", re.I)
+
+
 ADULT_OK = re.compile(r"^(sex\w*|porn\w*|drugs?|cocaine)$", re.I)
 
 
 def blocked(it):
     """The BLOCK word that drops a trending item (None = kept). Reddit posts may be adult (sex, porn, drugs)."""
+    if LOOKS_ORIGIN.search(f"{it.get('text', '')} {it.get('context', '')}"):
+        return "looks / origin"
     for m in BLOCK.finditer(f"{it.get('text', '')} {it.get('context', '')}"):
         if it.get("source") == "reddit" and ADULT_OK.match(m.group(0)):
             continue
@@ -548,6 +558,8 @@ def name_problem(text, trend="", subject=None):
     low = [w.lower().strip("'’") for w in words]
     if re.search(r"\bcat ?girls?\b", t if subject is None else str(subject), re.I):
         return "it's about the catgirl herself"
+    if LOOKS_ORIGIN.search(t) or (subject is not None and LOOKS_ORIGIN.search(str(subject))):
+        return "guesses where someone is from by their looks"
     hit = next((w for w in low for part in re.split(r"[/-]", w) if part in BRAND_WORDS), None)
     if hit:
         return f"names a brand ({hit})"
