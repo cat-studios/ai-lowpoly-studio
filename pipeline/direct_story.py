@@ -709,6 +709,11 @@ NOT_SMOKING = re.compile(r"\bsmoke (?:alarm|detector|signal|screen|bomb|machine|
                          # "the pack gets lighter per watt" (a battery video lit a cigarette, 2026-12-10)
                          r"\blighter\s+(?:than|per|and|weight|load|colou?rs?|shades?)\b|"
                          r"\b(?:gets?|getting|got|is|are|was|much|way|even|bit|feels?|slightly|lot|and)\s+lighter\b", re.I)
+# "smoke" alone is often not her smoking ("my card is smoking?!" lit a cigarette; "smells like smoke" - 2026-12-12):
+# it counts with a cigarette / vape word, or when she's the one smoking
+SMOKE_THING = re.compile(r"\b(cig\w*|vap(?:e|es|ing)|cigars?|lighter|drag of|light (?:me|one|it) up)\b", re.I)
+HER_SMOKE = re.compile(r"^\W*smok|\b(?:I|I'm|I've|we|let's|let me|wanna|gonna)\s+(?:\w+\s+)?smok|\bsmok\w*\s+(?:a|one|break|weed|"
+                       r"pot|joint)\b|\ba smoke\b|\bsmoke break\b", re.I)
 DRINK_KINDS = [("beer", r"beers?|pints?|lager|ale"), ("wine", r"(?:red |white )?wine|ros[eé]"),
                ("champagne", r"champagne|prosecco|bubbly"), ("whiskey", r"whiske?y|bourbon|scotch|rum"),
                ("shot", r"tequila|vodka|shots? of|a shot\b|jager\w*"),
@@ -721,7 +726,7 @@ MAX_VICES = 4
 
 def vice_of(text):
     """("cigarette" | "vape" | "cigar" | a DRINK_KINDS name, smokes?) for a line of hers, or (None, False)."""
-    if SMOKE_RX.search(text) and not NOT_SMOKING.search(text):
+    if SMOKE_RX.search(text) and not NOT_SMOKING.search(text) and (SMOKE_THING.search(text) or HER_SMOKE.search(text)):
         low = text.lower()
         kind = "vape" if re.search(r"\bvap", low) else "cigar" if "cigar" in low and "cigarette" not in low else "cigarette"
         return kind, kind != "lighter"

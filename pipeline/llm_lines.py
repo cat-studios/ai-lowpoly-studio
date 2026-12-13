@@ -153,6 +153,9 @@ LABEL_VERBS = {"says", "said", "say", "asks", "asked", "shrugs", "sighs", "whisp
                "speaks", "peeks", "laughs", "adds", "replies", "grins", "nods", "gasps", "explains", "thinks",
                "writes", "reads", "is", "are", "was", "closes", "out", "smiles", "winks", "giggles", "groans",
                "screams", "cries", "mutters", "answers", "continues", "insists", "announces", "declares", "warns"}
+# a label starting with one of these is a phrase she says, not a person (2026-12-12: "+think_about_it enter")
+SAID_STARTS = {"think", "enter", "imagine", "picture", "listen", "look", "remember", "guess", "behold", "meet",
+               "welcome", "behold", "consider", "remember", "spoiler", "plot", "fun", "real", "hot", "quick"}
 PLAN_LABEL = re.compile(r"(?i)^(the\s+)?(stakes|head ?fake|re ?hook|rehook|payoff)$")
 # brackets, then an optional "Name:" (1-3 words), then a plan role label
 ROLE_AFTER_NAME = re.compile(r"(?i)^((?:\[[^\]]*\]\s*)*(?:[A-Za-z][\w']*(?:\s+[A-Za-z][\w']*){0,2}\s*:\s*(?:\[[^\]]*\]\s*)*)?)"
@@ -203,6 +206,8 @@ def fix_label(line, main=()):
         if thing and len(thing.split()) <= 6:
             h = (h[:-2] + f", cutaway: {thing}] ") if h else f"[cutaway: {thing}] "
         return h + rest
+    if words[0] in SAID_STARTS or set(words) & {"it", "this", "that", "me", "us"}:
+        return drop(heads) + label + ", " + (rest if rest[:2] in ("I ", "I'") else rest[:1].lower() + rest[1:])  # "Think about it:", "Enter my ledger:" - said, nobody comes on
     if words[0] in SEQ_WORDS:                       # "Then she notices:" = narration; "Then chaos:" = said
         return drop(heads) + (rest if set(words) & LABEL_VERBS else label + ", " + rest)
     if words[-1] in LABEL_VERBS or (len(words) > 1 and words[-2] in LABEL_VERBS):
@@ -513,6 +518,11 @@ def tidy_writer_lines(lines, character=None):
             bad += 1
             continue
         if re.search(r"<[a-z][^<>]{0,30}>", raw, re.I):  # a prompt placeholder copied word for word ("<fix 1> and <fix 2>")
+            bad += 1
+            continue
+        # the plan's "(on screen: a silver trophy)" notes copied onto the line were read aloud (2026-12-12)
+        raw = re.sub(r"\s*\((?:on[ -]screen|shows?|visual)\s*:[^)]*\)", "", raw, flags=re.I)
+        if re.fullmatch(r"\s*[A-Za-z][\w' ]{0,30}:\s*", raw):   # only a "Pip:" left - nothing to say
             bad += 1
             continue
         line = fix_label(raw.strip(), {name.lower(), "catgirl"} if name else {"catgirl"})
