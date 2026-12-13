@@ -159,7 +159,7 @@ adult posts are included) - turned into video ideas for an adult audience by you
 plus your own ideas. Auto-make, the weekly plan and the 🔥 trending cards use Reddit ideas first (after ⭐ starred
 ones). The list refreshes by itself every 12 hours (or press 🔄). Per idea: ✨ Titles (tap a title to
 make a video with it), 🪄 make a video, ☆ star, 🙈 hide. Under "Your own idea", **✨ Generate ideas** has
-the AI make up 8 new ones - about what you typed in the box, or anything (shown as "✨ Made up by the AI"). Ideas used for a video are marked used, so
+the AI make up 8 new ones - steered by the optional "Guide the AI" box beside it, or about anything (shown as "✨ Made up by the AI"). Ideas used for a video are marked used, so
 you don't repeat yourself. Trending ideas also show up in Create's ✍ Script panel, and among auto-make's topics.
 
 ### Sets

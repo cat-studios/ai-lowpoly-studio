@@ -3689,6 +3689,6 @@ editor"; they picked "Editor is the page" and "Remove series everywhere"; browse
 - **🎲 by the title** (the user, same day): a random `/api/ideas/fresh?n=30` idea -> one of its titles, else
   `POST /api/ideas/<id>/titles`, else (no AI) its topic; `scriptPanel(...).useIdea(it)` sets the topic, its kind (when
   on Auto) and `ep.idea`. **✨ Generate ideas** (Ideas page, under Your own idea): `POST /api/ideas/generate {theme,
-  count}` -> `ideas.invent` (`INVENT` prompt, the box's text as the theme, the newest 60 topics as "don't repeat",
+  count}` -> `ideas.invent` (`INVENT` prompt, the optional "Guide the AI" box `#id-guide` as the theme, the newest 60 topics as "don't repeat",
   `blocked` + `name_problem` like trending ones) -> source `ai` ("✨ Made up by the AI"; never a fetch button / pulled
   time); Ollama off = 503 with a plain message. `tests/test_ideas_generate.py`.

@@ -51,9 +51,9 @@ async function pageIdeas() {
         <div class="row" style="align-items:end;margin:0">
           <label style="flex:1">Idea<input type="text" id="id-new" placeholder="e.g. why cats knead blankets"></label>
           <button id="id-add">➕ Add</button></div>
-        <div class="row" style="align-items:center;margin:10px 0 0">
-          <button id="id-gen" title="The AI makes up new ideas - about what's in the box above, or anything">✨ Generate ideas</button>
-          <span class="muted small">about what you typed above, or anything</span></div>
+        <div class="row" style="align-items:end;margin:10px 0 0">
+          <label style="flex:1">Guide the AI <span class="muted small">(optional)</span><input type="text" id="id-guide" placeholder="e.g. spooky ocean stuff, 90s nostalgia, weird food facts"></label>
+          <button id="id-gen" title="The AI makes up 8 new ideas - about what you wrote beside it, or anything">✨ Generate ideas</button></div>
         <p class="muted small" style="margin:8px 0 0">Sources are switched on or off in Settings → 💡 Ideas & fact check.</p></div>
     </div>
     <div class="asset-toolbar">
@@ -112,10 +112,11 @@ async function pageIdeas() {
     toast("Idea added"); IDEA_FILTER = "new"; pageIdeas();
   });
   $("#id-gen").onclick = guard(async (e) => busy(e.currentTarget, "✨ Thinking…", async () => {
-    const r = await api("POST", "/api/ideas/generate", { theme: $("#id-new").value.trim(), count: 8, model: CS.model });
+    const r = await api("POST", "/api/ideas/generate", { theme: $("#id-guide").value.trim(), count: 8, model: CS.model });
     toast(r.ideas.length ? `${r.ideas.length} new idea${r.ideas.length > 1 ? "s" : ""}` : "The AI had nothing new - try again", !r.ideas.length);
     IDEA_FILTER = "new"; pageIdeas();
   }));
+  $("#id-guide").onkeydown = (e) => { if (e.key === "Enter") $("#id-gen").click(); };
   $("#id-new").onkeydown = (e) => { if (e.key === "Enter") $("#id-add").click(); };
   const pull = (source) => guard(async (e) => {
     const btn = e.currentTarget;             // gone from the event after the await
