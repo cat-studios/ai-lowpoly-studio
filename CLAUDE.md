@@ -3612,3 +3612,5 @@ just mainly use ambience"; `tests/test_party.py`; dev storyboard `zz_check_party
 - Custom Video's Sound step: no Music cards any more (ambience only); its episodes save `music: ""`.
 - `catalog.PERSON_WORDS` += aunt, auntie, niece, nephew, stepmom, stepdad, godmother, godfather, relative(s).
 - Not done: a sung song (ACE-Step lyrics) - the user asked for no music; "chicken" may match a roast-chicken prop.
+- Seated close-ups (2026-12-13, the shortest-day video): `run_episode.furniture_poses` turns a `macro` camera on a
+  sit / lie / kneel / seat shot into `closeup` (macro sits at standing eye height and filmed her hand).
