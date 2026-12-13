@@ -6,8 +6,8 @@ directing, voice, 3D animation, cameras, render, filter, captions, music and sou
 
 From idea to video:
 
-1. **Idea** - 🪄 **Custom Video** walks you through it step by step (title, look, sound, captions, script, scenes,
-   shots); 🎲 **Make a Random Video** does it all from a few fun cards.
+1. **Idea** - the **Create** page is the video editor: a title, the ✍ Script panel (kind, who's in it, ✨ write,
+   🎬 direct), then the timeline. 🌙 **Auto-make** (Settings) makes random videos by itself.
 2. **Script** - write it by hand, or have Ollama write it from the title, your character's "about" text and the set.
 3. **Directing** - each line becomes one or more shots with a camera, action, expression and sound effect. Override
    any line with `[closeup, angry, boom]`-style directions.
@@ -40,7 +40,7 @@ idea failing doesn't stop the others.
 - Keep a guest from a finished video: Videos → **🎭 Guests** → ⭐ Keep (give them a name - "Mom", "Grandma Rose").
 - Or make one by hand: Assets → Actors → + New, tick **⭐ Regular**, and write their **Personality** ("grumpy,
   always hungry").
-- Pick them in Custom Video → 💡 Idea → **⭐ Regulars**: the script writer brings them in and gives them their own
+- Pick them in Create → ✍ Script → **⭐ Regulars**: the script writer brings them in and gives them their own
   lines, in character, and they're played by their own actor.
 
 **The check after every render**: the studio looks at each finished video for the things that go wrong - her
@@ -135,39 +135,19 @@ The app is dark grey with lavender (her colour) as its one highlight, line icons
 font. Its fonts and icons come with it, so it works without internet on your Wi-Fi too.
 
 ### Create
-Four big buttons:
-- **🎲 Make a Random Video** - pick fun cards (kind of video, place, topic, vibe, guest, time, length); the studio
-  writes, builds and renders it all.
-- **📺 Make a Series** - one idea, 1-4 episodes, each made and rendered for you.
-- **🎬 Make a Batch** - tick several ideas (or type your own topics, one per line, up to 10): one video each, in its
-  own kind of video, queued to render one after another.
-- **🪄 Custom Video** - a step-by-step popup with everything in your hands. Tap the cards; every step can be
-  changed later (tap a step at the top, or a pill on the last step). Closing it keeps your picks.
-  1. **💡 Idea** - kind of video, the title (or ✨ Give me ideas), who stars and who else is in it.
-  2. **🎨 Look** - the retro filter and the language it's voiced and captioned in.
-  3. **🎵 Sound** - music (▶ to listen) and the sound of the place.
-  4. **💬 Captions** - how the words appear, and quick cuts or one shot per line.
-  5. **✍️ Script** - length, places (one place / a little journey / let the AI decide), vibe and a note, then
-     ✨ Write my script - or write it yourself. Edit anything. `[@ a place]` marks where the story moves.
-  6. **🗺 Scenes** - every place the script needs, in order. Pick one of your sets for each, or **Make a new one**
-     (🪄 Make it now, a few minutes, or leave it to be made when the video renders).
-  7. **🎬 Shots** - the script directed in those sets: change any camera or action, or open **🔧 Fine-tune every
-     detail** (lines, moves, places, sounds, effects, light, cutaways, who says it, others in the shot, the cast).
-  8. **🚀 Render** - everything at a glance, record the voice again if you like, check the translation, then
-     **▶ Render my video!** (or save it without rendering). Want a look first? **👀 Storyboard** (about a minute:
-     one picture per shot with its line, no voice) or **🎞 Rough preview** (a few minutes: a small moving video
-     with the voice and captions, plain look). Previews never make anything new - a set, prop or move that isn't
-     made yet shows as a stand-in (the closest set you have); the real render makes it.
-     **🎭 Who and what appears** (same step) shows a card for everyone and everything else in the video - the
-     people, things and cutaways - with what will play it (your actor, an imported model, a made prop with its
-     look score, or "will be designed") and its picture. Swap it before rendering: **📦 One of my models**
-     (any imported model, by category), **🖼 Draw it** (a 2D picture), **🧊 Make a new 3D one**, or
-     **↺ Let the studio choose**.
-
-The scenes come after the script on purpose: the script decides where the story goes, and the shots are directed
-last so walks and pointing use the real sets' own places. Each video is its own new episode (named from the title).
-On the Videos page, ✏️ Edit → **🪄 Open in Custom Video** opens a video in the popup (on its last step) and keeps
-its file.
+The Create page is the video editor, on a new video or the last one you had open. At the top: the title (a
+question works best), what state it's in, **＋ New**, **📂 Open** (your videos and drafts, with a search),
+**💾 Save** and **🎬 Render**. Under it, the editor (see Videos → ✏️ Edit below: player, panels, timeline).
+- **✍ Script** (the first panel, open on a new video): the **kind of video** (✨ Auto picks it from the title), ✨ Ideas
+  for a title from a topic, 🔥 trending ideas, who stars, who else is in it (they talk too), ⭐ regulars, length,
+  places (one place / a little journey / let the AI decide), vibe, a note, 🧠 brain rot mode. **✨ Write the script**
+  - or write it yourself - then **🎬 Direct it** makes the shots (↩ Undo brings the old ones back). Fact kinds get
+  **🔎 Check facts** (Wikipedia; ✏ Use the fixed lines).
+- Then 👀 **Storyboard** / 🎞 **Rough preview** from the toolbar for a quick look, change any shot, and 🎬 **Render**.
+- A new video gets its own file the first time it's saved (named from the title). The Ideas page's 🪄 and title chips,
+  and a set's "Use" button, start a new video with those filled in.
+- Random videos and batches: 🌙 **Auto-make** (Settings) keeps making them; the Ideas page's ☑ Pick several makes a
+  batch from ideas you choose. (The Random Video, Series, Batch and Custom Video buttons were removed 2026-12-13.)
 
 ### Ideas
 What's trending today - Google Trends and Google News (science, tech, health) in the US, UK and Lithuania,
@@ -178,9 +158,8 @@ edited; when Redlib doesn't answer, the free Arctic Shift archive stands in with
 adult posts are included) - turned into video ideas for an adult audience by your AI (no real people, brands or film/game franchises),
 plus your own ideas. Auto-make, the weekly plan and the 🔥 trending cards use Reddit ideas first (after ⭐ starred
 ones). The list refreshes by itself every 12 hours (or press 🔄). Per idea: ✨ Titles (tap a title to
-make it as a Custom Video), 🪄 Custom Video, 📺 Series, ☆ star, 🙈 hide. Ideas used for a video are marked used, so
-you don't repeat yourself. Trending ideas also show up in Custom Video's first step, among the random video's topic
-cards and in the series popup.
+make a video with it), 🪄 make a video, ☆ star, 🙈 hide. Ideas used for a video are marked used, so
+you don't repeat yourself. Trending ideas also show up in Create's ✍ Script panel, and among auto-make's topics.
 
 ### Sets
 Four tabs, each with previews and walkable places:
@@ -205,13 +184,12 @@ Four tabs, each with previews and walkable places:
   or 🎲 Make it. **🧹 Move all made sets
   to the trash** clears them out (to `sets/.trash/cleared-made-<time>/`; ready places, maps, pattern worlds and her
   room stay). Videos made in a removed set can't be rendered again until its files are moved back.
-- **How it's made** (also in Custom Video's Scenes step and Settings → 🏠 Sets, props & her room):
+- **How it's made** (also in Settings → 🏠 Sets, props & her room):
   🏛 **Hand-built base** (the default) - one of 12 rooms and outdoor places built by hand in the Cafe/Park
   style (a dressed back wall, lamps, a layout made for the vertical frame, one palette); the AI only picks the base,
   the colours and the things in it. 🎨 **Palette** - the free AI layout with one palette, flat colours, a dressed
   wall and lamps. ⚖️ **Judged** - the free AI layout, checked against the Cafe and Park pictures and redesigned if
-  it falls short. 🎲 **Classic** - the free AI layout. Random videos pick one of the first three by chance; series
-  always use hand-built bases.
+  it falls short. 🎲 **Classic** - the free AI layout. Random videos pick one of the first three by chance.
 - 🌀 **Trippy pattern world**: a dreamy void whose floor and sky are a moving op-art pattern (marble swirls,
   rippling rings, wavy stripes, a warped checkerboard, zebra lines) in two colours, changing to the next pattern every
   few lines (or when a script says `[pattern: rings]`, `[pattern: next]`). Made in seconds, no AI. An idea with words
@@ -291,7 +269,7 @@ never.
     with its mouth and faces, and poses like the catgirl. Best for regulars.
   - **Imported model** - any of your imported models; ones from an animated pack play their own clips (idle, walk,
     wave...). They're lit like her so they don't look dark next to her.
-  Tick **⭐ Regular** to offer them in Custom Video; give them a personality, a catchphrase and a running gag, and
+  Tick **⭐ Regular** to offer them in Create's ✍ Script panel; give them a personality, a catchphrase and a running gag, and
   the writer brings those back (it remembers what they said last time). **🎭 Guests** on the Videos page keeps a
   person from a video as an actor.
 - **✨ Effects** - the particle effects with looping previews. Change colours, amount, speed and size; **Save &
@@ -306,8 +284,8 @@ never.
 
 ### Videos
 Every render has three buttons - **✏️ Edit**, **📤 Post** and **More** - and everything else opens in a popup:
-- ✏️ **Edit** - a video editor in a popup, all on one screen: the title at the top (click it to rename), the video (or
-  the storyboard pictures, before the first render) with a column of panels beside it - ✏ Clip (the picked shot),
+- ✏️ **Edit** - opens the video in the editor (the Create page), all on one screen: the title at the top (click it to rename), the video (or
+  the storyboard pictures, before the first render) with a column of panels beside it - ✍ Script, ✏ Clip (the picked shot),
   🗺 Scenes, 🎨 Look (picture cards of the looks + per-video tweaks), 🔤 Text (captions, title, language, on-screen
   extras, comment keyword), 🏷 Brand (watermark, end card), 🎵 Sound (music, background sound), 👥 Cast (who and what
   appears) - and under them tracks laid out in seconds (the Text, Cast, Sound and Shots track names open their panel) -
@@ -375,11 +353,11 @@ this also deletes the code backup in `.trash`). **Everything the AI made** moves
 3D prop and sprite to the trash, so new videos make fresh ones (ready places, imported models, characters and
 finished videos stay). Finished videos and the voice cache are never touched. It waits until no job is running.
 
-Picking a **look preset** for one video (Create page, or ✏️ Edit on the Videos page) replaces that video's saved look
+Picking a **look preset** for one video (the editor's 🎨 Look panel) replaces that video's saved look
 with the preset; tick individual settings in the editor to change them on top of it.
 
 ## Couch date videos
-**Couch date** (🛋️ in Custom Video's kinds; pick a co-star under "Also in it") makes the cosy two-on-a-sofa kind of
+**Couch date** (🛋️ in the Script panel's kinds; pick a co-star under "Also in it") makes the cosy two-on-a-sofa kind of
 video: the two sit side by side and trade short, silly lines; touch words make them touch ("boop" = a poke on the
 cheek, "good girl" = a head pat, "come here" = a cuddle, "hold me" = an arm round the other, "lap" = sitting on the
 other's lap); a `[kiss]` line is said and then they kiss for a few seconds, cut from several angles; the last line or
@@ -388,7 +366,7 @@ write the touches yourself too: `[pat]`, `[poke]`, `[cuddle]`, `[arm_around]`, `
 pink glow, pick the **Dreamy Pink** look.
 
 ## Cosy explainer videos (game HUD, magnifier, hats)
-**Cosy explainer** (🎮 in Custom Video's kinds) answers an everyday question ("Is it safe to sleep with your cat?")
+**Cosy explainer** (🎮 in the Script panel's kinds) answers an everyday question ("Is it safe to sleep with your cat?")
 like a cosy life-sim game: each point in its own little place, fast cuts (a new shot every couple of words), one
 word at a time in yellow-to-orange game captions with your watermark under them, tilted / floor / top-down angles.
 For crisp, colourful frames pick the **Cosy Game** look (sharp pixels at 360x640, richer colour). All the pieces
@@ -562,11 +540,9 @@ side so you see the arm and the thing.
 - **VRoid actors**: Assets → Actors → open an actor (or ➕ New) → Kind "Rigged model" → 📤 Upload a VRoid model
   (.vrm). It's prepared like a main character (a minute or two) and its picture follows. A VRoid actor walks, talks
   with its mouth and faces, and poses like the catgirl, with the voice you set for that actor - good for regulars.
-- **Make a Batch** on the Create page: tick some ideas (fresh ones, starred first) and/or type your own topics,
-  one per line - each becomes its own video, queued to render one after another.
 
 ### Kinds of video (templates)
-Create → 1 Idea → **Kind of video** steers the title ideas, the script and the pacing (the look never changes) - and, when the set is Auto, where the video starts: each kind has 2-3 home places it reuses (Top 5 in the museum or library, Deep theory in her room, study or attic...). **✨ Auto** (the default) picks the kind from your title: "Top 5…" = Top 5, "Is it true…" = Myth or fact, "How does…" = How it works, "What if…" = What if, "Why…" = Quick facts; with a co-star picked it's a Conversation (or a Couch date / Duo vibe when the title says so); no rule fits = the AI chooses. The script step shows what it picked - **Change** to choose under *Pick it myself*:
+Create → ✍ Script → **Kind of video** steers the title ideas, the script and the pacing (the look never changes) - and, when the set is Auto, where the video starts: each kind has 2-3 home places it reuses (Top 5 in the museum or library, Deep theory in her room, study or attic...). **✨ Auto** (the default) picks the kind from your title: "Top 5…" = Top 5, "Is it true…" = Myth or fact, "How does…" = How it works, "What if…" = What if, "Why…" = Quick facts; with a co-star picked it's a Conversation (or a Couch date / Duo vibe when the title says so); no rule fits = the AI chooses. The panel shows what it picked - choose another in the list any time:
 - 💭 **What if…** - the classic: she imagines something silly and acts it out.
 - 🔧 **How it works** - she presents a model of one real thing, opens it and shows how its parts work.
 - ⚡ **Quick facts** - a few surprising true facts, each shown with a cutaway, faster cuts.
@@ -675,17 +651,10 @@ from above are rare (about one in six), and on those she turns her head to the l
 with walks over and they hug (a co-star or anyone brought in with `+name`). With nobody else there she opens her
 arms to you and hugs the viewer.
 
-### Series
-**📺 Make a series** (next to 🎲 Make a random video): one idea, 1-4 episodes. Each episode gets its own question
-as the title, a script that knows what the others cover (and ends with a hook to the next), its own scene and
-shots, and is rendered - one after another, in the background, so you can lock your phone. They show up on the
-Videos page with a 📺 tag (the idea and the part number).
-
-### Make a random video
-**🎲 Make a random video** on the Create page opens a little game: after a magic shuffle it deals three cards for
-where it happens, then three topics, a vibe, who drops in, the time of day and the length (🎲 Three more deals new
-cards, ← Back goes back). Last comes an optional note you can type (the first cards pick the kind of video). Then the studio writes the title and script,
-builds a new scene for your place, directs it and renders the video.
+### Random videos
+🌙 **Auto-make** (Settings) makes random videos on its own - a kind, a topic (Reddit and trending ideas first), a place,
+a vibe, sometimes a guest or a co-star - and queues them to render. (Series were removed on 2026-12-13; old series
+videos keep their 📺 tag.)
 
 ## Props the studio makes
 First your imported models and the stock props (Assets -> 🧱 Stock props). When nothing there fits, the studio makes
@@ -877,9 +846,9 @@ The "Comment WORD and I'll send you…" trick from growth Reels, built in. Setti
 1. **Your account**: the Instagram account id and a long-lived token from your own Meta app (Instagram API). For
    the auto-reply the token needs comments + messages (`instagram_business_manage_comments`,
    `instagram_business_manage_messages`); Stats only needs insights. 🔄 checks it.
-2. **Give a video a keyword**: Custom Video → Script step → 💬 Comment keyword (the word, what they get, your
-   message), or the video editor's 🔤 Text panel, or switch on "Give new videos a keyword" for random videos,
-   batches, series and auto-make (one word from the title) - only "How many of them" % get one (30 % to start: the
+2. **Give a video a keyword**: the video editor's 🔤 Text panel → 💬 Comment keyword (the word, what they get, your
+   message), or switch on "Give new videos a keyword" for random videos,
+   batches and auto-make (one word from the title) - only "How many of them" % get one (30 % to start: the
    same video goes to TikTok and YouTube, where nobody answers the keyword). The last line says it, the end card shows
    "COMMENT WORD", and the Postiz Instagram caption says it too.
    Such a video also gets a **copy without the keyword** (💬 + copy without keyword on its card): no "Comment
@@ -1030,7 +999,7 @@ gives you the AI's caption to copy.)
 
 The studio remembers the jobs that are waiting or running. If it's restarted (a reboot, a crash, the app's Restart)
 while some were open, the web app asks next time you open it: **▶ Resume ticked** / Later / Dismiss all. Renders,
-previews and set jobs come ticked; posting (Instagram, Facebook, YouTube, TikTok, Postiz) and batches / series come unticked
+previews and set jobs come ticked; posting (Instagram, Facebook, YouTube, TikTok, Postiz) and batches come unticked
 (a post may already be up, and a batch queues its own renders) - check those first. A render that carries on **keeps
 the frames it already made** and renders only the rest. Nothing starts again without you saying so.
 
@@ -1132,7 +1101,7 @@ yellow. Optional: a quick dark flash where a new line starts (Settings -> "Dark 
 it read as a glitch). **Soft light** (Settings -> Look, on by default): the sun shades her and the room and casts
 soft shadows, like a lit low-poly scene; off = the old flat look with round blob shadows (also the **Classic** look).
 Settings -> Look shows an example picture of every look; tick **🎲 Random** on the ones you like and each new video
-gets one of them by chance (none ticked = your own look every time; Custom Video's "My usual look" always keeps yours).
+gets one of them by chance (none ticked = your own look every time).
 After changing a preset, `python pipeline/look_previews.py` redraws the pictures.
 
 Two camera options (Settings -> Look, both off unless you switch them on; an episode's look can set them too):

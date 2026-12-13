@@ -447,7 +447,7 @@ def idle_loop():
     """Every minute: after `idle.minutes` with nobody using the studio and nothing queued, running or just finished,
     make a batch (`idle.count` videos, Settings -> Idle auto-make) - no daily limit (the user, 2026-11-27: a cap of
     3 a day stopped it at 3 overnight), so it keeps going while the studio is quiet; it pauses while the disk has
-    less than IDLE_MIN_FREE_GB free. Requests the studio makes itself (batch.py, series.py: X-Studio-Job) don't
+    less than IDLE_MIN_FREE_GB free. Requests the studio makes itself (batch.py: X-Studio-Job) don't
     count as use. Doesn't count as the week's plan."""
     import weekly
     low_disk = False
@@ -630,7 +630,7 @@ LOGIN_PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 # --------------------------------------------------------------------------- HTTP
 # API areas served by their own modules: /api/<head> -> web/<module>.py handle(h, method, parts)
 AREAS = {
-    "make_web": ("ai", "series", "batch", "scenes", "autodirect", "variation", "remix", "factcheck", "castcards",
+    "make_web": ("ai", "batch", "scenes", "autodirect", "variation", "remix", "factcheck", "castcards",
                  "preview", "translate"),
     "videos_web": ("episodes", "render", "videos", "stats", "zipline", "instagram", "facebook", "youtube", "tiktok", "postiz"),
     "sets_web": ("sets", "themes", "comfy", "home"),

@@ -1,8 +1,8 @@
 """
 Making a video: the AI writer, directing, scene plans, previews, fact check, variations, remixes,
-series and batches, translations, the 'who and what appears' cards.
+batches, translations, the 'who and what appears' cards.
 
-Mounted by web/server.py under /api/ai, /api/series, /api/batch, /api/scenes, /api/autodirect, /api/variation,
+Mounted by web/server.py under /api/ai, /api/batch, /api/scenes, /api/autodirect, /api/variation,
 /api/remix, /api/factcheck, /api/castcards, /api/preview, /api/translate. `h` is the request handler
 (server.Handler); server names are read as SV.<name> when a request comes in.
 """
@@ -86,25 +86,6 @@ def handle(h, method, parts):
             titles = llm.generate_titles(o["url"], model, char, b.get("theme", ""), int(b.get("count", 8)),
                                          starts=tpl and tpl["title_starts"], hint=tpl["title_hint"] if tpl else "")
             return h.send_json({"titles": titles, "model": model})
-
-    if head == "series" and method == "POST":      # one idea -> 1-4 episodes, each queued to render
-        b = h.body_json()
-        idea = str(b.get("idea") or "").strip()[:200]
-        if not idea:
-            raise ValueError("give the series an idea")
-        spec = {"idea": idea, "count": max(1, min(4, int(b.get("count") or 3))),
-                "template": b.get("template") if b.get("template") in templates.TEMPLATES else templates.DEFAULT,
-                "character": str(b.get("character") or ""), "length": str(b.get("length") or "medium"),
-                "tone": str(b.get("tone") or ""), "note": str(b.get("note") or "")[:300],
-                "model": str(b.get("model") or ""), "idea_id": str(b.get("idea_id") or "")[:80],
-                "base": f"http://127.0.0.1:{SV.SERVER_INFO.get('port', 8765)}",
-                "brainrot": bool(b.get("brainrot"))}                  # 🧠 the Create page's checkmark
-        f = SV.ROOT / "build" / "series" / f"{SV.stamp()}-{SV.slug(idea)[:30]}.json"
-        f.parent.mkdir(parents=True, exist_ok=True)
-        f.write_text(json.dumps(spec), encoding="utf-8")
-        cmd = [sys.executable, "-u", str(SV.PIPE / "series.py"), str(f)]
-        return h.send_json(SV.submit(SV.Job("series", f"Series: {idea[:40]} ({spec['count']} episodes)",
-                                         cmd)).to_dict())
 
     if head == "batch" and method == "POST":       # Ideas page: several ideas -> one video each, queued to render
         import ideas as IDB

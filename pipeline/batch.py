@@ -1,7 +1,7 @@
 """A batch from the Ideas page: several picked ideas -> one video each (title, script, shots, saved, queued to render).
 
-Run by the web app's /api/batch job: `python pipeline/batch.py <spec.json>`. Like a series it goes through the
-studio's own API (the same steps as Custom Video: script with the set picked from the title, AI cast + scenes,
+Run by the web app's /api/batch job: `python pipeline/batch.py <spec.json>`. It goes through the
+studio's own API (the same steps as the editor: script with the set picked from the title, AI cast + scenes,
 direct, save, render), so each video gets everything a single video gets; the renders wait in the render queue.
 Each idea uses its own kind of video (template) and title (the first one it already has, else a new best one), and
 is marked used when its episode is saved. One idea failing doesn't stop the others.
@@ -11,6 +11,7 @@ import random
 import re
 import sys
 import time
+import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -20,10 +21,22 @@ import randomvid  # noqa: E402
 import settings as S  # noqa: E402
 import templates  # noqa: E402
 from progress import report  # noqa: E402
-from series import LENGTHS, call, slug  # noqa: E402
 
 MAX_IDEAS = 10
 ROOT = Path(__file__).resolve().parent.parent
+LENGTHS = {"short": (4, 5), "long": (10, 13)}       # "medium" = the template's own
+
+
+def call(base, method, path, body=None, timeout=1800):
+    req = urllib.request.Request(base + path, data=None if body is None else json.dumps(body).encode(),
+                                 method=method, headers={"Content-Type": "application/json",
+                                                         "X-Studio-Job": "1"})   # the studio itself: not "someone using it" (idle auto-make)
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.load(r)
+
+
+def slug(s):
+    return re.sub(r"[^a-z0-9]+", "_", (s or "").lower()).strip("_")[:44] or "episode"
 
 
 PAIR_KINDS = {"couch_date", "duo_vibe"}      # need a co-star (a main character), a regular guest isn't enough

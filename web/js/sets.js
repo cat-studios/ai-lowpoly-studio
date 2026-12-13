@@ -134,7 +134,7 @@ async function pageSets(cached = false) {
       await refreshMeta(); toast("New set ready"); pageSets();
     }));
   });
-  $$("[data-use]").forEach((b) => b.onclick = () => { CS.ep.set = b.dataset.use; CS.ep.start = "front"; location.hash = "#create"; });
+  $$("[data-use]").forEach((b) => b.onclick = () => { CS.preset = { set: b.dataset.use, start: "front" }; location.hash = "#create/new"; });
   $$("[data-sedit]").forEach((b) => b.onclick = () => editSet(sets.find((s) => s.id === b.dataset.sedit)));
   $$("[data-mregion]").forEach((b) => b.onclick = guard(() => openMapRegion({ set: b.dataset.mregion })));
   $$("[data-mspot]").forEach((b) => b.onclick = guard(() => openMapRegion({ from_set: b.dataset.mspot })));

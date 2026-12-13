@@ -600,13 +600,14 @@ function vidBox(video, title) {
   return box;
 }
 
-/* ------------------------------------------------------------------ VIDEO EDITOR (Videos page: ✏️ Edit & re-render)
-   One place to change a saved video: scenes, shots, look & filters, text, watermark, music & sound, things.
-   Saves the episode (web/episode_edit.py) and renders it again. The video being replaced is kept in output/previous/. */
+/* ------------------------------------------------------------------ VIDEO EDITOR = the Create page (#create/<id>)
+   One place to make or change a video: the script, scenes, shots, look & filters, text, watermark, sound, cast.
+   Saves the episode (web/episode_edit.py) and renders it. The video being replaced is kept in output/previous/. */
 document.addEventListener("click", (e) => {
   const b = e.target.closest && e.target.closest("[data-redit]");
-  if (!b || document.querySelector(".modal-wrap")) return;           // one editor at a time
-  openVideoEditor(b.dataset.redit).catch((err) => toast(err.message, true));
+  if (!b) return;
+  document.querySelectorAll(".modal-wrap").forEach((w) => w.remove());   // a More / Post popup it was opened from
+  openVideoEditor(b.dataset.redit);
 });
 
 // Videos page: rename (the name in the list only) and delete (moves the file to output/.trash, keeps the script)
@@ -634,7 +635,7 @@ document.addEventListener("click", async (e) => {
 });
 
 // the editor's panels beside the player (web/js/vtimeline.js): the picked clip, then the video's own settings
-const VE_PANELS = [["clip", "✏", "Clip"], ["scenes", "🗺", "Scenes"], ["look", "🎨", "Look"], ["text", "🔤", "Text"],
+const VE_PANELS = [["script", "✍", "Script"], ["clip", "✏", "Clip"], ["scenes", "🗺", "Scenes"], ["look", "🎨", "Look"], ["text", "🔤", "Text"],
   ["brand", "🏷", "Brand"], ["sound", "🎵", "Sound"], ["cast", "👥", "Cast"]];
 const VE_CORNERS = ["top-left", "top-right", "bottom-left", "bottom-right", "under-captions"];
 const VE_MODES = ["words", "line"];
@@ -642,13 +643,19 @@ const VE_HEX = (c) => "#" + c.map((v) => Math.round(v * 255).toString(16).padSta
 const VE_RGB = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 const VE_GRID = "display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px";
 
-async function openVideoEditor(id) {
+function openVideoEditor(id) { location.hash = "#create/" + encodeURIComponent(id); }
+
+// the editor drawn into `root` (the Create page); id "" = a new video, saved under a new id the first time
+async function editorPage(id, root, preset) {
+  const { topic = "", ...presetEp } = preset || {};           // the Ideas page's topic is for the Script panel, not the file
   // the episode is needed; the lists fall back to empty so one failing request can't stop the editor opening
   const soft = (p, fallback) => p.catch(() => fallback);
   const [ep, models, music, fonts, TL] = await Promise.all([
-    api("GET", `/api/episodes/${id}`), soft(api("GET", "/api/imported/models"), []),
+    id ? api("GET", `/api/episodes/${id}`) : Promise.resolve({ ...blankEpisode(), ...presetEp }),
+    soft(api("GET", "/api/imported/models"), []),
     soft(api("GET", "/api/music"), []), soft(api("GET", "/api/fonts"), []),
-    soft(api("GET", `/api/episodes/${id}/timeline`), {})]);
+    id ? soft(api("GET", `/api/episodes/${id}/timeline`), {}) : Promise.resolve({})]);
+  const isNew = !id;
   const D = META.defaults;
   const setsNow = () => META.catalog.sets;
   const sfxKind = (kind) => Object.keys(META.sfx).filter((k) => META.sfx[k].kind === kind);
@@ -944,20 +951,35 @@ async function openVideoEditor(id) {
       : "🎬 <b>Full re-render</b>: the shots changed, so every frame is drawn again (as long as the first render). The video being replaced is kept in output/previous/.";
   };
   let VT = null;
-  const DRAW = { scenes: drawScenes, look: drawLook, text: drawText, brand: drawBrand, sound: drawSound, cast: drawThings };
+  const SP = scriptPanel({ ep, root, isNew, topic, save: () => save(), id: () => id, redraw: () => draw(root), undoPoint: () => VT && VT.push(),
+    directed: () => {                     // new shots: the old render's times no longer belong to them
+      for (const k of Object.keys(TL)) delete TL[k];
+      VT.mount(root, $("#ve-body", root)); VT.panel("clip"); showCost(root);
+    } });
+  const DRAW = { script: SP.html, scenes: drawScenes, look: drawLook, text: drawText, brand: drawBrand, sound: drawSound, cast: drawThings };
   // one screen: the timeline is always there; a change elsewhere redraws its tracks and the open panel
   const draw = (m) => {
     if (VT) VT.refresh();
     else {
-      VT = veTimeline({ ep, TL, tile, fixBody, bindFix, issues: tlIssues, main: mainId(ep), runs, openShotFix, id,
-        panels: VE_PANELS, panelHtml: (k) => DRAW[k](), save: (mm) => save(mm), changed: () => showCost(m) });
+      VT = veTimeline({ ep, TL, tile, fixBody, bindFix, issues: tlIssues, main: mainId(ep), runs, openShotFix, get id() { return id; },
+        panels: VE_PANELS, panel: ep.shots.length ? "clip" : "script", panelHtml: (k) => DRAW[k](),
+        panelBind: (k, box) => { if (k === "script") SP.bind(box); }, save: () => save(), changed: () => showCost(m) });
       VT.mount(m, $("#ve-body", m));
     }
     showCost(m);
   };
 
-  const save = (m) => api("POST", `/api/episodes/${id}/apply`, {         // `_tl` = the timeline's timing, never saved
-    episode: { ...ep, shots: ep.shots.map(({ _tl, ...s }) => s) }, cast_models: { ...castChoice } });
+  const save = async () => {                // `_tl` = the timeline's timing, never saved
+    const clean = { ...ep, shots: ep.shots.map(({ _tl, ...s }) => s) };
+    if (!id) {                              // a new video: its own file from now on (title + a short stamp)
+      id = episodeId(ep.title);
+      await api("PUT", `/api/episodes/${id}`, clean);
+      history.replaceState(null, "", "#create/" + encodeURIComponent(id));
+      localStorage.setItem("lp_edit", id);
+      return { ok: true };
+    }
+    return api("POST", `/api/episodes/${id}/apply`, { episode: clean, cast_models: { ...castChoice } });
+  };
   const generateScene = async (m, idx, idea) => {
     const job = await api("POST", "/api/sets/generate", { idea });
     watchJob(job, $("#ve-job", m), async (j) => {
@@ -969,101 +991,111 @@ async function openVideoEditor(id) {
     });
   };
 
-  openModal({
-    title: "✏️ Edit video", wide: true,
-    body: `<div id="ve-body" class="ve-body"></div>
-      <div class="inline-job" id="ve-job"></div>
-      <p class="muted small" id="ve-cost" style="margin-top:10px"></p>`,
-    buttons: [
-      { label: "Cancel", value: null },
-      { label: "🪄 Open in Custom Video", left: true, onClick: async () => {
-        CS.wiz = cwFromEpisode(await api("GET", `/api/episodes/${id}`), id); CS.openWiz = true;
-        if (location.hash === "#create") pageCreate(); else location.hash = "#create";
-      } },
-      { label: "💾 Save", onClick: async (m) => {
-        const r = await save(m);
-        toast(r.moved_marks?.length ? `Saved - shot ${r.moved_marks.join(", ")} moved to the scene's first place` : "Saved");
-      } },
-      { label: "🎬 Save & re-render", primary: true, closes: false, onClick: async (m) => {
-        const r = await save(m);
-        if (r.moved_marks?.length) toast(`Shot ${r.moved_marks.join(", ")} moved to the scene's first place`);
-        const job = await api("POST", "/api/render", { id, fresh_voice: false });
-        watchJob(job, $("#ve-job", m), (j) => {
-          toast(j.status === "done" ? "Video re-rendered ✓" : "Render failed - see the log", j.status !== "done");
-          if (location.hash === "#videos") pageVideos();
-        });
-        return false;
-      } },
-    ],
-    onOpen: (m) => {
-      m.addEventListener("change", () => showCost(m));
-      m.addEventListener("input", () => showCost(m));
-      // the title is edited in the popup's own header, like a project name
-      $(".modal-head h3", m).innerHTML = `✏️ <input type="text" id="ve-title" class="ve-title" aria-label="Title" placeholder="Title" value="${esc(ep.title || "")}">`;
-      $("#ve-title", m).oninput = (e) => { ep.title = e.target.value; };
-      const box = $("#ve-body", m);
-      box.addEventListener("click", async (e) => {
-        const b = e.target.closest("button");
-        if (!b) return;
-        if (b.dataset.act === "trans") { await checkTranslation(ep, b).catch((err) => toast(err.message, true)); return; }
-        if ((b.dataset.act || "").startsWith("cast-")) { await castAct(b.dataset.act, b.dataset.name, m).catch((err) => toast(err.message, true)); return; }
-        if (b.dataset.act === "cut-rm") { delete ep.shots[+b.dataset.i].cutaway; toast("Cutaway removed"); draw(m); return; }
-        if (b.dataset.act === "look-card") {    // the saved copy of the look would hide the preset completely
-          if (b.dataset.v) ep.look_preset = b.dataset.v; else delete ep.look_preset;
-          delete ep.look; return draw(m);
-        }
-        if (b.dataset.act === "run-gen") {
-          const r = runs()[+b.dataset.run];
-          const idea = await uiPrompt("✨ A new place for these shots", { label: "Describe the place - it's made now (it can take a few minutes)",
-            placeholder: "e.g. a rainy rooftop at night, a candy shop, the moon", ok: "Make it" });
-          if (idea) await generateScene(m, r.idx, idea);
-          return;
-        }
-      });
-      box.addEventListener("change", (e) => {
-        const el = e.target, act = el.dataset.act;
-        if (act === "shot") { shotChange(el); return draw(m); }
-        if (act === "run-scene") {
-          const r = runs()[+el.dataset.run];
-          for (const i of r.idx) { if (el.value === ep.set) delete ep.shots[i].set; else ep.shots[i].set = el.value; }
-          return draw(m);
-        }
-        if (act === "ovr") { toggleOvr(el.dataset.obj, el.dataset.k, el.checked); return draw(m); }
-        if (act === "val") { if (!el.disabled) setObj(el.dataset.obj, el.dataset.k, readVal(el)); return; }
-        if (act === "lang") { if (el.value) ep.language = el.value; else delete ep.language; return draw(m); }
-        if (act === "bookend") { if (el.value === "__default") delete ep.home_bookend; else ep.home_bookend = el.value; return; }
-        if (act === "cta-on") {
-          if (el.checked) { const d = ctaDefault(); ep.cta = { word: ctaWord(ep.title), gift: d.gift, message: d.message }; }
-          else delete ep.cta;
-          return draw(m);
-        }
-        if (act === "cta") {
-          ep.cta = ep.cta || {};
-          const v = el.dataset.k === "word" ? el.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 16) : el.value.trim();
-          if (el.dataset.k === "word" && !v) { delete ep.cta; return draw(m); }
-          ep.cta[el.dataset.k] = v;
-          if (el.dataset.k === "word") el.value = v;
-          return;
-        }
-        if (act === "extra") {               // on-screen extras for this video only (captions.hud_kinds / stickers)
-          ep.captions = ep.captions || {};
-          if (el.dataset.k === "stickers") ep.captions.stickers = el.checked;
-          else if (el.dataset.k === "pickup") ep.rings = el.checked;
-          else ep.captions.hud_kinds = { ...(D.captions.hud_kinds || {}), ...(ep.captions.hud_kinds || {}), [el.dataset.k]: el.checked };
-          return;
-        }
-        if (act === "music") { if (el.value === "__default") delete ep.music; else ep.music = el.value; return draw(m); }
-        if (act === "ambience") { ep.ambience = el.value; return; }
-      });
-      box.addEventListener("input", (e) => {
-        const el = e.target;
-        if (el.dataset.act === "shot" && el.dataset.k === "line") {
-          const s = ep.shots[+el.closest(".shot").dataset.i];
-          if (el.value) s.line = el.value; else delete s.line;
-        }
-        if (el.dataset.act === "val" && el.type === "text" && !el.disabled) setObj(el.dataset.obj, el.dataset.k, el.value);
-      });
-      draw(m);
-    },
+  // the page: the title like a project name, the file buttons, then the editor
+  const m = root;
+  const state = () => {
+    const el = $("#ve-state", m);
+    if (el) el.textContent = !id ? "not saved yet" : TL.rendered ? "rendered" : "saved, not rendered";
+  };
+  m.innerHTML = `<div class="ve-page">
+    <div class="ve-pagehead">
+      <input type="text" id="ve-title" class="ve-title" aria-label="Title" placeholder="Your video's title - a question works best" value="${esc(ep.title || "")}">
+      <span class="muted small" id="ve-state"></span>
+      <div class="btns ve-filebtns">
+        <button id="ve-new" title="Start a new video">＋ New</button>
+        <button id="ve-open" title="Open one of your videos or drafts">📂 Open</button>
+        <button id="ve-save">💾 Save</button>
+        <button id="ve-render" class="primary">🎬 Render</button></div></div>
+    <div id="ve-body" class="ve-body"></div>
+    <div class="inline-job" id="ve-job"></div>
+    <p class="muted small" id="ve-cost" style="margin-top:10px"></p></div>`;
+  state();
+  if (id) localStorage.setItem("lp_edit", id);
+  $("#ve-new", m).onclick = () => { location.hash = "#create/new"; };
+  $("#ve-open", m).onclick = guard(() => openEpisodePicker());
+  $("#ve-save", m).onclick = guard(async () => {
+    const r = await save();
+    state();
+    toast(r.moved_marks?.length ? `Saved - shot ${r.moved_marks.join(", ")} moved to the scene's first place` : "Saved");
   });
+  $("#ve-render", m).onclick = guard(async () => {
+    if (!ep.shots.length) { VT.panel("script"); return toast("Write a script and direct it first (✍ Script)", true); }
+    const r = await save();
+    state();
+    if (r.moved_marks?.length) toast(`Shot ${r.moved_marks.join(", ")} moved to the scene's first place`);
+    const job = await api("POST", "/api/render", { id, fresh_voice: false });
+    watchJob(job, $("#ve-job", m), async (j) => {
+      toast(j.status === "done" ? "Video ready ✓" : "Render failed - Details shows why", j.status !== "done");
+      if (j.status === "done" && document.body.contains(m) && location.hash.endsWith(encodeURIComponent(id))) {
+        await VT.reload("");                // the new render in the player
+        state();
+      }
+    });
+  });
+  m.addEventListener("change", () => showCost(m));
+  m.addEventListener("input", () => showCost(m));
+  $("#ve-title", m).oninput = (e) => { ep.title = e.target.value; };
+  const box = $("#ve-body", m);
+  box.addEventListener("click", async (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.act === "trans") { await checkTranslation(ep, b).catch((err) => toast(err.message, true)); return; }
+    if ((b.dataset.act || "").startsWith("cast-")) { await castAct(b.dataset.act, b.dataset.name, m).catch((err) => toast(err.message, true)); return; }
+    if (b.dataset.act === "cut-rm") { delete ep.shots[+b.dataset.i].cutaway; toast("Cutaway removed"); draw(m); return; }
+    if (b.dataset.act === "look-card") {    // the saved copy of the look would hide the preset completely
+      if (b.dataset.v) ep.look_preset = b.dataset.v; else delete ep.look_preset;
+      delete ep.look; return draw(m);
+    }
+    if (b.dataset.act === "run-gen") {
+      const r = runs()[+b.dataset.run];
+      const idea = await uiPrompt("✨ A new place for these shots", { label: "Describe the place - it's made now (it can take a few minutes)",
+        placeholder: "e.g. a rainy rooftop at night, a candy shop, the moon", ok: "Make it" });
+      if (idea) await generateScene(m, r.idx, idea);
+      return;
+    }
+  });
+  box.addEventListener("change", (e) => {
+    const el = e.target, act = el.dataset.act;
+    if (act === "shot") { shotChange(el); return draw(m); }
+    if (act === "run-scene") {
+      const r = runs()[+el.dataset.run];
+      for (const i of r.idx) { if (el.value === ep.set) delete ep.shots[i].set; else ep.shots[i].set = el.value; }
+      return draw(m);
+    }
+    if (act === "ovr") { toggleOvr(el.dataset.obj, el.dataset.k, el.checked); return draw(m); }
+    if (act === "val") { if (!el.disabled) setObj(el.dataset.obj, el.dataset.k, readVal(el)); return; }
+    if (act === "lang") { if (el.value) ep.language = el.value; else delete ep.language; return draw(m); }
+    if (act === "bookend") { if (el.value === "__default") delete ep.home_bookend; else ep.home_bookend = el.value; return; }
+    if (act === "cta-on") {
+      if (el.checked) { const d = ctaDefault(); ep.cta = { word: ctaWord(ep.title), gift: d.gift, message: d.message }; }
+      else delete ep.cta;
+      return draw(m);
+    }
+    if (act === "cta") {
+      ep.cta = ep.cta || {};
+      const v = el.dataset.k === "word" ? el.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 16) : el.value.trim();
+      if (el.dataset.k === "word" && !v) { delete ep.cta; return draw(m); }
+      ep.cta[el.dataset.k] = v;
+      if (el.dataset.k === "word") el.value = v;
+      return;
+    }
+    if (act === "extra") {               // on-screen extras for this video only (captions.hud_kinds / stickers)
+      ep.captions = ep.captions || {};
+      if (el.dataset.k === "stickers") ep.captions.stickers = el.checked;
+      else if (el.dataset.k === "pickup") ep.rings = el.checked;
+      else ep.captions.hud_kinds = { ...(D.captions.hud_kinds || {}), ...(ep.captions.hud_kinds || {}), [el.dataset.k]: el.checked };
+      return;
+    }
+    if (act === "music") { if (el.value === "__default") delete ep.music; else ep.music = el.value; return draw(m); }
+    if (act === "ambience") { ep.ambience = el.value; return; }
+  });
+  box.addEventListener("input", (e) => {
+    const el = e.target;
+    if (el.dataset.act === "shot" && el.dataset.k === "line") {
+      const s = ep.shots[+el.closest(".shot").dataset.i];
+      if (el.value) s.line = el.value; else delete s.line;
+    }
+    if (el.dataset.act === "val" && el.type === "text" && !el.disabled) setObj(el.dataset.obj, el.dataset.k, el.value);
+  });
+  draw(m);
 }

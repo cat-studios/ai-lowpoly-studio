@@ -4,7 +4,7 @@ A template steers three steps:
 - titles  (llm.generate_titles: which question starts fit, plus a hint)
 - script  (llm.generate_script: extra rules for the writer, a default tone and length)
 - shots   (autodirect.direct: how often it cuts, walks, moves the camera, wipes)
-Used by the Create page (Template picker), the random-video popup and series (pipeline/series.py).
+Used by the video editor's Script panel (the kind), batches and auto-make (pipeline/batch.py).
 """
 
 TEMPLATES = {
