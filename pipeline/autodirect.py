@@ -147,7 +147,7 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
            beat_sets=None, walk_every=0, wipe_every=0, move_every=0, opening="hook", title="", story_fx=True,
            camera=None, weather=None, light=None, line_voice=None, loop_end=False, calm=False, topic=True,
            stroll=False, vibe=False, montage_end=False, places=None, fisheye=False, couch=False, cams=None,
-           extras=None, teaser=False, deadpan=False):
+           extras=None, teaser=False, deadpan=False, simple=False):
     """weather / light / line_voice / loop_end / calm: a template's mood ("Deep theory": rain, night, a slower calm
     voice on every line, the last line back in the opening's place and framing, no gasps or comic face close-ups).
     walk_every: every Nth beat she walks, with the camera following her (0 = never), never within WALK_GAP shots
@@ -162,6 +162,9 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
     close-ups (wink, blush, eye-roll) use the fisheye camera.
     speakers: {lower-case name or id: character id} for the main characters in this video. A line that
     starts with one of their names ("Ethan: ...") is said by them; other lines are said by the episode's character."""
+    # simple (Story mode): only what the script asks - no automatic props, gestures, emotes, signs, frames,
+    # reactions, weather, cold open or deadpan; the cameras, moods, beats and the big events it names stay
+    auto_fx = story_fx and not simple
     sets = catalog.all_sets()
     if str(set_name).startswith("new:"):               # made at render - it will have the standard places
         chosen = {"marks": GENERIC_MARKS}
@@ -190,7 +193,7 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
     except ImportError:
         pass
     ok = lambda x: extras is None or x in extras          # noqa: E731
-    lines = end_headers([auto_header(l) for l in lines]) if ok("header") else lines
+    lines = end_headers([auto_header(l) for l in lines]) if ok("header") and not simple else lines
     lines = bring_labelled(lines, speakers, cast)
     brought = [ev["who"] for l in lines for ev in parse_directions(l, marks)[0].get("events", [])]
     talkers = set()                        # brought on AND given "Name:" lines: whatever the name, they speak
@@ -559,14 +562,14 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
             while j < len(shots) and (j == k or shots[j].get("action") not in catalog.MOVE_ANIMS):
                 shots[j]["_xy"] = shots[k - 1].get("_xy")
                 j += 1
-    if story_fx:
+    if auto_fx:
         story_weather(shots, f"{title} {script}", set_name)
         vices(shots, cast)
         magnifiers(shots, cast)
         held_things(shots, cast)
     hats(shots)                                 # "[hat: propeller]" stays on until "[hat: off]"
-    place_signs(shots, cast, auto=story_fx and ok("signs"))     # "[sign: PRAGUE / 1601]" and a sign where the story moves on
-    if story_fx:
+    place_signs(shots, cast, auto=auto_fx and ok("signs"))     # "[sign: PRAGUE / 1601]" and a sign where the story moves on
+    if auto_fx:
         if not calm:
             face_closeups(shots, cam="fisheye" if fisheye else "closeup")
     if fisheye:              # a wink / blush / eye-roll the script asked for: straight into the fisheye too
@@ -576,12 +579,13 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
                 s["camera"], s["move"] = "fisheye", "static"
     conversations(shots, {"main"} | set((speakers or {}).values()))
     # a framed painting with a year plate, full screen, on a line that says a year (or "[frame: ...]")
-    direct_story.framed_pictures(shots, cast, title, auto=story_fx and camera not in catalog.CAMERAS and not vibe
+    direct_story.framed_pictures(shots, cast, title, auto=auto_fx and camera not in catalog.CAMERAS and not vibe
                                  and ok("frames"))
-    if story_fx:
+    if auto_fx:
         if topic and camera not in catalog.CAMERAS and not stroll and not vibe and ok("things"):   # (selfie / walking / dancing duo)
             show_topic(shots, cast, title)
         gestures(shots)
+    if story_fx:
         eye_contact(shots)
     hugs(shots, cast, set((speakers or {}).values()))
     for k, s in enumerate(shots[1:], 1):          # a head pat lasts the whole line (one beat was a second of reaching)
@@ -594,7 +598,7 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
         prev = shots[k - 1]
         if prev.get("drag") and s.get("beat_group") is not None and s.get("beat_group") == prev.get("beat_group"):
             s["drag"] = True
-    if story_fx and not calm:
+    if auto_fx and not calm:
         reactions(shots)
         if ok("emotes"):
             emotes(shots)
@@ -640,7 +644,7 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
                             or h.get("kind") not in templates.HUD_EXTRAS]
                 if not s["hud"]:
                     s.pop("hud")
-    if story_fx:                           # a recap line cuts back to each thing it names
+    if auto_fx:                                 # a recap line cuts back to each thing it names
         direct_story.recap_cutaways(shots, cast)
     if (camera not in catalog.CAMERAS or camera == "pov") and not vibe and not montage_end and not cams:
         direct_story.steady_cameras(shots)     # one camera a line: beats punch in / out, no angle every 2 words
@@ -655,7 +659,7 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
     _merge_cutaway_beats(shots)
     tidy_events(shots, cast)
     apply_styles(shots, cast)
-    if story_fx and not calm and not vibe and not stroll and not couch and camera not in catalog.CAMERAS \
+    if auto_fx and not calm and not vibe and not stroll and not couch and camera not in catalog.CAMERAS \
             and not any(s.get("phone") or s.get("desk") for s in shots):
         if deadpan:
             direct_story.deadpan(shots)        # a silent deadpan look after the biggest line

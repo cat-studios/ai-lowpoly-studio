@@ -139,6 +139,10 @@ DEFAULTS = {
               "contact": ""},            # optional contact in the Wikipedia User-Agent (higher limits); empty = none
     # the weekly plan (pipeline/weekly.py): on that day + hour, fresh ideas -> a batch of videos -> Postiz drafts
     # 🧠 brain rot mode (the Create page's checkmark): the word bank and how it's made (Settings -> Brain rot mode)
+    # Story mode (the user, 2026-12-12: "too many checks and issues now that has degraded the output"): one short
+    # story, one writing call, the director's automatic extras off. Off = the full pipeline (plan, drafts, review,
+    # visual plan, gestures, emotes, demo props, cold open...).
+    "story": {"simple": True},
     "brainrot": {"words": ["skibidi", "rizz", "sigma", "ohio", "aura", "mewing", "fanum tax", "bussin", "no cap",
                            "lowkey", "sus", "it's giving", "delulu", "npc", "main character energy", "goofy", "chat",
                            "unhinged", "gigachad", "on god"],
