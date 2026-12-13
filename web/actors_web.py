@@ -6,6 +6,8 @@ pipeline/actors.py; this module only handles the requests.
     POST   /api/actors            -> body = an actor (no id): creates one; returns it
     PUT    /api/actors/<id>       -> body = an actor: updates it
     DELETE /api/actors/<id>       -> moves the actor's file to assets/actors/.trash
+    POST   /api/actors/say        -> {text, voice, name, role, kind, look}: a voice test line (a job); the default
+                                     voice = the automatic one the render would pick (actors.role_voice)
     POST   /api/actors/<id>/model -> body = a VRoid .vrm (X-Filename): made into assets/actors/rigs/<id>.blend like a
                                      main character (prepare_character.py), the actor becomes kind "rigged" (a job)
 """
@@ -70,6 +72,21 @@ def handle(h, method, parts, *, submit, Job, root):
 
     if method == "POST" and not arg:
         return h.send_json(AC.save(h.body_json()))
+
+    if method == "POST" and arg == "say":
+        b = h.body_json()
+        text = str(b.get("text") or "").strip()[:300] or "Hi! This is how I sound."
+        v = b.get("voice") if isinstance(b.get("voice"), dict) and b["voice"].get("engine") else dict(AC.ACTOR_VOICE)
+        v = {k: str(x) for k, x in v.items()}
+        if {**AC.ACTOR_VOICE, **v} == AC.ACTOR_VOICE:      # automatic: what a video would give them
+            v = AC.role_voice(b.get("name") or "", b.get("role") or "", None,
+                              (b.get("look") or {}) if b.get("kind") == "generic" else None)
+        out = root / "output" / "voice_test_actor.wav"
+        cmd = [sys.executable, "-u", str(root / "pipeline" / "run_episode.py"), "--say", text, "--voice",
+               json.dumps(v), "--out", str(out)]
+        job = Job("voice", f"Voice test: {b.get('name') or 'actor'}", cmd,
+                  result={"audio": f"/media/{out.name}?t={int(time.time())}", "voice": v})
+        return h.send_json(submit(job).to_dict())
 
     if method == "POST" and arg in ("guests", "keep"):
         # the people in a rendered video (build/<name>/resolved.json, where the render wrote how each one looked)

@@ -476,7 +476,8 @@ def speaker_voice(ep, cfg, shot):
             return S.layered_voice(cfg["voice"], ep["character"].get("voice"), ep.get("voice"))
         act = AC.get(info.get("actor") or AC.GENERIC_ID) or AC.get(AC.GENERIC_ID)
         body = act.get("kind") == "generic" and info.get("type", "person") == "person"   # the studio body: its look decides
-        own = AC.role_voice(sp, info.get("looks", ""), act.get("voice"), (info.get("look") or {}) if body else None)
+        own = AC.role_voice(sp, info.get("looks", ""), None if info.get("stand_in") else act.get("voice"),
+                            (info.get("look") or {}) if body else None)
         return S.layered_voice(cfg["voice"], own)
     prof = next((c for c in ep.get("co_stars") or [] if c["id"] == sp), None) if sp else None
     if prof:
@@ -1997,6 +1998,7 @@ def resolve_cast(ep, cfg, log=print):
             side = AC.side_character(who, info.get("looks") or "") or AC.get(AC.GENERIC_ID)
             if side:
                 act = dict(side, look={}, role="")       # a generic body in new colours; its own role isn't theirs
+                info["stand_in"] = True                  # ...nor its voice: each stand-in gets their own
                 log(f"  cast: {who} speaks, no actor's role fits - a generic actor ({side['name']}) in their own colours")
         if act and act["kind"] == "imported":        # a real model: it moves as a whole, like a thing
             info["type"] = "thing"
@@ -2631,11 +2633,12 @@ def translate_episode(ep, cfg, lang, log=print):
     log(f"  language: {L['name']} - lines, title and end card translated")
 
 
-def say(text, char_id, out, ffmpeg):
-    """Voice test: speak one line in a character's voice -> out (wav)."""
+def say(text, char_id, out, ffmpeg, voice=None):
+    """Voice test: speak one line in a character's voice (or `voice`, an actor's) -> out (wav)."""
     cfg = S.load_settings()
-    prof = S.load_character(char_id or cfg["active_character"])
-    voice = S.layered_voice(cfg["voice"], prof.get("voice"))
+    if not voice:
+        prof = S.load_character(char_id or cfg["active_character"])
+        voice = S.layered_voice(cfg["voice"], prof.get("voice"))
     out.parent.mkdir(parents=True, exist_ok=True)
     prefetch_local([(text, voice)], ROOT / "build" / "tts_cache")
     secs = tts(text, out, voice, ffmpeg, ROOT / "build" / "tts_cache")
@@ -2653,6 +2656,7 @@ def main():
     ap.add_argument("--say", metavar="TEXT", help="voice test: speak TEXT in a character's voice")
     ap.add_argument("--character", help="character id for --say (default: active character)")
     ap.add_argument("--out", type=Path, help="output file for --say")
+    ap.add_argument("--voice", help="a voice as JSON for --say (an actor's), instead of a character's")
     ap.add_argument("--no-keyword", action="store_true", help="make output/<name>_nokw.mp4 from the last full "
                     "render: without the comment keyword line and its end card (for platforms without the auto-reply)")
     ap.add_argument("--preview", choices=sorted(PREVIEW), help="quick look before the full render: storyboard "
@@ -2668,7 +2672,8 @@ def main():
     if any(not (sfxlib.BUILTIN / f"{n}.wav").exists() for n in sfxlib.SLOTS):   # first run / new built-in sounds
         sfxlib.generate_builtin(ffmpeg)
     if args.say:
-        return say(args.say, args.character, args.out or ROOT / "output" / "voice_test.wav", ffmpeg)
+        return say(args.say, args.character, args.out or ROOT / "output" / "voice_test.wav", ffmpeg,
+                   json.loads(args.voice) if args.voice else None)
     if not args.episode:
         ap.error("give an episode file (or --say TEXT)")
     blender = tool("blender", "BLENDER", BLENDER_DEFAULT)

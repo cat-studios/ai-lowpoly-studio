@@ -79,6 +79,13 @@ function actorEditor(a, data) {
   const look = { ...ACT_DEFAULT_LOOK, ...(cur.look || {}) };
   let model = cur.kind === "rigged" ? cur.model : cur.kind === "imported" ? cur.model_id : "";
   let madeId = a && !a.builtin ? a.id : null;     // a new actor is saved before its VRoid upload
+  // the default voice (Eric) = automatic; shortcut: picking exactly that voice by hand also reads as automatic
+  const AUTO_VOICE = "en-US-EricNeural";
+  const vIn = cur.voice || {};
+  const ownVoice = !!vIn.engine && !(vIn.engine === "edge" && vIn.name === AUTO_VOICE && (vIn.rate || "+0%") === "+0%"
+    && (vIn.pitch || "+0Hz") === "+0Hz" && !vIn.shift);
+  const voice = ownVoice ? { ...vIn } : { engine: "edge", name: "en-US-JennyNeural" };
+  const voiceOut = (m) => $("#ae-ownvoice", m).checked ? voice : { engine: "edge", name: AUTO_VOICE, rate: "+0%", pitch: "+0Hz" };
   const kindOf = () => $("#ae-kind").value;
   const body = `<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start">
       <div style="flex:0 0 150px"><div id="ae-pic" class="asset-thumb checker" style="width:150px;border-radius:12px"></div></div>
@@ -98,6 +105,13 @@ function actorEditor(a, data) {
         ${(cur.history || []).length ? `<details class="small"><summary>💬 What they said last (the writer can call back to it)</summary>${cur.history.slice().reverse().map((h) =>
           `<div class="muted small"><b>${esc(h.title || "")}</b>: “${esc((h.lines || []).join(" / "))}”</div>`).join("")}</details>` : ""}
         ${a && a.builtin ? "" : `<label class="check"><input type="checkbox" id="ae-reg" ${cur.regular ? "checked" : ""}> ⭐ Regular - offered in Custom Video, and the script writer brings them back</label>`}
+        <div class="modal-field"><b>🎙 Voice</b>
+          <label class="check"><input type="checkbox" id="ae-ownvoice" ${ownVoice ? "checked" : ""}> Choose their voice myself</label>
+          <p class="muted small" id="ae-autovoice" ${ownVoice ? "hidden" : ""}>Automatic: a man's, woman's, child's or older voice picked from their name and role.</p>
+          <div id="ae-voice" ${ownVoice ? "" : "hidden"}></div>
+          <div class="row" style="margin-top:6px"><input type="text" id="ae-say" value="Hi! This is how I sound." style="flex:1">
+            <button id="ae-test" type="button">🔊 Test voice</button></div>
+          <div id="ae-voicejob"></div></div>
         <label class="modal-field">Kind<select id="ae-kind">${Object.entries(ACT_KIND).map(([k, v]) =>
           `<option value="${k}" ${k === cur.kind ? "selected" : ""}>${v}</option>`).join("")}</select></label>
       </div></div>
@@ -119,7 +133,7 @@ function actorEditor(a, data) {
         const kind = kindOf();
         const payload = { name: val("ae-name"), role: val("ae-role"), description: val("ae-desc"), kind,
           personality: val("ae-pers"), regular: !!$("#ae-reg", m)?.checked, catchphrase: val("ae-catch"), gag: val("ae-gag"),
-          height: kind === "generic" ? Number(val("ae-height") || 1) : (cur.height || 1), look: {} };
+          height: kind === "generic" ? Number(val("ae-height") || 1) : (cur.height || 1), look: {}, voice: voiceOut(m) };
         if (kind === "generic") ACT_LOOK.forEach(([k]) => { payload.look[k] = val(`ae-c-${k}`); });
         if (kind === "rigged") payload.model = model;
         if (kind === "imported") payload.model_id = model;
@@ -130,6 +144,19 @@ function actorEditor(a, data) {
       } },
     ],
     onOpen: (m) => {
+      voiceEditor($("#ae-voice", m), voice, () => {});
+      $("#ae-ownvoice", m).onchange = (e) => { $("#ae-voice", m).hidden = !e.target.checked; $("#ae-autovoice", m).hidden = e.target.checked; };
+      $("#ae-test", m).onclick = guard(async () => {
+        const look2 = {};
+        ACT_LOOK.forEach(([k]) => { look2[k] = $(`#ae-c-${k}`, m)?.value || look[k]; });
+        const job = await api("POST", "/api/actors/say", { text: $("#ae-say", m).value, voice: voiceOut(m),
+          name: $("#ae-name", m).value, role: $("#ae-role", m).value, kind: kindOf(), look: look2 });
+        watchJob(job, $("#ae-voicejob", m), (j) => {
+          if (j.status === "done") $("#ae-voicejob", m).insertAdjacentHTML("beforeend",
+            `<audio controls autoplay src="${esc(j.result.audio)}" style="width:100%;margin-top:6px"></audio>`
+            + (j.result.voice?.name ? `<div class="muted small">${esc(j.result.voice.name)} ${esc(j.result.voice.pitch || "")} ${esc(j.result.voice.rate || "")}</div>` : ""));
+        });
+      });
       const pic = () => {
         if (kindOf() === "generic") {
           const look2 = {};
