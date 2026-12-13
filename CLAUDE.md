@@ -3695,7 +3695,7 @@ editor"; they picked "Editor is the page" and "Remove series everywhere"; browse
 - **Title area reworked + the writer follows the idea** (the user, 2026-12-13: "the script was writing nonsense till I
   put the title into 'anything the AI should know'"; "the title and 'need a title' is confusing"): the Script panel's
   topic box + ✨ Ideas are gone; ✨ Titles sits beside the title (`SP.suggest` -> chips in `#ve-sugg` under the head:
-  theme = the idea's topic, else the title box). An idea (🎲, a trending chip, the Ideas page) shows as "💡 From the
+  theme = the idea's topic, else the title box). An idea (🎲 or the Ideas page; the Script panel's trending chips were removed the same day) shows as "💡 From the
   idea: ..." (✕ = `noidea`) and goes to the writer as `extra` "The video's angle: ..." (like batch.py) - it was never
   sent before. The real cause of that video's nonsense: `research` took "Trompe-l'oeil" for "Airport Mystery - A
   surreal encounter with a man" because the intro shared one word ("surreal"); now a model-named article needs a word
