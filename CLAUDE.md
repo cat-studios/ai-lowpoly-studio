@@ -3701,3 +3701,19 @@ editor"; they picked "Editor is the page" and "Remove series everywhere"; browse
   surreal encounter with a man" because the intro shared one word ("surreal"); now a model-named article needs a word
   of its NAME in the title or two in its intro (`_stems4`: 3+ letter words cut to 4, so sky / purr count), and the
   cache key has "v2" (old cached lookups are redone). `tests/test_research_guard.py`.
+
+## Generic people: their own voice and a man's look (2026-12-14, the user: "each one of the generic characters needs a
+randomly generated voice, they all have the same voice and some of them look more feminine"; `tests/test_generic_people.py`;
+dev storyboard `zz_check_generic_people` in the park)
+- `actors.person_gender(name, looks, look)`: gender words (`FEMALE_WORDS` / `MALE_WORDS`, + dude / lad / fella /
+  mister), else the hand-set look (trousers = a man), else a fixed coin toss by name (md5). `run_episode.person_look`
+  uses it (a `PANTS_WORDS` name counts as trousers): a man gets `pants` and `hair_style: "short"`; `blender_build`
+  `build_catgirl` draws a short cut (smaller back, no side locks) and no pink cheek blush for `short`.
+- `actors.role_voice(name, looks, voice, look)`: with `look` (the studio body: `speaker_voice` passes the cast's
+  resolved look when its actor is kind generic) a speaker gets a voice from `ROLE_VOICES` (now 11 female / 11 male
+  Edge voices) by that same gender, picked by name, plus its own pitch (-6..+6 Hz) and rate (-6..+6 %). Before, every
+  generic person without a gender word spoke with the default `ACTOR_VOICE` (Eric). Imported / rigged actors without
+  gender words keep their voice (their model's gender isn't known); an actor's own voice always wins.
+- Bug found on the way: a speaking stand-in (`side_character`) brought its actor's ROLE into the person's words - in dev
+  the generic actor "Mom" dressed every stand-in as a woman. The stand-in copy now has `role: ""`.
+

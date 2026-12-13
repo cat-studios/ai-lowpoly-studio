@@ -44,35 +44,64 @@ FEMALE_WORDS = set("""mom mum mother mama mommy grandma granny grandmother nana 
 girl girls wife bride daughter queen princess witch waitress actress nun mrs miss ms she her female girlfriend
 """.split())
 MALE_WORDS = set("""dad father papa daddy grandpa grandfather brother bro uncle man men guy gentleman boy boys husband
-groom son king prince wizard waiter actor mr sir he him male boyfriend""".split())
+groom son king prince wizard waiter actor mr sir he him male boyfriend dude lad fella mister""".split())
 CHILD_WORDS = set("kid kids child children baby toddler little tiny boy girl son daughter".split())
 OLD_WORDS = set("grandma granny grandmother nana grandpa grandfather old elderly".split())
-ROLE_VOICES = {   # several per kind: two cast people of the same kind usually sound different
-    "female": ["en-US-JennyNeural", "en-US-AriaNeural", "en-US-MichelleNeural", "en-GB-SoniaNeural"],
-    "male": ["en-US-EricNeural", "en-US-GuyNeural", "en-US-ChristopherNeural", "en-GB-RyanNeural"],
+ROLE_VOICES = {   # many per kind (+ a little pitch / speed of their own): cast people rarely sound alike
+    "female": ["en-US-JennyNeural", "en-US-AriaNeural", "en-US-MichelleNeural", "en-GB-SoniaNeural", "en-US-AvaNeural",
+               "en-US-EmmaNeural", "en-GB-LibbyNeural", "en-AU-NatashaNeural", "en-CA-ClaraNeural", "en-IE-EmilyNeural",
+               "en-NZ-MollyNeural"],
+    "male": ["en-US-EricNeural", "en-US-GuyNeural", "en-US-ChristopherNeural", "en-GB-RyanNeural", "en-US-AndrewNeural",
+             "en-US-BrianNeural", "en-US-SteffanNeural", "en-GB-ThomasNeural", "en-IE-ConnorNeural",
+             "en-NZ-MitchellNeural", "en-CA-LiamNeural"],
     "old_female": ["en-GB-SoniaNeural"], "old_male": ["en-US-RogerNeural"],
     "girl": ["en-GB-MaisieNeural"], "boy": ["en-GB-MaisieNeural"],
 }
 
 
-def role_voice(name, looks="", voice=None):
+def _seed(name):
+    import hashlib
+    return int(hashlib.md5(str(name).lower().encode()).hexdigest()[:8], 16)
+
+
+def person_gender(name, looks="", look=None):
+    """"female" / "male" for a cast person the studio body plays: their words ("mom", "dude"), else the look they
+    were dressed in (trousers = a man), else a fixed coin toss by name - so the same person always gets the same
+    clothes, hair and voice (the user, 2026-12-14: generic people all sounded alike and many looked feminine)."""
+    ws = set(re.split(r"[^a-z]+", f"{name} {looks}".lower().replace("_", " ")))
+    female, male = ws & FEMALE_WORDS, ws & MALE_WORDS
+    if female or male:
+        return "female" if len(female) >= len(male) else "male"
+    if look:
+        return "male" if look.get("pants") else "female"
+    return ("female", "male")[_seed(name) % 2]
+
+
+def role_voice(name, looks="", voice=None, look=None):
     """The voice a cast person speaks with. An actor's own voice (anything but the generic default) wins; otherwise
-    their name and description pick a female/male/child/elderly Edge voice ("mom" no longer sounds like a man)."""
+    their name and description pick a female/male/child/elderly Edge voice ("mom" no longer sounds like a man).
+    `look` = they're the studio body in that look (a generic actor): no gender words -> the look's / a coin toss's,
+    and each gets their own voice from the pool with a little pitch and speed of their own."""
     voice = dict(voice or ACTOR_VOICE)
     if voice != ACTOR_VOICE:
         return voice
     ws = set(re.split(r"[^a-z]+", f"{name} {looks}".lower().replace("_", " ")))
     female, male = ws & FEMALE_WORDS, ws & MALE_WORDS
-    if not female and not male:
-        return voice
-    kind = "female" if len(female) >= len(male) else "male"
+    if not female and not male and look is None:
+        return voice                                 # an imported / rigged model: its voice isn't guessed
+    kind = person_gender(name, looks, look)
     if ws & OLD_WORDS:
         kind = "old_" + kind
     elif ws & CHILD_WORDS:
         kind = "girl" if kind == "female" else "boy"
     pool = ROLE_VOICES[kind]
-    pick = pool[sum(map(ord, str(name))) % len(pool)]
-    return {**voice, "name": pick, "pitch": "+10Hz" if kind == "boy" else "+0Hz"}
+    if look is None:
+        pick = pool[sum(map(ord, str(name))) % len(pool)]
+        return {**voice, "name": pick, "pitch": "+10Hz" if kind == "boy" else "+0Hz"}
+    k = _seed(name)
+    pitch = (k >> 8) % 13 - 6 + (10 if kind == "boy" else 0)          # -6..+6 Hz
+    rate = (k >> 16) % 13 - 6                                          # -6..+6 %
+    return {**voice, "name": pool[k % len(pool)], "pitch": f"{pitch:+d}Hz", "rate": f"{rate:+d}%"}
 
 
 def slug(text):
