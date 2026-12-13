@@ -46,6 +46,7 @@ SOURCES = {
     "youtube": ("youtube", "▶️ YouTube popular"),
     "reddit": ("reddit", "👽 Reddit"),
     "mine": (None, "✍ Yours"),
+    "ai": (None, "✨ Made up by the AI"),
 }
 NEWS_SECTIONS = ("SCIENCE", "TECHNOLOGY", "HEALTH")
 NEWS_LOCALE = {"US": "hl=en-US&gl=US&ceid=US:en", "GB": "hl=en-GB&gl=GB&ceid=GB:en", "LT": "hl=lt&gl=LT&ceid=LT:lt"}
@@ -627,6 +628,35 @@ def pick_ideas(items, ollama, log=print, batch=30, generous=False):
     return out
 
 
+INVENT = (
+    "You invent ideas for short, funny animated videos for adults where a cute cartoon catgirl answers a curious "
+    "question. Mix the kinds and the subjects (science, nature, animals, space, food, everyday mysteries, history, "
+    "games, pop culture, spooky things). No politics, tragedies, crime, real private people or company brands. Each "
+    "one different from the others and from the ideas you're told already exist. Topic and angle are about the "
+    "subject only - never mention the catgirl. Reply with JSON only: {\"ideas\": [{\"topic\": \"2-6 words\", "
+    "\"angle\": \"the video's angle in one short sentence\", \"template\": \"" + "|".join(TEMPLATE_IDS) + "\"}]}")
+
+
+def invent(ollama, count=8, theme="", known=()):
+    """Ideas made up by the AI, no trending source (Ideas page -> ✨ Generate ideas); `theme` steers them. Each kept
+    one passes the same checks as trending ideas."""
+    import llm
+    ask = (f"Invent {count} ideas" + (f" about: {theme}" if theme else "") + "."
+           + (f"\nAlready there (don't repeat): {'; '.join(list(known)[:40])}" if known else ""))
+    r = llm.chat_json(ollama["url"], ollama["model"], INVENT, ask, 0.9)
+    out = []
+    for x in (r.get("ideas") or []) if isinstance(r, dict) else []:
+        if not isinstance(x, dict):
+            continue
+        topic = re.sub(r"\s+", " ", str(x.get("topic") or "")).strip()[:60]
+        angle = str(x.get("angle") or "").strip()[:200]
+        if not topic or blocked({"text": f"{topic} {angle}", "source": "ai"}) or name_problem(f"{topic}. {angle}", subject=topic):
+            continue
+        out.append({"topic": topic, "angle": angle, "source": "ai", "region": "WW",
+                    "template": x.get("template") if x.get("template") in TEMPLATE_IDS else "what_if"})
+    return out[:count]
+
+
 # --------------------------------------------------------------------------- the database
 def load():
     try:
@@ -707,7 +737,7 @@ def fetch(log=print, only=None):
     12-hour clock; each source's last pull is kept in db["pulled"]."""
     import settings as S
     from progress import report
-    if only and only not in SOURCES or only == "mine":
+    if only and only not in SOURCES or only in ("mine", "ai"):
         raise SystemExit(f"unknown source {only!r}")
     report(0.05, f"Reading {SOURCES[only][1]}" if only else "Reading what's trending")
     items = gather(log, only=only)
@@ -722,7 +752,7 @@ def fetch(log=print, only=None):
         pulled[only] = now
     else:
         db["fetched"] = now
-        pulled.update({k: now for k in SOURCES if k != "mine"})
+        pulled.update({k: now for k in SOURCES if k not in ("mine", "ai")})
     save(db)
     report(1.0, "Done")
     log(f"[ideas] {len(picked)} idea(s) picked from {len(items)} item(s), {new} new - {len(db['ideas'])} in the database")

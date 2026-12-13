@@ -136,7 +136,7 @@ font. Its fonts and icons come with it, so it works without internet on your Wi-
 
 ### Create
 The Create page is the video editor, on a new video or the last one you had open. At the top: the title (a
-question works best), what state it's in, **＋ New**, **📂 Open** (your videos and drafts, with a search),
+question works best; 🎲 next to it picks a random fresh idea and gives it a title), what state it's in, **＋ New**, **📂 Open** (your videos and drafts, with a search),
 **💾 Save** and **🎬 Render**. Under it, the editor (see Videos → ✏️ Edit below: player, panels, timeline).
 - **✍ Script** (the first panel, open on a new video): the **kind of video** (✨ Auto picks it from the title), ✨ Ideas
   for a title from a topic, 🔥 trending ideas, who stars, who else is in it (they talk too), ⭐ regulars, length,
@@ -158,7 +158,8 @@ edited; when Redlib doesn't answer, the free Arctic Shift archive stands in with
 adult posts are included) - turned into video ideas for an adult audience by your AI (no real people, brands or film/game franchises),
 plus your own ideas. Auto-make, the weekly plan and the 🔥 trending cards use Reddit ideas first (after ⭐ starred
 ones). The list refreshes by itself every 12 hours (or press 🔄). Per idea: ✨ Titles (tap a title to
-make a video with it), 🪄 make a video, ☆ star, 🙈 hide. Ideas used for a video are marked used, so
+make a video with it), 🪄 make a video, ☆ star, 🙈 hide. Under "Your own idea", **✨ Generate ideas** has
+the AI make up 8 new ones - about what you typed in the box, or anything (shown as "✨ Made up by the AI"). Ideas used for a video are marked used, so
 you don't repeat yourself. Trending ideas also show up in Create's ✍ Script panel, and among auto-make's topics.
 
 ### Sets

@@ -1000,6 +1000,7 @@ async function editorPage(id, root, preset) {
   m.innerHTML = `<div class="ve-page">
     <div class="ve-pagehead">
       <input type="text" id="ve-title" class="ve-title" aria-label="Title" placeholder="Your video's title - a question works best" value="${esc(ep.title || "")}">
+      <button id="ve-dice" title="A random topic from your ideas, with a title for it">🎲</button>
       <span class="muted small" id="ve-state"></span>
       <div class="btns ve-filebtns">
         <button id="ve-new" title="Start a new video">＋ New</button>
@@ -1013,6 +1014,19 @@ async function editorPage(id, root, preset) {
   if (id) localStorage.setItem("lp_edit", id);
   $("#ve-new", m).onclick = () => { location.hash = "#create/new"; };
   $("#ve-open", m).onclick = guard(() => openEpisodePicker());
+  $("#ve-dice", m).onclick = guard(async (e) => busy(e.currentTarget, "🎲", async () => {   // a random idea -> a title
+    const list = (await api("GET", "/api/ideas/fresh?n=30")).ideas || [];
+    if (!list.length) return toast("No fresh ideas yet - get some on the 💡 Ideas page", true);
+    const it = list[Math.floor(Math.random() * list.length)];
+    let titles = it.titles || [];
+    if (!titles.length) titles = await api("POST", `/api/ideas/${encodeURIComponent(it.id)}/titles`, { model: CS.model })
+      .then((r) => r.titles || [], () => []);
+    if (!titles.length) titles = [it.topic];             // no AI: the topic itself
+    ep.title = titles[Math.floor(Math.random() * titles.length)];
+    $("#ve-title", m).value = ep.title;
+    SP.useIdea(it);
+    toast(`🎲 ${it.topic}`);
+  }));
   $("#ve-save", m).onclick = guard(async () => {
     const r = await save();
     state();
