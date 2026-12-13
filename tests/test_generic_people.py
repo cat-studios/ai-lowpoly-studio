@@ -46,5 +46,27 @@ class GenericPeople(unittest.TestCase):
         self.assertEqual(A.role_voice("construction_worker", "", A.ACTOR_VOICE), A.ACTOR_VOICE)   # no look: not guessed
 
 
+class ModelsOnlyForTheirRole(unittest.TestCase):
+    """Your models (Assets -> Actors) play only people their role is about; everyone else is a generic actor."""
+    ACTORS = [{"id": "harry", "name": "Harry", "role": "Construction", "kind": "imported"},
+              {"id": "paul", "name": "Paul", "role": "business, man, suit", "kind": "imported"},
+              {"id": "mathew", "name": "Mathew", "role": "beach, surfer", "kind": "imported"}]
+
+    def pick(self, who):
+        from unittest import mock
+        with mock.patch.object(A, "all_actors", return_value=self.ACTORS):
+            return (A.pick(who) or {}).get("id")
+
+    def test_role_and_its_other_words(self):
+        self.assertEqual(self.pick("construction_worker"), "harry")
+        self.assertEqual(self.pick("builder"), "harry")
+        self.assertEqual(self.pick("business_man"), "paul")
+        self.assertEqual(self.pick("sailor"), "mathew")
+
+    def test_plain_people_words_are_not_enough(self):
+        for who in ("old_man", "worker", "guy", "stranger", "factory_worker", "beach_towel"):
+            self.assertIsNone(self.pick(who), who)
+
+
 if __name__ == "__main__":
     unittest.main()

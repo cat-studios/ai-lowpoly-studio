@@ -27,16 +27,17 @@ class Guests(unittest.TestCase):
         self.assertEqual(fit("Why does one investor's stock choice outlast the market?"), "business_man")
         self.assertEqual(fit("How deep is the deepest ocean trench?"), "beach_dude")
         self.assertEqual(fit("How tall were the pyramids originally?"), "construction_worker")
-        self.assertEqual(fit("What if every dinosaur woke up?"), "silly_dragon")
-        self.assertEqual(fit("What lies under the surface of the Moon?"), "adventure_man")
+        self.assertEqual(fit("What if a dragon guarded your fridge?"), "silly_dragon")
+        self.assertEqual(fit("What lies at the bottom of the deepest cave?"), "adventure_man")
+        self.assertIsNone(fit("What lies under the surface of the Moon?"))      # only clearly related topics (2026-12-14)
+        self.assertIsNone(fit("What if cats ran the post office?"))
         self.assertEqual(fit("What if a cat hosted the whole Christmas dinner?"), "mom")
         self.assertIsNone(fit("Why do we yawn?"))
 
     def test_chance(self):
         self.assertIsNone(autopick.pick_guest("stock market", REGULARS, 0))
         self.assertEqual(autopick.pick_guest("stock market", REGULARS, 100)["id"], "business_man")
-        self.assertIn(autopick.pick_guest("yawning", REGULARS, 100, random.Random(2))["id"],
-                      {a["id"] for a in REGULARS})               # no fit: any of them
+        self.assertIsNone(autopick.pick_guest("yawning", REGULARS, 100, random.Random(2)))   # no fit: nobody (2026-12-14)
         self.assertIsNone(autopick.pick_guest("stock market", [], 100))
 
     def test_items(self):

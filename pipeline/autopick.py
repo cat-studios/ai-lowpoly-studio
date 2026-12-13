@@ -15,17 +15,21 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 # a regular's role words -> words in a title / topic that call for them
+# what each kind of regular is for - ONLY these topics bring them in (the user, 2026-12-14: "Harry the construction
+# worker should ONLY be used in videos relating to construction"); a word that's merely nearby ("office" in post
+# office, "moon" for an explorer) isn't one
 GUEST_TOPICS = {
-    "business boss suit office manager": "money stock stocks market bank business office job jobs work boss invest investor "
-                                         "price prices sale company economy tax rich coin coins shop store",
+    "business boss suit office manager": "money stock stocks market bank business boss invest investor investing "
+                                         "company companies economy tax taxes rich wealth billionaire ceo",
     "beach surfer surf sailor": "beach ocean oceans sea seas surf wave waves island shark sharks sand summer swim tide "
                                 "whale whales coral reef trench octopus octopuses",
-    "construction worker builder": "build building built house houses brick bricks bridge tower pyramid pyramids "
-                                   "construction road roads crane wall walls concrete machine machines",
+    "construction worker builder": "build building buildings built builder house houses brick bricks bridge bridges "
+                                   "tower towers skyscraper skyscrapers pyramid pyramids construction road roads crane "
+                                   "cranes concrete cement scaffolding bulldozer excavator demolition",
     "dragon creature monster": "dragon dragons myth myths legend legends fantasy magic castle knight monster monsters "
-                               "dinosaur dinosaurs volcano volcanoes fire wizard",
-    "adventure explorer": "space moon planet planets mars explore explorer jungle adventure mountain mountains treasure "
-                          "map desert cave caves pole travel voyager comet asteroid",
+                               "wizard",
+    "adventure explorer": "explore explorer explorers expedition jungle adventure adventures mountain mountains treasure "
+                          "map desert cave caves pole safari climb climbing",
     "mom mother family": "home family mom mother cook cooking kitchen birthday christmas sleep bedtime school homework "
                          "dinner breakfast holiday baby chores",
 }
@@ -51,11 +55,13 @@ def guest_fit(text, regulars):
 
 
 def pick_guest(text, regulars, chance, rng=random):
-    """A regular for a video by chance (0-100 %): the one who fits the topic, else any of them. None = just her."""
+    """A regular for a video by chance (0-100 %): only the one who fits the topic - none fits = None (just her, and
+    any other people are generic actors). The user, 2026-12-14: Harry the construction worker only in videos about
+    construction; before, a topic nobody fitted got any of them."""
     regulars = [a for a in regulars or [] if a.get("id")]
     if not regulars or rng.random() * 100 >= max(0.0, min(100.0, float(chance or 0))):
         return None
-    return guest_fit(text, regulars) or rng.choice(regulars)
+    return guest_fit(text, regulars)
 
 
 def recent_kinds(n=40, folder=None):
