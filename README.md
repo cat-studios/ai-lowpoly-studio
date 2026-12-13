@@ -136,10 +136,11 @@ font. Its fonts and icons come with it, so it works without internet on your Wi-
 
 ### Create
 The Create page is the video editor, on a new video or the last one you had open. At the top: the title (a
-question works best; 🎲 next to it picks a random fresh idea and gives it a title), what state it's in, **＋ New**, **📂 Open** (your videos and drafts, with a search),
+question works best; 🎲 next to it picks a random fresh idea and gives it a title, ✨ Titles suggests titles - about
+that idea, or about what you typed), what state it's in, **＋ New**, **📂 Open** (your videos and drafts, with a search),
 **💾 Save** and **🎬 Render**. Under it, the editor (see Videos → ✏️ Edit below: player, panels, timeline).
-- **✍ Script** (the first panel, open on a new video): the **kind of video** (✨ Auto picks it from the title), ✨ Ideas
-  for a title from a topic, 🔥 trending ideas, who stars, who else is in it (they talk too), ⭐ regulars, length,
+- **✍ Script** (the first panel, open on a new video): the **kind of video** (✨ Auto picks it from the title), the
+  idea the video comes from (💡 - the writer follows it; ✕ drops it), 🔥 trending ideas to start from, who stars, who else is in it (they talk too), ⭐ regulars, length,
   places (one place / a little journey / let the AI decide), vibe, a note, 🧠 brain rot mode. **✨ Write the script**
   - or write it yourself - then **🎬 Direct it** makes the shots (↩ Undo brings the old ones back). Fact kinds get
   **🔎 Check facts** (Wikipedia; ✏ Use the fixed lines).

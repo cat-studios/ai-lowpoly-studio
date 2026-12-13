@@ -3692,3 +3692,12 @@ editor"; they picked "Editor is the page" and "Remove series everywhere"; browse
   count}` -> `ideas.invent` (`INVENT` prompt, the optional "Guide the AI" box `#id-guide` as the theme, the newest 60 topics as "don't repeat",
   `blocked` + `name_problem` like trending ones) -> source `ai` ("✨ Made up by the AI"; never a fetch button / pulled
   time); Ollama off = 503 with a plain message. `tests/test_ideas_generate.py`.
+- **Title area reworked + the writer follows the idea** (the user, 2026-12-13: "the script was writing nonsense till I
+  put the title into 'anything the AI should know'"; "the title and 'need a title' is confusing"): the Script panel's
+  topic box + ✨ Ideas are gone; ✨ Titles sits beside the title (`SP.suggest` -> chips in `#ve-sugg` under the head:
+  theme = the idea's topic, else the title box). An idea (🎲, a trending chip, the Ideas page) shows as "💡 From the
+  idea: ..." (✕ = `noidea`) and goes to the writer as `extra` "The video's angle: ..." (like batch.py) - it was never
+  sent before. The real cause of that video's nonsense: `research` took "Trompe-l'oeil" for "Airport Mystery - A
+  surreal encounter with a man" because the intro shared one word ("surreal"); now a model-named article needs a word
+  of its NAME in the title or two in its intro (`_stems4`: 3+ letter words cut to 4, so sky / purr count), and the
+  cache key has "v2" (old cached lookups are redone). `tests/test_research_guard.py`.
