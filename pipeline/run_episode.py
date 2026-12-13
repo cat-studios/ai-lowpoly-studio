@@ -475,7 +475,8 @@ def speaker_voice(ep, cfg, shot):
         if info.get("self_of"):                   # her past / future self: her own voice
             return S.layered_voice(cfg["voice"], ep["character"].get("voice"), ep.get("voice"))
         act = AC.get(info.get("actor") or AC.GENERIC_ID) or AC.get(AC.GENERIC_ID)
-        own = AC.role_voice(sp, info.get("looks", ""), act.get("voice"))     # "mom" gets a woman's voice
+        body = act.get("kind") == "generic" and info.get("type", "person") == "person"   # the studio body: its look decides
+        own = AC.role_voice(sp, info.get("looks", ""), act.get("voice"), (info.get("look") or {}) if body else None)
         return S.layered_voice(cfg["voice"], own)
     prof = next((c for c in ep.get("co_stars") or [] if c["id"] == sp), None) if sp else None
     if prof:
@@ -1371,8 +1372,16 @@ def person_look(who, info):
     words = f"{who} {info.get('looks', '')}".lower().replace("_", " ")
     look = {"hair": rng.choice(HAIR), "skin": rng.choice(SKIN), "dress": rng.choice(CLOTHES),
             "shoes": "#2a2226", "eyes": "#2a2a40", "mouth": "#7a2a3a"}
-    if any(re.search(rf"\b{w}\b", words) for w in PANTS_WORDS) and not any(re.search(rf"\b{w}\b", words) for w in DRESS_WORDS):
+    import actors as AC
+    hand0 = info.get("look") or {}
+    dress_words = any(re.search(rf"\b{w}\b", words) for w in DRESS_WORDS)
+    pants_words = any(re.search(rf"\b{w}\b", words) for w in PANTS_WORDS) and not dress_words
+    male = AC.person_gender(who, info.get("looks", ""),          # the same answer the voice gets (from the look)
+                            hand0 or ({"pants": True} if pants_words else None)) == "male"
+    if (male or pants_words) and not dress_words:
         look["pants"] = rng.choice(["#2b3a73", "#3a3a40", "#5a4a3a", "#26232a"])
+    if male and not re.search(r"\blong[\s-]+hair", words):
+        look["hair_style"] = "short"
     for col, part in re.findall(r"\b(" + "|".join(catalog.CAST_COLORS) + r")[\s-]+(\w+)", words):
         hexc = catalog.CAST_COLORS[col]
         if part in ("hair", "haired", "beard"):
@@ -1987,7 +1996,7 @@ def resolve_cast(ep, cfg, log=print):
             # are posed background figures with no animation, for people who don't speak
             side = AC.side_character(who, info.get("looks") or "") or AC.get(AC.GENERIC_ID)
             if side:
-                act = dict(side, look={})                # a generic body in new colours (from the name/looks)
+                act = dict(side, look={}, role="")       # a generic body in new colours; its own role isn't theirs
                 log(f"  cast: {who} speaks, no actor's role fits - a generic actor ({side['name']}) in their own colours")
         if act and act["kind"] == "imported":        # a real model: it moves as a whole, like a thing
             info["type"] = "thing"

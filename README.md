@@ -266,7 +266,9 @@ never.
   pack left plain grey get colours from their names ("Red", "Windows", "Lights").
 - **🧍 Actors** - the people who join her in a video (a mom, a store clerk…), each with a voice. Three kinds:
   - **Generic body** (listed first) - the studio's own body in colours you pick. When someone speaks and none of your
-    actors' roles fits them, a generic actor plays them in new colours (the same name keeps the same colours).
+    actors' roles fits them, a generic actor plays them in new colours, as a man or a woman (from their name - "mom", "dude" - else
+    at random: men get trousers and short hair), with a voice of their own to match. The same name always keeps the
+    same colours, look and voice.
   - **Rigged model** - a VRoid character like the main ones: **📤 Upload a VRoid model (.vrm)** and it walks, talks
     with its mouth and faces, and poses like the catgirl. Best for regulars.
   - **Imported model** - any of your imported models; ones from an animated pack play their own clips (idle, walk,

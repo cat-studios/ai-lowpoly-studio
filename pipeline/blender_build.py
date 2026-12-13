@@ -409,8 +409,10 @@ def build_catgirl(look, cat=True):
     prim("ico", "head", (0, 0, 0.27), (0.27, 0.26, 0.26), color=c["skin"], parent=hd, subdivisions=2)
     prim("ico", "hair", (0, 0.07, 0.33), (0.29, 0.27, 0.27), color=c["hair"], parent=hd, subdivisions=1)
     prim("cube", "bangs", (0, -0.2, 0.43), (0.23, 0.06, 0.07), color=c["hair"], parent=hd, rot=(0.35, 0, 0))
-    prim("cube", "hair_back", (0, 0.2, 0.08), (0.24, 0.08, 0.3), color=c["hair"], parent=hd)
-    for side, x in (("L", 1), ("R", -1)):
+    short = c.get("hair_style") == "short"            # a man's cut: no long back, no side locks
+    prim("cube", "hair_back", (0, 0.2, 0.22) if short else (0, 0.2, 0.08), (0.22, 0.07, 0.14) if short else (0.24, 0.08, 0.3),
+         color=c["hair"], parent=hd)
+    for side, x in (() if short else (("L", 1), ("R", -1))):
         prim("cube", f"side_lock_{side}", (0.24 * x, -0.06, 0.12), (0.05, 0.07, 0.2), color=c["hair"], parent=hd)
     # face
     R.eyes, R.brows, R.brow_z = [], [], 0.37
@@ -424,8 +426,9 @@ def build_catgirl(look, cat=True):
         b = empty(f"brow_{side}", hd, (x, -0.245, R.brow_z))
         prim("cube", f"browmesh_{side}", (0, 0, 0), (0.05, 0.01, 0.011), color="#5a2a40", parent=b, unlit=True)
         R.brows.append(b)
-        prim("uv", f"blush_{side}", (x * 1.7, -0.225, 0.16), (0.04, 0.01, 0.022), color="#ff9db5", parent=hd,
-             unlit=True, segments=6, ring_count=4)
+        if not short:                                 # pink cheeks read as a girl's face on the men
+            prim("uv", f"blush_{side}", (x * 1.7, -0.225, 0.16), (0.04, 0.01, 0.022), color="#ff9db5", parent=hd,
+                 unlit=True, segments=6, ring_count=4)
     R.mouth = empty("mouth", hd, (0, -0.258, 0.13))
     prim("cube", "mouthmesh", (0, 0, 0), (0.06, 0.012, 0.016), color=c["mouth"], parent=R.mouth, unlit=True)
     # cat ears
