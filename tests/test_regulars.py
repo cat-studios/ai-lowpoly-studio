@@ -43,16 +43,13 @@ class Regulars(unittest.TestCase):
         self.assertEqual(shots[1]["speaker"], "grandma_rose")
 
     def test_speaking_people_are_played_by_actors(self):
-        mine = [{"id": "generic_human", "builtin": True},
-                {"id": "candycane_lady", "name": "Candycane Lady", "role": "", "description": "", "kind": "imported"},
-                {"id": "lady", "name": "Shop lady", "role": "", "description": "", "kind": "generic"},
-                {"id": "store_clerk", "name": "Store clerk", "role": "store clerk", "description": "", "kind": "generic"}]
+        # nobody's role fits: the built-in Generic male / female (2026-12-14), never one of your own actors
+        mine = [{"id": "lady", "name": "Shop lady", "role": "", "description": "", "kind": "generic"}]
         with mock.patch.object(AC, "all_actors", lambda: mine):
-            self.assertEqual(AC.side_character("mom")["id"], "lady")            # a generic woman, never an imported one
-            self.assertEqual(AC.side_character("grandpa")["kind"], "generic")
+            self.assertEqual(AC.side_character("mom")["id"], AC.GENERIC_FEMALE)
+            self.assertEqual(AC.side_character("grandpa")["id"], AC.GENERIC_MALE)
             self.assertEqual(AC.side_character("neighbour")["id"], AC.side_character("neighbour")["id"])
-        with mock.patch.object(AC, "all_actors", lambda: mine[:1]):
-            self.assertIsNone(AC.side_character("mom"))                                # no actors: the studio body
+        self.assertEqual(AC.get(AC.GENERIC_ID)["id"], AC.GENERIC_MALE)                # older videos still resolve
 
     def test_they_remember_what_they_said(self):
         import json

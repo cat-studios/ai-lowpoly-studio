@@ -474,9 +474,10 @@ def speaker_voice(ep, cfg, shot):
         info = ep["cast"][sp] or {}
         if info.get("self_of"):                   # her past / future self: her own voice
             return S.layered_voice(cfg["voice"], ep["character"].get("voice"), ep.get("voice"))
-        act = AC.get(info.get("actor") or AC.GENERIC_ID) or AC.get(AC.GENERIC_ID)
+        act = AC.get(info.get("actor") or "") or AC.side_character(sp, info.get("looks", ""))
         body = act.get("kind") == "generic" and info.get("type", "person") == "person"   # the studio body: its look decides
-        own = AC.role_voice(sp, info.get("looks", ""), None if info.get("stand_in") else act.get("voice"),
+        looks = f"{info.get('looks', '')} {act.get('role', '') if act.get('builtin') else ''}"   # "man" / "woman"
+        own = AC.role_voice(sp, looks, None if info.get("stand_in") else act.get("voice"),
                             (info.get("look") or {}) if body else None)
         return S.layered_voice(cfg["voice"], own)
     prof = next((c for c in ep.get("co_stars") or [] if c["id"] == sp), None) if sp else None
@@ -1995,10 +1996,10 @@ def resolve_cast(ep, cfg, log=print):
         if info["type"] == "person" and speaks and not info.get("actor") and (not act or act.get("builtin")):
             # speaking people come from your Actors (the user): one of them, not a random imported person - those
             # are posed background figures with no animation, for people who don't speak
-            side = AC.side_character(who, info.get("looks") or "") or AC.get(AC.GENERIC_ID)
+            side = AC.side_character(who, info.get("looks") or "")       # Generic male / female
             if side:
-                act = dict(side, look={}, role="")       # a generic body in new colours; its own role isn't theirs
-                info["stand_in"] = True                  # ...nor its voice: each stand-in gets their own
+                act = dict(side, look={})                # random colours of their own (person_look, by name)
+                info["stand_in"] = True                  # and a voice of their own
                 log(f"  cast: {who} speaks, no actor's role fits - a generic actor ({side['name']}) in their own colours")
         if act and act["kind"] == "imported":        # a real model: it moves as a whole, like a thing
             info["type"] = "thing"
@@ -2018,7 +2019,9 @@ def resolve_cast(ep, cfg, log=print):
                 info.pop("look", None)
                 log(f"  cast: {who} (imported person '{pd['name']}')")
         if info["type"] == "person":
-            act = act if act and act["kind"] != "imported" else AC.get(AC.GENERIC_ID)
+            act = act if act and act["kind"] != "imported" else AC.side_character(who, info.get("looks") or "")
+            if act.get("builtin"):
+                act = dict(act, look={})                 # the built-in male / female: random colours each
             info["actor"] = act["id"]
             had_height = "height" in info             # an explicit height wins over the actor's build
             looks = " ".join(filter(None, [info.get("looks"), act.get("role")]))

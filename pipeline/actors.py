@@ -1,6 +1,6 @@
 """
 Actors: the extra people (and things with people's shapes) that appear in scenes - a store clerk, a customer,
-a generic human. They are NOT main characters: those live in assets/characters (the catgirl and co-stars).
+Generic male / female. They are NOT main characters: those live in assets/characters (the catgirl and co-stars).
 
 An actor is one JSON file in assets/actors/<id>.json:
     name        "Store clerk"
@@ -19,7 +19,7 @@ An actor is one JSON file in assets/actors/<id>.json:
     gag         a running gag ("always losing her glasses") - the writer works it in
     history     what they said in their last videos, kept by the render (remember) - the writer may call back
     voice       their own voice (kept when the actor is edited, so a regular always sounds the same)
-    builtin     true for the generic human that always exists (not stored as a file)
+    builtin     true for Generic male / female, which always exist (not stored as a file)
 
 Deleting an actor moves its file to assets/actors/.trash - nothing is hard-deleted.
 """
@@ -64,12 +64,19 @@ def _seed(name):
     return int(hashlib.md5(str(name).lower().encode()).hexdigest()[:8], 16)
 
 
+NOT_MAN = {"human", "humans", "german", "germans", "shaman", "roman", "romans", "caiman", "ottoman", "talisman",
+           "superhuman", "cayman", "doberman", "batman", "pacman", "walkman", "omen", "amen", "ramen", "semen", "women"}
+
+
 def person_gender(name, looks="", look=None):
     """"female" / "male" for a cast person the studio body plays: their words ("mom", "dude"), else the look they
     were dressed in (trousers = a man), else a fixed coin toss by name - so the same person always gets the same
     clothes, hair and voice (the user, 2026-12-14: generic people all sounded alike and many looked feminine)."""
     ws = set(re.split(r"[^a-z]+", f"{name} {looks}".lower().replace("_", " ")))
     female, male = ws & FEMALE_WORDS, ws & MALE_WORDS
+    female |= {w for w in ws if re.fullmatch(r"\w+wom[ae]n", w)}                  # policewoman
+    male |= {w for w in ws if re.fullmatch(r"\w+m[ae]n", w) and not w.endswith(("woman", "women"))   # mailman
+             and w not in NOT_MAN}
     if female or male:
         return "female" if len(female) >= len(male) else "male"
     if look:
@@ -112,11 +119,22 @@ def words(text):
     return {w for w in re.split(r"[^a-z0-9]+", str(text or "").lower()) if w and w not in NOISE and len(w) > 1}
 
 
-BUILTIN = {
-    "id": GENERIC_ID, "name": "Generic human", "role": "anyone", "kind": "generic", "builtin": True,
-    "description": "The studio's own body in plain clothes. Used for any extra person nobody else matches.",
-    "look": {}, "height": 1.0, "voice": dict(ACTOR_VOICE),
-}
+# the built-in stand-ins (the user, 2026-12-14: "Generic Male and Female instead [of Generic human] ... randomize how
+# they look"): anyone no actor of yours plays is one of these two, in colours of their own (run_episode.person_look,
+# by name) and a voice of their own (role_voice). "generic_human" (older videos) still resolves - to the male one.
+GENERIC_MALE, GENERIC_FEMALE = "generic_male", "generic_female"
+BUILTINS = [
+    {"id": GENERIC_MALE, "name": "Generic male", "role": "man", "kind": "generic", "builtin": True,
+     "description": "The studio's own body as a man, in random colours. Plays any man nobody else matches.",
+     "look": {}, "card_look": {"dress": "#4a6fa5", "pants": "#2b2f3a", "hair": "#3a2d2a"},
+     "height": 1.0, "voice": dict(ACTOR_VOICE)},
+    {"id": GENERIC_FEMALE, "name": "Generic female", "role": "woman", "kind": "generic", "builtin": True,
+     "description": "The studio's own body as a woman, in random colours. Plays any woman nobody else matches.",
+     "look": {}, "card_look": {"dress": "#c4577a", "skirt": True, "hair": "#6a3a2a"},
+     "height": 1.0, "voice": dict(ACTOR_VOICE)},
+]
+BUILTIN = BUILTINS[0]          # (older callers)
+BUILTIN_IDS = {GENERIC_ID, GENERIC_MALE, GENERIC_FEMALE}
 
 
 def _load(path):
@@ -143,7 +161,7 @@ def _load(path):
 
 def all_actors():
     """Built-in first, then the saved actors by name."""
-    out = [dict(BUILTIN)]
+    out = [dict(b) for b in BUILTINS]
     if DIR.exists():
         saved = [a for a in (_load(p) for p in sorted(DIR.glob("*.json"))) if a]
         out += sorted(saved, key=lambda a: a["name"].lower())
@@ -151,6 +169,8 @@ def all_actors():
 
 
 def get(aid):
+    if aid == GENERIC_ID:                              # the old single built-in
+        return dict(BUILTINS[0])
     for a in all_actors():
         if a["id"] == aid:
             return a
@@ -176,9 +196,9 @@ def _tags(a):
 
 def pick(who, explicit=None, looks="", person=False):
     """The actor for a cast name: the one named by `explicit`, else the one whose name or role matches the
-    cast name (at least half its words), else the generic human when `person` is true, else None."""
+    cast name (at least half its words), else Generic male / female when `person` is true, else None."""
     if explicit:
-        return get(explicit) or (BUILTIN if explicit == GENERIC_ID else None)
+        return get(explicit)
     want = words(who) - PLAIN_PEOPLE
     head = [w for w in re.split(r"[^a-z0-9]+", str(who or "").lower()) if w in want][-1:]
     best, best_ratio = None, 0.0
@@ -191,7 +211,7 @@ def pick(who, explicit=None, looks="", person=False):
             best, best_ratio = a, ratio
     if best:
         return best
-    return dict(BUILTIN) if person else None
+    return side_character(who, looks) if person else None
 
 
 def model_choices():
@@ -242,8 +262,8 @@ def save(data, aid=None):
     if kind == "imported" and not data.get("model_id"):
         raise ValueError("pick an imported model for this actor")
     aid = aid or slug(name) or f"actor_{int(time.time())}"
-    if aid == GENERIC_ID:
-        raise ValueError("that name is reserved for the built-in generic human")
+    if aid in BUILTIN_IDS:
+        raise ValueError("that name is reserved for the built-in generic actors")
     rec = {"name": name, "role": str(data.get("role") or "").strip()[:60],
            "description": str(data.get("description") or "").strip()[:600], "kind": kind,
            "height": round(max(0.5, min(1.6, float(data.get("height") or 1.0))), 2),
@@ -278,25 +298,11 @@ def save(data, aid=None):
 
 
 def side_character(who, looks=""):
-    """A GENERIC actor of yours (the studio body) for a speaking cast person no actor's role matches ("mom", "a
-    grumpy neighbour") - the user: imported people are for people who don't speak, and a role that doesn't fit gets
-    a generic actor with random colours (run_episode does the colours), not a random imported character. Prefers
-    one of the same kind (woman / man / child, from the words); the same name always gets the same one. None when
-    you have no generic actors (the built-in generic human plays them)."""
-    import hashlib
-    mine = [a for a in all_actors() if not a.get("builtin") and a.get("kind") == "generic"]
-    if not mine:
-        return None
-    want = words(f"{who} {looks}")
-    kind = ("child" if want & CHILD_WORDS else "female" if want & FEMALE_WORDS else
-            "male" if want & MALE_WORDS else None)
-
-    def kind_of(a):
-        ws = words(f"{a.get('name')} {a.get('role')} {a.get('description')}")
-        return "child" if ws & CHILD_WORDS else "female" if ws & FEMALE_WORDS else "male" if ws & MALE_WORDS else None
-    pool = [a for a in mine if kind and kind_of(a) == kind] or [a for a in mine if kind_of(a) is None] or mine
-    k = int(hashlib.md5(str(who).encode()).hexdigest()[:8], 16)
-    return sorted(pool, key=lambda a: a["id"])[k % len(pool)]
+    """The built-in Generic male / female for a cast person no actor's role matches ("a grumpy neighbour"): the
+    gender from their words, else a coin toss by name (person_gender) - the same name always gets the same one.
+    run_episode gives them random colours. (Until 2026-12-14 one of YOUR generic actors stood in - Customer, Store
+    clerk; now those only play their own role.)"""
+    return dict(BUILTINS[0] if person_gender(who, looks) == "male" else BUILTINS[1])
 
 
 def regulars():
@@ -364,7 +370,7 @@ def from_cast(who, info, name="", episode=""):
     data = {"name": name or who.replace("_", " ").title(), "role": who.replace("_", " "),
             "description": str(info.get("looks") or "")[:600], "regular": True, "from_video": episode}
     d = info.get("def") or {}
-    if info.get("actor") and info["actor"] != GENERIC_ID and get(info["actor"]):
+    if info.get("actor") and info["actor"] not in BUILTIN_IDS and get(info["actor"]):
         base = get(info["actor"])                        # already played by one of your actors: copy it
         data.update(kind=base["kind"], look=base.get("look") or {}, height=base.get("height", 1.0))
         for k in ("model", "model_id"):
@@ -380,8 +386,8 @@ def from_cast(who, info, name="", episode=""):
 
 
 def remove(aid):
-    if aid == GENERIC_ID:
-        raise ValueError("the generic human can't be removed")
+    if aid in BUILTIN_IDS:
+        raise ValueError("the built-in generic actors can't be removed")
     src = DIR / f"{aid}.json"
     if not src.exists():
         raise ValueError("no such actor")
