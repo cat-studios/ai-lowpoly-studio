@@ -633,8 +633,9 @@ document.addEventListener("click", async (e) => {
   }
 });
 
-const VE_TABS = [["timeline", "▶ Timeline"], ["scenes", "🎬 Scenes"], ["shots", "🎞 Shots"], ["look", "🎨 Look & filters"], ["text", "🔤 Text"],
-  ["brand", "🏷 Watermark & end"], ["sound", "🎵 Music & sound"], ["things", "👥 Who & what appears"]];
+// the editor's panels beside the player (web/js/vtimeline.js): the picked clip, then the video's own settings
+const VE_PANELS = [["clip", "✏", "Clip"], ["scenes", "🗺", "Scenes"], ["look", "🎨", "Look"], ["text", "🔤", "Text"],
+  ["brand", "🏷", "Brand"], ["sound", "🎵", "Sound"], ["cast", "👥", "Cast"]];
 const VE_CORNERS = ["top-left", "top-right", "bottom-left", "bottom-right", "under-captions"];
 const VE_MODES = ["words", "line"];
 const VE_HEX = (c) => "#" + c.map((v) => Math.round(v * 255).toString(16).padStart(2, "0")).join("");
@@ -712,9 +713,7 @@ async function openVideoEditor(id) {
     return `<div class="shot" data-i="${i}" style="border-top:1px solid var(--line);padding:8px 0">
       <div style="display:flex;gap:6px;align-items:center">
         <span class="num">${i + 1}</span>
-        <input type="text" data-act="shot" data-k="line" placeholder="What she says (empty = silent)" value="${esc(s.line || "")}" style="flex:1">
-        <button data-mv="up" title="Move up">↑</button><button data-mv="down" title="Move down">↓</button>
-        <button data-mv="del" class="danger" title="Remove this shot">✕</button></div>
+        <input type="text" data-act="shot" data-k="line" placeholder="What she says (empty = silent)" value="${esc(s.line || "")}" style="flex:1"></div>
       <div class="row">
         <label>Scene (place)<select data-act="shot" data-k="set">${sceneOpts(s.set || "", "same as the video")}</select></label>
         <label>Camera<select data-act="shot" data-k="camera">${options(Object.keys(cat().cameras), s.camera || "medium")}</select></label>
@@ -742,13 +741,15 @@ async function openVideoEditor(id) {
           <button data-act="run-gen" data-run="${n}">✨ Make a new place for these shots</button></div>
         <ul class="small" style="margin:8px 0 0;padding-left:18px">${r.idx.map((i) => `<li>${i + 1}. ${esc(ep.shots[i].line || "(no line)")}</li>`).join("")}</ul></div>`).join("");
     return `<p class="muted small" style="margin-top:0">Each card is one scene: the shots in the same place. Change the place for a whole card, or make a new place
-        from a description (it's made now and shown here). Shots can also get their own place on the Shots tab.</p>
-      ${cards || '<p class="muted">No shots yet - add some on the Shots tab.</p>'}`;
+        from a description (it's made now and shown here). A single shot can get its own place in its Clip panel.</p>
+      ${cards || '<p class="muted">No shots yet - ➕ Shot under the player adds one.</p>'}`;
   };
-  const drawShots = () => `${ep.shots.map(shotRow).join("") || '<p class="muted">No shots.</p>'}
-    <div class="btns"><button data-act="add-shot">＋ Add shot</button></div>`;
-  const drawLook = () => `<label>Look preset<select data-act="look-preset">${pairOpts([["", "Global look (your settings)"],
-      ...Object.keys(META.presets).map((k) => [k, k])], ep.look_preset || "")}</select></label>
+  // look presets as picture cards (web/looks/<slug>.jpg, made by pipeline/look_previews.py)
+  const lookSlug = (p) => p.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+  const drawLook = () => `<div class="look-cards ve-looks">
+      <button class="look-card ${ep.look_preset ? "" : "on"}" data-act="look-card" data-v=""><span class="ve-look-none">Your settings</span><b>Global look</b></button>
+      ${Object.keys(META.presets).map((p) => `<button class="look-card ${ep.look_preset === p ? "on" : ""}" data-act="look-card" data-v="${esc(p)}">
+        <img src="/static/looks/${lookSlug(p)}.jpg" alt="" loading="lazy"><b>${esc(p)}</b></button>`).join("")}</div>
     <p class="muted small">Tick a setting to change it for this video only. Everything else comes from the preset.</p>
     <div style="${VE_GRID}">${fieldRows("look", D.look, ep.look || {})}</div>`;
   const drawText = () => `<label>Video language<select data-act="lang">${pairOpts([["", `Settings default (${langName(META.settings.language)})`],
@@ -803,7 +804,7 @@ async function openVideoEditor(id) {
       <h4 style="margin:16px 0 4px">Background sound</h4>
       <select data-act="ambience">${pairOpts([["auto", "Automatic (by place)"], ["", "No background sound"],
         ...sfxKind("ambience").map((k) => [k, META.sfx[k].label])], ambCur)}</select>
-      <p class="muted small">Sound effects are chosen per shot on the Shots tab.</p>`;
+      <p class="muted small">Sound effects are chosen per shot: click a shot, then Sound effect in its Clip panel.</p>`;
   };
   // 👥 who and what appears (the user, 2026-11-28: "a bystander spawns in and I want to remove it, or change its
   // model"): every person / thing with 🗑 remove, 📦 a model of yours, 🧍 an actor (people), ✨ its own (things);
@@ -903,11 +904,10 @@ async function openVideoEditor(id) {
         ${on.length ? `<h4 style="margin:10px 0 4px">Comes on / goes in this shot</h4>${on.map(([e, k]) => `<div class="tl-ev">
           <span>${esc(titleCase(e.who || ""))} <span class="muted small">${esc(e.do || "")}</span></span>
           <button class="danger" data-ev="${k}" title="Take this out of the shot">🗑</button></div>`).join("")}` : ""}
-        <p class="muted small" style="margin-top:10px">To change who or what plays someone, use 👥 Who &amp; what appears.</p>`;
+        <p class="muted small" style="margin-top:10px">To change who or what plays someone, use the 👥 Cast panel.</p>`;
   };
   const bindFix = (root, i, after) => {
     const s = ep.shots[i];
-    $$(".shot [data-mv]", root).forEach((b) => { b.style.display = "none"; });   // moving / deleting: the timeline / popup do it
     root.onchange = (e) => { e.stopPropagation(); if (e.target.dataset.act === "shot") { shotChange(e.target); if (after) after(); } };
     root.oninput = (e) => { e.stopPropagation(); if (e.target.dataset.act === "shot" && e.target.dataset.k === "line") shotChange(e.target); };
     root.onclick = (e) => {
@@ -944,18 +944,14 @@ async function openVideoEditor(id) {
       : "🎬 <b>Full re-render</b>: the shots changed, so every frame is drawn again (as long as the first render). The video being replaced is kept in output/previous/.";
   };
   let VT = null;
-  const drawTimeline = () => `<div id="vt-box"></div>`;
-  const DRAW = { timeline: drawTimeline, scenes: drawScenes, shots: drawShots, look: drawLook, text: drawText, brand: drawBrand, sound: drawSound, things: drawThings };
-
-  let tab = ep.shots.length ? "timeline" : "scenes";
+  const DRAW = { scenes: drawScenes, look: drawLook, text: drawText, brand: drawBrand, sound: drawSound, cast: drawThings };
+  // one screen: the timeline is always there; a change elsewhere redraws its tracks and the open panel
   const draw = (m) => {
-    $$("#ve-tabs .tab", m).forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
-    if (VT) VT.stop();
-    $("#ve-body", m).innerHTML = DRAW[tab]();
-    if (tab === "timeline") {
-      VT = VT || veTimeline({ ep, TL, tile, fixBody, bindFix, issues: tlIssues, main: mainId(ep), runs, openShotFix, id,
-        save: (mm) => save(mm), changed: () => showCost(m) });
-      VT.mount(m, $("#vt-box", m));
+    if (VT) VT.refresh();
+    else {
+      VT = veTimeline({ ep, TL, tile, fixBody, bindFix, issues: tlIssues, main: mainId(ep), runs, openShotFix, id,
+        panels: VE_PANELS, panelHtml: (k) => DRAW[k](), save: (mm) => save(mm), changed: () => showCost(m) });
+      VT.mount(m, $("#ve-body", m));
     }
     showCost(m);
   };
@@ -975,9 +971,7 @@ async function openVideoEditor(id) {
 
   openModal({
     title: "✏️ Edit video", wide: true,
-    body: `<label>Title<input type="text" id="ve-title" value="${esc(ep.title || "")}"></label>
-      <div class="tabs" id="ve-tabs" style="margin-top:10px">${VE_TABS.map(([k, l]) => `<button class="tab" data-tab="${k}">${l}</button>`).join("")}</div>
-      <div id="ve-body" style="min-height:240px;margin-top:10px"></div>
+    body: `<div id="ve-body" class="ve-body"></div>
       <div class="inline-job" id="ve-job"></div>
       <p class="muted small" id="ve-cost" style="margin-top:10px"></p>`,
     buttons: [
@@ -1004,8 +998,9 @@ async function openVideoEditor(id) {
     onOpen: (m) => {
       m.addEventListener("change", () => showCost(m));
       m.addEventListener("input", () => showCost(m));
+      // the title is edited in the popup's own header, like a project name
+      $(".modal-head h3", m).innerHTML = `✏️ <input type="text" id="ve-title" class="ve-title" aria-label="Title" placeholder="Title" value="${esc(ep.title || "")}">`;
       $("#ve-title", m).oninput = (e) => { ep.title = e.target.value; };
-      $("#ve-tabs", m).onclick = (e) => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; draw(m); } };
       const box = $("#ve-body", m);
       box.addEventListener("click", async (e) => {
         const b = e.target.closest("button");
@@ -1013,10 +1008,9 @@ async function openVideoEditor(id) {
         if (b.dataset.act === "trans") { await checkTranslation(ep, b).catch((err) => toast(err.message, true)); return; }
         if ((b.dataset.act || "").startsWith("cast-")) { await castAct(b.dataset.act, b.dataset.name, m).catch((err) => toast(err.message, true)); return; }
         if (b.dataset.act === "cut-rm") { delete ep.shots[+b.dataset.i].cutaway; toast("Cutaway removed"); draw(m); return; }
-        if (b.dataset.act === "add-shot") {
-          const last = ep.shots[ep.shots.length - 1] || {};
-          ep.shots.push({ action: "idle", camera: "medium", move: "static", expression: "neutral", line: "", ...(last.set ? { set: last.set } : {}) });
-          return draw(m);
+        if (b.dataset.act === "look-card") {    // the saved copy of the look would hide the preset completely
+          if (b.dataset.v) ep.look_preset = b.dataset.v; else delete ep.look_preset;
+          delete ep.look; return draw(m);
         }
         if (b.dataset.act === "run-gen") {
           const r = runs()[+b.dataset.run];
@@ -1024,13 +1018,6 @@ async function openVideoEditor(id) {
             placeholder: "e.g. a rainy rooftop at night, a candy shop, the moon", ok: "Make it" });
           if (idea) await generateScene(m, r.idx, idea);
           return;
-        }
-        if (b.dataset.mv) {
-          const i = +b.closest(".shot").dataset.i, d = b.dataset.mv;
-          if (d === "del") ep.shots.splice(i, 1);
-          if (d === "up" && i > 0) [ep.shots[i - 1], ep.shots[i]] = [ep.shots[i], ep.shots[i - 1]];
-          if (d === "down" && i < ep.shots.length - 1) [ep.shots[i + 1], ep.shots[i]] = [ep.shots[i], ep.shots[i + 1]];
-          draw(m);
         }
       });
       box.addEventListener("change", (e) => {
@@ -1065,9 +1052,6 @@ async function openVideoEditor(id) {
           else ep.captions.hud_kinds = { ...(D.captions.hud_kinds || {}), ...(ep.captions.hud_kinds || {}), [el.dataset.k]: el.checked };
           return;
         }
-        if (act === "look-preset") {          // the saved copy of the look would hide the preset completely
-          if (el.value) ep.look_preset = el.value; else delete ep.look_preset;
-          delete ep.look; return draw(m); }
         if (act === "music") { if (el.value === "__default") delete ep.music; else ep.music = el.value; return draw(m); }
         if (act === "ambience") { ep.ambience = el.value; return; }
       });

@@ -2006,7 +2006,19 @@ desktop + phone; never posted live)
   only for the render. `#ve-cost` under the editor (`showCost`): "Quick re-render" when `vtPicture(ep)` (the episode
   minus `VT_SKIP_TOP` / `VT_SKIP_SHOT` = run_episode `PICTURE_SKIP` / `SHOT_SKIP` - keep them in step) is unchanged
   since the editor opened and the render isn't stale, else "Full re-render". The editor opens on the timeline whenever
-  the video has shots; `.modal.wide:has(#vt-box)` is 1240 px wide. Icon `✂` -> scissors added.
+  the video has shots; `.modal.wide:has(.ve-body)` is 1240 px wide. Icon `✂` -> scissors added.
+- **One screen, no tabs** (2026-12-13, the user: "make all the other tabs on the edit popup fit with the traditional
+  video editor"): the tab row is gone - the editor is the timeline (`draw(m)` = `VT.refresh()` after the first mount).
+  `VE_PANELS` = a column beside the player (`.vt-rail`, `T.panel`): ✏ Clip (the picked shot, `fixBody`), then
+  `DRAW[key]()` = the old tabs' html in the inspector (scenes, look, text, brand, sound, cast = `drawThings`); their
+  fields still work through `#ve-body`'s delegated listeners (the inspector is inside it; `inspect()` clears
+  `bindFix`'s handlers on other panels; the root `.vt` has `data-open`, NOT `data-panel` - that is the panel
+  buttons' attribute and `closest("[data-panel]")` would match everything). The Text / Cast / Sound / Shots track
+  names and the ambience band open their panel. The Shots tab (the long list) is gone - ➕ Shot (toolbar, `add()`)
+  inserts after the shot under the playhead; shotRow lost its ↑ ↓ ✕. Look = picture cards (`/static/looks/<slug>.jpg`,
+  `data-act="look-card"`). The title is an input in the popup's header (`.ve-title`). Phone: `.vt-top` is `display:
+  contents`, the rail is a row under the player, a non-clip panel sits under the tracks (`.vt[data-open="clip"]`
+  hides it; a clip opens in `openShotFix`).
 - **No inline logs**: `watchJob` draws one line (status · title · `jobLine(j)`) + **Details** (opens the job panel at
   that job, `stopPropagation` - a click outside closes the panel); the log `<pre>` under buttons is gone everywhere
   (49 callers). The job panel and the 🔎 Logs page are the only places with logs.
@@ -3326,7 +3338,7 @@ too. CLI `python pipeline/review.py episodes/<id>.json` (needs the build folder)
 | `web/server.py` | Stdlib HTTP server + job queue, REST API, Range-capable media, optional PIN (cookie; localhost exempt). Queue `LANES` = `render` (videos) / `scene` (set jobs: make_set, previews, 3D views, starter sets) / `other` (props, fx, music, sfx, imports, character previews, Postiz, GIF, voice tests); one job at a time per lane, `lane_of()` picks it from the job kind. `remember_look`, `AREAS` / `ROUTES` (most `/api/<head>` areas live in `web/*_web.py`), `POST /api/jobs/<id>/retry`, `POST /api/server/restart` (starts a detached copy that waits for the port). |
 | `web/js/icons.js`, `icons_data.js`, `web/fonts/` | Emoji in labels -> lucide line icons at run time; the three fonts (Inter, JetBrains Mono, VT323) with their licences. See "The web app's look". |
 | `web/js/*.js`, `style.css`, `index.html` | Vanilla SPA (no build), one file per page (see Code split: load order matters only for load-time code). Pages: Create (four buttons + the Custom Video popup), Ideas, Sets, Assets (tabs Props / Sprites / Imported / Actors / Animations / Effects / Music / Sounds; `#audio` still routes to Music/Sounds), Videos, Stats, Characters, GIF, Settings. Dialogs: `openModal({title, body, buttons, wide, onOpen})`, `uiConfirm()`, `uiPrompt()` - use these, never `prompt()`/`confirm()`. Mobile layout ≤760 px; PWA manifest + icons (`web/make_icons.py`). Create-page state is `CS`. |
-| `web/js/vtimeline.js` | The video editor's ▶ Timeline: player, inspector, tracks in seconds, playhead, drag / trim / split / merge / undo, previews. |
+| `web/js/vtimeline.js` | The video editor (one screen): player, panel column + inspector, tracks in seconds, playhead, drag / trim / split / merge / add / undo, previews. |
 | `web/js/actors.js`, `actors_web.py` | Assets → Actors tab UI (loaded after the page files; generic actors grouped first) and `/api/actors` (+ `guests`/`keep`, `POST /api/actors/<id>/model` = VRoid upload → `assets/actors/rigs/`, previews at `/actorimg/`). |
 | `web/make_web.py` | `/api/ai` (titles, script), `series`, `batch`, `scenes`, `autodirect`, `variation`, `remix`, `factcheck`, `castcards`, `preview`, `translate`. |
 | `web/videos_web.py` | `/api/episodes` (+ the editor's `apply`), `render`, `videos` (list, rename, delete, cover), `stats`, `zipline`, `postiz`. |

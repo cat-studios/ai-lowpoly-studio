@@ -306,19 +306,23 @@ never.
 
 ### Videos
 Every render has three buttons - **✏️ Edit**, **📤 Post** and **More** - and everything else opens in a popup:
-- ✏️ **Edit** - a video editor in a popup. It opens on **▶ Timeline**: the video (or the storyboard pictures, before
-  the first render) on top with the picked shot's settings beside it, and under them tracks laid out in seconds -
+- ✏️ **Edit** - a video editor in a popup, all on one screen: the title at the top (click it to rename), the video (or
+  the storyboard pictures, before the first render) with a column of panels beside it - ✏ Clip (the picked shot),
+  🗺 Scenes, 🎨 Look (picture cards of the looks + per-video tweaks), 🔤 Text (captions, title, language, on-screen
+  extras, comment keyword), 🏷 Brand (watermark, end card), 🎵 Sound (music, background sound), 👥 Cast (who and what
+  appears) - and under them tracks laid out in seconds (the Text, Cast, Sound and Shots track names open their panel) -
   🎞 Shots (a picture each), 🎙 Voice (one clip per line, with a tick per word), 🔤 on-screen text, 👥 who comes on,
   🔊 sound effects and the background sound - with one playhead (click or drag the time ruler to move it; ▶ / Space
   plays). Click any clip to edit its shot: the words, place, camera and move, action, face, light, sound, a cutaway,
   what comes on (🗑 takes one out). Drag a shot to move it, drag its right edge to make it longer, ✂ Split cuts the
   shot under the playhead in two (a line is cut at the word being said, still voiced as one take), 🔗 Merge joins the
-  picked shot with the next, 🗑 deletes it, ↩ Undo (Ctrl+Z) takes any of these back. Dashed shots have estimated
+  picked shot with the next, 🗑 deletes it, ➕ Shot adds one after the playhead, ↩ Undo (Ctrl+Z) takes any of these
+  back. Dashed shots have estimated
   timing (changed since the render). 👀 Storyboard and 🎞 Rough preview show the shots as they are now without a full
   render. Under the editor it says what 🎬 Save & re-render will cost: **quick** (only sound, text or the look
-  changed - the 3D frames are reused) or **full** (every frame again). On a phone the tracks scroll sideways and a
-  tapped shot opens in a popup (move it earlier / later there). The other tabs: scenes, shots, look and filters, text,
-  watermark, music and sound, and who and what appears.
+  changed - the 3D frames are reused) or **full** (every frame again). On a phone the panel buttons are a row under
+  the video, an open panel sits under the tracks, the tracks scroll sideways and a tapped shot opens in a popup (move
+  it earlier / later there).
 - 📤 **Post** - tick where it goes (📸 Instagram, 📘 Facebook, ▶ YouTube, 🎵 TikTok - TikTok as a draft, so it starts
   unticked), then 📤 Post now or 📅 Schedule at one time for all of them; "✏️ Caption & options" opens one platform's
   own box (your own caption, trial reel, cover, privacy...). Postiz drafts and a Zipline link are in the same popup.
@@ -402,7 +406,7 @@ also work in any video:
 Her lines about germs, bacteria, dust mites or atoms get the magnifying glass by themselves (twice a video at most;
 `[magnify: off]` stops it). In **Cosy explainer** videos, things that appear beside her stand in a glowing **pickup
 ring** with their name on a dark tag, like an item in a game (Settings → 🎮 On-screen extras → *Pickup rings*; other
-kinds of video don't get them, but the video editor's Text tab can switch them on or off for one video - that one
+kinds of video don't get them, but the video editor's 🔤 Text panel can switch them on or off for one video - that one
 re-renders the 3D frames). Nothing she holds gets a ring. The caption look **Game** (Settings → 💬 Captions & title →
 Caption look) is the yellow one-word style on its own; the watermark corner **under-captions** puts your
 handle right under them in any style.
@@ -519,7 +523,7 @@ side so you see the arm and the thing.
   (plain, tabby, tuxedo, calico, siamese, socks), colours, size and how often it gets its own shots in Settings →
   🏠 Sets, props & her room → 🐱 Her cat - the picture there changes as you pick. Switch it off there, or give one
   video `"pet": false`.
-  **Start / end in her room** (Settings → "Start or end every video in her room", or per video in the editor's Text tab): a
+  **Start / end in her room** (Settings → "Start or end every video in her room", or per video in the editor's 🔤 Text panel): a
   short silent shot of her in her room opens the video (a look round under the title) and / or closes it (a wave
   under the end card).
 - **Her own reaction sounds**: a little gasp when she's surprised, a giggle when she laughs, "hmm" when she
@@ -874,7 +878,7 @@ The "Comment WORD and I'll send you…" trick from growth Reels, built in. Setti
    the auto-reply the token needs comments + messages (`instagram_business_manage_comments`,
    `instagram_business_manage_messages`); Stats only needs insights. 🔄 checks it.
 2. **Give a video a keyword**: Custom Video → Script step → 💬 Comment keyword (the word, what they get, your
-   message), or the video editor's Text tab, or switch on "Give new videos a keyword" for random videos,
+   message), or the video editor's 🔤 Text panel, or switch on "Give new videos a keyword" for random videos,
    batches, series and auto-make (one word from the title) - only "How many of them" % get one (30 % to start: the
    same video goes to TikTok and YouTube, where nobody answers the keyword). The last line says it, the end card shows
    "COMMENT WORD", and the Postiz Instagram caption says it too.
@@ -1209,7 +1213,7 @@ simpler results.
 
 ## Video language
 Write everything in English - title, script, directions. Pick the **video language** (Create → Look, the video
-editor's Text tab, or Settings → 📼 Video file & branding for every video): English or Lietuvių (Lithuanian). The finished
+editor's 🔤 Text panel, or Settings → 📼 Video file & branding for every video): English or Lietuvių (Lithuanian). The finished
 video is then fully in that language: the spoken lines, captions, title and end card are translated by Ollama when
 it renders, and spoken by a voice of that language.
 - **🌐 Check translation** (next to the language picker) shows every translated line next to its English. Fix
