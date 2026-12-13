@@ -311,6 +311,9 @@ CAST_VERBS = {
     "hold":     ("She holds it (balloons, a sign, a cup...)", "thing", 0.1, None, None),
     "grow":     ("Grows bigger (\"its shadow grows\")", "both", 1.2, None, None),
     "shrink":   ("Shrinks smaller", "both", 1.0, None, None),
+    # Party chaos (2026-12-12): anyone or anything thrown tumbling across the room, and things knocked over
+    "fling":    ("Thrown tumbling across the room and out", "both", 1.1, None, "whoosh"),
+    "tip_over": ("Tips over and stays down", "thing", 0.7, 0.55, "stomp"),
 }
 FROM_SIDES = ["left", "right", "back", "top"]
 PARTICLE_ALIASES = {"water": "droplets", "drops": "droplets", "raindrops": "rain", "bubble": "bubbles",
@@ -346,6 +349,7 @@ PARTICLES = {   # effect: description (Blender side: blender_fx.FX)
     "bats": "Bats", "paws": "Paw prints",
 }
 PERSON_WORDS = set("""human humans mom mum mother dad father mama papa grandma granny grandpa sister brother sis bro friend bestie
+aunt auntie niece nephew stepmom stepdad godmother godfather relative relatives
 boss teacher student customer waiter waitress chef cook barista man woman guy girl boy kid child baby lady gentleman
 neighbor neighbour police cop officer doctor nurse alien robot ghost zombie vampire witch wizard king queen prince
 princess knight pirate ninja clown stranger tourist dog_owner mailman postman delivery driver cashier manager

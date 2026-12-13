@@ -2218,3 +2218,22 @@ def big_events(shots, cast=None):
             if j < len(shots) and not shots[j].get("light"):
                 shots[j]["light"] = "lights_on"
     return shots
+
+
+# ------------------------------------------------------------------ Party chaos: everyone dances
+# (an eggnog Reel the user sent, 2026-12-12: the whole family dancing in the background the whole video)
+PARTY_DANCES = ["dance", "groove", "shimmy", "disco", "raise_roof", "hula", "penguin", "macarena"]
+
+
+def party(shots):
+    """Every shot is a party: the main characters who aren't talking dance ("listen"), her idle beats dance two
+    times in three (never the hook), and Blender lets the cast people dance whenever they aren't talking."""
+    for k, s in enumerate(shots):
+        s["party"] = True
+        if any(e.get("do") in ("fling", "tip_over") for e in s.get("events") or []) and not s.get("_set_cam"):
+            s["camera"], s["move"], s["_set_cam"] = "wide", "static", True   # the chaos needs the room in frame
+        s.setdefault("listen", PARTY_DANCES[k % len(PARTY_DANCES)])
+        if k and k % 3 and s.get("action") in (None, "idle") and not s.get("cutaway") \
+                and s.get("speaker") in (None, "", "main"):
+            s["action"] = PARTY_DANCES[(k + 3) % len(PARTY_DANCES)]
+

@@ -405,6 +405,8 @@ def talk_at(who, fr):
     return None
 
 
+PARTY_DANCES = ("dance", "groove", "shimmy", "disco", "raise_roof", "hula", "penguin", "macarena")
+TIP_DOWN = 1.45                                    # radians: a tipped-over thing lies (almost) on its side
 GUEST_SKIP = {"sit", "lie_down", "kneel", "kneel_place", "jump", "spin", "dance", "fall", "float", "float_up", "land",
               "bow", "hug", "hug_you", "point"}     # need a seat / partner / target, or move them about
 ARRIVE_EARLY = 0.25                                # seconds: a guest stands still this long before their first word
@@ -415,6 +417,18 @@ def line_acts(who, f0, n, pos, present):
     """A guest's idle stretch cut at their own lines: each line plays its shot's action (laugh, think, a gesture...)
     and face, as hers does - before, a guest only moved on their events and stood idle through every line."""
     out, cur, end = [], f0, f0 + n
+
+    def wait(a, b):                    # between their lines: idle - or, at a party, a dance a shot
+        for si, shot in enumerate(B.SHOTS):
+            s0, s1 = max(a, B.shot_info[si]["f0"]), min(b, B.shot_info[si]["f0"] + B.shot_info[si]["n"])
+            if s1 > s0 and shot.get("party"):
+                dance = PARTY_DANCES[(si + sum(map(ord, who))) % len(PARTY_DANCES)]   # each guest their own moves
+                out.append(dict(f0=s0, n=s1 - s0, anim=dance if dance in B.ANIMS else "idle", p0=pos.copy(),
+                                p1=pos.copy(), present=present))
+                a = s1
+        if b > a:
+            out.append(dict(f0=a, n=b - a, anim="idle", p0=pos.copy(), p1=pos.copy(), present=present))
+
     for si, shot in enumerate(B.SHOTS):
         a0, a1 = B.shot_info[si]["f0"], B.shot_info[si]["f0"] + B.shot_info[si]["n"]
         if B.speaker_of(shot) != who or a1 <= cur or a0 >= end or shot.get("cutaway"):
@@ -424,12 +438,12 @@ def line_acts(who, f0, n, pos, present):
             anim = "idle"
         a0, a1 = max(a0, cur), min(a1, end)
         if a0 > cur:
-            out.append(dict(f0=cur, n=a0 - cur, anim="idle", p0=pos.copy(), p1=pos.copy(), present=present))
+            wait(cur, a0)
         out.append(dict(f0=a0, n=a1 - a0, anim=anim, p0=pos.copy(), p1=pos.copy(), present=present, shot=si,
                         a={k: shot[k] for k in ("times",) if k in shot}, expr=shot.get("expression")))
         cur = a1
     if cur < end:
-        out.append(dict(f0=cur, n=end - cur, anim="idle", p0=pos.copy(), p1=pos.copy(), present=present))
+        wait(cur, end)
     return out
 
 
@@ -508,6 +522,13 @@ def animate_person(who, info, side):
             segs.append(dict(f0=f, n=max(1, end - f), anim="hug", p0=pos.copy(), p1=pos.copy(), present=True, a=e,
                              hug_yaw=-B.HUG_YAW))
             present = True
+        elif verb == "fling":                     # thrown across the room past her, flailing, and gone (Party chaos)
+            n = dur_frames(e, verb)
+            sgn = -1 if (e.get("from") or ("left" if side > 0 else "right")) == "left" else 1
+            p0 = pos.copy() if present else her(f) + Vector((sgn * (OFF + 2.5), 0.8, 0.0))
+            p1 = her(f) + Vector((-sgn * (OFF + 2.5), 1.6, 0.0))
+            segs.append(dict(f0=f, n=n, anim="fall", p0=p0, p1=p1, present=True, gone_after=True, fling=True))
+            pos, present = p1, False
         elif verb in ("appear", "vanish"):
             n = dur_frames(e, verb)
             if verb == "appear":
@@ -553,6 +574,11 @@ def animate_person(who, info, side):
             face = s["hug_yaw"] if "hug_yaw" in s else B.lerp_angle(0.0, yaw_to(s["p0"], her(fr), s["y0"]), B.TALK_TURN)
             p["yaw"] = s["y0"] if s["anim"] in B.MOVE_ANIMS else B.lerp_angle(s["y0"], face, B.smooth(min(1.0, t / 0.4)))
             B.ANIMS[s["anim"]](p, t + s.get("_t0", 0.0), s.get("_T", T), s)
+            if s.get("fling"):                    # a high arc, spinning and rolling, flailing (a_fall's arms)
+                u = min(1.0, t / max(T, 1e-3))
+                p["loc"] = s["p0"].lerp(s["p1"], u) + Vector((0, 0, 1.3 * math.sin(u * math.pi)))
+                p["yaw"] = s["y0"] + math.tau * 1.5 * u
+                p["roll"] = 1.2 * math.sin(u * math.tau)
             if s["anim"] in B.MOVE_ANIMS and t > T - 0.35 and not s.get("_mid"):       # turn to her when arriving
                 p["yaw"] = B.lerp_angle(p["yaw"], yaw_to(p["loc"], her(fr), p["yaw"]), B.smooth((t - (T - 0.35)) / 0.35))
             B.apply_expression(p, s.get("expr") or B.ANIM_EXPR.get(s["anim"], "neutral"))
@@ -789,7 +815,7 @@ def animate_thing(who, info, side):
     grows = growth(evs)
     first = evs[0][1].get("do") if evs else None
     start = info.get("start")
-    present = bool(start) or (evs and first not in ("enter", "crash_in", "fall", "fly_by", "appear", "hold"))
+    present = bool(start) or (evs and first not in ("enter", "crash_in", "fall", "fly_by", "fling", "appear", "hold"))
     pos = Vector((*B.MARKS[start], 0.0)) if start in B.MARKS else spot({}, 1, side, r, claim=False)
     yaw = 0.0
     # build a per-frame track: (loc, yaw, tilt, scale)
@@ -806,7 +832,12 @@ def animate_thing(who, info, side):
             tgt = demo_spot(who, e, f, f_end, r)
         else:
             tgt = spot(e, f, side, r) if (verb in ("enter", "crash_in", "fall", "appear") or e.get("to"))                 else pos.copy()
-        if verb == "fly_by":
+        if verb == "fling":                     # thrown across the room past her, tumbling, and out (Party chaos)
+            frm = e.get("from") or ("left" if side > 0 else "right")
+            sgn = -1 if frm == "left" else 1
+            p0 = her(f) + Vector((sgn * (OFF + 2.5), 0.8, 0.9))
+            p1 = her(f) + Vector((-sgn * (OFF + 2.5), 1.6, 0.6))
+        elif verb == "fly_by":
             frm = e.get("from") or ("left" if side > 0 else "right")
             sgn = -1 if frm == "left" else 1
             p0 = her(f) + Vector((sgn * (OFF + 3), 2.5, 2.4))
@@ -840,11 +871,12 @@ def animate_thing(who, info, side):
             cut_plan.append((e["_si"], verb, p0, p1))
         cur = f + n
         pos = p1
-        present = verb not in ("vanish", "exit", "fly_by")
+        present = verb not in ("vanish", "exit", "fly_by", "fling")
     # walk the timeline
     pos, present, yaw = (Vector((*B.MARKS[start], 0.0)) if start in B.MARKS else spot({}, 1, side, r, claim=False)), \
-        bool(start) or (evs and first not in ("enter", "crash_in", "fall", "fly_by", "appear", "hold")), 0.0
+        bool(start) or (evs and first not in ("enter", "crash_in", "fall", "fly_by", "fling", "appear", "hold")), 0.0
     pi = 0
+    down = 0.0                            # tipped over (tip_over): it stays lying on its side
     seen_at, seen_yaw = {}, {}            # where it is each frame (a speaking imported person needs a camera track)
     for fr in range(1, B.TOTAL + 1):
         while pi < len(plan) and fr >= plan[pi][0] + plan[pi][1] + (round(0.6 * B.FPS) if plan[pi][2] == "crash_in" else 0):
@@ -852,9 +884,12 @@ def animate_thing(who, info, side):
             pos = p1.copy()
             if verb in ("enter", "crash_in", "fly_by", "exit") and (p1 - p0).length > 1e-3:
                 yaw = yaw_to(p0, p1, yaw)
-            present = verb not in ("vanish", "exit", "fly_by")
+            present = verb not in ("vanish", "exit", "fly_by", "fling")
+            if verb == "tip_over":
+                down = TIP_DOWN
             pi += 1
         loc, sc, tilt, ry = pos.copy(), 1.0, 0.0, yaw
+        roll = down
         vis = present
         if pi < len(plan) and fr >= plan[pi][0]:
             f, n, verb, p0, p1 = plan[pi]
@@ -877,6 +912,12 @@ def animate_thing(who, info, side):
                 loc = p0.lerp(p1, ease_in(u))
                 if u >= 1:
                     loc = p1.copy()
+            elif verb == "fling":           # a high arc, tumbling end over end
+                loc, ry = p0.lerp(p1, u), travel + math.tau * 1.5 * u
+                loc.z += 1.1 * math.sin(u * math.pi)
+                tilt = math.tau * 2.0 * u
+            elif verb == "tip_over":        # falls onto its side, bounces once, stays down
+                roll = TIP_DOWN * (ease_in(min(1.0, u / 0.75)) if u < 0.75 else 1 - 0.12 * math.sin((u - 0.75) / 0.25 * math.pi))
             elif verb == "fly_by":
                 loc, ry = p0.lerp(p1, u), travel
                 loc.z += 0.3 * math.sin(u * math.pi * 4)
@@ -899,7 +940,7 @@ def animate_thing(who, info, side):
         if not vis:
             loc, sc = AWAY.copy(), 0.0
         root.location = loc
-        root.rotation_euler = (tilt, 0.0, ry)
+        root.rotation_euler = (tilt, roll, ry)
         root.scale = (max(sc * size, 1e-4),) * 3
         seen_at[fr], seen_yaw[fr] = loc.copy(), ry
         for path in ("location", "rotation_euler", "scale"):

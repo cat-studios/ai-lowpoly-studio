@@ -69,7 +69,8 @@ def handle(h, method, parts):
                                         facts_first=templates.wants_facts(b.get("template")),
                                         game=templates.wants_game(b.get("template")),
                                         extras=templates.extras(b.get("template")),
-                                        story=bool((cfg.get("story") or {}).get("simple", True)))
+                                        story=bool((cfg.get("story") or {}).get("simple", True)),
+                                        story_tools=tpl.get("story_tools") or "")
             import igreply
             cta = igreply.resolve_cta(b.get("cta"), b.get("title") or "")
             if cta:                       # the keyword ending ("Comment VOLCANO and I'll send you the wallpaper!")

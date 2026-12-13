@@ -953,6 +953,11 @@ CLOSE_CAPTION_CAMS = ("closeup", "dramatic", "macro", "selfie", "pov", "fisheye"
 def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
     """stickers: [(WORD, seconds)] comic sound words (overlays.sound_stickers); the shots' "hud" overlays too."""
     cap = caption_look(cap)
+    import templates
+    must = (templates.TEMPLATES.get(ep.get("template") or "") or {}).get("hud_always") or ()   # a kind's own text (Party chaos: the facts)
+    if must:
+        cap = {**cap, "hud": True, "hud_kinds": {**{k: False for k in HUD_KINDS}, **(cap.get("hud_kinds") or {}),
+                                                **{k: True for k in must}}}
     fps = timing["fps"]
     font = cap["font"].replace(",", " ")
     up = (lambda s: s.upper()) if cap.get("uppercase", True) else (lambda s: s)
@@ -1858,6 +1863,7 @@ def resolve_cast(ep, cfg, log=print):
     cast = ep.get("cast") or {}
     if not cast:
         return
+    party_on = any(s.get("party") for s in ep.get("shots") or [])   # a party: every guest is a body that can dance
     import autodirect
     import propgen
     import setgen
@@ -1990,7 +1996,7 @@ def resolve_cast(ep, cfg, log=print):
             log(f"  cast: {who} (actor '{act['name']}', imported model)")
         elif act and not explicit:
             info["type"] = "person"                  # an actor for this name is a person
-        if info["type"] == "person" and not speaks and not info.get("actor") and (
+        if info["type"] == "person" and not speaks and not info.get("actor") and not party_on and (
                 not act or act.get("id") == AC.GENERIC_ID or act.get("builtin")):
             # someone who doesn't speak and has no actor of your own: one of your imported people (posed background
             # figures - a woman for "mom"); a speaking one is never one of them (the user: actors only)
