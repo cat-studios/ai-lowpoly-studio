@@ -13,8 +13,9 @@ function actorFigure(look) {
   const L = { ...ACT_DEFAULT_LOOK, ...(look || {}) };
   return `<svg viewBox="0 0 60 120" width="84" height="168" aria-hidden="true" style="filter:drop-shadow(0 6px 8px rgba(0,0,0,.35))">
     <ellipse cx="30" cy="114" rx="16" ry="3.5" fill="#000" opacity=".25"/>
-    <rect x="22" y="58" width="7" height="46" rx="3" fill="${esc(L.pants)}"/>
-    <rect x="31" y="58" width="7" height="46" rx="3" fill="${esc(L.pants)}"/>
+    ${L.skirt ? `<rect x="23" y="60" width="5" height="44" rx="2.5" fill="${esc(L.skin)}"/><rect x="32" y="60" width="5" height="44" rx="2.5" fill="${esc(L.skin)}"/>
+    <path d="M17 56 L43 56 L48 80 L12 80Z" fill="${esc(L.dress)}"/>` : `<rect x="22" y="58" width="7" height="46" rx="3" fill="${esc(L.pants)}"/>
+    <rect x="31" y="58" width="7" height="46" rx="3" fill="${esc(L.pants)}"/>`}
     <ellipse cx="25.5" cy="106" rx="5" ry="3" fill="${esc(L.shoes)}"/>
     <ellipse cx="34.5" cy="106" rx="5" ry="3" fill="${esc(L.shoes)}"/>
     <rect x="16" y="34" width="28" height="30" rx="8" fill="${esc(L.dress)}"/>
@@ -24,12 +25,12 @@ function actorFigure(look) {
     <circle cx="47" cy="64" r="3.5" fill="${esc(L.skin)}"/>
     <rect x="26" y="26" width="8" height="10" fill="${esc(L.skin)}"/>
     <circle cx="30" cy="18" r="13" fill="${esc(L.skin)}"/>
-    <path d="M16 18 Q16 3 30 4 Q44 3 44 18 Q40 9 30 9 Q20 9 16 18Z" fill="${esc(L.hair)}"/>
+    ${L.skirt ? `<path d="M15 34 Q12 6 30 4 Q48 6 45 34 L41 34 Q42 12 30 10 Q18 12 19 34Z" fill="${esc(L.hair)}"/>` : `<path d="M16 18 Q16 3 30 4 Q44 3 44 18 Q40 9 30 9 Q20 9 16 18Z" fill="${esc(L.hair)}"/>`}
   </svg>`;
 }
 
 function actorPicture(a) {
-  if (a.kind === "generic" || !a.picture) return actorFigure(a.look);
+  if (a.kind === "generic" || !a.picture) return actorFigure(a.card_look || a.look);
   return `<img src="${esc(a.picture)}" alt="" loading="lazy">`;
 }
 
@@ -45,8 +46,8 @@ function assetsActors(box, data) {
       <span class="muted small" id="ac-count"></span>
     </div>
     <p class="muted small" style="margin:0 0 10px">Actors play the extra people in scenes: a store clerk behind the counter, a customer, a passer-by.
-      A scene that names one (<code>+clerk</code>, <code>+store clerk</code>) gets the actor whose role matches. A speaking person no role fits gets one of the
-      <b>generic</b> actors in new colours; your imported people only play people who don't speak. Main characters live on the Characters page.</p>
+      A scene that names one (<code>+clerk</code>, <code>+store clerk</code>) gets the actor whose role matches. Anyone no role fits is played by
+      <b>Generic male</b> or <b>Generic female</b> in a random look and voice of their own; your imported people only play people who don't speak. Main characters live on the Characters page.</p>
     <div id="ac-grid"></div>`;
   const draw = () => {
     const list = data.actors.filter(keep);
@@ -54,11 +55,11 @@ function assetsActors(box, data) {
     const card = (a) => `<div class="asset-card" tabindex="0" data-ac="${esc(a.id)}" title="${esc(a.description)}">
         <div class="asset-thumb checker">${actorPicture(a)}</div>
         <div class="asset-info"><div class="asset-name">${esc(a.name)}</div>
-          <div class="asset-meta">${a.regular ? '<span class="chip" title="A regular: offered in Custom Video">⭐</span>' : ""}<span class="chip">${esc(a.role || "no role")}</span><span class="chip dim">${ACT_KIND_SHORT[a.kind] || a.kind}</span></div></div></div>`;
+          <div class="asset-meta">${a.regular ? '<span class="chip" title="A regular: offered in Custom Video">⭐</span>' : ""}<span class="chip">${esc(a.builtin ? "random look" : a.role || "no role")}</span><span class="chip dim">${a.builtin ? "Built in" : ACT_KIND_SHORT[a.kind] || a.kind}</span></div></div></div>`;
     // generic actors (the studio body in any colours) first, in their own group - they stand in when no role fits
     const generic = list.filter((a) => a.kind === "generic"), others = list.filter((a) => a.kind !== "generic");
     const group = (title, sub, items) => items.length ? `<h4 class="ac-group">${title} <span class="muted small">${sub}</span></h4><div class="asset-grid">${items.map(card).join("")}</div>` : "";
-    $("#ac-grid").innerHTML = (group("🧍 Generic actors", "- the studio's body in their own colours; one stands in (new colours) when no role fits", generic)
+    $("#ac-grid").innerHTML = (group("🧍 Generic actors", "- the studio's body; Generic male / female play anyone no role fits, each in a random look", generic)
       + group("🎭 Your models", "- rigged and imported characters", others))
       || `<div class="empty"><div class="empty-ic">🧍</div><p>${data.actors.length ? "Nothing matches." : "No actors yet."}</p></div>`;
     $$("[data-ac]", $("#ac-grid")).forEach((card) => {

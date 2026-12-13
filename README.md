@@ -266,7 +266,7 @@ never.
   pack left plain grey get colours from their names ("Red", "Windows", "Lights").
 - **🧍 Actors** - the people who join her in a video (a mom, a store clerk…), each with a voice. Three kinds:
   - **Generic body** (listed first) - the studio's own body in colours you pick. When someone speaks and none of your
-    actors' roles fits them, a generic actor plays them in new colours, as a man or a woman (from their name - "mom", "dude" - else
+    actors' roles fits them, the built-in **Generic male** or **Generic female** plays them in a random look (from their name - "mom", "dude" - else
     at random: men get trousers and short hair), with a voice of their own to match. The same name always keeps the
     same colours, look and voice.
   - **🎙 Voice** (every actor): automatic (from their name and role) or tick *Choose their voice myself*

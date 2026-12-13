@@ -36,6 +36,12 @@ class GenericPeople(unittest.TestCase):
         self.assertGreater(len(voices), len(NAMES) * 0.8)
         self.assertEqual(person("neighbour"), person("neighbour"))
 
+    def test_man_and_woman_inside_a_word(self):
+        self.assertEqual(A.person_gender("mailman"), "male")
+        self.assertEqual(A.person_gender("policewoman"), "female")
+        self.assertEqual(A.side_character("fireman")["id"], A.GENERIC_MALE)
+        self.assertEqual(A.person_gender("human"), A.person_gender("human"))   # not a man's word: the coin toss
+
     def test_both_genders_turn_up(self):
         males = sum("pants" in person(w)[0] for w in NAMES[:12])
         self.assertTrue(2 <= males <= 10)

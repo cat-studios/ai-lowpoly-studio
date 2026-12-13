@@ -142,13 +142,13 @@ def handle(h, method, parts, *, submit, Job, root):
     if method == "PUT" and arg:
         if not re.fullmatch(r"[a-z0-9_]{1,48}", arg):
             raise ValueError("bad actor id")
-        if not AC.get(arg) or arg == AC.GENERIC_ID:
+        if not AC.get(arg) or arg in AC.BUILTIN_IDS:
             raise ValueError("no such actor")
         return h.send_json(AC.save(h.body_json(), aid=arg))
 
     if method == "POST" and arg and len(parts) > 1 and parts[1] == "model":
         from urllib.parse import unquote
-        if not re.fullmatch(r"[a-z0-9_]{1,48}", arg) or not AC.get(arg) or arg == AC.GENERIC_ID:
+        if not re.fullmatch(r"[a-z0-9_]{1,48}", arg) or not AC.get(arg) or arg in AC.BUILTIN_IDS:
             raise ValueError("save the actor first")
         fname = unquote(h.headers.get("X-Filename") or "model.vrm")
         if not fname.lower().endswith(".vrm"):

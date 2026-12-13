@@ -3732,3 +3732,11 @@ dev storyboard `zz_check_generic_people` in the park)
   Reference voices for actors: `POST /api/actors/<id>/voice-ref` -> `assets/voices/actor_<id>.wav` (the old one kept with
   a stamp), voice = local clone; `voiceEditor(box, v, onChange, {charId | uploadUrl, noUpload})`. The Microsoft voice is
   a dropdown everywhere (`[data-edge]` select grouped by language from `/api/voices/edge`, English first).
+- **Generic male / female** (the user, same day: "change Generic Human to Generic Male and Female ... randomize how they
+  look"): `actors.BUILTINS` = `generic_male` (role "man") and `generic_female` (role "woman"), no look of their own
+  (`card_look` is only the Actors page picture); `generic_human` (`GENERIC_ID`, older videos) resolves to the male one.
+  `side_character(who, looks)` = one of the two by `person_gender` (words, -man / -woman inside a word: mailman,
+  policewoman; `NOT_MAN` human / german...; else the coin toss) - your own generic actors (Customer, Store clerk) only
+  play their role now. `run_episode.resolve_cast`: every person with no actor of yours gets one of them with `look={}`
+  = random colours by name; `speaker_voice` adds the built-in's role to the words so voice and body agree.
+
