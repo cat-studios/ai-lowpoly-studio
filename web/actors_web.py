@@ -8,6 +8,8 @@ pipeline/actors.py; this module only handles the requests.
     DELETE /api/actors/<id>       -> moves the actor's file to assets/actors/.trash
     POST   /api/actors/say        -> {text, voice, name, role, kind, look}: a voice test line (a job); the default
                                      voice = the automatic one the render would pick (actors.role_voice)
+    POST   /api/actors/<id>/voice-ref -> body = audio (X-Filename): assets/voices/actor_<id>.wav (the old one kept with a
+                                     stamp), the actor's voice becomes the local clone of it; returns {voice}
     POST   /api/actors/<id>/model -> body = a VRoid .vrm (X-Filename): made into assets/actors/rigs/<id>.blend like a
                                      main character (prepare_character.py), the actor becomes kind "rigged" (a job)
 """
@@ -72,6 +74,32 @@ def handle(h, method, parts, *, submit, Job, root):
 
     if method == "POST" and not arg:
         return h.send_json(AC.save(h.body_json()))
+
+    if method == "POST" and len(parts) > 1 and parts[1] == "voice-ref":
+        import subprocess
+        from urllib.parse import unquote
+        import server as SV
+        a = AC.get(arg)
+        if not a or a.get("builtin"):
+            return h.fail("no such actor (save it first)", 404)
+        voices = root / "assets" / "voices"
+        voices.mkdir(parents=True, exist_ok=True)
+        fname = unquote(h.headers.get("X-Filename") or "voice.wav")
+        tmp = voices / f".upload-{_stamp()}{Path(fname).suffix.lower()[:6]}"
+        h.body_to_file(tmp)
+        out = voices / f"actor_{arg}.wav"
+        if out.exists():
+            out.replace(voices / f"actor_{arg}-{_stamp()}.wav")
+        r = subprocess.run([SV.FFMPEG, "-y", "-hide_banner", "-loglevel", "error", "-i", str(tmp),
+                            "-ac", "1", "-ar", "48000", str(out)], capture_output=True, text=True,
+                           creationflags=SV.NO_WINDOW)
+        tmp.unlink(missing_ok=True)
+        if r.returncode != 0:
+            raise ValueError("could not read that audio file: " + r.stderr[-300:])
+        voice = {**(a.get("voice") or {}), "engine": "local", "ref": f"assets/voices/actor_{arg}.wav"}
+        voice = {k: x for k, x in voice.items() if k not in ("name", "rate", "pitch", "voice_id", "model")}
+        AC.save({**a, "voice": voice}, aid=arg)
+        return h.send_json({"voice": (AC.get(arg) or {}).get("voice") or voice})
 
     if method == "POST" and arg == "say":
         b = h.body_json()

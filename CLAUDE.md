@@ -3729,3 +3729,6 @@ dev storyboard `zz_check_generic_people` in the park)
   🔊 Test voice = `POST /api/actors/say {text, voice, name, role, kind, look}` -> `run_episode.py --say --voice <json>`
   (automatic = the voice a video would give them). A generic actor standing in for someone (`info.stand_in`) never
   brings its own voice along - each stand-in keeps their own.
+  Reference voices for actors: `POST /api/actors/<id>/voice-ref` -> `assets/voices/actor_<id>.wav` (the old one kept with
+  a stamp), voice = local clone; `voiceEditor(box, v, onChange, {charId | uploadUrl, noUpload})`. The Microsoft voice is
+  a dropdown everywhere (`[data-edge]` select grouped by language from `/api/voices/edge`, English first).

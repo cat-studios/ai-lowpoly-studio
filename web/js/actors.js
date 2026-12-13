@@ -144,7 +144,8 @@ function actorEditor(a, data) {
       } },
     ],
     onOpen: (m) => {
-      voiceEditor($("#ae-voice", m), voice, () => {});
+      voiceEditor($("#ae-voice", m), voice, () => {}, madeId ? { uploadUrl: `/api/actors/${madeId}/voice-ref` }
+        : { noUpload: "Save the actor first, then open it again to upload a reference voice." });
       $("#ae-ownvoice", m).onchange = (e) => { $("#ae-voice", m).hidden = !e.target.checked; $("#ae-autovoice", m).hidden = e.target.checked; };
       $("#ae-test", m).onclick = guard(async () => {
         const look2 = {};
