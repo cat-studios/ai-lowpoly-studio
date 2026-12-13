@@ -3740,3 +3740,17 @@ dev storyboard `zz_check_generic_people` in the park)
   play their role now. `run_episode.resolve_cast`: every person with no actor of yours gets one of them with `look={}`
   = random colours by name; `speaker_voice` adds the built-in's role to the words so voice and body agree.
 
+## Kokoro voices (2026-12-14, the user: "are there any cheaper voices that can run locally?" -> "Yes, add Kokoro";
+`tests/test_kokoro.py`; installed and tried in dev - a line, word times, -14.6 LUFS, the actor dialog's Test voice;
+NOT yet in a render)
+- Engine `kokoro` (`{name, speed}`): `pipeline/kokoro_tts.py` runs in its OWN venv `tools/kokoro-venv` (so it can never
+  break Chatterbox's `tools/voice-venv`): a batch of `{text, out, name, speed}` -> 24 kHz wav + `.words.json` from
+  Kokoro's token times. `VOICES` = 28 English ids (a/b = American / British, f/m), plain data the server imports.
+- `pipeline/kokoro_setup.py`: a Python 3.10-3.12 (the voice-venv's base, else `py -3.12/-3.11/-3.10`) -> the venv,
+  CPU torch (download.pytorch.org/whl/cpu), `kokoro>=0.9` + soundfile, one test line (downloads the model from Hugging
+  Face hexgrad/Kokoro-82M and spaCy's en_core_web_sm). ~1.2 GB. `POST /api/voices/kokoro/install` (job), `GET
+  /api/voices/kokoro` = {installed, voices}; the voice picker (`voiceEditor`) shows the list and an ⬇ Install button.
+- `run_episode`: `BATCHED` = local + kokoro (the venv's python, the batch function, a name); `prefetch_local` makes one
+  batch per engine; `_normalize_voice` falls back to Edge when that venv is missing; `language_voice` reads am_/bm_ as
+  male. One line ~14 s with the model load (dev CPU); a video's lines share one load.
+

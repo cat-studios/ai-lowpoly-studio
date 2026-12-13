@@ -1094,6 +1094,7 @@ The character's voice is in `assets/characters/<id>.json` (catgirl: the local en
 | `local` | `{ "engine": "local", "ref": "assets/voices/catgirl.wav", "shift": 1.12 }` | Free, offline (Chatterbox on the GPU). `ref` = 10–30 s clean wav of a voice you have rights to. Optional `exaggeration` (0.25–1, emotion), `cfg_weight`, `temperature`, `seed`. Emotional shots get more exaggeration automatically. Each line is checked with Whisper |
 | `edge` | `{ "engine": "edge", "name": "en-US-AnaNeural", "rate": "+8%", "pitch": "+15Hz" }` | Free Microsoft neural voices, needs internet and `pip install edge-tts`. List voices: `python -m edge_tts --list-voices` |
 | `elevenlabs` | `{ "engine": "elevenlabs", "voice_id": "...", "model": "eleven_multilingual_v2" }` | Paid. Set the `ELEVENLABS_API_KEY` environment variable. Never tested (no key) |
+| `kokoro` | `{ "engine": "kokoro", "name": "af_heart", "speed": 1.0 }` | Free, offline, light: Kokoro-82M on the processor (no graphics card), 28 English voices, no cloning. Install it from any voice picker (⬇ Install Kokoro, ~1 GB) or `python pipeline/kokoro_setup.py`; until then it falls back to the Edge voice |
 | `windows` | `{ "engine": "windows", "shift": 1.25 }` | Offline fallback, robotic |
 
 Any engine also takes `"shift": 1.2` (pitch up without changing speed). Lines are cached in `build/tts_cache`, so

@@ -156,18 +156,52 @@ def _tts_local(text, raw, voice):
     _local_jobs([(text, raw, voice)])
 
 
-ENGINES = {"edge": _tts_edge, "elevenlabs": _tts_elevenlabs, "windows": _tts_windows, "local": _tts_local}
+KOKORO_PY = ROOT / "tools" / "kokoro-venv" / "Scripts" / "python.exe"
+
+
+def _kokoro_jobs(items):
+    """items: [(text, raw_path, voice)] -> one Kokoro batch in its own venv (pipeline/kokoro_tts.py)."""
+    jobs, seen = [], set()
+    items = [it for it in items if not (it[1] in seen or seen.add(it[1]))]
+    for text, raw, voice in items:
+        jobs.append({"text": text, "out": str(raw.with_suffix(".src.wav")), "name": voice.get("name") or "",
+                     "speed": voice.get("speed") or 1.0})
+    jf = items[0][1].parent / "kokoro_jobs.json"
+    jf.write_text(json.dumps(jobs), encoding="utf-8")
+    env = {**os.environ, "TQDM_DISABLE": "1", "PYTHONWARNINGS": "ignore", "PYTHONIOENCODING": "utf-8"}
+    proc = subprocess.run([str(KOKORO_PY), str(ROOT / "pipeline" / "kokoro_tts.py"), str(jf)], env=env,
+                          capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if proc.returncode != 0:
+        print((proc.stdout + proc.stderr)[-3000:])
+        sys.exit("Kokoro voice generation failed.")
+    for (_, raw, _), job in zip(items, jobs):
+        Path(job["out"]).replace(raw)
+        w = Path(job["out"] + ".words.json")
+        if w.exists():
+            w.replace(str(raw) + ".words.json")
+
+
+def _tts_kokoro(text, raw, voice):
+    """Free, offline and light (Kokoro-82M on the CPU, tools/kokoro-venv): ~30 English voices, no cloning."""
+    _kokoro_jobs([(text, raw, voice)])
+
+
+ENGINES = {"edge": _tts_edge, "elevenlabs": _tts_elevenlabs, "windows": _tts_windows, "local": _tts_local,
+           "kokoro": _tts_kokoro}
+BATCHED = {"local": (lambda: VOICE_PY, _local_jobs, "the local voice model"),
+           "kokoro": (lambda: KOKORO_PY, _kokoro_jobs, "Kokoro")}     # engines whose model loads once per batch
 
 
 _WARNED_NO_LOCAL = []
 
 
 def _normalize_voice(voice):
-    if voice.get("engine") == "local" and not VOICE_PY.exists():
-        # no Chatterbox on this PC (tools/voice-venv): use the free Edge voice instead of stopping the render
-        if not _WARNED_NO_LOCAL:
-            print("  (local voice engine not installed - tools/voice-venv; using the free Edge voice instead)")
-            _WARNED_NO_LOCAL.append(1)
+    eng = voice.get("engine")
+    if eng in BATCHED and not BATCHED[eng][0]().exists():
+        # not installed on this PC (tools/voice-venv, tools/kokoro-venv): the free Edge voice instead of stopping
+        if eng not in _WARNED_NO_LOCAL:
+            print(f"  ({BATCHED[eng][2]} isn't installed on this PC; using the free Edge voice instead)")
+            _WARNED_NO_LOCAL.append(eng)
         voice = {"engine": "edge", **({"shift": voice["shift"]} if voice.get("shift") else {})}
     return {**DEFAULT_VOICE, **voice} if voice.get("engine", "edge") == "edge" else dict(voice)
 
@@ -177,23 +211,25 @@ def _cache_key(text, voice):
 
 
 def prefetch_local(lines, cache_dir):
-    """Generate every uncached 'local' line in one batch before the per-line loop."""
+    """Generate every uncached 'local' (Chatterbox) and 'kokoro' line in one batch per engine before the per-line
+    loop (each model loads once)."""
     cache_dir.mkdir(parents=True, exist_ok=True)
-    todo = []
+    todo = {}
     for text, voice in lines:
         voice = _normalize_voice(voice)
-        if voice.get("engine") != "local":
+        eng = voice.get("engine")
+        if eng not in BATCHED:
             continue
         text = speakable(text)                         # the same text tts() will ask for
         key = _cache_key(text, voice)
         raw = cache_dir / f"{key}.raw"
-        if any(r == raw for _, r, _ in todo):
+        if any(r == raw for _, r, _ in todo.get(eng, [])):
             continue        # the same line twice (Deep theory's last line repeats the first): one take, shared
         if FRESH or (not (cache_dir / f"{key}.wav").exists() and not raw.exists()):
-            todo.append((text, raw, voice))
-    if todo:
-        print(f"  generating {len(todo)} line(s) with the local voice model...")
-        _local_jobs(todo)
+            todo.setdefault(eng, []).append((text, raw, voice))
+    for eng, items in todo.items():
+        print(f"  generating {len(items)} line(s) with {BATCHED[eng][2]}...")
+        BATCHED[eng][1](items)
 
 
 EMOTION = {"angry": 0.85, "surprised": 0.85, "scared": 0.8, "celebrate": 0.75, "happy": 0.65,
@@ -272,7 +308,7 @@ def tts(text, out_wav, voice, ffmpeg, cache_dir):
     if new_take:     # Edge lines cached before word times existed: quick to redo
         raw = cache_dir / f"{key}.raw"
         try:
-            if not raw.exists() or (FRESH and engine != "local"):   # local raws were just prefetched
+            if not raw.exists() or (FRESH and engine not in BATCHED):   # local / kokoro raws were just prefetched
                 ENGINES[engine](text, raw, voice)
         except ImportError:
             print("  (edge-tts not installed: pip install edge-tts; falling back to Windows voice)")
@@ -2549,7 +2585,8 @@ def language_voice(voice, lang, shot=None, ep=None):
     prof = (ep or {}).get("character") if main else next((c for c in (ep or {}).get("co_stars") or [] if c["id"] == sp), None)
     gender = str((prof or {}).get("gender") or "").lower()
     if gender not in ("male", "female"):
-        male = voice.get("engine") == "edge" and any(w in name for w in MALE_VOICE_WORDS)
+        male = ((voice.get("engine") == "edge" and any(w in name for w in MALE_VOICE_WORDS))
+                or (voice.get("engine") == "kokoro" and name[1:2] == "m"))        # Kokoro ids: am_ / bm_ = male
         gender = "male" if male else "female"
     out = {"engine": "edge", "name": L[gender], "rate": "+8%" if gender == "female" else "+0%",
            "pitch": "+15Hz" if gender == "female" else "+0Hz"}
