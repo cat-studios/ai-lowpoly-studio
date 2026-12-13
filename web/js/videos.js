@@ -885,54 +885,15 @@ async function openVideoEditor(id) {
     if (k === "set" && s.to && !marksOf(sceneOf(s)).includes(s.to)) s.to = marksOf(sceneOf(s))[0];
   };
 
-  // ▶ Timeline: the last render playing beside a strip of its shots (pictures cut from the shot sheet); the check's
-  // findings sit on their shots; tap a shot = the video jumps there and its fix popup opens
-  const tlShots = () => (TL.shots || []).filter((r) => r.shot !== null && r.shot !== undefined && r.shot < ep.shots.length);
-  const tlIssues = (i) => (TL.issues || []).filter((x) => (x.shots || []).some((n) => ((TL.shots || [])[n - 1] || {}).shot === i));
+  // ▶ Timeline (web/js/vtimeline.js): player, tracks, inspector. The check's findings sit on their shots.
+  const tlIssues = (i) => (TL.issues || []).filter((x) => (x.shots || []).some((n) => (ep.shots[i]?._tl || {}).tile === n - 1));
   const tile = (t) => TL.sheet && TL.tiles
     ? `background-image:url('${TL.sheet}');background-size:${TL.tiles * 100}% 100%;background-position:${TL.tiles > 1 ? (t / (TL.tiles - 1)) * 100 : 0}% 0` : "";
-  const drawTimeline = () => {
-    if (!TL.video) return `<p class="muted">This video hasn't been rendered yet - 🎬 Save &amp; re-render, then its shots show here.</p>`;
-    const general = (TL.issues || []).filter((x) => !(x.shots || []).length);
-    return `<div class="tl">
-      <video class="tl-video" src="${esc(TL.video)}" controls playsinline preload="metadata"></video>
-      <div class="tl-side">
-        ${TL.stale ? `<p class="small warn-text">The shots changed since this render - the pictures may not match until you re-render.</p>` : ""}
-        <div class="tl-strip">${tlShots().map((r) => {
-          const s = ep.shots[r.shot], bad = tlIssues(r.shot);
-          return `<button class="tl-shot ${bad.some((x) => x.level === "warn") ? "warn" : bad.length ? "info" : ""}" data-tl="${r.shot}" data-at="${r.start}" data-end="${r.end}"
-            title="${esc(bad.map((x) => x.what).join("\n") || s.line || "")}">
-            <span class="tl-pic" style="${tile(r.tile)}"></span>
-            <span class="tl-num">${r.shot + 1}${bad.length ? " ⚠" : ""}</span>
-            <span class="tl-line">${esc((s.cutaway ? "📷 " + s.cutaway : s.line || "(silent)").slice(0, 40))}</span></button>`;
-        }).join("")}</div>
-        <p class="muted small" style="margin:6px 0 0">Tap a shot to jump there and fix it. Changes show after 🎬 Save &amp; re-render.</p>
-        ${general.length ? `<div class="check-list" style="margin-top:8px">${general.map((x) => `<div class="check-item ${x.level}">${x.level === "warn" ? "⚠️" : "ℹ️"} ${esc(x.what)}</div>`).join("")}</div>` : ""}
-      </div></div>`;
-  };
-  const bindTimeline = (m) => {
-    const vid = $(".tl-video", m);
-    if (!vid) return;
-    const mark = () => {
-      const t = vid.currentTime;
-      $$(".tl-shot", m).forEach((b) => b.classList.toggle("on", t >= +b.dataset.at && t < +b.dataset.end));
-    };
-    vid.addEventListener("timeupdate", mark);
-    $$(".tl-shot", m).forEach((b) => b.onclick = () => {
-      vid.pause();
-      vid.currentTime = +b.dataset.at + 0.05;
-      mark();
-      openShotFix(+b.dataset.tl, m);
-    });
-  };
   const keysOf = (x) => (Array.isArray(x) ? x : Object.keys(x || {}));    // catalog lists come as lists or dicts
-  const openShotFix = (i, m) => {
-    const s = ep.shots[i];
-    if (!s) return;
-    const bad = tlIssues(i), on = (s.events || []).map((e, k) => [e, k]);
-    openModal({
-      title: `Shot ${i + 1}`, wide: true,
-      body: `${bad.length ? `<div class="check-list" style="margin-bottom:8px">${bad.map((x) => `<div class="check-item ${x.level}">${x.level === "warn" ? "⚠️" : "ℹ️"} ${esc(x.what)}${x.fix ? `<div class="muted small">→ ${esc(x.fix)}</div>` : ""}</div>`).join("")}</div>` : ""}
+  // one shot's fields: the timeline's inspector and the phone's shot popup
+  const fixBody = (i) => {
+    const s = ep.shots[i], bad = tlIssues(i), on = (s.events || []).map((e, k) => [e, k]);
+    return `${bad.length ? `<div class="check-list" style="margin-bottom:8px">${bad.map((x) => `<div class="check-item ${x.level}">${x.level === "warn" ? "⚠️" : "ℹ️"} ${esc(x.what)}${x.fix ? `<div class="muted small">→ ${esc(x.fix)}</div>` : ""}</div>`).join("")}</div>` : ""}
         ${shotRow(s, i)}
         <div class="row" data-i="${i}">
           <label>Face<select data-act="shot" data-k="expression">${options(keysOf(cat().expressions), s.expression || "neutral")}</select></label>
@@ -942,43 +903,65 @@ async function openVideoEditor(id) {
         ${on.length ? `<h4 style="margin:10px 0 4px">Comes on / goes in this shot</h4>${on.map(([e, k]) => `<div class="tl-ev">
           <span>${esc(titleCase(e.who || ""))} <span class="muted small">${esc(e.do || "")}</span></span>
           <button class="danger" data-ev="${k}" title="Take this out of the shot">🗑</button></div>`).join("")}` : ""}
-        <p class="muted small" style="margin-top:10px">To change who or what plays someone, use 👥 Who &amp; what appears.</p>`,
+        <p class="muted small" style="margin-top:10px">To change who or what plays someone, use 👥 Who &amp; what appears.</p>`;
+  };
+  const bindFix = (root, i, after) => {
+    const s = ep.shots[i];
+    $$(".shot [data-mv]", root).forEach((b) => { b.style.display = "none"; });   // moving / deleting: the timeline / popup do it
+    root.onchange = (e) => { e.stopPropagation(); if (e.target.dataset.act === "shot") { shotChange(e.target); if (after) after(); } };
+    root.oninput = (e) => { e.stopPropagation(); if (e.target.dataset.act === "shot" && e.target.dataset.k === "line") shotChange(e.target); };
+    root.onclick = (e) => {
+      const b = e.target.closest("[data-ev]");
+      if (!b) return;
+      s.events.splice(+b.dataset.ev, 1);
+      if (!s.events.length) delete s.events;
+      if (after) return after();
+      b.closest(".tl-ev").hidden = true;
+      $$("[data-ev]", root).forEach((x) => { if (+x.dataset.ev > +b.dataset.ev) x.dataset.ev = +x.dataset.ev - 1; });
+      b.removeAttribute("data-ev");
+    };
+  };
+  const openShotFix = (i, m) => {
+    const s = ep.shots[i];
+    if (!s) return;
+    openModal({
+      title: `Shot ${i + 1}`, wide: true, body: fixBody(i),
       buttons: [{ label: "🗑 Delete this shot", left: true, danger: true, onClick: async () => {
           if (!(await uiConfirm(`Delete shot ${i + 1}${s.line ? ` (“${s.line.slice(0, 50)}”)` : ""}?`, { title: "Delete shot", ok: "🗑 Delete", danger: true }))) return false;
-          ep.shots.splice(i, 1);
+          ep.shots.splice(ep.shots.indexOf(s), 1);
         } },
         { label: "Done", primary: true }],
-      onOpen: (pm) => {
-        $$(".shot [data-mv]", pm).forEach((b) => { b.style.display = "none"; });   // moving / deleting: the popup's own buttons
-        pm.addEventListener("change", (e) => { if (e.target.dataset.act === "shot") shotChange(e.target); });
-        pm.addEventListener("input", (e) => { if (e.target.dataset.act === "shot" && e.target.dataset.k === "line") shotChange(e.target); });
-        pm.addEventListener("click", (e) => {
-          const b = e.target.closest("[data-ev]");
-          if (!b) return;
-          s.events.splice(+b.dataset.ev, 1);
-          if (!s.events.length) delete s.events;
-          b.closest(".tl-ev").hidden = true;
-          $$("[data-ev]", pm).forEach((x) => { if (+x.dataset.ev > +b.dataset.ev) x.dataset.ev = +x.dataset.ev - 1; });
-          b.removeAttribute("data-ev");
-        });
-      },
+      onOpen: (pm) => bindFix($(".modal-body", pm), i),
     }).then(() => draw(m));
   };
+  // what saving costs: a re-encode when only sound / text / look changed, else every 3D frame again
+  const baseKey = vtPicture(ep);
+  const showCost = (m) => {
+    const el = $("#ve-cost", m);
+    if (!el) return;
+    const quick = TL.src === "render" && TL.video && !TL.stale && vtPicture(ep) === baseKey;
+    el.innerHTML = quick ? "⚡ <b>Quick re-render</b>: only sound, text or the look changed, so the 3D frames are reused."
+      : "🎬 <b>Full re-render</b>: the shots changed, so every frame is drawn again (as long as the first render). The video being replaced is kept in output/previous/.";
+  };
+  let VT = null;
+  const drawTimeline = () => `<div id="vt-box"></div>`;
   const DRAW = { timeline: drawTimeline, scenes: drawScenes, shots: drawShots, look: drawLook, text: drawText, brand: drawBrand, sound: drawSound, things: drawThings };
 
-  let tab = TL.video ? "timeline" : "scenes";
+  let tab = ep.shots.length ? "timeline" : "scenes";
   const draw = (m) => {
     $$("#ve-tabs .tab", m).forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
-    const vid = $(".tl-video", m), at = vid ? vid.currentTime : 0;      // keep the place in the video on a redraw
+    if (VT) VT.stop();
     $("#ve-body", m).innerHTML = DRAW[tab]();
     if (tab === "timeline") {
-      bindTimeline(m);
-      const nv = $(".tl-video", m);
-      if (nv && at) nv.addEventListener("loadedmetadata", () => { nv.currentTime = at; }, { once: true });
+      VT = VT || veTimeline({ ep, TL, tile, fixBody, bindFix, issues: tlIssues, main: mainId(ep), runs, openShotFix, id,
+        save: (mm) => save(mm), changed: () => showCost(m) });
+      VT.mount(m, $("#vt-box", m));
     }
+    showCost(m);
   };
 
-  const save = (m) => api("POST", `/api/episodes/${id}/apply`, { episode: ep, cast_models: { ...castChoice } });
+  const save = (m) => api("POST", `/api/episodes/${id}/apply`, {         // `_tl` = the timeline's timing, never saved
+    episode: { ...ep, shots: ep.shots.map(({ _tl, ...s }) => s) }, cast_models: { ...castChoice } });
   const generateScene = async (m, idx, idea) => {
     const job = await api("POST", "/api/sets/generate", { idea });
     watchJob(job, $("#ve-job", m), async (j) => {
@@ -996,8 +979,7 @@ async function openVideoEditor(id) {
       <div class="tabs" id="ve-tabs" style="margin-top:10px">${VE_TABS.map(([k, l]) => `<button class="tab" data-tab="${k}">${l}</button>`).join("")}</div>
       <div id="ve-body" style="min-height:240px;margin-top:10px"></div>
       <div class="inline-job" id="ve-job"></div>
-      <p class="muted small" style="margin-top:10px">Rendering draws every frame again, so it takes as long as the first render.
-        The video being replaced is kept in output/previous/.</p>`,
+      <p class="muted small" id="ve-cost" style="margin-top:10px"></p>`,
     buttons: [
       { label: "Cancel", value: null },
       { label: "🪄 Open in Custom Video", left: true, onClick: async () => {
@@ -1020,6 +1002,8 @@ async function openVideoEditor(id) {
       } },
     ],
     onOpen: (m) => {
+      m.addEventListener("change", () => showCost(m));
+      m.addEventListener("input", () => showCost(m));
       $("#ve-title", m).oninput = (e) => { ep.title = e.target.value; };
       $("#ve-tabs", m).onclick = (e) => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; draw(m); } };
       const box = $("#ve-body", m);

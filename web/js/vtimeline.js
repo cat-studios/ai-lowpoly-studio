@@ -1,0 +1,409 @@
+// ▶ Timeline in the video editor (the user, 2026-12-13: "more like a traditional video editor"): the last render / preview
+// on top with an inspector beside it, a toolbar, and tracks laid out in seconds under one playhead - shots, voice
+// (with word ticks), on-screen text, cast, sound + ambience. Edits on the timeline: drag a shot to reorder it, drag its
+// right edge to trim, split at the playhead, merge with the next, delete, undo. Each shot carries `_tl` (its timing in
+// the render it was tagged from; dropped on save); a shot without fresh timing is estimated from its words.
+
+// what the 3D frames depend on = run_episode.picture_key minus PICTURE_SKIP / SHOT_SKIP (keep these in step)
+const VT_SKIP_TOP = ["captions", "branding", "look", "look_preset", "music", "ambience", "translations", "hook_style",
+  "brainrot", "idea", "series", "batch", "remix", "variation_of", "script"];
+const VT_SKIP_SHOT = ["sfx", "sfx_at", "sfx_volume", "hud", "phone", "texts", "_tl"];
+function vtPicture(ep) {
+  const top = Object.fromEntries(Object.entries(ep).filter(([k]) => !VT_SKIP_TOP.includes(k) && k !== "shots"));
+  top.shots = (ep.shots || []).map((s) => Object.fromEntries(Object.entries(s).filter(([k]) => !VT_SKIP_SHOT.includes(k))));
+  return JSON.stringify(top);
+}
+const vtClock = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`;
+
+// c = { ep, TL (mutable), tile(t), fixBody(i), bindFix(root, i, after), issues(i), main, runs(), openShotFix(i, m), save(m), id }
+function veTimeline(c) {
+  const { ep } = c;
+  const T = { z: 0, sel: null, t: 0, undo: [], playing: false, raf: 0, m: null };
+  const narrow = () => matchMedia("(max-width: 760px)").matches;
+  const tag = () => {
+    ep.shots.forEach((s) => delete s._tl);
+    for (const r of c.TL.shots || []) if (r.shot !== null && r.shot !== undefined && ep.shots[r.shot]) ep.shots[r.shot]._tl = { ...r };
+  };
+  tag();
+
+  // timing: the render's own, else run_episode's rule (max(duration, lead + speech + tail)) with ~0.38 s a word
+  const words = (s) => (s.line || "").split(/\s+/).filter(Boolean);
+  const fresh = (s) => s._tl && !s._tl.edited;
+  const leadOf = (s, i) => (fresh(s) ? s._tl.lead : i ? 0.15 : 0.85);
+  const talkOf = (s) => (fresh(s) ? s._tl.talk : words(s).length * 0.38);
+  const minLen = (s, i) => Math.round((leadOf(s, i) + talkOf(s) + 0.25) * 10) / 10;
+  const lenOf = (s, i) => (fresh(s) && !s._tl.trimmed ? s._tl.end - s._tl.start
+    : Math.max(s.duration || (words(s).length ? 0 : 2), minLen(s, i)));
+  const lay = () => {
+    let t = 0;
+    const st = ep.shots.map((s, i) => { const a = t; t += lenOf(s, i); return a; });
+    return { st, total: t };
+  };
+  const shotAt = (t, L) => { let i = L.st.length - 1; while (i > 0 && L.st[i] > t) i--; return i; };
+  const spk = (s) => s.speaker || c.main;
+
+  // undo: snapshots of the shots and cast before each change
+  const push = () => { T.undo.push(JSON.stringify({ shots: ep.shots, cast: ep.cast })); if (T.undo.length > 60) T.undo.shift(); };
+  const undo = () => {
+    const u = T.undo.pop();
+    if (!u) return toast("Nothing to undo");
+    const v = JSON.parse(u);
+    ep.shots = v.shots;
+    if (v.cast) ep.cast = v.cast; else delete ep.cast;
+    T.sel = T.sel !== null && T.sel < ep.shots.length ? T.sel : null;
+    refresh();
+  };
+
+  const html = () => `<div class="vt">
+    <div class="vt-top">
+      <div class="vt-mon">${c.TL.video ? `<video class="vt-video" src="${esc(c.TL.video)}" playsinline preload="metadata"></video>`
+        : `<img class="vt-img" alt="" hidden><span class="vt-none muted small"></span>`}</div>
+      <div class="vt-insp"></div>
+    </div>
+    <div class="vt-bar">
+      <button data-vt="play" title="Play / pause (Space)">▶</button>
+      <span class="vt-time mono"></span>
+      <span class="vt-src muted small"></span>
+      <span class="vt-gap"></span>
+      <button data-vt="split" title="Split the shot at the playhead (S)">✂ Split</button>
+      <button data-vt="merge" title="Join the picked shot with the next one">🔗 Merge</button>
+      <button data-vt="del" title="Delete the picked shot (Delete)">🗑</button>
+      <button data-vt="undo" title="Undo (Ctrl+Z)">↩ Undo</button>
+      <span class="vt-zoom"><button data-vt="zout" title="Zoom out">−</button><button data-vt="zin" title="Zoom in">+</button></span>
+      <button data-vt="storyboard" title="Quick pictures of every shot as it is now (no voice)">👀 Storyboard</button>
+      <button data-vt="rough" title="A quick low-quality video of the shots as they are now">🎞 Rough preview</button>
+    </div>
+    <div class="vt-tracks"></div>
+    <p class="muted small vt-tip">Click a clip to edit it, drag a shot to move it, drag its right edge to make it longer or shorter.
+      Space plays, S splits at the playhead, Ctrl+Z undoes.</p>
+  </div>`;
+
+  // ---- tracks ----
+  const tracksHtml = () => {
+    const L = lay(), z = T.z, W = Math.max(L.total * z + 40, 200);
+    const px = (t) => (t * z).toFixed(1);
+    const cell = (i, inner) => `<div class="vt-cell" data-i="${i}" style="left:${px(L.st[i])}px;width:${px(lenOf(ep.shots[i], i))}px">${inner}</div>`;
+    const pic = (s) => {
+      if (!s._tl) return "";
+      const st = c.TL.pics ? `background-image:url('${c.TL.pics[s._tl.tile]}');background-size:cover;background-position:center` : c.tile(s._tl.tile);
+      return st ? `<span class="vt-pic" style="${st}"></span>` : "";
+    };
+    const shots = ep.shots.map((s, i) => {
+      const bad = c.issues(i);
+      return `<div class="vt-clip vt-shot ${fresh(s) ? "" : "est"} ${T.sel === i ? "on" : ""} ${bad.some((x) => x.level === "warn") ? "warn" : ""}"
+        data-i="${i}" style="left:${px(L.st[i])}px;width:${px(lenOf(s, i))}px" title="${esc(bad.map((x) => x.what).join("\n") || s.line || "")}">
+        ${pic(s)}<span class="vt-lab"><b class="mono">${i + 1}</b> ${esc(s.camera || "medium")}${s.light ? ` · ${esc(s.light)}` : ""}${bad.length ? " ⚠" : ""}
+          ${s.cutaway ? `<br>📷 ${esc(s.cutaway)}` : ""}</span>
+        <span class="vt-trim" data-trim="${i}" title="Drag to make it longer or shorter"></span></div>`;
+    }).join("");
+    // one voice clip per script line (shots of one beat group are voiced as one take)
+    const voice = [];
+    ep.shots.forEach((s, i) => {
+      if (!s.line) return;
+      const a = L.st[i] + leadOf(s, i), b = a + Math.max(0.2, talkOf(s)), g = s.beat_group, last = voice[voice.length - 1];
+      const ticks = fresh(s) ? (s._tl.word_t || []).map((w) => a + w) : [];
+      if (last && g !== undefined && g !== null && last.g === g && last.who === spk(s) && last.end === i - 1) {
+        Object.assign(last, { b, end: i, text: last.text + " " + s.line, ticks: last.ticks.concat(ticks) });
+      } else voice.push({ i, end: i, a, b, g, who: spk(s), text: s.line, ticks });
+    });
+    const voiceHtml = voice.map((v) => `<div class="vt-clip vt-voice ${v.who === c.main ? "main" : ""} ${T.sel !== null && T.sel >= v.i && T.sel <= v.end ? "on" : ""}"
+        data-i="${v.i}" style="left:${px(v.a)}px;width:${px(Math.max(v.b - v.a, 0.2))}px" title="${esc(v.text)}">
+        ${v.ticks.map((t) => `<i class="vt-tick" style="left:${px(t - v.a)}px"></i>`).join("")}
+        <span class="vt-lab">${v.who !== c.main ? `<b>${esc(titleCase(v.who))}:</b> ` : ""}${esc(v.text)}</span></div>`).join("");
+    const chips = (list) => list.map((x) => `<span class="vt-chip ${x[1] || ""}" title="${esc(x[0])}">${esc(x[0])}</span>`).join("");
+    const text = ep.shots.map((s, i) => (s.hud || []).length ? cell(i, chips(s.hud.map((h) =>
+      [`${h.kind}${h.text || h.name ? ": " + (h.text || h.name) : ""}${h.value !== undefined && h.value !== null ? " " + h.value : ""}`])))
+      : "").join("");
+    const cast = ep.shots.map((s, i) => (s.events || []).length ? cell(i, chips(s.events.map((e) => [`${titleCase(e.who || "")} ${e.do || ""}`]))) : "").join("");
+    const sound = ep.shots.map((s, i) => {
+      const own = "sfx" in s ? [].concat(s.sfx).filter(Boolean).map((x) => [x]) : [].concat(s._tl?.sfx || []).filter(Boolean).map((x) => [`auto: ${x}`, "faint"]);
+      return own.length ? cell(i, chips(own)) : "";
+    }).join("");
+    const amb = c.runs().map((r) => {
+      const a = L.st[r.idx[0]], b = L.st[r.idx[r.idx.length - 1]] + lenOf(ep.shots[r.idx[r.idx.length - 1]], r.idx[r.idx.length - 1]);
+      const name = ep.ambience === "" ? "no background sound" : ep.ambience && ep.ambience !== "auto" ? ep.ambience : "auto";
+      return `<div class="vt-amb" style="left:${px(a)}px;width:${px(b - a)}px" title="${esc(r.sid)}">${esc(r.sid)} · ${esc(name)}</div>`;
+    }).join("");
+    const step = z >= 60 ? 1 : z >= 25 ? 2 : 5;
+    const ruler = Array.from({ length: Math.floor(L.total / step) + 1 }, (_, k) => k * step)
+      .map((t) => `<span class="vt-sec" style="left:${px(t)}px">${vtClock(t).replace(/\.0$/, "")}</span>`).join("");
+    const row = (lab, cls, inner) => `<div class="vt-row ${cls}"><span class="vt-name">${lab}</span><div class="vt-lane" style="width:${W}px">${inner}</div></div>`;
+    return `<div class="vt-scroll"><div class="vt-inner" style="width:${W + 74}px">
+      ${row("", "vt-ruler", ruler)}
+      ${row("🎞 Shots", "r-shots", shots)}
+      ${row("🎙 Voice", "r-voice", voiceHtml)}
+      ${row("🔤 Text", "r-text", text)}
+      ${row("👥 Cast", "r-cast", cast)}
+      ${row("🔊 Sound", "r-sound", sound + amb)}
+      <div class="vt-head" style="left:${74 + T.t * z}px"></div>
+    </div></div>`;
+  };
+
+  // ---- monitor + playhead ----
+  const vid = () => $(".vt-video", T.m);
+  const showAt = (t) => {        // the playhead's time on the timeline -> the picture / the video's time
+    const L = lay(), i = shotAt(t, L), s = ep.shots[i];
+    $(".vt-time", T.m).textContent = `${vtClock(t)} / ${vtClock(L.total)} · shot ${i + 1}`;
+    const head = $(".vt-head", T.m);
+    if (head) head.style.left = `${74 + t * T.z}px`;
+    const none = $(".vt-none", T.m), img = $(".vt-img", T.m);
+    if (img) {
+      const p = s && s._tl && c.TL.pics ? c.TL.pics[s._tl.tile] : "";
+      img.hidden = !p;
+      if (p && img.getAttribute("src") !== p) img.src = p;
+      none.textContent = p ? "" : c.TL.shots?.length ? "This shot isn't in the preview - 👀 Storyboard to see it" : "Not rendered yet - 👀 Storyboard for pictures, 🎞 Rough preview for a quick video";
+    }
+    return { L, i, s };
+  };
+  const seek = (t) => {
+    const L = lay();
+    T.t = Math.max(0, Math.min(t, L.total));
+    const { i, s } = showAt(T.t);
+    const v = vid();
+    if (v && s && s._tl) v.currentTime = s._tl.start + Math.min(T.t - L.st[i], s._tl.end - s._tl.start - 0.02);
+  };
+  const follow = () => {        // the video plays -> the playhead follows (the render's order, so it jumps after a reorder)
+    const v = vid();
+    if (!v) return;
+    const L = lay(), vt = v.currentTime;
+    const i = ep.shots.findIndex((s) => s._tl && vt >= s._tl.start && vt < s._tl.end);
+    if (i >= 0) { T.t = L.st[i] + (vt - ep.shots[i]._tl.start); showAt(T.t); }
+  };
+  const play = (on) => {
+    T.playing = on;
+    const b = $('[data-vt="play"]', T.m);
+    if (b) b.textContent = on ? "⏸" : "▶";
+    cancelAnimationFrame(T.raf);
+    const v = vid();
+    if (v) { if (on) v.play().catch(() => play(false)); else v.pause(); }
+    if (!on) return;
+    let last = performance.now();
+    const tick = (now) => {
+      if (!T.playing || !document.body.contains(T.m)) return;
+      if (v) { follow(); if (v.ended) return play(false); }
+      else {                     // no video: step the pictures along
+        T.t += (now - last) / 1000;
+        if (T.t >= lay().total) { T.t = 0; showAt(0); return play(false); }
+        showAt(T.t);
+      }
+      last = now;
+      T.raf = requestAnimationFrame(tick);
+    };
+    T.raf = requestAnimationFrame(tick);
+  };
+
+  // ---- inspector ----
+  const inspect = () => {
+    const box = $(".vt-insp", T.m);
+    const i = T.sel, s = ep.shots[i];
+    if (!s) { box.innerHTML = `<p class="muted small">Click a shot, a line or anything on the tracks to edit it here.</p>`; return; }
+    box.innerHTML = `<div class="vt-ihead"><b>Shot ${i + 1}</b> <span class="muted small mono">${lenOf(s, i).toFixed(1)} s${fresh(s) ? "" : " (estimated)"}</span>
+        <span class="vt-gap"></span>
+        <button data-vt="left" title="Move this shot earlier" ${i ? "" : "disabled"}>← Earlier</button><button data-vt="right" title="Move this shot later" ${i < ep.shots.length - 1 ? "" : "disabled"}>Later →</button></div>
+      ${c.fixBody(i)}`;
+    c.bindFix(box, i, () => { refresh(); });
+  };
+  const pick = (i) => {
+    T.sel = i;
+    if (narrow()) { c.openShotFix(i, T.m); return; }
+    refresh();
+  };
+
+  // ---- edits ----
+  const groupNext = () => Math.max(0, ...ep.shots.map((s) => +s.beat_group || 0)) + 1;
+  const edited = (s) => { if (s._tl) s._tl.edited = true; };
+  const unpair = (i) => {        // a shot moved away from the rest of its line is voiced on its own
+    const s = ep.shots[i], g = s.beat_group;
+    if (g === undefined || g === null) return;
+    if (ep.shots[i - 1]?.beat_group !== g && ep.shots[i + 1]?.beat_group !== g) { delete s.beat_group; edited(s); }
+  };
+  const move = (from, to) => {
+    if (to === from || to < 0 || to >= ep.shots.length) return;
+    push();
+    const [s] = ep.shots.splice(from, 1);
+    ep.shots.splice(to, 0, s);
+    unpair(to);
+    if (ep.shots[from]) unpair(Math.min(from, ep.shots.length - 1));
+    T.sel = to;
+    refresh();
+  };
+  const split = () => {
+    const L = lay(), i = shotAt(T.t, L), s = ep.shots[i], off = T.t - L.st[i], len = lenOf(s, i);
+    if (off < 0.2 || off > len - 0.2) return toast("Put the playhead inside a shot, away from its ends", true);
+    const w = words(s);
+    const b = JSON.parse(JSON.stringify(s));
+    for (const k of ["events", "sfx", "sfx_at", "cutaway", "hud", "show", "to"]) delete b[k];
+    if (w.length > 1) {          // cut the line at the word being said (word times from the render, else by position)
+      const wt = fresh(s) ? s._tl.word_t || [] : [];
+      let k = wt.length === w.length ? wt.filter((x) => s._tl.lead + x < off).length : Math.round(w.length * off / len);
+      k = Math.max(1, Math.min(w.length - 1, k));
+      push();
+      s.line = w.slice(0, k).join(" "); b.line = w.slice(k).join(" ");
+      s.beat_group = b.beat_group = s.beat_group ?? groupNext();    // still one take: the voice is split by word weight
+      delete s.duration; delete b.duration;
+    } else {
+      push();
+      s.duration = Math.round(off * 10) / 10; b.duration = Math.round((len - off) * 10) / 10;
+      if (w.length) delete b.line;
+    }
+    if (b.action && META.catalog.anims[b.action]?.moves) b.action = "idle";
+    edited(s); edited(b);
+    ep.shots.splice(i + 1, 0, b);
+    T.sel = i + 1;
+    refresh();
+    toast(`Shot ${i + 1} split in two`);
+  };
+  const merge = () => {
+    const i = T.sel, s = ep.shots[i], n = ep.shots[i + 1];
+    if (!s) return toast("Pick a shot first", true);
+    if (!n) return toast("That's the last shot - nothing to join it with", true);
+    if (s.line && n.line && spk(s) !== spk(n)) return toast("They're said by different people - can't join them", true);
+    push();
+    if (n.line) s.line = s.line ? `${s.line} ${n.line}` : n.line;
+    if (n.speaker && !s.speaker) s.speaker = n.speaker;
+    for (const k of ["events", "hud"]) if (n[k]?.length) s[k] = (s[k] || []).concat(n[k]);
+    if (!("sfx" in s) && "sfx" in n) s.sfx = n.sfx;
+    if (!s.cutaway && n.cutaway) s.cutaway = n.cutaway;
+    if (s.duration || n.duration) s.duration = Math.round((lenOf(s, i) + lenOf(n, i + 1)) * 10) / 10;
+    edited(s);
+    ep.shots.splice(i + 1, 1);
+    refresh();
+    toast(`Shots ${i + 1} and ${i + 2} joined`);
+  };
+  const del = () => {
+    const i = T.sel;
+    if (ep.shots[i] === undefined) return toast("Pick a shot first", true);
+    if (ep.shots.length < 2) return toast("A video needs at least one shot", true);
+    push();
+    ep.shots.splice(i, 1);
+    T.sel = Math.min(i, ep.shots.length - 1);
+    refresh();
+    toast(`Shot ${i + 1} deleted - ↩ Undo brings it back`);
+  };
+  const preview = async (kind) => {
+    play(false);
+    await c.save(T.m);
+    const job = await api("POST", "/api/preview", { id: c.id, kind });
+    watchJob(job, $("#ve-job", T.m), async (j) => {
+      if (j.status !== "done") return toast("The preview didn't finish - Details shows why", true);
+      await reload("preview");
+      toast(kind === "rough" ? "Rough preview ready" : "Storyboard ready");
+    });
+  };
+  const reload = async (src) => {          // show another source (a preview, or the render again)
+    const nt = await api("GET", `/api/episodes/${c.id}/timeline${src ? "?src=" + src : ""}`);
+    for (const k of Object.keys(c.TL)) delete c.TL[k];
+    Object.assign(c.TL, nt);
+    tag();
+    T.undo = [];
+    mount(T.m, $(".vt", T.m).parentElement);
+  };
+
+  // ---- drawing + events ----
+  const refresh = () => {
+    if (!T.m) return;
+    const sc = $(".vt-scroll", T.m), x = sc ? sc.scrollLeft : 0;
+    $(".vt-tracks", T.m).innerHTML = tracksHtml();
+    $(".vt-scroll", T.m).scrollLeft = x;
+    const src = c.TL.src === "render" ? (c.TL.video ? "the last render" : "") : c.TL.src === "rough" ? "the rough preview" : c.TL.src ? "the storyboard" : "";
+    $(".vt-src", T.m).innerHTML = (src ? `showing ${src}` : "") + (c.TL.rendered && c.TL.src !== "render" ? ` · <a href="#" data-vt="render">the last render</a>` : "")
+      + (c.TL.stale ? ` · <span class="warn-text">changed since</span>` : "");
+    inspect();
+    showAt(T.t);
+    c.changed?.();
+  };
+  const mount = (m, box) => {
+    T.m = m;
+    box.innerHTML = html();
+    if (!T.z) T.z = Math.max(narrow() ? 28 : 36, Math.min(120, (box.clientWidth - 90) / Math.max(lay().total, 1)));
+    const v = vid();
+    if (v) {
+      v.addEventListener("timeupdate", () => { if (!T.playing) follow(); });
+      v.addEventListener("loadedmetadata", () => seek(T.t), { once: true });
+    }
+    refresh();
+    const tracks = $(".vt-tracks", m);
+    const timeOf = (e) => { const r = $(".vt-inner", m).getBoundingClientRect(); return (e.clientX - r.left - 74) / T.z; };
+    let drag = null;
+    tracks.addEventListener("pointerdown", (e) => {
+      T.ptr = e.pointerType;
+      const tr = e.target.closest("[data-trim]"), clip = e.target.closest(".vt-shot"), any = e.target.closest("[data-i]");
+      if (tr) {                      // trim: the shot's length (never shorter than its line takes to say)
+        const i = +tr.dataset.trim;
+        push();
+        drag = { kind: "trim", i, x0: e.clientX, len0: lenOf(ep.shots[i], i) };
+      } else if (clip && e.pointerType !== "touch") drag = { kind: "move", i: +clip.dataset.i, x0: e.clientX, on: false };
+      else if (any) { drag = null; return; }
+      else { drag = { kind: "scrub" }; seek(timeOf(e)); }
+      try { tracks.setPointerCapture(e.pointerId); } catch { /* a pointer the page never saw */ }
+      e.preventDefault();
+    });
+    tracks.addEventListener("pointermove", (e) => {
+      if (!drag) return;
+      if (drag.kind === "scrub") return seek(timeOf(e));
+      if (drag.kind === "trim") {
+        const s = ep.shots[drag.i], n = Math.max(minLen(s, drag.i), Math.round((drag.len0 + (e.clientX - drag.x0) / T.z) * 10) / 10);
+        if (n === lenOf(s, drag.i)) return;
+        s.duration = n;
+        if (s._tl) s._tl.trimmed = true;
+        return refresh();
+      }
+      if (!drag.on && Math.abs(e.clientX - drag.x0) < 6) return;
+      drag.on = true;
+      const el = $(`.vt-shot[data-i="${drag.i}"]`, m);
+      if (el) { el.classList.add("drag"); el.style.transform = `translateX(${e.clientX - drag.x0}px)`; }
+    });
+    const end = (e) => {
+      const d = drag;
+      drag = null;
+      if (!d) return;
+      if (d.kind === "trim" && lenOf(ep.shots[d.i], d.i) === d.len0) T.undo.pop();   // nothing changed
+      if (d.kind === "move") {
+        if (!d.on) { seek(lay().st[d.i] + 0.01); return pick(d.i); }
+        const L = lay(), t = timeOf(e);
+        let to = L.st.filter((a, k) => a + lenOf(ep.shots[k], k) / 2 < t).length;
+        if (to > d.i) to--;
+        if (to === d.i) refresh(); else move(d.i, to);
+      }
+    };
+    tracks.addEventListener("pointerup", end);
+    tracks.addEventListener("pointercancel", () => { drag = null; refresh(); });
+    tracks.addEventListener("click", (e) => {     // other clips (and shots on a touch screen) open in the inspector
+      const el = e.target.closest("[data-i]");
+      if (!el || e.target.closest("[data-trim]")) return;
+      if (el.classList.contains("vt-shot") && T.ptr !== "touch") return;   // a mouse click on a shot is done on pointerup
+      seek(lay().st[+el.dataset.i] + 0.01);
+      pick(+el.dataset.i);
+    });
+    $(".vt-bar", m).onclick = (e) => {
+      const b = e.target.closest("[data-vt]");
+      if (!b) return;
+      const a = b.dataset.vt;
+      if (a === "play") play(!T.playing);
+      if (a === "split") split();
+      if (a === "merge") merge();
+      if (a === "del") del();
+      if (a === "undo") undo();
+      if (a === "zin" || a === "zout") { T.z = Math.max(12, Math.min(240, T.z * (a === "zin" ? 1.5 : 1 / 1.5))); refresh(); }
+      if (a === "storyboard" || a === "rough") preview(a).catch((err) => toast(err.message, true));
+      if (a === "render") { e.preventDefault(); reload("").catch((err) => toast(err.message, true)); }
+    };
+    $(".vt-insp", m).addEventListener("click", (e) => {
+      const b = e.target.closest("[data-vt]");
+      if (b && T.sel !== null) move(T.sel, T.sel + (b.dataset.vt === "left" ? -1 : 1));
+    });
+    // undo for the inspector's fields: the shots as they were when a field got focus, kept once it changes
+    $(".vt-insp", m).addEventListener("focusin", () => { T.pend = JSON.stringify({ shots: ep.shots, cast: ep.cast }); });
+    $(".vt-insp", m).addEventListener("change", () => { if (T.pend) T.undo.push(T.pend); T.pend = null; }, true);
+  };
+  const key = (e) => {
+    if (!T.m || !document.body.contains(T.m) || !$(".vt", T.m)) return document.removeEventListener("keydown", key);
+    if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || document.querySelectorAll(".modal").length > 1) return;
+    if (e.key === " ") { e.preventDefault(); play(!T.playing); }
+    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); undo(); }
+    else if (e.key === "s" || e.key === "S") split();
+    else if (e.key === "Delete") del();
+  };
+  document.addEventListener("keydown", key);
+  return { mount, stop: () => play(false) };
+}

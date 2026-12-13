@@ -1985,6 +1985,28 @@ desktop + phone; never posted live)
   `openShotFix(i)` (shotRow + face, camera move, cutaway, the shot's events with 🗑, delete) - edits go through the
   shared `shotChange(el)` (finds its shot by `[data-i]`).
 - `openModal`: Escape / Enter only act on the popup on top (a shot popup over the editor closed both).
+- **The timeline became a video editor** (2026-12-13, the user: "more like a traditional video editor", phases 1 + 2 of
+  the proposal; `tests/test_timeline.py`; browser-checked in dev, desktop + phone; playback itself not watched - the
+  pane was hidden, so the page's timers didn't run): `web/js/vtimeline.js` `veTimeline(c)` (one per editor; `mount(m,
+  box)` on each draw of the tab) = monitor (`.vt-video`, or `.vt-img` with the storyboard picture of the shot under the
+  playhead) + inspector `.vt-insp` (videos.js `fixBody(i)` / `bindFix(root, i, after)` - the same fields as the phone's
+  `openShotFix` popup) + toolbar + tracks Shots / Voice / Text (`hud`) / Cast (`events`) / Sound (`sfx`, else the
+  render's auto one faded; ambience per scene run) on a seconds axis (`T.z` px a second) under one playhead. Each shot
+  gets `_tl` = its row of the timeline data (`tag()`; `save` strips it): length = the render's, else `max(duration,
+  lead + talk + 0.25)` with 0.38 s a word (dashed = estimated); `edited` / `trimmed` mark changed timing. Edits push
+  JSON snapshots (`T.undo`, 60): drag a shot (mouse / pen; `touch-action: pan-x`, so touch uses the inspector's ←
+  Earlier / Later →) - a shot left without its beat-group neighbours loses `beat_group` (`unpair`); drag `.vt-trim` =
+  `s.duration` (never under the line's own length); ✂ split at the playhead (the line cut at the word by `word_t`, both
+  halves share a `beat_group` = still one take; a silent shot splits its duration; events / sfx / cutaway / hud stay on
+  the first); 🔗 merge with the next (same speaker; lines, events, hud joined); 🗑 delete; ↩ / Ctrl+Z; Space, S, Delete
+  keys. The video plays in RENDER order, so after a reorder the playhead jumps; scrubbing seeks the shot's own render
+  time. 👀 Storyboard / 🎞 Rough preview save, run `/api/preview` and reload the timeline from it.
+  `timeline(p, src)`: `?src=preview` (or no render) = build/<name>__preview + the newer of `output/previews/<name>_rough.mp4`
+  (video) and `<name>/storyboard.json` (`pics` per tile); rows add `lead`, `talk`, `word_t`, `sfx`; `rendered`; issues
+  only for the render. `#ve-cost` under the editor (`showCost`): "Quick re-render" when `vtPicture(ep)` (the episode
+  minus `VT_SKIP_TOP` / `VT_SKIP_SHOT` = run_episode `PICTURE_SKIP` / `SHOT_SKIP` - keep them in step) is unchanged
+  since the editor opened and the render isn't stale, else "Full re-render". The editor opens on the timeline whenever
+  the video has shots; `.modal.wide:has(#vt-box)` is 1240 px wide. Icon `✂` -> scissors added.
 - **No inline logs**: `watchJob` draws one line (status · title · `jobLine(j)`) + **Details** (opens the job panel at
   that job, `stopPropagation` - a click outside closes the panel); the log `<pre>` under buttons is gone everywhere
   (49 callers). The job panel and the 🔎 Logs page are the only places with logs.
@@ -3304,6 +3326,7 @@ too. CLI `python pipeline/review.py episodes/<id>.json` (needs the build folder)
 | `web/server.py` | Stdlib HTTP server + job queue, REST API, Range-capable media, optional PIN (cookie; localhost exempt). Queue `LANES` = `render` (videos) / `scene` (set jobs: make_set, previews, 3D views, starter sets) / `other` (props, fx, music, sfx, imports, character previews, Postiz, GIF, voice tests); one job at a time per lane, `lane_of()` picks it from the job kind. `remember_look`, `AREAS` / `ROUTES` (most `/api/<head>` areas live in `web/*_web.py`), `POST /api/jobs/<id>/retry`, `POST /api/server/restart` (starts a detached copy that waits for the port). |
 | `web/js/icons.js`, `icons_data.js`, `web/fonts/` | Emoji in labels -> lucide line icons at run time; the three fonts (Inter, JetBrains Mono, VT323) with their licences. See "The web app's look". |
 | `web/js/*.js`, `style.css`, `index.html` | Vanilla SPA (no build), one file per page (see Code split: load order matters only for load-time code). Pages: Create (four buttons + the Custom Video popup), Ideas, Sets, Assets (tabs Props / Sprites / Imported / Actors / Animations / Effects / Music / Sounds; `#audio` still routes to Music/Sounds), Videos, Stats, Characters, GIF, Settings. Dialogs: `openModal({title, body, buttons, wide, onOpen})`, `uiConfirm()`, `uiPrompt()` - use these, never `prompt()`/`confirm()`. Mobile layout ≤760 px; PWA manifest + icons (`web/make_icons.py`). Create-page state is `CS`. |
+| `web/js/vtimeline.js` | The video editor's ▶ Timeline: player, inspector, tracks in seconds, playhead, drag / trim / split / merge / undo, previews. |
 | `web/js/actors.js`, `actors_web.py` | Assets → Actors tab UI (loaded after the page files; generic actors grouped first) and `/api/actors` (+ `guests`/`keep`, `POST /api/actors/<id>/model` = VRoid upload → `assets/actors/rigs/`, previews at `/actorimg/`). |
 | `web/make_web.py` | `/api/ai` (titles, script), `series`, `batch`, `scenes`, `autodirect`, `variation`, `remix`, `factcheck`, `castcards`, `preview`, `translate`. |
 | `web/videos_web.py` | `/api/episodes` (+ the editor's `apply`), `render`, `videos` (list, rename, delete, cover), `stats`, `zipline`, `postiz`. |
