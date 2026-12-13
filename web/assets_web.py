@@ -315,4 +315,12 @@ def handle(h, method, parts):
 
     if head == "voices" and arg == "edge":
         return h.send_json(edge_voices())
+    if head == "voices" and arg == "kokoro":           # 🎙 the light offline voices (pipeline/kokoro_tts.py)
+        import kokoro_tts
+        if method == "POST" and sub == "install":     # tools/kokoro-venv + the model (~1 GB), as a job
+            job = SV.Job("voice", "Install Kokoro voices",
+                         [sys.executable, "-u", str(SV.PIPE / "kokoro_setup.py")])
+            return h.send_json(SV.submit(job).to_dict())
+        installed = (SV.ROOT / "tools" / "kokoro-venv" / "Scripts" / "python.exe").exists()
+        return h.send_json({"installed": installed, "voices": [{"name": k, "label": v} for k, v in kokoro_tts.VOICES.items()]})
     return h.fail("unknown API call", 404)

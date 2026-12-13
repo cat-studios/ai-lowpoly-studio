@@ -297,6 +297,7 @@ async function drawJobPanel() {
 const ENGINES = {
   local: "Local clone (free, Chatterbox)",
   edge: "Microsoft neural (free, online)",
+  kokoro: "Kokoro (free, offline, light)",
   elevenlabs: "ElevenLabs (paid API)",
   windows: "Windows built-in (offline, robotic)",
 };
@@ -317,6 +318,11 @@ async function voiceEditor(box, voice, onChange, { charId, uploadUrl, noUpload }
     v.name = v.name || "en-US-AnaNeural";
     html += `<label>Voice<select data-k="name" data-edge><option value="${esc(v.name)}" selected>${esc(v.name)}</option></select></label>`;
     html += field("rate", "Rate", "text", 'placeholder="+8%"') + field("pitch", "Pitch", "text", 'placeholder="+15Hz"') + "</div>";
+  } else if (v.engine === "kokoro") {
+    v.name = v.name || "af_heart";
+    html += `<label>Voice<select data-k="name" data-kokoro><option value="${esc(v.name)}" selected>${esc(v.name)}</option></select></label>`;
+    html += field("speed", "Speed (1 = normal)", "number", 'step="0.05" min="0.5" max="2" placeholder="1.0"') + "</div>";
+    html += `<div class="help-box" data-kokoro-state style="margin-top:8px">Checking Kokoro…</div>`;
   } else if (v.engine === "elevenlabs") {
     html += field("voice_id", "Voice ID") + field("model", "Model", "text", 'placeholder="eleven_multilingual_v2"') + "</div>";
     html += `<p class="help-box">Needs the <code>ELEVENLABS_API_KEY</code> environment variable set before starting the server.</p>`;
@@ -341,6 +347,27 @@ async function voiceEditor(box, voice, onChange, { charId, uploadUrl, noUpload }
     voiceEditor(box, v, onChange, { charId, uploadUrl, noUpload });
     onChange(v);
   }));
+  if (v.engine === "kokoro") {
+    api("GET", "/api/voices/kokoro").then((k) => {
+      const sel = $("[data-kokoro]", box), st = $("[data-kokoro-state]", box);
+      if (sel) {
+        const groups = { "American English": [], "British English": [] };
+        k.voices.forEach((x) => groups[x.name[0] === "b" ? "British English" : "American English"].push(x));
+        sel.innerHTML = Object.entries(groups).map(([g, xs]) => `<optgroup label="${g}">${xs.map((x) =>
+          `<option value="${esc(x.name)}">${esc(x.label)}</option>`).join("")}</optgroup>`).join("");
+        sel.value = v.name;
+      }
+      if (!st) return;
+      if (k.installed) { st.textContent = "Runs on this PC's processor - no internet, no graphics card. No voice cloning (use Local clone for that)."; return; }
+      st.innerHTML = `Kokoro isn't installed on this PC yet - until it is, videos use the Microsoft voice instead.
+        <br><button type="button" data-kokoro-install style="margin-top:6px">⬇ Install Kokoro (about 1 GB download)</button><div data-kokoro-job></div>`;
+      $("[data-kokoro-install]", st).onclick = guard(async () => {
+        if (!await uiConfirm("Download and install Kokoro? It makes its own folder (tools/kokoro-venv) with PyTorch for the processor and the Kokoro voice model - about 1 GB from PyPI and Hugging Face. Your Local clone voices aren't touched.", { ok: "⬇ Install" })) return;
+        const job = await api("POST", "/api/voices/kokoro/install");
+        watchJob(job, $("[data-kokoro-job]", st), (j) => { if (j.status === "done") { toast("Kokoro installed"); voiceEditor(box, v, onChange, { charId, uploadUrl, noUpload }); } });
+      });
+    }).catch(() => {});
+  }
   if (v.engine === "edge") {
     api("GET", "/api/voices/edge").then((list) => {      // a dropdown grouped by language, English first
       const sel = $("[data-edge]", box);
