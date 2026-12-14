@@ -3771,4 +3771,15 @@ Was Just Filler?"; Paris / dinner / seats titles kept.
   "Barnaby: One, two!"; `LABEL_VERBS` gained animal verbs and past tenses ("Pip gasped:"). `llm_writer.named_in_title`
   only lets a film / album page through when the title writes its name as a name (capitals; one word only in a Title
   Case title): "Retro (2025 film)" was the facts for "Why do screens change to match retro moods?".
+- **Others' actions and lines in her mouth** (the user: "she is speaking actions when it should be other characters or
+  actors interacting with her" - the headpat walk-and-talk, "5 Cloud Services Holding Your Password"):
+  `tidy_glitches(lines, her)` - an unlabelled line whose subject is a +cast name ("Then Tiny with a snicker and pokes
+  my nose", "Mailman hands over a USB"), or he / she / they with me / my / our, and a `DONE_TO_HER` verb (pokes, pats,
+  presses, hugs, hands, gives, laughs...) becomes `[+tiny poke]` on the next line, not spoken; an unlabelled line
+  talking to her by name ("Lavender, did you just...?") is the last person brought on's (else the next one's, whose
+  entrance moves there); with nobody else the vocative goes. Tiny had been a "nothing" thing (no person word, no
+  lines of his own) - with his line labelled he's a speaking person (`direct`'s talkers) and gets a generic actor.
+- **The floor glitch** (same video): a cast thing with a `nothing` def got `make_thing`'s 1 m stand-in cube and,
+  with a 0 m height, size x55 - a purple and green 55 m slab over the park from his entrance on.
+  `blender_cast.animate_thing` now builds nothing for it ("[cast] x: nothing to show").
 

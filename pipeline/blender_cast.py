@@ -771,6 +771,12 @@ def measured(root):
 
 def animate_thing(who, info, side):
     d = info.get("def")
+    if d and d.get("nothing"):
+        # "not one real thing" (propwords.not_a_thing / propgen.is_real): nothing is shown. It used to get
+        # make_thing's 1 m stand-in cube, and its 0 m height made it x55: a 55 m purple-and-green slab over the park
+        # for the rest of the video (production, 2026-12-15, "+tiny enter")
+        print(f"[cast] {who}: nothing to show")
+        return
     root = B.blender_sets.make_thing(who, info.get("prop", who), d, B.types.SimpleNamespace(
         prim=B.prim, empty=B.empty, mat=B.mat, add_fog=B.add_fog, hexcol=B.hexcol, FOG=B.FOG,
         setup_world=B.setup_world, add_sun=B.add_sun, scene=B.scene))

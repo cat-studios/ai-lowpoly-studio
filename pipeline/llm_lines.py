@@ -499,8 +499,25 @@ def is_hate(text):
 
 _BRACKETS = re.compile(r"^((?:\s*\[[^\]]*\])*)\s*(.*)$", re.S)
 
+# what someone else does to her, said as narration in HER line ("Mailman hands over a USB...", "Tiny presses his
+# snout against my ears") -> that person does it (2026-12-15, the user: "she is speaking actions when it should be
+# other characters or actors interacting with her"). verb (3rd person) -> an animation a cast person can play
+DONE_TO_HER = {"pokes": "poke", "boops": "poke", "taps": "poke", "pats": "pat", "presses": "pat", "rubs": "pat",
+               "strokes": "pat", "scratches": "pat", "touches": "pat", "hugs": "hug", "squeezes": "hug",
+               "cuddles": "hug", "hands": "point", "gives": "point", "offers": "point", "shows": "point",
+               "points": "point", "laughs": "laugh", "snickers": "laugh", "giggles": "giggle", "waves": "wave",
+               "shrugs": "shrug", "nods": "nod", "kisses": "blow_kiss", "pushes": "push", "shoves": "push",
+               "kicks": "kick", "salutes": "salute", "beckons": "beckon", "facepalms": "facepalm",
+               "winks": "wave", "grabs": "point", "drops": "point", "holds": "point"}
+_LEAD_WORDS = r"(?:(?:then|and|now|so|suddenly|but)\s+)?"
 
-def tidy_glitches(lines):
+
+def _cast_slug(name, cast):
+    s = re.sub(r"[^a-z0-9]+", "_", str(name).lower()).strip("_")
+    return s if s in cast else ""
+
+
+def tidy_glitches(lines, her=""):
     """Slips seen in the overnight scripts (2026-12-15), fixed before the rest of the cleanup:
     - a chat-style "> " before the words ("[+pip enter] > Pip gasped: ...")
     - a stage note in round brackets as the whole line ("[+barnaby enter] (that dumb dog)") or at its start
@@ -510,10 +527,46 @@ def tidy_glitches(lines):
     cast = set()
     for ln in lines:
         cast |= {m.lower() for m in re.findall(r"\+([a-z][\w-]*)", ln, re.I)}
+    her_l = str(her or "").strip().lower()
+    cast.discard(her_l)
+    order = []                                   # who comes on, in script order (for "who is talking to her")
+    for ln in lines:
+        for m in re.findall(r"\+([a-z][\w-]*)", ln, re.I):
+            if m.lower() in cast and m.lower() not in order:
+                order.append(m.lower())
+    seen = []
     out = []
     for ln in lines:
         m = _BRACKETS.match(ln)
         head, said = m.group(1), m.group(2)
+        for c in re.findall(r"\+([a-z][\w-]*)", head, re.I):
+            if c.lower() in cast and c.lower() not in seen:
+                seen.append(c.lower())
+        labelled = re.match(r"[\w' .-]{1,30}:\s", said)
+        # someone else's action narrated in her line -> they do it, she doesn't say it
+        nar = None if labelled else re.match(rf"{_LEAD_WORDS}([A-Za-z][\w-]*)\b((?:\s+[\w'-]+){{0,5}}?)\s+({'|'.join(DONE_TO_HER)})\b(.*)",
+                                             said, re.I)
+        if nar:
+            who = _cast_slug(nar.group(1), cast)
+            if not who and nar.group(1).lower() in ("he", "she", "they") and seen \
+                    and re.search(r"\b(me|my|i|i'm|her|our|us)\b", nar.group(4), re.I):
+                who = seen[-1]
+            if who:
+                act = DONE_TO_HER[nar.group(3).lower()]
+                print(f"  [writer] her line narrated {who}'s action - {who} does it ({act}): {said[:50]}")
+                out.append(f"{head} [+{who} {act}]".strip())       # an empty spoken part: the next line gets it
+                continue
+        # a line that talks TO her by name ("Lavender, did you just...?") is someone else's
+        if her_l and not labelled and re.search(rf"(^{re.escape(her_l)}\s*[,!?]|,\s*{re.escape(her_l)}\s*[?!.]*$)", said, re.I):
+            who = seen[-1] if seen else (order[0] if order else "")
+            if who:
+                said = f"{who.replace('_', ' ').title()}: {said}"
+                if who not in seen:                  # they speak before their entrance: they come on here
+                    head = f"{head} [+{who} enter]".strip()
+                    seen.append(who)
+            else:                                # nobody else in it: she doesn't call herself by name
+                said = re.sub(rf"^{re.escape(her_l)}\s*,\s*|,\s*{re.escape(her_l)}(?=\s*[?!.]*$)", "", said, flags=re.I)
+                said = said[:1].upper() + said[1:]
         if re.search(r"\+name\b", head, re.I) or re.match(r"(?:name|character|speaker)\s*:", said, re.I):
             print(f"  [writer] dropped a placeholder line: {ln[:60]}")
             continue
@@ -546,7 +599,7 @@ def tidy_writer_lines(lines, character=None):
     third = re.compile(rf"^(?:{re.escape(name)}\s+(?!is\b|was\b|and\b|or\b)[a-z]+(?:s|ed)?|(?:the catgirl|our catgirl|she)"
                        rf"\s+[a-z]+s)\b", re.I) if name else re.compile(r"^(?:the catgirl|our catgirl)\s+[a-z]+s\b", re.I)
     out, bad, carry = [], 0, []
-    lines = tidy_glitches(lines)
+    lines = tidy_glitches(lines, name)
     for raw in lines:
         if is_hate(raw):                                  # never said, whatever the joke around it
             print(f"  [writer] dropped a line with a hate slogan: {raw[:60]}")
