@@ -27,7 +27,8 @@ BLAST_SPOT = (1.9, 2.6)     # beside and behind her (x away from the middle, y b
 SPRITE = ("assets/fx_sprites/big_explosion.png", 14, 8, 109, 180, 150, 131)    # file, columns, rows, frames, w, h,
 SPRITE_FPS = 15                                                          # pivot y (the ground, from the top)
 SPRITE_W = 4.6          # m: the sheet's frame width in the world (the cloud is ~3 m wide)
-SPRITE_SIDE = 1.7       # m beside her, level with her (behind her it hid behind furniture - a kitchen island)
+SPRITE_SPOT = (1.0, 1.2)    # m beside / behind her: inside the shot (1.7 m level with her was off a medium frame's
+                            # edge), not far back (3 m behind her it hid behind a kitchen island)
 WAVE_PROFILE = [(0.0, 0.0), (1.6, 0.0), (1.9, 1.4), (1.6, 2.7), (0.8, 3.4), (-0.3, 3.3), (-0.8, 2.8), (-0.3, 2.6),
                 (0.2, 1.6), (-0.2, 0.6)]     # (y, z) of the curl, the lip leaning toward the camera (-y)
 
@@ -182,7 +183,7 @@ def sprite_blast(B, k, f0, c):
 def blast_spot(B, at, side):
     """Where a blast goes off: beside her for the sprite (behind her it hid behind furniture), else behind her."""
     if (B.PROJECT / SPRITE[0]).exists():
-        return at + B.Vector((side * SPRITE_SIDE, 0.3, 0.0))
+        return at + B.Vector((side * SPRITE_SPOT[0], SPRITE_SPOT[1], 0.0))
     return at + B.Vector((side * BLAST_SPOT[0], BLAST_SPOT[1], 0.0))
 
 
