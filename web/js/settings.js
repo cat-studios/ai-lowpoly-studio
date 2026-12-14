@@ -103,6 +103,7 @@ const S_TABS = {
       ["sfx.auto", "Automatic sound effects", "bool", {}, "Effects from trigger words and actions. Manage sounds on Assets → Sounds."],
       ["sfx.volume", "Sound effects volume", "range", { min: 0, max: 1, step: 0.05 }],
       ["sfx.ambience_volume", "Ambience volume", "range", { min: 0, max: 1, step: 0.05 }],
+      ["sfx.openverse", "🎧 Real recorded sounds from Openverse", "bool", {}, "A new sound effect or ambience (and one a script asks for that you don't have, like [sfx: purr]) is a CC0 recording from Openverse - free to use, no credit needed. Off, or nothing found: the studio synthesises one."],
     ]],
     ["Story sound cues", [
       ["sfx.cues.hook", "💥 A hit before her first word", "bool", {}, "The same few sounds on the video's shape every time, so they become part of the show. Swap any of them on Assets → Sounds (Cue: ...)."],

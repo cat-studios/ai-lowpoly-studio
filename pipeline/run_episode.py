@@ -1275,6 +1275,29 @@ def scanline_png(path, ffmpeg):
     return path
 
 
+def real_sounds(ep, ffmpeg, log=print):
+    """Sounds a shot names that no slot has ([sfx: purr]) become slots of their own with a CC0 recording from
+    Openverse (sfx.fetch_real; once - later videos reuse them). Not found / off: skipped at the mix as before."""
+    import re as _re
+    slots = sfxlib.all_slots()
+    for shot in ep.get("shots") or []:
+        raw = shot.get("sfx")
+        names = raw if isinstance(raw, list) else [raw] if raw else []
+        fixed = []
+        for name in names:
+            slot = _re.sub(r"[^a-z0-9]+", "_", str(name).lower()).strip("_")[:30]
+            if len(slot) >= 2 and slot not in slots and not sfxlib.path_for(slot):
+                try:
+                    if sfxlib.fetch_real(slot, slot.replace("_", " "), False, ffmpeg, log):
+                        sfxlib.add_custom_slot(slot, slot.replace("_", " ").capitalize(), "")
+                        slots = sfxlib.all_slots()
+                except Exception as exc:                     # never stops a render
+                    log(f"  (sound '{name}' not fetched: {exc})")
+            fixed.append(slot if slot in slots else name)
+        if names:
+            shot["sfx"] = fixed if isinstance(raw, list) else fixed[0]
+
+
 def sfx_events(ep, timing, sx):
     """[(slot, seconds, volume)] for the episode. A shot's "sfx" (name or list) wins; "" means none;
     otherwise (if auto) trigger words in the line or the action pick one. Effects triggered by a word
@@ -2800,6 +2823,7 @@ def main():
         ep["render_res"], ep["fps"] = list(PREVIEW[args.preview]["res"]), PREVIEW[args.preview]["fps"]
         preview_sets(ep)
     resolve_scenes(ep, None if args.preview or args.no_keyword else args.episode)
+    real_sounds(ep, ffmpeg)
     if home_bookends(ep, cfg):
         print("  her room: a short shot there at the " + ("start and end" if sum(1 for s in ep["shots"] if s.get("bookend")) > 1
                                                      else "start" if ep["shots"][0].get("bookend") else "end"))

@@ -77,8 +77,9 @@ async function audioSfx(box) {
   const row = (s) => `
     <div class="row" style="align-items:center;padding:6px 0;border-bottom:1px dashed var(--line)">
       <div style="flex:2;min-width:200px"><b>${esc(s.label)}</b> <code class="small">${esc(s.slot)}</code>
-        ${s.generated ? `<span class="pill ok" title="${esc(s.description)}">generated</span>` : s.custom ? '<span class="pill ok">your upload</span>' : s.has_builtin ? '<span class="pill">built-in</span>' : '<span class="pill err">empty</span>'}
-        ${s.words ? `<div class="muted small">triggers: ${esc(s.words)}</div>` : ""}</div>
+        ${s.credit ? `<span class="pill ok" title="${esc(s.description)}">recorded · CC0</span>` : s.generated ? `<span class="pill ok" title="${esc(s.description)}">generated</span>` : s.custom ? '<span class="pill ok">your upload</span>' : s.has_builtin ? '<span class="pill">built-in</span>' : '<span class="pill err">empty</span>'}
+        ${s.words ? `<div class="muted small">triggers: ${esc(s.words)}</div>` : ""}
+        ${s.credit ? `<div class="muted small">“${esc(s.credit.title || "")}” by ${esc(s.credit.creator || "?")} · ${esc(s.credit.license || "CC0")} · ${s.credit.page && /^https:\/\//.test(s.credit.page) ? `<a href="${esc(s.credit.page)}" target="_blank" rel="noopener">${esc(s.credit.provider || "source")}</a>` : esc(s.credit.provider || "")}</div>` : ""}</div>
       ${s.url ? `<audio controls preload="none" src="${esc(s.url)}?v=${Date.now()}" style="flex:2;min-width:200px"></audio>` : '<span style="flex:2"></span>'}
       <button data-gen="${esc(s.slot)}" data-desc="${esc(s.description || s.label.replace("Ambience: ", ""))}" title="Make a new version from a description">✨ Generate</button>
       <label class="btn" style="cursor:pointer">⬆ Upload<input type="file" accept="audio/*" data-up="${esc(s.slot)}" hidden></label>
@@ -87,7 +88,7 @@ async function audioSfx(box) {
   box.innerHTML = `
     <div class="grid2"><div>
       <div class="panel"><h3>Sound effects</h3>
-        <p class="muted small" style="margin-top:0">Built-in sounds are synthesised retro effects. Upload your own file to any slot to replace it.
+        <p class="muted small" style="margin-top:0">Built-in sounds are synthesised retro effects. Upload your own file to any slot to replace it. ✨ Generate looks for a free CC0 recording on Openverse first (Settings → Sound &amp; timing), else synthesises one.
           Effects are added automatically when a line contains a trigger word (or for jumps, surprises, celebrations), and you can pick or remove them per shot on the Create page - or write <code>[boom]</code> in the script.</p>
         ${lib.filter((s) => s.kind === "oneshot").map(row).join("")}</div>
       <div class="panel"><div class="row" style="align-items:center"><h3 style="margin:0;flex:1">Background ambience</h3>

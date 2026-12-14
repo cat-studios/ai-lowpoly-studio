@@ -3299,6 +3299,7 @@ too. CLI `python pipeline/review.py episodes/<id>.json` (needs the build folder)
 |---|---|
 | `pipeline/local_tts.py` | voice-venv: Chatterbox batch + Whisper QA. |
 | `pipeline/sfx.py` | Sound slots (built-in synth recipes, custom slots, trigger words, theme→ambience), `generate_sound()` (Ollama → parametric synth `build_sound`), `suggest()` (custom slots win over built-ins), `list_library()`. |
+| `pipeline/openverse.py` | Real CC0 recordings from Openverse for new sound effects / ambience (sfx.generate_sound tries it first). |
 | `pipeline/music_gen.py` | ACE-Step via ComfyUI, or ffmpeg chiptune synth fallback → `assets/music/gen-*.mp3`. |
 | `pipeline/llm.py` | The AI routing core: `chat` / `chat_json` / `_chat` (cloud OpenRouter, the big server, this PC; limits, spend, traces). Re-exports every name of `llm_lines` / `llm_sets` / `llm_writer`, which call the core as `llm.chat_json` at call time (tests patch it there) - keep the routing in llm.py. |
 | `pipeline/llm_lines.py` | What the writer is told (`writer_system`, hook styles, brain rot) and the cleanup of what it writes (`_clean_lines`, `fix_label`, `tidy_writer_lines`, `limit_nya`, `fix_self_names`). |
@@ -3875,3 +3876,26 @@ Blender MCP on a spin / jump / head-shake / dance build; NOT yet rendered in pro
     side shot of two on a couch swung round behind the backrest and filmed their backs.
   - Left as is: the back of her skirt (~6 cm) and 2 cm of her bottom are inside a cushion (out of sight); on a tall
     sofa her feet dangle a little (her shins are shorter than the seat is high).
+- Second production check (after the user's reboot; `zz_test_others_act`, `zz_test_couch_date`, `zz_test_blast`):
+  the desk chair turned round and she sits on it facing the room; she and Rosie sit on the couch's cushions, knees
+  over its front; the blast is filmed wide with the pixel explosion beside her, in frame.
+
+## Real sounds from Openverse (2026-12-15, the user: "can openverse help with the studio?" -> "Yes, build it";
+`tests/test_openverse.py`; tried live in dev: rain on a window, a cat purr, a door creak, a cheering crowd; the Assets
+card checked in the browser; NOT yet in a production render)
+- `pipeline/openverse.py`: api.openverse.org audio search (no key, generic User-Agent, nothing about the user sent),
+  `license=cc0` only (no credit needed, commercial use fine - CC-BY / NC never taken, mature ones skipped). `find` =
+  the result whose title shares the most words (4-letter stems: purr ~ purring) with what was asked, then the length
+  that fits (an effect 0.2-6 s best, an ambience 15 s+); nothing about it = None. `fetch` downloads (<= 15 MB) and
+  makes the studio's wav with ffmpeg: an effect = silence off the start, `SFX_MAX` 3 s, faded, ~-14 LUFS (the
+  built-ins' level); an ambience = `AMB_SECONDS` 20 s, faded in / out, -26 LUFS. Returns the credit (title, creator,
+  CC0 version, provider, source page).
+- `sfx.generate_sound` tries `fetch_real` first (Settings `sfx.openverse`, default on, "🎧 Real recorded sounds from
+  Openverse" in Sound & timing; never in previews), else synthesises as before - so the set maker's new ambience
+  (`make_set.make_ambience`), Assets -> Sounds ✨ Generate and a new slot made with "Generate it" all get recordings.
+  `_install` = the old sound to `.trash`, the record in `<slot>.json` (`source: "openverse"`).
+- `run_episode.real_sounds` (after `resolve_scenes`): a shot's `sfx` naming no slot (`[sfx: cat purr]`) -> slot
+  `cat_purr` with a recording, made once and kept (only added when one was found; not found = skipped at the mix as
+  before; never stops a render).
+- `sfx.list_library` gives `credit`; the Assets card shows "recorded · CC0" and "“title” by creator · CC0 1.0 ·
+  <provider link>".

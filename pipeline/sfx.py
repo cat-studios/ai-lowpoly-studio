@@ -9,6 +9,7 @@ Slots have trigger words (used by the auto-director: a line saying "BOOM" gets t
 "ambience" slots are quiet background loops chosen per set theme.
 """
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -383,8 +384,47 @@ def _fallback_params(desc, ambience, rng):
             "envelope": {"decay_rate": rng.uniform(3, 12)}}
 
 
+def openverse_on():
+    try:
+        import settings
+        return bool((settings.load_settings().get("sfx") or {}).get("openverse", True))
+    except Exception:
+        return True
+
+
+def _install(slot, new, meta):
+    """`new` becomes the slot's sound (the old one to .trash) with its record beside it."""
+    old = custom_file(slot)
+    if old:
+        (CUSTOM / ".trash").mkdir(exist_ok=True)
+        stamp = time.strftime("%Y%m%d-%H%M%S")
+        old.replace(CUSTOM / ".trash" / f"{stamp}-{old.name}")
+    out = CUSTOM / f"{slot}.wav"
+    new.replace(out)
+    (CUSTOM / f"{slot}.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
+    return out
+
+
+def fetch_real(slot, description, ambience=False, ffmpeg="ffmpeg", log=print):
+    """A CC0 recording from Openverse for `slot` -> assets/sfx/custom/<slot>.wav. None = off / offline / not found."""
+    if not openverse_on() or os.environ.get("STUDIO_PREVIEW"):
+        return None
+    import openverse
+    CUSTOM.mkdir(parents=True, exist_ok=True)
+    new = CUSTOM / f".{slot}.new.wav"
+    credit = openverse.fetch(description, new, ffmpeg, ambience, log)
+    if not credit:
+        new.unlink(missing_ok=True)
+        return None
+    return _install(slot, new, credit)
+
+
 def generate_sound(slot, description, ambience=False, ffmpeg="ffmpeg", ollama=None, log=print):
-    """Make a new sound for `slot` from a description -> assets/sfx/custom/<slot>.wav (old one to .trash)."""
+    """Make a new sound for `slot` from a description -> assets/sfx/custom/<slot>.wav (old one to .trash):
+    a real CC0 recording from Openverse first (Settings sfx.openverse), else synthesised."""
+    real = fetch_real(slot, description, ambience, ffmpeg, log)
+    if real:
+        return real
     rng = random.Random()
     params, by = None, "random"
     if ollama:
@@ -407,15 +447,7 @@ def generate_sound(slot, description, ambience=False, ffmpeg="ffmpeg", ollama=No
         log(f"[sfx] those settings didn't work ({exc}) - trying the built-in designer")
         used = build_sound(_fallback_params(description, ambience, rng), new, ffmpeg, ambience)
         by = "random"
-    old = custom_file(slot)
-    if old:
-        (CUSTOM / ".trash").mkdir(exist_ok=True)
-        stamp = time.strftime("%Y%m%d-%H%M%S")
-        old.replace(CUSTOM / ".trash" / f"{stamp}-{old.name}")
-    out = CUSTOM / f"{slot}.wav"
-    new.replace(out)
-    (CUSTOM / f"{slot}.json").write_text(json.dumps({"source": "generated", "by": by, "description": description,
-                                                     "params": used}, indent=1), encoding="utf-8")
+    out = _install(slot, new, {"source": "generated", "by": by, "description": description, "params": used})
     log(f"[sfx] generated '{slot}' from '{description}' ({by})")
     return out
 
@@ -434,6 +466,8 @@ def list_library():
         out.append({"slot": name, **s, "custom": c.name if c else None, "has_builtin": b.exists(),
                     "generated": meta.get("source") == "generated" and c is not None and c.suffix == ".wav",
                     "description": meta.get("description", ""),
+                    "credit": ({k: meta.get(k) for k in ("title", "creator", "license", "provider", "page")}
+                               if meta.get("source") == "openverse" and c is not None else None),
                     "url": f"/sfx/{'custom/' + c.name if c else 'builtin/' + name + '.wav'}" if (c or b.exists()) else None})
     return out
 
