@@ -3764,4 +3764,11 @@ word with the script, `rank_titles`, the best -> `title` (logged "title from the
 old title. Auto-made videos only (batch: idle auto-make, weekly plan, Ideas batches); a title you type is never
 changed. Tried on 6 overnight scripts with the local model: "The Ancient Lore of Pickled Gnomes", "What If Your Charm
 Was Just Filler?"; Paris / dinner / seats titles kept.
+- Script slips from the same night (`tests/test_overnight_1215.py`): `llm_lines.tidy_glitches` (start of
+  `tidy_writer_lines`) drops a chat "> " before the words, a round-bracket stage note at the start ("(that dumb
+  dog)" - an empty line then gives its +cast to the next), a placeholder line ("+name" / "Name:"), splits glued
+  "nya" ("doornya" -> "door, nya"), and reads "Barnaby bark One, two!" (a +cast name, a verb, capitalised words) as
+  "Barnaby: One, two!"; `LABEL_VERBS` gained animal verbs and past tenses ("Pip gasped:"). `llm_writer.named_in_title`
+  only lets a film / album page through when the title writes its name as a name (capitals; one word only in a Title
+  Case title): "Retro (2025 film)" was the facts for "Why do screens change to match retro moods?".
 
