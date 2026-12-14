@@ -102,9 +102,18 @@ def _stems4(s):
 
 def named_in_title(name, title):
     """True when every word of an article's name is in the title ("John Lennon" in "What if John Lennon never
-    existed?"): then a singer / band / film page IS the subject, not a wrong hit."""
-    ws = re.findall(r"[a-z0-9]+", str(name).lower())
-    return bool(ws) and all(re.search(rf"\b{re.escape(w)}\b", str(title).lower()) for w in ws)
+    existed?"): then a singer / band / film page IS the subject, not a wrong hit. Only when the title writes it as a
+    NAME (capitals, not its first word; a one-word name not in a Title Case title): "Retro (2025 film)" was taken for
+    "Why do screens change to match retro moods?" - a Linux desktop idea told as facts about a Tamil film (2026-12-15)."""
+    name = re.sub(r"\s*\([^)]*\)", "", str(name))       # "Retro (2025 film)" -> Retro
+    ws = re.findall(r"[a-z0-9]+", name.lower())
+    if not ws or not all(re.search(rf"\b{re.escape(w)}\b", str(title).lower()) for w in ws):
+        return False
+    tw = re.findall(r"[A-Za-z0-9][\w'-]*", str(title))[1:]
+    capped = {t.lower() for t in tw if t[:1].isupper() or t[:1].isdigit()}
+    if not all(w in capped for w in ws):
+        return False
+    return len(ws) > 1 or names_someone(title)
 
 
 def names_someone(title):

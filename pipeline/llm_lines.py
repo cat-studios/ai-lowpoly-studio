@@ -152,7 +152,10 @@ SPOKEN_HEADS = {"answer", "recap", "twist", "summary", "conclusion", "verdict", 
 LABEL_VERBS = {"says", "said", "say", "asks", "asked", "shrugs", "sighs", "whispers", "yells", "shouts", "notices",
                "speaks", "peeks", "laughs", "adds", "replies", "grins", "nods", "gasps", "explains", "thinks",
                "writes", "reads", "is", "are", "was", "closes", "out", "smiles", "winks", "giggles", "groans",
-               "screams", "cries", "mutters", "answers", "continues", "insists", "announces", "declares", "warns"}
+               "screams", "cries", "mutters", "answers", "continues", "insists", "announces", "declares", "warns",
+               "barks", "squeaks", "growls", "purrs", "snickers", "huffs", "squeals", "chirps", "roars", "hisses"}
+# the past tense too ("> Pip gasped: It smells like 1402!" was read out, 2026-12-15)
+LABEL_VERBS |= {w[:-1] + "ed" for w in LABEL_VERBS if w.endswith("s") and len(w) > 3} | {"said", "cried", "replied"}
 # a label starting with one of these is a phrase she says, not a person (2026-12-12: "+think_about_it enter")
 SAID_STARTS = {"think", "enter", "imagine", "picture", "listen", "look", "remember", "guess", "behold", "meet",
                "welcome", "behold", "consider", "remember", "spoiler", "plot", "fun", "real", "hot", "quick"}
@@ -494,6 +497,37 @@ def is_hate(text):
     return bool(HATE.search(re.sub(r"[^\w']+", " ", str(text or ""))))
 
 
+_BRACKETS = re.compile(r"^((?:\s*\[[^\]]*\])*)\s*(.*)$", re.S)
+
+
+def tidy_glitches(lines):
+    """Slips seen in the overnight scripts (2026-12-15), fixed before the rest of the cleanup:
+    - a chat-style "> " before the words ("[+pip enter] > Pip gasped: ...")
+    - a stage note in round brackets as the whole line ("[+barnaby enter] (that dumb dog)") or at its start
+    - "Name:" / "+name" left in from the writer's instructions ("[+name enter] Name: Director! ...") -> the line goes
+    - "nya" glued to a word ("cold doornya!") -> "door, nya"
+    - someone brought on, then "Barnaby bark One, two!" (their name, a verb, their words) -> "Barnaby: One, two!"."""
+    cast = set()
+    for ln in lines:
+        cast |= {m.lower() for m in re.findall(r"\+([a-z][\w-]*)", ln, re.I)}
+    out = []
+    for ln in lines:
+        m = _BRACKETS.match(ln)
+        head, said = m.group(1), m.group(2)
+        if re.search(r"\+name\b", head, re.I) or re.match(r"(?:name|character|speaker)\s*:", said, re.I):
+            print(f"  [writer] dropped a placeholder line: {ln[:60]}")
+            continue
+        said = re.sub(r"^(?:>\s*)+", "", said)
+        said = re.sub(r"^\([^()]{0,60}\)\s*", "", said)
+        said = re.sub(r"\b([A-Za-z]{3,})nya\b", lambda k: k.group(1) if k.group(1).lower() in ("ke", "ta") else
+                      f"{k.group(1)}, nya", said)
+        w = re.match(r"([A-Z][a-z]+)\s+([a-z]+)\s+([A-Z].*)$", said)
+        if w and w.group(1).lower() in cast and w.group(2) not in ("and", "or", "is", "was", "the", "a"):
+            said = f"{w.group(1)}: {w.group(3)}"
+        out.append(f"{head} {said}".strip() if head else said)
+    return out
+
+
 def tidy_writer_lines(lines, character=None):
     """The AI writer's lines, tidied: only known words in the brackets (typos of camera names mapped), directions
     taken out of the spoken words (+name verb into the brackets), stray quotes, "the X says" tails, empty lines and
@@ -512,6 +546,7 @@ def tidy_writer_lines(lines, character=None):
     third = re.compile(rf"^(?:{re.escape(name)}\s+(?!is\b|was\b|and\b|or\b)[a-z]+(?:s|ed)?|(?:the catgirl|our catgirl|she)"
                        rf"\s+[a-z]+s)\b", re.I) if name else re.compile(r"^(?:the catgirl|our catgirl)\s+[a-z]+s\b", re.I)
     out, bad, carry = [], 0, []
+    lines = tidy_glitches(lines)
     for raw in lines:
         if is_hate(raw):                                  # never said, whatever the joke around it
             print(f"  [writer] dropped a line with a hate slogan: {raw[:60]}")
