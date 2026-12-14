@@ -726,6 +726,8 @@ class VRoidRig:
                 vals[k] = v
         if p.get("blink") and p.get("expr") not in EYES_CLOSED_EXPR and "Fcl_EYE_Close" in vals:
             vals["Fcl_EYE_Close"] = 1.0
+        if p.get("brow_lift") and "Fcl_BRW_Surprised" in vals:     # a stressed word lifts the brows a little
+            vals["Fcl_BRW_Surprised"] = max(vals["Fcl_BRW_Surprised"], p["brow_lift"])
         vis = p.get("viseme")
         if vis and "Fcl_MTH_" + vis in vals:                 # the word's own vowel shape (lip sync)
             vals["Fcl_MTH_" + vis] = max(vals["Fcl_MTH_" + vis], 0.85 * p["talk_amt"])
@@ -923,8 +925,8 @@ def hip_height():
 
 # --------------------------------------------------------------------------- the smoother (follow-through)
 SPRINGS = {   # channel: (frequency Hz, damping ratio). Lower damping = more overshoot / bounce
-    "raiseL": (3.2, 0.72), "raiseR": (3.2, 0.72), "armL": (3.2, 0.72), "armR": (3.2, 0.72),
-    "elbowL": (3.8, 0.7), "elbowR": (3.8, 0.7), "rotL": (3.2, 0.8), "rotR": (3.2, 0.8),
+    "raiseL": (3.2, 0.62), "raiseR": (3.2, 0.62), "armL": (3.2, 0.62), "armR": (3.2, 0.62),
+    "elbowL": (3.8, 0.6), "elbowR": (3.8, 0.6), "rotL": (3.2, 0.8), "rotR": (3.2, 0.8),
     "nod": (3.0, 0.85), "tilt": (2.6, 0.85), "turn": (2.8, 0.85),
     "lean": (2.4, 0.9), "sway": (2.2, 0.9), "twist": (2.6, 0.85), "shift": (2.0, 1.0), "bob": (6.0, 0.9),
     "legL": (7.0, 0.95), "legR": (7.0, 0.95), "kneeL": (7.0, 0.95), "kneeR": (7.0, 0.95),
@@ -3647,7 +3649,9 @@ def look_at_lens(p, cam, t, T):
     off, share = LENS_LOOK[cam]
     e = smooth(min(1.0, t / 0.35))          # the springs (Smoother) ease it back on the next shot
     rel = (math.atan2(off[0], -off[1]) - p["yaw"] + math.pi) % (2 * math.pi) - math.pi     # > 0: on her left
-    p["turn"] += max(-0.85, min(0.85, rel * share)) * e
+    head = max(-0.85, min(0.85, rel * share))
+    p["turn"] += head * e
+    p["eye_side"] = p.get("eye_side", 0.0) + max(-EYE_MAX, min(EYE_MAX, rel - head)) * e
     if cam == "high":
         p["nod"] -= 0.35 * e                     # chin up to the camera above her (nod > 0 = down)
     elif cam == "pov":
@@ -3695,6 +3699,121 @@ def word_spans(shot):
     return out
 
 
+STRESS_SKIP = {"about", "because", "really", "there", "their", "these", "those", "which", "would", "could",
+               "should", "that's", "what's", "you're", "there's", "they're", "never"}
+_STRESS = {}
+
+
+def stress_beats(words):
+    """When the words she leans on start: the line's longest word, plus words of 6+ letters, numbers and words in
+    CAPITALS - at least 0.6 s apart (people nod, lift their brows and move a hand on those, not on a steady beat)."""
+    key = id(words)
+    if key not in _STRESS:
+        def plain(w):
+            return "".join(c for c in w if c.isalnum() or c == "'")
+        scored = []
+        for s0, s1, w in words:
+            a = plain(w)
+            if not a or a.lower() in STRESS_SKIP:
+                continue
+            big = len(a) >= 6 or any(c.isdigit() for c in a) or (len(a) >= 2 and a.isupper())
+            scored.append((s0, len(a), big))
+        longest = max(scored, key=lambda x: x[1])[0] if scored else None
+        out = []
+        for s0, n, big in scored:
+            if (big or s0 == longest) and (not out or s0 - out[-1] >= 0.6):
+                out.append(s0)
+        _STRESS[key] = (words, out)                   # the list kept alive, so its id is never reused
+    return _STRESS[key][1]
+
+
+def beat_at(beats, talk_t, delay=-0.08):
+    """0..1 pulse over 0.3 s on each beat (the head and hand move just before the word lands)."""
+    best = 0.0
+    for b in beats:
+        x = talk_t - b - delay
+        if 0.0 <= x < 0.3:
+            best = max(best, math.sin(math.pi * x / 0.3))
+    return best
+
+
+EYE_MAX = 0.3                     # radians the eyes turn in their sockets at most (past it the whites show)
+
+
+def glances(p, tg, seed, talking):
+    """The eyes jump to a new spot every second or so and hold (real eyes never drift or stare dead still): small
+    jumps round the face she looks at, now and then a bigger glance away - fewer while she talks to you."""
+    period = 1.15
+    n = math.floor(tg / period)
+    best = None
+    for b in (n - 1, n):                              # the newest jump before now
+        r = random.Random(f"{seed}|{b}")
+        at = b * period + 0.9 * r.random()
+        if at <= tg:
+            best = (at, r)
+    if best is None:
+        return
+    at, r = best
+    away = r.random() < (0.12 if talking else 0.25)
+    side = (r.random() - 0.5) * (0.36 if away else 0.12)
+    up = (r.random() - 0.55) * (0.14 if away else 0.05)
+    e = smooth(min(1.0, (tg - at) / 0.05))             # a jump takes ~50 ms
+    p["eye_side"] = p.get("eye_side", 0.0) + side * e
+    p["eye_up"] = p.get("eye_up", 0.0) + up * e
+
+
+def look_toward(p, rel, head_share=0.4):
+    """Head part of the way, eyes the rest, towards something `rel` radians round from where the body faces
+    (> 0 = on their left): a listener looks at whoever is talking."""
+    head = max(-0.6, min(0.6, rel * head_share))
+    p["turn"] += head
+    p["eye_side"] = p.get("eye_side", 0.0) + max(-EYE_MAX, min(EYE_MAX, rel - head))
+
+
+def rel_angle(p, frm, to):
+    """How far round `to` (x, y) is from where someone at `frm` faces (p["yaw"]; yaw 0 faces -y), > 0 = their left."""
+    return (math.atan2(to[0] - frm[0], -(to[1] - frm[1])) - p["yaw"] + math.pi) % (2 * math.pi) - math.pi
+
+
+def listening(p, talk_t, words, seed):
+    """Someone else is talking: a small nod on some of the words the speaker leans on (a listener's "mm-hm")."""
+    if not words:
+        return
+    for i, b in enumerate(stress_beats(words)):
+        if random.Random(f"{seed}|{i}").random() < 0.45:
+            x = talk_t - b - 0.25                     # a beat after the word
+            if 0.0 <= x < 0.45:
+                p["nod"] += 0.07 * math.sin(math.pi * x / 0.45)
+
+
+WINDUP_S = 0.22                   # the little pull the other way before a gesture
+NO_WINDUP = {"jump", "idle", "listen", "turn"}     # jump crouches by itself
+
+
+def windup(p, t, s):
+    """Anticipation: a gesture starts with a small move the opposite way (an arm dips before it rises, the body
+    leans back before it throws), then the gesture itself. Only at the start of a line's gesture, only when its
+    arms really move."""
+    if t >= WINDUP_S or s.get("_t0", 0.0) or s["anim"] in NO_WINDUP or s["anim"] in MOVE_ANIMS:
+        return
+    d = s.get("_wind")
+    if d is None:
+        probe, base = default_pose(), default_pose()
+        probe["loc"], probe["yaw"] = s["p0"].copy(), s.get("y0", 0.0)
+        try:
+            ANIMS[s["anim"]](probe, 0.4, s.get("_T", s["n"] / FPS), s)
+        except Exception:
+            probe = base
+        chans = ("armL", "armR", "raiseL", "raiseR", "elbowL", "elbowR", "lean", "nod")
+        d = {c: probe[c] - base[c] for c in chans}
+        if max(abs(d[c]) for c in chans[:6]) < 0.35:
+            d = {}
+        s["_wind"] = d
+    k = 0.22 * math.sin(math.pi * t / WINDUP_S)
+    for c, v in d.items():
+        p[c] -= k * v
+
+
 def secondary(p, tg, talk_t, words=None):
     """Always-on life: breathing, ear flicks, blinking, lip flap - and small hand/head gestures on the
     rhythm of speech when she's standing calmly. `words` (word_spans) = the mouth follows the real words."""
@@ -3707,22 +3826,25 @@ def secondary(p, tg, talk_t, words=None):
     if p["eye"][1] > 0.5 and p["blink"]:
         p["eye"][1] *= 0.1
     if talk_t is not None:
+        ph = p.get("gesture_ph", 0.0)                           # per line: the hands never repeat the last line
         if words:
             p["talk_amt"], p["viseme"] = mouth_at(words, talk_t)
+            beat = beat_at(stress_beats(words), talk_t)         # on the words she leans on
+            p["brow_lift"] = 0.55 * beat
+            p["nod"] += 0.02 * math.sin(talk_t * 7) + 0.09 * beat
         else:
             p["talk_amt"] = abs(math.sin(talk_t * 13))
+            beat = max(0.0, wob(talk_t, 3.1, 0.4 + ph)) ** 1.5  # no word times: a steady emphasis rhythm
+            p["nod"] += 0.03 * math.sin(talk_t * 7) + 0.06 * beat
         p["mouth"][1] *= 1.0 + 2.2 * p["talk_amt"]
-        ph = p.get("gesture_ph", 0.0)                           # per line: the hands never repeat the last line
-        beat = max(0.0, wob(talk_t, 3.1, 0.4 + ph)) ** 1.5      # emphasis beats while talking
-        p["nod"] += 0.03 * math.sin(talk_t * 7) + 0.06 * beat
         p["tilt"] += 0.04 * wob(talk_t, 1.7, 2.0)
         if p.get("calm"):
             s = p.get("gesture_side", "R")
             o = "L" if s == "R" else "R"
             k = p.get("gesture_scale", 1.0)         # selfie: the lens is an arm's length away - small gestures
             g = (0.5 + 0.5 * wob(talk_t, 1.3, 1.0 + ph)) * k
-            p["elbow" + s] += 0.9 * g + 0.3 * beat * k
-            p["arm" + s] -= 0.45 * g + 0.1 * beat * k
+            p["elbow" + s] += 0.9 * g + 0.45 * beat * k
+            p["arm" + s] -= 0.45 * g + 0.18 * beat * k
             p["raise" + s] += 0.12 * g
             if not p.get("phone_arm"):              # the hand holding the phone stays still
                 p["elbow" + o] += 0.25 * max(0.0, wob(talk_t, 0.9, 3.0 + ph))
@@ -4522,6 +4644,7 @@ for who, tr in TRACKS.items():
             p["loc"] = s["p0"].copy()
             p["yaw"] = lerp_angle(s["y0"], s["y1"], smooth(t / 0.3)) if s["anim"] not in MOVE_ANIMS else s["y0"]
             ANIMS[s["anim"]](p, t + s.get("_t0", 0.0), s.get("_T", T), s)     # (carry_on: one clock per line)
+            windup(p, t, s)
             if s["a"].get("_sit_at") is not None:
                 p["loc"] = s["a"]["_sit_at"].copy()     # on the chair (pos stays where she stood: she gets up there)
             seat_now = s["a"].get("_seat") is not None
@@ -4547,8 +4670,16 @@ for who, tr in TRACKS.items():
                 shot["_spans"] = word_spans(shot) or False
             secondary(p, (fr - 1) / FPS, ts if speaks and 0 <= ts <= talk_len else None,   # only the speaker talks
                       shot["_spans"] or None)
+            if p.get("expr") != "eyeroll":
+                glances(p, (fr - 1) / FPS, who, speaks)
             if speaks and not shot.get("talk_to") and s["anim"] not in MOVE_ANIMS:
                 look_at_lens(p, shot.get("camera"), t, T)
+            elif not speaks and shot.get("line"):
+                sp = SPEAKER_POS.get(s["shot"], {}).get(speaker_of(shot))
+                if sp is not None and s["anim"] not in MOVE_ANIMS:
+                    look_toward(p, rel_angle(p, p["loc"], sp))
+                if 0 <= ts <= float(shot.get("talk", 0.0)):
+                    listening(p, ts, shot["_spans"] or None, who)
             SM.apply(p)
             if who == PRIMARY:
                 p["hat"] = shot.get("hat")

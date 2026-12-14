@@ -396,13 +396,25 @@ def split_walks(segs, radius=0.3):
 # --------------------------------------------------------------------------- people
 def talk_at(who, fr):
     """Seconds into the line when `who` is the speaker of this frame's shot, else None (mouth and gestures)."""
+    ts, shot = line_at(fr)
+    return ts if shot is not None and B.speaker_of(shot) == who else None
+
+
+def line_at(fr):
+    """(seconds into its line, shot) while someone is saying this frame's shot's line, else (None, None)."""
     for si, shot in enumerate(B.SHOTS):
-        if B.speaker_of(shot) != who or not shot.get("line"):
+        f0 = B.shot_info[si]["f0"]
+        if not (f0 <= fr < f0 + B.shot_info[si]["n"]) or not shot.get("line"):
             continue
-        ts = (fr - B.shot_info[si]["f0"]) / B.FPS - float(shot.get("lead", B.AUDIO_LEAD))
-        if 0 <= ts <= float(shot.get("talk", 0.0)):
-            return ts
-    return None
+        ts = (fr - f0) / B.FPS - float(shot.get("lead", B.AUDIO_LEAD))
+        return (ts, shot) if 0 <= ts <= float(shot.get("talk", 0.0)) else (None, None)
+    return None, None
+
+
+def spans_of(shot):
+    if shot.get("_spans") is None:
+        shot["_spans"] = B.word_spans(shot) or False
+    return shot["_spans"] or None
 
 
 PARTY_DANCES = ("dance", "groove", "shimmy", "disco", "raise_roof", "hula", "penguin", "macarena")
@@ -574,6 +586,7 @@ def animate_person(who, info, side):
             face = s["hug_yaw"] if "hug_yaw" in s else B.lerp_angle(0.0, yaw_to(s["p0"], her(fr), s["y0"]), B.TALK_TURN)
             p["yaw"] = s["y0"] if s["anim"] in B.MOVE_ANIMS else B.lerp_angle(s["y0"], face, B.smooth(min(1.0, t / 0.4)))
             B.ANIMS[s["anim"]](p, t + s.get("_t0", 0.0), s.get("_T", T), s)
+            B.windup(p, t, s)
             if s.get("fling"):                    # a high arc, spinning and rolling, flailing (a_fall's arms)
                 u = min(1.0, t / max(T, 1e-3))
                 p["loc"] = s["p0"].lerp(s["p1"], u) + Vector((0, 0, 1.3 * math.sin(u * math.pi)))
@@ -583,7 +596,17 @@ def animate_person(who, info, side):
                 p["yaw"] = B.lerp_angle(p["yaw"], yaw_to(p["loc"], her(fr), p["yaw"]), B.smooth((t - (T - 0.35)) / 0.35))
             B.apply_expression(p, s.get("expr") or B.ANIM_EXPR.get(s["anim"], "neutral"))
             B.line_hands(p, s)
-            B.secondary(p, (fr - 1) / B.FPS + 1.7, talk_at(who, fr))
+            ts, ln = line_at(fr)
+            mine = ln is not None and B.speaker_of(ln) == who
+            # their mouth follows the real words too (it flapped on a steady rhythm), and while someone else talks
+            # they look at them and nod now and then
+            B.secondary(p, (fr - 1) / B.FPS + 1.7, ts if mine else None, spans_of(ln) if mine else None)
+            B.glances(p, (fr - 1) / B.FPS, who, mine)
+            if ln is not None and not mine:
+                sp = B.TRACKS.get(B.speaker_of(ln), {}).get("loc", {}).get(fr)
+                if sp is not None and s["anim"] not in B.MOVE_ANIMS:
+                    B.look_toward(p, B.rel_angle(p, p["loc"], sp))
+                B.listening(p, ts, spans_of(ln), who)
             g = h * grow_mult(grows, fr)
             for f0, n, verb in scale_ev:
                 if f0 <= fr < f0 + n:
