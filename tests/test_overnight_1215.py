@@ -29,6 +29,17 @@ class Slips(unittest.TestCase):
     def test_placeholder_line_goes(self):
         self.assertEqual(tidy(["Hi!", "[+name enter] Name: Director! the spirit shouts!"]), ["Hi!"])
 
+    def test_others_actions_are_theirs(self):
+        out = tidy(["Hi there!", "[+tiny enter] Then Tiny with a snicker and pokes my nose.", "So rude!",
+                    "Tiny presses his cold snout against my ears.", "Okay, okay!"])
+        self.assertEqual(out[1:], ["[+tiny enter, +tiny poke] So rude!", "[+tiny pat] Okay, okay!"])
+
+    def test_a_line_to_her_by_name_is_someone_elses(self):
+        out = tidy(["Hi!", "Lavender, did you just turn the kitchen into a server?",
+                    "[+mailman enter] Mailman: Just dropping off gigabytes!"])
+        self.assertEqual(out[1], "[+mailman enter] Mailman: Lavender, did you just turn the kitchen into a server?")
+        self.assertEqual(tidy(["Lavender, you can do this!"]), ["You can do this!"])     # nobody else: not her name
+
     def test_film_page_only_for_a_name(self):
         self.assertFalse(W.named_in_title("Retro (2025 film)", "Why do screens change to match retro moods?"))
         self.assertTrue(W.named_in_title("John Lennon", "What if John Lennon never existed?"))
