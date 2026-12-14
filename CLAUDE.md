@@ -3796,3 +3796,10 @@ Blender MCP on a spin / jump / head-shake / dance build; NOT yet rendered in pro
 - Blender MCP (installed 2026-12-14, `claude mcp add -s user blender ... uvx mcp-for-blender`, telemetry off): open a
   build's `build/<name>/scene.blend` in the live Blender to scrub / look at animation (`_no_render` builds save it).
 - Her rig DOES have finger bones (`J_Bip_L_Index1`...): older notes saying "no finger bones" are wrong.
+- **Real hands** (same day): `VRoidRig.fingers` = the 15 finger bones a side, each curling about (rest direction x
+  down) - palms face down in the T-pose - so one formula serves both hands; `HAND_SHAPES` relax / fist / grip /
+  point (radians per finger bone), eased like the face. `hand_shapes(p, anim, holding)` in the frame loop:
+  `FIST_ANIMS` (angry, boxing, fist_pump...), `GRIP_ANIMS` (mimed handles: hammer, golf, kayak, drums...),
+  `POINT_ANIMS` (point, count_off, shush... - the index on the higher arm), her right hand grips a held thing,
+  else relaxed. Checked live in Blender: a real pointing finger, one finger up for count_off, fists, grip.
+  Not done: new hand-only gestures (thumbs up, peace sign).

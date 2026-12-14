@@ -460,6 +460,35 @@ def build_catgirl(look, cat=True):
 # Pose channels are rotations about world-aligned axes (character faces -Y), exactly like the
 # placeholder's pivots. They are converted into each bone's local space, so every animation
 # written for the placeholder drives the real skeleton unchanged.
+FINGERS = ("Thumb", "Index", "Middle", "Ring", "Little")
+# radians each finger bone bends towards the palm (three bones a finger, so a fist's 1.35 is ~230 degrees in all)
+HAND_SHAPES = {
+    "relax": {"Thumb": 0.12, "Index": 0.2, "Middle": 0.28, "Ring": 0.33, "Little": 0.38},
+    "fist":  {"Thumb": 0.55, "Index": 1.35, "Middle": 1.4, "Ring": 1.4, "Little": 1.4},
+    "grip":  {"Thumb": 0.4, "Index": 0.85, "Middle": 0.9, "Ring": 0.9, "Little": 0.9},     # round a handle / thing
+    "point": {"Thumb": 0.55, "Index": 0.03, "Middle": 1.4, "Ring": 1.4, "Little": 1.4},
+}
+FIST_ANIMS = {"angry", "fist_pump", "tantrum", "boxing", "shake_fist", "superhero", "karate_chop"}
+GRIP_ANIMS = {"air_drums", "golf", "kayak", "climb", "tug", "hammer", "fishing", "drive", "ride_horse",
+              "lift_weights", "dig", "tennis", "pom_poms", "jump_rope", "lasso", "brush_teeth", "stir", "sweep",
+              "air_violin", "air_guitar", "bow_arrow", "throw", "wipe", "surf"}
+POINT_ANIMS = {"point", "point_self", "disco", "count_off", "shush"}
+
+
+def hand_shapes(p, anim, holding):
+    """Which way each hand is: a fist, gripping something (real or mimed), one finger pointing on the arm that
+    points (the higher one), else relaxed and a little curled."""
+    if anim in FIST_ANIMS:
+        p["hand_L"] = p["hand_R"] = "fist"
+    elif anim in GRIP_ANIMS:
+        p["hand_L"] = p["hand_R"] = "grip"
+    elif anim in POINT_ANIMS:
+        up = "L" if p.get("raiseL", 0.0) - p.get("armL", 0.0) > p.get("raiseR", 0.0) - p.get("armR", 0.0) else "R"
+        p["hand_" + up], p["hand_" + ("R" if up == "L" else "L")] = "point", "relax"
+    if holding:
+        p["hand_R"] = "grip"
+
+
 BONES = {
     "hips": "J_Bip_C_Hips", "spine": "J_Bip_C_Spine", "chest": "J_Bip_C_Chest",
     "neck": "J_Bip_C_Neck", "head": "J_Bip_C_Head",
@@ -555,6 +584,18 @@ class VRoidRig:
         except Exception:
             self.thigh = self.shin = hips.z * 0.48
         self.face_now = {}
+        # fingers (2026-12-15: her hands were always flat and open): each bone curls about (its rest direction x
+        # down) - in the T-pose the palms face down - so one formula serves both hands and the thumb
+        self.fingers, self.hand_now = {"L": [], "R": []}, {}
+        for side in "LR":
+            for f in FINGERS:
+                for i in (1, 2, 3):
+                    b = bones.get(f"J_Bip_{side}_{f}{i}")
+                    if b:
+                        d = (b.tail_local - b.head_local).normalized()
+                        pb = self.arm.pose.bones[b.name]
+                        pb.rotation_mode = "QUATERNION"
+                        self.fingers[side].append((f, pb, b.matrix_local.to_quaternion(), d.cross(Vector((0, 0, -1)))))
         import blender_springs           # hair, skirt and chest that lag, swing and settle (J_Sec_* bones)
         self.springs = blender_springs.Springs(self.arm, {k: B[k] for k in ("head", "hips", "chest") if k in B}, FPS)
         self.hand = (self.arm, B["handR"] if B["handR"] in bones else B["armR"])   # what held things follow
@@ -697,6 +738,15 @@ class VRoidRig:
             kb = self.keys[k]
             kb.value = v
             kb.keyframe_insert("value", frame=fr)
+        for side, chain in self.fingers.items():                # eased like the face: a fist closes in ~0.15 s
+            want = HAND_SHAPES.get(p.get("hand_" + side) or "relax", HAND_SHAPES["relax"])
+            for f, pb, rest, axis in chain:
+                key = side + f
+                now = self.hand_now.get(key, want[f])
+                now += (want[f] - now) * 0.35
+                self.hand_now[key] = now
+                pb.rotation_quaternion = rest.inverted() @ Quaternion(axis, now) @ rest
+                pb.keyframe_insert("rotation_quaternion", frame=fr)
         self.springs.step(p, fr)
 
 
@@ -4395,6 +4445,7 @@ for who, tr in TRACKS.items():
             if who == PRIMARY and shot.get("emote"):
                 p["emote"] = (shot["emote"], emote_amount(t, T) * EMOTE_SCALE.get(shot.get("camera"), 1.0))
             if isinstance(R, VRoidRig):
+                hand_shapes(p, s["anim"], who == PRIMARY and s["shot"] in HELD)
                 R.write(p, fr)
             else:
                 write_pose(R, p, fr)
