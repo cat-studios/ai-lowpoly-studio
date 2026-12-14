@@ -210,6 +210,12 @@ def parse_directions(line, marks):
             inner += ", " + what.replace(" ", "_")
         else:
             d["cutaway"] = what
+    snd = re.search(r"\bsfx\s*:\s*([^,\]]*)", inner, re.I)
+    if snd:
+        # "[sfx: cat purr]": the words split on spaces gave an empty sound + stray words "cat", "purr" (even
+        # "[sfx: boom]" lost its sound) - the whole name is one sound; run_episode.real_sounds fetches a new one
+        d["sfx"] = re.sub(r"[^a-z0-9]+", "_", snd.group(1).strip().lower()).strip("_")
+        inner = inner[:snd.start()] + inner[snd.end():]
     sc = re.search(r"@\s*([^,\]]+)", inner)           # "@ falling through clouds" = scene change
     if sc:
         # "[@ kitchen jump, excited]" / "[@library enter]": direction words the AI glued onto the place go back to

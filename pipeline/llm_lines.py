@@ -421,7 +421,7 @@ def writer_system(title, tone="funny", extra="", scenes="auto", explain=False, o
 # The driver yelled", "do:facepalm!", "Sneak to [front]," (directions in the spoken words), 'Huss," my hair...'
 # (stray quotes), "...the smug pigeon claims." (narration), "Lavender zooms over to the nurse's station!" (her, in
 # the third person), "[day, +lamp_crash_in]" with no words at all.
-KEYED = {"cutaway", "cut", "show", "meter", "count", "tag", "label", "bubble", "sticker", "fire", "do", "header",
+KEYED = {"cutaway", "cut", "show", "sfx", "meter", "count", "tag", "label", "bubble", "sticker", "fire", "do", "header",
          "heading", "section", "chapter", "battery", "arrow", "pov", "emote", "dialog", "popup", "alert", "pattern",
          "world", "card", "hold", "sign", "frame", "portrait", "phone", "texts", "text", "texting", "messages", "message",
          "hp", "health", "healthbar", "risk", "gauge", "dial", "magnify", "zoom", "hat", "search", "google"}
