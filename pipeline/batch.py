@@ -106,6 +106,15 @@ def _stems(text):
     return {w[:5] for w in re.findall(r"[a-z]{3,}", str(text or "").lower()) if w not in STOP}
 
 
+def title_fits(title, script):
+    """The script says most of the title's real words (Paris ... hug): keep it. "Every Character Was a Puppy" over a
+    script about pickled gnomes shares one word of three - a new title from the script."""
+    spoken = re.sub(r"\[[^\]]*\]", " ", str(script or ""))
+    want = _stems(title) - {"every", "thing", "thing", "maybe", "really"}
+    have = want & _stems(spoken)
+    return bool(want) and len(have) >= max(min(2, len(want)), -(-len(want) * 3 // 5))
+
+
 def on_topic(title, theme):
     """A title keeps the idea's subject when they share a real word (5-letter stems: bubble ~ bubbles)."""
     return bool(_stems(title) & _stems(theme))
@@ -194,6 +203,13 @@ def main(spec_path):
                 "template": tpl_id, "regulars": regs, "extra": extra.strip(),
                 "brainrot": br_on,                       # the server picks the words from the bank
                 "cta": "auto"})                          # a comment keyword when Settings -> 📸 Instagram says so
+            # the title is picked from the idea before the script; the script often goes its own (good) way - a
+            # title that fits what's actually said (the user, 2026-12-15). The old one stays when nothing fits.
+            better = "" if title_fits(title, r["script"]) else llm.title_from_script(
+                o["url"], model, char, r["script"], title, starts=tpl.get("title_starts"), hint=tpl.get("title_hint", ""))
+            if better and better != title and title_ok(better, idea):
+                print(f"  title from the script: {better} (was: {title})")
+                title = better
             print(f"\n== {i}. {title}  [{tpl['name']}, set {r.get('set')}"
                   + (f", guest {', '.join(regs)}" if regs else "") + (f", with {', '.join(co)}" if co else "") + f"]\n{r['script']}")
             set_id, start = r["set"], None

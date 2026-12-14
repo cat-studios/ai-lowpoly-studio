@@ -3754,3 +3754,14 @@ NOT yet in a render)
   batch per engine; `_normalize_voice` falls back to Edge when that venv is missing; `language_voice` reads am_/bm_ as
   male. One line ~14 s with the model load (dev CPU); a video's lines share one load.
 
+## Titles from the finished script (2026-12-15, review of the overnight auto-made videos; `tests/test_title_from_script.py`)
+The user: "What If Every Character Was a Puppy?" - "the title doesn't make sense to the script but I do like the
+scripts". `batch.title_for` picks the title from the IDEA before writing, and the writer follows the idea / the kind
+(that one: idea "wholesome animation", a fake-lore script about a jar of pickled gnomes). Now, right after the script,
+`batch.title_fits(title, script)` (the script says >= 3/5 of the title's real word stems, at least 2) keeps it, else
+`llm_writer.title_from_script` = 4 titles from the spoken words (the kind's title starts / hint), only ones sharing a
+word with the script, `rank_titles`, the best -> `title` (logged "title from the script"); AI down / nothing fits = the
+old title. Auto-made videos only (batch: idle auto-make, weekly plan, Ideas batches); a title you type is never
+changed. Tried on 6 overnight scripts with the local model: "The Ancient Lore of Pickled Gnomes", "What If Your Charm
+Was Just Filler?"; Paris / dinner / seats titles kept.
+

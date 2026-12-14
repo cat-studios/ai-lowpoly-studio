@@ -943,6 +943,35 @@ def generate_titles(url, model, character, theme="", count=8, temperature=1.0, s
     return rank_titles(url, model, out[: int(count)])
 
 
+def title_from_script(url, model, character, script, old_title="", starts=None, hint=""):
+    """A title that fits the FINISHED script (videos made without you): the title is picked from the idea before the
+    script, and the writer then follows the idea or the kind - "What If Every Character Was a Puppy?" over a fake-lore
+    script about a jar of pickled gnomes (the user, 2026-12-15: "the title doesn't make sense to the script, but I do
+    like the scripts"). -> the best new title that shares a real word with the script, else "" (keep the old one)."""
+    import re as _re
+    spoken = " ".join(_re.sub(r"\[[^\]]*\]|^\s*[\w' .-]{1,30}:\s", " ", ln).strip()
+                      for ln in str(script or "").splitlines() if ln.strip())[:1500]
+    if len(spoken.split()) < 8:
+        return ""
+    system = ("You write the title for a short funny Reel whose script is below. The title must say what THIS script "
+              "is about - its subject, its main thing or its big claim - so a viewer who reads the title and then "
+              "watches gets what was promised. "
+              + (f"Start it with one of: {', '.join(starts)}. " if starts else "")
+              + (f"The kind of video: {hint}. " if hint else "")
+              + "Rules: under 10 words, a question or a 'What if', plain English, no character names, no cat sounds, "
+              "no emoji, no hashtags, no quotes. Give 4 different titles, one per line, nothing else.")
+    user = (f"The old title (it doesn't fit the script well): {old_title}\n\n" if old_title else "") + f"Script:\n{spoken}"
+    try:
+        got = [clean_title(t) for t in _clean_lines(llm.chat(url, model, system, user, 0.7, max_tokens=400), people=False)]
+    except Exception:
+        return ""
+    words = {w[:5] for w in _re.findall(r"[a-z]{4,}", spoken.lower())}
+    got = [t for t in got if 8 < len(t) < 90 and {w[:5] for w in _re.findall(r"[a-z]{4,}", t.lower())} & words]
+    if not got:
+        return ""
+    return (rank_titles(url, model, got) or got)[0]
+
+
 def rank_titles(url, model, titles):
     """The titles best first: a second look scores each one (makes you curious, clear, correct English, a real
     question with a real answer). A title with broken grammar is fixed when the fix is small. Any problem -> as
