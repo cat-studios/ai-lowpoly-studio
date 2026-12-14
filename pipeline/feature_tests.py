@@ -176,6 +176,34 @@ TESTS = {
                   "[hold: coffee mug] Coffee, obviously.\n"
                   "[hold: umbrella] An umbrella, just in case.\n"
                   "[hold: school bus] And a tiny school bus. Don't ask."},
+    # round 3 (2026-12-14): generic people, Kokoro, others' actions out of her mouth
+    "generic_people": {
+        "title": "Who keeps stealing my mail?", "template": "mini_story", "set": "r_suburb_street",
+        "look": "the mailman reads as a man and the policewoman as a woman, each in their own colours with their OWN "
+                "voice; the construction worker is your Harry; the stranger is a generic person, not one of your models",
+        "script": "Someone keeps stealing my mail.\n"
+                  "[+mailman enter] Mailman: I delivered it, I swear!\n"
+                  "[+policewoman enter] Policewoman: Ma'am, we're on the case.\n"
+                  "[+construction_worker enter] Construction Worker: Wasn't me, I was pouring concrete.\n"
+                  "[+stranger enter] Stranger: I'm just here for the drama.\n"
+                  "Okay. Everyone is a suspect now."},
+    "kokoro": {
+        "title": "My new voice", "template": "what_if", "set": "home",
+        "voice": {"engine": "kokoro", "name": "af_heart", "speed": 1.0},
+        "look": "she speaks with the Kokoro voice af_heart (not Edge, not her clone), captions in time with the words",
+        "script": "Hey, do I sound different today?\n"
+                  "I'm trying out a brand new voice.\n"
+                  "It runs on the computer, no internet needed.\n"
+                  "Tell me if you like it."},
+    "others_act": {
+        "title": "Tiny pokes my nose", "template": "mini_story", "set": "home", "tidy": True,
+        "look": "Tiny pokes her (not her reading 'Then Tiny pokes my nose' aloud); 'Lavender, did you just...' is "
+                "Tiny's line in his voice; no purple / green slab over the floor",
+        "script": "[+tiny enter] Something is poking me.\n"
+                  "Then Tiny with a snicker pokes my nose.\n"
+                  "{her}, did you just sneeze on me?\n"
+                  "Tiny: Maybe.\n"
+                  "I'm never sitting next to you again."},
 }
 
 
@@ -217,6 +245,11 @@ def make(name, t, base, active, co, render=True):
             return None
         script = script.replace(CO, co[1])
         co_stars = [co[0]]
+    if t.get("tidy"):        # run the writer's cleanup on it, as if the AI had written it
+        import llm_lines
+        her = S.load_character(active) if active else {}
+        script = script.replace("{her}", her.get("name") or "Lavender")
+        script = "\n".join(llm_lines.tidy_writer_lines(script.splitlines(), her)[0])
     d = call(base, "POST", "/api/autodirect", {
         "script": script, "set": t["set"], "start": "front", "cast": {}, "co_stars": co_stars, "beat_words": 4,
         "beat_sets": [], "cast_ai": False, "scene_ai": False, "character": "", "title": t["title"],
@@ -230,6 +263,8 @@ def make(name, t, base, active, co, render=True):
         ep["co_stars"] = co_stars
     if d.get("cast"):
         ep["cast"] = d["cast"]
+    if t.get("voice"):
+        ep["voice"] = t["voice"]
     if t.get("home_bookend"):
         ep["home_bookend"] = t["home_bookend"]
     call(base, "PUT", f"/api/episodes/{eid}", ep)
