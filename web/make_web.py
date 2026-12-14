@@ -305,9 +305,14 @@ def handle(h, method, parts):
         p = SV.episode_path(b.get("id"))
         if not p.exists():
             return h.fail("save the episode first", 404)
-        kind = "rough" if b.get("kind") == "rough" else "storyboard"
+        kind = b.get("kind") if b.get("kind") in ("rough", "blender") else "storyboard"
         name = SV.slug(p.stem)
         cmd = [sys.executable, "-u", str(SV.PIPE / "run_episode.py"), str(p), "--preview", kind]
+        if kind == "blender":           # 🧊 built, not rendered, and opened at that shot in the open Blender
+            cmd += ["--shot", str(max(0, int(b.get("shot") or 0)))]
+            job = SV.Job("preview", f"Open in Blender: {p.stem} shot {int(b.get('shot') or 0) + 1}", cmd,
+                         result={"kind": kind, "episode": p.stem})
+            return h.send_json(SV.submit(job).to_dict())
         result = ({"video": f"/media/previews/{name}_rough.mp4"} if kind == "rough" else
                   {"storyboard": f"/media/previews/{name}/storyboard.json", "base": f"/media/previews/{name}/"})
         job = SV.Job("preview", ("Rough preview " if kind == "rough" else "Storyboard ") + p.stem, cmd,

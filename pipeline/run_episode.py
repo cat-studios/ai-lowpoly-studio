@@ -2225,7 +2225,8 @@ def set_exists(sid):
     return sid in catalog.SETS or setgen.recipe_path(sid) is not None
 
 
-PREVIEW = {"storyboard": {"res": [216, 384], "fps": 2}, "rough": {"res": [270, 480], "fps": 12}}
+PREVIEW = {"storyboard": {"res": [216, 384], "fps": 2}, "rough": {"res": [270, 480], "fps": 12},
+           "blender": {"res": [540, 960], "fps": 24}}    # built, not rendered: opened in the open Blender (--shot)
 
 
 def preview_sets(ep, log=print):
@@ -2701,7 +2702,9 @@ def main():
                     "render: without the comment keyword line and its end card (for platforms without the auto-reply)")
     ap.add_argument("--preview", choices=sorted(PREVIEW), help="quick look before the full render: storyboard "
                     "(one still per shot, no voice) or rough (small moving video with the voice, plain look); "
-                    "nothing new is made (sets, props, animations) - stand-ins are used")
+                    "nothing new is made (sets, props, animations) - stand-ins are used; blender = build the "
+                    "scenes and open --shot N in the Blender that's open (MCP for Blender add-on)")
+    ap.add_argument("--shot", type=int, default=0, help="with --preview blender: the shot to open (0-based)")
     args = ap.parse_args()
     global FRESH, AUDIO_LEAD, TAIL_PAD
     FRESH = args.fresh_voice
@@ -2725,6 +2728,8 @@ def main():
             args.no_tts = True
         args.no_render = False
         ep.pop("_no_render", None)
+        if args.preview == "blender":
+            ep["_no_render"] = True               # the .blend files are the point: no frames
     kw_kept = None
     if args.no_keyword:                           # the copy without the comment keyword (keyword_copy)
         import igreply
@@ -3000,7 +3005,8 @@ def main():
                 f.replace(frames_dir / f"f_{offset + n:04d}.png")
             done_file.write_text(pkey, encoding="utf-8")         # 🔁 this scene is finished (kept on a resume)
             for k, i in enumerate(idxs):
-                merged["shots"][i] = {"f0": tm["shots"][k]["f0"] + offset, "n": tm["shots"][k]["n"], "set": sid}
+                merged["shots"][i] = {"f0": tm["shots"][k]["f0"] + offset, "n": tm["shots"][k]["n"], "set": sid,
+                                      "scene": gi, "lf0": tm["shots"][k]["f0"]}   # where it is in scene<gi>/scene.blend
                 if tm["shots"][k].get("head"):          # head positions on screen (relative frames: no offset)
                     merged["shots"][i]["head"] = tm["shots"][k]["head"]
             merged["fps"] = tm["fps"]
@@ -3011,6 +3017,10 @@ def main():
             (build / "timing.json").write_text(json.dumps(merged, indent=2), encoding="utf-8")
         if ep.get("_no_render"):
             print(f"Build check done (_no_render: no frames, no video) - {build / 'timing.json'}")
+            if args.preview == "blender":
+                import blender_live
+                blend, f0 = blender_live.open_shot(build, args.shot)
+                print(f"Opened shot {args.shot + 1} in Blender: {blend} at frame {f0 + 1}")
             return
         key_file.write_text(pkey, encoding="utf-8")   # these frames belong to this picture (reused next time)
         part_file.unlink(missing_ok=True)
