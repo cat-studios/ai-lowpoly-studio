@@ -2202,7 +2202,7 @@ def big_events(shots, cast=None):
                 if not any(x.get("who") == e.get("who") for t in shots for x in t.get("events") or []):
                     (cast or {}).pop(e.get("who"), None)
         if kind in BUILT and not s.get("_set_cam"):
-            s["camera"] = "wide" if kind == "wave" else "medium"   # far enough to see it happen
+            s["camera"] = "wide"      # far enough to see it happen (a medium shot cut the explosion off, 2026-12-15)
         if not s.get("sfx"):
             s["sfx"] = BIG_SFX[kind]
         if kind in ("quake", "blast", "meteor"):

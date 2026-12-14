@@ -3838,8 +3838,8 @@ Blender MCP on a spin / jump / head-shake / dance build; NOT yet rendered in pro
   `blender_events.sprite_blast` (a blast, also a meteor's landing): an upright plane `SPRITE_W` 4.6 m wide on the
   sheet's ground line, a Mapping node's location keyed every frame to the cell (`SPRITE_FPS` 15, ~7 s: flash, fire
   burst, mushroom cloud, smoke), unlit, hard alpha, a LOCKED_TRACK per shot camera; the point-light flash stays, the
-  fireball and chunks go. `blast_spot` = `SPRITE_SIDE` 1.7 m beside her, level with her (behind her it hid behind a
-  kitchen island). No sheet = the old fireball.
+  fireball and chunks go. `blast_spot` = `SPRITE_SPOT` 1 m beside and 1.2 m behind her (1.7 m level with her was off a medium
+  frame in production; 3 m back it hid behind a kitchen island); a blast / meteor line is a wide shot. No sheet = the old fireball.
 - **Lock screens by HyperFrames** (same day, the user's pick after the trial; `tests/test_hyperphone.py`; checked on
   a rough preview of `zz_check_phone`): `pipeline/hyperphone.py` - per lock-screen stretch (`phone.spans`) one HTML
   page (`page`: status bar, date, clock, her texts as see-through cards sliding in newest on top, older ones pushed
@@ -3851,3 +3851,27 @@ Blender MCP on a spin / jump / head-shake / dance build; NOT yet rendered in pro
   (`hyperphone.filters`). No Node, no network, a failure or a timeout (`TIMEOUT` 900 s: the first run downloads
   HyperFrames + a headless browser, ~1 GB) = logged and the old ASS drawing. Home / call screens and banners are
   still ASS.
+- **Production test of both** (`zz_test_phone`, `zz_test_blast`, queued through a scratch wrapper around
+  `feature_tests.main`): the HyperFrames lock screen rendered (3 texts stacking, 0-2.7 s). The blast was off the right
+  edge of a medium shot - fixed above (spot + wide).
+- **Sitting on things** (the user, same day: "when sitting [they] clip inside what they are sitting [on] like in couch
+  scenes", and she sat backwards in a desk chair in "Tiny pokes my nose"; `tests/test_seats_1215.py`; checked in
+  Blender with a two-on-a-couch scene, an armchair, her desk chair and her bed, by eye and by measuring her mesh inside
+  each part):
+  - `seat_top` also samples a quarter of the width to each side: a couch's two cushions leave a gap at the middle,
+    the base under it (0.36 m) was taken for the seat (0.49 m) and everyone sat 13 cm down inside the cushions (the
+    futon too). `SEAT_HIP` 0.09 -> 0.12 (her thighs sank 3.5 cm).
+  - `seat_edge` = the furthest front of the seat and the parts within 15 cm under its top (not a throne's platform);
+    `seat_fwd(st)` = hips `max(SEAT_FRONT, edge - KNEE_PAST 0.24)` in front of the middle, so the knees reach past a
+    deep seat's front and the shins hang free (an armchair's front went through her shins; on a bed she sat in the
+    middle with her legs through the mattress - now on its foot edge). Seat tuples carry the edge as a 5th item
+    (`seat_place`; built-in / imported seats: None = SEAT_FRONT).
+  - A sit on a seat turned away from the room (her desk chair at the desk): the seat SWIVELS (`SWIVEL`, `seat_root` =
+    the prop's root object kind + index, `swivel_seats` keys its yaw over the sit shots, its own yaw outside them) by
+    half a turn (same footprint - nothing new to bump into; a sideways seat goes to yaw 0) and she sits facing the
+    room with its back behind her. Before, she faced the room on a chair still facing the desk: its backrest through
+    her. Logged `[build] shot N: the <prop> turned round to face the room for her to sit on`.
+  - Seated shots' cameras never go behind the seat (`_clear_view` / `_wall_clear` `seat_front`, `_behind_seat`): a
+    side shot of two on a couch swung round behind the backrest and filmed their backs.
+  - Left as is: the back of her skirt (~6 cm) and 2 cm of her bottom are inside a cushion (out of sight); on a tall
+    sofa her feet dangle a little (her shins are shorter than the seat is high).

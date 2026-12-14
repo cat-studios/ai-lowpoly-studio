@@ -1460,7 +1460,7 @@ def a_kneel_place(p, t, T, seg):
 # (shot "kiss"). The seated legs and hips are put on top of whatever the shot's animation does (seated()); the
 # touches and the kiss are arm / head poses towards the one beside them (seg["a"]["_side"]: +1 = they sit on my
 # left, the +x side when I face the camera - head "turn" and chest "twist" > 0 also go that way).
-SEAT_HIP = 0.09          # the hip joint sits this far above the seat (the thighs' thickness)
+SEAT_HIP = 0.12          # the hip joint sits this far above the seat (0.09 sank her thighs 3.5 cm into a couch, 2026-12-15)
 SEAT_ARMS = (-0.62, 0.1, 0.25, 0.95)           # hands resting in the lap (arm, raise, rot, elbow)
 SEAT_REST = {"idle", "turn", "nod", "shake_head", "look_around", "listen"}
 TOUCH_ARMS = {           # the near arm (towards the other one): (arm, raise, rot, elbow)
@@ -3998,16 +3998,76 @@ SEATS = {}                                        # shot index -> (centre, yaw, 
 NOT_SEAT = {"cat", "dog", "pet", "flower", "sea", "river", "doll", "dollhouse", "bird", "hamster", "toy", "mini",
             "high", "baby", "bunk", "car", "side"}    # "cat_bed" was her bed in a storyboard (2026-12-06)
 SEAT_ORDER = [PRIMARY] + [c["id"] for c in CO_STARS]
+SWIVEL = {}                                       # shot index -> (seat prop's root object name, its yaw, its own yaw)
+
+
+def seat_root(c):
+    """The set prop seat at c: (its root object's name - blender_sets names it kind + index - and its yaw), or None."""
+    for i, pr in enumerate((EP.get("set_recipe") or {}).get("props") or []):
+        pos = pr.get("pos") or ()
+        if len(pos) >= 2 and abs(float(pos[0]) - c.x) < 1e-6 and abs(float(pos[1]) - c.y) < 1e-6:
+            return f"{pr['kind']}{i}", float(pr.get("rot", 0.0) or 0.0)
+    return None
+
+
+def swivel_seats():
+    """Seats turned round for a sit (SWIVEL): keyed to that yaw over each such shot, their own yaw outside it."""
+    for si, (name, yw, own) in sorted(SWIVEL.items()):
+        o = bpy.data.objects.get(name)
+        if o is None or si >= len(shot_info):
+            continue
+        f0, f1 = shot_info[si]["f0"], shot_info[si]["f0"] + shot_info[si]["n"] - 1
+        keys = [(f0, yw), (f1, yw)]
+        if (SWIVEL.get(si - 1) or ("",))[0] != name:   # the shot before / after sits on it too: no turn back between
+            keys.append((f0 - 1, own))
+        if (SWIVEL.get(si + 1) or ("",))[0] != name:
+            keys.append((f1 + 1, own))
+        for fr, z in keys:
+            if fr < 1:
+                continue
+            o.rotation_euler.z = z
+            o.keyframe_insert("rotation_euler", index=2, frame=fr)
+        print(f"[build] shot {si + 1}: the {name} turned round to face the room for her to sit on", flush=True)
 
 
 def seat_top(d, scale=1.0):
     """Height of a made / stock prop's seat or mattress: the highest top, under 1.1 m, of the parts over its middle
-    (a hospital bed's mattress is at 0.77 m - she lay at the usual 0.6 m, inside it, 2026-12-08). None = no parts."""
-    tops = [float(p["pos"][2]) + float(p["size"][2]) / 2 for p in (d or {}).get("parts") or []
-            if abs(float(p["pos"][0])) <= float(p["size"][0]) / 2 and abs(float(p["pos"][1])) <= float(p["size"][1]) / 2
-            and not any(abs(float(r)) > 0.05 for r in p.get("rot") or [])]
+    (a hospital bed's mattress is at 0.77 m - she lay at the usual 0.6 m, inside it, 2026-12-08) or a quarter of its
+    width to either side (a couch's two cushions leave a gap at the middle: the base under it was taken for the seat
+    and everyone sat 13 cm down inside the cushions, 2026-12-15). None = no parts."""
+    parts = [p for p in (d or {}).get("parts") or [] if not any(abs(float(r)) > 0.05 for r in p.get("rot") or [])]
+    w = max((abs(float(p["pos"][0])) + float(p["size"][0]) / 2 for p in parts), default=0.0)
+    xs = (0.0, -w / 2, w / 2)
+    tops = [float(p["pos"][2]) + float(p["size"][2]) / 2 for p in parts
+            if any(abs(float(p["pos"][0]) - x) <= float(p["size"][0]) / 2 for x in xs)
+            and abs(float(p["pos"][1])) <= float(p["size"][1]) / 2]
     tops = [h for h in tops if 0.1 < h < 1.1]
     return max(tops) * scale if tops else None
+
+
+KNEE_PAST = 0.24          # hips at most this far behind a seat's front edge: the knees ~10 cm over it, heels clear
+
+
+def seat_edge(d, scale=1.0):
+    """How far a made / stock seat's front edge (local -y) is from its middle: the furthest front of the seat and
+    the parts under it (an armchair's base reaches past its cushion). None = not known (built-in, imported seats)."""
+    parts = [p for p in (d or {}).get("parts") or [] if not any(abs(float(r)) > 0.05 for r in p.get("rot") or [])]
+    top = seat_top(d)
+    if top is None:
+        return None
+    w = max((abs(float(p["pos"][0])) + float(p["size"][0]) / 2 for p in parts), default=0.0)
+    fronts = [float(p["size"][1]) / 2 - float(p["pos"][1]) for p in parts
+              if top - 0.15 <= float(p["pos"][2]) + float(p["size"][2]) / 2 <= top + 1e-6   # not a throne's platform
+              and any(abs(float(p["pos"][0]) - x) <= float(p["size"][0]) / 2 for x in (0.0, -w / 2, w / 2))
+              and abs(float(p["pos"][1])) <= float(p["size"][1]) / 2]
+    return max(fronts) * scale if fronts else None
+
+
+def seat_fwd(st):
+    """How far in front of a seat's middle the hips go: SEAT_FRONT, or further on a deep seat (an armchair's front
+    went through her shins, 2026-12-15)."""
+    edge = st[4] if len(st) > 4 else None
+    return max(SEAT_FRONT, edge - KNEE_PAST) if edge else SEAT_FRONT
 
 
 def seat_place(kind, near, only=None, facing=False):
@@ -4034,11 +4094,11 @@ def seat_place(kind, near, only=None, facing=False):
         rank = (words.index(w), (c - near).length)
         if best is None or rank < best[0]:
             sc = float(pr.get("scale", 1.0) or 1.0)
-            h = (BUILTIN_SEAT[k] * sc if k in BUILTIN_SEAT else
-                 seat_top(((EP.get("set_recipe") or {}).get("custom_props") or {}).get(pr.get("kind")), sc)
-                 or SEAT_H.get(w, LIE_ON.get(w, 0.45)))
+            d_ = ((EP.get("set_recipe") or {}).get("custom_props") or {}).get(pr.get("kind"))
+            h = (BUILTIN_SEAT[k] * sc if k in BUILTIN_SEAT else seat_top(d_, sc) or SEAT_H.get(w, LIE_ON.get(w, 0.45)))
             best = (rank, (c, float(pr.get("rot", 0.0) or 0.0), h + float(pr.get("z", 0.0) or 0.0),
-                           SEAT_HALF.get(w, 0.45) * (sc if k in BUILTIN_SEAT else 1.0)))
+                           SEAT_HALF.get(w, 0.45) * (sc if k in BUILTIN_SEAT else 1.0),
+                           None if k in BUILTIN_SEAT else seat_edge(d_, sc)))
     if best:
         return best[1]
     return None if only else (near.copy(), 0.0, 0.0, 1.0)
@@ -4051,7 +4111,7 @@ def seat_act(who, si, shot, speaks, acts, pos):
     if si not in SEATS:
         prev = SEATS.get(si - 1)
         SEATS[si] = prev if prev and SHOTS[si - 1].get("seat") == shot.get("seat") else seat_place(shot["seat"], pos)
-    c, yaw0, h, half = SEATS[si]
+    c, yaw0, h, half = SEATS[si][:4]
     side_v = Vector((math.cos(yaw0), math.sin(yaw0), 0.0))      # her left when she faces out from the seat
     front_v = Vector((math.sin(yaw0), -math.cos(yaw0), 0.0))
     order = SEAT_ORDER
@@ -4060,7 +4120,7 @@ def seat_act(who, si, shot, speaks, acts, pos):
     touch = shot.get("touch") or {}
     gap = (KISS_SLOT if kiss else CUDDLE_SLOT if touch.get("do") in ("cuddle", "arm_around", "lap_sit", "poke", "pat")
            else min(SEAT_SLOT, half / max(1, n)))
-    slot = lambda j: c + side_v * ((j - (n - 1) / 2) * 2 * gap) + front_v * SEAT_FRONT
+    slot = lambda j: c + side_v * ((j - (n - 1) / 2) * 2 * gap) + front_v * seat_fwd(SEATS[si])
     spot = slot(i)
     talker = speaker_of(shot)
     partner = (kiss if kiss and kiss != who else talker if kiss else
@@ -4198,11 +4258,16 @@ def build_track(who, start_pos):
                       or seat_place(a["on"], p1, only=[a["on"]])
                       or seat_place(a["on"], p1, only=list(SEAT_H), facing=True))
                 if st:
-                    c_, yw_, h_, _half = st
-                    if math.cos(yw_) < SEAT_AWAY:        # only seats facing away: she sits on it facing the room
-                        yw_ = 0.0
-                        st = (c_, yw_, h_, _half)
-                    at_ = c_ + Vector((math.sin(yw_), -math.cos(yw_), 0.0)) * SEAT_FRONT
+                    c_, yw_, h_, _half = st[:4]
+                    if math.cos(yw_) < SEAT_AWAY:        # only seats facing away: she sits on it facing the room -
+                        root = seat_root(c_)             # and the seat swivels round with her (she sat backwards in a
+                        own = yw_                        # desk chair, its back through her, production 2026-12-15):
+                        # half a turn round its middle keeps its footprint (nothing new to bump into)
+                        yw_ = own + math.pi if math.cos(own + math.pi) >= SEAT_AWAY else 0.0
+                        st = (c_, yw_, h_, _half) + tuple(st[4:])
+                        if root:
+                            SWIVEL[si] = (root[0], yw_, root[1])
+                    at_ = c_ + Vector((math.sin(yw_), -math.cos(yw_), 0.0)) * seat_fwd(st)
                     a = {**a, "anim": "idle", "_seat": h_, "_yaw": yw_, "_side": None, "_look": 0.0, "_sit_at": at_}
                     anim, y1 = "idle", yw_
                     if who == PRIMARY:
@@ -4348,6 +4413,7 @@ for who in TRACKS:
 segments = TRACKS[PRIMARY]["segs"]
 
 TOTAL = shot_info[-1]["f0"] + shot_info[-1]["n"] - 1 if shot_info else 0
+swivel_seats()
 AUDIO_LEAD = float(EP.get("audio_lead", 0.15))
 def _is_cutaway(s):
     """A shot that shows something else instead of her: "cutaway" on the shot, or a cutaway event on it (the prop
@@ -4606,13 +4672,14 @@ def _view_blocked(cam, tgt, fr=None):
     return False
 
 
-def _clear_view(views, off, front=Vector((0.0, -1.0, 0.0))):
+def _clear_view(views, off, front=Vector((0.0, -1.0, 0.0)), seat_front=None):
     """views: [(camera centre, her position, frame)] over the shot (a tracking camera moves with her): the first
     camera offset - as given, then swung round her - from which nothing blocks any of them. front = the way the one
     filmed faces (a guest turned to her: "the camera's side" is theirs, not the world's -y - a guest's side shot
-    swung round to their back, 2026-12-10)."""
+    swung round to their back, 2026-12-10). seat_front = the way a seat faces: never a camera behind it (a side
+    shot of two on a couch swung round behind the backrest and filmed their backs, 2026-12-15)."""
     def clear(o):
-        return not any(_view_blocked(c + o, t, fr) for c, t, fr in views)
+        return not any(_view_blocked(c + o, t, fr) for c, t, fr in views) and not _behind_seat(o, seat_front)
 
     def behind(o):
         return o.x * front.x + o.y * front.y < -0.3
@@ -4678,7 +4745,11 @@ def _wall_k(views, o):
     return k
 
 
-def _wall_clear(views, off, reach=1.0, spins=(0.0,)):
+def _behind_seat(o, seat_front):
+    return seat_front is not None and o.x * seat_front.x + o.y * seat_front.y < -0.3
+
+
+def _wall_clear(views, off, reach=1.0, spins=(0.0,), seat_front=None):
     """off pulled in (and maybe swung round her) so no map wall stands between her and the camera. reach: how much
     further the move takes it (push_in starts 1.3 x out); spins: the angles an orbit sweeps through."""
     def rot(o, a):
@@ -4699,6 +4770,8 @@ def _wall_clear(views, off, reach=1.0, spins=(0.0,)):
     best = (full * k, off, k)
     for a in (0.45, -0.45, 0.9, -0.9, 1.4, -1.4, 2.0, -2.0, 2.6, -2.6):
         o = rot(off, a)
+        if _behind_seat(o, seat_front):
+            continue
         ko = keep(o)
         if full * ko > best[0] + 0.3:
             best = (full * ko, o, ko)
@@ -4754,6 +4827,7 @@ for si, shot in enumerate(SHOTS):
         off = best_off or Vector((off.x * math.cos(a0) - off.y * math.sin(a0),
                                   off.x * math.sin(a0) + off.y * math.cos(a0), off.z))
     seat_ = SEATS.get(si)
+    seat_front = Vector((math.sin(seat_[1]), -math.cos(seat_[1]), 0.0)) if seat_ else None
     if seat_ and seat_[1] and SP is TRACKS[PRIMARY]:
         # on a sofa that faces another way than the usual camera side: the cameras turn with it
         a0 = seat_[1]
@@ -4883,7 +4957,7 @@ for si, shot in enumerate(SHOTS):
         else:
             views = [(center, loc_of[fr], fr) for fr in (f0, fm, f1)]
         fy = SP["yaw"].get(f1, 0.0) if SP is not TRACKS[PRIMARY] and SP.get("yaw") and not both else 0.0
-        off = _clear_view(views, off, Vector((math.sin(fy), -math.cos(fy), 0.0)))
+        off = _clear_view(views, off, Vector((math.sin(fy), -math.cos(fy), 0.0)), seat_front)
     if MAP_BVH is not None and not cut:
         fm = (f0 + f1) // 2
         move_ = shot.get("move", "static")
@@ -4893,7 +4967,7 @@ for si, shot in enumerate(SHOTS):
             views = [(center, loc_of[fr], fr) for fr in (f0, fm, f1)]
         before = off.copy()
         off = _wall_clear(views, off, reach=1.3 if move_ in ("push_in", "pull_out") else 1.0,
-                          spins=(-0.6, 0.0, 0.6) if move_ == "orbit" else (0.0,))
+                          spins=(-0.6, 0.0, 0.6) if move_ == "orbit" else (0.0,), seat_front=seat_front)
         if (off - before).length > 0.05:
             print(f"[cam] shot {si + 1} ({name}): a wall in the way - camera "
                   f"{Vector((before.x, before.y, 0)).length:.1f} m -> {Vector((off.x, off.y, 0)).length:.1f} m from her")
