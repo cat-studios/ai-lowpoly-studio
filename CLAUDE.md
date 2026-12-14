@@ -3904,3 +3904,23 @@ card checked in the browser; NOT yet in a production render)
   bracket words on spaces, so `[sfx: cat purr]` was an empty sound + stray words (even `[sfx: boom]` lost its sound
   with a space after the colon, an old bug). `parse_directions` now reads the whole `sfx:` name first (spaces -> `_`),
   and `llm_lines.KEYED` keeps `sfx` brackets in the writer's cleanup.
+
+## Eyes, word beats, listening, wind-up (2026-12-15, the user: "build 1, 2, 3, and 4" from the animation ideas;
+"5 wouldn't work since it needs credit" - motion capture libraries needing credit are out; `tests/test_anim_life.py`;
+checked in a dev build `zz_check_anim4` in Blender (her, co-star twin, a speaking mom); NOT yet rendered in production)
+- **Eyes** (`blender_build.glances`, every main character and cast person): the eye bones jump to a new spot about
+  every 1.15 s (seeded by who + time slot) and hold; small jumps, now and then a bigger glance away (fewer while
+  talking); never during an eye-roll. `look_at_lens`: what the head doesn't turn to the lens, the eyes do
+  (`EYE_MAX` 0.3 rad). `look_toward(p, rel)` / `rel_angle`: a listener's head and eyes go to the speaker (main
+  characters already turn their body there in `fix_faces`; it matters most for cast people).
+- **Talking with beats** (`stress_beats(words)`: the line's longest word + words of 6+ letters, numbers, CAPITALS,
+  >= 0.6 s apart; `beat_at` = a 0.3 s pulse just before each): on those words the head nods, the brows lift
+  (`brow_lift` -> `Fcl_BRW_Surprised` in `VRoidRig.write`) and the talking hand moves more. No word times = the old
+  steady rhythm.
+- **Others** (`blender_cast`): `line_at(fr)` / `spans_of(shot)` - cast people's mouths follow their word times too,
+  and while someone else talks they look at a main-character speaker and nod on some of their stressed words
+  (`listening`); main characters listening do the same.
+- **Wind-up and follow-through** (`windup(p, t, s)` after every ANIMS call, both loops): the first `WINDUP_S` 0.22 s
+  of a line's gesture pull 22 % the other way (the gesture's pose at 0.4 s minus rest; only when its arms move >= 0.35
+  rad; not jump - it crouches by itself -, idle, listen, moves). Arm springs' damping 0.72 -> 0.62, elbows 0.7 ->
+  0.6: a little more overshoot when an arm stops.
