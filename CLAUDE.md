@@ -3899,3 +3899,8 @@ card checked in the browser; NOT yet in a production render)
   before; never stops a render).
 - `sfx.list_library` gives `credit`; the Assets card shows "recorded · CC0" and "“title” by creator · CC0 1.0 ·
   <provider link>".
+
+- First production test (`zz_test_openverse`, three `[sfx: ...]` lines): no sound was fetched - the director split
+  bracket words on spaces, so `[sfx: cat purr]` was an empty sound + stray words (even `[sfx: boom]` lost its sound
+  with a space after the colon, an old bug). `parse_directions` now reads the whole `sfx:` name first (spaces -> `_`),
+  and `llm_lines.KEYED` keeps `sfx` brackets in the writer's cleanup.

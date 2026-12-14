@@ -61,5 +61,20 @@ class RenderFetch(unittest.TestCase):
             self.assertIsNone(sfx.fetch_real("x", "cat purr"))
 
 
+class ScriptSoundNames(unittest.TestCase):
+    """[sfx: cat purr] was split on spaces: an empty sound and stray words (production test 2026-12-15)."""
+    def test_director_keeps_the_whole_name(self):
+        from direct_lines import parse_directions
+        self.assertEqual(parse_directions("[happy, sfx: cat purr] Listen.", {})[0],
+                         {"sfx": "cat_purr", "expression": "happy"})
+        self.assertEqual(parse_directions("[sfx: boom, wide] x", {})[0], {"sfx": "boom", "camera": "wide"})
+        self.assertEqual(parse_directions("[sfx:] x", {})[0], {"sfx": ""})         # none, as before
+
+    def test_writer_cleanup_keeps_it(self):
+        import llm
+        out = llm.tidy_writer_lines(["[happy, sfx: cat purr] Listen to that."], {"name": "Lavender"})[0]
+        self.assertEqual(out, ["[happy, sfx: cat purr] Listen to that."])
+
+
 if __name__ == "__main__":
     unittest.main()
