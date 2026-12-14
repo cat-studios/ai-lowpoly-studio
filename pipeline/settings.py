@@ -88,6 +88,7 @@ DEFAULTS = {
             "volume": 0.55,
             "ambience": "auto",           # "auto" = from the set's theme, "" = off, or a slot name
             "ambience_volume": 0.35,
+            "openverse": True,            # new sounds are real CC0 recordings from Openverse first (openverse.py)
             # structural cues, the same every video (run_episode.cue_events): a hit before the first word, a whoosh
             # into a new place, a riser into the turn, a low boom after the punchline
             "cues": {"hook": True, "place": True, "turn": True, "punch": True}},
