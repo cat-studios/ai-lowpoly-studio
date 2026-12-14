@@ -555,6 +555,8 @@ class VRoidRig:
         except Exception:
             self.thigh = self.shin = hips.z * 0.48
         self.face_now = {}
+        import blender_springs           # hair, skirt and chest that lag, swing and settle (J_Sec_* bones)
+        self.springs = blender_springs.Springs(self.arm, {k: B[k] for k in ("head", "hips", "chest") if k in B}, FPS)
         self.hand = (self.arm, B["handR"] if B["handR"] in bones else B["armR"])   # what held things follow
         self.height = head.z + 0.25
         # blush: two soft pink discs on her cheeks, placed from the eyes (any VRoid face), grown in by face_extras
@@ -695,6 +697,7 @@ class VRoidRig:
             kb = self.keys[k]
             kb.value = v
             kb.keyframe_insert("value", frame=fr)
+        self.springs.step(p, fr)
 
 
 def pick_model():
