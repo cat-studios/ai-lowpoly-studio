@@ -981,9 +981,37 @@ def phone_lines(ep, shots, timing, res, font):
     sp = phone.spans(shots, timing["shots"], timing["fps"])
     if not sp and not texts:
         return []
+    hf = ep.get("_phone_hf") or []          # lock screens HyperFrames drew (phone_overlays): not drawn again here
+    if hf:
+        inside = lambda t: any(o["a"] - 1e-3 <= t < o["b"] for o in hf)
+        texts = [x for x in texts if not inside(x[0])]
+        sp = [s for s in sp if not (s["screen"] == "lock" and any(abs(s["a"] - o["a"]) < 1e-6 for o in hf))]
+        if not sp and not texts:
+            return []
     prof = ep.get("character") if isinstance(ep.get("character"), dict) else {}
     name = str(prof.get("name") or "").strip() or "Her"
     return phone.ass_lines(sp, texts, res[0], res[1], font, name, prof.get("text_color") or "#ff8fb8")
+
+
+def phone_overlays(ep, shots, timing):
+    """The lock screens drawn by HyperFrames (hyperphone.py), [] when the video has none or it can't run."""
+    import datetime
+    import hyperphone
+    import phone
+    sp = phone.spans(shots, timing["shots"], timing["fps"])
+    if not any(s["screen"] == "lock" for s in sp):
+        return []
+    prof = ep.get("character") if isinstance(ep.get("character"), dict) else {}
+    name = str(prof.get("name") or "").strip() or "Her"
+    today = datetime.date.today()
+    try:
+        return hyperphone.lock_overlays(sp, phone.text_times(shots, timing["shots"], timing["fps"]), name,
+                                        prof.get("text_color") or "#ff8fb8",
+                                        today.strftime("%A, %B ") + str(today.day),
+                                        ROOT / "build" / "phone_hf", timing["fps"])
+    except Exception as exc:                       # never stops a render: the ASS drawing is used instead
+        print(f"  (HyperFrames lock screen skipped: {exc})")
+        return []
 
 
 CLOSE_CAPTION_CAMS = ("closeup", "dramatic", "macro", "selfie", "pov", "fisheye", "dutch", "worm", "top")   # captions sit lower on these
@@ -3059,6 +3087,7 @@ def main():
     bleep = bool(ep.get("bleep", (cfg.get("audio") or {}).get("bleep", False)))
     cap_shots = ([dict(s, line=censor(s["line"])) if s.get("line") else s for s in ep["shots"]] if bleep
                  else ep["shots"])
+    ep["_phone_hf"] = phone_overlays(ep, cap_shots, timing)
     write_captions(build / "captions.ass", ep, cap_shots, timing, res, cap,
                    cta_brand(S.deep_merge(cfg["branding"], ep.get("branding", {})), ep), stickers)
     out_dir = ROOT / "output" / ("previews" if args.preview else "")
@@ -3097,6 +3126,11 @@ def main():
             wall_in, n_in = f"[{n_in}:v]", n_in + 1
         fc += phone.filters(psp, res[0], res[1], src, wall_in, "[ph]")
         src = "[ph]"
+    if ep.get("_phone_hf"):                    # lock screens drawn by HyperFrames, over the dimmed picture
+        import hyperphone
+        cmd += hyperphone.inputs(ep["_phone_hf"], timing["fps"])
+        fc += hyperphone.filters(ep["_phone_hf"], n_in, res[0], res[1], src, "[phf]")
+        src, n_in = "[phf]", n_in + len(ep["_phone_hf"])
     v = (src + (pre + "," if pre else "")                                  # tint, dither, colour depth
          + "subtitles=captions.ass,"                                           # text at low res
          + f"scale={OUT_W}:{OUT_H}:flags=neighbor")                            # chunky pixels
