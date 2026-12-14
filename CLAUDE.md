@@ -3783,3 +3783,16 @@ Was Just Filler?"; Paris / dinner / seats titles kept.
   with a 0 m height, size x55 - a purple and green 55 m slab over the park from his entrance on.
   `blender_cast.animate_thing` now builds nothing for it ("[cast] x: nothing to show").
 
+## Hair, skirt and chest bounce (2026-12-15, the user's pick from the animation ideas; checked live in Blender through
+Blender MCP on a spin / jump / head-shake / dance build; NOT yet rendered in production)
+- Her VRoid model has 144 `J_Sec_*` bones (19 hair strands, skirt + leg hems, bust, sleeves) that were never moved.
+  `pipeline/blender_springs.py` `Springs` (made in `VRoidRig.__init__`, stepped at the end of `VRoidRig.write`, so
+  VRoid actors get it too): each chain (from its first J_Sec bone down) is a damped spring in her own frame, pushed
+  by its anchor's acceleration + turning (`al x r`) + spin (`w x (w x r)`: a skirt flares, hair flies out);
+  `GROUPS` hair / skirt / bust = (anchor, Hz, damping, push, the most the WHOLE chain bends); the bend is shared
+  out along the chain (tips most - clamping each bone curled a 6-bone strand into a ring); `MAX_PUSH` 25 m/s² caps
+  a jolt, `RESET_SPEED` 8 m/s = a cut (the springs restart). Sleeves are left alone. Measured on the test: spin
+  hair ~10°+, jump hair/skirt up to the caps, idle 0.
+- Blender MCP (installed 2026-12-14, `claude mcp add -s user blender ... uvx mcp-for-blender`, telemetry off): open a
+  build's `build/<name>/scene.blend` in the live Blender to scrub / look at animation (`_no_render` builds save it).
+- Her rig DOES have finger bones (`J_Bip_L_Index1`...): older notes saying "no finger bones" are wrong.
