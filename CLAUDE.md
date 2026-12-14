@@ -3817,3 +3817,19 @@ Blender MCP on a spin / jump / head-shake / dance build; NOT yet rendered in pro
   for Blender add-on (localhost:9876, Start MCP Server) to open that file at the shot's first frame. Blender closed =
   the job fails with "open Blender and click Start MCP Server". Not done: saving changes made in Blender back into
   the episode (ask Claude to carry them over). Checked: one-place and two-place videos open at the right shot.
+- **Real physics for flings and tip-overs** (same day, the user: "with blenders own physics YES PLEASE"):
+  `pipeline/blender_physics.py`. `blender_cast.animate_thing` queues each `fling` / `tip_over` of a THING (`add`:
+  from its event to its next one, simulated `MAX_SECONDS` 5 at most, then held where it landed); `blender_cast.build`
+  runs them in ONE rigid-body world at the end (`run`): a floor plane, the room's walls (`room_wall` + wall_front /
+  wall_right) and set props within `NEAR` 6 m (st_ / base_ / imp_... meshes, convex hull) are passive; each thing gets a
+  hidden convex-hull proxy whose ORIGIN is the middle of its shape (at a prop's bottom origin Bullet rolled a toppled
+  box back up like a weighted toy), keyed kinematic for `LAUNCH` 3 frames along the hand-made motion (lifted so no
+  corner is under the floor), then let go - it keeps that speed and spin; the frames are stepped one by one and
+  copied back onto the thing's root keys (+ its blob shadow), then the proxies / world go. A fling now starts beside
+  her (it started off-screen outside the room's wall) and a tip-over is let go at 62 % of its roll (at 30° a box
+  rocked back up). Logged `[physics] x: simulated frames ..., lands at ...`. Checked in Blender: a cake tumbles across
+  the living room and lands by the sofa, a box falls onto its side. People flung keep the old arc.
+- pixelfx trial (same day, not built in): `node tools/render.mjs explosions/big-explosion --sheet` -> a 224-frame
+  transparent sheet, cut with ffmpeg `untile=14x16`, shown as a camera-facing image-sequence plane (Closest, emission
+  + transparent, BLENDED) at a blast: a flash, fire burst and mushroom cloud - much better than the orange blob.
+  Not wired into `blender_events` yet (placement on the floor in front of furniture, ~3-5 m wide).
