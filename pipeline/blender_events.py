@@ -21,6 +21,13 @@ BLAST_R = 1.6           # the fireball at its biggest
 CHUNKS = 10
 METEOR_S = 0.8
 BLAST_SPOT = (1.9, 2.6)     # beside and behind her (x away from the middle, y back)
+# 💥 the blast as a pixel-art explosion (pixelfx "big-explosion", MIT: assets/fx_sprites/LICENSE-pixelfx.txt): every
+# other frame of the original 30 fps sheet, halved to 180 x 150, 14 a row - played at SPRITE_FPS on a camera-facing
+# plane; no sheet = the flat fireball + chunks as before
+SPRITE = ("assets/fx_sprites/big_explosion.png", 14, 8, 109, 180, 150, 131)    # file, columns, rows, frames, w, h,
+SPRITE_FPS = 15                                                          # pivot y (the ground, from the top)
+SPRITE_W = 4.6          # m: the sheet's frame width in the world (the cloud is ~3 m wide)
+SPRITE_SIDE = 1.7       # m beside her, level with her (behind her it hid behind furniture - a kitchen island)
 WAVE_PROFILE = [(0.0, 0.0), (1.6, 0.0), (1.9, 1.4), (1.6, 2.7), (0.8, 3.4), (-0.3, 3.3), (-0.8, 2.8), (-0.3, 2.6),
                 (0.2, 1.6), (-0.2, 0.6)]     # (y, z) of the curl, the lip leaning toward the camera (-y)
 
@@ -104,11 +111,89 @@ def wave(B, k, f0, f1, at):
         _key(water, f, loc=(at.x, at.y, z), scale=1.0)
 
 
-def blast(B, k, f0, at, side):
-    bpy, Vector = B.bpy, B.Vector
+def sprite_blast(B, k, f0, c):
+    """The pixel-art explosion at c (its ground point): a plane showing one cell of the sheet per frame (a Mapping
+    node's location keyed every frame), turned to the live camera like the drawn props. False = no sheet."""
+    bpy = B.bpy
+    path = B.PROJECT / SPRITE[0]
+    if not path.exists():
+        return False
+    _, cols, rows, frames, fw, fh, pivot = SPRITE
+    w = SPRITE_W
+    h = w * fh / fw
+    bpy.ops.mesh.primitive_plane_add(size=1.0)
+    o = bpy.context.active_object
+    o.name = f"big_blast{k}_sprite"
+    o.data.transform(B.Matrix.Diagonal((w, h, 1.0, 1.0)))
+    o.rotation_euler = (math.pi / 2, 0, 0)               # upright, its front (local +Z) toward the camera side
+    o.location = c + B.Vector((0, 0, h * (pivot - fh / 2) / fh))     # the sheet's ground line on the floor
+    o.visible_shadow = False
+    img = bpy.data.images.load(str(path), check_existing=True)
+    m = bpy.data.materials.new(f"big_blast{k}_sprite")
+    if m.node_tree is None:
+        m.use_nodes = True
+    try:
+        m.blend_method = "CLIP"
+    except Exception:
+        pass
+    N, L = m.node_tree.nodes, m.node_tree.links
+    N.clear()
+    uv = N.new("ShaderNodeTexCoord")
+    mp = N.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (1.0 / cols, 1.0 / rows, 1.0)
+    tex = N.new("ShaderNodeTexImage")
+    tex.image, tex.interpolation, tex.extension = img, "Closest", "CLIP"
+    em = N.new("ShaderNodeEmission")
+    em.inputs["Strength"].default_value = 1.2            # it is the light: unlit, never shaded by the sun
+    cut = N.new("ShaderNodeMath")
+    cut.operation = "GREATER_THAN"
+    cut.inputs[1].default_value = 0.5
+    clear = N.new("ShaderNodeBsdfTransparent")
+    mix = N.new("ShaderNodeMixShader")
+    out = N.new("ShaderNodeOutputMaterial")
+    L.new(uv.outputs["UV"], mp.inputs["Vector"])
+    L.new(mp.outputs[0], tex.inputs["Vector"])
+    L.new(tex.outputs["Color"], em.inputs["Color"])
+    L.new(tex.outputs["Alpha"], cut.inputs[0])
+    L.new(cut.outputs[0], mix.inputs[0])
+    L.new(clear.outputs[0], mix.inputs[1])
+    L.new(em.outputs[0], mix.inputs[2])
+    L.new(mix.outputs[0], out.inputs["Surface"])
+    o.data.materials.append(m)
+    loc = mp.inputs["Location"]
+    n = int(frames * B.FPS / SPRITE_FPS)
+    _hide(o, f0, f0 + n)
+    for f in range(f0, f0 + n + 1):                       # keys are constant (blender_build sets new keys to it)
+        i = min(frames - 1, int((f - f0) * SPRITE_FPS / B.FPS))
+        loc.default_value = ((i % cols) / cols, 1.0 - (i // cols + 1) / rows, 0.0)
+        loc.keyframe_insert("default_value", frame=f)
+        o.scale = (1.0, 1.0, 1.0)
+        o.keyframe_insert("scale", frame=f)
+    for cam, s0, s1 in B.SHOT_CAMS:                        # face whichever camera is live (as blender_build does)
+        con = o.constraints.new("LOCKED_TRACK")
+        con.target, con.track_axis, con.lock_axis = cam, "TRACK_Z", "LOCK_Y"
+        for fr, v in sorted({1: 0.0, s0 - 1: 0.0, s0: 1.0, s1: 1.0, s1 + 1: 0.0}.items()):
+            if fr >= 1:
+                con.influence = v
+                con.keyframe_insert("influence", frame=fr)
+    return True
+
+
+def blast_spot(B, at, side):
+    """Where a blast goes off: beside her for the sprite (behind her it hid behind furniture), else behind her."""
+    if (B.PROJECT / SPRITE[0]).exists():
+        return at + B.Vector((side * SPRITE_SIDE, 0.3, 0.0))
+    return at + B.Vector((side * BLAST_SPOT[0], BLAST_SPOT[1], 0.0))
+
+
+def blast(B, k, f0, at, side, c=None):
+    Vector = B.Vector
     fps = B.FPS
-    c = at + Vector((side * BLAST_SPOT[0], BLAST_SPOT[1], 0.0))
+    c = c if c is not None else blast_spot(B, at, side)
     n = max(2, round(BLAST_S * fps))
+    if sprite_blast(B, k, f0, c):
+        _flash(B, k, f0, c, n)
+        return
     ball = B.prim("ico", f"big_blast{k}", color="#ffb347", unlit=True, subdivisions=1)
     core = B.prim("ico", f"big_blast{k}_core", color="#fff3b0", unlit=True, subdivisions=1)
     core.parent = ball
@@ -118,14 +203,7 @@ def blast(B, k, f0, at, side):
         u = (f - f0) / n
         r = BLAST_R * (B.smooth(min(1.0, u / 0.3)) if u < 0.5 else 1 - B.smooth((u - 0.5) / 0.5))
         _key(ball, f, loc=c + Vector((0, 0, 0.6 + 0.5 * u)), scale=r)
-    ld = bpy.data.lights.new(f"big_flash{k}", "POINT")
-    ld.color = B.hexcol("#ffcf80")
-    lo = bpy.data.objects.new(f"big_flash{k}", ld)
-    B.scene.collection.objects.link(lo)
-    lo.location = c + Vector((0, -0.8, 1.2))
-    for f, e in ((f0 - 1, 0.0), (f0, 3000.0), (f0 + max(1, n // 3), 900.0), (f0 + n, 0.0)):
-        ld.energy = e
-        ld.keyframe_insert("energy", frame=f)
+    _flash(B, k, f0, c, n)
     rng = random.Random(k)
     m = round(1.4 * fps)
     for j in range(CHUNKS):
@@ -141,11 +219,23 @@ def blast(B, k, f0, at, side):
             _key(o, f, loc=p, scale=s, rot=(t * 7 + j, t * 5, 0.0))
 
 
+def _flash(B, k, f0, c, n):
+    """The blast's light: a point light flaring and fading."""
+    ld = B.bpy.data.lights.new(f"big_flash{k}", "POINT")
+    ld.color = B.hexcol("#ffcf80")
+    lo = B.bpy.data.objects.new(f"big_flash{k}", ld)
+    B.scene.collection.objects.link(lo)
+    lo.location = c + B.Vector((0, -0.8, 1.2))
+    for f, e in ((f0 - 1, 0.0), (f0, 3000.0), (f0 + max(1, n // 3), 900.0), (f0 + n, 0.0)):
+        ld.energy = e
+        ld.keyframe_insert("energy", frame=f)
+
+
 def meteor(B, k, f0, at, side):
     Vector = B.Vector
     fps = B.FPS
     n = max(2, round(METEOR_S * fps))
-    land = at + Vector((side * BLAST_SPOT[0], BLAST_SPOT[1], 0.0))
+    land = blast_spot(B, at, side)
     sky = land + Vector((-side * 6.0, 10.0, 12.0))
     rock = B.prim("ico", f"big_meteor{k}", color="#3b2c24", subdivisions=1)
     glow = B.prim("ico", f"big_meteor{k}_glow", color="#ff7a2a", unlit=True, subdivisions=1)
@@ -161,7 +251,7 @@ def meteor(B, k, f0, at, side):
     for f in range(f0, f0 + n + 1):
         u = (f - f0) / n
         _key(rock, f, loc=sky.lerp(land, u * u) + Vector((0, 0, 0.4)), scale=0.55)
-    blast(B, k, f0 + n, at, side)
+    blast(B, k, f0 + n, at, side, c=land)
 
 
 def build(B):

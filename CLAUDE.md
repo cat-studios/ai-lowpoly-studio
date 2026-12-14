@@ -3315,6 +3315,7 @@ too. CLI `python pipeline/review.py episodes/<id>.json` (needs the build folder)
 | `pipeline/batch.py` | Batch from Ideas: several ideas -> one video each through the studio's own API. |
 | `pipeline/desktop.py` | Desktop meme videos: her picture in a window on a made-up desktop (PurrOS), drags, dialog boxes. |
 | `pipeline/phone.py` | Phone mode: lock / home / call screens of a made-up phone round her picture, and her texts as notifications. |
+| `pipeline/hyperphone.py` | The lock screen + her texts as a HyperFrames page rendered to see-through frames (falls back to phone.py's drawing). |
 | `pipeline/cover.py` | The Reel's cover picture: best frame (vision pick from a grid) + title in the video's look. |
 | `pipeline/gif.py` | Video → GIF: palette from all frames, Sierra dithering; keeps under 10 MB by stepping down fps, then size, then colours. |
 | `pipeline/templates.py` | Kinds of video (`TEMPLATES`: what_if, how_it_works, quick_facts, mini_story, top_five, myth_or_fact, this_or_that, guess_what, conversation): title starts, writer rules, tone, line range, director `pacing()`. Never the look. |
@@ -3829,7 +3830,24 @@ Blender MCP on a spin / jump / head-shake / dance build; NOT yet rendered in pro
   her (it started off-screen outside the room's wall) and a tip-over is let go at 62 % of its roll (at 30° a box
   rocked back up). Logged `[physics] x: simulated frames ..., lands at ...`. Checked in Blender: a cake tumbles across
   the living room and lands by the sofa, a box falls onto its side. People flung keep the old arc.
-- pixelfx trial (same day, not built in): `node tools/render.mjs explosions/big-explosion --sheet` -> a 224-frame
-  transparent sheet, cut with ffmpeg `untile=14x16`, shown as a camera-facing image-sequence plane (Closest, emission
-  + transparent, BLENDED) at a blast: a flash, fire burst and mushroom cloud - much better than the orange blob.
-  Not wired into `blender_events` yet (placement on the floor in front of furniture, ~3-5 m wide).
+- **Pixel-art explosions** (same day, the user's pick after the pixelfx trial; `tests/test_hyperphone.py`
+  ExplosionSheet; checked in Blender on a kitchen blast): `assets/fx_sprites/big_explosion.png` = pixelfx's (MIT,
+  `LICENSE-pixelfx.txt` beside it) big-explosion sheet, every other frame, halved to 180 x 150, 14 x 8 (109 frames) -
+  made with `node tools/render.mjs explosions/big-explosion --sheet --no-actor` in a pixelfx checkout, then ffmpeg
+  `untile=14x16,trim=end_frame=217,select='not(mod(n,2))',scale=180:150:flags=neighbor,tile=14x8`.
+  `blender_events.sprite_blast` (a blast, also a meteor's landing): an upright plane `SPRITE_W` 4.6 m wide on the
+  sheet's ground line, a Mapping node's location keyed every frame to the cell (`SPRITE_FPS` 15, ~7 s: flash, fire
+  burst, mushroom cloud, smoke), unlit, hard alpha, a LOCKED_TRACK per shot camera; the point-light flash stays, the
+  fireball and chunks go. `blast_spot` = `SPRITE_SIDE` 1.7 m beside her, level with her (behind her it hid behind a
+  kitchen island). No sheet = the old fireball.
+- **Lock screens by HyperFrames** (same day, the user's pick after the trial; `tests/test_hyperphone.py`; checked on
+  a rough preview of `zz_check_phone`): `pipeline/hyperphone.py` - per lock-screen stretch (`phone.spans`) one HTML
+  page (`page`: status bar, date, clock, her texts as see-through cards sliding in newest on top, older ones pushed
+  down, the oldest fading past the stack; GSAP 3.15 from a CDN) -> `npx -y hyperframes@0.10.44 render --format
+  png-sequence` (RGBA 1080x1920 at the video's fps, ~10-15 s) cached by the page's hash in `build/phone_hf/`.
+  `run_episode.phone_overlays` (before `write_captions`) -> `ep["_phone_hf"]`; `phone_lines` then leaves those
+  stretches and their texts out of the ASS; the encode adds each as an input (`hyperphone.inputs`) scaled to the
+  render size with area (pixelated like the rest) and overlaid on its stretch after phone.filters' dimmed picture
+  (`hyperphone.filters`). No Node, no network, a failure or a timeout (`TIMEOUT` 900 s: the first run downloads
+  HyperFrames + a headless browser, ~1 GB) = logged and the old ASS drawing. Home / call screens and banners are
+  still ASS.
