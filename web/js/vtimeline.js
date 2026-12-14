@@ -219,7 +219,8 @@ function veTimeline(c) {
       The buttons beside this open the video's own settings: scenes, look, text, watermark, sound and who appears.</p>`; return; }
     box.innerHTML = `<div class="vt-ihead"><b>Shot ${i + 1}</b> <span class="muted small mono">${lenOf(s, i).toFixed(1)} s${fresh(s) ? "" : " (estimated)"}</span>
         <span class="vt-gap"></span>
-        <button data-vt="left" title="Move this shot earlier" ${i ? "" : "disabled"}>← Earlier</button><button data-vt="right" title="Move this shot later" ${i < ep.shots.length - 1 ? "" : "disabled"}>Later →</button></div>
+        <button data-vt="left" title="Move this shot earlier" ${i ? "" : "disabled"}>← Earlier</button><button data-vt="right" title="Move this shot later" ${i < ep.shots.length - 1 ? "" : "disabled"}>Later →</button>
+        <button data-vt="blender" title="Build this video's scene (no render) and open it at this shot in the Blender that's open on the studio PC">🧊 Open in Blender</button></div>
       ${c.fixBody(i)}`;
     c.bindFix(box, i, () => { refresh(); });
     box.scrollTop = keep;
@@ -322,6 +323,13 @@ function veTimeline(c) {
       await reload("preview");
       toast(kind === "rough" ? "Rough preview ready" : "Storyboard ready");
     });
+  };
+  const inBlender = async (i) => {         // 🧊 the shot, built (not rendered), opened in the studio PC's Blender
+    play(false);
+    await c.save(T.m);
+    const job = await api("POST", "/api/preview", { id: c.id, kind: "blender", shot: i });
+    watchJob(job, $("#ve-job", T.m), (j) => j.status === "done"
+      ? toast(`Shot ${i + 1} is open in Blender`) : toast("It didn't open - Details shows why (is Blender open with Start MCP Server?)", true));
   };
   const reload = async (src) => {          // show another source (a preview, or the render again)
     const nt = await api("GET", `/api/episodes/${c.id}/timeline${src ? "?src=" + src : ""}`);
@@ -428,7 +436,9 @@ function veTimeline(c) {
     $(".vt-rail", m).onclick = (e) => { const b = e.target.closest("[data-panel]"); if (b) panel(b.dataset.panel); };
     $(".vt-insp", m).addEventListener("click", (e) => {
       const b = e.target.closest("[data-vt]");
-      if (b && T.sel !== null) move(T.sel, T.sel + (b.dataset.vt === "left" ? -1 : 1));
+      if (!b || T.sel === null) return;
+      if (b.dataset.vt === "blender") return inBlender(T.sel).catch((err) => toast(err.message, true));
+      move(T.sel, T.sel + (b.dataset.vt === "left" ? -1 : 1));
     });
     // undo for the inspector's fields: the shots as they were when a field got focus, kept once it changes
     $(".vt-insp", m).addEventListener("focusin", () => { if (T.panel === "clip") T.pend = JSON.stringify({ shots: ep.shots, cast: ep.cast }); });

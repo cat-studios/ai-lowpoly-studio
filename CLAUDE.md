@@ -3810,3 +3810,10 @@ Blender MCP on a spin / jump / head-shake / dance build; NOT yet rendered in pro
   `secondary(p, tg, talk_t, words)` sets `talk_amt` + `viseme`; `VRoidRig.write` keys that shape. No word times
   (old caches, cast people in blender_cast) = the old sine. Checked on an Edge line in Blender: shapes follow the
   words and the mouth rests in the pause.
+- **🧊 Open in Blender** (same day): the editor's clip panel button -> `POST /api/preview {id, kind: "blender", shot}`
+  -> `run_episode.py <ep> --preview blender --shot N` (540x960 @ 24 fps, stand-ins like other previews, voice kept for
+  the lip sync, `_no_render`: every pass saves its scene.blend in `build/<name>__preview/`, `scene<gi>/` for a video
+  in several places; merged timing shots carry `scene` + `lf0`) -> `pipeline/blender_live.py` `open_shot` asks the MCP
+  for Blender add-on (localhost:9876, Start MCP Server) to open that file at the shot's first frame. Blender closed =
+  the job fails with "open Blender and click Start MCP Server". Not done: saving changes made in Blender back into
+  the episode (ask Claude to carry them over). Checked: one-place and two-place videos open at the right shot.
