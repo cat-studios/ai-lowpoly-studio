@@ -3803,3 +3803,10 @@ Blender MCP on a spin / jump / head-shake / dance build; NOT yet rendered in pro
   `POINT_ANIMS` (point, count_off, shush... - the index on the higher arm), her right hand grips a held thing,
   else relaxed. Checked live in Blender: a real pointing finger, one finger up for count_off, fists, grip.
   Not done: new hand-only gestures (thumbs up, peace sign).
+- **Lip sync** (same day): the mouth was a 13 Hz sine that flapped through pauses. `word_spans(shot)` = the shot's
+  `word_t` + `line` words as (start, end, word) (a word lasts until the next, at most 0.12 s + 0.075 s a letter, so
+  a pause closes the mouth); `mouth_at` picks the letter at that point of the word: a vowel opens in its VRoid shape
+  (`VOWEL_SHAPE` -> `Fcl_MTH_A/I/U/E/O`), m / b / p close, other consonants half-open in the next vowel's shape.
+  `secondary(p, tg, talk_t, words)` sets `talk_amt` + `viseme`; `VRoidRig.write` keys that shape. No word times
+  (old caches, cast people in blender_cast) = the old sine. Checked on an Edge line in Blender: shapes follow the
+  words and the mouth rests in the pause.

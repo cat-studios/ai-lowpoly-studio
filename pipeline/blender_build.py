@@ -634,7 +634,7 @@ class VRoidRig:
                 parent = p
         self.keys = self.face.data.shape_keys.key_blocks if self.face else {}
         self.used_keys = sorted({k for ex in FACE.values() for k in ex} |
-                                {"Fcl_EYE_Close", "Fcl_MTH_A", "Fcl_MTH_O"})
+                                {"Fcl_EYE_Close"} | {"Fcl_MTH_" + v for v in "AIUEO"})
         self.used_keys = [k for k in self.used_keys if k in self.keys]
 
     @staticmethod
@@ -726,13 +726,16 @@ class VRoidRig:
                 vals[k] = v
         if p.get("blink") and p.get("expr") not in EYES_CLOSED_EXPR and "Fcl_EYE_Close" in vals:
             vals["Fcl_EYE_Close"] = 1.0
-        if p.get("talk_amt") and "Fcl_MTH_A" in vals:
+        vis = p.get("viseme")
+        if vis and "Fcl_MTH_" + vis in vals:                 # the word's own vowel shape (lip sync)
+            vals["Fcl_MTH_" + vis] = max(vals["Fcl_MTH_" + vis], 0.85 * p["talk_amt"])
+        elif p.get("talk_amt") and "Fcl_MTH_A" in vals:
             vals["Fcl_MTH_A"] = max(vals["Fcl_MTH_A"], 0.9 * p["talk_amt"])
             if "Fcl_MTH_O" in vals:
                 vals["Fcl_MTH_O"] = 0.3 * p["talk_amt"] * (1 + math.sin(tg * 5)) / 2
         for k, v in vals.items():       # ease between expressions instead of popping (blinks stay quick)
             prev = self.face_now.get(k, v)
-            rate = 0.75 if k in ("Fcl_EYE_Close", "Fcl_MTH_A", "Fcl_MTH_O") else 0.3
+            rate = 0.75 if k == "Fcl_EYE_Close" or k.startswith("Fcl_MTH_") and k[-1] in "AIUEO" else 0.3
             v = prev + (v - prev) * rate
             self.face_now[k] = v
             kb = self.keys[k]
@@ -3657,9 +3660,44 @@ def look_at_lens(p, cam, t, T):
         p["nod"] += 0.25 * e                     # and down at the one on the floor
 
 
-def secondary(p, tg, talk_t):
+VOWEL_SHAPE = {"a": "A", "e": "E", "i": "I", "y": "I", "o": "O", "u": "U", "w": "U"}
+CLOSED = set("mbp")                       # lips together
+
+
+def mouth_at(words, talk_t):
+    """(open 0-1, vowel shape) for the word being said: `words` = [(start, end, word)] from the shot's word times.
+    Each vowel group of the word opens the mouth in its own shape; m / b / p close it; between words it rests."""
+    for s0, s1, w in words:
+        if s0 <= talk_t < s1:
+            letters = [c for c in w.lower() if c.isalpha()] or ["a"]
+            c = letters[min(len(letters) - 1, int((talk_t - s0) / (s1 - s0) * len(letters)))]
+            if c in CLOSED:
+                return 0.08, None
+            shape = VOWEL_SHAPE.get(c)
+            if shape is None:                                  # a consonant: half open, the next vowel's shape
+                i = letters.index(c)
+                shape = next((VOWEL_SHAPE[x] for x in letters[i:] if x in VOWEL_SHAPE), "E")
+                return 0.4, shape
+            return 0.95, shape
+    return 0.0, None
+
+
+def word_spans(shot):
+    """The shot's words as (start, end, word), seconds from when its talking starts: a word lasts until the
+    next one, at most as long as its letters take to say (so a pause between words closes the mouth)."""
+    wt, words = shot.get("word_t"), str(shot.get("line") or "").split()
+    if not wt or len(wt) != len(words):
+        return None
+    out = []
+    for i, (s0, w) in enumerate(zip(wt, words)):
+        nxt = wt[i + 1] if i + 1 < len(wt) else s0 + 0.6
+        out.append((s0, min(nxt, s0 + 0.12 + 0.075 * len(w)), w))
+    return out
+
+
+def secondary(p, tg, talk_t, words=None):
     """Always-on life: breathing, ear flicks, blinking, lip flap - and small hand/head gestures on the
-    rhythm of speech when she's standing calmly."""
+    rhythm of speech when she's standing calmly. `words` (word_spans) = the mouth follows the real words."""
     br = math.sin(tg * 2.3)
     p["bob"] += 0.004 * br
     p["lean"] -= 0.012 * br                     # chest rises as she breathes in
@@ -3669,7 +3707,10 @@ def secondary(p, tg, talk_t):
     if p["eye"][1] > 0.5 and p["blink"]:
         p["eye"][1] *= 0.1
     if talk_t is not None:
-        p["talk_amt"] = abs(math.sin(talk_t * 13))
+        if words:
+            p["talk_amt"], p["viseme"] = mouth_at(words, talk_t)
+        else:
+            p["talk_amt"] = abs(math.sin(talk_t * 13))
         p["mouth"][1] *= 1.0 + 2.2 * p["talk_amt"]
         ph = p.get("gesture_ph", 0.0)                           # per line: the hands never repeat the last line
         beat = max(0.0, wob(talk_t, 3.1, 0.4 + ph)) ** 1.5      # emphasis beats while talking
@@ -4436,7 +4477,10 @@ for who, tr in TRACKS.items():
                 p["gesture_side"] = "L"          # the right hand holds the phone: she talks with her left -
                 p["gesture_scale"] = 0.35        # a little: at full size her palm filled the side of the frame
                 p["phone_arm"] = True
-            secondary(p, (fr - 1) / FPS, ts if speaks and 0 <= ts <= talk_len else None)   # only the speaker talks
+            if shot.get("_spans") is None:
+                shot["_spans"] = word_spans(shot) or False
+            secondary(p, (fr - 1) / FPS, ts if speaks and 0 <= ts <= talk_len else None,   # only the speaker talks
+                      shot["_spans"] or None)
             if speaks and not shot.get("talk_to") and s["anim"] not in MOVE_ANIMS:
                 look_at_lens(p, shot.get("camera"), t, T)
             SM.apply(p)
