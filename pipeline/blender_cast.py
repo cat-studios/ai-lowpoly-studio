@@ -838,11 +838,11 @@ def animate_thing(who, info, side):
             tgt = demo_spot(who, e, f, f_end, r)
         else:
             tgt = spot(e, f, side, r) if (verb in ("enter", "crash_in", "fall", "appear") or e.get("to"))                 else pos.copy()
-        if verb == "fling":                     # thrown across the room past her, tumbling, and out (Party chaos)
-            frm = e.get("from") or ("left" if side > 0 else "right")
+        if verb == "fling":                     # thrown from beside her across the room (Party chaos); physics
+            frm = e.get("from") or ("left" if side > 0 else "right")      # (blender_physics) takes it from there
             sgn = -1 if frm == "left" else 1
-            p0 = her(f) + Vector((sgn * (OFF + 2.5), 0.8, 0.9))
-            p1 = her(f) + Vector((-sgn * (OFF + 2.5), 1.6, 0.6))
+            p0 = her(f) + Vector((sgn * 0.9, 0.3, 1.1))
+            p1 = her(f) + Vector((-sgn * 3.5, 1.4, 0.8))
         elif verb == "fly_by":
             frm = e.get("from") or ("left" if side > 0 else "right")
             sgn = -1 if frm == "left" else 1
@@ -962,6 +962,12 @@ def animate_thing(who, info, side):
         vis_h, vis_w = hs * size, hs * asp * size
     else:
         vis_h, vis_w = height * size, 2 * r
+    for k, (f, n, verb, p0, p1) in enumerate(plan):      # 🎳 thrown / knocked over: Blender's own physics finishes it
+        if verb in ("fling", "tip_over"):
+            import blender_physics
+            hold = (plan[k + 1][0] - 1) if k + 1 < len(plan) else B.TOTAL
+            blender_physics.add(root, f, hold, B.FPS, (size,) * 3, shadow, B.write_shadow,
+                                launch_at=f + max(blender_physics.LAUNCH, round(0.62 * n)) if verb == "tip_over" else None)   # past ~55°: a box falls over (at 30° it rocked back up)
     if holds:
         attach_to_hand(root, shadow, holds, [f for f, e in evs if e.get("do") != "hold"],
                        1.0 if strings else size * (PET_HELD if (d or {}).get("pet") else 1.0),
@@ -1404,3 +1410,5 @@ def build(ns):
         if before is not None:                 # 👻 ghost / shadow person: everything just built for them
             styled(who, [o for o in B.bpy.data.objects if o.name not in before], info["style"])
         side = -side
+    import blender_physics
+    blender_physics.run(B.scene)               # every fling / tip-over in one simulation
