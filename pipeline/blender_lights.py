@@ -133,6 +133,35 @@ def _receivers(B):
     return out
 
 
+def rim_turn(a):
+    """How far the rim light turns round her for a camera at angle a from her front (rad). In front and beside her it
+    stays where it is; behind her (lead, back, an orbit) it goes round to the far side - it hit her head-on there and
+    her hair was plain white (2026-12-15). Blended between the two, so an orbit has no jump."""
+    u = min(1.0, max(0.0, (abs(a) - math.radians(80)) / math.radians(50)))
+    return a * u * u * (3 - 2 * u)
+
+
+def rim_turns(B):
+    """{frame: rim_turn} of the shots filmed from behind, from where each camera is at its start, middle and end."""
+    out, keep = {}, B.scene.frame_current
+    for cam, f0, f1 in B.SHOT_CAMS:
+        seen = []
+        for fr in sorted({f0, (f0 + f1) // 2, f1}):
+            B.scene.frame_set(fr)
+            d = cam.matrix_world.translation - B.char_loc.get(fr, B.Vector())
+            a = math.atan2(d.x, -d.y)
+            if seen:                                   # the short way round from the one before
+                a += round((seen[-1][1] - a) / math.tau) * math.tau
+            seen.append((fr, a))
+        if not any(rim_turn(a) for _, a in seen):
+            continue
+        for fr in range(f0, f1 + 1):
+            (fa, a), (fb, b) = next(((p, q) for p, q in zip(seen, seen[1:]) if fr <= q[0]), (seen[0], seen[-1]))
+            out[fr] = rim_turn(a + (b - a) * (fr - fa) / max(1, fb - fa))
+    B.scene.frame_set(keep)
+    return out
+
+
 def place_rig(B, rig):
     if not rig:
         return
@@ -185,8 +214,12 @@ def place_rig(B, rig):
             for fr in (inf["f0"], inf["f0"] + inf["n"] - 1):
                 ld.energy = watts if on[si] else 0.0
                 ld.keyframe_insert("energy", frame=fr)
-        off = Vector(RIM_OFF)
+        turn = rim_turns(B)
         for fr, p in sorted(B.char_loc.items()):
+            off = Vector(RIM_OFF)
+            a = turn.get(fr, 0.0)
+            if a:
+                off.xy = (off.x * math.cos(a) - off.y * math.sin(a), off.x * math.sin(a) + off.y * math.cos(a))
             o.location = (p.x + off.x, p.y + off.y, max(0.0, p.z * 0.85) + off.z)
             o.keyframe_insert("location", frame=fr)
     print(f"[build] place lights: {', '.join(made) or 'none'}")

@@ -2168,6 +2168,32 @@ def plain_show(ep, who, info, log=print):
         log(f"  cast: {who} can't be shown well - the shots frame her instead")
 
 
+def flying_copy(ep, who, info, fly):
+    """A pigeon that stands, flies by and lands: the fly_bys go to a cast member of their own with the flying model
+    (one model for all of it beat its wings on the ground); the standing one is gone from where it takes off,
+    and only there once it has come on (blender_cast shows a thing from frame 1 unless its first event brings it on)."""
+    name, there, flew = f"{who}_flying", bool(info.get("start")), False
+    ep["cast"][name] = {**{k: v for k, v in info.items() if k not in ("start", "demo")}, "def": fly}
+    for s in ep["shots"]:
+        out = []
+        for e in s.get("events") or []:
+            do = e.get("do")
+            if e.get("who") != who:
+                out.append(e)
+            elif do == "fly_by":
+                if there:
+                    out.append({"who": who, "do": "vanish", "at": e.get("at", 0.1), "duration": 0.01})
+                out.append(dict(e, who=name))
+                there, flew = False, True
+            elif there or not flew or do not in ("vanish", "exit"):       # (what flew off can't leave again)
+                if flew and not there and do not in ("appear", "enter", "crash_in", "fall"):
+                    out.append({"who": who, "do": "appear", "at": e.get("at", 0.0)})
+                out.append(e)
+                there = do not in ("vanish", "exit", "fling") and not e.get("cutaway")
+        if s.get("events"):
+            s["events"] = out
+
+
 def resolve_cast(ep, cfg, log=print):
     """Fill in what Blender needs for the rest of the cast: a look for people, a 3D prop for things
     (from the prop library, a built-in prop, or designed now by Ollama - a simple stand-in when it's offline)."""
@@ -2176,6 +2202,7 @@ def resolve_cast(ep, cfg, log=print):
         return
     party_on = any(s.get("party") for s in ep.get("shots") or [])   # a party: every guest is a body that can dance
     import autodirect
+    import model3d
     import propgen
     import setgen
     setting = (ep.get("set_recipe") or {}).get("description", "") or ep.get("set", "")
@@ -2346,10 +2373,24 @@ def resolve_cast(ep, cfg, log=print):
             wants_generated = bool(info.get("generated"))     # the video editor's "generate its own"
             real = None if wants_generated else propgen.imported_def(kind, info.get("looks") or "", setting,
                                                                      log=lambda m: log("  " + m))
-            stock = None
-            if (not real or real.get("stand_in")) and not wants_generated and kind not in setgen.PROPS:
+            stock = fly = None
+            mine = real and (real.get("stand_in") or (real.get("model") or {}).get("id", "").startswith("made_3d"))
+            does = [e.get("do") for s in ep["shots"] for e in s.get("events") or [] if e.get("who") == who]
+            if (not real or mine) and "hold" not in does and not PW.not_a_thing(kind) \
+                    and model3d.flies(who, info.get("looks") or "", does) and propgen.is_real(
+                        kind, info.get("looks") or "", cfg.get("ollama"), log=lambda m: log("  " + m)):
+                # in the air: the model with its wings out, beating (a standing bird slid through the sky)
+                fly = propgen.flying_def(kind, info.get("looks") or "", comfy_cfg, log=lambda m: log("  " + m))
+                if fly and set(does) - {"fly_by", "exit", "vanish"} and not model3d.flies(who, info.get("looks") or ""):
+                    flying_copy(ep, who, info, fly)      # it also stands somewhere: only the fly_bys get the wings
+                    log(f"  cast: {who} (the flying version when it flies)")
+                    fly = None
+            if not fly and (not real or real.get("stand_in")) and not wants_generated and kind not in setgen.PROPS:
                 stock = propgen.stock_for(kind, info.get("looks") or "", log=lambda m: log("  " + m))
-            if not stock and (not real or real.get("stand_in")) and not wants_generated and kind not in setgen.PROPS \
+            if fly:
+                info["def"] = fly
+                log(f"  cast: {who} (the flying version)")
+            elif not stock and (not real or real.get("stand_in")) and not wants_generated and kind not in setgen.PROPS \
                     and not propgen.is_real(kind, info.get("looks") or "", cfg.get("ollama"), log=lambda m: log("  " + m)):
                 info["def"] = propgen.nothing_def(kind, info.get("looks") or "")    # no stand-in for a game / an idea
                 log(f"  cast: {who} isn't a real thing you could film - nothing is shown")
@@ -2857,7 +2898,8 @@ def embed_set(ep):
             n = ready_sets.variant_of(ep.get("title") or "", sid)
         if n:
             ready_sets.vary(recipe, n)
-    ep["set_recipe"] = recipe
+    import full_rooms
+    ep["set_recipe"] = full_rooms.furnish(recipe)    # things along the walls the wide shot never sees
 
 
 # --------------------------------------------------------------------------- output language
@@ -3022,6 +3064,9 @@ def main():
                    json.loads(args.voice) if args.voice else None)
     if not args.episode:
         ap.error("give an episode file (or --say TEXT)")
+    if args.redo_shots or args.no_keyword:        # the same picture as the finished render: its models, no new ones
+        import propgen
+        propgen.MAKING["off"] = "this pass only repeats a finished render"
     blender = tool("blender", "BLENDER", BLENDER_DEFAULT)
     ep = json.loads(args.episode.read_text(encoding="utf-8-sig"))
     name = slug(args.episode.stem)

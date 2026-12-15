@@ -3,7 +3,7 @@ Runs INSIDE Blender (headless): a still picture of each imported model, for the 
 
     blender -b --factory-startup --python pipeline/imported_preview.py -- <in.json> <out_dir>
 
-in.json = [{"id": "...", "path": "...", "format": "obj|fbx|blend"}, ...]
+in.json = [{"id": "...", "path": "...", "format": "obj|fbx|blend", "solid"?: a plain grey background}, ...]
 -> out_dir/<id>.png (square, transparent background, the model standing on the floor, slightly from above).
 """
 import json
@@ -66,6 +66,7 @@ for it in items:
         sun = bpy.data.objects.new("preview_sun", sun_data)
         scene.collection.objects.link(sun)
         sun.rotation_euler = (math.radians(55), 0.0, math.radians(35))
+        scene.render.film_transparent = not it.get("solid")
         scene.render.filepath = str(out_dir / f"{it['id']}.png")
         bpy.ops.render.render(write_still=True)
         print(f"[preview] {it['id']}", flush=True)
