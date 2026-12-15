@@ -560,7 +560,8 @@ async function drawUpdate() {
     const more = u.behind - u.changes.length;
     box.innerHTML = (u.behind ? `<details><summary>${u.behind} update${u.behind > 1 ? "s" : ""} waiting</summary>
         <ul style="margin:6px 0;padding-left:18px;overflow-wrap:anywhere">${u.changes.map((c) => `<li>${esc(c)}</li>`).join("")}${more ? `<li class="muted">and ${more} more</li>` : ""}</ul></details>`
-        : u.reason ? "" : "You have the newest version.")
+        : u.reason || u.restart ? "" : "You have the newest version.")
+      + (u.restart ? `<div>A newer version is already in the folder - restart the app to load it.</div>` : "")
       + (u.reason ? `<div class="err" style="overflow-wrap:anywhere">Can't update: ${esc(u.reason)}</div>` : "")
       + (u.commit ? `<div class="muted mono">${esc(u.branch)} ${esc(u.commit)}</div>` : "");
     go.disabled = !u.behind || !!u.reason;
@@ -585,8 +586,13 @@ function bindMaintenance(st) {
         if (!(await uiConfirm(e.message, { title: "Update and restart", ok: "Restart anyway", danger: true }))) { go.disabled = again.disabled = false; return; }
         r = await run({ force: true });
       }
-    } catch (e) { msg.textContent = e.message; go.disabled = again.disabled = false; return; }
-    if (!r.updated) { msg.textContent = "Already up to date."; drawUpdate(); return; }
+    } catch (e) {
+      msg.textContent = e.message;
+      await drawUpdate();                          // the same reason is in the box now: not twice
+      if ($("#s-upd")?.textContent.includes(e.message)) msg.textContent = "";
+      return;
+    }
+    if (!r.updated && !r.restarting) { msg.textContent = ""; drawUpdate(); return; }     // it says what's there
     msg.textContent = "Updated. Restarting… this page reloads when the app is back.";
     await reloadWhenBack(msg);
   });
