@@ -114,12 +114,12 @@ def textured_panel(name, parent, loc, depth, slot, fallback, unlit=True):
             o.data.materials.clear()
             o.data.materials.append(image_mat(path))
             # project the image onto the front face: planar UVs from x/z, cropped to the panel's proportions
-            su, sv = wall_pictures.crop(bpy.data.images.load(path, check_existing=True).size, (w, h))
+            size = bpy.data.images.load(path, check_existing=True).size
             uv = o.data.uv_layers.active or o.data.uv_layers.new()
             for poly in o.data.polygons:
                 for li in poly.loop_indices:
                     v = o.data.vertices[o.data.loops[li].vertex_index].co
-                    uv.data[li].uv = (0.5 + v.x / 2 * su, 0.5 + v.z / 2 * sv)
+                    uv.data[li].uv = wall_pictures.panel_uv(v.x, v.z, size, (w, h))
         except Exception as exc:
             print(f"[sets] texture {path} failed: {exc}")
     return o

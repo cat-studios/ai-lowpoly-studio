@@ -516,7 +516,8 @@ def generate_random(seed=None, where=None, light=None, name=None, library=True):
         if rng.random() < 0.5:
             add("rug", "center", 1)
         for kind in rng.sample(WALL_HANGS, rng.randint(1, 3)):
-            add(kind, rng.choice(["hang_back", "hang_left"]), rng.randint(1, 2))
+            n = rng.randint(1, 2)
+            add(kind, rng.choice(["hang_back", "hang_left"]), 1 if kind == "poster" else n)   # one picture per set
     else:
         snowy = pal["floor"][0].lower() > "#e0"  # very light ground = snow
         floor = "snow" if snowy else rng.choice(["grass", "sand", "grass", "dirt", "stone"])
@@ -1082,7 +1083,12 @@ def generate_from_plan(plan, seed=None, where=None, light=None, ollama=None, log
                 if wp["kind"] == "neon_sign" and not neon:
                     log("[set] no neon sign: it doesn't belong in this place")
                     continue
-                add(wp["kind"], rng.choice(["hang_back", "hang_left"]), max(1, min(3, int(wp.get("count", 1) or 1))))
+                n = max(1, min(3, int(wp.get("count", 1) or 1)))
+                if wp["kind"] == "poster":                   # a set has one poster picture: a second would repeat it
+                    if any(p["kind"] == "poster" for p in placed):
+                        continue
+                    n = 1
+                add(wp["kind"], rng.choice(["hang_back", "hang_left"]), n)
                 if wp.get("prompt"):
                     base["texture_prompts"][wp["kind"]] = str(wp["prompt"])[:200]
     import sfx as sfxlib
@@ -1108,7 +1114,7 @@ def generate_from_plan(plan, seed=None, where=None, light=None, ollama=None, log
     out = {**base, "id": sid, "name": name, "description": str(plan.get("description") or base["description"])[:200],
            "palette": pal, "floor": floor, "snowy": floor == "snow", "props": placed, "marks": _marks_for(placed, liquid),
            "ambience": amb or base["ambience"], "designed_by": "ollama", "theme": "ai",
-           "custom_props": {k: d for k, d in defs.items() if k in used},
+           "custom_props": {k: d for k, d in defs.items() if k in used}, "neon": neon,
            "room": [ROOM_W, ROOM_D],
            "plan": {k: v for k, v in plan.items() if k != "_idea"}}
     idea = plan.get("new_ambience")

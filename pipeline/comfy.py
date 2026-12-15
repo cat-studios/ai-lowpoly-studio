@@ -131,12 +131,13 @@ def checkpoints(url):
     return [m["name"] for m in image_models(url)]
 
 
-def _graph(model, prompt, width, height, steps, cfg, seed):
+def _graph(model, prompt, width, height, steps, cfg, seed, words=False):
+    """words: the picture may have writing in it (else every model is told not to draw any)."""
     save = {"class_type": "SaveImage", "inputs": {"images": ["6", 0], "filename_prefix": "lowpoly_tex"}}
     if model["kind"] == "zimage":
         # Z-Image Turbo: separate model / text encoder / VAE, ~8 steps, CFG 1, no negative prompt -
         # so "avoid" words go into the prompt itself (otherwise it loves writing fake lettering)
-        prompt += ", no text, no letters, no words, no watermark"
+        prompt += ", no watermark" if words else ", no text, no letters, no words, no watermark"
         return {
             "1": {"class_type": "UNETLoader", "inputs": {"unet_name": model["name"], "weight_dtype": "default"}},
             "1b": {"class_type": "ModelSamplingAuraFlow", "inputs": {"model": ["1", 0], "shift": 3.0}},
@@ -155,7 +156,8 @@ def _graph(model, prompt, width, height, steps, cfg, seed):
     return {
         "1": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": model["name"]}},
         "2": {"class_type": "CLIPTextEncode", "inputs": {"text": prompt, "clip": ["1", 1]}},
-        "3": {"class_type": "CLIPTextEncode", "inputs": {"text": NEGATIVE, "clip": ["1", 1]}},
+        "3": {"class_type": "CLIPTextEncode", "inputs": {"text": NEGATIVE.removeprefix("text, ") if words else NEGATIVE,
+                                                         "clip": ["1", 1]}},
         "4": {"class_type": "EmptyLatentImage", "inputs": {"width": width, "height": height, "batch_size": 1}},
         "5": {"class_type": "KSampler", "inputs": {"model": ["1", 0], "positive": ["2", 0], "negative": ["3", 0],
                                                    "latent_image": ["4", 0], "seed": seed, "steps": steps, "cfg": cfg,
@@ -165,12 +167,13 @@ def _graph(model, prompt, width, height, steps, cfg, seed):
     }
 
 
-def txt2img(url, prompt, model, width=512, height=512, steps=20, cfg=6.5, seed=None, timeout=300):
+def txt2img(url, prompt, model, width=512, height=512, steps=20, cfg=6.5, seed=None, timeout=300,
+            words=False):
     """model: an entry from image_models() (dict) or a checkpoint file name."""
     if isinstance(model, str):
         model = {"name": model, "kind": "checkpoint"}
     seed = seed if seed is not None else int(time.time() * 1000) % 2**31
-    graph = _graph(model, prompt, width, height, steps, cfg, seed)
+    graph = _graph(model, prompt, width, height, steps, cfg, seed, words)
     pid = _json(url, "/prompt", {"prompt": graph, "client_id": uuid.uuid4().hex})["prompt_id"]
     t0 = time.time()
     while time.time() - t0 < timeout:
@@ -272,16 +275,13 @@ SURFACE_DEFAULTS = {
 }
 
 
-# a neon sign drawn on its own came out on a white square
-NEON_WALL = ", mounted on a dark wall that fills the whole picture from edge to edge"
-
-
 def texture_set(recipe, cfg, ollama, ffmpeg="ffmpeg", log=print, mode="auto"):
     """mode 'auto' (only when needed): just the picture props in the set (posters, signs, windows).
     mode 'required': always - picture props plus the floor, walls (inside) or a sky backdrop (outside);
     fails loudly if ComfyUI isn't reachable. Returns the list of slots made.
     Picture props are looked at first (wall_pictures.check, with the models in `ollama`): a bad one is drawn once more,
-    then left out - the panel shows its flat art. Failed pictures stay next to the others as <slot>_failed<n>.png."""
+    then left out - the panel shows its flat art. Failed pictures stay next to the others as <slot>_failed<n>.png.
+    A neon sign needs a place it belongs in (wall_pictures.neon_fits), whatever the models say."""
     prompts = dict(recipe.get("texture_prompts") or {})
     wanted = {k: v for k, v in prompts.items() if any(p["kind"] == k for p in recipe.get("props", []))}
     if mode == "required" or "floor" in wanted:
@@ -312,27 +312,36 @@ def texture_set(recipe, cfg, ollama, ffmpeg="ffmpeg", log=print, mode="auto"):
     out_dir = ROOT / "sets" / recipe["id"]
     out_dir.mkdir(parents=True, exist_ok=True)
     made = []
+    place = f"{recipe.get('name', '')}: {recipe.get('description', '')}"
+    neon = recipe.get("neon") or wall_pictures.neon_fits(place, recipe.get("light") == "night")
+    nobody = False               # no vision model answers: no picture could be used, so none is drawn
     for slot, prompt in wanted.items():
         checked = slot in wall_pictures.PANELS
+        if checked and nobody:
+            continue
+        if slot == "neon_sign" and not neon:
+            log("[comfy] 'neon_sign': not drawn, a neon sign doesn't belong in this place")
+            continue
         w, h = wall_pictures.PANELS[slot][1] if checked else ((1024, 512) if slot == "sky" else (512, 512))
         raw = out_dir / f"{slot}_full.png"
         problem = ""
         for attempt in (1, 2):
-            asked = prompt + (NEON_WALL if slot == "neon_sign" else "")
-            if problem:
-                asked += f" (the last picture was wrong: {problem} - avoid that)"
+            asked = wall_pictures.drawing(slot, prompt, problem) if checked else prompt
             log(f"[comfy] generating '{slot}' with {ckpt}: {asked}")
             raw.write_bytes(txt2img(url, f"{asked}, {cfg.get('style', 'low poly retro game texture, simple shapes')}",
                                     model, width=w, height=h, steps=int(cfg.get("steps", 20)),
                                     cfg=float(cfg.get("cfg", 6.5)),
-                                    seed=(recipe.get("seed") or 1) + (attempt - 1) * 7919))
+                                    seed=(recipe.get("seed") or 1) + (attempt - 1) * 7919,
+                                    words=checked and wall_pictures.wants_words(slot, prompt)))
             if not checked:
                 break
-            place = f"{recipe.get('name', '')}: {recipe.get('description', '')}"
-            problem, saw = wall_pictures.check(raw, slot, prompt, place, ollama)
+            try:
+                problem, saw = wall_pictures.check(raw, slot, prompt, place, ollama)
+            except OSError as exc:
+                problem, saw, nobody = None, f"nothing ({exc.__class__.__name__})", True
             verdict = "used" if problem == "" else f"not used, {problem or 'it could not be checked'}"
             log(f"[comfy] '{slot}' try {attempt}: the picture model sees {saw} - {verdict}")
-            if not problem:              # fine, or nobody could look at it (a second drawing wouldn't help)
+            if not problem:              # fine, or not checked (a second drawing wouldn't help)
                 break
             raw.replace(out_dir / f"{slot}_failed{attempt}.png")
         if problem != "":

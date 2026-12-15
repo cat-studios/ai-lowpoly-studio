@@ -65,8 +65,9 @@ class Make(unittest.TestCase):
                 mock.patch.object(propgen, "_save"), \
                 mock.patch.object(propgen, "library", return_value={"lamp": {"kind": "lamp", "parts": [1]}}), \
                 mock.patch.object(propgen, "imported_def", return_value=None), \
-                mock.patch.object(imported, "packs", return_value=[]), \
-                mock.patch.object(imported, "model_def", return_value={"kind": kind, "height": 1}), \
+                mock.patch.object(imported, "packs", return_value=[{"id": "made_3d", "models": []}]), \
+                mock.patch.object(imported, "match_model", return_value={"name": kind, "pack": "", "height": 1}), \
+                mock.patch.object(imported, "model_def", return_value={"name": kind, "pack": "", "height": 1}), \
                 mock.patch.object(imported, "add_made", return_value={"id": "m1", "checked": verdicts[-1]}) as add:
             got = (how or (lambda: propgen.made_3d(kind, "", S["comfy"], **QUIET)))()
         return got, add

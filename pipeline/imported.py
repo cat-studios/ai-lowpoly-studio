@@ -4,15 +4,20 @@ folders inside the zip are fine). Kept apart from the AI-made props in assets/pr
 
     python pipeline/imported.py import <pack.zip> [--pack NAME] [--license TEXT]
     python pipeline/imported.py list
+    python pipeline/imported.py set-categories <file.json> [--dry]      [{"id": model id, "category": name}, ...]
     python pipeline/imported.py delete <pack-id>
 
 Scenes and cast members call match() FIRST. Only when no imported model matches does the caller generate
 its own prop (propgen). Matching is by words: a model called "pine_tree.fbx" or sitting in a folder called
 "Trees/" matches a prop named "tree". Rename files or folders to steer it.
 
+Every model has a category from one fixed list (CATEGORIES), set by hand on Assets -> Imported. A new import is
+Unknown until you sort it; Unknown and Building parts are never picked by the studio itself.
+
 MDL: Blender has no MDL importer, so MDL models are listed as "needs conversion" (convert to OBJ/FBX first).
 """
 import argparse
+import functools
 import hashlib
 import json
 import os
@@ -55,6 +60,19 @@ def slug(s):
     return re.sub(r"[^a-z0-9]+", "_", str(s or "").lower()).strip("_")[:48] or "pack"
 
 
+# what's left of a plural after its -s: "boxe", "dishe", "knive". Not axe, cloche, demitasse, stove, sleeve, shoe
+_PLURAL_E = re.compile(r".*([eio]x|[nrt]ch|sh|(gl|cl|gr|p)ass|[dt]ress|cross|(pot|tom)ato)e")
+_PLURAL_VE = {"knive": "knife", "wolve": "wolf", "leave": "leaf", "loave": "loaf", "scarve": "scarf", "halve": "half",
+              "calve": "calf", "elve": "elf"}
+
+
+def _single(w):
+    """"boxe" -> box, "knive" -> knife: for new words and for the tags stored before this (2026-12-15)."""
+    if w.endswith("shelve"):
+        return w[:-2] + "f"                                        # bookshelves too
+    return _PLURAL_VE.get(w) or (w[:-1] if _PLURAL_E.fullmatch(w) and w != "avalanche" else w)
+
+
 def words(text):
     """'PineTree_01.fbx' / 'Trees/Big Oak' -> {'pine', 'tree', '01', 'big', 'oak'} (lower case, singular-ish)."""
     text = re.sub(r"([a-z])([A-Z])", r"\1 \2", str(text or ""))
@@ -64,7 +82,7 @@ def words(text):
         if not w or w in NOISE:
             continue
         if len(w) > 3 and w.endswith("s") and not w.endswith("ss"):
-            w = w[:-1]
+            w = _single(w[:-1])
         out.add(w)
     return out
 
@@ -179,7 +197,10 @@ def merge(base, ours, theirs):
             if mid in bm and mid not in om:
                 continue                                 # we removed it
             if mid in om and om[mid] != bm.get(mid):
-                models.append(om[mid])                   # we changed (or added) it
+                b, o = bm.get(mid, {}), om[mid]          # we changed (or added) it: only the fields we touched, so a
+                #                                          job drawing pictures doesn't undo your sorting
+                models.append({k: v for k, v in m.items() if k in o or k not in b}
+                              | {k: v for k, v in o.items() if k not in b or b[k] != v})
             else:
                 models.append(m)
         models += [m for mid, m in om.items() if mid not in tm and mid not in bm]   # we added it
@@ -226,6 +247,12 @@ def rebuild_index(sources=(), log=print, measure=True):
     the rest is measured again in Blender. Converted MDL / text-FBX models point at their OBJ again.
     Returns (packs, models, measured)."""
     known, meta = {}, {}
+    base = {"packs": []}                    # what others change while this measures is merged in at the end
+    for src in (BACKUP, INDEX):             # (a broken list: they work on the backup, see load_index)
+        try:
+            base = _read(src)
+        except Exception:
+            pass
     # every copy of the list there is: the given ones, the current list, its backup, the daily snapshots (newest
     # first) and any index.*.json kept beside it (index.broken-..., index.recovery-...)
     extra = sorted(SNAPS.glob("index-*.json"), reverse=True) if SNAPS.exists() else []
@@ -313,12 +340,10 @@ def rebuild_index(sources=(), log=print, measure=True):
                 except OSError:
                     pass
     idx = {"packs": packs_out}
-    with _Lock():
-        if INDEX.exists():
-            shutil.copyfile(INDEX, LIB / f"index.before-rebuild-{time.strftime('%Y%m%d-%H%M%S')}.json")
-        tmp = INDEX.with_name(f".index.{os.getpid()}.rebuild.tmp")
-        tmp.write_text(json.dumps(idx, indent=1), encoding="utf-8")
-        tmp.replace(INDEX)
+    if INDEX.exists():
+        shutil.copyfile(INDEX, LIB / f"index.before-rebuild-{time.strftime('%Y%m%d-%H%M%S')}.json")
+    _BASES[id(idx)] = json.dumps(base, sort_keys=True)
+    save_index(idx)
     progress.report(0.88, "Pictures for models that have none")
     make_previews([r for p in packs_out for r in p["models"] if r.get("status") == "ok"], log)
     idx2 = load_index()
@@ -338,8 +363,10 @@ def packs():
 
 
 def edit_model(mid, name=None, description=None, category=None):
-    """Assets -> Imported -> ✏️: your own name, description and category for a model (they win over the file name,
-    the picture model's naming and the AI's categories; matching uses the new name's words too)."""
+    """Assets -> Imported -> ✏️: your own name, description and category (one of CATEGORIES) for a model. Matching
+    uses the new name's words too."""
+    if category is not None and category not in CATEGORIES:
+        raise ValueError(f"no such category: {category!r}")
     idx = load_index()
     m = next((x for p in idx["packs"] for x in p.get("models", []) if x["id"] == mid), None)
     if not m:
@@ -351,13 +378,35 @@ def edit_model(mid, name=None, description=None, category=None):
     if description is not None:
         m["description"] = re.sub(r"\s+", " ", str(description)).strip()[:300]
     if category is not None:
-        c = re.sub(r"\s+", " ", str(category)).strip()[:30]
-        if c:
-            m["category"] = c[:1].upper() + c[1:]
-        else:
-            m.pop("category", None)             # back to the automatic category
+        m["category"] = category
     save_index(idx)
     return m
+
+
+def set_categories(rows, dry=False):
+    """Sort many models at once: rows = [{"id": model id, "category": one of CATEGORIES}, ...]. Anything wrong in any
+    row = ValueError and nothing is saved. Returns ({category: how many}, models in the list that aren't in rows)."""
+    if not isinstance(rows, list) or not rows:
+        raise ValueError('no models given (a list of {"id": ..., "category": ...})')
+    idx = load_index()
+    models = {m["id"]: m for p in idx["packs"] for m in p.get("models", [])}
+    want, wrong = {}, []
+    for r in rows:
+        mid, cat = (r.get("id"), r.get("category")) if isinstance(r, dict) else (None, None)
+        if not isinstance(mid, str) or mid not in models:
+            wrong.append(f"no such model: {mid if isinstance(r, dict) else r!r}")
+        elif cat not in CATEGORIES:
+            wrong.append(f"{mid}: no such category: {cat!r}")
+        elif want.setdefault(mid, cat) != cat:
+            wrong.append(f"{mid} is there twice: {want[mid]} and {cat}")
+    if wrong:
+        raise ValueError(f"{len(wrong)} wrong, nothing was changed: " + "; ".join(wrong[:10])
+                         + ("; ..." if len(wrong) > 10 else ""))
+    if not dry:
+        for mid, cat in want.items():
+            models[mid]["category"] = cat
+        save_index(idx)
+    return {c: n for c in CATEGORIES if (n := list(want.values()).count(c))}, len(models) - len(want)
 
 
 # ----------------------------------------------------------------------------- MDL flavours
@@ -617,12 +666,7 @@ def import_zip(zip_path, pack_name=None, license_text=None, log=print, source_na
             "source": source_name or zip_path.name, "added": time.time(), "skipped": skipped, "models": models}
     idx["packs"].append(pack)
     save_index(idx)
-    progress.report(0.97, "Sorting the models into categories")
-    try:
-        import settings as S
-        ai_categorize(S.load_settings().get("ollama"), log)      # names the word list doesn't know
-    except Exception as exc:
-        log(f"[import] categories: AI skipped ({exc.__class__.__name__}) - sorted by name only")
+    log(f"[import] {len(models)} new model(s) are Unknown - sort them on Assets -> Imported before videos can use them")
     progress.report(1.0, "Done")
     return pack
 
@@ -665,12 +709,6 @@ def convert_text_fbx(log=print):
     fixed = [m for m, _, _ in done if m.get("status") == "ok"]
     left = len(todo) - len(fixed)
     log(f"[convert] {len(fixed)} model(s) ready to use" + (f", {left} still can't be used" if left else ""))
-    if fixed:
-        try:
-            import settings as S
-            ai_categorize(S.load_settings().get("ollama"), log)
-        except Exception as exc:
-            log(f"[convert] categories: AI skipped ({exc.__class__.__name__}) - sorted by name only")
     progress.report(1.0, "Done")
     return len(fixed), left
 
@@ -706,7 +744,8 @@ def add_made(kind, glb, looks="", log=print, **extra):
            # its own name only: with the words of its looks in here match() never found it again (a made model only
            # plays a name that has all its tags), so every video made the same thing once more
            "tags": sorted(words(kind)), "description": str(looks or "")[:160],
-           "category": "Animals" if propgen.animal_family(kind) else kind_category(kind) or "Household",
+           "category": "Animals" if propgen.animal_family(kind) else
+           min(kind_category(kind) - NOT_PICKED or {"Household"}),
            "height": m["height"], "width": m["width"], "depth": m["depth"], "status": "ok", "made": True,
            "hash": file_hash(target), **extra}
     make_previews([rec], log)
@@ -837,197 +876,83 @@ def remove_duplicates():
     return delete_models(extra) if extra else 0
 
 
-# ----------------------------------------------------------------------------- names and descriptions
-DESCRIBE = ("You name 3D models for an asset library from a picture of the model and its file name. KEEP every "
-            "meaningful word of the file name (Burned, Empty, Large, Autumn, a number) unless the picture clearly "
-            "shows it's wrong, and ADD what the name is missing - the material, style or setting that tells it "
-            "apart: \"fence\" -> \"Wooden Farm Fence\" or \"Sci-Fi Space Fence\", \"Bacon Burned\" -> \"Burned "
-            "Bacon Strip\", \"Tree4\" -> \"Round Green Tree\". Reply with JSON only: {\"name\": \"2-5 words, Title "
-            "Case\", \"description\": \"one short sentence about how it looks (shape, colours) and where you'd "
-            "find it - not what games it suits\"}")
-
-
-def describe_models(ollama, log=print, redo=False, limit=None):
-    """The vision model looks at each model's picture and gives it a clear name + a one-line description. The
-    file's name is kept as "original_name"; the new name's words join the model's tags, so matching finds it
-    ("space fence"). Returns how many were described."""
-    if not ollama:
-        return 0
-    import base64
-    import llm
-    model = ollama.get("vision_model") or ollama["model"]
-    idx = load_index()
-    todo = [(p, m) for p in idx["packs"] for m in p.get("models", [])
-            if m.get("status") == "ok" and (redo or not m.get("description")) and (PREVIEWS / f"{m['id']}.png").exists()]
-    if limit:
-        todo = todo[:limit]
-    done = 0
-    for i, (pack, m) in enumerate(todo):
-        progress.report(0.05 + 0.9 * i / max(1, len(todo)), f"Naming models ({i + 1}/{len(todo)})")
-        b64 = base64.b64encode((PREVIEWS / f"{m['id']}.png").read_bytes()).decode("ascii")
-        orig = m.get("original_name") or m["name"]
-        try:
-            r = llm.chat_json(ollama["url"], model, DESCRIBE,
-                              f"File name: {orig}\nPack: {pack['name']}\nFolder: {m.get('folder') or '-'}",
-                              0.2, images=[b64])
-        except Exception as exc:
-            log(f"[import] couldn't describe '{orig}' ({exc.__class__.__name__})")
-            continue
-        name = re.sub(r"\s+", " ", str(r.get("name") or "")).strip()[:40]
-        desc = re.sub(r"\s+", " ", str(r.get("description") or "")).strip()[:200]
-        if not name or not re.search(r"[A-Za-z]", name):
-            continue
-        m["original_name"] = orig
-        m["name"], m["description"] = name, desc
-        m["tags"] = sorted(set(m.get("tags") or []) | words(name))
-        done += 1
-        log(f"[import] {orig} -> {name}: {desc}")
-        if done % 10 == 0:
-            save_index(idx)
-    save_index(idx)
-    return done
-
-
-# ----------------------------------------------------------------------------- categories (Assets page)
-# Made from each model's own name, not the zip it came in. A name that says nothing ("Material.003") takes the
-# category most of its pack's models have (a food pack's odd names stay in Food).
-CATEGORIES = [
-    ("Vehicles", "car cars taxi bus train ambulance bicycle bike suv cop police truck van boat ship plane airplane "
-                 "helicopter tractor motorcycle scooter tram rocket jeep schoolbus sportscar normalcar"),
-    ("Street & traffic", "traffic sign cone streetlight lamppost hydrant mailbox bench fence road barrier"),
-    ("Animals", "pug dog cat cow horse pig sheep llama zebra rat mouse frog snake spider wasp bee bat bird fish "
-                "shark whale dolphin manta ray chicken duck rabbit bear fox deer lion tiger elephant monkey "
-                "penguin turtle crab octopus"),
-    ("Dinosaurs", "trex triceratops stegosaurus apatosaurus parasaurolophus velociraptor dinosaur dino raptor"),
-    ("Fantasy & creatures", "dragon slime skeleton ghost zombie monster goblin mushroom_man creature alien"),
-    ("People", "human man woman person people boy girl guy lady police_officer worker posed character"),
-    ("Furniture", "chair table bed sofa couch desk shelf bookshelf cabinet drawer wardrobe lamp stool armchair "
-                  "nightstand dresser rug carpet curtain mirror tv television fridge oven stove sink toilet bath "
-                  "bathtub shower plant_pot pot vase clock painting frame pillow cushion door window kitchen"),
-    ("Food", "food apple banana bread burger cake candy carrot cheese cherry chicken_leg cookie corn croissant "
-             "cupcake donut doughnut egg fries grape hotdog icecream ice cream lemon meat melon orange pancake pear "
-             "pepper pie pineapple pizza potato sandwich sausage steak strawberry sushi taco tomato watermelon "
-             "bottle cup mug plate bowl can soda juice milk coffee tea wine beer fruit vegetable"),
-    ("Nature", "tree pine oak palm birch bush shrub grass rock stone boulder flower plant leaf log stump cactus "
-               "mushroom fern reed lily cloud mountain hill"),
-]
-_CAT_WORDS = [(name, set(ws.split())) for name, ws in CATEGORIES]
-
-
-_CANON = {n.lower(): n for n, _ in CATEGORIES}
-
-
-def _name_category(m):
-    if m.get("category"):                    # the AI's answer (ai_categorize), kept in the index
-        return _CANON.setdefault(str(m["category"]).lower(), m["category"])
-    ws = words(m.get("name", "")) | set(m.get("tags") or [])
-    for name, cw in _CAT_WORDS:
-        if ws & cw:
-            return name
-    return None
-
-
-def _word_category(m):
-    ws = words(m.get("name", "")) | set(m.get("tags") or [])
-    return next((name for name, cw in _CAT_WORDS if ws & cw), None)
-
-
-def ai_categorize(ollama, log=print, redo=False):
-    """Ollama sorts the models whose names the word list (CATEGORIES) doesn't place - into an existing category or a
-    new one it names ("Instruments", "Weapons"). Answers are kept in the index as "category". redo=True asks again
-    for every model the word list can't place. Returns how many got a category."""
-    if not ollama:
-        return 0
-    idx = load_index()
-    todo = [m for p in idx["packs"] for m in p.get("models", [])
-            if m.get("status") == "ok" and not _word_category(m) and (redo or not m.get("category"))]
-    if not todo:
-        return 0
-    import llm
-    known = sorted({n for n, _ in CATEGORIES} | {m["category"] for p in idx["packs"] for m in p.get("models", [])
-                                                if m.get("category")})
-    done = 0
-    for i in range(0, len(todo), 40):
-        chunk = todo[i:i + 40]
-        names = {str(k): " ".join(sorted(words(m["name"]))) or m["name"] for k, m in enumerate(chunk)}
-        try:
-            r = llm.chat_json(ollama["url"], ollama["model"],
-                              "You sort 3D models into categories for an asset library. Use one of these when it "
-                              f"fits: {', '.join(known)}. Otherwise make up a short plural category (1-2 words, "
-                              "Title Case, e.g. Instruments, Weapons, Sports). Reply with JSON only: "
-                              '{"0": "Category", "1": "Category", ...} - one entry per model number.',
-                              json.dumps(names), temperature=0.2)
-        except Exception as exc:
-            log(f"[import] categories: Ollama failed ({exc.__class__.__name__})")
-            break
-        for k, m in enumerate(chunk):
-            cat = str((r or {}).get(str(k)) or "").strip()[:28]
-            if cat and re.fullmatch(r"[A-Za-z][A-Za-z &'-]*", cat):
-                # "Street & Traffic" is the same category as "Street & traffic": the first spelling wins
-                same = next((c for c in known if c.lower() == cat.lower()), None)
-                m["category"] = same or (cat.title() if cat.islower() else cat)
-                known = sorted(set(known) | {m["category"]})
-                done += 1
-    save_index(idx)
-    log(f"[import] categories: {done} model(s) sorted by the AI")
-    return done
-
-
-def _pack_categories(pack):
-    """[(model, category)] for one pack. A name that says nothing takes the pack's main category, and in a pack
-    that is mostly one thing (70 %+) a word from another category loses to it: the food pack's "Fish" and
-    "Mushroom" are Food, not Animals/Nature. The AI's own answers (m["category"]) are kept as they are."""
-    named = [(m, _name_category(m)) for m in pack.get("models", [])]
-    counts = {}
-    for _, c in named:
-        if c:
-            counts[c] = counts.get(c, 0) + 1
-    main = max(counts, key=counts.get) if counts else "Other"
-    total = sum(counts.values()) or 1
-    strong = counts and counts[main] >= 0.7 * total
-    # only a real outlier gives way (one "Fish" among 100 foods) - not a group (the traffic signs and cone in the
-    # Public Transport pack are 30 % of it and stay Street & traffic)
-    outlier = lambda c: c and counts.get(c, 0) < 0.15 * total    # noqa: E731
-    return [(m, main if (not c or (strong and outlier(c) and not m.get("category"))) else c) for m, c in named]
+# ----------------------------------------------------------------------------- categories
+# One fixed list, set by hand (2026-12-15, the user: the AI's sorting and naming weren't good enough). Nothing is
+# guessed: a model without one of these names stored is Unknown.
+CATEGORIES = ("Building parts", "Buildings", "People", "Animals", "Dinosaurs", "Fantasy & creatures", "Vehicles",
+              "Street & traffic", "Signage", "Trees", "Nature", "Food", "Utensils", "Containers", "Furniture",
+              "Appliances", "Lights", "Household", "Tools", "Weapons", "Machinery", "Graves & spooky", "Shapes",
+              "Unknown")
+NOT_PICKED = {"Building parts", "Unknown"}      # only by hand (a model id): never matched for a video or a set
 
 
 def category_map():
     """model id -> category (the same categories the Assets page shows)."""
-    return {m["id"]: c for pack in packs() for m, c in _pack_categories(pack)}
+    return {m["id"]: m["category"] if m.get("category") in CATEGORIES else "Unknown"
+            for pack in packs() for m in pack.get("models", [])}
 
 
 def categorised():
     """Every model with a "category" (and its pack's name/license), for the Assets page."""
-    out = []
+    out, cats = [], category_map()
     for pack in packs():
-        for m, c in _pack_categories(pack):
+        for m in pack.get("models", []):
             pv = PREVIEWS / f"{m['id']}.png"
-            out.append({**m, "category": c, "pack_id": pack["id"], "pack": pack["name"],
+            out.append({**m, "category": cats.get(m["id"], "Unknown"), "pack_id": pack["id"], "pack": pack["name"],
                         "license": pack.get("license", ""), "real_height": real_height(m),
                         "preview_v": int(pv.stat().st_mtime) if pv.exists() else 0})   # a redrawn picture shows
     return out
 
 
 # ----------------------------------------------------------------------------- lookup (used by scenes and cast)
-def _best(kind, looks=""):
-    kt = words(kind)
-    if not kt:
-        return None, 0.0
-    lt = words(looks)
-    best, best_key = None, None
-    for pack in packs():
-        for m in pack.get("models", []):
-            if m.get("status") != "ok":
-                continue
-            tags = set(m.get("tags") or [])
-            hit = kt & tags
-            ratio = len(hit) / len(kt)
-            if ratio < 0.5:                 # at least half of the prop's words must be in the model's name/folders
-                continue
-            key = (ratio, len(lt & tags), -len(tags), m["id"])
-            if best_key is None or key > best_key:
-                best, best_key = (pack, m), key
-    return best, (best_key[0] if best_key else 0.0)
+# The categories a THING ASKED FOR may be in, by its main word (never a model's own category). A word can be in
+# several: a sink could be sorted under Furniture, Appliances or Household.
+KIND_WORDS = {
+    "Buildings": "house building tower castle cabin hut shop store church temple barn factory lighthouse skyscraper "
+                 "tent school hospital hotel windmill fortress pyramid garage station shed cottage mansion palace "
+                 "bridge coop hutch kennel hive henhouse silo well",
+    "People": "human man woman person people boy girl guy lady worker character soldier kid child astronaut farmer "
+              "king chef doctor",
+    "Animals": "pug dog cat cow horse pig sheep llama zebra rat mouse frog snake spider wasp bee bat bird fish shark "
+               "whale dolphin manta ray chicken duck rabbit bear fox deer lion tiger elephant monkey penguin turtle "
+               "crab octopus wolf goat pigeon butterfly puppy kitten goldfish",
+    "Dinosaurs": "trex triceratops stegosaurus apatosaurus parasaurolophus velociraptor dinosaur dino raptor",
+    "Fantasy & creatures": "dragon slime skeleton ghost zombie monster goblin creature alien robot vampire demon "
+                           "witch snowman",
+    "Vehicles": "car cars taxi bus train ambulance bicycle bike suv cop police truck van boat ship plane airplane "
+                "helicopter tractor motorcycle scooter tram rocket jeep schoolbus sportscar normalcar minivan lorry "
+                "pickup sedan limousine firetruck racecar spaceship rover ufo submarine",
+    "Street & traffic": "traffic sign cone streetlight lamppost hydrant mailbox bench fence road barrier bin dumpster",
+    "Signage": "sign signpost billboard poster banner flag",
+    "Trees": "tree pine oak palm birch willow log stump bush cactus",
+    "Nature": "pine oak palm birch bush shrub grass rock stone boulder flower plant leaf log stump cactus mushroom "
+              "fern reed lily cloud mountain hill crystal meteor asteroid",
+    "Food": "food apple banana bread burger cake candy carrot cheese cherry cookie corn croissant cupcake donut "
+            "doughnut egg fries grape hotdog icecream ice cream lemon meat melon orange pancake pear pepper pie "
+            "pineapple pizza potato sandwich sausage steak strawberry sushi taco tomato watermelon pumpkin bottle can "
+            "soda juice milk coffee tea wine beer fruit vegetable fish turkey crab avocado bacon broccoli eggplant "
+            "honey ketchup onion mushroom popcorn chocolate lollipop chicken",
+    "Utensils": "cup mug plate bowl fork knife spoon spatula pan chopstick tray bottle glass pot jar kettle board "
+                "whisk shaker scissors cauldron",
+    "Containers": "bottle can jar box crate barrel chest basket bucket bag sack pot cup mug bowl tank bin package "
+                  "present gift cauldron",
+    "Furniture": "chair table bed sofa couch desk shelf bookshelf bookcase cabinet cupboard drawer wardrobe closet "
+                 "stool armchair nightstand dresser bench mirror door window bath bathtub shower sink toilet rug "
+                 "cushion carpet curtain rack fireplace",
+    "Appliances": "tv television fridge freezer oven stove microwave toaster kettle blender dishwasher computer "
+                  "laptop monitor radio phone machine sink refrigerator keyboard speaker antenna",
+    "Lights": "lamp light lantern candle chandelier bulb torch streetlight lamppost flashlight",
+    "Household": "rug carpet curtain mirror clock painting frame pillow cushion vase pot door window bath bathtub "
+                 "shower sink toilet candle towel book coin doll envelope letter key paper phone trophy umbrella",
+    "Tools": "tool hammer saw wrench screwdriver shovel axe pickaxe drill ladder rope rake anvil crowbar toolbox "
+             "chainsaw scissors",
+    "Weapons": "weapon sword gun rifle pistol knife dagger axe shield spear bomb cannon grenade shotgun bow bullet "
+               "arrow",
+    "Machinery": "machine engine generator robot excavator tractor crane bulldozer forklift satellite antenna",
+    "Graves & spooky": "grave gravestone tombstone tomb coffin skull skeleton ghost zombie bone pumpkin crypt",
+    "Shapes": "cube sphere cylinder cone pyramid star arrow",
+}
+_KIND_WORDS = {name: words(ws) for name, ws in KIND_WORDS.items()}     # through words(): "cactus" is "cactu" in there
 
 
 # No model with the thing's own name: the nearest stand-in the user has, by kind, best first. A near fit (an
@@ -1074,31 +999,31 @@ def _ordered_words(text):
 # Where it is decides between categories: a "fish" in a kitchen is food, in an aquarium an animal.
 SETTING_CATS = [
     ("kitchen restaurant cafe bakery diner market supermarket picnic food dinner lunch breakfast pizzeria buffet "
-     "canteen cafeteria grocery", ["Food", "Utensils", "Containers", "Condiments"]),
+     "canteen cafeteria grocery", ["Food", "Utensils", "Containers", "Appliances"]),
     ("farm barn zoo ocean sea aquarium underwater pond lake river jungle safari reef stable", ["Animals"]),
     ("forest park garden woods meadow beach island mountain camp campsite field valley desert", ["Nature", "Trees"]),
-    ("street city road town parking highway garage traffic intersection crossing downtown", ["Vehicles",
-                                                                                           "Street & traffic"]),
+    ("street city road town parking highway garage traffic intersection crossing downtown",
+     ["Vehicles", "Street & traffic", "Signage", "Buildings"]),
     ("room bedroom living house home office school classroom library hotel apartment studio hall lobby",
-     ["Furniture"]),
-    ("dungeon castle cave haunted graveyard crypt tomb lair", ["Fantasy & creatures"]),
+     ["Furniture", "Appliances", "Lights", "Household"]),
+    ("dungeon castle cave haunted graveyard crypt tomb lair", ["Fantasy & creatures", "Graves & spooky"]),
     ("museum prehistoric jurassic dinosaur", ["Dinosaurs"]),
 ]
 INDOOR_WORDS = set(("room kitchen cafe office shop store school house home inside indoor restaurant bakery library "
                     "hall bedroom classroom museum apartment hotel lobby post diner bar gym studio basement attic "
                     "garage hospital").split())
-OUTDOOR_ONLY = {"Vehicles", "Street & traffic", "Trees", "Dinosaurs"}     # never a set's prop inside a room
+OUTDOOR_ONLY = {"Vehicles", "Street & traffic", "Buildings", "Trees", "Dinosaurs"}    # in a room only when asked for
 SYNONYMS = {"street": {"traffic", "road"}, "road": {"traffic", "street"}, "traffic": {"street", "road"},
             "sofa": {"couch"}, "couch": {"sofa"}, "kitty": {"cat"}, "doggy": {"dog"}, "lorry": {"truck"}}
 
 
 def kind_category(kind):
-    """The category a thing's own name puts it in (its main word first), or None."""
+    """The categories a thing's own name may be in (its main word first), an empty set when no word says."""
     for w in reversed(_ordered_words(kind)):
-        for name, cw in _CAT_WORDS:
-            if w in cw:
-                return name
-    return None
+        hit = {name for name, cw in _KIND_WORDS.items() if w in cw}
+        if hit:
+            return hit
+    return set()
 
 
 # ----------------------------------------------------------------------------- crowds
@@ -1192,7 +1117,7 @@ def crowd_def(name, looks="", setting="", n=None, seed=0):
     thing = None
     if noun:
         for w in noun:                                         # "army of cats", "herd of cows", "feline army"
-            d = match(w, looks, setting)
+            d = match(w, looks, "" if w in ("chicken", "chickens") else setting)     # a flock is alive, also in a kitchen
             # the model must BE the thing, by its name - a "wall" in a pack folder called "meow" played a talking
             # cat (the folder is one of its tags), 2026-12-11
             if d and cats.get(d["model"]["id"]) != "People" and (
@@ -1275,7 +1200,13 @@ COMPOUNDS = ("hot dog", "corn dog", "dog house", "dog bowl", "dog bed", "dog toy
              "rocking horse", "teddy bear", "gummy bear", "jelly fish", "star fish", "sea horse", "cow boy",
              "bull dozer", "fire place", "fire truck", "fire hydrant", "lady bug", "butter fly", "dragon fly",
              "egg plant", "pine apple", "light bulb", "light house", "moon cake", "sun flower", "snow man",
-             "car park", "house plant", "tree house", "bat ball", "duck tape")
+             "car park", "house plant", "tree house", "bat ball", "duck tape", "baseball bat", "tissue box",
+             "rice paddle", "gingerbread man", "ice cream cup", "toothbrush cup", "ferris wheel", "flower bush",
+             "melon baller", "rice ball", "cognac balloon", "piggy bank", "chainsaw sword", "popsicle strawberry",
+             "cannon ball", "police car", "satellite dish", "house long")   # (the space kit's long capsule)
+FOOD_SAID = set("food meal dish roast roasted fried grilled baked cooked crispy golden bbq barbecue barbecued rotisserie "
+                "nugget nuggets leg legs wing wings drumstick drumsticks dinner lunch".split())
+DRINK_SAID = set("drink drinks drinking wine beer water champagne cocktail whiskey shot juice milk tall empty".split())
 PACK_LOCK, PACK_PREFER = False, None    # make_set (style B): models for one set come from one pack
 
 
@@ -1283,19 +1214,74 @@ PACK_LOCK, PACK_PREFER = False, None    # make_set (style B): models for one set
 # whatever its other words say - packs name files noun-first ("tower-watch", "house-door", "ship-wheel")
 BIG_NOUNS = {"tower", "house", "building", "castle", "ship", "boat", "bridge", "station", "shop", "store", "tent",
              "cabin", "hut", "truck", "bus", "train", "plane", "fortress", "temple", "church", "barn", "factory",
-             "lighthouse", "skyscraper", "coop", "hutch", "kennel", "shed", "hive", "henhouse"}
+             "lighthouse", "skyscraper", "sawmill", "coop", "hutch", "kennel", "shed", "hive", "henhouse"}
 
 
 # a holder / container named BEFORE the thing is what the model is: "shelf small candles", "crate apples", "tray
 # cups" (after it, the thing is still the thing: "Gold Coin Stack" is coins)
 HOLDERS = {"shelf", "shelves", "rack", "stand", "holder", "crate", "box", "chest", "cabinet", "cupboard", "cart",
-           "tray", "basket", "barrel", "bucket", "display", "case", "pile", "table", "counter", "bag", "sack"}
+           "tray", "basket", "barrel", "bucket", "display", "case", "pile", "table", "counter", "bag", "sack",
+           "banner", "flag", "blender", "cooler"}
 
 
 def _held_by(seen_name, head, kw):
     words = seen_name.split()
     at = next((i for i, w in enumerate(words) if w == head or w.rstrip("s") == head.rstrip("s")), None)
     return at is not None and any(w in HOLDERS and w not in kw for w in words[:at])
+
+
+# Parts and places of other things: after another thing they only say which one ("lampWall" is a lamp, "machine-window"
+# a machine, "bookcaseClosedDoors" a bookcase, "towelrail" a towel rail), and a thing before them stays itself
+PART_WORDS = {"door", "window", "wall", "floor", "ceiling", "roof", "rail", "column", "pipe", "corner", "side", "top",
+              "handle", "lid", "wheel", "lever", "button", "switch", "ramp", "hat",
+              "nail"}
+
+
+@functools.lru_cache(maxsize=1)
+def _things():
+    """Words that are a thing by themselves: the last word of every stock prop's names ("oven", "lamp", "wrench")."""
+    import propwords
+    import stock_props
+    last = {w for e in stock_props.STOCK.values() for phrase in e["words"] for w in words(phrase[-1])}
+    amounts = {"bar", "roll", "leg", "stack", "pile", "gnome"}  # "Gold Coin Stack" is coins, "ChickenLeg" chicken
+    return last - PART_WORDS - propwords.DESCRIBING - propwords.MATERIALS - amounts | {"character", "cross", "light"}
+
+
+@functools.lru_cache(maxsize=None)
+def _name_words(name):
+    """A model's name in order, without numbers and copy letters ("box B")."""
+    return [w for w in _ordered_words(name) if len(w) > 1 and not w.isdigit()]
+
+
+def _main_noun(m, head, kw, cat=None):
+    """Is `head` what this model IS? 0 = no, it is only part of another thing's name ("toaster oven" for a toaster - she
+    held a 30 cm oven, production 2026-12-15), 1 = yes, with something ("Mug with office tools", "Cup of tea"), 2 = yes.
+    A name that doesn't have the word ("Ks5XPumVji") goes by its folder ("Wizard Gnome"), unless it names a thing."""
+    if cat == "Machinery" and head in ("gate", "door", "window", "wall"):
+        return 0                                                         # a space kit's "gate simple" is a ring portal
+    other = _things() - set(kw) - (BIG_NOUNS if head in BIG_NOUNS else set())      # "Cabin shed" is a cabin
+    parts = re.split(r"[\s_-]+(?:with|of)[\s_-]+", m.get("name") or "", flags=re.I)
+
+    def find(ws):
+        return next((i for i, w in enumerate(ws) if _word_score(head, {w}) > 0
+                     or len(head) > 3 and w.endswith(head)), None)        # "kitchentable"
+
+    ws = _name_words(parts[0])
+    at = find(ws)
+    if at is None:
+        if other & set(ws):
+            return 0
+        ws = _name_words(str(m.get("folder") or "").split("/")[-1])
+        at = find(ws)
+        if at is None or head in BIG_NOUNS:                              # a "factory" folder holds its machines
+            return 0 if head in BIG_NOUNS else 1
+        parts = ["", ""]                                                 # a model named after it comes first
+    if other & set(ws[at + 1:]):
+        return 0
+    if head in PART_WORDS and (other & set(ws[:at]) or ws[at] != head and ws[at].endswith(head)
+                                and other & words(ws[at][:-len(head)])):
+        return 0
+    return 1 if len(parts) > 1 else 2
 
 
 def match(kind, looks="", setting=""):
@@ -1305,9 +1291,11 @@ def match(kind, looks="", setting=""):
       Cop, not SportsCar).
     - Words that disagree reject a model: a "plant pot" isn't the CookingPot (both have a describing word the other
       lacks), a "table lamp" isn't a table (no lamp = no match, it gets generated).
-    - Categories (category_map): the setting's categories first (a kitchen's fish is the food one), then the
-      category the thing's own name is in; inside a room a street/vehicle/tree model is only used when the thing
-      asked for is one (a van crashing into a shop is fine, a "light" in a cafe is not the traffic light)."""
+    - A model with every word of a longer name comes first ("teddy bear" is the Teddy Bear, not the Bear).
+    - Categories (category_map): the ones the thing's own name may be in first (a carrot in a dungeon is food, not a
+      carrot-headed creature), then the setting's (a kitchen's fish is the food one, elsewhere it's alive); inside a
+      room a street/vehicle/building/tree model is only used when the thing asked for is one (a van crashing into a
+      shop is fine, a "light" in a cafe is not the traffic light). Building parts and Unknown are never used."""
     global PACK_PREFER                      # set below: the first match picks the set's pack (style B)
     import propwords
     kw = _ordered_words(" ".join(propwords.without_with(propwords.words(kind))))   # "bed with speaker" = a bed
@@ -1317,51 +1305,76 @@ def match(kind, looks="", setting=""):
     core = set(propwords.core_words(kind)) | {kw[-1]}
     cats = category_map()
     want_cats, indoor = _setting_cats(setting)
-    kcat = kind_category(kind)
+    kcats = kind_category(kind)
+    if head == "pot" and {"flower", "plant"} & set(kw):
+        kcats = {"Household"}               # not one for cooking
+    name_words = [w for w in kw if w in core]
+    asked = set(re.findall(r"[a-z]+", f"{kind} {looks}".replace("_", " ").lower()))
+    meal = "Food" in want_cats or bool(asked & FOOD_SAID)
+    eyewear = re.search(r"glasses$", kind.strip().lower()) and not meal and not asked & DRINK_SAID
+
+    def several(text):
+        return any(t != head and words(t) == {head} for t in re.findall(r"[a-z]+", text))
     best, best_key = None, None
     for pack in packs():
         for m in pack.get("models", []):
-            if m.get("status") != "ok":
+            mcat = cats.get(m["id"])
+            if m.get("status") != "ok" or mcat in NOT_PICKED:
                 continue
-            tags = set(m.get("tags") or []) - {w for w in (m.get("tags") or []) if w.isdigit()}
+            tags = {_single(w) for w in (m.get("tags") or []) if not w.isdigit()}
             hs = _word_score(head, tags)
             if hs <= 0:
                 continue
             seen_name = re.sub(r"([a-z])([A-Z])", r"\1 \2", f"{m.get('name', '')} {m.get('original_name') or ''}")
             seen_name = seen_name.lower().replace("-", " ").replace("_", " ")     # "ChickenCoop" = chicken coop
+            seen_name = seen_name.replace("ferriswheel", "ferris wheel")          # (a pack's file name) no wheel
             if any(head in cw.split() and cw in seen_name and cw not in kind.lower().replace("_", " ")
                    for cw in COMPOUNDS):
                 continue                    # "Raw Hot Dog" is food, not a dog (it played the dog in a video)
-            if (BIG_NOUNS & set(seen_name.split())) - set(kw) and head not in BIG_NOUNS:
+            if (BIG_NOUNS & set(seen_name.split())) - set(kw) - set(NEAREST.get(head, ())) and head not in BIG_NOUNS:
                 continue                    # Kenney's "tower-watch" is a watchtower, not a watch (a 15 m "watch"
                 #                             filled half the frames of a production video, 2026-12-07)
             if _held_by(seen_name, head, kw):
                 continue                    # "shelf small candles" is a shelf (it played a hand-held candle - a
                 #                             0.88 m shelf of bottles in her hand, production 2026-12-08)
             if m.get("original_name") and m.get("name"):
-                # renamed by the picture model (Name & describe): what it SEES wins over the file name - the file
-                # "building-structure" is a "Wooden Farm Fence" and was used as a city's buildings; and the thing is
-                # before "with" ("Single Bed with Pillow" is a bed, not a pillow)
+                # renamed after its picture: that name wins over the file name - the file "building-structure" is a
+                # "Wooden Farm Fence" and was used as a city's buildings; and the thing is before "with" ("Single
+                # Bed with Pillow" is a bed, not a pillow)
                 own = set(_ordered_words(re.split(r"\s+with\s+", m["name"], flags=re.I)[0]))
                 if _word_score(head, own) <= 0:
                     continue
             if pack["id"] == MADE_PACK and any(_word_score(t, set(kw)) <= 0 for t in tags if len(t) > 2):
                 continue                    # a model made for another name is no stand-in: "figurines cat dog melt"
                 #                             played a cat, "ink dot" a dot, "desktop screenshot" a desktop (2026-12-11)
-            mcat = cats.get(m["id"])
-            if indoor and mcat in OUTDOOR_ONLY and kcat != mcat:
+            if head == "chicken" and mcat == "Food" and not meal:
+                continue                    # the bird, not a drumstick
+            if eyewear and "glasses" not in seen_name:
+                continue                    # "glasses" are for her eyes, "wine glasses" for a drink
+            main = _main_noun(m, head, kw, mcat)
+            if not main:
+                continue                    # another thing with this word in its name: a stock or built-in one is better
+            if kcats == {"People"} and mcat not in ("People", "Fantasy & creatures"):
+                continue                    # a chef isn't the chef knife
+            whole = len(name_words) > 1 and tags.issuperset(name_words)
+            if kcats == {"Animals"} and mcat == "Food" and not whole:
+                continue                    # nor a puppy a hot dog, an octopus sushi
+            if indoor and mcat in OUTDOOR_ONLY and mcat not in kcats and not whole:
                 continue
             unmatched = [w for w in kw if _word_score(w, tags) <= 0 and w in core]   # describing words
             # (shiny, old, red, giant...) never reject: the writer piles them onto simple things
             expanded = set(kw) | {x for w in kw for x in SYNONYMS.get(w, ())} |                 {t for w in kw for t in NEAREST.get(w, [])}
-            extra = [t for t in tags if t not in expanded and len(t) > 2]
+            extra = [t for t in tags if t not in expanded and len(t) > 2 and t not in ("small", "medium", "large")]
             if unmatched and extra and not set(unmatched) & {x for t in extra for x in SYNONYMS.get(t, ())}:
                 continue                    # "plant pot" vs CookingPot: each has a word the other doesn't
             if PACK_LOCK and PACK_PREFER and pack["id"] != PACK_PREFER:
                 continue                    # set style B: every model from the set's one pack (styles don't clash)
-            score = sum(_word_score(w, tags) for w in kw if w in core) / max(1, sum(w in core for w in kw))
-            key = (mcat in want_cats, kcat is not None and mcat == kcat, score, hs, len(lt & tags), -len(tags),
-                   m["id"])
+            score = sum(_word_score(w, tags) for w in name_words) / max(1, len(name_words))
+            alive = not (mcat == "Food" and "Animals" in kcats)        # a fish in the street isn't a fillet
+            # one thing before a row or a stack of them ("Rocks", "pots stacked"), unless several were asked for
+            one = several(kind.lower()) or not several(seen_name)
+            key = (whole, main, mcat in kcats, one, mcat in want_cats, alive, score, hs, len(lt & tags),
+                   -len(tags), m["id"])
             if best_key is None or key > best_key:
                 best, best_key = (pack, m), key
     if not best:
@@ -1369,7 +1382,7 @@ def match(kind, looks="", setting=""):
     if PACK_LOCK and not PACK_PREFER:
         PACK_PREFER = best[0]["id"]         # the first match decides the set's pack
     d = match_model(*best, kind, looks)
-    if best_key[3] < 1.0:
+    if best_key[7] < 1.0:
         d["stand_in"] = True               # not the thing itself: the closest model there is
     return d
 
@@ -1466,7 +1479,7 @@ def match_model(pack, m, kind, looks=""):
             **({"needs_height": True} if m.get("_needs_height") else {})}
 
 
-if __name__ == "__main__":
+def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     p_imp = sub.add_parser("import")
@@ -1476,46 +1489,41 @@ if __name__ == "__main__":
     p_imp.add_argument("--source", help="the zip's original file name (shown on the Assets page)")
     sub.add_parser("list")
     sub.add_parser("previews", help="draw a picture for every model that has none")
-    p_desc = sub.add_parser("describe", help="the vision model names and describes models from their pictures")
-    p_desc.add_argument("--redo", action="store_true")
     sub.add_parser("dedupe", help="move byte-identical copies of models to the trash")
-    p_cat = sub.add_parser("categorize", help="the AI sorts models the name list doesn't place")
-    p_cat.add_argument("--redo", action="store_true", help="ask again for ones it already sorted")
+    p_cat = sub.add_parser("set-categories", help="sort models from a JSON list of {id, category}")
+    p_cat.add_argument("file")
+    p_cat.add_argument("--dry", action="store_true", help="check and count only, save nothing")
     sub.add_parser("convert", help="convert text (ASCII) FBX models that failed to import into OBJ and use them")
     p_reb = sub.add_parser("rebuild", help="rebuild the model list from the pack folders (same ids)")
     p_reb.add_argument("--from", dest="sources", nargs="*", default=[], help="older copies of index.json to borrow from")
     p_reb.add_argument("--no-measure", action="store_true")
     p_del = sub.add_parser("delete")
     p_del.add_argument("pack_id")
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
     if a.cmd == "import":
         pack = import_zip(a.zip, a.pack, a.license, source_name=a.source)
         ok = sum(1 for m in pack["models"] if m["status"] == "ok")
         print(f"IMPORTED={pack['id']} ok={ok} total={len(pack['models'])}", flush=True)
     elif a.cmd == "list":
         print(json.dumps(packs(), indent=1))
-    elif a.cmd == "describe":
-        import settings as S
-        n = describe_models(S.load_settings().get("ollama"), print, redo=a.redo)
-        print(f"DESCRIBED={n}", flush=True)
     elif a.cmd == "dedupe":
         print(f"REMOVED={remove_duplicates()}", flush=True)
-    elif a.cmd == "categorize":
-        import settings as S
-        progress.report(0.1, "Sorting the models into categories")
-        n = ai_categorize(S.load_settings().get("ollama"), print, redo=a.redo)
-        print(f"CATEGORIZED={n}", flush=True)
+    elif a.cmd == "set-categories":
+        try:
+            counts, rest = set_categories(_read(a.file), dry=a.dry)
+        except (OSError, ValueError) as exc:
+            raise SystemExit(f"{a.file}: {exc}")
+        for c, n in counts.items():
+            print(f"{n:6}  {c}")
+        print(f"{rest} model(s) in the list aren't in the file")
+        print(f"CATEGORIES={sum(counts.values())} " + ("(a check only, nothing saved)" if a.dry else "saved"),
+              flush=True)
     elif a.cmd == "previews":
         previews_all()
         print("PREVIEWS=done", flush=True)
     elif a.cmd == "rebuild":
         n_p, n_m, n_meas = rebuild_index(a.sources, measure=not a.no_measure)
         print(f"REBUILT packs={n_p} models={n_m} measured={n_meas}", flush=True)
-        try:
-            import settings as S
-            ai_categorize(S.load_settings().get("ollama"), print)
-        except Exception as exc:
-            print(f"[rebuild] categories: AI skipped ({exc.__class__.__name__})")
         progress.report(1.0, "Done")
     elif a.cmd == "convert":
         fixed, left = convert_text_fbx()
@@ -1523,3 +1531,7 @@ if __name__ == "__main__":
     elif a.cmd == "delete":
         delete_pack(a.pack_id)
         print(f"DELETED={a.pack_id}", flush=True)
+
+
+if __name__ == "__main__":
+    main()

@@ -224,6 +224,9 @@ Four tabs, each with previews and walkable places:
   `python pipeline/bsp_set.py map.bsp --name "My map" [--center spawn|ent:N|x,y,z] [--radius 8] [--models GAME_DIR]`
   (`--spots` lists the places to centre on).
 - **Regenerate** a set with changed settings - the old one is backed up first and the new one keeps its name.
+- **Wall pictures** (posters, windows, chalkboards, neon signs) are drawn in the shape of their frame, never stretched,
+  and looked at before they're used: a wrong, doubled or garbled one is drawn once more, then left out (the frame shows
+  plain art instead). Neon signs only hang in bars, shops, cafes, arcades and the like.
 - **Map editor**: a top-down view to drag, turn, resize, add and remove props.
 - **3D view**: orbit and zoom around a scene (needs internet - it loads three.js from unpkg).
 - **Generate 3 Starter Sets** builds three scenes from a list of starter ideas.
@@ -257,12 +260,14 @@ never.
   name. Imported people are for people who **don't** speak (a pedestrian, a crowd, background) - anyone who talks
   is one of your Actors.
   Each model gets a picture. MDL files from Quake 1, Half-Life and Source are converted (not yet tried on real
-  game files). Models are sorted into categories made from their own names (Vehicles, Animals, Furniture, Food...)
-  with search; the AI sorts names it doesn't recognise on every import (or press **🏷 Categorize**). A model that is
+  game files). You sort models into a fixed list of categories (Vehicles, Animals, Furniture, Food...); nothing is
+  guessed. New ones are **Unknown** (the first chip): press **☑ Select**, tap the ones that belong together and choose
+  **Move N to: [category]**, or set one model's category in ✏️. Scenes and scripts never use models in **Unknown**
+  or **Building parts** (walls, paths, city blocks) by themselves - you can still pick one by hand. A model that is
   already imported (identical file), or the same model in several formats, is skipped on import; **🧹 Remove
-  duplicates** cleans up ones imported before. **✏️ Name & describe** has the picture model give generic names a
-  clear one ("fence" → "Wooden Farm Fence") and a description (the file name is kept). 🗑 deletes one,
-  **☑ Select** deletes several at once (files go to the trash folder). Removing a whole
+  duplicates** cleans up ones imported before. 🗑 deletes one, **☑ Select** deletes several at once (files go to the
+  trash folder). To sort from a file: `python pipeline/imported.py set-categories FILE.json [--dry]`
+  (`[{"id": ..., "category": ...}, ...]`; anything wrong in it = nothing is changed). Removing a whole
   pack is under **Packs** at the bottom. A prop or cast member whose name matches an imported model uses that
   model; with no exact match the closest one is used (a mail van → the ambulance, a dog → the pug, a police car →
   the cop car). Models are scaled to the real thing's size (a pug is 0.35 m, not the size in its file), and parts a

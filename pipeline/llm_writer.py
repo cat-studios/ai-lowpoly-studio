@@ -11,7 +11,7 @@ import llm
 from llm_lines import (  # noqa: F401
     HOOK_STYLES, _LINE_HEAD, _clean_lines, brainrot_rule, fix_self_names, limit_nya, limit_cutaways,
     name_rule, pick_hook_style, tidy_writer_lines, writer_system, off_overlays, drop_off_overlays, hook_rule,
-    AUDIENCE_RULE, is_explicit)
+    AUDIENCE_RULE, MOVES_NOTE, is_explicit)
 
 
 # ---- the writer, in steps (2026-11-28, the user: "better writing with only local models or my brother's server").
@@ -629,7 +629,8 @@ STORY_RULES = (
     "- Line 1 is the hook (8 words at most): it drops us into the moment. No greeting, no 'today we'.\n"
     "- Brackets are optional, at the START of a line only: her mood (happy, sad, surprised, scared, angry, think, "
     "smug), maybe one action (wave, point, sit, lie_down, kneel, jump, dance, celebrate, facepalm, shrug, hug, "
-    "think) and maybe one camera (wide, medium, closeup, low, high). Most lines need only a mood or nothing.\n"
+    "think, " + MOVES_NOTE + ") and maybe one camera (wide, medium, closeup, low, high). Most lines need only a mood "
+    "or nothing.\n"
     "- At most ONE big moment in the whole video, only if the story needs it: [fire: <what burns>], "
     "[+<name> appear ghost] (a ghost who then speaks as 'Name: ...'), [+<name> enter] (someone comes in and speaks "
     "as 'Name: ...'), or [hold: <a small object>] for a thing she holds. Nothing else in brackets - no meters, "

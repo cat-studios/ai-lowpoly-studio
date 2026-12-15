@@ -144,7 +144,18 @@ import contextlib
 import contextvars
 
 _JOB = contextvars.ContextVar("ai_job", default="text")
+_LIMIT = contextvars.ContextVar("ai_limit", default=300)      # seconds this PC's Ollama may take (llm.limit)
 JOBS = ("text", "vision", "design")      # writing / picture checks / 3D prop design (Settings -> AI tools)
+
+
+@contextlib.contextmanager
+def limit(seconds):
+    """with llm.limit(60): ... - calls inside wait at most this long for this PC's Ollama."""
+    tok = _LIMIT.set(seconds)
+    try:
+        yield
+    finally:
+        _LIMIT.reset(tok)
 
 
 @contextlib.contextmanager
@@ -427,7 +438,7 @@ def _chat_routed(url, payload, has_images=False):
                   f"using {url} for the next {(REMOTE_SLOW_SKIP if slow else REMOTE_RETRY) // 60} min")
             fell = f"big server failed: {exc.__class__.__name__}: {str(exc)[:120]}"
     _note_route("this PC's Ollama" if "127.0.0.1" in url or "localhost" in url else url, payload.get("model"), fell)
-    return _chat_once(url, payload)
+    return _chat_once(url, payload, timeout=_LIMIT.get())
 
 
 REMOTE_TIMEOUT = 120       # seconds a big-server answer may take before this PC's Ollama does it instead
