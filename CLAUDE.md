@@ -3275,6 +3275,7 @@ too. CLI `python pipeline/review.py episodes/<id>.json` (needs the build folder)
 | `pipeline/starter_sets.py` | "Generate 3 Starter Sets": picks ideas from `STARTER_IDEAS` and builds them with make_set. |
 | `pipeline/propgen.py` | AI-made props: Ollama designs an object as primitive parts (box/cylinder/cone/pyramid/sphere/rock, pos/size/rot/color/glow) → `clean()` (ground, recentre, gravity `_settle`, size caps) → `assets/props/<kind>.json`, reused by later sets. Recipes embed the defs they use (`custom_props`). `needs_picture(d)` (complex or no parts) → `add_sprite()` (ComfyUI `object_sprite` + `sprite_cut`). `real_size()` asks the real height/width and floor/table/wall. `redraw` CLI for the Assets page. |
 | `pipeline/ready_sets.py` | The 114 ready places (hand-placed recipes with stock props; `EXTRA` = props added to the first ones later) -> `assets/ready_sets/`. |
+| `pipeline/full_rooms.py`, `blender_rooms.py` | The other three walls of an indoor room: what stands / hangs there (lists per kind of place) / built in Blender and hidden in the shots that look in through it. |
 | `pipeline/stock_props.py`, `stock_home/town/nature/fantasy/more/food/house/work/street/wild/play/myth/dream.py`, `stock_art.py`, `stock_preview.py` | Stock props: 1,007 hand-built low-poly things with variants (catalogue, matching, defs; the thirteen extra files add 880), the paintings' pictures drawn in code, their Assets pictures (inside Blender). `assets/stock/` is in the repo. |
 | `pipeline/propwords.py` | What a prop name is about: `core_words` / `head` / `simple_kind` (describing words out), `not_a_thing` (weather, sky, surfaces, materials, groups, ideas). |
 | `pipeline/sprite_cut.py` | voice-venv (Pillow): cuts a Z-Image object drawn on flat magenta out to an RGBA sprite (edge flood fill, hole cleanup, fringe erosion, crop, ≤128 px). |
@@ -4071,3 +4072,20 @@ yet rendered in production)
   true, 5 ideas with title / kind / hook / steps / ending). Source `mine`, `where` = the statement, `titles` filled; the
   outline + "Keep it honest: <truth>" is the idea's `angle`, which the editor, batch and auto-make already give the
   writer. Answers `truth`, shown as "Is it true?" under the box. No trend filter on the user's own words.
+
+## Rooms furnished all the way round (2026-12-15, production `zz_test_story_editor` shots 17-19: the side camera saw a bare
+wall; the user: "make sure the set behind the main camera is filled out so we don't have to worry about camera placement";
+`tests/test_full_rooms.py`; stills of 10 places in dev, before and after; NOT yet in a production render)
+- `full_rooms.furnish(recipe)` (end of `run_episode.embed_set`, after `vary`): `ROOMS` = a hand-written list per kind of
+  place for the left, right and front wall ("floor things / wall things", `kind:variant`), `KIND` = which list a ready
+  place or a `base:` set uses. Answers `recipe["surround"] {defs, props}` - never in `props`, so no obstacle, seat, mark,
+  souvenir spot or pointing target. No randomness; a one-off thing (door, fridge, piano) the place has is left out
+  (`REPEAT` = what may come twice). A new indoor ready place needs a `KIND` entry (a test says so).
+- `blender_rooms.build` (after the cameras, before the lights): builds them with no shadow of their own (only the soft
+  contact shadow), closes the gap between the left and front wall, and per shot scales to 0 what reaches nearer the
+  camera than the one filmed. Wide and waist pictures stay as they were.
+- The `side` camera: its place was fine in shots 17-19 (only the wall was bare). Near the wall it stands at (right mark) it
+  was squeezed round to her front: with under 2.5 m there it films from the other side now.
+- Stock `window_curtains` and `bookshelf_low` had two surfaces in one plane (half a window, missing books): moved apart.
+- Not covered: free AI layouts (theme `ai`), the built-in Cafe, game maps, pattern worlds, outdoor and air sets. The
+  dreamcore places only get a few portholes (empty on purpose).

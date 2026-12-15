@@ -2732,7 +2732,8 @@ def embed_set(ep):
             n = ready_sets.variant_of(ep.get("title") or "", sid)
         if n:
             ready_sets.vary(recipe, n)
-    ep["set_recipe"] = recipe
+    import full_rooms
+    ep["set_recipe"] = full_rooms.furnish(recipe)    # things along the walls the wide shot never sees
 
 
 # --------------------------------------------------------------------------- output language
