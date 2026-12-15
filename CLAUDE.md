@@ -10,7 +10,7 @@ developer map: what is true **today**, by topic.
 - New work = change the topic's bullets here (a few lines, replace what's no longer true) and write the long story as a dated
   section at the end of `docs/claude-history.md`. Keep README.md up to date too.
 - `docs/claude-history.md` = all dated notes up to 2026-12-15, with the why, the numbers and what was tried and dropped. Not
-  loaded by itself: search it by function name, date or section title before redoing something. "History: X" = its section X.
+  loaded by itself: search it before redoing something. "History: X" = its section X.
   Where it disagrees with this file or the code, those win.
 
 ## Rules: working with this user
@@ -211,7 +211,8 @@ python -m unittest discover tests                 # before every push
   words survive (`_bracket_ok`, `KEYED`): **a new bracket word must be added there** and in `parse_directions`.
 - Bracket parts split on commas: no comma inside a header / sign (`texts:` is the exception, `_bsplit`); `sfx:` names are read whole.
 - Titles: `batch.title_fits` keeps an auto-made video's title or `title_from_script` names it from the finished script; a title
-  the user typed is never changed. 🪄 Make it better = `script_fix.improve`.
+  the user typed is never changed. 🪄 Make it better = `script_fix.improve`;
+  `keep_brackets` puts back directions the model lost.
 - Auto-made: `CANDIDATES` 3 scripts per video wanted, weak ones never rendered. Brain rot mode: word bank, one-word captions,
   at most `MAX_BRAINROT_SHOTS`.
 - AI routing (`llm._chat`): cloud (OpenRouter, `ai.cloud`, off by default, per job text / vision / design, `openrouter.daily_limit`
