@@ -814,27 +814,29 @@ DETS = set("""a an the this that these those my your our their its his her some 
 six seven eight nine ten no another giant tiny huge little big old""".split())
 DEMO_EVERY = 2         # at most one line in this many shows its thing (the others are her, talking to you)
 MAX_TOPIC = 3          # things on screen per video, the script's own included (was 6 + the script's)
-_IMPORTED_WORDS = None
+_IMPORTED_WORDS = None      # (the list's file time, words): models sorted while the studio runs count at once
 
 
 def _imported_words():
-    """The last word of every usable imported model's name (the thing itself: "Old Wooden Chair" -> chair)."""
+    """The last word of every imported model the studio may pick (the thing itself: "Old Wooden Chair" -> chair)."""
     global _IMPORTED_WORDS
-    if _IMPORTED_WORDS is None:
+    import imported
+    stamp = imported.INDEX.stat().st_mtime_ns if imported.INDEX.exists() else 0
+    if _IMPORTED_WORDS is None or _IMPORTED_WORDS[0] != stamp:
         out = set()
         try:
-            import imported
-            for p in (imported.load_index() or {}).get("packs") or []:
+            cats = imported.category_map()
+            for p in imported.packs():
                 for m in p.get("models") or []:
-                    if m.get("failed") or m.get("error"):
+                    if m.get("status") != "ok" or cats.get(m["id"]) in imported.NOT_PICKED:
                         continue
                     w = re.findall(r"[a-z]+", str(m.get("name") or "").lower())
                     if w and len(w[-1]) >= 4:
                         out.add(w[-1])
         except Exception:
             pass
-        _IMPORTED_WORDS = out - SHOW_STOP
-    return _IMPORTED_WORDS
+        _IMPORTED_WORDS = (stamp, out - SHOW_STOP)
+    return _IMPORTED_WORDS[1]
 
 
 def _singular(w):
@@ -1175,7 +1177,7 @@ def show_topic(shots, cast, title="", every=DEMO_EVERY, cap=MAX_TOPIC):
         busy = shows or any(screen[k] or shots[k].get("texts") for k in idx) \
             or any(s.get("speaker") or s.get("both") or s.get("talk_to") or s.get("want") or s.get("on")
                             or s.get("fire") or s.get("at") or s.get("action") in catalog.MOVE_ANIMS
-                            or s.get("action") in ("lie_down", "kneel", "kneel_place", "sit") for s in ss)
+                            or s.get("action") in ("lie_down", "kneel", "kneel_place", "sit", "trip") for s in ss)
         if li > 0 and ss[0].get("set") != shots[lines[li - 1][0]].get("set"):
             busy = True
         if shows:
@@ -1231,6 +1233,17 @@ GESTURE_CUES = [
     ("show_small", re.compile(r"\b(tiny|teeny|microscopic|miniature|little bit|smaller|smallest|so small|this small|"
                               r"a pinch|barely)\b", re.I)),
     # lifelike gestures (2026-12-09) - before the head shake, which would take "I don't know"
+    ("trip", re.compile(r"\b(?<!if )(?<!when )i (?:(?!almost|nearly|never|could|would|might|may|will|always)\w+ ){0,2}"
+                        r"(?:tripped(?! (?:over|on) (?:\w+ ){1,2}words?\b)(?= (?:over|on|and|again)\b|[.!?,]|$)"
+                        r"|(?:fell|fall) (?:flat )?on my face\b|face-?plant)", re.I)),
+    ("dust_off", re.compile(r"\b(dust(?:ing|ed)? (?:myself|yourself|me) off|brush(?:ing|ed)? myself off|"
+                            r"(?:nobody|no one|you didn't) (?:saw|see) that(?=\s*(?:[.!?,]|$)))", re.I)),
+    ("belly_laugh", re.compile(r"(?:^\W*|\bi )can't stop laughing\b|\b(?<!if )i(?:'m| am| was)? laugh(?:ing|ed) "
+                               r"(?:so|too) (?:hard|much)\b|\bmy (?:sides|tummy|stomach) hurts? from laughing\b", re.I)),
+    ("loser_l", re.compile(r"\b(sucks to be you|skill issue|(?:bye|later|see ya|nice try|what a),? losers?)\b|"
+                           r"^\W*losers?\s*[!.]", re.I)),
+    ("finger_poke", re.compile(r"\b(um+,? (?:can|could|may|would) (?:i|you)|i was wondering if|if that's okay with you|"
+                               r"i kinda like you|would you maybe)\b", re.I)),
     ("shrug", re.compile(r"\b(who knows|no idea|i don't know|i dunno|dunno|beats me|not sure|who cares)\b", re.I)),
     ("phew", re.compile(r"\b(phew|close one|that was close|what a relief|we made it|i survived)\b", re.I)),
     ("scratch_head", re.compile(r"\b(confus\w*|makes no sense|wait,? what|how does that even)\b", re.I)),
@@ -1361,15 +1374,24 @@ def gestures(shots):
             and not s.get("cutaway") and not s.get("want") and not s.get("both")]
     budget = max(3, round(len(idle) * MAX_GESTURE_SHARE))
     prev = None
+    up, said = False, {}                 # in the air after this shot; each script line whole
+    air = []
+    for s in shots:
+        up = s.get("action") == "float_up" or (up and s.get("action") != "land")
+        air.append(up)
+        said[s.get("beat_group")] = f"{said.get(s.get('beat_group'), '')} {s.get('line', '')}".strip()
     for k in idle:
         if budget <= 0:
             break
         text = shots[k].get("line", "")
+        whole = text if shots[k].get("beat_group") is None else said[shots[k]["beat_group"]]
         line_start = k == 0 or shots[k].get("beat_group") is None \
             or shots[k - 1].get("beat_group") != shots[k].get("beat_group")
         # "first / second..." counts only at the start of a script line ("...for a second." was a count)
         g = next((g for g, rx in GESTURE_CUES if g in catalog.ANIMS and (m := rx.search(text))
-                  and not (g == "count_off" and m.group(1) and not line_start)), None)
+                  and not (g == "count_off" and m.group(1) and not line_start)
+                  # a fall: the whole line decides ("I tripped over | my words"), and never in mid-air
+                  and not (g == "trip" and (air[k] or not rx.search(whole)))), None)
         if g and g != prev:
             shots[k]["action"] = g
             if g == "show_big" and shots[k].get("camera") in CLOSE_CAMS:
@@ -2059,7 +2081,42 @@ ROOMY = ("wave", "blow_kiss", "clap", "celebrate", "point", "dance", "spin", "st
         "surrender", "side_stretch", "squat", "penguin", "jumping_jacks", "dizzy", "karate_chop", "cast_spell",
          "bow_arrow", "arm_circles", "peekaboo",
          "high_five", "shimmy", "gorilla",
-         "ballet", "macarena", "raise_roof", "superhero", "pom_poms", "tennis")
+         "ballet", "macarena", "raise_roof", "superhero", "pom_poms", "tennis", "trip")
+# small hand moves with one framing they read in: too small from further off, the low ones under a close-up's frame
+FRAMED = {"finger_poke": "waist", "belly_laugh": "waist", "dust_off": "waist", "loser_l": "closeup"}
+
+
+MOVE_FACES = {"finger_poke": "blush", "belly_laugh": "happy", "loser_l": "smug", "trip": "surprised"}
+
+
+def trips(shots):
+    """A fall (hers, a co-star's, a guest's) needs room: filmed whole (wide or medium) and still, even where the script
+    or the template chose a close camera. She stays down for the rest of her line and is up again at the next line's cut
+    (there's no getting up). The Void's moves keep their own face unless the brackets name one ("Ow!" read as happy)."""
+    prev = None
+    for s in shots:
+        if any(e.get("do") == "trip" for e in s.get("events") or []) and not s.get("cutaway"):
+            s.update(camera=s.get("camera") if s.get("camera") in ("wide", "medium") else "medium", move="static")
+        carry = (prev and s.get("beat_group") is not None and s.get("beat_group") == prev.get("beat_group")
+                 and not s.get("cutaway") and s.get("speaker") == prev.get("speaker"))
+        if carry:
+            s.update(action="trip", camera=prev["camera"])
+        elif s.get("action") == "trip":
+            if s.get("camera") not in ("wide", "medium"):
+                s["camera"] = "medium"
+        else:
+            if s.get("action") in MOVE_FACES and not s.get("_set_expr"):
+                s["expression"] = MOVE_FACES[s["action"]]
+            prev = None
+            continue
+        if carry and not s.get("_set_expr"):
+            s["expression"] = prev.get("expression")
+        elif not s.get("_set_expr"):
+            s["expression"] = MOVE_FACES["trip"]
+        s["move"] = "static"
+        s.pop("to", None)
+        s.pop("both", None)                      # a two-shot is filmed across the pair: could be from her feet
+        prev = s
 
 
 def _arrives(s):
@@ -2141,6 +2198,7 @@ def steady_cameras(shots):
                 reframed = reframed or n > 0
             if cam in ("closeup", "dramatic", "waist", "macro") and s.get("action") in ROOMY:
                 cam = "medium"                           # a wave or a clap needs her hands in the frame
+            cam = FRAMED.get(s.get("action"), cam)
             if prev_cam == cam and n:
                 s["move"] = "static"                     # an unseen cut: no move restarting mid-sentence
             s["camera"] = cam

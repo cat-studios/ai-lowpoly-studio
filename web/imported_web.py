@@ -5,12 +5,12 @@ pipeline/imported.py; this module only handles the requests and starts the impor
     GET    /api/imported                -> {packs: [...]}
     POST   /api/imported/upload         -> body = the .zip, headers X-Filename, X-Pack-Name, X-License
     DELETE /api/imported/pack/<id>      -> moves the pack to assets/imported/packs/.trash (never hard-deletes)
-    GET    /api/imported/all            -> {models: [... with "category"], packs: [...]} (the Assets page)
-    PUT    /api/imported/model/<id>     -> {name, description, category} your own (category "" = automatic)
+    GET    /api/imported/all            -> {models: [... with "category"], categories, packs} (the Assets page)
+    PUT    /api/imported/model/<id>     -> {name, description, category} your own (category: one of the fixed list)
+    POST   /api/imported/category       -> {"ids": [...], "category": name} sorts several models at once
     DELETE /api/imported/model/<id>     -> one model's files to packs/.trash/models-<stamp>/
     POST   /api/imported/delete         -> {"ids": [...]} several models at once (same trash)
     GET    /api/imported/duplicates     -> {groups, extra, examples}; POST /api/imported/dedupe removes the copies
-    POST   /api/imported/describe       -> job: the vision model names + describes models from their pictures
 """
 import re
 import sys
@@ -45,8 +45,8 @@ def handle(h, method, parts, *, submit, Job, root):
             cmd += ["--license", license_text[:200]]
         return h.send_json(submit(Job("import", f"Import pack: {pack_name[:60]}", cmd)).to_dict())
 
-    if method == "GET" and arg == "all":         # every model with its auto category (the Assets page)
-        return h.send_json({"models": IM.categorised(),
+    if method == "GET" and arg == "all":         # every model with its category (the Assets page)
+        return h.send_json({"models": IM.categorised(), "categories": IM.CATEGORIES,
                             "packs": [{k: p.get(k) for k in ("id", "name", "license", "source", "added", "skipped")}
                                       | {"count": len(p.get("models", []))} for p in IM.packs()]})
 
@@ -65,17 +65,13 @@ def handle(h, method, parts, *, submit, Job, root):
     if method == "POST" and arg == "dedupe":       # the copies (not the first/OBJ one) go to the trash
         return h.send_json({"ok": True, "removed": IM.remove_duplicates()})
 
-    if method == "POST" and arg == "describe":     # the ✏️ Name & describe button: vision model, a job
-        cmd = [sys.executable, "-u", str(root / "pipeline" / "imported.py"), "describe"]
-        if h.body_json().get("redo"):
-            cmd.append("--redo")
-        return h.send_json(submit(Job("import", "Name and describe models", cmd)).to_dict())
-
-    if method == "POST" and arg == "categorize":   # the 🏷 Categorize button: a background job (Ollama)
-        cmd = [sys.executable, "-u", str(root / "pipeline" / "imported.py"), "categorize"]
-        if h.body_json().get("redo"):
-            cmd.append("--redo")
-        return h.send_json(submit(Job("import", "Sort models into categories", cmd)).to_dict())
+    if method == "POST" and arg == "category":     # ☑ Select -> Move to: all of them or (anything wrong) none
+        b = h.body_json()
+        ids = b.get("ids") if isinstance(b, dict) else None
+        if not isinstance(ids, list) or not ids:
+            raise ValueError("no models chosen")
+        IM.set_categories([{"id": i, "category": b.get("category")} for i in ids])
+        return h.send_json({"ok": True, "moved": len(ids)})
 
     if method == "POST" and arg == "rebuild":     # the model list rebuilt from the pack folders (same ids)
         cmd = [sys.executable, "-u", str(root / "pipeline" / "imported.py"), "rebuild"]

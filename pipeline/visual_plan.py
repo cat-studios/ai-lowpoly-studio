@@ -247,16 +247,15 @@ def is_furniture(name):
 
 def vocab():
     """Words for things the studio can show: the director's show words, hand-held things, animals with a body,
-    every stock prop's words and the last word of your imported models' names (never the Made 3D pack - those were
-    made for whatever the plan said, "keep", "drive", "hole shrinks")."""
+    every stock prop's words and the last word of the imported models' names the studio may pick."""
     global _VOCAB
-    if _VOCAB is None:
-        out = set()
+    import direct_story
+    mine = direct_story._imported_words()
+    if _VOCAB is None or _VOCAB[0] is not mine:            # the imported models were sorted or added to since
+        out = set(mine)
         try:
-            import direct_story
             out |= direct_story.SHOW_WORDS | direct_story.HOLDABLE | direct_story._animal_words()
             out |= direct_story.SHEETS | direct_story.BOOKS | set(direct_story.PACKAGES)
-            out |= direct_story._imported_words()
         except Exception:
             pass
         try:
@@ -266,8 +265,8 @@ def vocab():
                     out.update(ph if isinstance(ph, (list, tuple)) else str(ph).split())
         except Exception:
             pass
-        _VOCAB = {PW.singular(w) for w in out} | out
-    return _VOCAB
+        _VOCAB = (mine, {PW.singular(w) for w in out} | out)
+    return _VOCAB[1]
 
 
 def key_of(name):

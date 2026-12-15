@@ -24,6 +24,7 @@ import time
 
 import propgen
 import setgen
+import wall_pictures
 
 ROOM = [10.0, 8.0]                  # indoor bases: 10 x 8 m (hw 5, hd 4), walls 5 m tall - a 12 x 10 room left
                                     # everything at the back small and the floor empty
@@ -597,6 +598,8 @@ def create(idea="", where=None, light=None, seed=None, name=None, ollama=None, l
     # fixed pieces: the back wall's two features, lamps / the outdoor backdrop
     if b["indoor"]:
         ok = b.get("wall_options") or b["walls"]      # the AI chooses only from what suits the place
+        if base_id != "scifi" and not wall_pictures.neon_fits(f"{idea} {set_name}", night):
+            ok = [w for w in ok if w != "neon"]       # "shop" is also the base of a post office
         walls = [w for w in (choice.get("walls") or []) if w in ok][:2] or list(b["walls"])
         walls = (walls + list(b["walls"]))[:2]
         for x, wname in zip((-1.4, 1.7), walls):
