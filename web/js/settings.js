@@ -216,7 +216,7 @@ const S_TABS = {
     ["🌙 Idle auto-make (the studio makes videos while nobody uses it)", [
       ["idle.live", "", "idlelive"],
       ["idle.on", "Auto-make videos", "switch", {}, "On: it makes videos from fresh ideas one round after another, for as long as it's on (each round waits for whatever is already rendering). Off: it makes nothing. The switch works at once (no Save needed); while it's on, a 🌙 shows in the top bar. It pauses when the disk has under 15 GB free. Never reaches Postiz - these stay on your Videos page."],
-      ["idle.count", "Videos each time", "range", { min: 1, max: 3, step: 1 }],
+      ["idle.count", "Videos each time", "range", { min: 1, max: 3, step: 1 }, "It writes three scripts for each of these and renders only the best."],
       ["idle.random_chance", "Random videos, in %", "range", { min: 0, max: 100, step: 10 }, "Each video is a random one (a place, vibe, guest, time and length from the 🎲 cards) this often; the rest come from fresh ideas. 0 = ideas only, 100 = random only."],
       ["idle.brainrot_chance", "🧠 Brain rot videos, in %", "range", { min: 0, max: 100, step: 10 }, "This often an idle video is made in brain rot mode (words and pacing: the Brain rot mode tab). 0 = never."],
       ["idle.co_star_chance", "👯 Another main character joins, in %", "range", { min: 0, max: 100, step: 5 }, "This often one of your other main characters (the Characters page) is in the video with her and they talk to each other - Duo vibe and Conversation videos need one. 0 = never."],
@@ -347,6 +347,9 @@ const S_TABS = {
       ["instagram.share_to_feed", "Show Reels on my profile grid", "bool", {}],
       ["instagram.first_comment", "Add a first comment", "bool", {}, "The AI's question to the viewers (or your text from Postiz → First comment text), posted under the Reel."],
       ["instagram.cover", "Cover", "select", { options: ["a", "b", "frame", "off"], labels: { a: "Cover A (the picture with the title)", b: "Cover B", frame: "Just its frame (no title)", off: "The first frame" } }, "Cover A / B go to Instagram as a link from your Zipline."],
+      ["instagram.music_auto", "🎵 Put a song on every Reel", "bool", {}, "One from your list below, the one used longest ago. You can pick another or none for each post. If Instagram refuses a song that was picked automatically, the Reel is posted without one."],
+      ["instagram.music_volume", "  ↳ How loud the song is, in %", "range", { min: 1, max: 100, step: 1 }, "Her voice and the video's own sounds stay at full volume. Songs are mixed loud, so 10-20 sits under her voice."],
+      ["instagram.songs", "", "igsongs"],
       ["instagram.post_note", "", "note", {}, "Instagram fetches the video from a public link, so posting needs Zipline (Settings → Postiz & Zipline) when you use an Instagram-login token. The token also needs instagram_business_content_publish. Captions use the Postiz hashtag settings."],
     ]],
   ]],
@@ -617,6 +620,7 @@ function drawSettingsTab(st) {
         <select data-key="${key}" data-async="ormodel" ${o.vision ? 'data-vision="1"' : ""} data-first="${esc(o.first || "")}"><option value="${esc(v)}">${esc(v || o.first || "Pick a model")}</option></select>
         <div class="or-info muted small" style="margin-top:4px"></div></div>`;
     else if (type === "igcheck") return `<div class="row small" style="gap:8px;align-items:center;margin:4px 0 8px"><span id="ig-check" class="muted">…</span><button type="button" id="ig-recheck" class="ghost small" title="Check again">🔄</button></div>`;
+    else if (type === "igsongs") return `<div class="small" id="ig-songs" style="margin:4px 0 12px"></div>`;
     else if (type === "igstatus") return `<div class="small" style="margin:4px 0 8px"><div id="ig-status" class="muted">…</div><div class="btns" style="margin:6px 0 0"><button type="button" id="ig-run" class="ghost small">▶ Check comments now</button>
       <button type="button" id="ig-retry" class="ghost small" title="Keyword comments whose DM failed get another go now">🔁 Retry failed DMs</button>
       <button type="button" id="ig-forget" class="ghost small" title="Someone asked for their data to be deleted (your privacy policy)">🗑 Delete someone's data</button></div>
@@ -903,6 +907,7 @@ function drawSettingsTab(st) {
     const last = r.last ? `Last check ${esc(new Date(r.last.at * 1000).toLocaleString())}: ${r.last.replied || 0} keyword comment(s) answered${(r.last.errors || []).length ? ` - <span class="err">${esc(r.last.errors[0])}</span>` : ""}${r.last.note ? ` (${esc(r.last.note)})` : ""}.${r.last.unseen ? `<br><span class="err">⚠ Instagram counts ${r.last.unseen} more comment(s) than it lets the studio read - comments from accounts you've restricted (and some Instagram holds back) never reach apps, so they get no DM.</span>` : ""}` : "Not run yet.";
     box.innerHTML = `${r.on ? "🟢 On" : "⚪ Off"} · ${r.videos || 0} video(s) with a keyword · ${r.sent || 0} DM(s) sent in all<br>${last}`;
   };
+  if ($("#ig-songs", body)) igSongList($("#ig-songs", body));
   if ($("#ig-check", body)) { igCheck(); $("#ig-recheck", body).onclick = guard(igCheck); document.addEventListener("settings-saved", igCheck, { once: true }); }
   if ($("#ig-retry", body)) $("#ig-retry", body).onclick = guard(async (e) => busy(e.currentTarget, "🔁 Retrying…", async () => {
     const r = await api("POST", "/api/autoreply/retry");
@@ -1075,5 +1080,41 @@ async function examplesEditor(box) {
       $("#ex-out", box).textContent = `✓ Saved ${list.length} example(s)`;
     });
   };
+  draw();
+}
+
+// 🎵 your Instagram songs: search its library, keep the ones you like (pipeline/igaudio.py)
+async function igSongList(box) {
+  const time = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+  const row = (s, mine) => `<div class="row" style="gap:8px;align-items:center;margin:4px 0" data-song="${esc(s.id)}">
+    <button type="button" class="ghost small" data-play title="Listen">▶</button><span style="flex:1;min-width:0"><b>${esc(s.title)}</b> <span class="muted">${esc(s.artist)}${s.seconds ? ` · ${time(s.seconds)}` : ""}</span></span>
+    ${mine ? '<button type="button" class="ghost small" data-del title="Take it off the list">🗑</button>' : '<button type="button" class="small" data-add>➕ Add</button>'}</div>`;
+  box.innerHTML = `<b>Your songs</b><div data-mine></div>
+    <div class="row" style="gap:8px;margin:8px 0 0"><input type="text" data-q placeholder="Search Instagram's music (empty = what's trending)" style="flex:1;min-width:0"><button type="button" data-find>🔎 Search</button></div>
+    <div data-found></div><audio data-audio controls hidden style="width:100%;margin-top:6px"></audio>
+    <p class="muted">Instagram only offers songs it has cleared for other apps, and doesn't let apps read the songs you saved in its app - search for them here once. It needs the Facebook-login token (EAA...).</p>`;
+  let mine = [], found = [];
+  const draw = () => {
+    $("[data-mine]", box).innerHTML = mine.map((s) => row(s, true)).join("") || '<p class="muted" style="margin:4px 0">None yet.</p>';
+    $("[data-found]", box).innerHTML = found.filter((s) => !mine.some((m) => m.id === s.id)).map((s) => row(s, false)).join("");
+  };
+  const find = guard(async () => busy($("[data-find]", box), "🔎 Searching…", async () => {
+    found = (await api("GET", "/api/instagram/songs/search?q=" + encodeURIComponent($("[data-q]", box).value))).songs;
+    draw();
+    if (!found.length) $("[data-found]", box).innerHTML = '<p class="muted">Nothing found - it may not be cleared for other apps.</p>';
+  }));
+  $("[data-find]", box).onclick = find;
+  $("[data-q]", box).onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); find(); } };
+  box.addEventListener("click", guard(async (e) => {
+    const b = e.target.closest("button"), id = b?.closest("[data-song]")?.dataset.song;
+    if (!id) return;
+    if (b.matches("[data-add]")) { mine = (await api("POST", "/api/instagram/songs", found.find((s) => s.id === id))).songs; return draw(); }
+    if (b.matches("[data-del]")) { mine = (await api("DELETE", "/api/instagram/songs/" + id)).songs; return draw(); }
+    const s = found.find((x) => x.id === id) || await api("GET", "/api/instagram/songs/" + id), a = $("[data-audio]", box);
+    if (s.preview) { a.hidden = false; a.src = s.preview; a.play(); }
+    else if (s.link) window.open(s.link, "_blank", "noopener");
+    else toast("Instagram gives no preview of this song", true);
+  }));
+  mine = (await api("GET", "/api/instagram/songs")).songs;
   draw();
 }

@@ -117,7 +117,7 @@ def spec_for(key, platform):
         cap = {"caption": "", "comment": ""}
     return {"caption": cap.get("caption") or "", "comment": cap.get("comment") if d["first_comment"] else "",
             "trial": d["trial"], "graduation": d["graduation"], "share_to_feed": d["share_to_feed"],
-            "cover": d["cover"], "auto": True}
+            "cover": d["cover"], "music": d["music"], "auto": True}
 
 
 POST_ALL = ("instagram", "facebook", "youtube")    # 🚀 Post everywhere: never TikTok (only drafts there - the user, 2026-12-07)

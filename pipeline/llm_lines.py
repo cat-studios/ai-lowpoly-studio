@@ -49,6 +49,11 @@ def drop_off_overlays(lines, off):
     return [re.sub(r"\s{2,}", " ", re.sub(r"\[([^\]]*)\]", fix, ln)).strip() for ln in lines]
 
 
+# "Here's the script:", "Sure! Here are 8 lines" = the model talking to us; "Here comes the goose." is a line of hers
+# (every line starting with here / sure was dropped until 2026-12-15)
+PREAMBLE = re.compile(r"(?i)(title|script)\s*:|(sure|here)\b(.*:\s*$|.*\b(script|titles?|lines)\b)")
+
+
 def _clean_lines(text, keep=(), main=(), people=True):
     """Script lines from the model's answer. "Name: ..." prefixes are dropped (the model likes to label the main
     character) unless the name is in `keep` (co-stars) or is a person the script brings in with "+name" - those
@@ -117,7 +122,7 @@ def _clean_lines(text, keep=(), main=(), people=True):
         brought |= set(re.findall(r"\+([a-z0-9_]+)", s.lower()))
         # *emphasis* the model writes would be read out and captioned with its stars
         s = re.sub(r"\*+([^*\n]+?)\*+", r"\1", s).replace("*", "")
-        if not s or s.lower().startswith(("here", "sure", "title", "script")) or s.startswith("#"):
+        if not s or PREAMBLE.match(s) or s.startswith("#"):
             continue
         lines.append(s)
     return lines

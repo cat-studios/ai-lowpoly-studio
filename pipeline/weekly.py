@@ -128,11 +128,14 @@ def spec_for(plan, db, base, postiz_on, rank=None):
     """The batch spec: ideas (rank = kinds to take first; default = best by Stats), brain rot by chance, a regular
     guest by chance (`guest_chance`, the one who fits the topic) and a reused set most of the time (`new_set_chance`)."""
     import autopick
-    ideas = pick(db, max(1, min(10, int(plan.get("count", 5)))), kind_rank() if rank is None else rank)
-    items = [{k: it.get(k) for k in ("id", "topic", "angle", "template", "titles", "trend")} for it in ideas]
+    import story_editor
+    count = max(1, min(10, int(plan.get("count", 5))))
+    ideas = pick(db, min(10, count * story_editor.CANDIDATES), kind_rank() if rank is None else rank)
+    items = [{k: it.get(k) for k in ("id", "topic", "angle", "template", "titles", "trend", "starred")} for it in ideas]
     autopick.plan_items(items, regulars(), plan.get("guest_chance", 40), plan.get("new_set_chance", 30),
                         co_star_chance=plan.get("co_star_chance", 25))
     return {"ideas": roll_brainrot(items, plan.get("brainrot_chance", 0)),
+            "best": count,                                # batch.py writes them all and renders the best `count`
             "length": str(plan.get("length") or "medium"), "note": "", "model": "", "regulars": [],
             "render": True, "drafts": bool(plan.get("drafts", True)) and postiz_on,
             "calendar": calendar_for(plan), "calendar_skip_warn": bool(plan.get("calendar_skip_warn", True)),

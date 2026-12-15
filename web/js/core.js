@@ -9,6 +9,10 @@ let META = null;
 const PAGES = {};          // page name -> function that draws it (each page file adds its own; web/js/boot.js routes)
 
 // Long lists a page at a time (2026-12-04: 345 videos / 3,462 imported models drawn at once made the browser lag).
+// 🎵 the song of an Instagram post: your list (Settings → 📸 Instagram), one by itself, or none
+const igSongOptions = (songs, cur) => [["", "No song"], ...((songs || []).length ? [["auto", "Automatic - the one used longest ago"]] : []),
+  ...(songs || []).map((s) => [s.id, `${s.title} - ${s.artist}`])].map(([v, l]) => `<option value="${esc(v)}" ${String(cur || "") === v ? "selected" : ""}>${esc(l)}</option>`).join("");
+
 // pageSlice(key, list, size) -> {items, page, pages, from, to}; pagerHtml(key, pg, total) = the ◀ 1 2 … ▶ row;
 // bindPager(key, redraw, root) wires its buttons. The page number is kept per list while the app is open.
 const PAGER = {};

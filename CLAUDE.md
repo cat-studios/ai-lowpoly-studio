@@ -1535,7 +1535,12 @@ browser-checked in dev; never run against the live API - no token in dev or prod
   else weighted by lift squared), `rank` (best first, no numbers = 1.0). Used by `llm_lines.pick_hook_style`,
   `autopick.ranked_kinds` (idle batch ranks) / `pick_kind` (random videos' kind), `weekly.kind_rank`. `report()` ->
   `GET /api/stats` `learned` -> Stats panel `learnedPanel`. Never touches videos the user makes by hand.
-- Instagram music: the Graph API can't add library music (only `audio_name` renames the original audio) - not done.
+- Instagram music: possible since Meta's Audio API (checked 2026-12-15, docs content-publishing/audio-api): `GET
+  /ig_audio?audio_type=music&search_query=&user_id=` (trending without a query) -> `audio_id`, then
+  `audio_configuration={"audio_id","audio_volume","video_volume"}` on the Reel container. Facebook-login (EAA) tokens only;
+  only songs cleared for third-party apps, no list of your saved audio, no start time; trial reels undocumented. Built 2026-12-15 (below).
+  TikTok inbox drafts take neither a caption nor music (Direct Post does both, needs `video.publish` + an audit); YouTube
+  and Facebook Page Reels have no music field.
 
 ## Feature-test review fixes (2026-12-05, the 4 production renders show_it / headers / signs / walk_talk;
 `tests/test_review_fixes_1205.py`; dev storyboards `zz_check_walk_end`, `zz_check_signs_paper`; NOT yet re-rendered)
@@ -3324,6 +3329,8 @@ too. CLI `python pipeline/review.py episodes/<id>.json` (needs the build folder)
 | `pipeline/weekly.py` | Weekly plan: `due()`, `pick()` (fresh ideas, starred first, mixed kinds); `server.plan_loop` submits the batch (+ Postiz drafts). |
 | `pipeline/ytpost.py` | ▶ YouTube uploads: OAuth connect, resumable upload, thumbnail, first comment, daily quota. |
 | `pipeline/ttpost.py` | 🎵 TikTok drafts: OAuth connect (PKCE, rotating refresh token), chunked inbox upload, status. |
+| `pipeline/igaudio.py` | 🎵 Songs from Instagram's library: search, your list, which one a Reel gets. |
+| `pipeline/story_editor.py`, `script_fix.py` | The plan (one problem, one object), the cold read + rewrite, best-of-several for auto-made videos; 🪄 Make it better. |
 | `pipeline/fbpost.py` | 📘 Posting to the Facebook Page (a video post or a Reel) with the Instagram section's EAA token. |
 | `pipeline/schedule.py`, `web/schedule_web.py`, `web/js/calendar.js` | 📅 The post calendar: scheduled posts per platform (Instagram now), the clock thread, the Calendar page. |
 | `pipeline/stats.py` | 📊 Stats: Instagram Graph API fetch (token from Settings), title matching to videos, typed views, `summary()` averages. |
@@ -4002,6 +4009,42 @@ NOT yet rendered in production)
 
 - Production check of the fixes above (`zz_test_overnight`, 2026-12-15): jumps, captions, no empty stage, an imported
   clock for `[show: clock]`, the neighbour on screen at their first line - all fine.
+
+## One story, read before it's rendered (2026-12-15, the user: "videos I ask you, claude ends up making better videos
+than the auto maker or myself"; "Yes, build both" + "Do 3 and 4 too"; `tests/test_story_editor.py`, `tests/test_script_fix.py`;
+writer run live with gemma3:12b in dev; NOT yet rendered in production)
+Their last 14 auto scripts jumped from topic to topic (all by deepseek-v4.1-flash-1017, with 4 drafts + examples on; the
+user switched to `gemma3:12b` that day). `pipeline/story_editor.py`, used by `llm_writer.story_script` (Story mode):
+- `plan`: one call before the drafts - problem / worse / turn / ending and ONE object. `ONE_OBJECT` kinds only; the object
+  must be in the plan's own words and exist (`in_library` = `castcards.card_for` says stock / imported / builtin; no
+  furniture). List kinds (`templates.wants_game` False) get no plan. `note` = the writer's brief.
+- `stage` after the drafts: `visual_plan.apply` brings the object on (or into her hand) where a line names it, not on the hook;
+  the writer's own holds and its own `+object` go.
+- `read` / `edit`: the script read cold, one 1 / 0 per line; more than `WEAK` 25 % zeros = rewritten with the notes
+  (`ROUNDS` 2), the version with fewer zeros stays. Measured on 13 of their scripts: 6 of 7 bad ones over the line, 1 of 6
+  good ones too (the chaotic catnip one). Gemma's "no clear ending" hit good and bad alike, so it doesn't count.
+- `generate_script(report=)` -> `/api/ai/script` answers `weak` + `why` when it's still weak.
+- **Best of three**: weekly / idle specs carry `best` = the videos wanted and `CANDIDATES` 3 x ideas; `batch.main` is split
+  into `write` / `make`, `choose` drops weak ones (idea -> hidden unless starred; all weak = nothing rendered that round) and
+  `best_of` knocks out the rest. Batches you pick yourself (no `best`) render every idea.
+- **🪄 Make it better** (Script panel): `POST /api/ai/fix` -> `script_fix.improve` (your note, else the editor's findings;
+  your own brackets and the keyword line kept), then the shots are directed again. `VT.push(true)` also keeps the script, so
+  one undo brings both back.
+- `llm_lines.PREAMBLE`: every line starting with "here" / "sure" used to be dropped ("Here comes the goose").
+
+## Songs from Instagram's library on Reels (2026-12-15, the user: "auto set the audio for instagram using the built in
+music system... I have some songs on there I want to use"; `tests/test_igaudio.py`; browser-checked in dev with made-up
+songs; never run live)
+- `pipeline/igaudio.py`: `search` (`GET ig_audio`, answers under "audio"), `details(id)` (`GET /<audio id>?user_id=`, flat;
+  preview links last ~1.5 days, so a saved song's is asked again), your list `assets/stats/ig_songs.json` (`add` / `remove`),
+  `choose("auto" | id | "", posts)` = the one used longest ago by `output/instagram.json`'s `song`, `configuration` =
+  `audio_configuration` (Settings `instagram.music_volume` 15, the video's own sound 100). `default()` = "auto" when
+  `instagram.music_auto` and the list isn't empty -> `igpost.defaults()["music"]` -> the 📸 box, the calendar (`CAL_OPTS`
+  kind "song", `igSongOptions` in core.js), `schedule_web.spec_for` (so 📤 Post and auto-made posts too).
+- `igpost.post`: spec `music` -> spec `song`. Instagram refusing it (container or processing): an automatic song is left
+  out and the Reel posted without; one picked by hand stops the post with a message. "IG..." tokens get no music.
+- API `/api/instagram/songs` (GET, POST), `/songs/search?q=`, `/songs/<id>` (GET, DELETE). Settings -> 📸 Instagram ->
+  Posting: `igsongs` row (`igSongList`).
 
 ## Invented gadgets get a machine (2026-12-15, the Mr. Fusion video: "Fusion-O-Matic" was "not a real thing", so she
 talked about an empty floor; the user: "Yes, do it"; `tests/test_gadgets.py`; dev storyboard `zz_check_gadgets`; NOT

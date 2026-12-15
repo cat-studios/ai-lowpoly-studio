@@ -675,9 +675,15 @@ def best_draft(url, model, title, drafts, lines, log=print):
 
 
 def story_script(url, model, title, character, set_info, lines, tone, extra, others, scenes, facts, hook_style, off,
-                 temperature, log=print, tools="", kind="", drafts=4):
-    """Story mode's script: one call, then the cleanup every script gets. tools: the kind's own bracket words
-    (Party chaos: big-text facts, a search bar, things flung across the room) - allowed on top of the story's."""
+                 temperature, log=print, tools="", kind="", drafts=4, report=None):
+    """Story mode's script: the story planned round one problem and one object (story_editor.plan), a few drafts, the
+    best one read by the script editor (rewritten when it doesn't hold together), then the cleanup every script gets.
+    tools: the kind's own bracket words (Party chaos: big-text facts, a search bar, things flung across the room) -
+    allowed on top of the story's. report (a dict): gets "weak" + "why" when the editor still isn't happy."""
+    import story_editor as SE
+    import templates
+    chain = bool(templates.wants_game(kind)) if kind else True       # a Top 5's entries don't follow from each other
+    spine = SE.plan(url, model, title, extra, facts, with_object=kind in SE.ONE_OBJECT, log=log) if chain else None
     rules = STORY_RULES if not tools else STORY_RULES.replace(
         "Nothing else in brackets - no meters, signs, labels, cutaways, effects or emojis.",
         f"This kind of video also uses {tools} as 'The kind of video' explains - nothing else in brackets.")
@@ -694,7 +700,7 @@ def story_script(url, model, title, character, set_info, lines, tone, extra, oth
             + f"Tone: {tone}. Exactly {int(lines)} lines.\n"
             + (f"The kind of video: {extra}\n" if extra else "")
             + (f"True facts you can use (say them simply):\n{facts[:1000]}\n" if facts else "")
-            + examples_note(kind, title, others)
+            + examples_note(kind, title, others) + SE.note(spine)
             + "Write the script now.")
     # several drafts (a little warmer and cooler around the asked temperature), the model picks the best in pairs
     temps = [temperature, max(0.3, temperature - 0.15), min(1.2, temperature + 0.1), temperature][:max(1, int(drafts))]
@@ -707,9 +713,22 @@ def story_script(url, model, title, character, set_info, lines, tone, extra, oth
         out = again if len(again) > len(out) else out
     if not out:
         raise RuntimeError("The model returned no usable lines - try again or pick another model.")
+
+
+    def rewrite(now, notes):
+        return _draft(url, model, system, user + "\nYour last draft:\n" + "\n".join(now) + "\n\nA script editor read "
+                      f"it and found:\n{notes}\nWrite the whole script again and fix that: keep the lines that work, make "
+                      "every line follow from the one before, and end the SAME problem it starts with.",
+                      temperature, lines, others, character)[0]
+
+    out, verdict = SE.edit(url, model, title, out, rewrite, chain, log)
+    if report is not None and verdict and verdict["weak"]:
+        report.update(weak=True, why=SE.notes(verdict))
     out = limit_nya(fix_self_names(first_person(out), character))
     out = drop_off_overlays(limit_cutaways(drop_repeats(out)), off)
-    return out if scenes == "move" else stay_put(out)
+    if scenes != "move":
+        out = stay_put(out)                # before stage: a new place clears it (the object came on twice)
+    return SE.stage(out, spine["object"], title, log) if spine and spine["object"] else out
 
 
 def examples_note(kind, title, others):
@@ -724,8 +743,9 @@ def examples_note(kind, title, others):
 def generate_script(url, model, title, character, set_info, lines=6, tone="funny", extra="", temperature=0.85,
                     others=None, polish=True, scenes="auto", explain=False, brainrot=None, hook_style=None,
                     steps=True, facts_first=True, visual=True, game=True, extras=None, story=False, story_tools="",
-                    kind="", drafts=4, log=print):
-    """others: the other main characters in the video, [{"name", "about"}] - they get some lines too.
+                    kind="", drafts=4, log=print, report=None):
+    """report: a dict that gets "weak" + "why" when Story mode's script editor still isn't happy with the script.
+    others: the other main characters in the video, [{"name", "about"}] - they get some lines too.
     scenes: "stay" (one place), "move" (the story travels: 1-3 [@ place] changes) or "auto" (only when it moves).
     brainrot: the words to use (pick_brainrot_words) - the brain rot style is added to the writer's extra notes.
     hook_style: a HOOK_STYLES id (the caller records it on the episode); None = one at random.
@@ -752,7 +772,7 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
         facts = research(title, log, url, model)[1] if facts_first or names_someone(title) else ""
         return story_script(url, model, title, character, set_info, lines, tone, extra, others, scenes, facts,
                             hook_style, off | (set(templates.HUD_EXTRAS) - set(extras or ())), temperature, log,
-                            tools=story_tools, kind=kind, drafts=drafts)
+                            tools=story_tools, kind=kind, drafts=drafts, report=report)
     system = writer_system(title, tone, extra, scenes, explain, others, hook_style)
     facts, plan = "", None
     if steps:

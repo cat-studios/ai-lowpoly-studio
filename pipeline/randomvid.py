@@ -64,6 +64,7 @@ def item(rng=random, template_ids=(), idea=None):
         kind = idea["template"]
     return {"id": idea.get("id"), "topic": idea.get("topic") or pick["topic"], "angle": idea.get("angle") or "",
             "trend": idea.get("trend") or "", "titles": idea.get("titles") or [], "template": kind,
+            "starred": bool(idea.get("starred")),
             "random": {"scene": pick["scene"], "tone": pick["tone"], "guest": pick["guest"], "time": pick["time"],
                        "length": pick["length"], "lines": [lo, hi], "light": light_for(pick["time"]),
                        "style": rng.choice(STYLES)}}
