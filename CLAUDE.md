@@ -4071,3 +4071,13 @@ yet rendered in production)
   true, 5 ideas with title / kind / hook / steps / ending). Source `mine`, `where` = the statement, `titles` filled; the
   outline + "Keep it honest: <truth>" is the idea's `angle`, which the editor, batch and auto-make already give the
   writer. Answers `truth`, shown as "Is it true?" under the box. No trend filter on the user's own words.
+
+## A toaster is not a toaster oven (2026-12-15; `tests/test_toaster.py`; NOT yet rendered in production)
+- `imported._main_noun(m, head, kw, cat)` in `match`: 0 = the word is only part of another thing's name -> the model is
+  skipped, so a stock or built-in prop wins ("toaster oven", "bookcaseClosedDoors" for a door, "lampWall", "Pipe Wrench",
+  avatars in a "Milk Character" folder); 1 = "X with / of Y" or only its folder says so; 2 = it is that thing. First in the
+  sort key, before the categories. `_things()` = the last words of the stock props' names; `PART_WORDS` (door, wall,
+  rail...) after another thing belong to it. Odd names go in `COMPOUNDS` (baseball bat, tissue box) or `HOLDERS`.
+- The speckled oven window wasn't z-fighting: glass (alpha 0.25) is drawn as random dots by Blender's default, at 1-4
+  samples. `blender_models.smooth_glass` (every load) blends it. 32 of production's 3,408 models have such glass; 29
+  have overlapping faces of two materials - three of the worst looked clean when rendered, so nothing is done there.
