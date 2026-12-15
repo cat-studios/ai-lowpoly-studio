@@ -8,8 +8,8 @@ const IMP_FORMAT = { obj: "OBJ", fbx: "FBX", blend: "BLEND", mdl: "MDL" };
 const IMP_STATUS = { ok: ["ok", "ready"], needs_conversion: ["err", "needs conversion"], failed: ["err", "failed"] };
 
 
-// Imported tab: models grouped by a category made from their own names (not by the zip they came in), with
-// search, category chips, a delete button on each card and "Select" mode to delete several at once.
+// Imported tab: models grouped by category (a fixed list you sort them into; new ones are Unknown, shown first), with
+// search, category chips, a delete button on each card and "Select" mode to move or delete several at once.
 // Deleted models' files move to assets/imported/packs/.trash (nothing is deleted for good).
 const IMP = { cat: "all", q: "", select: false, picked: new Set() };
 
@@ -50,7 +50,8 @@ async function assetsImported(box, cached = false) {
   const models = data.models;
   const cats = {};
   models.forEach((m) => { cats[m.category] = (cats[m.category] || 0) + 1; });
-  const catNames = Object.keys(cats).sort((a, b) => cats[b] - cats[a]);
+  const catNames = Object.keys(cats).sort((a, b) => (b === "Unknown") - (a === "Unknown") || cats[b] - cats[a]);
+  const catOptions = (on) => data.categories.map((c) => `<option ${c === on ? "selected" : ""}>${esc(c)}</option>`).join("");
   const failed = models.filter((m) => m.status !== "ok");
   if (IMP.cat === "__failed" && !failed.length) IMP.cat = "all";
   if (IMP.cat !== "all" && IMP.cat !== "__failed" && !cats[IMP.cat]) IMP.cat = "all";
@@ -58,7 +59,7 @@ async function assetsImported(box, cached = false) {
   const shown = models.filter((m) => (IMP.cat === "all" || (IMP.cat === "__failed" ? m.status !== "ok" : m.category === IMP.cat))
     && (!q || `${m.name} ${m.pack} ${m.category}`.toLowerCase().includes(q)));
   for (const id of [...IMP.picked]) if (!models.some((m) => m.id === id)) IMP.picked.delete(id);
-  // grouped by category (biggest first), then a page of them; each page shows the headers of what's on it
+  // grouped by category (Unknown, then the biggest first), then a page of them; each page shows the headers of what's on it
   const rank = Object.fromEntries(catNames.map((c, i) => [c, i]));
   const ordered = [...shown].sort((a, b) => (rank[a.category] ?? 999) - (rank[b.category] ?? 999));
   const pg = pageSlice("imported", ordered, IMP_PAGE);
@@ -77,7 +78,8 @@ async function assetsImported(box, cached = false) {
   box.innerHTML = `
     <div class="asset-toolbar">
       <p class="muted small" style="margin:0;flex:1">Real models from packs you downloaded, sorted by what they are. When a scene or script needs a prop, the studio checks these <b>first</b> -
-        a model named after the thing, or the closest one there is (an ambulance for a mail van). Only when nothing fits does the studio make its own.</p>
+        a model named after the thing, or the closest one there is (an ambulance for a mail van). Only when nothing fits does the studio make its own.
+        New models are <b>Unknown</b> until you sort them: Unknown and Building parts are only used when you pick them yourself.</p>
     </div>
     <div class="panel">
       <h3 style="margin-top:0">Import a pack</h3>
@@ -94,11 +96,10 @@ async function assetsImported(box, cached = false) {
     <div class="panel" style="margin-top:12px">
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
         <label class="search" style="flex:1;min-width:180px">🔎<input type="text" id="imp-q" placeholder="Search ${models.length} models" value="${esc(IMP.q)}"></label>
-        <button id="imp-cat" title="Let the AI sort models whose names the studio doesn't recognise (also happens on every import)">🏷 Categorize</button>
-        <button id="imp-name" title="The picture model looks at each model and gives it a clear name and a description (a generic 'fence' becomes 'Wooden Farm Fence')">✏️ Name &amp; describe</button>
         <button id="imp-dupes" title="Models imported twice, or the same model saved in several formats: keep one">🧹 Remove duplicates</button>
         <button id="imp-sel">${IMP.select ? "Done" : "☑ Select"}</button>
         ${IMP.select ? `<button id="imp-page">Pick this page (${pg.items.length})</button>${shown.length > pg.items.length ? `<button id="imp-all">Pick all ${shown.length} shown</button>` : ""}<button id="imp-none">Clear</button>
+          <select id="imp-move" aria-label="Move the picked models to a category" style="width:auto" ${IMP.picked.size ? "" : "disabled"}><option value="">Move ${IMP.picked.size || ""} to:</option>${catOptions()}</select><button id="imp-move-go" ${IMP.picked.size ? "" : "disabled"}>Move</button>
           <button class="danger" id="imp-del" ${IMP.picked.size ? "" : "disabled"}>🗑 Delete ${IMP.picked.size || ""} picked</button>` : ""}
       </div>
       <div class="chips-row" style="margin-top:10px">
@@ -139,7 +140,7 @@ async function assetsImported(box, cached = false) {
     });
   });
   if ($("#imp-rebuild")) $("#imp-rebuild").onclick = guard(async () => {
-    if (!await uiConfirm("Rebuild the model list from the pack folders? The current list is saved beside it first. Names and categories are kept where any copy of the list still has them; the rest are measured and sorted again.", { title: "Rebuild the list", ok: "🛠 Rebuild" })) return;
+    if (!await uiConfirm("Rebuild the model list from the pack folders? The current list is saved beside it first. Names and categories are kept where any copy of the list still has them; the rest are measured again and are Unknown until you sort them.", { title: "Rebuild the list", ok: "🛠 Rebuild" })) return;
     const job = await api("POST", "/api/imported/rebuild", {});
     toast("Rebuilding - the progress is in the jobs panel (top right)");
     watchJob(job, null, (j) => { toast(j.status === "done" ? "List rebuilt ✓" : "Rebuild failed - see the log", j.status !== "done"); redraw(); });
@@ -162,26 +163,6 @@ async function assetsImported(box, cached = false) {
     IMP.cat = "all";
     redraw();
   });
-  $("#imp-cat").onclick = guard(async () => {
-    const job = await api("POST", "/api/imported/categorize", {});
-    toast("Sorting models into categories…");
-    watchJob(job, $("#ip-job"), async (j) => {
-      if (j.status !== "done") return toast("Sorting failed - see the log (is Ollama running?)", true);
-      toast("Categories updated ✓");
-      await pageAssets("imported");
-    });
-  });
-  $("#imp-name").onclick = guard(async () => {
-    const todo = models.filter((m) => m.status === "ok" && !m.description).length;
-    if (!(await uiConfirm(`Name and describe ${todo} model${todo === 1 ? "" : "s"} from their pictures? It runs in the background, a few seconds per model (${Math.max(1, Math.round(todo * 4 / 60))} min or so). Their file names are kept as "original name".`,
-      { title: "Name & describe", ok: "Start" }))) return;
-    const job = await api("POST", "/api/imported/describe", {});
-    watchJob(job, $("#ip-job"), async (j) => {
-      if (j.status !== "done") return toast("Naming stopped - see the log (is Ollama running?)", true);
-      toast("Models named ✓");
-      await pageAssets("imported");
-    });
-  });
   $("#imp-dupes").onclick = guard(async () => {
     const d = await api("GET", "/api/imported/duplicates");
     if (!d.extra) return toast("No duplicates found ✓");
@@ -197,6 +178,14 @@ async function assetsImported(box, cached = false) {
     $("#imp-page").onclick = () => { pg.items.forEach((m) => IMP.picked.add(m.id)); assetsImported(box, true); };
     if ($("#imp-all")) $("#imp-all").onclick = () => { shown.forEach((m) => IMP.picked.add(m.id)); assetsImported(box, true); };
     $("#imp-none").onclick = () => { IMP.picked.clear(); assetsImported(box, true); };
+    $("#imp-move-go").onclick = guard(async () => {
+      const category = $("#imp-move").value;
+      if (!category) return toast("Choose a category first", true);
+      const r = await api("POST", "/api/imported/category", { ids: [...IMP.picked], category });
+      IMP.picked.clear();
+      toast(`${r.moved} model${r.moved === 1 ? "" : "s"} moved to ${category} ✓`);
+      await assetsImported(box);                // still in Select mode, on the same chip: on to the next ones
+    });
     $("#imp-del").onclick = guard(async () => {
       const n = IMP.picked.size;
       if (!n || !(await uiConfirm(`Delete ${n} model${n > 1 ? "s" : ""}? Their files move to the imported trash folder - nothing is deleted for good.`,
@@ -212,21 +201,20 @@ async function assetsImported(box, cached = false) {
       assetsImported(box, true);
     });
   }
-  // your own name, description and category (they win over the file name, the picture model and the AI)
+  // your own name, description and category
   const editImp = async (m) => {
-    const cats = [...new Set(models.map((x) => x.category).filter(Boolean))].sort();
     const v = await openModal({ title: `✏️ ${m.name}`, wide: true,
       body: `<div class="prop-edit"><div class="prop-big checker">${m.preview ? `<img src="${esc(m.preview)}?v=${m.preview_v || 1}" alt="">` : ""}</div>
         <div class="prop-form">
           <label class="modal-field">Name <span class="muted">(what scenes and scripts find it by)</span><input type="text" data-ie="name" value="${esc(m.name)}"></label>
           <label class="modal-field">Description<textarea rows="3" data-ie="description">${esc(m.description || "")}</textarea></label>
-          <label class="modal-field">Category <span class="muted">(pick or type a new one; empty = automatic)</span>
-            <input type="text" data-ie="category" list="imp-cats" value="${esc(m.category || "")}"><datalist id="imp-cats">${cats.map((c) => `<option value="${esc(c)}">`).join("")}</datalist></label>
+          <label class="modal-field">Category<select data-ie="category">${catOptions(m.category)}</select></label>
           <p class="muted small">File: ${esc(m.original_name || m.name)} · ${esc(m.pack)}</p></div></div>`,
       buttons: [{ label: "Cancel", value: null }, { label: "💾 Save", primary: true, onClick: (mm) =>
         Object.fromEntries($$("[data-ie]", mm).map((x) => [x.dataset.ie, x.value.trim()])) }] });
     if (!v) return;
     if (!v.name) return toast("A model needs a name", true);
+    if (v.category === m.category) delete v.category;      // a rename can't undo a sorting done since the page loaded
     await api("PUT", `/api/imported/model/${encodeURIComponent(m.id)}`, v);
     toast(`Saved ${v.name}`);
     await pageAssets("imported");

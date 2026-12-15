@@ -761,20 +761,22 @@ def made_3d(kind, looks, comfy_cfg, log=print):
     import tempfile
     import imported
     import model3d
+
+    def use(rec):
+        pack = next(p for p in imported.packs() if p["id"] == imported.MADE_PACK)
+        return dict(_real_size(imported.match_model(pack, rec, kind, looks), kind, looks, log), made_3d=True)
+    # made for this very name before and not sorted yet (Unknown: match() skips it): used again, not made twice
+    cats = imported.category_map()
+    old = next((m for p in imported.packs() if p["id"] == imported.MADE_PACK for m in p.get("models", [])
+                if m.get("status") == "ok" and cats[m["id"]] == "Unknown" and slug(m["name"]) == slug(kind)), None)
+    if old:
+        return use(old)
     faces = int((S.load_settings().get("model3d") or {}).get("faces", model3d.FACES))
     with tempfile.TemporaryDirectory() as tmp:
         log(f"[3d] making a real 3D model of '{kind}' on this PC (a drawing, then TRELLIS 2 - a minute or two)")
         glb = model3d.make(kind, looks, comfy_cfg, Path(tmp) / f"{kind}.glb", faces=faces, log=log)
         rec = imported.add_made(kind, glb, looks, log) if glb else None
-    if not rec:
-        return None
-    d = imported_def(kind, looks, "", log)     # the same path as any imported model: its real height, tiny/giant
-    if d and (d.get("model") or {}).get("id") == rec["id"]:
-        return dict(d, made_3d=True)
-    for pack in imported.packs():
-        if pack["id"] == imported.MADE_PACK:
-            return dict(imported.match_model(pack, rec, kind, looks), made_3d=True)
-    return None
+    return use(rec) if rec else None
 
 
 def imported_def(kind, looks="", setting="", log=print):
@@ -797,6 +799,12 @@ def imported_def(kind, looks="", setting="", log=print):
     except Exception as exc:
         log(f"[props] imported models unavailable ({exc.__class__.__name__}: {str(exc)[:80]})")
         return None
+    return _real_size(d, kind, looks, log)
+
+
+def _real_size(d, kind, looks, log=print):
+    """An imported model's definition at the real thing's size, smaller / bigger when the words say tiny / giant."""
+    import imported
     if d and d.get("needs_height"):            # not in the size table: ask once how big the real thing is
         try:
             import settings as S
