@@ -60,6 +60,25 @@ class Roles(unittest.TestCase):
     def test_no_big_when_not_allowed(self):
         self.assertNotIn("big", ST.roles("Your nose picks your perfect match".split(), SMALL, allow_big=False))
 
+    def test_one_to_three_key_words_by_length(self):
+        for line, n in (("Giant spiders hunt sleeping birds nightly", 1),
+                        ("Giant spiders hunt sleeping birds nightly while curious scientists watch closely", 2),
+                        ("Giant spiders hunt sleeping birds nightly while curious scientists watch closely behind "
+                         "thick bulletproof glass", 3)):
+            self.assertEqual(ST.roles(line.split(), SMALL).count("key"), n, line)
+
+    def test_dull_words_are_never_coloured(self):
+        words = "Several people came with many things going really into whole volcanoes".split()
+        self.assertEqual([w for w, x in zip(words, ST.roles(words, SMALL)) if x in ("key", "big")], ["volcanoes"])
+
+    def test_numbers_and_red_words_always_count(self):
+        self.assertEqual(ST.roles("No cat has 9 lives".split(), SMALL)[0], "key")
+        self.assertEqual(ST.roles("All 3 cats weigh 40".split(), SMALL)[1], "key")
+
+    def test_a_dull_word_is_big_only_when_nothing_else_fits(self):
+        self.assertEqual(ST.roles("Volcano ate the same things".split(), SMALL).index("big"), 4)
+        self.assertEqual(ST.roles("The cats ate volcanoes with people".split(), SMALL).index("big"), 3)
+
 
 class Plan(unittest.TestCase):
     def test_words_in_order_inside_the_line(self):
@@ -107,6 +126,14 @@ class Plan(unittest.TestCase):
         s, t = shots_of("— hello there everybody listening")
         w = ST.plan(s, t, RES, "Arial Black", SMALL, 0.15, (), clean=lambda x: x.replace("—", ""))
         self.assertEqual(w[0]["text"], "hello")
+
+    def test_emoji_are_not_drawn(self):
+        s, t = shots_of("Wow \U0001F63B\u200d\U0001F525 \u2764\ufe0f caf\u00e9 \u0161uniukas\U0001F436 "
+                        "\u017eaid\u017eia !! today")
+        s[0]["word_t"] = [0.0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.2, 1.4]
+        w = ST.plan(s, t, RES, "Arial Black", SMALL, 0.15, ())
+        self.assertEqual([x["text"] for x in w], ["Wow", "caf\u00e9", "\u0161uniukas", "\u017eaid\u017eia", "today"])
+        self.assertAlmostEqual(w[-1]["t"], 0.15 + 1.4, places=3)        # the skipped words keep their time
 
     def test_the_turn_line_keeps_its_stamp(self):
         w = plan("Birds are weird", "Nobody knows why they sing", "But here comes the twist", "So now you know")
@@ -183,6 +210,15 @@ class Draw(unittest.TestCase):
         t = ass("build", hud=[{"kind": "label", "text": "MOO-3000"}], stickers=[("KABOOM", 1.0)])
         self.assertIn("MOO-3000", t)
         self.assertNotIn("KABOOM", t)
+
+    def test_no_name_sign_where_the_words_sit_low(self):
+        for extra, shown in (({"camera": "medium"}, True), ({"camera": "closeup"}, False), ({"phone": "call"}, False),
+                             ({"desk": True}, False)):
+            s, t = shots_of("Your nose picks your perfect match")
+            s[0].update(extra)
+            hud = [{"kind": "label", "text": "MOO-3000"}]
+            self.assertEqual("MOO-3000" in ass("build", s, t, hud=hud), shown, extra)
+            self.assertIn("MOO-3000", ass("phrase", s, t, hud=hud))
 
     def test_captions_off_stays_off(self):
         self.assertEqual(built(ass("build", mode="off")), [])
