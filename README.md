@@ -1246,8 +1246,7 @@ test video per feature (`zz_test_<name>` on the Videos page; `list` shows what e
 ```powershell
 python pipeline/feature_tests.py
 ```
-- Uploading to YouTube and posting to Facebook from the studio (no live run yet), resuming after a real reboot
-  (checked in dev by stopping a render by hand).
+- Resuming after a real reboot (checked in dev by stopping a render by hand).
 - Her room's souvenirs in a real video, the weekly plan running by itself (and its Postiz drafts), and getting numbers from
   Instagram (📊 Stats) haven't been run for real yet.
 - The ElevenLabs voice, MDL converters with real game files, and the app on a real phone (only checked at phone
