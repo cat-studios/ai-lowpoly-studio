@@ -814,27 +814,29 @@ DETS = set("""a an the this that these those my your our their its his her some 
 six seven eight nine ten no another giant tiny huge little big old""".split())
 DEMO_EVERY = 2         # at most one line in this many shows its thing (the others are her, talking to you)
 MAX_TOPIC = 3          # things on screen per video, the script's own included (was 6 + the script's)
-_IMPORTED_WORDS = None
+_IMPORTED_WORDS = None      # (the list's file time, words): models sorted while the studio runs count at once
 
 
 def _imported_words():
-    """The last word of every usable imported model's name (the thing itself: "Old Wooden Chair" -> chair)."""
+    """The last word of every imported model the studio may pick (the thing itself: "Old Wooden Chair" -> chair)."""
     global _IMPORTED_WORDS
-    if _IMPORTED_WORDS is None:
+    import imported
+    stamp = imported.INDEX.stat().st_mtime_ns if imported.INDEX.exists() else 0
+    if _IMPORTED_WORDS is None or _IMPORTED_WORDS[0] != stamp:
         out = set()
         try:
-            import imported
-            for p in (imported.load_index() or {}).get("packs") or []:
+            cats = imported.category_map()
+            for p in imported.packs():
                 for m in p.get("models") or []:
-                    if m.get("failed") or m.get("error"):
+                    if m.get("status") != "ok" or cats.get(m["id"]) in imported.NOT_PICKED:
                         continue
                     w = re.findall(r"[a-z]+", str(m.get("name") or "").lower())
                     if w and len(w[-1]) >= 4:
                         out.add(w[-1])
         except Exception:
             pass
-        _IMPORTED_WORDS = out - SHOW_STOP
-    return _IMPORTED_WORDS
+        _IMPORTED_WORDS = (stamp, out - SHOW_STOP)
+    return _IMPORTED_WORDS[1]
 
 
 def _singular(w):
