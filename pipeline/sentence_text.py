@@ -26,6 +26,7 @@ EMOJI = re.compile("[\u200d\u20e3\u2300-\u23ff\u2600-\u27bf\u2b00-\u2bff\ufe0f\U
 BREAKS = ",.!?;:"
 CYAN = "#22e6ff"             # the big word's split: a red copy left, a cyan one right
 SPARKLE_GAP = 1.2            # seconds between two sparkles
+SPARKLE_BIG = 0.3            # a sparkle's volume on the big word: the loudest one in these videos
 HUD_OK = {"label", "card", "dialog", "hp", "gauge", "arrow", "status"}     # overlays that may stay beside this text
 
 TURN_RX = re.compile(r"(?i)^\W*(?:[\w']+\W+){0,3}?(but|actually|except|turns out|instead|plot twist|nope|wrong|"
@@ -202,16 +203,20 @@ def plan(shots, timing, res, font, small, lead_default, low_cams, low_shots=(), 
 
 
 def sparkles(words, mode="all", taken=()):
-    """[(seconds, volume)]: a sparkle as each coloured word lands - clear on the big one, quiet on the others. Never two
-    within SPARKLE_GAP (the big word wins), never on another sound (taken = their times)."""
+    """[(seconds, volume)]: one sparkle a script line at most, as its big word lands, else (quieter) its first coloured
+    one. Never two within SPARKLE_GAP (a big word wins), never on another sound (taken = their times)."""
+    if mode == "off":
+        return []
+    pick = {}                                                   # line -> (volume, seconds)
+    for w in words:
+        if w["role"] in ("big", "stamp"):
+            pick[w["line"]] = (SPARKLE_BIG, w["t"])
+        elif w["role"] == "key" and mode != "big":
+            pick.setdefault(w["line"], (0.12, w["t"]))
     out = []
-    for roles_, volume in ((("big", "stamp"), 0.5), (("key",), 0.18)):
-        if mode == "off" or (mode == "big" and "key" in roles_):
-            continue
-        for w in words:
-            if w["role"] in roles_ and all(abs(w["t"] - t) >= SPARKLE_GAP for t, _ in out) \
-                    and all(abs(w["t"] - t) >= 0.35 for t in taken):
-                out.append((w["t"], volume))
+    for volume, t in sorted(pick.values(), key=lambda x: (-x[0], x[1])):
+        if all(abs(t - o) >= SPARKLE_GAP for o, _ in out) and all(abs(t - o) >= 0.35 for o in taken):
+            out.append((t, volume))
     return sorted(out)
 
 
@@ -230,7 +235,8 @@ def ass_lines(words, res, font, seed=0):
 
     focus = r"\blur3\alpha&HFF&\t(0,140,\blur0\alpha&H00&)"
     for n, w in enumerate(words):
-        text, a, b, size = _esc(w["text"]), w["t"], w["end"], round(w["size"])
+        # 10 ms early: rounded to ASS's hundredths, a word stayed on for a frame after the cut
+        text, a, b, size = _esc(w["text"]), w["t"], w["end"] - 0.01, round(w["size"])
         if not text:
             continue
         look = rf"\fs{size}\c{_c(w['color'])}&"

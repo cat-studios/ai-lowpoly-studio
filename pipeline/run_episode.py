@@ -1044,11 +1044,12 @@ CLOSE_CAPTION_CAMS = ("closeup", "dramatic", "macro", "selfie", "pov", "fisheye"
 
 
 def low_text_shots(ep, shots, timing):
-    """The shots where the "build" words sit low: her face, a phone screen or the desktop window fills the rest."""
+    """The shots where the "build" words sit low: her face, a phone screen or the desktop window fills the rest. Not a
+    macro: only her eyes show there, so low words run over her mouth and the top is just her fringe."""
     import phone
     fps, desk = timing["fps"], desk_spans(ep, shots, timing)
     return {k for k, (s, screen, tm) in enumerate(zip(shots, phone.screen_of(shots), timing["shots"]))
-            if s.get("camera") in CLOSE_CAPTION_CAMS or screen
+            if (s.get("camera") in CLOSE_CAPTION_CAMS and s["camera"] != "macro") or screen
             or any(d["a"] - 1e-3 <= (tm["f0"] - 1) / fps < d["b"] - 1e-3 for d in desk)}
 
 
@@ -1069,6 +1070,32 @@ def sentence_cuts(ep, shots, timing, cap):
     if not sentence_text.is_on(cap):
         return []
     return transitions.cuts(shots, timing["shots"], timing["fps"], AUDIO_LEAD, ep.get("set", "cafe"))
+
+
+def episode_sounds(ep, shots, timing, res, cap, brand, sx):
+    """sfx_events, and with the "build" style one sparkle a script line - but no whoosh cue there: its transitions are
+    silent. A trigger word's own sparkle ("shiny") is its line's one, no louder than the others."""
+    if not sentence_text.is_on(cap):
+        return sfx_events(ep, timing, sx)
+    sounds = sfx_events(ep, timing, S.deep_merge(sx, {"cues": {"place": False}}))
+    if not sfxlib.path_for("sparkle"):
+        return sounds
+    starts = [(timing["shots"][sp["k0"]]["f0"] - 1) / timing["fps"] for sp in speech_spans(ep, timing)]
+    line_at = lambda t: sum(a <= t for a in starts)
+    scale = float(sx.get("volume", 0.55)) / 0.55
+    out, said = [], {}                                       # said: script line -> when its sparkle plays
+    for slot, at, vol in sounds:
+        if slot == "sparkle":
+            if line_at(at) in said:
+                continue
+            said[line_at(at)] = at
+            vol = min(vol, sentence_text.SPARKLE_BIG * scale)
+        out.append((slot, at, vol))
+    for at, vol in sentence_text.sparkles(sentence_words(ep, shots, timing, res, cap, brand), sx.get("sparkle", "all"),
+                                          [o[1] for o in out]):
+        if line_at(at) not in said and all(abs(at - t) >= sentence_text.SPARKLE_GAP for t in said.values()):
+            out.append(("sparkle", at, vol * scale))
+    return out
 
 
 def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
@@ -3369,12 +3396,7 @@ def main():
         print(f"  music: {Path(music).name}")
     # sound effects (per shot) and a background ambience loop
     sx = S.deep_merge(cfg["sfx"], ep.get("sfx", {}))
-    sounds = sfx_events(ep, timing, sx)
-    said = [s[1] for s in sounds if s[0] == "sparkle"]       # a trigger word's own sparkle ("shiny") keeps the gap too
-    sounds += [("sparkle", at, vol * float(sx.get("volume", 0.55)) / 0.55) for at, vol in sentence_text.sparkles(
-        sentence_words(ep, cap_shots, timing, res, cap, brand), sx.get("sparkle", "all"), [s[1] for s in sounds])
-        if all(abs(at - t) >= sentence_text.SPARKLE_GAP for t in said)]
-    for k, (slot, at, vol) in enumerate(sounds):
+    for k, (slot, at, vol) in enumerate(episode_sounds(ep, cap_shots, timing, res, cap, brand, sx)):
         cmd += ["-i", str(sfxlib.path_for(slot))]
         fc.append(f"[{n_in}:a]volume={vol:.2f},adelay={int(at * 1000)}:all=1[s{k}]")
         labels.append(f"[s{k}]")
