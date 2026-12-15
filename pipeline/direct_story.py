@@ -387,7 +387,7 @@ def visual_plan_vague(name):
 # ("snowflakes", "nose snowflake") is the one already made.
 MAX_CUTAWAYS = 5          # different cutaway subjects a video (a Top 5 needs five)
 MAX_VIDEO_THINGS = 3       # was 4 (the user, 2026-12-07: "props spawn too much")
-KEEP_THINGS = ("vice", "magnifier", "place_sign", "label", "explainer", "actor")
+KEEP_THINGS = ("vice", "magnifier", "place_sign", "label", "explainer", "actor", "gadget")
 
 
 def named_in(name, said):
@@ -1954,6 +1954,43 @@ def _split_lists(shots, cast):
             k += len(parts)
             continue
         k += 1
+
+
+def gadgets(shots, cast):
+    """Invented machines stand beside her (stock_props.gadget picks the model): one the script brings on ("+sauce_o_matic")
+    arrives there, and one that only got its name sign ("[label: MOO-3000]") is brought on. A new one takes the place of
+    the one before."""
+    import stock_props
+    key = lambda w: re.sub(r"_(?:v?\d+k?|machine|device)\b", "", w)
+    speaking = {s.get("speaker") for s in shots}
+    now = None                                             # the gadget on stage
+    for i, s in enumerate(shots):
+        evs = s.get("events") or []
+        mine = [e for e in evs if e.get("do") not in ("vanish", "exit") and e.get("who") not in speaking
+                and (cast.get(e.get("who")) or {}).get("type") == "thing" and stock_props.gadget(e["who"])]
+        if any(e.get("do") == "hold" for e in mine) or s.get("cutaway"):
+            continue
+        new = mine[0]["who"] if mine else None
+        if not new and not s.get("phone") and not s.get("stroll") and not s.get("seat"):
+            for h in s.get("hud") or []:
+                w = re.sub(r"[^a-z0-9]+", "_", str(h.get("text") or "").lower()).strip("_")[:40]
+                if h.get("kind") == "label" and stock_props.gadget(w):
+                    new = next((c for c in cast if key(c) == key(w)), w)
+        if any(e.get("who") == now and e.get("do") in ("vanish", "exit") for e in evs):
+            now = None
+        if not new:
+            continue
+        s["events"] = [e for e in evs if e not in mine]
+        if now and key(new) == key(now):
+            continue                                       # its sign again: it's still there
+        if now:
+            s["events"].append({"who": now, "do": "vanish"})
+        cast[new] = {**(cast.get(new) or {}), "type": "thing", "looks": (cast.get(new) or {}).get("looks")
+                     or new.replace("_", " "), "gadget": True}
+        s["events"].append({"who": new, "do": "appear", "kind": "thing"})
+        if s.get("camera") not in ("medium", "wide", "selfie", "pov", "fisheye"):
+            s.update(camera="medium", move="static")
+        now = new
 
 
 def place_objects(shots, cast):

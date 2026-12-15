@@ -87,8 +87,9 @@ class Springs:
             if a.length > MAX_PUSH:                                          # a one-frame jolt (jump take-off)
                 a = a * (MAX_PUSH / a.length)
             om = 2 * math.pi * hz
-            for _ in range(2):                                               # two half steps: steady at 24-30 fps
-                h = dt / 2
+            steps = max(2, math.ceil(48 * dt))      # two a frame at 24-30 fps; a 2 fps storyboard blew up with two
+            for _ in range(steps):                  # (her skirt and shirt were flung off, 2026-12-15)
+                h = dt / steps
                 c["v"] += (-om * om * c["x"] - 2 * zeta * om * c["v"] - gain * a) * h
                 c["x"] += c["v"] * h
             d = c["x"] / c["len"]

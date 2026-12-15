@@ -1470,7 +1470,32 @@ def match(kind, looks=""):
                 n = len(ph) + 0.5 * all(w in ws for w in ph)       # "coins" as written beats "coin"
                 if n > best_n:
                     best, best_n = sid, n
-    return best
+    return best or gadget(kind)
+
+
+# Machines a script makes up ("SAUCE-O-MATIC 3000", "feelings machine"): no model has such a name, so the "is it real?"
+# check left them out and she talked about an empty floor (the Mr. Fusion video, 2026-12-15). One of these stands in.
+GADGET_RX = re.compile(r"(?:^|_)(?:[a-z]*matic(?:_(?:machine|device|v?\d+k?))*|[a-z]+inator|gadget|gizmo|contraption|device|"
+                       r"invention|[a-z]+_(?:machine|reactor|generator|siphon)|[a-z][a-z_]*_(?:[1-9]000|[1-9]k))$")
+GADGET_BY_WORD = (({"fusion", "power", "energy", "reactor", "nuclear", "glow"}, "energy_core"),
+                  ({"zap", "electric", "lightning", "shock", "generator"}, "tesla_coil"),
+                  ({"time", "clone", "portal", "shrink", "freezer"}, "teleporter"),
+                  ({"sauce", "juice", "fuel", "gas", "water", "siphon"}, "fuel_tank"),
+                  ({"hand", "arm", "grab", "pat", "poke", "picker", "squeeze"}, "robot_arm"),
+                  ({"snack", "coffee", "food", "cookie", "chef", "cook"}, "coffee_machine_big"))
+GADGETS = ("control_console", "centrifuge", "energy_core", "tesla_coil", "fuel_tank", "teleporter", "robot_arm",
+           "coffee_machine_big")
+
+
+def gadget(kind):
+    """The stock machine that plays an invented gadget, None when the name isn't one. The same name, the same machine."""
+    k = re.sub(r"[^a-z0-9]+", "_", str(kind).lower()).strip("_")
+    if not GADGET_RX.search(k) or re.search(r"(?:^|_)(?:automatic|machine_gun|sign|bag|year|count)(?:_|$)", k):
+        return None
+    ws = set(k.split("_"))
+    name = re.sub(r"_(?:v?\d+k?|machine|device)\b", "", k)     # "moo_o_matic" and "moo_o_matic_3000" are one machine
+    return next((sid for words, sid in GADGET_BY_WORD if ws & words),
+                GADGETS[int(hashlib.md5(name.encode()).hexdigest(), 16) % len(GADGETS)])
 
 
 def pick_variant(sid, kind, looks=""):

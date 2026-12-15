@@ -4003,6 +4003,19 @@ NOT yet rendered in production)
 - Production check of the fixes above (`zz_test_overnight`, 2026-12-15): jumps, captions, no empty stage, an imported
   clock for `[show: clock]`, the neighbour on screen at their first line - all fine.
 
+## Invented gadgets get a machine (2026-12-15, the Mr. Fusion video: "Fusion-O-Matic" was "not a real thing", so she
+talked about an empty floor; the user: "Yes, do it"; `tests/test_gadgets.py`; dev storyboard `zz_check_gadgets`; NOT
+yet rendered in production)
+- `stock_props.gadget(kind)` (the last step of `match`, so a real stock / exact imported model still wins):
+  `GADGET_RX` names (..-o-matic, ..inator, gadget / gizmo / device, <x> machine / reactor / generator / siphon, <x>
+  3000 / 3k; not automatic, year, count, sign) -> one of 8 stock machines by `GADGET_BY_WORD` (fusion -> energy_core,
+  sauce -> fuel_tank...), else by the name's md5: the same name = the same machine.
+- `direct_story.gadgets` (before `limit_things`): a gadget the script brings on, or one that only got its
+  `[label: MOO-3000]` sign, appears beside her as a demo thing; the next one replaces it. Cast `gadget: True` is in
+  `KEEP_THINGS` (the "its line doesn't name it" rule skips it). Names without such a word ("Glaze-Gunner") get nothing.
+- `blender_springs`: substeps `ceil(48 / fps)` (min 2) - two fixed steps blew up at a storyboard's 2 fps and her
+  skirt and shirt were gone in storyboard pictures; 24 fps renders are unchanged.
+
 ## Whole ideas from a statement (2026-12-15, the user: "generate whole video ideas based off a statement like Mr fusion
 ... is possible in real life"; `tests/test_ideas_generate.py`; browser-checked in dev; NOT yet rendered)
 - Ideas page -> Your own idea -> textarea `#id-state` + "✨ Make video ideas" = `POST /api/ideas/generate {statement,
