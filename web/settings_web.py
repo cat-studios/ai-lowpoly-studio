@@ -39,6 +39,13 @@ def handle(h, method, parts):
         except Exception as exc:
             return h.send_json({"ok": False, "error": f"Ollama not reachable at {url} ({exc})", "models": []})
 
+    if head == "examples":               # ✍ Settings -> Example scripts: what the writer imitates (examples.py)
+        import examples
+        if method == "GET":
+            return h.send_json({"examples": examples.load(), "mine": examples.MINE.exists()})
+        if method == "PUT":
+            return h.send_json({"examples": examples.save((h.body_json() or {}).get("examples")), "mine": True})
+
     if head == "fonts":                  # scanning the system fonts is slow: do it once per server run
         if "list" not in FONT_CACHE:
             FONT_CACHE["list"] = fonts.list_fonts()

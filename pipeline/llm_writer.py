@@ -622,8 +622,46 @@ STORY_RULES = (
     "signs, labels, cutaways, effects or emojis.\n")
 
 
+JUDGE = ("You pick the better of two scripts for the same short vertical video. Better = every line is about the "
+         "title and follows from the one before, it sounds like natural speech, it's funnier or more surprising, and "
+         "the ending lands. Ignore the [brackets]. Answer with JSON only: {\"better\": 1 or 2, \"why\": \"a few "
+         "words\"}")
+
+
+def judge_pair(url, model, title, a, b, log=print):
+    """0 or 1: which of two drafts the model thinks is better (None when it can't say)."""
+    try:
+        r = llm.chat_json(url, model, JUDGE, f"Title: {title}\n\nScript 1:\n" + "\n".join(a)
+                          + "\n\nScript 2:\n" + "\n".join(b), 0.1, max_tokens=120)
+        n = int(float((r or {}).get("better")))
+        if n in (1, 2):
+            log(f"  [writer] judge: script {n} - {str(r.get('why') or '')[:80]}")
+            return n - 1
+    except Exception as exc:
+        log(f"  [writer] judge couldn't decide ({exc.__class__.__name__})")
+    return None
+
+
+def best_draft(url, model, title, drafts, lines, log=print):
+    """Pairs, winners against each other (a small knock-out): the model judges each pair, the code score decides
+    when it can't. Drafts under 60 % of the lines never win."""
+    ok = [d for d in drafts if len(d) >= max(3, int(lines * 0.6))] or [max(drafts, key=len)]
+    while len(ok) > 1:
+        nxt = []
+        for i in range(0, len(ok) - 1, 2):
+            a, b = ok[i], ok[i + 1]
+            w = judge_pair(url, model, title, a, b, log)
+            if w is None:
+                w = 0 if score_script(a, 0, title, want=lines) >= score_script(b, 0, title, want=lines) else 1
+            nxt.append((a, b)[w])
+        if len(ok) % 2:
+            nxt.append(ok[-1])
+        ok = nxt
+    return ok[0]
+
+
 def story_script(url, model, title, character, set_info, lines, tone, extra, others, scenes, facts, hook_style, off,
-                 temperature, log=print, tools=""):
+                 temperature, log=print, tools="", kind="", drafts=4):
     """Story mode's script: one call, then the cleanup every script gets. tools: the kind's own bracket words
     (Party chaos: big-text facts, a search bar, things flung across the room) - allowed on top of the story's."""
     rules = STORY_RULES if not tools else STORY_RULES.replace(
@@ -642,8 +680,12 @@ def story_script(url, model, title, character, set_info, lines, tone, extra, oth
             + f"Tone: {tone}. Exactly {int(lines)} lines.\n"
             + (f"The kind of video: {extra}\n" if extra else "")
             + (f"True facts you can use (say them simply):\n{facts[:1000]}\n" if facts else "")
+            + examples_note(kind, title, others)
             + "Write the script now.")
-    out, _ = _draft(url, model, system, user, temperature, lines, others, character)
+    # several drafts (a little warmer and cooler around the asked temperature), the model picks the best in pairs
+    temps = [temperature, max(0.3, temperature - 0.15), min(1.2, temperature + 0.1), temperature][:max(1, int(drafts))]
+    outs = [_draft(url, model, system, user, tp, lines, others, character)[0] for tp in temps]
+    out = best_draft(url, model, title, outs, lines, log) if len(outs) > 1 else outs[0]
     if len(out) < max(3, int(lines * 0.6)):
         log(f"  [writer] only {len(out)} of {lines} lines - writing it once more")
         again, _ = _draft(url, model, system, user + f"\nWrite ALL {int(lines)} lines.", temperature, lines, others,
@@ -656,10 +698,19 @@ def story_script(url, model, title, character, set_info, lines, tone, extra, oth
     return out if scenes == "move" else stay_put(out)
 
 
+def examples_note(kind, title, others):
+    """The 2 example scripts closest to this video (examples.py) - "" when there are none or it fails."""
+    try:
+        import examples
+        return examples.note(kind or "", title, (others[0]["name"] if others else ""))
+    except Exception:
+        return ""
+
+
 def generate_script(url, model, title, character, set_info, lines=6, tone="funny", extra="", temperature=0.85,
                     others=None, polish=True, scenes="auto", explain=False, brainrot=None, hook_style=None,
                     steps=True, facts_first=True, visual=True, game=True, extras=None, story=False, story_tools="",
-                    log=print):
+                    kind="", drafts=4, log=print):
     """others: the other main characters in the video, [{"name", "about"}] - they get some lines too.
     scenes: "stay" (one place), "move" (the story travels: 1-3 [@ place] changes) or "auto" (only when it moves).
     brainrot: the words to use (pick_brainrot_words) - the brain rot style is added to the writer's extra notes.
@@ -687,7 +738,7 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
         facts = research(title, log, url, model)[1] if facts_first or names_someone(title) else ""
         return story_script(url, model, title, character, set_info, lines, tone, extra, others, scenes, facts,
                             hook_style, off | (set(templates.HUD_EXTRAS) - set(extras or ())), temperature, log,
-                            tools=story_tools)
+                            tools=story_tools, kind=kind, drafts=drafts)
     system = writer_system(title, tone, extra, scenes, explain, others, hook_style)
     facts, plan = "", None
     if steps:
@@ -712,7 +763,7 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
     user = (
         f"Video title: {title}\n"
         f"Character: {character.get('name', 'the character')}. {character.get('about', '')} {bits_note(character)}\n"
-        + name_rule(character) + "\n"
+        + name_rule(character) + "\n" + examples_note(kind, title, others)
         + ("Other main characters in this video (they talk too - give each of them a few lines, reacting to and "
            "talking with the main character). Start each of their lines with EXACTLY the name shown here and a "
            "colon, even if the description calls them something else:\n"

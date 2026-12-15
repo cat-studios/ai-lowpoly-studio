@@ -3950,3 +3950,25 @@ rendered in production)
   same (her eyes were already 256 px; the face is ~150 px wide at 540x960).
 - Production animation test (`zz_test_anim_life`): Mom talks with gestures and Lavender turns to listen; the test
   script lacked `co_star: True`, so "{co}:" was read aloud (test bug).
+
+## Example scripts, 4 drafts judged, local models compared (2026-12-15, the user: "all 3", and "show me what scripts
+to add for the local model to use as examples before, or let them be edited"; no cloud / big server: "I don't want to
+rely on cloud too much", the brother's server is down; `tests/test_examples.py`; writer runs live in dev)
+- `pipeline/examples.py`: `assets/examples/starters.json` (polished from production's past scripts - in the repo
+  once the user approves them) and `assets/examples/examples.json` (gitignored: the user's own list once saved on
+  Settings - it replaces the starters). `pick(kind, title, n=2, co_star)` = same kind first, then shared title words;
+  an example with `{co}` (a co-star's lines) only for videos with a co-star and the other way round. `note()` = the
+  block the writer gets ("match their voice, line length, rhythm... never reuse their topic"), `{co}` -> the co-star.
+- `llm_writer.examples_note` in Story mode's prompt and the steps path's draft prompt; `generate_script(kind=)`
+  (make_web passes the template).
+- **4 drafts judged** (Story mode, Settings `story.drafts` default 4, "↳ Drafts to choose from"): temperatures around
+  the asked one; `best_draft` = a knock-out of `judge_pair` calls (the model: "which is the better short video",
+  JSON `better` + `why`, logged), the code `score_script` when it can't say; drafts under 60 % of the lines never
+  win. Live: gemma3:12b, 4 drafts + 3 judgings = 89 s.
+- **Settings -> ✍ Example scripts** (`examplesEditor`, `GET/PUT /api/examples` in settings_web): title, kind,
+  script, from, 🗑, ➕, 💾 (its own save; the Save bar is hidden there).
+- **Local models compared** (same 4 titles, one draft, examples on): production's writer
+  `eriktonon/deepseek-v4.1-flash-1017` was the weakest (made-up facts: glowing axolotls, a glowworm eating its own
+  tail; a toaster script that didn't follow); `mimo-v2.6:9b` and `gemma3:12b` (pulled 2026-12-15 with the user's OK,
+  8.1 GB) both wrote coherent, funny scripts with mostly true facts - gemma's facts best (dinoflagellates,
+  lanternfish), ~20 s a draft vs mimo's ~4 s. The model is the user's choice (Settings -> AI models).
