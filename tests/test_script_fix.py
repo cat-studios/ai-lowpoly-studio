@@ -64,5 +64,93 @@ class Improve(unittest.TestCase):
             run("x", lines=SCRIPT[5:])
 
 
+# the user's own script and what gemma3:12b answered, word for word (production, 2026-12-16)
+LONG_DAY = """[sad] You look so drained, nya.
+[pat] Come here, you need a recharge.
+[happy] I'm making you a cozy nest!
+[point] It’s all your favourite things, see?
+[surprised] Oh dear, it's overflowing with plushies!
+[think] Maybe a little less… fluff?
+[wide] I’ll shrink the nest down, just a bit.
+[emote: sweat] Whoops, it got really small.
+[happy] It’s… a tiny pillow for your nose!
+[emote: heart] All better now, right?
+[sad] You look so drained, nya.""".split("\n")
+BARE = [ln.split("] ")[1].replace("nest", "pile") for ln in LONG_DAY]
+NEST = "nest doesn't make sense and should be reworded. Think puppyboy what would a puppy want, not a nest of course"
+MISSING = "that is good but it's missing brackets"
+STAGED = ["[Start video, Lavender is building a pile of plushies]"] + BARE[:-1] + ["[End video, Lavender winks]"]
+MOM = ["[wide] Who's at the door?", "[+mom enter] Oh no.", "[angry] Mom: You forgot your lunch!", "[sad] I'm thirty, mom."]
+KEPT = SF.keep_brackets
+
+
+def bare(lines):
+    return [SF.re.sub(r"\[[^\]]*\]\s*", "", ln) for ln in lines]
+
+
+class Brackets(unittest.TestCase):
+    def test_the_users_script_keeps_its_directions(self):
+        out, _ = run("\n".join(BARE), NEST, LONG_DAY)
+        self.assertEqual(out, [ln.replace("nest", "pile") for ln in LONG_DAY])
+
+    def test_missing_brackets_are_asked_for_and_added(self):
+        words = {str(n): w for n, w in enumerate(["sad", "wave", "happy", "point", "surprised", "explodes", "", "walk_to"], 1)}
+        with mock.patch.object(llm, "chat_json", return_value=words):
+            out, args = run("\n".join(STAGED), MISSING, BARE)
+        self.assertEqual(out, ["[sad] " + BARE[0], "[wave] " + BARE[1], "[happy] " + BARE[2], "[point] " + BARE[3],
+                               "[surprised] " + BARE[4]] + BARE[5:-1])
+        self.assertIn(SF.LW.STORY_WORDS, args[2])
+        self.assertNotIn("No new kinds", args[2])
+
+    def test_no_directions_at_all_leaves_the_script_alone(self):
+        for answer in ({"return_value": {}}, {"side_effect": ValueError("no json")}):
+            with mock.patch.object(llm, "chat_json", **answer), self.assertRaisesRegex(RuntimeError, "unchanged"):
+                run("\n".join(STAGED), MISSING, BARE)
+
+    def test_when_the_model_adds_them_nobody_asks_again(self):
+        with mock.patch.object(llm, "chat_json") as again:
+            out, _ = run("\n".join(LONG_DAY), MISSING, BARE)
+            self.assertEqual(out, LONG_DAY)
+            for note in ("less camera moves", "remove the brackets", "make it funnier"):
+                run("\n".join(BARE), note, BARE)
+        again.assert_not_called()
+
+    def test_the_model_s_own_choice_wins(self):
+        new = ["[scared] Who's at the door?"] + bare(MOM)[1:]
+        self.assertEqual(KEPT(MOM, new), new[:1] + MOM[1:])
+
+    def test_what_the_note_took_out_stays_out(self):
+        self.assertEqual(KEPT(MOM, ["Who's at the door?", "Oh no.", "I forgot my lunch!", "I'm thirty."], "take mom out of it"),
+                         ["[wide] Who's at the door?", "Oh no.", "I forgot my lunch!", "[sad] I'm thirty."])
+        dragon = ["[+dragon enter, scared] A dragon landed here.", "[hold: cup] My cup is hot.", "[hug dragon] I like it."]
+        self.assertEqual(KEPT(dragon, ["A pigeon landed here.", "My tea is hot.", "I like it."], "less dragon"),
+                         ["[scared] A pigeon landed here.", "My tea is hot.", "I like it."])
+        self.assertEqual(KEPT(LONG_DAY[:2], bare(LONG_DAY[:2]), "no patting please"), [LONG_DAY[0], BARE[1]])
+        self.assertEqual(KEPT(LONG_DAY[:2], bare(LONG_DAY[:2]), "remove the brackets"), BARE[:2])
+        self.assertEqual(KEPT(LONG_DAY[:2], bare(LONG_DAY[:2]), "don't remove the brackets"), LONG_DAY[:2])
+
+    def test_entrances_and_labels(self):
+        self.assertEqual(KEPT(MOM, bare(MOM)), MOM)
+        self.assertEqual(KEPT(MOM, [b.replace("Mom: ", "") for b in bare(MOM)]), MOM)
+        # the cleanup brings a speaker on by itself: not twice, and not as someone solid
+        ghost = ["[+past_self appear ghost, sad] Past Self: You left me.", "[scared] Oh."]
+        self.assertEqual(KEPT(ghost, ["[+past_self enter] Past Self: You left me.", "Oh."]), ghost)
+        self.assertEqual(KEPT(MOM, ["Who's at the door?", "Oh no.", "[+mom enter] Mom: You forgot your lunch!", "I'm thirty, mom."]), MOM)
+        # her entrance line is gone, or the model gave it another mood: she still comes on
+        self.assertEqual(KEPT(MOM, ["[sad] Who's at the door?", "[happy] Oh no.", "[angry] Mom: You forgot your lunch!"])[2],
+                         "[+mom enter, angry] Mom: You forgot your lunch!")
+
+    def test_lines_added_and_dropped(self):
+        new = BARE[:2] + ["Something brand new happens."] + BARE[2:5] + BARE[7:]
+        out = KEPT(LONG_DAY, new)
+        self.assertEqual(out[2], new[2])
+        self.assertEqual([x.split("] ")[0] for x in out if "[" in x], [x.split("] ")[0] for x in LONG_DAY[:5] + LONG_DAY[7:]])
+
+    def test_moved_by_the_model_isnt_doubled(self):
+        old = ["[hold: cup] Look, a cup.", "[happy] It is my cup."]
+        new = ["Look, a cup.", "[hold: cup] It is my cup."]
+        self.assertEqual(KEPT(old, new), new)
+
+
 if __name__ == "__main__":
     unittest.main()
