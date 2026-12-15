@@ -1426,13 +1426,14 @@ LIE_ROLL, LIE_LIFT, LIE_HEAD = 1.5708, 0.17, -0.35
 LIE_ARM_LOW = (-1.3, 0.3, 1.5)                 # the arm under her head (arm, raise, elbow)
 
 
+FRONT_BODY = 0.3        # ...the studio body's big cartoon head
 FRONT = 0.16            # m: how far her toes / chest stick out in front of her feet's middle
 
 
 def root_at(p):
     """Where her root (between her feet) is: pitched over forwards she tips over her toes, so it rises by as much as
-    they'd sink into the floor."""
-    return p["loc"] + Vector((0, 0, p.get("lift", 0.0) + FRONT * math.sin(p.get("pitch", 0.0))))
+    they'd sink into the floor ("front": someone else's, a cast person's is scaled)."""
+    return p["loc"] + Vector((0, 0, p.get("lift", 0.0) + p.get("front", FRONT) * math.sin(p.get("pitch", 0.0))))
 
 
 def lying_shadow(p):
@@ -3601,13 +3602,22 @@ ELL, ELL_WRIST = (-0.6, 2.4, 1.2, 1.45), -0.98       # solved: index up, thumb t
 def a_trip(p, t, T, seg):
     """Trips and falls flat on her face: the foot catches, two running steps with her arms flailing, the whole body
     tips over and slaps down on the floor, bounces once, her feet flop down after her. She stays down.
-    Pitch (the whole body about her toes) isn't sprung: a fall speeds up and stops dead."""
-    if "_trip" not in seg:
-        seg["_trip"] = trip_side(seg)
-    on = smooth(min(1.0, t / TRIP_CATCH))
+    Pitch (the whole body about her toes) isn't sprung: a fall speeds up and stops dead. set_falls chose which way
+    ("_trip"); with no room anywhere she only stumbles and catches herself."""
+    fall = seg.get("_trip")
     u = clamp((t - TRIP_CATCH) / (TRIP_LAND - TRIP_CATCH))
-    p["yaw"] += TRIP_TURN * seg["_trip"] * on             # across the frame: straight at the lens she's only a head
-    p["loc"] = p["loc"] + Vector((math.sin(p["yaw"]), -math.cos(p["yaw"]), 0.0)) * (0.3 * clamp(t / TRIP_LAND))
+    flail = math.sin(t * math.tau * 3.2)
+    up = {**arm("R", (-0.5, 1.6 + 0.4 * flail, 0.9, 0.5)), **arm("L", (-0.5, 1.6 - 0.4 * flail, 0.9, 0.5)), "lean": 0.25,
+          "nod": -0.2, "earL": -0.4, "earR": -0.4}
+    if not fall:
+        rest(p, t, T, seg, 1.0 - smooth((t - 1.0) / 0.4))
+        put(p, keyed(t, [(0.0, REST), (0.22, up), (TRIP_CATCH, up), (1.0, REST)]), 1.0)
+        step = math.sin(clamp(t / 0.9) * math.pi)
+        p["legL"], p["legR"], p["kneeL"], p["kneeR"] = -0.5 * step, 0.35 * step, 0.4 * step, 0.5 * step
+        return
+    p["fall"], p["cam_yaw"] = fall[0], 0.0                # the cameras stay in front, they don't turn with the fall
+    p["yaw"] = lerp_angle(p["yaw"], fall[0], smooth(min(1.0, t / TRIP_CATCH)))
+    p["loc"] = p["loc"] + Vector((math.sin(p["yaw"]), -math.cos(p["yaw"]), 0.0)) * (fall[1] * clamp(t / TRIP_LAND))
     b = t - TRIP_LAND
     p["pitch"] = math.pi / 2 * u ** 2.2
     if b > 0:
@@ -3621,26 +3631,39 @@ def a_trip(p, t, T, seg):
     twitch = 0.35 * math.sin(math.pi * clamp((b - 1.0) / 0.35))                   # ...and one foot twitches
     p["kneeL"] += 1.15 * flop
     p["kneeR"] += 0.9 * flop + twitch
-    flail = math.sin(t * math.tau * 3.2)
-    up = {**arm("R", (-0.5, 1.6 + 0.4 * flail, 0.9, 0.5)), **arm("L", (-0.5, 1.6 - 0.4 * flail, 0.9, 0.5)), "lean": 0.25,
-          "nod": -0.2, "earL": -0.4, "earR": -0.4}
     put(p, keyed(t, [(0.0, REST), (0.22, up), (TRIP_CATCH, up), (TRIP_LAND - 0.08, {**SPLAT, "nod": -0.15}),
                      (TRIP_LAND + 0.1, SPLAT)]), 1.0)
 
 
 TRIP_CATCH, TRIP_LAND = 0.5, 0.95                         # s: the fall starts, she hits the floor
-TRIP_TURN = 0.8
+TRIP_TURN = 0.8                                           # across the frame: straight at the lens she's only a head
 # arms flung out flat on the floor: `rot` turns the elbows into that plane (bent forwards = into the floor)
 SPLAT = {"armR": 0.0, "raiseR": 2.0, "rotR": 1.5, "elbowR": 0.5, "armL": 0.0, "raiseL": 1.7, "rotL": 1.5, "elbowL": 0.7}
 
 
-def trip_side(seg):
-    """+1 / -1: the side with more room on the floor for her to fall to (furniture: OBST)."""
-    def room(s):
-        a = seg["y0"] + TRIP_TURN * s
-        at = [(seg["p0"].x + math.sin(a) * d, seg["p0"].y - math.cos(a) * d) for d in (0.6, 1.2, 1.8)]
-        return min([0.6] + [math.hypot(x - ox, y - oy) - r for x, y in at for ox, oy, r in OBST])
-    return 1 if room(1) >= room(-1) else -1
+def fall_path(at, blocks, first=1):
+    """(yaw, metres she slides on, floor points under her body) of the first way to fall that is free of blocks
+    [(x, y, radius)] and the room's side walls: the full fall, then one on the spot. None = no room. Always towards the
+    camera's side (yaw 0 = the lens), so her feet end is never what's filmed. first: -1 tries her right side first."""
+    room = EP.get("set_recipe") or {}
+    side = float((room.get("room") or [14.0])[0]) / 2 - 0.3 if room.get("indoor") else 1e9
+    for slide in (0.3, 0.0):
+        for a in (TRIP_TURN, -TRIP_TURN, 1.15, -1.15):
+            a *= first
+            pts = [(at.x + math.sin(a) * d, at.y - math.cos(a) * d) for d in (0.5, 0.8, 1.1, 1.4, 1.65 + slide)]
+            if all(abs(x) < side and not any(math.hypot(x - bx, y - by) < r + 0.25 for bx, by, r in blocks)
+                   for x, y in pts):
+                return a, slide, pts
+    return None
+
+
+def set_falls(segs, blocks_of, first_of=lambda s: 1):
+    """Each trip's "_trip": chosen once per line (its later beats carry on the first one's, see carry_on)."""
+    prev = None
+    for s in segs:
+        if s["anim"] == "trip":
+            s["_trip"] = prev if s.get("_t0") else fall_path(s["p0"], blocks_of(s), first_of(s))
+            prev = s["_trip"]
 
 
 def a_dust_off(p, t, T, seg):
@@ -4717,6 +4740,46 @@ def _held_shots():
     return held
 
 
+def _in_the_way(who):
+    """blocks for fall_path: the furniture, the other main characters and the things beside her at that moment."""
+    def blocks(s):
+        out = list(OBST)
+        for w, tr in TRACKS.items():
+            if w != who:
+                out += [(q.x, q.y, 0.3) for g in tr["segs"] if g["shot"] == s["shot"] for q in (g["p0"], g["p1"])]
+        there = {}
+        for sh in SHOTS[:s["shot"] + 1]:
+            for e in sh.get("events") or []:
+                if e.get("do") in ("vanish", "exit", "hold"):
+                    there.pop(e.get("who"), None)
+                elif isinstance(e.get("to"), (list, tuple)) and len(e["to"]) >= 2:
+                    there[e.get("who")] = (float(e["to"][0]), float(e["to"][1]), 0.45)
+        return out + list(there.values())
+    return blocks
+
+
+def _drop_held():
+    """She can't hold on to anything while she falls (it ended up in the floor, her cat under her): it drops out of
+    her hand when her foot catches and stands on the floor beside her, on the side she doesn't fall to."""
+    held = {}
+    for si, sh in enumerate(SHOTS):
+        evs = sh.setdefault("events", [])
+        for e in evs:
+            if e.get("do") == "hold" and e.get("who") != "balloons":
+                held[e.get("who")] = True
+            else:
+                held.pop(e.get("who"), None)
+        seg = next((g for g in TRACKS[PRIMARY]["segs"] if g["shot"] == si and g.get("_trip") and not g.get("_t0")), None)
+        if seg and held:
+            s_ = -1 if seg["_trip"][0] > 0 else 1
+            evs += [{"who": w, "do": "fall", "dropped": True, "at": TRIP_CATCH * 0.5, "duration": 0.35,
+                     "to": [seg["p0"].x + s_ * (0.75 + 0.35 * k), seg["p0"].y + 0.15]} for k, w in enumerate(held)]
+            held.clear()
+
+
+for who in TRACKS:
+    set_falls(TRACKS[who]["segs"], _in_the_way(who))
+_drop_held()
 HELD = _held_shots()
 LIFTERS = ("balloon", "kite", "umbrella", "parachute")        # things she can hang from while floating
 
@@ -4766,7 +4829,7 @@ def selfie_pose(p, t, seg):
 SELFIE_ARM = {"armR": -0.85, "raiseR": 0.35, "rotR": 0.0, "elbowR": 0.05}
 
 
-FACE_ANIMS = {"think", "facepalm", "sneeze", "blow_kiss"}     # the right hand to her face: with a thing in it, it hid her
+FACE_ANIMS = {"think", "facepalm", "sneeze", "blow_kiss", "loser_l"}   # the right hand at her face: a thing in it hid her
 
 
 def holding_pose(p, t, seg):
@@ -4845,6 +4908,8 @@ for who, tr in TRACKS.items():
                 p["hat"] = shot.get("hat")
             if who == PRIMARY and shot.get("emote"):
                 p["emote"] = (shot["emote"], emote_amount(t, T) * EMOTE_SCALE.get(shot.get("camera"), 1.0))
+            if not isinstance(R, VRoidRig):
+                p["front"] = FRONT_BODY
             if isinstance(R, VRoidRig):
                 hand_shapes(p, s["anim"], who == PRIMARY and s["shot"] in HELD)
                 R.write(p, fr)
@@ -4858,7 +4923,9 @@ for who, tr in TRACKS.items():
                     R.shadow.scale = (1e-4,) * 3
                     R.shadow.keyframe_insert("scale", frame=fr)
             tr["loc"][fr] = p["loc"].copy()
-            tr["yaw"][fr] = p["yaw"]
+            tr["yaw"][fr] = p.get("cam_yaw", p["yaw"])
+            if "fall" in p:
+                tr.setdefault("fall", {})[fr] = p["fall"]
 char_loc = TRACKS[PRIMARY]["loc"]
 
 
@@ -5103,6 +5170,11 @@ for si, shot in enumerate(SHOTS):
         off = Vector((off.x * SP["head_dist"], off.y * SP["head_dist"], off.z))
     f0, n = shot_info[si]["f0"], shot_info[si]["n"]
     f1 = f0 + n - 1
+    seat_ = SEATS.get(si)
+    seat_front = Vector((math.sin(seat_[1]), -math.cos(seat_[1]), 0.0)) if seat_ else None
+    fell = next((t_["fall"][f1] for t_ in [SP] + list(CAST_TRACKS.values()) if f1 in t_.get("fall", {})), None)
+    if fell is not None:                     # someone lies on the floor: never filmed from the feet end
+        seat_front = Vector((math.sin(fell), -math.cos(fell), 0.0))
     if SP is not TRACKS[PRIMARY] and SP.get("yaw"):
         # she talks to the camera, so her cameras sit on the camera side (-y). Someone else who speaks faces the
         # person they talk to: turn the camera offset with them, or it films the back of their head - and swing it
@@ -5118,6 +5190,8 @@ for si, shot in enumerate(SHOTS):
         for da in (0.0, 0.5, -0.5, 0.9, -0.9, 1.3, -1.3, 1.7, -1.7):
             a = a0 + da
             o = Vector((off.x * math.cos(a) - off.y * math.sin(a), off.x * math.sin(a) + off.y * math.cos(a), off.z))
+            if fell is not None and _behind_seat(o, seat_front):
+                continue
             cam_at = sp_at + Vector((o.x, o.y, 0.0))
             # someone is in the way when they stand nearer the lens than the speaker and inside the frame's width (a
             # vertical frame is narrow: ~0.3 rad each side) - "0.55 m off the sight line" let her back fill half of
@@ -5128,8 +5202,6 @@ for si, shot in enumerate(SHOTS):
                 break
         off = best_off or Vector((off.x * math.cos(a0) - off.y * math.sin(a0),
                                   off.x * math.sin(a0) + off.y * math.cos(a0), off.z))
-    seat_ = SEATS.get(si)
-    seat_front = Vector((math.sin(seat_[1]), -math.cos(seat_[1]), 0.0)) if seat_ else None
     if seat_ and seat_[1] and SP is TRACKS[PRIMARY]:
         # on a sofa that faces another way than the usual camera side: the cameras turn with it
         a0 = seat_[1]
@@ -5299,6 +5371,9 @@ for si, shot in enumerate(SHOTS):
         x = max(-lim, min(lim, center.x + off.x))
         print(f"[cam] shot {si + 1} ({name}): too near a side wall - camera moved {abs(center.x + off.x - x):.1f} m in")
         off = Vector((x - center.x, off.y, off.z))
+    if fell is not None and not cut and _behind_seat(off, seat_front):
+        off = Vector((seat_front.x * 2.4, seat_front.y * 2.4, 1.8))
+        print(f"[cam] shot {si + 1} ({name}): moved round to the head end of the fall")
     cd = bpy.data.cameras.new(f"cam{si}")
     cd.lens = lens
     if not cut:

@@ -33,13 +33,14 @@ def moves():
     """The five moves and their helpers, lifted out of blender_build (it only imports inside Blender)."""
     want = {"clamp", "smooth", "lerp", "default_pose", "env", "wob", "vary", "bend", "settle", "rest", "a_idle", "keyed",
             "arm", "put", "REST", "FRONT", "root_at", "trip_side", "POKE", "FRONTS", "ELL", "TRIP_CATCH", "TRIP_TURN",
-            "SPLAT", "SKIRT_TOP", "SHOULDER"} | {"a_" + n for n in NEW}
+            "SPLAT", "SKIRT_TOP", "SHOULDER", "lerp_angle", "fall_path", "set_falls"} | {"a_" + n for n in NEW}
     def names(node):
         if isinstance(node, ast.FunctionDef):
             return {node.name}
         return {n.id for t in getattr(node, "targets", []) for n in ast.walk(t) if isinstance(n, ast.Name)}
     body = [n for n in ast.parse(SRC).body if names(n) & want]
-    ns = {"math": math, "random": random, "animlib": animlib, "Vector": Vec, "SHOTS": [], "FPS": 24, "OBST": []}
+    ns = {"math": math, "random": random, "animlib": animlib, "Vector": Vec, "SHOTS": [], "FPS": 24, "OBST": [],
+          "EP": {}}
     exec(compile(ast.Module(body, []), "blender_build", "exec"), ns)
     return ns
 
@@ -49,7 +50,7 @@ NS = moves()
 
 def pose(name, t, T=4.0, **seg):
     p = NS["default_pose"]()
-    s = dict(f0=1, p0=Vec(), y0=0.0, prev_same=False, next_same=False, **seg)
+    s = dict(dict(f0=1, p0=Vec(), y0=0.0, prev_same=False, next_same=False, _trip=(NS["TRIP_TURN"], 0.3)), **seg)
     NS["a_" + name](p, t, T, s)
     return p
 
@@ -92,6 +93,9 @@ class Cues(unittest.TestCase):
                 ("And then I tripped over the cable.", "trip"),
                 ("I fell flat on my face.", "trip"),
                 ("Dust myself off and go again.", "dust_off"),
+                ("And then I fell flat on my face.", "trip"),
+                ("I totally tripped and dropped the cake.", "trip"),
+                ("Nobody saw that!", "dust_off"),
                 ("You didn't see that.", "dust_off")):
             self.assertEqual(self.picked(line), want, line)
 
@@ -99,8 +103,82 @@ class Cues(unittest.TestCase):
         for line in ("We took a trip to Paris.", "I trip out every Monday.", "It was a long road trip.",
                      "I almost tripped on the stairs.", "He tripped the alarm.", "I tripped the breaker.",
                      "My stomach hurts.", "You lose heat through your head.", "The loser pays the bill.",
-                     "The dust on Mars is red.", "Volcanic dust settles slowly.", "Can I eat this?"):
+                     "I almost fell on my face.", "He fell on my face.", "If I fall flat on my face, laugh.",
+                     "What if I tripped over it?", "I never tripped on it.", "I tripped over my words.",
+                     "Nobody saw that coming.", "You didn't see that coming!", "He laughed so hard he cried.",
+                     "You laugh too much.", "A belly laugh burns calories.", "The dust on Mars is red.",
+                     "Volcanic dust settles slowly.", "Can I eat this?"):
             self.assertNotIn(self.picked(line), NEW, line)
+
+
+    def test_the_whole_line_counts_not_one_beat(self):
+        shots = [{"action": "idle", "beat_group": 1, "line": x} for x in ("I tripped over", "my own words")]
+        D.gestures(shots)
+        self.assertEqual([s["action"] for s in shots], ["idle", "idle"])
+
+    def test_not_in_mid_air(self):
+        shots = [{"action": "float_up", "line": "Up we go"}, {"action": "idle", "line": "I tripped over a cloud."},
+                 {"action": "land", "line": "Down."}, {"action": "idle", "line": "I tripped over a cat."}]
+        D.gestures(shots)
+        self.assertEqual([s["action"] for s in shots], ["float_up", "idle", "land", "trip"])
+
+
+class Written(unittest.TestCase):
+    """The script writer is told about them, in both modes."""
+    def test_both_prompts(self):
+        import llm_lines
+        import llm_writer
+        for text in (llm_writer.STORY_RULES, llm_lines.writer_system("Why is the floor wet?")):
+            for n in NEW:
+                self.assertIn(n, text)
+            self.assertIn("at most once a video", text)
+        full = llm_lines.writer_system("Why is the floor wet?")
+        self.assertIn("actions: ", full)
+        self.assertIn("dust_off", re.search(r"actions: (.*)", full).group(1))
+
+
+class Brackets(unittest.TestCase):
+    def test_a_trip_can_be_a_place(self):
+        for place in ("school trip", "road trip"):
+            d, _ = autodirect.parse_directions(f"[@ {place}] We're off!", {"center"})
+            self.assertEqual(d.get("scene"), place)
+            self.assertNotIn("action", d)
+        d, _ = autodirect.parse_directions("[@ kitchen jump] Hi!", {"center"})
+        self.assertEqual((d["scene"], d["action"]), ("kitchen", "jump"))
+
+    def test_face(self):
+        for line, want in (("[trip] Ow!", "surprised"), ("[trip, angry] Ow!", "angry"), ("[angry, trip] Ow!", "angry"),
+                           ("[loser_l] The end is near.", "smug")):
+            s = directed("Hello there.\n" + line + "\nAnd then it was fine.")[1]
+            self.assertEqual(s["expression"], want, line)
+
+
+class AtRender(unittest.TestCase):
+    def test_a_short_line_runs_until_she_lands(self):
+        import run_episode as R
+        shots = [{"action": "trip", "beat_group": 1, "duration": 0.5},
+                 {"action": "trip", "beat_group": 1, "duration": 0.4},
+                 {"action": "idle", "beat_group": 2, "duration": 0.4}, {"action": "trip", "duration": 3.0},
+                 {"action": "idle", "duration": 0.6, "events": [{"who": "mom", "do": "trip"}]}]
+        R.hold_falls(shots)
+        self.assertEqual([s["duration"] for s in shots], [0.5, 1.1, 0.4, 3.0, 1.6])
+
+    def test_no_trip_in_the_air(self):
+        import run_episode as R
+        from unittest import mock
+        ep = {"set": "sky", "shots": [{"action": "trip", "line": "Oops"}]}
+        def embed(sub):
+            sub["set_recipe"] = {"air": "sky", "motion": "float", "marks": {"center": [0, 0]}}
+        with mock.patch.object(R, "embed_set", embed):
+            self.assertEqual(R.segment_episode(ep, "sky", [0], True)["shots"][0]["action"], "float")
+
+    def test_cutaway_people_by_whole_words(self):
+        import run_episode as R
+        for text, want in (("a man in a striped shirt", "appear"), ("a man dancing", "dance"),
+                           ("a man jumping", "jump")):
+            ep = {"title": "x", "cast": {}, "shots": [{"line": "That man again", "cutaway": text}]}
+            R.resolve_cutaways(ep)
+            self.assertEqual(ep["shots"][0]["events"][0]["do"], want, text)
 
 
 class Framing(unittest.TestCase):
@@ -130,6 +208,11 @@ class TripIsFilmedWhole(unittest.TestCase):
                 self.check(directed(lines % cam, simple=simple))
         for template_camera in ("selfie", "pov"):
             self.check(directed(lines % "", camera=template_camera))
+
+    def test_a_guests_fall_too(self):
+        shots = directed("Hello there.\n[+mom enter] Mom: Hi.\n[closeup, +mom trip] Watch out!\nAnd then it was fine.")
+        s = next(s for s in shots if any(e["do"] == "trip" for e in s.get("events", [])))
+        self.assertIn(s["camera"], FULL_BODY)
 
     def test_stays_down_for_the_line_and_is_up_on_the_next(self):
         shots = directed("Hello there.\n[trip] I was running to the door with a huge cake and a tiny dog in my arms."
@@ -172,12 +255,33 @@ class Poses(unittest.TestCase):
         self.assertAlmostEqual(z, NS["FRONT"], 3)       # raised by how far her front sticks out
         self.assertEqual(NS["root_at"](NS["default_pose"]()).z, 0.0)
 
-    def test_falls_to_the_side_with_room(self):
-        seg = dict(p0=Vec(), y0=0.0)
-        NS["OBST"][:] = [(0.9, -0.8, 0.5)]              # a table on her left
-        self.assertEqual(NS["trip_side"](seg), -1)
-        NS["OBST"][:] = []
-        self.assertEqual(NS["trip_side"](seg), 1)
+    def test_falls_where_there_is_room(self):
+        turn, path = NS["TRIP_TURN"], NS["fall_path"]
+        far = [(2.1 * math.sin(a), -2.1 * math.cos(a), 0.05) for a in (turn, -turn, 1.15, -1.15)]
+        self.assertEqual(path(Vec(), [])[:2], (turn, 0.3))
+        self.assertEqual(path(Vec(), [(0.9, -0.8, 0.5)])[0], -turn)                # a table, or someone, on her left
+        self.assertEqual(path(Vec(), far)[1], 0.0)                                  # only a shorter fall fits
+        self.assertIsNone(path(Vec(), [(0.8, -0.6, 0.5), (-0.8, -0.6, 0.5)]))
+        NS["EP"]["set_recipe"] = {"indoor": True, "room": [8, 6]}                  # right beside the left wall
+        self.assertEqual(path(Vec((3.3, 0.0, 0.0)), [])[0], -turn)
+        NS["EP"].clear()
+
+    def test_no_room_is_a_stumble(self):
+        for t in (0.3, 0.8, 1.5, 3.0):
+            p = pose("trip", t, _trip=None)
+            self.assertFalse(p.get("pitch"))
+        self.assertLess(abs(p["raiseR"]), 0.4)
+
+    def test_one_fall_for_the_whole_line(self):
+        segs = [dict(anim="trip", p0=Vec()), dict(anim="trip", p0=Vec(), _t0=1.0), dict(anim="idle", p0=Vec())]
+        blocks = iter([[(0.9, -0.8, 0.5)], []])
+        NS["set_falls"](segs, lambda s: next(blocks))
+        self.assertEqual(segs[0]["_trip"], segs[1]["_trip"])
+        self.assertNotIn("_trip", segs[2])
+
+    def test_camera_ignores_the_fall(self):
+        p = pose("trip", 2.0)
+        self.assertEqual((p["cam_yaw"], p["fall"]), (0.0, NS["TRIP_TURN"]))
 
     def test_held_moves_hold_and_the_others_settle(self):
         for n in ("finger_poke", "loser_l"):

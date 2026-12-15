@@ -1231,12 +1231,13 @@ GESTURE_CUES = [
     ("show_small", re.compile(r"\b(tiny|teeny|microscopic|miniature|little bit|smaller|smallest|so small|this small|"
                               r"a pinch|barely)\b", re.I)),
     # lifelike gestures (2026-12-09) - before the head shake, which would take "I don't know"
-    ("trip", re.compile(r"\bi (?:\w+ ){0,2}(?<!almost )(?<!nearly )(?<!never )tripped(?= (?:over|on|and|again)\b|[.!?,]|$)"
-                        r"|\b(?:fell|fall) (?:flat )?on my face\b|\bi (?:just )?face-?plant", re.I)),
+    ("trip", re.compile(r"\b(?<!if )(?<!when )i (?:(?!almost|nearly|never|could|would|might|may|will|always)\w+ ){0,2}"
+                        r"(?:tripped(?! (?:over|on) (?:\w+ ){1,2}words?\b)(?= (?:over|on|and|again)\b|[.!?,]|$)"
+                        r"|(?:fell|fall) (?:flat )?on my face\b|face-?plant)", re.I)),
     ("dust_off", re.compile(r"\b(dust(?:ing|ed)? (?:myself|yourself|me) off|brush(?:ing|ed)? myself off|"
-                            r"(?:nobody|no one|you didn't) (?:saw|see) that)\b", re.I)),
-    ("belly_laugh", re.compile(r"\b(can't stop laughing|laugh(?:ing|ed)? (?:so|too) (?:hard|much)|belly laugh|in stitches|"
-                               r"(?:sides|tummy|stomach) hurts? from laughing)\b", re.I)),
+                            r"(?:nobody|no one|you didn't) (?:saw|see) that(?=\s*(?:[.!?,]|$)))", re.I)),
+    ("belly_laugh", re.compile(r"(?:^\W*|\bi )can't stop laughing\b|\b(?<!if )i(?:'m| am| was)? laugh(?:ing|ed) "
+                               r"(?:so|too) (?:hard|much)\b|\bmy (?:sides|tummy|stomach) hurts? from laughing\b", re.I)),
     ("loser_l", re.compile(r"\b(sucks to be you|skill issue|(?:bye|later|see ya|nice try|what a),? losers?)\b|"
                            r"^\W*losers?\s*[!.]", re.I)),
     ("finger_poke", re.compile(r"\b(um+,? (?:can|could|may|would) (?:i|you)|i was wondering if|if that's okay with you|"
@@ -1371,15 +1372,24 @@ def gestures(shots):
             and not s.get("cutaway") and not s.get("want") and not s.get("both")]
     budget = max(3, round(len(idle) * MAX_GESTURE_SHARE))
     prev = None
+    up, said = False, {}                 # in the air after this shot; each script line whole
+    air = []
+    for s in shots:
+        up = s.get("action") == "float_up" or (up and s.get("action") != "land")
+        air.append(up)
+        said[s.get("beat_group")] = f"{said.get(s.get('beat_group'), '')} {s.get('line', '')}".strip()
     for k in idle:
         if budget <= 0:
             break
         text = shots[k].get("line", "")
+        whole = text if shots[k].get("beat_group") is None else said[shots[k]["beat_group"]]
         line_start = k == 0 or shots[k].get("beat_group") is None \
             or shots[k - 1].get("beat_group") != shots[k].get("beat_group")
         # "first / second..." counts only at the start of a script line ("...for a second." was a count)
         g = next((g for g, rx in GESTURE_CUES if g in catalog.ANIMS and (m := rx.search(text))
-                  and not (g == "count_off" and m.group(1) and not line_start)), None)
+                  and not (g == "count_off" and m.group(1) and not line_start)
+                  # a fall: the whole line decides ("I tripped over | my words"), and never in mid-air
+                  and not (g == "trip" and (air[k] or not rx.search(whole)))), None)
         if g and g != prev:
             shots[k]["action"] = g
             if g == "show_big" and shots[k].get("camera") in CLOSE_CAMS:
@@ -2074,11 +2084,17 @@ ROOMY = ("wave", "blow_kiss", "clap", "celebrate", "point", "dance", "spin", "st
 FRAMED = {"finger_poke": "waist", "belly_laugh": "waist", "dust_off": "waist", "loser_l": "closeup"}
 
 
+MOVE_FACES = {"finger_poke": "blush", "belly_laugh": "happy", "loser_l": "smug", "trip": "surprised"}
+
+
 def trips(shots):
-    """A fall needs room: filmed whole (wide or medium) and still, even where the script or the template chose a close
-    camera. She stays down for the rest of her line and is up again at the next line's cut (there's no getting up)."""
+    """A fall (hers, a co-star's, a guest's) needs room: filmed whole (wide or medium) and still, even where the script
+    or the template chose a close camera. She stays down for the rest of her line and is up again at the next line's cut
+    (there's no getting up). The Void's moves keep their own face unless the brackets name one ("Ow!" read as happy)."""
     prev = None
     for s in shots:
+        if any(e.get("do") == "trip" for e in s.get("events") or []) and not s.get("cutaway"):
+            s.update(camera=s.get("camera") if s.get("camera") in ("wide", "medium") else "medium", move="static")
         carry = (prev and s.get("beat_group") is not None and s.get("beat_group") == prev.get("beat_group")
                  and not s.get("cutaway") and s.get("speaker") == prev.get("speaker"))
         if carry:
@@ -2087,10 +2103,17 @@ def trips(shots):
             if s.get("camera") not in ("wide", "medium"):
                 s["camera"] = "medium"
         else:
+            if s.get("action") in MOVE_FACES and not s.get("_set_expr"):
+                s["expression"] = MOVE_FACES[s["action"]]
             prev = None
             continue
+        if carry and not s.get("_set_expr"):
+            s["expression"] = prev.get("expression")
+        elif not s.get("_set_expr"):
+            s["expression"] = MOVE_FACES["trip"]
         s["move"] = "static"
         s.pop("to", None)
+        s.pop("both", None)                      # a two-shot is filmed across the pair: could be from her feet
         prev = s
 
 

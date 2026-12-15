@@ -1829,7 +1829,9 @@ def resolve_cutaways(ep, log=print):
         ev = {"who": who, "do": verb if cast[who].get("type") != "person" or verb in ("enter",) else "appear",
               "cutaway": True}
         if cast[who].get("type") == "person":
-            act = next((a for a in catalog.ANIMS if a in low and a not in subject), None)   # "the lost robot" isn't the robot dance
+            # whole words ("striped" had "trip" in it), not the subject's own: "the lost robot" isn't the robot dance
+            act = next((a for w in re.findall(r"[a-z_]+", low) for a in catalog._stems(w)
+                        if a in catalog.ANIMS and a not in subject), None)
             ev["do"] = act or "appear"
         shot["events"] = evs + [ev]
         log(f"  cutaway (shot {i + 1}): {text} -> {who} ({ev['do']})")
@@ -2575,6 +2577,25 @@ def home_bookends(ep, cfg):
     return added
 
 
+TRIP_S = 1.6           # seconds a fall needs: she hits the floor at 0.95, bounces, lies there
+
+
+def hold_falls(shots):
+    """A line with a fall in it runs on until she has landed ("Oops!" cut away while she was still in the air). Only
+    the line's last shot gets longer: its voice is one take."""
+    run = 0.0
+    for i, s in enumerate(shots):
+        line = s.get("beat_group")
+        if line is None or not i or shots[i - 1].get("beat_group") != line:
+            run = 0.0
+        dur = float(s.get("duration", 2.0))
+        if run or s.get("action") == "trip" or any(e.get("do") == "trip" for e in s.get("events") or []):
+            run += dur
+        last = line is None or i + 1 == len(shots) or shots[i + 1].get("beat_group") != line
+        if last and 0 < run < TRIP_S:
+            s["duration"] = round(dur + TRIP_S - run, 3)
+
+
 def segments(ep):
     """Consecutive shots that share a set -> one Blender pass each: [(set_id, [shot indexes])]."""
     out = []
@@ -2608,7 +2629,8 @@ def segment_episode(ep, sid, idxs, first):
             if sh.get("action") in ("walk_to", "run_to", "sneak_to"):
                 sh["action"] = "idle"
         falling = air and motion == "fall"            # skydiving: every shot is the falling pose
-        if air and not sh.get("actions") and (falling or sh.get("action", "idle") in ("idle", "walk_to", "run_to", "sneak_to", "turn")):
+        if air and not sh.get("actions") and (falling or sh.get("action", "idle") in (
+                "idle", "walk_to", "run_to", "sneak_to", "turn", "trip")):
             sh["action"] = "fall" if motion == "fall" else "float"      # no ground: fall or float instead
             sh.pop("to", None)
         shots.append(sh)
@@ -3114,6 +3136,7 @@ def main():
         shot["talk"] = round(talk, 3)
         shot["lead"] = round(AUDIO_LEAD + intro + extra, 3)
         shot["duration"] = max(float(shot.get("duration", 2.0)), AUDIO_LEAD + talk + TAIL_PAD) + intro + outro + extra
+    hold_falls(ep["shots"])
     ep["audio_lead"] = AUDIO_LEAD
     wavs += [(f"r{i}", w) for i, (w, _) in sorted(react.items())]       # her reactions go into the voice mix
     resolved = build / "resolved.json"
