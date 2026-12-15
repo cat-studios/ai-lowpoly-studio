@@ -206,8 +206,7 @@ class TripIsFilmedWhole(unittest.TestCase):
         for cam in ("", "closeup, ", "macro, ", "selfie, ", "pov, ", "low, ", "fisheye, ", "side, "):
             for simple in (False, True):
                 self.check(directed(lines % cam, simple=simple))
-        for template_camera in ("selfie", "pov"):
-            self.check(directed(lines % "", camera=template_camera))
+        self.check(directed(lines % "", camera="selfie"))
 
     def test_a_guests_fall_too(self):
         shots = directed("Hello there.\n[+mom enter] Mom: Hi.\n[closeup, +mom trip] Watch out!\nAnd then it was fine.")

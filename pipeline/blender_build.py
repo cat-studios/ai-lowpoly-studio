@@ -4936,6 +4936,9 @@ for who, tr in TRACKS.items():
                     R.shadow.keyframe_insert("scale", frame=fr)
             tr["loc"][fr] = p["loc"].copy()
             tr["yaw"][fr] = p.get("cam_yaw", p["yaw"])
+            if s["anim"] == "pat":               # how far down on your head her hand is (the POV camera gives under it)
+                up, down = animlib.ARM["pat_up"][0], animlib.ARM["pat_down"][0]
+                tr.setdefault("pat", {})[fr] = max(0.0, 1 - abs((p["armR"] - down) / (up - down)))
             if "fall" in p:
                 tr.setdefault("fall", {})[fr] = p["fall"]
 char_loc = TRACKS[PRIMARY]["loc"]
@@ -4985,7 +4988,7 @@ CAMS = {
     "silhouette": ((0.6, 3.0, 1.1),          "head", 35),     # low, from behind: she reads as a dark shape
     "lead":     ((0.5, 3.0, 1.55),           "head", 30),     # ahead of her walk, looking back (turned below)
     "selfie":   ((0.15, -0.95, 1.42),        "head", 24),     # her own phone: close, just below, her arm to the lens
-    "pov":      ((0.0, -1.45, 0.95),         "head", 26),     # the viewer's eyes (a pet, a friend on the sofa)
+    "pov":      ((0.0, -1.45, 1.25),         "head", 26),     # the viewer's eyes (a pet, a friend on the sofa)
     # from a cinematic duo Reel (2026-12-03): a wide lens right at her face (run_episode bends it into a fisheye),
     # and the two in profile face to face (with someone else; alone = her profile)
     "fisheye":  ((0.05, -0.7, 1.78),         "head", 14),     # a little above her eyes: the reference's wink angle
@@ -5168,6 +5171,10 @@ def in_way(to_sp, to_other, gap):
     return to_other.length < to_sp.length * 0.97 and to_sp.angle(to_other) <= gap
 
 
+# POV: the camera is your head. She leans in over you while she pats you, and part of the way on sad / loving lines;
+# between that it only breathes. The motion runs on over the cuts, so a POV video is one long look.
+POV_NEAR, POV_SOFT = 0.55, 0.15      # how much nearer she gets, as a share of the camera's distance
+pov_near = pov_up = 0.0
 SHOT_CAMS = []
 CAM_POS = {}         # frame -> camera position (particles fill the space the camera sees)
 for si, shot in enumerate(SHOTS):
@@ -5445,7 +5452,21 @@ for si, shot in enumerate(SHOTS):
                 print(f"[cam] shot {si + 1} ({name}): the glide is {'shorter' if glide_k else 'off'} - something in the way")
             if not glide_k:
                 move = "static"
-    if move == "static":
+    if name == "pov" and move == "static" and not cut:
+        pat = SP.get("pat", {})
+        want = POV_NEAR if f1 in pat else POV_SOFT if shot.get("expression") in ("sad", "blush") \
+            or shot.get("emote") == "heart" else 0.0
+        hop = max(loc_of[fr].z for fr in range(f0, f1 + 1)) - center.z     # she hops: never from under her skirt
+        for fr in range(f0, f1 + 1):
+            pov_near += (want - pov_near) * min(1.0, 3.5 / FPS)
+            pov_up += (hop - pov_up) * min(1.0, 8 / FPS)
+            dip = pat.get(fr, 0.0) * pov_near / POV_NEAR
+            cam.location = center + Vector((off.x * (1 - pov_near), off.y * (1 - pov_near), off.z + pov_up - 0.02 * dip))
+            cam.keyframe_insert("location", frame=fr)
+            CAM_POS[fr] = cam.location.copy()
+            cd.shift_y = HEADROOM["pov"] - 0.035 * dip + 0.004 * math.sin((fr - 1) / FPS * 1.6)
+            cd.keyframe_insert("shift_y", frame=fr)
+    elif move == "static":
         cam.location = center + off
         for fr in range(f0, f1 + 1):
             CAM_POS[fr] = (center + off).copy()

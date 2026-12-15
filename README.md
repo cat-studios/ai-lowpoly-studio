@@ -580,8 +580,8 @@ Create → ✍ Script → **Kind of video** steers the title ideas, the script a
   a calmer, slower voice, longer shots, rain and night, no gasps or jokes, and the last line goes back to the opening
   place and framing so the replay loops.
 - 🎴 **POV** - "POV: you're a scared puppy in a thunderstorm": you are someone in the story and she looks after you.
-  A POV card opens it (instead of the title), the camera is your eyes (low, she looks down at you), she pats your
-  head, and a battery ("YOU 12%") fills up as she helps.
+  A POV card opens it (instead of the title), the camera is your eyes from start to end (low, she looks down at
+  you; only a `[cutaway:]` you write leaves them), she leans in and pats your head, and a battery ("YOU 12%") fills up as she helps.
 - 🎙️ **Talk show** - she hosts a tiny late-night show with you as the guest: a game with silly stakes, puns, an
   awkward "...okay, that was bad" with a sweat drop, and a creepy-cute last line. Dark stage, a spotlight on her.
 - 🚶 **Walk and talk** - a stroll towards the camera: best with a co-star walking beside her, one telling funny

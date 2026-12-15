@@ -65,8 +65,8 @@ ARM = {
     "arms_wide":       (-0.5, 1.1, 1.0, 0.9),       # both: arms out wide, forearms up ("this big!", "huge")
     "hands_small":     (-1.0, 0.2, -0.45, 0.9),     # both: hands together in front of the chest ("tiny", a pinch)
     "finger_up":       (-0.8, 0.5, 0.9, 1.7),
-    "pat_up":          (-0.95, 0.25, -0.5, 0.45),   # reaching down to you, palm down (patting: with pat_down) -
-    "pat_down":        (-0.8, 0.25, -0.5, 0.3),
+    "pat_up":          (-1.8, 0.1, -0.8, 0.3),     # over your head, palm down (patting: with pat_down), seen from under it
+    "pat_down":        (-1.3, 0.1, -0.8, 0.2),     # (POV: the camera leans in) - clipcheck clean
     "hug_arms":        (-0.7, 1.1, 0.5, 1.2),      # both: arms round someone close in front (hands behind their back)
     "hug_open":        (-1.2, 0.85, 0.0, 0.45),    # both: arms held open to the lens ("come here", a hug for you)
     "hug_air":         (-1.25, 0.45, -0.85, 1.25),   # both: arms closed round nobody in front (hugging the viewer)
@@ -132,10 +132,10 @@ BUILTIN = {
                                         {"t": 2.0, "both": "hug_air", "head": "head_tilt", "body": "lean_forward"}],
                 "shake": [{"channel": "sway", "amount": 0.04, "speed": 2}]},
     # POV videos (2026-12-03): she reaches to the lens and pats your head
-    "pat": {"description": "Reaching out to you and patting your head, softly", "length": 0.6, "loop": True,
-            "keys": [{"t": 0.0, "R": "pat_up", "head": "head_tilt", "body": "lean_forward"},
-                     {"t": 0.3, "R": "pat_down", "head": "head_tilt", "body": "lean_forward"},
-                     {"t": 0.6, "R": "pat_up", "head": "head_tilt", "body": "lean_forward"}]},
+    "pat": {"description": "Reaching out to you and patting your head, softly", "length": 0.8, "loop": True,
+            "keys": [{"t": 0.0, "R": "pat_up", "head": "head_down", "body": "lean_forward"},
+                     {"t": 0.35, "R": "pat_down", "head": "head_down", "body": "lean_forward"},
+                     {"t": 0.8, "R": "pat_up", "head": "head_down", "body": "lean_forward"}]},
 }
 
 
