@@ -163,6 +163,11 @@ ANIMS = {
     "pom_poms": ("Cheerleader with pom-poms", False),
     "tennis": ("A tennis forehand", False),
     "peekaboo": ("Peekaboo: hands over her face, then open", False),
+    "finger_poke": ("Poke her fingertips together, so shy", False),
+    "belly_laugh": ("Laugh until her stomach hurts", False),
+    "loser_l": ("The loser L on her forehead", False),
+    "trip": ("Trip and fall flat on her face", False),
+    "dust_off": ("Dust off her skirt and shoulder", False),
 }
 MOVE_ANIMS = {k for k, (_, moves) in ANIMS.items() if moves}
 BUILTIN_ANIMS = set(ANIMS)       # hand-built in blender_build (+ animlib's built-in data ones, added below)
@@ -198,6 +203,8 @@ ANIM_SYNONYMS = {
     "lasso": "yeehaw cowgirl cowboy rodeo", "jump_rope": "skip skipping", "wipe": "clean polish wax scrub",
     "rawr": "roar monster growl", "kayak": "canoe row rowing", "climb": "climbing ladder", "surf": "surfing surfer",
     "tug": "pull pulling heave_ho", "brush_teeth": "toothbrush", "texting": "text phone scroll scrolling", "surrender": "give_up hands_up", "side_stretch": "warm_up", "squat": "squats workout", "penguin": "waddle", "sweep": "broom sweeping", "cast_spell": "spell magic abracadabra", "pat_belly": "full stuffed", "jumping_jacks": "exercise", "dizzy": "wobble", "karate_chop": "karate chop hiyah", "stinky": "smelly stink", "jog": "jogging running_in_place", "hula_hoop": "hoop hulahoop", "shush": "shh hush", "tightrope": "balancing", "ballet": "ballerina", "dig": "digging shovel", "itchy": "itch scratching", "air_piano": "piano keyboard_player", "raise_roof": "raise_the_roof", "superhero": "hero superheroine", "pom_poms": "cheerleader pompoms", "tennis": "racket", "high_five": "highfive up_top", "huff": "hmph pout pouting", "point_self": "who_me", "shimmy": "shimmying", "lift_weights": "weightlifting barbell bench_press", "shoot_hoop": "basketball hoops", "air_violin": "violin fiddle", "dab": "dabbing", "headbang": "headbanging", "gorilla": "chest_beat ape", "hammer": "hammering nail", "throw": "toss pitch", "bow_arrow": "archer archery arrow", "fishing": "fish_for reel", "sprinkler": "sprinkler_dance", "drive": "driving steer steering", "ride_horse": "horseback horse_riding", "arm_circles": "warmup", "bunny_hop": "bunny", "peekaboo": "peek_a_boo", "kneel": "pray", "lie_down": "lie sleep nap", "dance": "boogie",
+    "finger_poke": "poke_fingers fidget", "belly_laugh": "hysterical burst_out", "loser_l": "loser l_sign",
+    "trip": "stumble faceplant face_plant fall_over", "dust_off": "dust dust_herself brush_herself",
     "hug_you": "embrace", "blow_kiss": "kiss_you mwah", "stretch": "limber",
 }
 _SYN = {w: a for a, ws in ANIM_SYNONYMS.items() for w in ws.split()}

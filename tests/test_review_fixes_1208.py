@@ -56,6 +56,17 @@ class Fixes(unittest.TestCase):
             pack["models"].append(model("leg", "ChickenLeg"))
             got = imported.match("chicken", "golden, roasted")
             self.assertEqual((got or {}).get("name"), "ChickenLeg")
+            # 2026-12-15: a sorted drumstick only where it's eaten; elsewhere the bird
+            with mock.patch.object(imported, "category_map", return_value={"leg": "Food", "hen": "Animals"}):
+                name = lambda *a: (imported.match(*a) or {}).get("name")            # noqa: E731
+                for ask in (("chicken",), ("chicken", "white feathers", "farm"), ("chickens",)):
+                    self.assertIsNone(name(*ask), ask)
+                for ask in (("chicken", "", "a kitchen"), ("chicken leg",), ("chicken", "roasted")):
+                    self.assertEqual(name(*ask), "ChickenLeg", ask)
+                self.assertIsNone(imported.crowd_def("flock of chickens", "", "a kitchen"))
+                pack["models"].append(model("hen", "Chicken"))
+                self.assertEqual(name("chicken", "", "farm"), "Chicken")
+                self.assertEqual(imported.crowd_def("flock of chickens")["crowd"][0]["name"], "Chicken")
 
 
 if __name__ == "__main__":

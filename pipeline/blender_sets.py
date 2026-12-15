@@ -10,6 +10,8 @@ import re
 import bpy
 from mathutils import Vector
 
+import wall_pictures
+
 H = None          # helpers from blender_build (set by build())
 R = None          # current recipe
 RNG = None
@@ -101,20 +103,23 @@ def sky_backdrop():
             uv.data[li].uv = ((v.x + 1) / 2 * 2.0, (v.y + 1) / 2)     # repeat twice across, full height
 
 
-def textured_panel(name, parent, loc, scale, slot, fallback, unlit=True):
-    """A flat panel that shows a ComfyUI texture if the recipe has one, else a flat colour."""
-    o = P("cube", name, loc, scale, fallback, parent, unlit=unlit)
+def textured_panel(name, parent, loc, depth, slot, fallback, unlit=True):
+    """A flat panel (its size: wall_pictures.PANELS) that shows a ComfyUI texture if the recipe has one, else a flat
+    colour."""
+    w, h = wall_pictures.PANELS[slot][0]
+    o = P("cube", name, loc, (w, depth, h), fallback, parent, unlit=unlit)
     path = (R.get("textures") or {}).get(slot)
     if path:
         try:
             o.data.materials.clear()
             o.data.materials.append(image_mat(path))
-            # project the image onto the front face: simple planar UVs from x/z
+            # project the image onto the front face: planar UVs from x/z, cropped to the panel's proportions
+            size = bpy.data.images.load(path, check_existing=True).size
             uv = o.data.uv_layers.active or o.data.uv_layers.new()
             for poly in o.data.polygons:
                 for li in poly.loop_indices:
                     v = o.data.vertices[o.data.loops[li].vertex_index].co
-                    uv.data[li].uv = ((v.x + 1) / 2, (v.z + 1) / 2)
+                    uv.data[li].uv = wall_pictures.panel_uv(v.x, v.z, size, (w, h))
         except Exception as exc:
             print(f"[sets] texture {path} failed: {exc}")
     return o
@@ -406,7 +411,7 @@ def p_water(r, p):
 
 
 def p_poster(r, p):
-    textured_panel("poster", r, (0, 0, 0), (0.45, 0.02, 0.6), "poster", shade(ACC, 1.1))
+    textured_panel("poster", r, (0, 0, 0), 0.02, "poster", shade(ACC, 1.1))
     if not (R.get("textures") or {}).get("poster"):
         P("cube", "art", (0, -0.025, 0.1), (0.3, 0.01, 0.25), rand_col("#ffffff", "#ffd36b", "#7fe0ff"), r, unlit=True)
 
@@ -414,13 +419,13 @@ def p_poster(r, p):
 def p_window(r, p):
     P("cube", "frame", (0, 0, 0), (1.3, 0.03, 0.8), "#ffffff", r)
     pane = "#1b2550" if R.get("night") else "#bfe6ff"
-    textured_panel("pane", r, (0, -0.035, 0), (1.15, 0.01, 0.68), "window", pane)
+    textured_panel("pane", r, (0, -0.035, 0), 0.01, "window", pane)
     P("cube", "bar", (0, -0.05, 0), (0.03, 0.01, 0.68), "#ffffff", r)
 
 
 def p_chalkboard(r, p):
     P("cube", "frame", (0, 0, 0), (2.0, 0.03, 0.9), "#8c5a3c", r)
-    textured_panel("board", r, (0, -0.03, 0), (1.9, 0.01, 0.8), "chalkboard", "#2f4a3a", unlit=False)
+    textured_panel("board", r, (0, -0.03, 0), 0.01, "chalkboard", "#2f4a3a", unlit=False)
     if not (R.get("textures") or {}).get("chalkboard"):
         for k in range(3):
             P("cube", "chalk", (RNG.uniform(-1.2, 0.4), -0.045, 0.4 - k * 0.3), (RNG.uniform(0.3, 0.7), 0.005, 0.02),
@@ -429,7 +434,7 @@ def p_chalkboard(r, p):
 
 def p_neon_sign(r, p):
     c = R["palette"].get("trim", ACC)
-    textured_panel("sign", r, (0, 0, 0), (1.0, 0.03, 0.35), "neon_sign", "#120a20")
+    textured_panel("sign", r, (0, 0, 0), 0.03, "neon_sign", "#120a20")
     if not (R.get("textures") or {}).get("neon_sign"):
         P("cube", "bar1", (0, -0.04, 0.12), (0.8, 0.01, 0.035), c, r, unlit=True)
         P("cube", "bar2", (0, -0.04, -0.1), (0.55, 0.01, 0.035), R["palette"].get("accent", "#3ff0ff"), r, unlit=True)
@@ -437,7 +442,7 @@ def p_neon_sign(r, p):
 
 def p_star_window(r, p):
     P("cube", "frame", (0, 0, 0), (1.2, 0.04, 0.75), "#3a4050", r)
-    textured_panel("space", r, (0, -0.045, 0), (1.1, 0.01, 0.65), "star_window", "#05070f")
+    textured_panel("space", r, (0, -0.045, 0), 0.01, "star_window", "#05070f")
     if not (R.get("textures") or {}).get("star_window"):
         for k in range(12):
             P("cube", "star", (RNG.uniform(-1, 1), -0.06, RNG.uniform(-0.55, 0.55)), (0.015, 0.005, 0.015), "#ffffff", r, unlit=True)

@@ -94,10 +94,10 @@ FLOAT_UP = re.compile(   # about HER going up - not "the floating latte" or a ti
 LANDING = re.compile(r"\b(land(?:s|ed|ing)?|back down|com(?:e|ing) down|came down|touch(?:ed)? (?:the )?ground|"
                      r"pop(?:s|ped)?|fell down|crash(?:ed)? down|back on the ground)\b", re.I)
 BALLOONS = re.compile(r"\bballoons?\b", re.I)
-GROUND_ONLY = {"walk_to", "run_to", "sneak_to", "sit", "jump", "stretch", "lie_down", "kneel", "kneel_place"}
+GROUND_ONLY = {"walk_to", "run_to", "sneak_to", "sit", "jump", "stretch", "lie_down", "kneel", "kneel_place", "trip"}
 FLOAT_LINES = 2       # script lines she floats with nothing holding her up (the lift-off line + one), then lands
 FIRE_OFF = {"off", "out", "none", "stop", "gone"}
-LINE_LONG = ("pat", "hug", "sit")    # actions that carry on over every beat of their line ("I sit down on | my chair": she stood up mid-line)
+LINE_LONG = ("pat", "hug", "sit", "trip")    # actions that carry on over every beat of their line ("I sit down on | my chair": she stood up mid-line)
 
 
 EXITS = ("door", "far")
@@ -657,6 +657,7 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
         direct_story.frame_holds(shots, cast)  # a close-up while she holds something cut the thing out of frame
     if story_fx:                           # "a giant wave engulfed the city": it happens (after the cameras: a quake shakes)
         direct_story.big_events(shots, cast)
+    direct_story.trips(shots)              # last: whatever chose the camera, a fall is filmed whole
     for s in shots:
         s.pop("_set_expr", None)
         s.pop("_set_cam", None)
