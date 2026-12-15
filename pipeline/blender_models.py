@@ -63,9 +63,11 @@ def vertex_colour_materials(objs, glow=0.35):
         if me.materials and me.materials[0] and me.materials[0].name.startswith("blocky"):
             me.polygons.foreach_set("use_smooth", [False] * len(me.polygons))
             nt = me.materials[0].node_tree
-            tex = next(n for n in nt.nodes if n.type == "TEX_IMAGE")
-            tex.interpolation = "Closest"
-            flat_light(nt, next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), tex.outputs["Color"], glow)
+            tex = next((n for n in nt.nodes if n.type == "TEX_IMAGE"), None) if nt else None
+            bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None) if nt else None
+            if tex and bsdf:
+                tex.interpolation = "Closest"
+                flat_light(nt, bsdf, tex.outputs["Color"], glow)
             continue
         attrs = getattr(me, "color_attributes", None)
         if not attrs or not len(attrs):

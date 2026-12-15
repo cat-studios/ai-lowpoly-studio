@@ -115,6 +115,13 @@ def assets_api(h, method, arg, rest):
                                      for i, v in enumerate(vs)]
             out.append(e)
         return h.send_json(out)
+    if arg == "retry":                                         # made 3D models that were refused or stayed plain
+        if method == "GET" and not sub:
+            return h.send_json(propgen.to_retry())
+        if method == "POST" and sub in propgen.to_retry():
+            cmd = [sys.executable, "-u", str(SV.PIPE / "propgen.py"), "retry", sub]
+            return h.send_json(SV.submit(SV.Job("props", f"Try {sub.replace('_', ' ')} in real 3D again", cmd)).to_dict())
+        return h.fail("no such model", 404)
     if arg == "props":
         if method == "GET" and not sub:
             return h.send_json(list_props())
