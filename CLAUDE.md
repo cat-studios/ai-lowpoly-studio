@@ -3924,3 +3924,29 @@ checked in a dev build `zz_check_anim4` in Blender (her, co-star twin, a speakin
   of a line's gesture pull 22 % the other way (the gesture's pose at 0.4 s minus rest; only when its arms move >= 0.35
   rad; not jump - it crouches by itself -, idle, listen, moves). Arm springs' damping 0.72 -> 0.62, elbows 0.7 ->
   0.6: a little more overshoot when an arm stops.
+
+## Room sound, smoother edges, the check fixes shots (2026-12-15, the user: "2, 3, 4, 5" of the output-quality ideas;
+`tests/test_check_fix.py`, `tests/test_animals_sounds.py`; dev renders `zz_check_redo`, `zz_check_samples1/4`; NOT yet
+rendered in production)
+- **Voices in the room** (`run_episode.room_of(sid)` / `echo_filter`): each voice line gets a short `aecho` by the
+  set it's said in - small (<= 50 m² floor) / medium (<= 130) / large / hall (`HALL_WORDS`: cave, bathroom, gym,
+  dungeon, church...) from the recipe's `indoor` + `room`; outdoors, air sets and the park stay dry (`ECHO`).
+- **Ducking** (`duck_mix`): voices ([aN], bleeps) are mixed, split, and side-chain the music + ambience bed
+  (`sidechaincompress` threshold 0.06 ratio 2: the bed dips ~4-7 dB under lines - 0.02 / 4 dipped 12-17 dB, the
+  ambience vanished); sound effects aren't ducked. The loudness pass measures the ducked mix.
+- **4 samples** (`run_episode`, where the look reaches the episode): every look renders with 4 EEVEE samples (edges,
+  hair and soft shadows crawled at 1); looks with `sharp_pixels` (Toy Box) keep 1 - crunchy on purpose; HD looks
+  keep theirs. Costs ~nothing at 216x384 (18 s -> 19 s for a 2 s shot).
+- **The check fixes what it finds** (`review.fix_plan` -> `run_episode.py <ep> --redo-shots k:camera,...`): after
+  the check, shots the picture model flagged (kind `hidden`: she's missing / covered; `empty`: mostly bare
+  background) get a straight-on camera (`FIX_CAMS`: hidden -> medium else waist, empty -> waist else closeup,
+  static) and the render runs once more: only those shots' frames are deleted and Blender redraws the missing ones
+  (the interrupted-render resume path), then sound / captions / cover / check again. Once (the redo pass never
+  fixes again), single-place videos only (a multi-scene video's frames are split by scene). Dev: shot 2 of 4 redone
+  in 64 s (137 frames + the safety frame) vs 110 s in full.
+- **Sounds of your own win** (`sfx_events`): a shot's sound that isn't a built-in (recorded / uploaded) is kept when
+  a cast arrival's sound lands on it (her cat's "pop" had replaced "[sfx: cat purr]"); built-in ones still give way.
+- Tried and dropped: a 512 px texture copy of the characters for the HD looks - side by side the face looked the
+  same (her eyes were already 256 px; the face is ~150 px wide at 540x960).
+- Production animation test (`zz_test_anim_life`): Mom talks with gestures and Lavender turns to listen; the test
+  script lacked `co_star: True`, so "{co}:" was read aloud (test bug).

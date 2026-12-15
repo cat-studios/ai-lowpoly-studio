@@ -1303,7 +1303,7 @@ def sfx_events(ep, timing, sx):
     otherwise (if auto) trigger words in the line or the action pick one. Effects triggered by a word
     land roughly when that word is spoken."""
     fps = timing["fps"]
-    out = []
+    out, asked = [], []
     for shot, tm in zip(ep["shots"], timing["shots"]):
         t0 = (tm["f0"] - 1) / fps
         lead = float(shot.get("lead", AUDIO_LEAD))
@@ -1330,6 +1330,8 @@ def sfx_events(ep, timing, sx):
                     weights = [len(w) + 2 for w in words]
                     at = t0 + lead + shot["talk"] * sum(weights[:hit]) / sum(weights)
             out.append((name, at, float(shot.get("sfx_volume", sx.get("volume", 0.55)))))
+            if name not in sfxlib.SLOTS:          # one of yours (recorded / uploaded): the script asked for it
+                asked.append(out[-1])
         for e in shot.get("events", []) or []:      # the rest of the cast makes noise too
             import catalog
             verb = e.get("do", "enter")
@@ -1340,7 +1342,10 @@ def sfx_events(ep, timing, sx):
             hit = spec[3] if spec and spec[3] is not None else 0.0
             default_at = 0.1 if verb in ("crash_in", "fall", "fly_by") else 0.0
             at = t0 + float(e.get("at", default_at)) + hit
-            # two sounds at once is noise ("boing" + "pop" on one reveal): the arrival's sound wins
+            # two sounds at once is noise ("boing" + "pop" on one reveal): the arrival's sound wins - but not over a
+            # sound of your own the script asked for (her cat's "pop" took the place of "[sfx: cat purr]", 2026-12-15)
+            if any(abs(o[1] - at) <= 0.35 for o in asked):
+                continue
             out = [o for o in out if abs(o[1] - at) > 0.35]
             out.append((snd, at, float(sx.get("volume", 0.55)) * 1.2))
     return out + cue_events(ep, timing, sx, out)
@@ -2173,6 +2178,59 @@ def resolve_cast(ep, cfg, log=print):
                 e["do"], e["run"] = "enter", True
 
 
+# the voice in the set's room: (delays ms, decays) for aecho - outdoors / in the air it stays dry
+ECHO = {"small": ("18|35", "0.12|0.06"), "medium": ("28|55", "0.16|0.08"), "large": ("45|95", "0.2|0.11"),
+        "hall": ("70|140", "0.26|0.15")}
+HALL_WORDS = ("cave", "hall", "church", "cathedral", "tunnel", "bathroom", "pool", "dungeon", "tomb", "museum",
+              "gym", "warehouse", "station", "castle", "stairwell")
+_ROOMS = {}
+
+
+def room_of(sid):
+    """"small" / "medium" / "large" / "hall" for an indoor set by its floor size and name, None outdoors."""
+    if sid not in _ROOMS:
+        if sid == "cafe":
+            kind = "medium"
+        elif sid == "park":
+            kind = None
+        else:
+            sub = {"set": sid}
+            try:
+                embed_set(sub)
+            except SystemExit:
+                sub = {}
+            r = sub.get("set_recipe") or {}
+            if not r.get("indoor") or r.get("air"):
+                kind = None
+            else:
+                w, d = (list(r.get("room") or [10, 8]) + [8])[:2]
+                name = f"{sid} {r.get('name', '')} {r.get('description', '')}".lower()
+                kind = ("hall" if any(x in name for x in HALL_WORDS) else
+                        "small" if w * d <= 50 else "medium" if w * d <= 130 else "large")
+        _ROOMS[sid] = kind
+    return _ROOMS[sid]
+
+
+def echo_filter(sid):
+    k = room_of(sid)
+    return f"aecho=1.0:1.0:{ECHO[k][0]}:{ECHO[k][1]}," if k else ""
+
+
+def duck_mix(labels, dur):
+    """The mix with the music + ambience bed turned down while someone talks (sidechain on the voices), so lines
+    sit on top of the bed instead of fighting it. Labels: [aN] voices, [bpN] bleeps, [mus] / [ambN] the bed."""
+    vox = [l for l in labels if re.match(r"\[(a|bp)\d", l)]
+    bed = [l for l in labels if l == "[mus]" or l.startswith("[amb")]
+    rest = [l for l in labels if l not in vox and l not in bed]
+    amix = "amix=inputs={}:normalize=0:duration=longest"
+    if not vox or not bed:
+        return "".join(labels) + amix.format(len(labels))
+    return (f"{''.join(vox)}{amix.format(len(vox))},asplit=2[vx][vk];"
+            f"{''.join(bed)}{amix.format(len(bed))}[bed];"
+            f"[bed][vk]sidechaincompress=threshold=0.06:ratio=2:attack=15:release=350[bd];"
+            f"[vx]{''.join(rest)}[bd]{amix.format(2 + len(rest))}")
+
+
 def measure_lufs(cmd, audio_chains, mix, ffmpeg, cwd):
     """The integrated loudness (LUFS) of the final sound mix, measured with ebur128 in an audio-only pass over the
     same inputs. None when it can't be measured (the render then uses no gain)."""
@@ -2742,6 +2800,8 @@ def main():
     ap.add_argument("episode", type=Path, nargs="?")
     ap.add_argument("--no-tts", action="store_true", help="skip voice; estimate line timing instead")
     ap.add_argument("--no-render", action="store_true", help="reuse frames from the last render")
+    ap.add_argument("--redo-shots", default="",
+                    help="k:camera,... - render just these shots again with that camera (the check's own fix pass)")
     ap.add_argument("--full-render", action="store_true",
                     help="render the frames again even when the picture looks unchanged (normally they're reused)")
     ap.add_argument("--fresh-voice", action="store_true", help="regenerate voice lines instead of using the cache")
@@ -2810,6 +2870,10 @@ def main():
     if look0.get("hd_res") and not ep.get("render_res"):       # a smooth look (HD Anime): bigger, anti-aliased
         ep["render_res"] = list(look0["hd_res"])
         ep["samples"] = int(look0.get("samples") or 8)
+    elif not ep.get("samples"):
+        # 4 samples: at 1 the edges, hair and soft shadows crawled from frame to frame (2026-12-15); the pixel size is
+        # the same. Looks with sharp pixels (Toy Box) keep the crunchy 1-sample edges.
+        ep["samples"] = int(look0.get("samples") or (1 if look0.get("sharp_pixels") else 4))
     # camera options from the look (2026-12-05): they change the frames, so they go into the episode Blender reads
     # (and the picture key) - the rest of the look is the ffmpeg pass
     for k in ("dof", "glide", "soft_light"):
@@ -2965,6 +3029,10 @@ def main():
     ep["audio_lead"] = AUDIO_LEAD
     wavs += [(f"r{i}", w) for i, (w, _) in sorted(react.items())]       # her reactions go into the voice mix
     resolved = build / "resolved.json"
+    redo = {int(k): c for k, c in (x.split(":", 1) for x in args.redo_shots.split(",") if ":" in x)}
+    for k, cam in redo.items():                   # the check's fix pass: a straight-on camera, still
+        if 0 <= k < len(ep["shots"]):
+            ep["shots"][k].update(camera=cam, move="static")
     resolved.write_text(json.dumps(ep, indent=2), encoding="utf-8")
 
     # 2. Blender
@@ -2988,7 +3056,16 @@ def main():
         part_file = build / "partial.key"
         resume = (not args.full_render and not ep.get("_no_render") and part_file.exists()
                   and part_file.read_text(encoding="utf-8").strip() == pkey)
-        if resume:
+        if redo and len(segs) == 1 and (build / "timing.json").exists() and frames_complete(build, frames_dir):
+            old = json.loads((build / "timing.json").read_text(encoding="utf-8-sig"))
+            for k in redo:                            # only these shots' frames go; Blender redraws what's missing
+                if k < len(old["shots"]) and old["shots"][k]:
+                    for f in range(old["shots"][k]["f0"], old["shots"][k]["f0"] + old["shots"][k]["n"]):
+                        (frames_dir / f"f_{f:04d}.png").unlink(missing_ok=True)
+            print(f"Rendering shots {', '.join(str(k + 1) for k in sorted(redo))} again with a straight-on camera "
+                  "(the check found her hidden or the frame mostly empty)")
+            resume = True
+        if resume and not redo:
             print("🔁 Carrying on an interrupted render of the same picture - frames already made are kept")
         else:
             if frames_dir.exists():
@@ -3207,6 +3284,7 @@ def main():
     tail += ["fps=30", "format=yuv420p"]
     fc.append(f"{last}{','.join(tail)}[v]")
     labels, beeps = [], []
+    set_at = {j: sid for sid, idxs in segs for j in idxs}
     for k, (i, wav) in enumerate(wavs):
         cmd += ["-i", str(wav)]
         if isinstance(i, str):                    # ("r3", wav): her reaction before shot 3's line
@@ -3224,7 +3302,8 @@ def main():
                 mute = ("volume=0:enable='" + "+".join(f"between(t,{a:.3f},{b:.3f})" for a, b in spans) + "',")
                 beeps += [(delay / 1000 + a, b - a) for a, b in spans]
                 print(f"  shot {i}: {len(spans)} word(s) bleeped")
-        fc.append(f"[{n_in}:a]{mute}adelay={delay}:all=1[a{k}]")
+        room = echo_filter(set_at.get(j if isinstance(i, str) else i, ep.get("set", "cafe")))
+        fc.append(f"[{n_in}:a]{mute}{room}adelay={delay}:all=1[a{k}]")
         labels.append(f"[a{k}]")
         n_in += 1
     for k, (at, ln) in enumerate(beeps):           # the beep over each muted swear word
@@ -3292,7 +3371,7 @@ def main():
         # (0.85 + 2.717 s, 0.85 + 3.618 s), in some renders and not others (2026-12-03)
         fc = [re.sub(r"(\[[a-z]+\d*\])$", rf",apad=whole_dur={dur:.3f}\1", p) if re.match(r"\[\d+:a\]", p) else p
               for p in fc]
-        mix = f"{''.join(labels)}amix=inputs={len(labels)}:normalize=0:duration=longest"
+        mix = duck_mix(labels, dur)
         lufs = measure_lufs(cmd, [p for p in fc if re.match(r"\[\d+:a\]", p)], mix, ffmpeg, build)
         gain = max(-20.0, min(20.0, -14.0 - lufs)) if lufs is not None else 0.0
         print(f"  loudness: the mix is {lufs if lufs is None else round(lufs, 1)} LUFS -> {gain:+.1f} dB to reach -14")
@@ -3364,6 +3443,15 @@ def main():
         for i in issues:
             print(f"  check [{i['level']}]: {i['what']}" + (f" (shots {', '.join(map(str, i['shots']))})" if i["shots"] else ""))
         print(f"Check: {len(issues)} thing(s) to look at" if issues else "Check: nothing found")
+        plan = review.fix_plan(ep, issues) if not redo and len(segs) == 1 else {}
+        if plan:                                  # once: the fix pass doesn't fix again
+            print(f"Fixing {len(plan)} shot(s) the check flagged: "
+                  + ", ".join(f"{k + 1} -> {c}" for k, c in sorted(plan.items())))
+            r = subprocess.run([sys.executable, str(Path(__file__).resolve()), str(args.episode), "--redo-shots",
+                                ",".join(f"{k}:{c}" for k, c in sorted(plan.items()))])
+            if r.returncode == 0:
+                return
+            print("  (the fix pass failed - the first render stays)")
     except Exception as exc:
         print(f"  (no check: {exc.__class__.__name__}: {str(exc)[:160]})")
 

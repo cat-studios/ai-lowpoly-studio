@@ -31,5 +31,16 @@ class Sounds(unittest.TestCase):
         self.assertEqual(len(names), 1)
 
 
+    def test_a_sound_of_your_own_beats_the_arrival(self):
+        # [sfx: cat purr] on the line where her cat appears: the purr stays, the pop goes (production 2026-12-15)
+        from unittest import mock
+        ep = {"shots": [{"line": "Listen.", "sfx": "cat_purr", "talk": 1.0, "events": [{"who": "cat", "do": "appear"}]}]}
+        timing = {"fps": 24, "shots": [{"f0": 1, "n": 48}]}
+        with mock.patch.object(R.sfxlib, "path_for", return_value="x.wav"):
+            names = [s for s, _, _ in R.sfx_events(ep, timing, {"volume": 0.5, "auto": True})]
+        self.assertIn("cat_purr", names)
+        self.assertNotIn("pop", names)
+
+
 if __name__ == "__main__":
     unittest.main()
