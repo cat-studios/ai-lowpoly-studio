@@ -154,6 +154,7 @@ def assets_api(h, method, arg, rest):
                 d["complex"], d["form"] = False, "3d"
             if b.get("form") == "shapes":                     # back to its own shapes (the model stays in Made 3D)
                 d.pop("made", None)
+                d.pop("want_3d", None)
             if "verified" in b:                               # ✅ your say over the AI's look score
                 propgen.set_verified(d, bool(b["verified"]))
             propgen._save(d)

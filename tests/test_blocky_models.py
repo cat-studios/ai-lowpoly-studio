@@ -310,7 +310,9 @@ class Drawing(unittest.TestCase):
 
     def test_natural_colours_unless_the_looks_name_one(self):
         self.assertIn("real-life colors of a pigeon", self.prompt("pigeon", "pigeon"))
-        for name, looks in (("pigeon", "a purple pigeon"), ("purple_pigeon", "")):
+        self.assertIn("colors named", self.prompt("rooster", "a rooster with a red comb"))
+        self.assertIn("everything else", self.prompt("rooster", "a rooster with a red comb"))
+        for name, looks in (("pigeon", "a purple pigeon"), ("purple_pigeon", ""), ("pigeon", "a purple fluffy pigeon")):
             self.assertNotIn("real-life", self.prompt(name, looks))
         self.assertIn("real-life", self.prompt("traffic_light", "a traffic light"))
 
@@ -342,6 +344,89 @@ class FromAScript(unittest.TestCase):
         self.assertEqual([len(s.get("events") or []) for s in shots], [1, 1, 0])
 
 
+class AskedAgain(unittest.TestCase):
+    """Shapes made because 3D couldn't be made just then are no life sentence: two later videos ask for 3D again."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.made = None                                            # what made_3d answers
+        raw = {"parts": [{"shape": "box", "pos": [0, 0, z], "size": [.3, .3, .3]} for z in (.15, .45)]}
+        for p in (mock.patch.object(imported, "LIB", Path(tmp.name)),
+                  mock.patch.object(propgen, "LIB", Path(tmp.name) / "p"),
+                  mock.patch.object(propgen, "MAKING", {"refused": 0, "secs": 0.0, "off": ""}),
+                  mock.patch.object(propgen, "_make_3d_on", side_effect=lambda c: bool(c)),
+                  mock.patch.object(propgen, "_preview", return_value=False),
+                  mock.patch.object(propgen, "_prop_check_on", return_value=False),
+                  mock.patch.object(propgen, "is_real", return_value=True),
+                  mock.patch.object(propgen, "imported_def", return_value=None),
+                  mock.patch.object(propgen, "stock_for", return_value=None), mock.patch.object(propgen, "real_size"),
+                  mock.patch.object(propgen, "design_call", side_effect=lambda *a, **k: raw),
+                  mock.patch.object(model3d, "ready", return_value=("u", "")),
+                  mock.patch.object(imported, "model_def", side_effect=lambda i, *a: {"model": {"id": i}, "height": 1})):
+            p.start()
+            self.addCleanup(p.stop)
+        p = mock.patch.object(propgen, "made_3d", side_effect=lambda *a, **k: self.made)
+        self.ask = p.start()
+        self.addCleanup(p.stop)
+
+    def video(self, cfg=True, **lib):
+        """One render that needs the thing; lib = changes made to the library's prop before it."""
+        if lib:
+            propgen._save({**self.prop(), **lib})
+        n = self.ask.call_count
+        got = propgen.design("widget_lamp", "a lamp", ollama={"url": "u", "model": "m"}, comfy_cfg=cfg, **QUIET)
+        return got, self.ask.call_count - n
+
+    def prop(self):
+        return propgen.library()["widget_lamp"]
+
+    def test_two_more_tries_then_the_shapes_stay(self):
+        self.assertEqual((self.video()[1], self.prop()["want_3d"]), (1, 2))
+        self.assertEqual([self.video()[1] for _ in range(4)], [1, 1, 0, 0])
+
+    def test_once_it_works_the_shapes_stay_behind_it(self):
+        self.video()
+        self.made = {"model": {"id": "made_3d_x"}}
+        got, _ = self.video()
+        d = self.prop()
+        self.assertEqual((got["model"]["id"], d["made"]["id"]), ("made_3d_x", "made_3d_x"))
+        self.assertTrue(d["parts"])
+        self.assertNotIn("want_3d", d)
+
+    def test_never_flagged(self):
+        self.video(cfg=None)                                        # 3D is off
+        self.assertNotIn("want_3d", self.prop())
+        self.assertEqual(self.video()[1], 0)                        # ... and a prop that exists already isn't asked for
+        self.ask.side_effect = lambda k, *a, **kw: propgen._refuse(k)
+        (propgen.LIB / "widget_lamp.json").unlink()
+        self.video()
+        self.assertNotIn("want_3d", self.prop())                    # refused: Assets -> Props has the button
+
+    def test_a_refusal_on_a_later_try_ends_it(self):
+        self.video()
+        self.ask.side_effect = lambda k, *a, **kw: propgen._refuse(k)
+        self.video()
+        self.assertNotIn("want_3d", self.prop())
+
+    def test_what_uses_up_no_try(self):
+        self.video()
+        with mock.patch.object(propgen, "_preview", return_value=True):
+            self.assertEqual(self.video()[1], 0)
+        with mock.patch.dict(propgen.MAKING, {"off": "this pass only repeats a finished render"}):
+            self.assertEqual(self.video()[1], 0)                    # also an exhausted cap
+        with mock.patch.dict(propgen.MAKING, {"tried": {"widget_lamp"}}):
+            self.assertEqual(self.video()[1], 0)                    # once a render
+        with mock.patch.object(model3d, "ready", return_value=(None, "ComfyUI isn't running")):
+            self.assertEqual(self.video()[1], 0)
+        self.assertEqual(self.prop()["want_3d"], 2)
+
+    def test_your_say_ends_it(self):
+        self.video()
+        self.assertEqual(self.video(verified=True)[1], 0)
+        self.assertNotIn("want_3d", propgen.set_verified({"parts": [1], "want_3d": 2}, True))
+
+
 class Retry(unittest.TestCase):
     def test_a_prop_made_plain_points_at_its_new_model(self):
         d = {"kind": "lamp", "parts": [1], "made": {"id": "old"}}
@@ -353,6 +438,26 @@ class Retry(unittest.TestCase):
             self.assertTrue(propgen.retry_model("lamp", **QUIET))
         self.assertEqual(d["made"]["id"], "new")
         gone.assert_called_once_with(["old"])
+
+
+class TwoNames(unittest.TestCase):
+    """"+flying_pigeon" and "+pigeon" in one script are one bird."""
+
+    def cast(self, fly):
+        ep = {"set": "park", "cast": {w: {"type": "thing", "looks": ""} for w in ("flying_pigeon", "pigeon")},
+              "shots": [{"events": [{"who": "flying_pigeon", "do": "fly_by"}, {"who": "pigeon", "do": "appear"}]}]}
+        with mock.patch.object(propgen, "flying_def", return_value=fly) as ask, \
+                mock.patch.object(propgen, "imported_def", return_value=None), \
+                mock.patch.object(propgen, "is_real", return_value=True), \
+                mock.patch.object(propgen, "design", side_effect=lambda k, *a, **kw: {"name": k}):
+            run_episode.resolve_cast(ep, {"comfy": {"mode": "auto"}, "ollama": {}}, **QUIET)
+        self.assertEqual(ask.call_args.kwargs["like"], {"name": "pigeon"})
+        self.assertEqual(list(ep["cast"]), ["flying_pigeon", "pigeon"])
+        return [ep["cast"][w]["def"]["name"] for w in ("flying_pigeon", "pigeon")]
+
+    def test_one_bird(self):
+        self.assertEqual(self.cast({"name": "winged"}), ["winged", "pigeon"])
+        self.assertEqual(self.cast(None), ["pigeon", "pigeon"])
 
 
 class Record(unittest.TestCase):
