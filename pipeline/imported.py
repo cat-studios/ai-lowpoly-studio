@@ -435,7 +435,8 @@ def _probe(models, log):
         (tmp / "in.json").write_text(json.dumps([{"path": str(p), "format": f} for p, f in models]), encoding="utf-8")
         cmd = [BLENDER, "-b", "--factory-startup", "--python", str(PROBE), "--", str(tmp / "in.json"),
                str(tmp / "out.json")]
-        r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                           timeout=max(300, 20 * len(models)))     # a hanging Blender; a whole pack takes longer
         for line in (r.stdout or "").splitlines():
             if line.startswith("[probe]"):
                 log(line)
@@ -463,7 +464,8 @@ def make_previews(models, log=print, only_missing=True):
                                                  for m in todo]), encoding="utf-8")
         cmd = [BLENDER, "-b", "--factory-startup", "--python", str(PIPE_DIR / "imported_preview.py"), "--",
                str(tmp / "in.json"), str(PREVIEWS)]
-        r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                           timeout=max(300, 20 * len(todo)))
         for line in (r.stdout or "").splitlines():
             if line.startswith("[preview]"):
                 log(line)
@@ -716,10 +718,12 @@ def convert_text_fbx(log=print):
 MADE_PACK = "made_3d"          # models the studio made itself (model3d.py: a drawing -> TRELLIS 2 -> GLB)
 
 
-def add_made(kind, glb, looks="", log=print):
+def add_made(kind, glb, looks="", log=print, **extra):
     """A model the studio made (model3d.make) joins the library in its own pack, "Made 3D": measured and pictured
-    like an import, so it's matched by name, sized, look-checked and reused in every later video. Returns the model
-    record (status "ok"), or None when Blender couldn't measure it."""
+    like an import, so it's matched by name, sized and reused in every later video. extra goes into its record
+    (motion: what its body can do, checked). Returns the record (status "ok"), or None when Blender
+    couldn't measure it."""
+    import propgen
     glb = Path(glb)
     dest = PACKS / MADE_PACK
     dest.mkdir(parents=True, exist_ok=True)
@@ -739,9 +743,13 @@ def add_made(kind, glb, looks="", log=print):
     rec = {"id": f"{MADE_PACK}_{target.stem}_{hashlib.md5(str(rel).encode('utf-8')).hexdigest()[:6]}",
            "name": kind.replace("_", " "), "file": str(target.relative_to(ROOT)).replace("\\", "/"), "format": "glb",
            "folder": "", "size_mb": round(target.stat().st_size / 1048576, 2),
-           "tags": sorted(words(kind) | words(looks)), "description": str(looks or "")[:160],
+           # its own name only: with the words of its looks in here match() never found it again (a made model only
+           # plays a name that has all its tags), so every video made the same thing once more
+           "tags": sorted(words(kind)), "description": str(looks or "")[:160],
+           "category": "Animals" if propgen.animal_family(kind) else
+           min(kind_category(kind) - NOT_PICKED or {"Household"}),
            "height": m["height"], "width": m["width"], "depth": m["depth"], "status": "ok", "made": True,
-           "hash": file_hash(target)}
+           "hash": file_hash(target), **extra}
     make_previews([rec], log)
     idx = load_index()
     pack = next((p for p in idx["packs"] if p["id"] == MADE_PACK), None)
@@ -1467,6 +1475,7 @@ def match_model(pack, m, kind, looks=""):
     return {"kind": kind, "looks": looks, "by": "imported", "source": "imported", "name": m["name"],
             "pack": pack["name"], "license": pack.get("license", ""),
             "model": {"id": m["id"], "file": m["file"], "format": m["format"]},
+            **({"motion": m["motion"]} if m.get("motion") else {}),       # blender_cast plays it
             "height": round(height, 3), "width": round(width, 3), "radius": round(width / 2, 2),
             "place": "near", "parts": [],
             **({"needs_height": True} if m.get("_needs_height") else {})}
