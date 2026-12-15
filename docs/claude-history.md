@@ -4265,7 +4265,8 @@ wall; the user: "make sure the set behind the main camera is filled out so we do
 ## One pigeon, in pigeon colours (2026-12-15, the first production run of the flying models, `zz_test_pigeon`: a golden
 pigeon flew past a grey block one, and from a script it never came back; `tests/test_blocky_models.py` OneBird, Drawing,
 FromAScript; dev render `zz_check_three`)
-- `model3d.draw`: "in the natural colors of a real <name>", or "in exactly the colors named" when the name or looks have
+- `model3d.draw`: "in the most typical, instantly recognisable real-life colors of a <name>" ("natural colors" made a
+  fire hydrant sand-coloured), or "in exactly the colors named" when the name or looks have
   a `propwords.COLOURS` word (not the thing's own name: an orange). "Solid bright color" alone drew a golden pigeon.
 - `resolve_cast` makes the standing one first; `flying_def(like=its def)` gives the flying one `colours_of` (the standing
   model's file). `blender_models.recolour_like` swaps its texture colours while loading (`model3d.like_colours`: small
