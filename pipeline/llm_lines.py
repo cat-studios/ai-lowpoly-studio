@@ -25,9 +25,8 @@ def off_overlays(cfg=None):
         import overlays
         cap = cfg.get("captions") or {}
         kinds = set(overlays.KINDS.values()) - {"sticker"}
-        if cap.get("hud") is False:
-            return kinds
-        return {k for k, v in (cap.get("hud_kinds") or {}).items() if v is False and k in kinds}
+        off = {k for k, v in (cap.get("hud_kinds") or {}).items() if v is False and k in kinds}
+        return off | (kinds - {"status"}) if cap.get("hud") is False else off       # a status tag has its own switch
     except Exception:
         return set()
 
@@ -429,7 +428,7 @@ def writer_system(title, tone="funny", extra="", scenes="auto", explain=False, o
 KEYED = {"cutaway", "cut", "show", "sfx", "meter", "count", "tag", "label", "bubble", "sticker", "fire", "do", "header",
          "heading", "section", "chapter", "battery", "arrow", "pov", "emote", "dialog", "popup", "alert", "pattern",
          "world", "card", "hold", "sign", "frame", "portrait", "phone", "texts", "text", "texting", "messages", "message",
-         "hp", "health", "healthbar", "risk", "gauge", "dial", "magnify", "zoom", "hat", "search", "google"}
+         "hp", "health", "healthbar", "risk", "gauge", "dial", "magnify", "zoom", "hat", "search", "google", "status"}
 PLACEHOLDER = re.compile(r"^<?\s*(?:the |a |an )?(?:thing|things|entry|answer|object|item|it|<.*>|\.\.\.)\s*>?$")
 SAY_TAIL = re.compile(r",?\s*(?:the|a|an|his|her)\s+[\w' ]{0,24}?\s+(?:claims?|says?|said|yells?|yelled|shouts?|"
                       r"shouted|whispers?|whispered|asks?|asked|replies|replied)\s*[.!]?\s*$", re.I)

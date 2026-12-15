@@ -665,6 +665,25 @@ from above are rare (about one in six), and on those she turns her head to the l
 with walks over and they hug (a co-star or anyone brought in with `+name`). With nobody else there she opens her
 arms to you and hugs the viewer.
 
+### Big sentence text
+✏️ Edit → Text → **Big sentence text** (one tick per video, off by default) swaps the captions for whole sentences that
+build up word by word as she says them:
+- key words in colour, and one big last word that slams in; on the twist it's a red stamp;
+- a quick silent transition after every sentence: a smear through dark, or falling blocks into a new place;
+- a soft sparkle once per line (Settings → 🔊 Sound & timing → Story sound cues → *Sparkle on the sentence text*).
+
+The text sits at the top, and below her chin on close shots. The title card, the sound words and most on-screen extras
+are left out of such a video. Untick it and the old caption look is back. The 3D frames are reused, so switching is quick.
+
+**Status tags** go with it: a small dark tag that fills in while she says the line.
+```
+[status: night 1 ok / night 2 ok / night 3 ok]   up to 3 rows, one after another; "ok" becomes a green tick
+[status: kiss 77 / 168]                          counts up from 0 to 77
+```
+Keep each row short (24 letters at most) and without commas. They show only with Big sentence text, and have
+their own switch (Settings → 🎮 On-screen extras → *Status tags*, and per video in ✏️ Edit → Text); *Game overlays* doesn't
+touch them. No tag is drawn on phone screens, beside a dialog box or while a text message drops in.
+
 ### Random videos
 🌙 **Auto-make** (Settings) makes random videos on its own - a kind, a topic (Reddit and trending ideas first), a place,
 a vibe, sometimes a guest or a co-star - and queues them to render. (Series were removed on 2026-12-13; old series
