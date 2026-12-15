@@ -1084,7 +1084,7 @@ def a_sneak(p, t, T, seg):
 
 def a_jump(p, t, T, seg):
     """Wind-up (crouch, arms swing back), launch (arms up), tuck in the air, land (absorb), recover."""
-    times, h = seg["a"].get("times", 1), seg["a"].get("height", 0.9)
+    times, h = seg["a"].get("times", 1), seg["a"].get("height", 0.4)   # 0.9 m cleared every camera
     per = T / times
     u = (t % per) / per
     if u < 0.25:                     # wind-up
@@ -1358,6 +1358,10 @@ KNEE_IN_SIGN = 1.0
 SIT_KNEES_IN = 0.28
 SIT_LEGS_SIDE = 0.35
 SEAT_CAM_Z = 1.15       # m: the lowest a camera goes while she sits (x her camera scale)
+JUMP_CAM_Z = 2.2        # ... while she's off the ground: the close cameras looked up her skirt (production 2026-12-15)
+OFF_GROUND = {"jump", "bunny_hop", "float_up", "float", "fall", "land", "jumping_jacks", "jump_rope", "kick"}
+# close cameras look a little lower, so she sits higher in the frame: her head began at 40 % of it under bare wall / sky
+HEADROOM = {"waist": -0.07, "closeup": -0.07, "dramatic": -0.06, "selfie": -0.07, "pov": -0.06}      # lens shift (share of the height)
 
 
 def a_sit(p, t, T, seg):
@@ -4977,6 +4981,9 @@ for si, shot in enumerate(SHOTS):
     if (seat_ or shot.get("action") == "sit") and off.z < SEAT_CAM_Z * SP["cam_scale"]:
         # she sits: a camera down at seat height looks up her skirt - never below SEAT_CAM_Z (low / pov go up)
         off = Vector((off.x, off.y, SEAT_CAM_Z * SP["cam_scale"]))
+    if OFF_GROUND & {shot.get("action"), *(a.get("anim") for a in shot.get("actions") or [] if isinstance(a, dict))} \
+            and math.hypot(off.x, off.y) < 3.6 and off.z < JUMP_CAM_Z * SP["cam_scale"]:
+        off = Vector((off.x, off.y, JUMP_CAM_Z * SP["cam_scale"]))
     if name == "lead":
         # the camera goes ahead of her along the walk and looks back, so a walk away from the usual camera shows
         # her face (the side/back cameras showed her three-quarters from behind)
@@ -5138,6 +5145,8 @@ for si, shot in enumerate(SHOTS):
         off = Vector((x - center.x, off.y, off.z))
     cd = bpy.data.cameras.new(f"cam{si}")
     cd.lens = lens
+    if not cut:
+        cd.shift_y = HEADROOM.get(name, 0.0)
     cd.clip_start, cd.clip_end = 0.05, 300
     if DOF:
         try:

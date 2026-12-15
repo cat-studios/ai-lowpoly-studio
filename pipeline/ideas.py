@@ -667,9 +667,8 @@ def load():
 
 def save(db):
     DIR.mkdir(parents=True, exist_ok=True)
-    tmp = DB.with_suffix(".tmp")
-    tmp.write_text(json.dumps(db, indent=1, ensure_ascii=False), encoding="utf-8")
-    tmp.replace(DB)
+    import settings
+    settings.write_json(DB, db, 1)
 
 
 def clear():

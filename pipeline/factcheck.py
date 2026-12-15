@@ -164,7 +164,7 @@ def relevant(text, claim, limit=TEXT_LIMIT):
 
 # an article about a work, not the thing: "What if the Sun stopped moving?" found the film "Moving Violations"
 # (2026-11-28); the Big Bang was checked against the sitcom "The Big Bang Theory" (2026-12-08)
-NOT_A_SUBJECT_PAGE = re.compile(r"\b(?:is|was) an? (?:\d{4} )?(?:[\w-]+ ){0,3}(?:film|movie|album|song|single|novel|"
+NOT_A_SUBJECT_PAGE = re.compile(r"\b(?:is|was) an? (?:\d{4} )?(?:[\w-]+ ){0,7}(?:film|movie|album|song|single|novel|"
                                 r"band|video game|television series|tv series|sitcom|television show|tv show|game show|talk show|reality show|episode|musical|play|"
                                 r"book|comic|manga|anime|rapper|singer|actor|actress|company|brand)\b", re.I)
 

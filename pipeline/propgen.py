@@ -1450,6 +1450,24 @@ def _clean_moves(raw, names):
     return out
 
 
+def show_def(kind, looks="", lines=(), ollama=None, log=print, comfy_cfg=None, title=""):
+    """What "[show: x]" puts on stage: an explainer object that passed its look check, else an imported / stock model of
+    exactly that thing, else a new explainer - and nothing rather than one that failed (53 of production's 55 scored 4/10
+    or less and were shown anyway: a blue dresser for "model", 2026-12-15)."""
+    import visual_plan
+    have = library().get("explain_" + slug(kind))
+    if not (have and have.get("explainer") and have.get("checked") is not False):
+        if visual_plan.is_junk(kind, title) or visual_plan._is_body(kind.replace("_", " ")):
+            log(f"[props] '{kind}' isn't a thing to show")
+            return nothing_def(kind, looks)
+        plain = imported_def(kind, looks, "", log)
+        plain = plain if plain and not plain.get("stand_in") else stock_for(kind, looks, log)
+        if plain:
+            return plain
+    d = design_explainer(kind, looks, lines, ollama, log, comfy_cfg=comfy_cfg)
+    return nothing_def(kind, looks) if d.get("checked") is False else d
+
+
 def design_explainer(kind, looks="", lines=(), ollama=None, log=print, save=True, reuse=True, comfy_cfg=None):
     """An explainer object for `kind`, built for these narration lines (so it has the parts and moves they talk
     about). Saved to the prop library as "explain_<kind>" and reused (its moves still play on their words; the ones

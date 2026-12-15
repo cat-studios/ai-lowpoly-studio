@@ -68,7 +68,8 @@ class Regulars(unittest.TestCase):
                 AC.save({"name": "Grandma Rose", "kind": "generic", "regular": True}, aid="grandma_rose")
                 self.assertTrue(AC.get("grandma_rose")["history"])          # an edit keeps it
         self.assertIn('"Back in my day..."', note)
-        self.assertIn("Not me, dear.", note)
+        self.assertIn("Cookie heist", note)
+        self.assertNotIn("Not me, dear.", note)            # quoted, the small model copied it word for word
 
     def test_bare_direction_lines_go_into_the_next_line(self):
         # "+mom enter, angry" on its own line was half spoken (", angry") and Mom's next line wasn't hers

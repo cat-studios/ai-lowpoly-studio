@@ -37,6 +37,7 @@ Cutaways show something else instead of her while her line plays as a voice-over
 
 import re
 import catalog
+import propwords as PW
 import templates
 import sfx as sfxlib
 
@@ -194,7 +195,7 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
         pass
     ok = lambda x: extras is None or x in extras          # noqa: E731
     lines = end_headers([auto_header(l) for l in lines]) if ok("header") and not simple else lines
-    lines = bring_labelled(lines, speakers, cast)
+    lines = enter_before_talking(bring_labelled(lines, speakers, cast))
     brought = [ev["who"] for l in lines for ev in parse_directions(l, marks)[0].get("events", [])]
     talkers = set()                        # brought on AND given "Name:" lines: whatever the name, they speak
     for who in brought:
@@ -277,7 +278,9 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
         if "show" in d:
             # "[show: toilet]" brings an explainer object on beside her (it stays until another is shown or
             # "[show: off]"); "[show: toilet open]" takes its cover off; "[show: toilet flap]" = close on that part
-            ws = [w for w in re.split(r"[\s]+", d.pop("show")) if w]
+            ws = [w for w in re.split(r"[\s]+", re.sub(r"_(open|inside|part|closed)\b", r" \1", d.pop("show"))) if w]
+            while len(ws) > 1 and ws[0] in PW.DESCRIBING and ws[1] not in ("open", "inside", "part", "closed"):      # "[show: tiny foot]" built a "tiny"
+                ws.pop(0)
             if ws and ws[0] in ("off", "none", "away", "hide"):
                 if shown:
                     shot_events_pre.append({"who": shown["who"], "do": "vanish"})
