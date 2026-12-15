@@ -1,5 +1,6 @@
 """🪄 Make it better (the editor's Script panel, 2026-12-15): the finished script rewritten once with your note ("the
 ending doesn't land, less dragon"); no note = what the script editor (story_editor) finds wrong with it."""
+import difflib
 import re
 
 import catalog
@@ -34,136 +35,102 @@ def _swap(line, table):
         table.get(p.strip()) or table.get(p.strip().lower()) or p.strip() for p in LL._bsplit(m.group(1))) + "]", line)
 
 
-# What the note says about the brackets. "Don't remove the pat" / "did you drop the brackets?" isn't asking to take them out.
+# What the note wants gone: "remove the texts", "less fire". "Don't remove the pat" / "did you drop the brackets?" isn't that.
 KEEP = re.compile(r"(?i)\b(?:don['’]?t|do not|never|stop|not|did you|did it)\s+(?:los|remov|delet|drop|cut|tak)\w*")
-LESS = r"\b(?:less|fewer|remove|delete|drop|cut|lose|stop|too many|too much|take|get rid of)\b"
-NO = LESS[:-3] + r"|no|not|without|skip|never|don['’]?t)\b"
-ASK = r"(?:brackets?|directions|expressions?|emotes?|emotions|moods?|actions|gestures?|animations?|poses|cameras?)\b"
-MORE = re.compile(r"(?i)\b(?:add|more|missing|lost|gone|back|forgot\w*|needs?|want)\b")
-FREE = {"do", "emote", "phone", "texts", "text", "texting", "messages", "message", "hat"}   # "key: word" that names no thing
-PAIR = 0.4                      # this share of their words in common = the same line, reworded
+TAKE = (r"\b(?:less|fewer|remove|delete|drop|cut|lose|stop|skip|get rid of|too many|too much|don['’]?t (?:want|need)|"
+        r"take(?=[^.!?]*\b(?:out|away|off)\b))\b")
+NEAR = (r"(?:(?:\s+|,\s*(?=the\b))(?!(?:but|make|keep|add|in|at|on|when|because|so)\b)[\w'’]+){0,5}?"       # a few words between
+        r"(?:\s+|,\s*(?=the\b))")
+KINDS = (r"(?:expressions?|emotes?|emotions|moods?|actions|gestures?|animations?|poses|directions|cameras?|"
+         r"camera (?:angles?|moves?|shots?))\b")
+ASKS = re.compile(rf"(?i)\bbrackets?\b|\b(?:add|more|missing|lost|forgot|needs?|give|put|want|use){NEAR}{KINDS}|"
+                  rf"\b{KINDS}(?:\s+\w+){{0,2}}\s+(?:missing|gone|lost|removed|back)\b")
+PRAISE = set("that this it its it's is are the a good great nice fine ok okay perfect better love like i but and script now "
+             "looks so much really very just please".split())
+# what people call a "key: ..." direction, besides the key itself
+CALLED = {"sfx": "sound noise effect", "emote": "emoji", "texts": "text message notification", "fire": "flame burning",
+          "cutaway": "cut picture", "hold": "prop", "status": "tag", "header": "heading title", "do": "action",
+          "+": "guest visitor people person", "@": "place scene"}
+SAME = 0.6                      # this alike, word for word in order = the same line ("nest" -> "pile")
 
 
 def _word(w):
     """A regex for the word and its other endings: dance -> dancing, pat -> patting, dragon -> dragons."""
     w = w.lower()
-    stem = re.sub(r"(?:ed|e|y|s)$", "", w) if len(w) > 4 else w
-    return rf"\b{re.escape(stem)}(?:e|y|s|es|ies|ed|d|ing|er|{re.escape(stem[-1])}ing|{re.escape(stem[-1])}ed)?\b"
+    stem = re.escape(re.sub(r"(?:ed|e|y|s)$", "", w) if len(w) > 4 else w)
+    return rf"\b{stem}(?:e|y|s|es|ies|ed|d|ing|er|{stem[-1]}ing|{stem[-1]}ed)?\b"
 
 
 def _says(text, w):
     return bool(re.search(_word(w), text, re.I))
 
 
+def _unwanted(part, note):
+    """The note asks to take out this direction: its kind ("no emotes", "remove the texts") or its thing ("less dragon")."""
+    low = part.lower()
+    key = low[0] if low[0] in "+@" else low.partition(":")[0].strip() if ":" in low else ""
+    names = ["bracket", "direction", *CALLED.get(key, "").split(), *re.findall(r"[a-z]{3,}", low)]
+    names += [n for n, words in (("camera", catalog.CAMERAS), ("expression", catalog.EXPRESSIONS), ("mood", catalog.EXPRESSIONS),
+                                 ("action", catalog.ANIMS), ("gesture", catalog.ANIMS)) if low in words]
+    note = re.sub(r"[\[\]+_:\"*]", " ", KEEP.sub("keep", note))
+    return any(re.search(rf"(?:{TAKE}|\b(?:no|without)\b){NEAR}{_word(n)}", note, re.I) for n in names if n not in ("the", "and"))
+
+
 def _split(line, her):
-    """(directions, who says it or "", the spoken words)"""
+    """[directions, who says it or "", the spoken words]"""
     parts = [p.strip() for b in re.findall(r"\[([^\]]*)\]", line) for p in LL._bsplit(b) if p.strip()]
     said = re.sub(r"\s{2,}", " ", re.sub(r"\[[^\]]*\]", " ", line)).strip()
     m = re.match(r"([A-Za-z][\w ]{0,30}):\s+(.+)$", said)
     if not m or LL.SPOKEN_LABEL.match(m.group(1)) or m.group(1).lower() in LL.NOT_SPEAKERS | her or LL.fix_label(said) != said:
-        return parts, "", said
-    return parts, m.group(1), m.group(2)
-
-
-def _arrives(part, who):
-    return re.match(rf"\+{re.escape(who)}\b(?!\s+(?:exit|vanish))", part, re.I)
-
-
-def _pairs(old, new):
-    """{new line: the old line it comes from}: by their words, in order; as many lines left between two pairs on both
-    sides = one by one."""
-    words = [[set(re.findall(r"[a-z0-9]+", re.sub(r"['’]", "", x[2].lower()))) for x in side] for side in (old, new)]
-    n, m = len(old), len(new)
-    like = [[len(a & b) / max(1, len(a), len(b)) for b in words[1]] for a in words[0]]
-    best = [[0] * (m + 1) for _ in range(n + 1)]
-    for i in reversed(range(n)):
-        for j in reversed(range(m)):
-            best[i][j] = max(best[i + 1][j], best[i][j + 1], like[i][j] + best[i + 1][j + 1] if like[i][j] >= PAIR else 0)
-    out, i, j, gap = {}, 0, 0, (0, 0)
-    while True:
-        pair = i < n and j < m and like[i][j] >= PAIR and best[i][j] == like[i][j] + best[i + 1][j + 1]
-        if pair or i >= n or j >= m:
-            a, b = (i, j) if pair else (n, m)
-            if a - gap[0] == b - gap[1]:
-                out.update({y: x for x, y in zip(range(gap[0], a), range(gap[1], b)) if old[x][1].lower() == new[y][1].lower()})
-            if not pair:
-                return out
-            out[j] = i
-            i, j = i + 1, j + 1
-            gap = (i, j)
-        elif best[i][j] == best[i + 1][j]:
-            i += 1
-        else:
-            j += 1
+        return [parts, "", said]
+    return [parts, m.group(1), m.group(2)]
 
 
 def keep_brackets(old, new, note="", her=()):
-    """The rewritten lines with the directions the model left out (gemma3 gave 11 lines back word for word without one
-    bracket, 2026-12-16): a line without any gets those of the old line it comes from, but not the ones about something
-    that's gone from the script or that the note didn't want. "Name:" labels and entrances a speaker needs too."""
-    her, note, was = {h.lower() for h in her if h}, KEEP.sub("keep", note or ""), []
-    carry = []
-    for parts, who, said in (_split(ln, her) for ln in old):
-        if said:
-            was.append((carry + parts, who, said))
-            carry = []
-        else:
-            carry += parts                  # "[+mom enter]" on a line of its own
-    now = [list(_split(ln, her)) for ln in new]
-    old_text, new_text = (" ".join(f"{w} {s}" for _, w, s in side) for side in (was, now))
-    cast = {m.lower() for parts, _, _ in was for p in parts for m in re.findall(r"^\+(\w+)", p)}
-    slug = lambda who: re.sub(r"\W+", "_", who.lower())                                        # noqa: E731
-    norm = lambda p: (LL._bracket_ok(p, {}) or p).lower()                                       # noqa: E731
+    """The rewrite with its directions back when the model lost them wholesale (gemma3 gave 11 lines back word for word
+    without one bracket, 2026-12-16). An answer that still has directions is left exactly as it is."""
+    her = {h.lower() for h in her if h}
+    was, now = ([_split(ln, her) for ln in side] for side in (old, new))
+    auto = lambda who: f"+{re.sub(r'\W+', '_', who.lower())} enter"      # noqa: E731  the cleanup's own, on a speaker's first line
+    wrote = [[p for p in ps if p.lower() != auto(who)] for ps, who, _ in now]
+    had = sum(bool(ps) for ps, _, _ in was)
+    if had < 3 or sum(map(bool, wrote)) * 3 >= had:
+        return new
+    cast = {w for ps, _, _ in was for p in ps if p[0] == "+" for w in re.findall(r"[a-z]{3,}", p.lower().split()[0])}
+    old_text, texts = " ".join(f"{w} {s}" for _, w, s in was), [f"{w} {s}" for _, w, s in now]
 
-    def fits(p):
+    def gone(p):                                 # the old words named them / it, the new ones don't
         low = p.lower()
-        key, _, rest = low.partition(":")
-        kinds = ["bracket", "direction"] + [k for k, names in (("camera", catalog.CAMERAS), ("expression", catalog.EXPRESSIONS),
-                                                               ("mood", catalog.EXPRESSIONS), ("action", catalog.ANIMS)) if low in names]
-        about = re.findall(r"[a-z]{3,}", (low[1:].split() or [""])[0] if low[0] == "+" else rest if rest else low)
-        if any(re.search(LESS + r"[^.!?,;]{0,40}?" + _word(k), note, re.I) for k in kinds) \
-                or any(re.search(NO + r"[^.!?,;]{0,40}?" + _word(w), note, re.I) for w in about):
-            return False
-        if low[0] == "@" or (rest and key.strip() in FREE):
-            return True
-        if low[0] != "+" and not rest:
-            about = [w for w in about if w in cast]                 # "hug mom"
-        named = [w for w in about if _says(old_text, w)]
-        if named:
-            return _says(new_text, named[-1])
-        return not any(_says(note, w) for w in about)
+        about = re.findall(r"[a-z]{3,}", low.split()[0] if low[0] == "+" else low.partition(":")[2] if ":" in low else low)
+        named = [w for w in about if _says(old_text, w) and (low[0] == "+" or ":" in low or w in cast)]
+        return low[0] != "@" and bool(named) and not _says(" ".join(texts), named[-1])
 
-    pairs = _pairs(was, now)
-    for j, i in pairs.items():                   # "Mom: You forgot your lunch!" came back without its "Mom:"
+    pairs, at = {}, 0                            # {new line: the same old line}, in order
+    for j, (_, _, said) in enumerate(now):
+        like = [difflib.SequenceMatcher(None, said.lower().split(), x[2].lower().split()).ratio() for x in was[at:]]
+        if like and max(like) >= SAME:
+            pairs[j] = at + like.index(max(like))
+            at = pairs[j] + 1
+    for j, i in pairs.items():                   # "Mom: You forgot your lunch!" without its "Mom:"
         who = was[i][1]
-        if who and not now[j][1] and not any(_says(note, w) for w in who.split()):
+        if who and not now[j][1] and not _says(note, who) and _says(" ".join(texts[:j] + texts[j + 1:]), who):
             now[j][1] = who
-            new_text += f" {who}"
-    for j, (parts, who, _) in enumerate(now):    # the cleanup's own "+mom enter" on her first line: the script has its own
-        mine = [norm(p) for p in was[pairs[j]][0]] if j in pairs else []
-        auto = f"+{slug(who)} enter"
-        if who and auto not in mine and any(_arrives(p, slug(who)) for ps, _, _ in was for p in ps):
-            parts[:] = [p for p in parts if p.lower() != auto]
-    left = [norm(p) for ps, _, _ in was for p in ps]
-    for ps, _, _ in now:
-        for p in ps:
-            if norm(p) in left:
-                left.remove(norm(p))
-    for j, i in sorted(pairs.items()):
-        parts, who, _ = now[j]
-        if was[i][1].lower() != who.lower() or [p for p in parts if p.lower() != f"+{slug(who)} enter"]:
-            continue                             # somebody else says it now, or the model kept / chose its own
-        for p in was[i][0]:
-            once = p[0] in "+@" or ":" in p      # moved to another line by the model: not a second time
-            if norm(p) not in map(norm, parts) and fits(p) and (not once or norm(p) in left):
-                parts.append(p)
-                if norm(p) in left:
-                    left.remove(norm(p))
-    for _, who, _ in [x for x in now if x[1]]:   # someone who speaks but never comes on any more
-        came = next((p for ps, _, _ in was for p in ps if _arrives(p, slug(who))), None)
-        if came and not any(_arrives(p, slug(who)) for ps, _, _ in now for p in ps):
-            next(x for x in now if x[1] == who)[0].insert(0, came)
-    return [(f"[{', '.join(ps)}] " if ps else "") + (f"{who}: " if who else "") + said for ps, who, said in now]
+    taken = {p.lower() for ps in wrote for p in ps if p[0] in "+@" or ":" in p}      # the model moved it
+    back = {}
+    for j, (_, who, _) in enumerate(now):
+        i = pairs.get(j, j if len(was) == len(now) and j not in pairs.values() else None)
+        if i is None or wrote[j] or was[i][1].lower() != who.lower():
+            continue
+        parts = [p for p in was[i][0] if p.lower() not in taken and not gone(p) and not _unwanted(p, note)]
+        if j not in pairs:                       # really rewritten: a mood / action / camera at most
+            parts = [p for p in parts if any(p.lower() in x for x in (catalog.EXPRESSIONS, catalog.ANIMS, catalog.CAMERAS))][:1]
+        back[j] = parts
+    came = {p.lower().split()[0] for ps in back.values() for p in ps if p[0] == "+"}
+    out = []
+    for j, (ps, who, said) in enumerate(now):
+        ps = [p for p in ps if p.lower() != auto(who) or p.split()[0].lower() not in came] + back.get(j, [])
+        out.append((f"[{', '.join(ps)}] " if ps else "") + (f"{who}: " if who else "") + said)
+    return out
 
 
 def _directions(url, model, lines, character, log):
@@ -196,8 +163,8 @@ def improve(url, model, title, lines, note, character, others=None, tone="", log
         note = (verdict and story_editor.notes(verdict)) or ANY
     log(f"  [writer] rewriting the script: {note[:200]}")
     shown, back = _known_words(lines, character)
-    said, had = KEEP.sub("keep", note), sum("[" in ln for ln in lines)
-    asks = re.search(r"(?i)\b" + ASK, said) and not re.search("(?i)" + LESS + r"[^.!?,;]{0,40}?\b" + ASK, said)
+    asked, had = KEEP.sub("keep", note), any("[" in ln for ln in lines)
+    asks = ASKS.search(asked) and not re.search(rf"(?i){TAKE}{NEAR}(?:brackets?\b|{KINDS})", asked)
     name = character.get("name") or "the main character"
     system = (f"You fix the script of a short vertical video starring {name}, who talks to the camera. You get the script "
               "and what's wrong with it. Rewrite the WHOLE script so that is fixed:\n"
@@ -219,12 +186,15 @@ def improve(url, model, title, lines, note, character, others=None, tone="", log
     while out and keyword and KEYWORD_LINE.match(out[-1]):      # its own copy of the keyword line
         out.pop()
     if len(out) < len(lines) * 0.6:
-        raise RuntimeError(f"The AI only gave {len(out)} usable lines back (the script has {len(lines)}) - your script is "
+        raise ValueError(f"The AI only gave {len(out)} usable lines back (the script has {len(lines)}) - your script is "
                            "unchanged, try again")
-    out = keep_brackets(shown, out, note, (name, character.get("id")))
-    if asks and (not had or MORE.search(said)) and sum("[" in ln for ln in out) <= had:
+    drafted, out = out, keep_brackets(shown, out, note, (name, character.get("id")))
+    count = lambda script: sum("[" in ln for ln in script)                # noqa: E731
+    if asks and out is drafted and count(out) <= count(lines):
         out = _directions(url, model, out, character, log)
-        if not any("[" in ln for ln in out):
-            raise RuntimeError("The AI didn't add any [directions] - your script is unchanged. Try again, or type them "
-                               "yourself at the start of a line, like [happy]")
+        if not count(out):
+            other = " ".join(c for c in re.split(r"[.,;!?]|\b(?:and|but)\b", note) if not ASKS.search(c)).lower().split()
+            if not set(other) - PRAISE or out == lines:
+                raise ValueError("The AI didn't add any [directions] - your script is unchanged. Try again, or type them "
+                                 "yourself at the start of a line, like [happy]")
     return [_swap(ln, back) for ln in LL.fix_self_names(LW.first_person(out), character)] + keyword

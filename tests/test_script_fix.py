@@ -56,7 +56,7 @@ class Improve(unittest.TestCase):
         self.assertIn(SF.ANY, args[3])
 
     def test_too_short_an_answer_is_refused(self):
-        with self.assertRaisesRegex(RuntimeError, "unchanged"):
+        with self.assertRaisesRegex(ValueError, "unchanged"):
             run("It's fine now.")
 
     def test_only_a_keyword_line_is_an_empty_script(self):
@@ -104,52 +104,69 @@ class Brackets(unittest.TestCase):
 
     def test_no_directions_at_all_leaves_the_script_alone(self):
         for answer in ({"return_value": {}}, {"side_effect": ValueError("no json")}):
-            with mock.patch.object(llm, "chat_json", **answer), self.assertRaisesRegex(RuntimeError, "unchanged"):
+            with mock.patch.object(llm, "chat_json", **answer), self.assertRaisesRegex(ValueError, "unchanged"):
                 run("\n".join(STAGED), MISSING, BARE)
 
-    def test_when_the_model_adds_them_nobody_asks_again(self):
+    def test_when_nobody_is_asked_again(self):
         with mock.patch.object(llm, "chat_json") as again:
-            out, _ = run("\n".join(LONG_DAY), MISSING, BARE)
-            self.assertEqual(out, LONG_DAY)
-            for note in ("less camera moves", "remove the brackets", "make it funnier"):
-                run("\n".join(BARE), note, BARE)
+            self.assertEqual(run("\n".join(LONG_DAY), MISSING, BARE)[0], LONG_DAY)
+            for note in ("less camera moves", "make it funnier", "her emotions are unclear"):
+                self.assertEqual(run("\n".join(BARE), note, BARE)[0], BARE)
+            for note in ("put the brackets back", "don't remove the brackets", "I'm not happy with the ending"):
+                self.assertEqual(run("\n".join(bare(LONG_DAY)), note, LONG_DAY)[0], LONG_DAY)
         again.assert_not_called()
 
-    def test_the_model_s_own_choice_wins(self):
-        new = ["[scared] Who's at the door?"] + bare(MOM)[1:]
-        self.assertEqual(KEPT(MOM, new), new[:1] + MOM[1:])
+    def test_a_rewrite_for_another_wish_is_kept_without_them(self):
+        new = BARE[:-1] + ["Now give me the pillow back."]
+        with mock.patch.object(llm, "chat_json", return_value={}):
+            self.assertEqual(run("\n".join(new), "make the ending funnier and add brackets", BARE)[0], new)
+            with self.assertRaisesRegex(ValueError, "unchanged"):
+                run("\n".join(new), MISSING, BARE)
 
-    def test_what_the_note_took_out_stays_out(self):
-        self.assertEqual(KEPT(MOM, ["Who's at the door?", "Oh no.", "I forgot my lunch!", "I'm thirty."], "take mom out of it"),
-                         ["[wide] Who's at the door?", "Oh no.", "I forgot my lunch!", "[sad] I'm thirty."])
-        dragon = ["[+dragon enter, scared] A dragon landed here.", "[hold: cup] My cup is hot.", "[hug dragon] I like it."]
-        self.assertEqual(KEPT(dragon, ["A pigeon landed here.", "My tea is hot.", "I like it."], "less dragon"),
-                         ["[scared] A pigeon landed here.", "My tea is hot.", "I like it."])
-        self.assertEqual(KEPT(LONG_DAY[:2], bare(LONG_DAY[:2]), "no patting please"), [LONG_DAY[0], BARE[1]])
-        self.assertEqual(KEPT(LONG_DAY[:2], bare(LONG_DAY[:2]), "remove the brackets"), BARE[:2])
-        self.assertEqual(KEPT(LONG_DAY[:2], bare(LONG_DAY[:2]), "don't remove the brackets"), LONG_DAY[:2])
+    def test_an_answer_with_directions_is_left_alone(self):
+        for new in (["[scared] Who's at the door?", "[happy] Oh no."] + bare(MOM)[2:],
+                    ["[wide] Who's at the door?", "Oh no.", "[angry] I forgot my lunch!", "I'm thirty."]):
+            self.assertIs(KEPT(MOM, new), new)
+        self.assertEqual(KEPT(MOM[:2], bare(MOM[:2])), bare(MOM[:2]))          # two lines aren't "wholesale"
 
-    def test_entrances_and_labels(self):
+    def test_what_the_note_takes_out_stays_out(self):
+        old = ["[sad, texts: hey / u there] I keep texting you.", "[fire: kettle, scared] The kettle is burning.",
+               "[hat: party, happy] It is my birthday.", "[emote: heart, wave] I love this day.",
+               "[sfx: door creak, think] Somebody is coming in.", "[cutaway: cake, wide] The cake is huge."]
+        for note, word in (("remove the texts", "texts:"), ("less fire please", "fire:"), ("lose the hat", "hat:"),
+                           ("no emotes", "emote:"), ("remove the sound effects", "sfx:"), ("drop the cutaways", "cutaway:"),
+                           ("take the party hat out", "hat:"), ("don't want the cake", "cutaway:"), ("stop waving", "wave"),
+                           ("get rid of the [scared] face", "scared"), ("no wide shots", "wide")):
+            out = "\n".join(KEPT(old, bare(old), note))
+            self.assertNotIn(word, out, note)
+            self.assertEqual(out.count("["), 6, note)
+        for note in ("remove the brackets", "take the directions out"):
+            self.assertEqual(KEPT(old, bare(old), note), bare(old))
+        for note in ("less boring, happy ending", "I'm not happy with the ending", "why did you drop the texts?"):
+            self.assertEqual(KEPT(old, bare(old), note), old)
+
+    def test_a_rewritten_line_gets_a_mood_at_most(self):
+        old = ["[happy] I made some tea.", "[fire: kettle, scared] The kettle is burning down the kitchen!", "[sad] I loved it."]
+        hug = "Turns out it only wanted a hug."
+        self.assertEqual(KEPT(old, ["I made some tea.", hug, "I loved it."]), [old[0], "[scared] " + hug, old[2]])
+        self.assertEqual(KEPT(old, ["I made some tea.", hug, "Aww.", "I loved it."]), [old[0], hug, "Aww.", old[2]])
+
+    def test_people(self):
         self.assertEqual(KEPT(MOM, bare(MOM)), MOM)
-        self.assertEqual(KEPT(MOM, [b.replace("Mom: ", "") for b in bare(MOM)]), MOM)
+        unnamed = [b.replace("Mom: ", "") for b in bare(MOM)]
+        self.assertEqual(KEPT(MOM, unnamed), MOM)                                       # "..., mom." still names her
+        self.assertEqual(KEPT(MOM, unnamed, "give mom's line to Lavender")[2], unnamed[2])
+        alone = ["Who's at the door?", "Oh no.", "You forgot your lunch!", "I'm thirty, duh."]
+        self.assertEqual(KEPT(MOM, alone), ["[wide] " + alone[0], *alone[1:3], "[sad] " + alone[3]])
         # the cleanup brings a speaker on by itself: not twice, and not as someone solid
-        ghost = ["[+past_self appear ghost, sad] Past Self: You left me.", "[scared] Oh."]
-        self.assertEqual(KEPT(ghost, ["[+past_self enter] Past Self: You left me.", "Oh."]), ghost)
-        self.assertEqual(KEPT(MOM, ["Who's at the door?", "Oh no.", "[+mom enter] Mom: You forgot your lunch!", "I'm thirty, mom."]), MOM)
-        # her entrance line is gone, or the model gave it another mood: she still comes on
-        self.assertEqual(KEPT(MOM, ["[sad] Who's at the door?", "[happy] Oh no.", "[angry] Mom: You forgot your lunch!"])[2],
-                         "[+mom enter, angry] Mom: You forgot your lunch!")
+        ghost = ["[+past_self appear ghost, sad] Past Self: You left me.", "[scared] Oh.", "[sad] Sorry."]
+        self.assertEqual(KEPT(ghost, ["[+past_self enter] Past Self: You left me.", "Oh.", "Sorry."]), ghost)
+        self.assertEqual(KEPT(MOM, bare(MOM[:2]) + ["[+mom enter] Mom: You forgot your lunch!", "I'm thirty, mom."]), MOM)
 
-    def test_lines_added_and_dropped(self):
-        new = BARE[:2] + ["Something brand new happens."] + BARE[2:5] + BARE[7:]
-        out = KEPT(LONG_DAY, new)
-        self.assertEqual(out[2], new[2])
-        self.assertEqual([x.split("] ")[0] for x in out if "[" in x], [x.split("] ")[0] for x in LONG_DAY[:5] + LONG_DAY[7:]])
-
-    def test_moved_by_the_model_isnt_doubled(self):
-        old = ["[hold: cup] Look, a cup.", "[happy] It is my cup."]
-        new = ["Look, a cup.", "[hold: cup] It is my cup."]
-        self.assertEqual(KEPT(old, new), new)
+    def test_a_thing_that_is_gone_stays_gone(self):
+        old = ["[+dragon enter, scared] A dragon landed here.", "[hold: cup] My cup is hot.", "[hug dragon] I like it here."]
+        self.assertEqual(KEPT(old, ["A pigeon landed here.", "My tea is hot.", "I like it here."], "less dragon"),
+                         ["[scared] A pigeon landed here.", "My tea is hot.", "I like it here."])
 
 
 if __name__ == "__main__":
