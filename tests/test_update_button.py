@@ -42,6 +42,10 @@ class Update(unittest.TestCase):
         git(self.dev, "push", "origin", "main")
         git(self.tmp, "clone", "origin.git", "app")
         self.restarted = threading.Event()
+        for name in ("RUNNING", "PULLED"):           # what this process remembers
+            p = mock.patch.object(update_web, name, "")
+            p.start()
+            self.addCleanup(p.stop)
         for name, value in (("ROOT", self.app), ("JOBS", {}), ("restart_app", self.restarted.set)):
             p = mock.patch.object(server, name, value)
             p.start()
@@ -148,6 +152,89 @@ class Update(unittest.TestCase):
         self.assertIn("new.txt", answer["error"])
         self.assertEqual((self.app / "new.txt").read_text(encoding="utf-8"), "mine")
         self.assertFalse(self.restarted.wait(0.2))
+        self.assertNotIn("halfway", answer["error"])                     # git refused before touching anything
+        self.assertNotIn("halfway", self.call("GET")[1]["reason"])
+
+    @unittest.skipUnless(sys.platform == "win32", "only Windows keeps an open file from being replaced")
+    def test_pull_stops_halfway(self):
+        commit(self.dev, "b.txt", "one", "b")
+        git(self.dev, "push", "origin", "main")
+        git(self.app, "pull", "origin", "main")
+        commit(self.dev, "a.txt", "new", "a and b")
+        commit(self.dev, "a_new.txt", "new", "a new file")
+        commit(self.dev, "b.txt", "new", "b too")
+        git(self.dev, "push", "origin", "main")
+        with open(self.app / "b.txt", encoding="utf-8"):
+            status, answer = self.call()
+        self.assertEqual(status, 400)
+        for words in ("halfway", "a.txt", "a_new.txt", "git reset --hard origin/main"):
+            self.assertIn(words, answer["error"])
+        self.assertNotIn("as it was", answer["error"])
+        self.assertFalse(self.restarted.wait(0.2))
+        self.assertEqual((self.app / "a.txt").read_text(encoding="utf-8"), "new")      # nothing put back by itself
+        self.refused("halfway", "git reset --hard origin/main")                       # remembered, not "you changed files"
+        git(self.app, "reset", "--hard", "origin/main")                               # the steps the message gives
+        st = self.call("GET")[1]
+        self.assertEqual((st["reason"], st["behind"]), ("", 0))
+        (self.app / "a.txt").write_text("mine", encoding="utf-8")
+        self.assertIn("were changed", self.call("GET")[1]["reason"])                  # forgotten once repaired
+
+    def test_leftover_lock_is_halfway(self):
+        self.publish("second")
+        real = update_web._git
+
+        def killed(root, *args, **kw):
+            if args[0] == "pull":
+                (root / ".git" / "index.lock").touch()
+                raise ValueError("git pull took longer than 120 seconds.")
+            return real(root, *args, **kw)
+        with mock.patch.object(update_web, "_git", killed):
+            answer = self.call()[1]
+        self.assertIn("halfway", answer["error"])
+        self.assertIn("index.lock", answer["error"])
+
+    def test_browser_gone_still_restarts(self):
+        self.publish("second")
+        h = types.SimpleNamespace(body_json=dict, wfile=mock.Mock(), fail=mock.Mock(),
+                                  send_json=mock.Mock(side_effect=ConnectionAbortedError))
+        with self.assertRaises(ConnectionAbortedError):
+            server.Handler.api(h, "POST", ["server", "update"])
+        self.assertTrue(self.restarted.wait(5))
+
+    def test_job_starting_during_the_fetch(self):
+        self.publish("second")
+        before = git(self.app, "rev-parse", "HEAD")
+        real = update_web._git
+
+        def slow(root, *args, **kw):
+            if args[0] == "fetch":
+                server.JOBS["late"] = types.SimpleNamespace(status="queued")
+            return real(root, *args, **kw)
+        with mock.patch.object(update_web, "_git", slow):
+            self.assertEqual(self.call()[0], 409)
+        self.assertEqual(git(self.app, "rev-parse", "HEAD"), before)
+        self.assertFalse(self.restarted.wait(0.2))
+
+    def test_jobs_dont_matter_with_nothing_new(self):
+        server.JOBS["x"] = types.SimpleNamespace(status="queued")
+        self.assertEqual(self.call()[0], 200)
+        self.assertFalse(self.restarted.wait(0.2))
+
+    def test_second_click_while_restarting(self):
+        self.publish("second")
+        self.assertEqual(self.call()[1]["updated"], 1)
+        self.assertTrue(self.restarted.wait(5))
+        self.restarted.clear()
+        self.assertTrue(self.call()[1]["restarting"])
+        self.assertFalse(self.restarted.wait(0.2))                       # one restart, not two
+
+    def test_pulled_by_hand_needs_a_restart(self):
+        update_web.remember(self.app)
+        self.assertFalse(self.call("GET")[1]["restart"])
+        self.publish("second")
+        git(self.app, "pull", "origin", "main")
+        st = self.call("GET")[1]
+        self.assertEqual((st["behind"], st["restart"]), (0, True))
 
     def test_origin_out_of_reach(self):
         (self.tmp / "origin.git").rename(self.tmp / "gone.git")

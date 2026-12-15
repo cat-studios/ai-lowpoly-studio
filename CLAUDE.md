@@ -4079,3 +4079,8 @@ production yet)
   --ff-only origin main`) then the normal `restart_app`; a 409 = jobs running, as with Restart. Refused (no restart) with
   changed tracked files, another branch, own commits, no git / no checkout, or a failed pull. Never add a reset, stash,
   clean or checkout there: it runs on the user's production folder. Only the user presses it.
+- A pull that stopped halfway (Windows can't replace an open file; the 120 s limit) = `_mixed` files that weren't there
+  before -> the note `build/update_halfway`, a message with the repair steps, the same on every later check until the files
+  are whole again. `send_file` reads files up to 4 MB whole and closes them before sending, so a slow phone holds none open.
+- Jobs are checked after the fetch, right before the pull (`JobsOpen` -> 409). `RUNNING` = HEAD at the app's start
+  (`restart`: pulled by hand, not loaded yet); `PULLED` = a second click only answers `restarting`.

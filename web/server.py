@@ -729,15 +729,18 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "max-age=3600" if cache else "no-cache")
         self.end_headers()
         try:
+            left, small = end - start + 1, b""
             with path.open("rb") as fh:
                 fh.seek(start)
-                left = end - start + 1
+                if left <= 1 << 22:                   # closed before sending: a slow phone would hold the file open,
+                    small, left = fh.read(left), 0    # and Windows can't replace an open file (⬇ Update)
                 while left > 0:
                     chunk = fh.read(min(1 << 16, left))
                     if not chunk:
                         break
                     self.wfile.write(chunk)
                     left -= len(chunk)
+            self.wfile.write(small)
         except (ConnectionResetError, BrokenPipeError, ConnectionAbortedError):
             pass
 
@@ -956,20 +959,29 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(update_web.check(ROOT))
         if head == "server" and arg in ("restart", "update") and method == "POST":   # Settings -> Maintenance
             b = self.body_json()
-            running = [j for j in JOBS.values() if j.status in ("queued", "running")]
-            if running and not b.get("force"):
-                return self.fail(f"{len(running)} job(s) are still running - restarting stops them. Restart anyway?", 409)
+            import update_web
+
+            def open_jobs():
+                return [] if b.get("force") else [j for j in list(JOBS.values()) if j.status in ("queued", "running")]
             updated = 0
+            try:
+                if arg == "update":                   # a refusal or a failed pull raises: no restart
+                    updated = update_web.update(ROOT, open_jobs)
+                elif open_jobs():
+                    raise update_web.JobsOpen(len(open_jobs()))
+            except update_web.JobsOpen as exc:
+                return self.fail(f"{exc} job(s) are still running - restarting stops them. Restart anyway?", 409)
             if arg == "update":
-                import update_web
-                updated = update_web.update(ROOT)     # a refusal or a failed pull raises: no restart
                 if not updated:
-                    return self.send_json({"ok": True, "updated": 0})
+                    return self.send_json({"ok": True, "updated": 0, "restarting": updated is None})
                 logs.event(f"UPDATE: {updated} update(s) pulled")
-            logs.event(f"RESTART requested ({len(running)} job(s) stopped)")
-            self.send_json({"ok": True, "stopped_jobs": len(running), "updated": updated})
-            self.wfile.flush()
-            threading.Thread(target=restart_app, daemon=True).start()
+            stopped = sum(j.status in ("queued", "running") for j in list(JOBS.values()))
+            logs.event(f"RESTART requested ({stopped} job(s) stopped)")
+            try:
+                self.send_json({"ok": True, "stopped_jobs": stopped, "updated": updated})
+                self.wfile.flush()
+            finally:                                  # also when the browser has gone (a locked phone)
+                threading.Thread(target=restart_app, daemon=True).start()
             return
 
 
@@ -1141,6 +1153,8 @@ def main():
             if attempt == 59:
                 raise
             time.sleep(1)
+    import update_web
+    update_web.remember(ROOT)                        # ⬇ Update: tells new files from the version that's running
     logs.event(f"server started on {host}:{args.port} (logs in {logs.LOGS})")
     try:                                             # 🔁 jobs the last run left open (a reboot): asked about in the app
         import jobsave

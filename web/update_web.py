@@ -1,5 +1,6 @@
 """⬇ Update (Settings -> Maintenance): what `git pull` would bring, and the pull itself. Only ever fetch and
-pull --ff-only, with fixed arguments: nothing here resets, stashes, cleans, switches branch or deletes."""
+pull --ff-only, with fixed arguments: nothing here resets, stashes, cleans, switches branch or deletes (but its own
+note that a pull stopped halfway)."""
 import os
 import subprocess
 import threading
@@ -8,7 +9,22 @@ import proctree
 
 LOCK = threading.Lock()                              # one git at a time (two open Settings pages)
 # no password / login window, and English messages
-ENV = {"GIT_TERMINAL_PROMPT": "0", "GCM_INTERACTIVE": "never", "LC_ALL": "C"}
+ENV = {"GIT_TERMINAL_PROMPT": "0", "GCM_INTERACTIVE": "never", "GIT_ASKPASS": "", "SSH_ASKPASS": "", "LC_ALL": "C"}
+RUNNING = ""                                         # the commit this app was started from
+PULLED = ""                                          # set once this process pulled: a restart is on its way
+
+
+class JobsOpen(Exception):
+    """Jobs are running or waiting; the argument is how many."""
+
+
+def remember(root):
+    """At the start of the app: which version its code is."""
+    global RUNNING
+    try:
+        RUNNING = _git(root, "rev-parse", "HEAD")
+    except ValueError:
+        RUNNING = ""                                 # no git / no checkout: check() says so
 
 
 def _git(root, *args, timeout=30):
@@ -30,14 +46,41 @@ def _git(root, *args, timeout=30):
     return out.strip()
 
 
+def _mixed(root):
+    """Files that aren't as in this version: changed ones, files only the new version has, git's leftover lock."""
+    new = _git(root, "diff", "--name-only", "--diff-filter=A", "HEAD", "origin/main").splitlines()
+    return (_git(root, "diff", "--name-only", "HEAD").splitlines() + [f for f in new if (root / f).exists()]
+            + [f for f in (".git/index.lock",) if (root / f).exists()])
+
+
+def _note(root):
+    return root / "build" / "update_halfway"         # there = the last pull stopped halfway (kept over a restart)
+
+
+def _halfway(files):
+    lock = ".git/index.lock" in files
+    return ("The update stopped halfway: some files are new, some old (" + ", ".join(files[:10])
+            + (f" and {len(files) - 10} more" if len(files) > 10 else "") + "). Don't restart the app and don't start "
+            "jobs. To repair it: 1) close the studio, 2) open PowerShell in its folder, 3) run "
+            + ("Remove-Item .git/index.lock -Force and then " if lock else "")
+            + "git reset --hard origin/main, 4) start the studio again. Your videos, characters and settings aren't touched.")
+
+
 def _check(root):
-    st = {"branch": "", "commit": "", "behind": 0, "changes": [], "reason": ""}
+    st = {"branch": "", "commit": "", "behind": 0, "changes": [], "reason": "", "restart": False}
     if not (root / ".git").exists():
         st["reason"] = "This folder isn't a git checkout (made with git clone), so it can't update itself."
         return st
     try:
         st["branch"] = _git(root, "branch", "--show-current")
         st["commit"] = _git(root, "rev-parse", "--short", "HEAD")
+        if _note(root).exists():
+            files = _mixed(root)
+            if files:
+                st["reason"] = _halfway(files)
+                return st
+            _note(root).unlink()                     # repaired
+        st["restart"] = bool(RUNNING) and _git(root, "rev-parse", "HEAD") != RUNNING
         changed = _git(root, "diff", "--name-only", "HEAD").splitlines()
         try:
             _git(root, "fetch", "origin", "main")
@@ -64,15 +107,36 @@ def check(root):
         return _check(root)
 
 
-def update(root):
-    """Pull; returns how many updates came in (0 = already up to date). ValueError = nothing was updated."""
+def _pull(root):
+    before = _mixed(root)
+    try:
+        _git(root, "pull", "--ff-only", "origin", "main", timeout=120)
+    except ValueError as exc:
+        files = [f for f in _mixed(root) if f not in before]
+        if files:
+            _note(root).parent.mkdir(exist_ok=True)
+            _note(root).touch()
+            print(f"[update] stopped halfway: {exc}")
+            raise ValueError(_halfway(files)) from None
+        if _git(root, "rev-list", "--count", "HEAD..origin/main") != "0":
+            raise ValueError(f"The update didn't work, the app keeps running as it was. Git says: {exc}") from None
+        # everything came in, only git's tidying up afterwards failed
+
+
+def update(root, open_jobs):
+    """Pull; returns how many updates came in (0 = already up to date), None = an earlier click did it and the app is
+    restarting. ValueError = not updated, JobsOpen = open_jobs() gave some right before the pull."""
+    global PULLED
     with LOCK:
+        if PULLED:
+            return None
         st = _check(root)
         if st["reason"]:
             raise ValueError(st["reason"])
         if st["behind"]:
-            try:
-                _git(root, "pull", "--ff-only", "origin", "main", timeout=120)
-            except ValueError as exc:
-                raise ValueError(f"The update didn't work, the app keeps running as it was. Git says: {exc}") from None
+            jobs = open_jobs()
+            if jobs:
+                raise JobsOpen(len(jobs))
+            _pull(root)
+            PULLED = "yes"
         return st["behind"]
