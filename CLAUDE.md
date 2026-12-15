@@ -3972,3 +3972,12 @@ rely on cloud too much", the brother's server is down; `tests/test_examples.py`;
   tail; a toaster script that didn't follow); `mimo-v2.6:9b` and `gemma3:12b` (pulled 2026-12-15 with the user's OK,
   8.1 GB) both wrote coherent, funny scripts with mostly true facts - gemma's facts best (dinoflagellates,
   lanternfish), ~20 s a draft vs mimo's ~4 s. The model is the user's choice (Settings -> AI models).
+
+## Guests hidden on their own lines (2026-12-15, production `zz_test_anim_life`: Rosie stood in front of Mom on Mom's
+lines; `tests/test_speaker_view.py`; dev build `zz_check_speaker_view` measured + two frames rendered; NOT yet re-rendered)
+- A speaker's camera (not her) checked only whether SHE stood in the way; now everyone on stage does (`in_way`: nearer
+  the lens and inside the frame's width) - TRACKS and CAST_TRACKS, off-stage ones skipped.
+- A two-shot (`both`) on a guest's line framed only the main characters: the speaking guest joins `mids`. With three or
+  more, the camera turns (up to +-1.2 rad, a small cost per turn) to where the closest two are furthest apart, logged
+  "[cam] shot N: turned ... round the group". `IN_SHOT` = the group's people, never "in the way" for `_clear_view`
+  (Mom counted as a blocker and swung the camera back to where Rosie covered her).

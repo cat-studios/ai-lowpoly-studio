@@ -4771,13 +4771,16 @@ def _blockers(fr):
     return out
 
 
+IN_SHOT = []          # a group shot's people (floor points): the ones filmed are never "in the way"
+
+
 def _view_blocked(cam, tgt, fr=None):
     """A floor prop or cast member (bigger than a crate) stands between the camera and her, or the camera is in one."""
     c, t = Vector((cam.x, cam.y, 0.0)), Vector((tgt.x, tgt.y, 0.0))
     seg = t - c
     for ox, oy, r, cast in (_blockers(fr) if fr else [(x, y, rr, False) for x, y, rr in OBST]):
         p = Vector((ox, oy, 0.0))
-        if (p - t).length < 0.3:                         # that's the speaker herself (a cast person speaking)
+        if (p - t).length < 0.3 or any((p - q).length < 0.3 for q in IN_SHOT):   # the speaker / the group filmed
             continue
         tree = (ox, oy, r) in PARK_TREES or (ox, oy, r) in TALL_PROPS   # at head height: in the way beside her too
         if not cast and OBST_H.get((ox, oy, r), 1.0) >= LENS_H and (p - c).length < LENS_NEAR:
@@ -4919,6 +4922,13 @@ FSTOPS = {"closeup": 1.2, "macro": 1.0, "dramatic": 1.2, "fisheye": 2.0, "selfie
           "medium": 1.8, "waist": 1.6, "side": 1.8, "low": 1.8, "high": 2.2, "lead": 1.8, "back": 1.8, "face_off": 1.6,
           "wide": 4.0, "tiny": 8.0, "silhouette": 4.0, "dutch": 1.4, "worm": 1.4, "top": 2.0}
 GLIDE_SHARE = 0.14             # how far it slides: this share of the camera's distance, each way
+def in_way(to_sp, to_other, gap):
+    """Seen from the camera (vectors to the speaker and to someone else), the other one covers the speaker."""
+    if to_other.length < 0.05 or to_sp.length < 0.05:
+        return True
+    return to_other.length < to_sp.length * 0.97 and to_sp.angle(to_other) <= gap
+
+
 SHOT_CAMS = []
 CAM_POS = {}         # frame -> camera position (particles fill the space the camera sees)
 for si, shot in enumerate(SHOTS):
@@ -4939,20 +4949,21 @@ for si, shot in enumerate(SHOTS):
         # further round when she would stand between the camera and them (it filmed her back instead).
         fm = (f0 + f1) // 2
         a0 = SP["yaw"].get(f1, SP["yaw"].get(fm, 0.0))     # where they settle: mid-shot they may still be walking in
-        sp_at, her_at = SP["loc"][fm].copy(), char_loc[fm].copy()
-        sp_at.z = her_at.z = 0.0
+        sp_at = SP["loc"][fm].copy()
+        sp_at.z = 0.0
+        # everyone else on stage can stand in the way, not only her: Rosie covered Mom on Mom's lines (2026-12-15)
+        others = [Vector((q.x, q.y, 0.0)) for t_ in list(TRACKS.values()) + list(CAST_TRACKS.values())
+                  if t_ is not SP for q in [t_["loc"].get(fm)] if q is not None and q.z > -10]
         best_off = None
         for da in (0.0, 0.5, -0.5, 0.9, -0.9, 1.3, -1.3, 1.7, -1.7):
             a = a0 + da
             o = Vector((off.x * math.cos(a) - off.y * math.sin(a), off.x * math.sin(a) + off.y * math.cos(a), off.z))
             cam_at = sp_at + Vector((o.x, o.y, 0.0))
-            to_sp, to_her = sp_at - cam_at, her_at - cam_at
-            # she's in the way when she stands nearer the lens than them and inside the frame's width (a vertical
-            # frame is narrow: ~0.3 rad each side) - "0.55 m off the sight line" let her back fill half of their
-            # medium shots (production 2026-12-07)
-            ang = to_sp.angle(to_her) if to_her.length > 0.05 and to_sp.length > 0.05 else 0.0
-            # a far camera (wide...) has her in the frame anyway: there she only must not cover them
-            if to_her.length >= to_sp.length * 0.97 or ang > (0.12 if name in ("wide", "tiny", "high", "top") else 0.36):
+            # someone is in the way when they stand nearer the lens than the speaker and inside the frame's width (a
+            # vertical frame is narrow: ~0.3 rad each side) - "0.55 m off the sight line" let her back fill half of
+            # their medium shots (production 2026-12-07); a far camera (wide...) only must not let them cover the speaker
+            if not any(in_way(sp_at - cam_at, q - cam_at, 0.12 if name in ("wide", "tiny", "high", "top") else 0.36)
+                       for q in others):
                 best_off = o
                 break
         off = best_off or Vector((off.x * math.cos(a0) - off.y * math.sin(a0),
@@ -5010,6 +5021,8 @@ for si, shot in enumerate(SHOTS):
     if both:                                  # "both": the speaker and everyone else in one frame
         mid_f = (f0 + f1) // 2
         mids = [t_["loc"][mid_f].copy() for t_ in TRACKS.values()]
+        if SP not in TRACKS.values() and SP["loc"][mid_f].z > -10:
+            mids.append(SP["loc"][mid_f].copy())   # a guest speaking in a two-shot is in it too (Mom was left out)
         for m_ in mids:
             m_.z = 0.0
         center = sum(mids, Vector()) / len(mids)
@@ -5023,6 +5036,18 @@ for si, shot in enumerate(SHOTS):
         dist = (max(2.3, (span + 0.9) / 0.6) if seat_ else max(3.0, (span + 1.2) / 0.6) if CLOSE_PAIR
                 else max(4.0, (span + 1.6) / 0.6))          # side by side on a sofa: a close two-shot
         low = 0.3 if seat_ and seat_[2] > 0.15 else 0.6 if seat_ else 0.0     # sitting: heads lower
+        if len(mids) > 2:
+            # three or more: turn round them to where they stand furthest apart in the frame (Rosie stood right in
+            # front of Mom, 2026-12-15); a turn costs a little, so the straight view wins when it's about as good
+            def spread_(da):
+                pv = Vector((perp.x * math.cos(da) - perp.y * math.sin(da), perp.x * math.sin(da) + perp.y * math.cos(da), 0.0))
+                cam_ = center + pv * dist
+                return min((p_ - cam_).angle(q_ - cam_) for i_, p_ in enumerate(mids) for q_ in mids[i_ + 1:]), pv
+            sp0 = spread_(0.0)[0]
+            da = max((x_ * 0.15 for x_ in range(-8, 9)), key=lambda d_: spread_(d_)[0] - 0.02 * abs(d_))
+            if spread_(da)[0] > sp0 + 0.02:
+                print(f"[cam] shot {si}: turned {da:+.2f} rad round the group - closest two now {spread_(da)[0]:.2f} rad apart (was {sp0:.2f})")
+                perp = spread_(da)[1]
         off = Vector((perp.x * dist, perp.y * dist, 1.7 - low))
         lens = 28                             # the distance above assumes a wide lens, whatever the shot's camera
         aim_obj = empty(f"both{si}", None, (center.x, center.y, 1.0 - low))
@@ -5088,7 +5113,9 @@ for si, shot in enumerate(SHOTS):
         else:
             views = [(center, loc_of[fr], fr) for fr in (f0, fm, f1)]
         fy = SP["yaw"].get(f1, 0.0) if SP is not TRACKS[PRIMARY] and SP.get("yaw") and not both else 0.0
+        IN_SHOT[:] = [Vector((m_.x, m_.y, 0.0)) for m_ in mids] if both else []
         off = _clear_view(views, off, Vector((math.sin(fy), -math.cos(fy), 0.0)), seat_front)
+        IN_SHOT[:] = []
     if MAP_BVH is not None and not cut:
         fm = (f0 + f1) // 2
         move_ = shot.get("move", "static")
