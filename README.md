@@ -224,6 +224,9 @@ Four tabs, each with previews and walkable places:
   `python pipeline/bsp_set.py map.bsp --name "My map" [--center spawn|ent:N|x,y,z] [--radius 8] [--models GAME_DIR]`
   (`--spots` lists the places to centre on).
 - **Regenerate** a set with changed settings - the old one is backed up first and the new one keeps its name.
+- **Wall pictures** (posters, windows, chalkboards, neon signs) are drawn in the shape of their frame, never stretched,
+  and looked at before they're used: a wrong, doubled or garbled one is drawn once more, then left out (the frame shows
+  plain art instead). Neon signs only hang in bars, shops, cafes, arcades and the like.
 - **Map editor**: a top-down view to drag, turn, resize, add and remove props.
 - **3D view**: orbit and zoom around a scene (needs internet - it loads three.js from unpkg).
 - **Generate 3 Starter Sets** builds three scenes from a list of starter ideas.

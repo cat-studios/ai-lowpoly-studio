@@ -3270,6 +3270,7 @@ too. CLI `python pipeline/review.py episodes/<id>.json` (needs the build folder)
 | `pipeline/blender_sets.py` | Builds set recipes from ~40 primitive props (`p_<kind>`, front faces −Y), `p_custom` (propgen defs), `p_sprite` (billboard cut-out), `p_model` (imported), `p_balloons`, floors/walls/sky (`_room()`), ComfyUI textures (`textured_panel`, `texture_world_uv`, `sky_backdrop`), `make_thing` for cast. |
 | `pipeline/make_set.py`, `set_preview.py` | `create_set()` (also called by run_episode for scene changes): theme → Ollama design (text or picture) → `llm.make_coherent` → new props → layout → optional new ambience slot (`new_ambience`) → ComfyUI textures → preview `sets/<id>.png`. `apply_picture_colours`, `--replace`. |
 | `pipeline/opart_set.py`, `blender_opart.py` | Trippy pattern worlds: the recipe (theme "opart") and its animated op-art floor + dome in Blender. |
+| `pipeline/wall_pictures.py` | Wall pictures: panel shapes, the crop, the drawing prompts, the look check, where a neon sign belongs. |
 | `pipeline/bsp_convert.py`, `bsp_set.py` | Source engine maps (.bsp, Garry's Mod) -> a region as a flat-coloured OBJ + marks + wall obstacles -> a set recipe with `map` (built by `blender_sets.map_geometry`). |
 | `pipeline/set_export.py` | Exports a set to `sets/<id>.glb` (+ refreshes its preview) for the 3D view. |
 | `pipeline/starter_sets.py` | "Generate 3 Starter Sets": picks ideas from `STARTER_IDEAS` and builds them with make_set. |
@@ -4073,6 +4074,23 @@ yet rendered in production)
   true, 5 ideas with title / kind / hook / steps / ending). Source `mine`, `where` = the statement, `titles` filled; the
   outline + "Keep it honest: <truth>" is the idea's `angle`, which the editor, batch and auto-make already give the
   writer. Answers `truth`, shown as "Is it true?" under the box. No trend filter on the user's own words.
+
+## Wall pictures fit, are checked, and belong (2026-12-15, the user: "The stock images should not be stretched", "they need
+to be checked if they make sense and fit before being used"; `tests/test_wall_pictures.py`; drawn and previewed in dev on
+`zz_check_round2_post` / `_cafe`; NOT yet used in a production video)
+- `pipeline/wall_pictures.py` (no bpy): `PANELS` = each picture slot's panel size + drawing size; `crop` / `panel_uv` =
+  the picture cropped round its middle (`blender_sets.textured_panel`, so old sets are repaired too); `drawing` = the
+  prompt (one picture, shown once; never the word "subject": it drew a person), and after a failed try `FIXES` = what to
+  do instead, never the flaw (Z-Image has no negative prompt). `wants_words` -> `comfy._graph(words=)` drops "no text".
+- `check`: the vision model says blind what it sees (`copies` - not for a window's view -, `writing`, `broken`, `white_box`); code decides on those (a
+  white box only with `white_edge`, the real edge pixels: the 4B model says "white box" for a street scene), then the text
+  model compares the subject and the place. "" = used, a text = drawn once more, then left out, None = a useless answer
+  (that slot only), OSError = nobody there / over `CHECK_SECONDS` 120 (`llm.limit`; 44-50 s is normal right after a drawing): no more picture slots are drawn.
+- `neon_fits` (name, idea, theme; `NEON_NEVER` wins: post office, school, church...) decides about neon signs in code:
+  the random filler, AI plans (recipe `neon`), `comfy.texture_set`, and the hand-built bases' "neon" wall piece (not `scifi`).
+- A set has one poster picture, so it hangs one poster. The text model is told that what was seen is a drawing ("real food
+  instead of drawings") and that a poster only clashes in a place from before posters: 23 of 26 test verdicts right (19
+  of 24 before). A good picture is still turned down now and then.
 
 ## Update and restart button (2026-12-15; `tests/test_update_button.py`; the tab browser-checked in dev; a live update +
 restart worked in the review)
