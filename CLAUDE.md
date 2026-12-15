@@ -3928,9 +3928,8 @@ checked in a dev build `zz_check_anim4` in Blender (her, co-star twin, a speakin
 ## Room sound, smoother edges, the check fixes shots (2026-12-15, the user: "2, 3, 4, 5" of the output-quality ideas;
 `tests/test_check_fix.py`, `tests/test_animals_sounds.py`; dev renders `zz_check_redo`, `zz_check_samples1/4`; NOT yet
 rendered in production)
-- **Voices in the room** (`run_episode.room_of(sid)` / `echo_filter`): each voice line gets a short `aecho` by the
-  set it's said in - small (<= 50 m² floor) / medium (<= 130) / large / hall (`HALL_WORDS`: cave, bathroom, gym,
-  dungeon, church...) from the recipe's `indoor` + `room`; outdoors, air sets and the park stay dry (`ECHO`).
+- Voices are always DRY: the room echo (`aecho` by set size) added here was removed the same day (the user: "I dont like
+  it, voices should sound studio crisp"). No reverb / echo on voices.
 - **Ducking** (`duck_mix`): voices ([aN], bleeps) are mixed, split, and side-chain the music + ambience bed
   (`sidechaincompress` threshold 0.06 ratio 2: the bed dips ~4-7 dB under lines - 0.02 / 4 dipped 12-17 dB, the
   ambience vanished); sound effects aren't ducked. The loudness pass measures the ducked mix.
