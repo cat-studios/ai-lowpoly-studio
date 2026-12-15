@@ -633,7 +633,7 @@ PICTURE_SKIP = {"captions", "branding", "look", "look_preset", "music", "ambienc
                 "brainrot", "idea", "series", "batch", "remix", "variation_of", "script"}      # top-level, never in Blender
 SHOT_SKIP = {"sfx", "sfx_at", "sfx_volume", "hud", "phone", "texts"}                       # per shot, sound / overlays only
 # every blender_*.py is hashed too (a new Blender module - blender_puff, blender_detail - was left out by hand)
-PICTURE_CODE = ["animlib.py", "catalog.py", "setgen.py"]
+PICTURE_CODE = ["animlib.py", "catalog.py", "setgen.py", "wall_pictures.py"]
 FILE_EXTS = {".blend", ".vrm", ".glb", ".fbx", ".obj", ".mtl", ".png", ".jpg", ".jpeg", ".json"}
 
 
