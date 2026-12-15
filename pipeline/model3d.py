@@ -54,6 +54,8 @@ REMESH = 160         # voxel grid of the clean-up remesh (256 ~ 100k faces)
 FLYING_BUGS = set("butterfly moth bee bees wasp hornet dragonfly firefly fly housefly mosquito ladybug ladybird "
                   "cicada".split())
 NO_FLIGHT = {"penguin", "ostrich", "emu", "kiwi", "cassowary", "dodo"}
+# "a toy or game piece" names nothing, and the text model let it pass as a garage door opener
+NAMES_NOTHING = set("a an the or of some small simple toy game piece object item thing shape figure model".split())
 NO_TAIL = {"seahorse", "shrimp", "prawn", "stingray"}          # "fish" that don't swim with a swaying tail
 NOT_ALIVE = set("fried grilled cooked baked roast roasted smoked raw sushi canned baseball cricket rubber plastic "
                 "paper wooden origami gummy chocolate".split())
@@ -318,7 +320,8 @@ def judge(glb, name, ollama, log=print):
         also = ", ".join(map(str, seen["or"][:3])) if isinstance(seen.get("or"), list) else ""
         # a lump or a plain box is refused whatever anyone calls it (the owner's complaint), and then its "could also
         # be" guesses mean nothing
-        clear = str(seen.get("readable") or "clear").strip().lower() != "shapeless"
+        clear = (str(seen.get("readable") or "clear").strip().lower() != "shapeless"
+                 and not set(re.findall(r"[a-z]+", saw.lower())) <= NAMES_NOTHING)
         r = _same(name, saw, ollama)
         if r.get("verdict") != "same" and clear and also:
             r = dict(_same(name, also, ollama), show=r.get("show"))
