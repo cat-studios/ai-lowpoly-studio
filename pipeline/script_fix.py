@@ -57,8 +57,8 @@ SAME = 0.6                      # this alike, word for word in order = the same 
 def _word(w):
     """A regex for the word and its other endings: dance -> dancing, pat -> patting, dragon -> dragons."""
     w = w.lower()
-    stem = re.escape(re.sub(r"(?:ed|e|y|s)$", "", w) if len(w) > 4 else w)
-    return rf"\b{stem}(?:e|y|s|es|ies|ed|d|ing|er|{stem[-1]}ing|{stem[-1]}ed)?\b"
+    stem = re.escape(re.sub(r"(?:(?<=\w{3})ed|e|y|s)$", "", w) if len(w) > 3 else w)
+    return rf"\b{stem}(?:e|y|s|es|ys|ies|ed|d|ing|er|{stem[-1]}ing|{stem[-1]}ed)?\b"
 
 
 def _says(text, w):
