@@ -1,6 +1,7 @@
 """Stock props, part 7: food, drink and kitchen things (2026-12-08, the 1,000-prop round).
 Rules: stock_props.py's docstring. Loaded by stock_props._merge_more - import stock_props, not this.
 """
+import math
 from stock_props import P, _e, box, cone, cyl, pyr, rock, sph  # noqa: F401
 
 LEAF = "#5aa84a"
@@ -194,10 +195,37 @@ def b_baguette(v):
         [box(-.25 + k * .25, 0, .12, .1, .08, .02, P["cream"], rot=(0, 0, 30)) for k in range(3)]
 
 
+def _rope(pts, y, col, r=.095, per=6, **k):
+    """Short overlapping cylinders along a Catmull-Rom path through pts (x, z) in the front plane."""
+    q = [pts[0]] + pts + [pts[-1]]
+    path = []
+    for i in range(1, len(q) - 2):
+        for s in range(per):
+            t = s / per
+            path.append(tuple(.5 * (2 * q[i][c] + (-q[i - 1][c] + q[i + 1][c]) * t
+                                    + (2 * q[i - 1][c] - 5 * q[i][c] + 4 * q[i + 1][c] - q[i + 2][c]) * t * t
+                                    + (-q[i - 1][c] + 3 * q[i][c] - 3 * q[i + 1][c] + q[i + 2][c]) * t ** 3)
+                              for c in (0, 1)))
+    path.append(q[-2])
+    out = []
+    for (x0, z0), (x1, z1) in zip(path, path[1:]):
+        ln = math.hypot(x1 - x0, z1 - z0)
+        out.append(cyl((x0 + x1) / 2, y, (z0 + z1) / 2, r * 2, r * 2, ln * 1.35, col,
+                       rot=(0, math.degrees(math.atan2(x1 - x0, z1 - z0)), 0), **k))
+    return out
+
+
 def b_pretzel(v):
-    return [cyl(-.12, 0, .2, .3, .3, .06, P["tan_d"], rot=(90, 0, 0), main=True),
-            cyl(.12, 0, .2, .3, .3, .06, P["tan_d"], rot=(90, 0, 0)), cyl(0, 0, .05, .1, .06, .3, P["tan_d"],
-                                                                          rot=(90, 0, 90))]
+    # the bottom bowl, then each arm crosses the middle, loops over a top lobe and ends on the bowl
+    bowl = [(.46 * math.cos(math.radians(a)), .42 + .36 * math.sin(math.radians(a)))
+            for a in range(200, 341, 10)]
+    left = [(-.44, .3), (-.3, .52), (-.05, .62), (.2, .82), (.4, .95), (.54, .85), (.52, .66), (.4, .42)]
+    right = [(-x, z) for x, z in left]
+    out = _rope(bowl, 0, P["tan_d"], per=1, main=True) + _rope(right, .01, P["tan_d"]) + _rope(left, -.05, P["tan_d"])
+    out.append(box(0, -.1, .08, .3, .04, .07, P["cream"]))
+    out += [box(x, -.14, z, .035, .02, .02, P["white"], rot=(0, a, 0)) for x, z, a in
+            [(-.32, .55, 20), (-.1, .64, 70), (.16, .84, 40), (.42, .96, 10), (.1, .08, 50), (-.34, .22, 80)]]
+    return out
 
 
 def b_bagel(v):

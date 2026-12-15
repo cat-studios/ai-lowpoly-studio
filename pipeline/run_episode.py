@@ -633,7 +633,7 @@ PICTURE_SKIP = {"captions", "branding", "look", "look_preset", "music", "ambienc
                 "brainrot", "idea", "series", "batch", "remix", "variation_of", "script"}      # top-level, never in Blender
 SHOT_SKIP = {"sfx", "sfx_at", "sfx_volume", "hud", "phone", "texts"}                       # per shot, sound / overlays only
 # every blender_*.py is hashed too (a new Blender module - blender_puff, blender_detail - was left out by hand)
-PICTURE_CODE = ["animlib.py", "catalog.py", "setgen.py"]
+PICTURE_CODE = ["animlib.py", "catalog.py", "setgen.py", "wall_pictures.py"]
 FILE_EXTS = {".blend", ".vrm", ".glb", ".fbx", ".obj", ".mtl", ".png", ".jpg", ".jpeg", ".json"}
 
 
@@ -784,7 +784,7 @@ def highlight_marks(words, phrases):
 
 HUD_KINDS = {"meter": True, "count": True, "tag": False, "label": True, "bubble": True, "header": True,
              "arrow": True, "pov": True, "dialog": True, "card": True, "hp": True, "gauge": True,
-             "pickup": True}
+             "pickup": True, "status": True}
 
 
 RING_TEMPLATES = {"cosy_explainer"}     # the game look the pickup rings came from
@@ -809,7 +809,9 @@ def hud_shots(shots, cap):
     captions from the editor's Text tab). Old videos with the "BOSS: ME" corner tag lose it on their next render."""
     on = {**HUD_KINDS, **{k: bool(v) for k, v in (cap.get("hud_kinds") or {}).items()}}
     build = sentence_text.is_on(cap)            # whole sentences fill the top: only what can sit beside them
-    keep = lambda k: on.get(k, True) and (not build or k in sentence_text.HUD_OK)  # noqa: E731
+    every = cap.get("hud", True)                # Settings' "Game overlays"; a status tag is part of the sentence text
+    keep = lambda k: on.get(k, True) and (every or k == "status") \
+        and (k in sentence_text.HUD_OK if build else k != "status")  # noqa: E731
     return [dict(s, hud=[h for h in s.get("hud") or [] if keep(h.get("kind"))]) if s.get("hud") else s
             for s in shots]
 
@@ -1042,6 +1044,8 @@ def phone_overlays(ep, shots, timing):
 
 CLOSE_CAPTION_CAMS = ("closeup", "dramatic", "macro", "selfie", "pov", "fisheye", "dutch", "worm", "top")   # captions sit lower on these
 
+CALL_MARK_Y = 0.904     # the watermark on a call screen: between "<name> is speaking" and the End call button
+
 
 def low_text_shots(ep, shots, timing):
     """The shots where the "build" words sit low: her face, a phone screen or the desktop window fills the rest. Not a
@@ -1196,7 +1200,9 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
     import phone
     on_screen = phone.screen_of(shots)
     seed = sum(map(ord, str(ep.get("title") or "")))
-    lines += sentence_text.ass_lines(sentence_words(ep, shots, timing, res, cap, brand), res, font, seed)
+    placed = sentence_words(ep, shots, timing, res, cap, brand)
+    lines += sentence_text.ass_lines(placed, res, font, seed)
+    text_low = [(w["t"], w["low"]) for p, w in zip([None, *placed], placed) if not p or p["block"] != w["block"]]
     lines += transitions.block_lines(sentence_cuts(ep, shots, timing, cap), res, fps, seed)
     for si, (shot, tm) in enumerate(zip(shots, timing["shots"])):
         if build or not shot.get("line") or cap["mode"] == "off":
@@ -1289,33 +1295,48 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
                 else:
                     lines.append(ln)
             t += dur
-    if cap.get("hud", True) or stickers:            # game overlays: meters, counters, tags, signs, bubbles, stickers
+    if cap.get("hud", True) or stickers or build:   # game overlays: meters, counters, tags, signs, bubbles, stickers
         stop = total - float(brand.get("end_seconds", 2.0)) if brand.get("end_text") else total
-        hud = hud_shots(shots, cap) if cap.get("hud", True) else [{} for _ in shots]
+        hud = hud_shots(shots, cap)
         if build:                                            # a name sign would sit right on low words
             low = low_text_shots(ep, shots, timing)
             hud = [dict(s, hud=[h for h in s.get("hud") or [] if h.get("kind") != "label"]) if k in low else s
                    for k, s in enumerate(hud)]
+        banners = [t for t, _ in phone.text_times(shots, timing["shots"], fps)]
+        no_tag = {k for k, (s, tm) in enumerate(zip(hud, timing["shots"]))         # nothing else fits there
+                  if on_screen[k] or any(h.get("kind") == "dialog" for h in s.get("hud") or [])
+                  or any(t < (tm["f0"] - 1 + tm["n"]) / fps and t + phone.BANNER_S > (tm["f0"] - 1) / fps
+                         for t in banners)}
         lines += overlays.events(hud, timing, res,
                                  total, stop,
                                  stickers if cap.get("stickers", True) else (), AUDIO_LEAD,
                                  seed=seed, title_end=title_end,
-                                 header_colors=(cap.get("title_color") or "#f0f0f0", cap.get("title_color2") or "#f0e060"))
+                                 header_colors=(cap.get("title_color") or "#f0f0f0",
+                                                cap.get("title_color2") or "#f0e060"),
+                                 text_low=text_low, no_tag=no_tag, font=font)
+    calls = [sp for sp in phone.spans(shots, timing["shots"], fps) if sp["screen"] == "call"]
     if brand.get("watermark"):
+        for sp in calls:                       # (in a corner its End call button covered the name)
+            lines.append(f"Dialogue: 2,{ass_time(sp['a'])},{ass_time(sp['b'])},Mark,,0,0,0,,"
+                         f"{{\\an5\\pos({res[0] // 2},{round(res[1] * CALL_MARK_Y)})}}{ass_text(brand['watermark'])}")
         top = brand.get("watermark_corner", "bottom-right").startswith("top")
         tag = "{\\an9}" if top and brand["watermark_corner"].endswith("right") else "{\\an7}" if top else ""
         if brand.get("watermark_corner") == "under-captions" or (cap.get("mark_under") and not top):
             # centred just under the captions (the game caption style, or picked in Settings) - shot by shot, as
             # close shots put the captions lower
             for si, (shot, tm) in enumerate(zip(shots, timing["shots"])):
-                low = round(res[1] * 0.15) if shot.get("camera") in CLOSE_CAPTION_CAMS and on_screen[si] != "call" else 0
+                if on_screen[si] == "call":
+                    continue
+                low = round(res[1] * 0.15) if shot.get("camera") in CLOSE_CAPTION_CAMS else 0
                 y = res[1] - (low or round(res[1] * cap["position"])) + round(res[1] * 0.014)
                 a, b = (tm["f0"] - 1) / fps, (tm["f0"] - 1 + tm["n"]) / fps
                 lines.append(f"Dialogue: 2,{ass_time(a)},{ass_time(b)},Mark,,0,0,0,,"
                              f"{{\\an8\\pos({res[0] // 2},{min(res[1] - 4, y)})}}{ass_text(brand['watermark'])}")
             brand = dict(brand, watermark="")
     if brand.get("watermark"):
-        lines.append(f"Dialogue: 2,{ass_time(0)},{ass_time(total)},Mark,,0,0,0,,{tag}{ass_text(brand['watermark'])}")
+        for a, b in zip([0, *(sp["b"] for sp in calls)], [*(sp["a"] for sp in calls), total]):
+            if b - a > 0.01:
+                lines.append(f"Dialogue: 2,{ass_time(a)},{ass_time(b)},Mark,,0,0,0,,{tag}{ass_text(brand['watermark'])}")
     if brand.get("end_text"):
         s = max(0.0, total - float(brand.get("end_seconds", 2.0)))
         lines.append(f"Dialogue: 3,{ass_time(s)},{ass_time(total)},End,,0,0,0,,{fx}{ass_text(up(brand['end_text']))}")
@@ -1808,7 +1829,9 @@ def resolve_cutaways(ep, log=print):
         ev = {"who": who, "do": verb if cast[who].get("type") != "person" or verb in ("enter",) else "appear",
               "cutaway": True}
         if cast[who].get("type") == "person":
-            act = next((a for a in catalog.ANIMS if a in low and a not in subject), None)   # "the lost robot" isn't the robot dance
+            # whole words ("striped" had "trip" in it), not the subject's own: "the lost robot" isn't the robot dance
+            act = next((a for w in re.findall(r"[a-z_]+", low) for a in catalog._stems(w)
+                        if a in catalog.ANIMS and a not in subject), None)
             ev["do"] = act or "appear"
         shot["events"] = evs + [ev]
         log(f"  cutaway (shot {i + 1}): {text} -> {who} ({ev['do']})")
@@ -2554,6 +2577,25 @@ def home_bookends(ep, cfg):
     return added
 
 
+TRIP_S = 1.6           # seconds a fall needs: she hits the floor at 0.95, bounces, lies there
+
+
+def hold_falls(shots):
+    """A line with a fall in it runs on until she has landed ("Oops!" cut away while she was still in the air). Only
+    the line's last shot gets longer: its voice is one take."""
+    run = 0.0
+    for i, s in enumerate(shots):
+        line = s.get("beat_group")
+        if line is None or not i or shots[i - 1].get("beat_group") != line:
+            run = 0.0
+        dur = float(s.get("duration", 2.0))
+        if run or s.get("action") == "trip" or any(e.get("do") == "trip" for e in s.get("events") or []):
+            run += dur
+        last = line is None or i + 1 == len(shots) or shots[i + 1].get("beat_group") != line
+        if last and 0 < run < TRIP_S:
+            s["duration"] = round(dur + TRIP_S - run, 3)
+
+
 def segments(ep):
     """Consecutive shots that share a set -> one Blender pass each: [(set_id, [shot indexes])]."""
     out = []
@@ -2587,7 +2629,8 @@ def segment_episode(ep, sid, idxs, first):
             if sh.get("action") in ("walk_to", "run_to", "sneak_to"):
                 sh["action"] = "idle"
         falling = air and motion == "fall"            # skydiving: every shot is the falling pose
-        if air and not sh.get("actions") and (falling or sh.get("action", "idle") in ("idle", "walk_to", "run_to", "sneak_to", "turn")):
+        if air and not sh.get("actions") and (falling or sh.get("action", "idle") in (
+                "idle", "walk_to", "run_to", "sneak_to", "turn", "trip")):
             sh["action"] = "fall" if motion == "fall" else "float"      # no ground: fall or float instead
             sh.pop("to", None)
         shots.append(sh)
@@ -3094,6 +3137,7 @@ def main():
         shot["talk"] = round(talk, 3)
         shot["lead"] = round(AUDIO_LEAD + intro + extra, 3)
         shot["duration"] = max(float(shot.get("duration", 2.0)), AUDIO_LEAD + talk + TAIL_PAD) + intro + outro + extra
+    hold_falls(ep["shots"])
     ep["audio_lead"] = AUDIO_LEAD
     wavs += [(f"r{i}", w) for i, (w, _) in sorted(react.items())]       # her reactions go into the voice mix
     resolved = build / "resolved.json"

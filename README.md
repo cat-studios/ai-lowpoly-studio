@@ -117,7 +117,8 @@ full screen like an app (Android: ⋮ → *Install app*). Set a PIN in Settings 
 the network can't use it (this PC never needs the PIN). If the phone can't connect, Windows Firewall must allow
 Python on this network: Windows Security → Firewall → *Allow an app through firewall* → Python.
 
-**After updating the code**, use Settings → *Restart the app* (anything still running stops).
+**Updating:** Settings → 🛠 Maintenance → *⬇ Update and restart* gets the newest version from GitHub and restarts the
+app (anything still running stops). After a `git pull` by hand, use *Restart the app* there.
 
 The progress bar at the top right shows every running job; click it for the live log. A failed job has a
 ↻ **Retry** button there. Videos render one at a time, scenes build one at a time (even while a video renders),
@@ -224,6 +225,9 @@ Four tabs, each with previews and walkable places:
   `python pipeline/bsp_set.py map.bsp --name "My map" [--center spawn|ent:N|x,y,z] [--radius 8] [--models GAME_DIR]`
   (`--spots` lists the places to centre on).
 - **Regenerate** a set with changed settings - the old one is backed up first and the new one keeps its name.
+- **Wall pictures** (posters, windows, chalkboards, neon signs) are drawn in the shape of their frame, never stretched,
+  and looked at before they're used: a wrong, doubled or garbled one is drawn once more, then left out (the frame shows
+  plain art instead). Neon signs only hang in bars, shops, cafes, arcades and the like.
 - **Map editor**: a top-down view to drag, turn, resize, add and remove props.
 - **3D view**: orbit and zoom around a scene (needs internet - it loads three.js from unpkg).
 - **Generate 3 Starter Sets** builds three scenes from a list of starter ideas.
@@ -257,12 +261,14 @@ never.
   name. Imported people are for people who **don't** speak (a pedestrian, a crowd, background) - anyone who talks
   is one of your Actors.
   Each model gets a picture. MDL files from Quake 1, Half-Life and Source are converted (not yet tried on real
-  game files). Models are sorted into categories made from their own names (Vehicles, Animals, Furniture, Food...)
-  with search; the AI sorts names it doesn't recognise on every import (or press **🏷 Categorize**). A model that is
+  game files). You sort models into a fixed list of categories (Vehicles, Animals, Furniture, Food...); nothing is
+  guessed. New ones are **Unknown** (the first chip): press **☑ Select**, tap the ones that belong together and choose
+  **Move N to: [category]**, or set one model's category in ✏️. Scenes and scripts never use models in **Unknown**
+  or **Building parts** (walls, paths, city blocks) by themselves - you can still pick one by hand. A model that is
   already imported (identical file), or the same model in several formats, is skipped on import; **🧹 Remove
-  duplicates** cleans up ones imported before. **✏️ Name & describe** has the picture model give generic names a
-  clear one ("fence" → "Wooden Farm Fence") and a description (the file name is kept). 🗑 deletes one,
-  **☑ Select** deletes several at once (files go to the trash folder). Removing a whole
+  duplicates** cleans up ones imported before. 🗑 deletes one, **☑ Select** deletes several at once (files go to the
+  trash folder). To sort from a file: `python pipeline/imported.py set-categories FILE.json [--dry]`
+  (`[{"id": ..., "category": ...}, ...]`; anything wrong in it = nothing is changed). Removing a whole
   pack is under **Packs** at the bottom. A prop or cast member whose name matches an imported model uses that
   model; with no exact match the closest one is used (a mail van → the ambulance, a dog → the pug, a police car →
   the cop car). Models are scaled to the real thing's size (a pug is 0.35 m, not the size in its file), and parts a
@@ -664,6 +670,25 @@ from above are rare (about one in six), and on those she turns her head to the l
 **Hugs.** Write `[hug]` (or `[hug mom]`) on a line, or let her say "come here for a hug": the person she's talking
 with walks over and they hug (a co-star or anyone brought in with `+name`). With nobody else there she opens her
 arms to you and hugs the viewer.
+
+### Big sentence text
+✏️ Edit → Text → **Big sentence text** (one tick per video, off by default) swaps the captions for whole sentences that
+build up word by word as she says them:
+- key words in colour, and one big last word that slams in; on the twist it's a red stamp;
+- a quick silent transition after every sentence: a smear through dark, or falling blocks into a new place;
+- a soft sparkle once per line (Settings → 🔊 Sound & timing → Story sound cues → *Sparkle on the sentence text*).
+
+The text sits at the top, and below her chin on close shots. The title card, the sound words and most on-screen extras
+are left out of such a video. Untick it and the old caption look is back. The 3D frames are reused, so switching is quick.
+
+**Status tags** go with it: a small dark tag that fills in while she says the line.
+```
+[status: night 1 ok / night 2 ok / night 3 ok]   up to 3 rows, one after another; "ok" becomes a green tick
+[status: kiss 77 / 168]                          counts up from 0 to 77
+```
+Keep each row short (24 letters at most) and without commas. They show only with Big sentence text, and have
+their own switch (Settings → 🎮 On-screen extras → *Status tags*, and per video in ✏️ Edit → Text); *Game overlays* doesn't
+touch them. No tag is drawn on phone screens, beside a dialog box or while a text message drops in.
 
 ### Random videos
 🌙 **Auto-make** (Settings) makes random videos on its own - a kind, a topic (Reddit and trending ideas first), a place,

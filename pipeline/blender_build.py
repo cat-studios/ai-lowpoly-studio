@@ -467,6 +467,8 @@ HAND_SHAPES = {
     "fist":  {"Thumb": 0.55, "Index": 1.35, "Middle": 1.4, "Ring": 1.4, "Little": 1.4},
     "grip":  {"Thumb": 0.4, "Index": 0.85, "Middle": 0.9, "Ring": 0.9, "Little": 0.9},     # round a handle / thing
     "point": {"Thumb": 0.55, "Index": 0.03, "Middle": 1.4, "Ring": 1.4, "Little": 1.4},
+    # a capital L: the thumb straight and swung out square to the index ("Spread": its first bone, in the palm's plane)
+    "ell":   {"Thumb": 0.0, "Index": 0.0, "Middle": 1.4, "Ring": 1.4, "Little": 1.4, "Spread": 0.85},
 }
 FIST_ANIMS = {"angry", "fist_pump", "tantrum", "boxing", "shake_fist", "superhero", "karate_chop"}
 GRIP_ANIMS = {"air_drums", "golf", "kayak", "climb", "tug", "hammer", "fishing", "drive", "ride_horse",
@@ -485,6 +487,10 @@ def hand_shapes(p, anim, holding):
     elif anim in POINT_ANIMS:
         up = "L" if p.get("raiseL", 0.0) - p.get("armL", 0.0) > p.get("raiseR", 0.0) - p.get("armR", 0.0) else "R"
         p["hand_" + up], p["hand_" + ("R" if up == "L" else "L")] = "point", "relax"
+    elif anim == "finger_poke":
+        p["hand_L"] = p["hand_R"] = "point"
+    elif anim == "loser_l":
+        p["hand_R"] = "ell"
     if holding:
         p["hand_R"] = "grip"
 
@@ -672,8 +678,8 @@ class VRoidRig:
 
     def write(self, p, fr):
         E = lambda x, y, z: Euler((x, y, z), "XYZ").to_quaternion()
-        self.root.location = p["loc"] + Vector((0, 0, p.get("lift", 0.0)))
-        self.root.rotation_euler = (0, p.get("roll", 0.0), p["yaw"])
+        self.root.location = root_at(p)
+        self.root.rotation_euler = (p.get("pitch", 0.0), p.get("roll", 0.0), p["yaw"])
         up, across = p.get("eye_up", 0.0), p.get("eye_side", 0.0)          # eye-roll (keyed every frame)
         self._set("eyeL", E(-up, 0, across), fr)
         self._set("eyeR", E(-up, 0, across), fr)
@@ -707,6 +713,7 @@ class VRoidRig:
             self._set("arm" + side, E(p["arm" + side], sgn * p["raise" + side], 0) @ spin @ down, fr)
             bend = -0.25 - p.get("elbow" + side, 0.0)          # relaxed elbow, forward
             self._set("forearm" + side, down.inverted() @ E(bend, 0, 0) @ down, fr)
+            self._set("hand" + side, E(0, 0, sgn * p.get("wrist" + side, 0.0)), fr)     # bent in the palm's plane
             roll = math.asin(clamp(sh / max(0.2, self.thigh + self.shin), -0.5, 0.5))   # feet stay put
             # knees_in: both thighs turned in towards each other about the vertical (sitting: knees together, so a
             # camera in front doesn't see up her skirt); legs_side: both turned the same way (legs angled aside)
@@ -750,7 +757,13 @@ class VRoidRig:
                 now = self.hand_now.get(key, want[f])
                 now += (want[f] - now) * 0.35
                 self.hand_now[key] = now
-                pb.rotation_quaternion = rest.inverted() @ Quaternion(axis, now) @ rest
+                q = Quaternion(axis, now)
+                if pb.name.endswith("Thumb1"):
+                    out = self.hand_now.get(side + "Spread", 0.0)
+                    out += (want.get("Spread", 0.0) - out) * 0.35
+                    self.hand_now[side + "Spread"] = out
+                    q = Quaternion((0, 0, 1), out if side == "R" else -out) @ q
+                pb.rotation_quaternion = rest.inverted() @ q @ rest
                 pb.keyframe_insert("rotation_quaternion", frame=fr)
         self.springs.step(p, fr)
 
@@ -1413,9 +1426,21 @@ LIE_ROLL, LIE_LIFT, LIE_HEAD = 1.5708, 0.17, -0.35
 LIE_ARM_LOW = (-1.3, 0.3, 1.5)                 # the arm under her head (arm, raise, elbow)
 
 
+FRONT_BODY = 0.3        # ...the studio body's big cartoon head
+FRONT = 0.16            # m: how far her toes / chest stick out in front of her feet's middle
+
+
+def root_at(p):
+    """Where her root (between her feet) is: pitched over forwards she tips over her toes, so it rises by as much as
+    they'd sink into the floor ("front": someone else's, a cast person's is scaled)."""
+    return p["loc"] + Vector((0, 0, p.get("lift", 0.0) + p.get("front", FRONT) * math.sin(p.get("pitch", 0.0))))
+
+
 def lying_shadow(p):
     """Where her blob shadow goes: under her feet, or under her middle while she lies on her side (and on the
-    furniture's top, raised with her)."""
+    furniture's top, raised with her) or face down."""
+    if p.get("pitch"):
+        return p["loc"] + Vector((math.sin(p["yaw"]), -math.cos(p["yaw"]), 0.0)) * (0.72 * math.sin(p["pitch"]))
     w = clamp(p.get("roll", 0.0) / LIE_ROLL)
     if w < 0.02:
         return p["loc"]
@@ -3516,6 +3541,153 @@ def a_tennis(p, t, T, seg):
     p["raw_legs"] = True
 
 
+# --------------------------------------------------------------------------- The Void's five moves (2026-12-15)
+def a_finger_poke(p, t, T, seg):
+    """So shy: the tips of her index fingers poke together in front of her chest, head down and tipped. Held."""
+    e = env(t, T, seg, 0.3)
+    rest(p, t, T, seg, 1.0)
+    p["calm"] = False                                     # talking hands would pull the fingertips apart
+    put(p, keyed(t, [(0.0, REST), (0.2, {**arm("R", (-0.35, 0.7, 0.0, 0.9)), **arm("L", (-0.35, 0.7, 0.0, 0.9))}),
+                     (0.5, {**arm("R", POKE), **arm("L", POKE), "wristR": 1.0, "wristL": 1.0, "nod": 0.2,
+                            "tilt": 0.12, "lean": 0.03, "knees_in": 0.15, "kneeL": 0.12, "earL": 0.45, "earR": 0.45})]), e)
+    apart = (0.5 + 0.5 * math.cos(max(0.0, t - 0.5) * math.tau * 1.5)) * e       # poke ... poke ... poke
+    p["rotR"] += 0.1 * e + 0.16 * apart                  # (0.1: the tips touch, not cross)
+    p["rotL"] += 0.1 * e + 0.16 * apart
+    p["sway"] += 0.02 * math.sin(t * 2.2) * e
+
+
+POKE = (-0.57, 0.7, -0.73, 0.98)                  # solved (wrists bent 1.0): the fingertips meet 27 cm in front of her
+
+
+FRONTS = {**arm("R", (-0.7, 0.45, 0.0, 0.5)), **arm("L", (-0.7, 0.45, 0.0, 0.5))}     # on the way: clear of the skirt
+
+
+def a_belly_laugh(p, t, T, seg):
+    """Laughing so hard it hurts: both arms round her stomach, bent over, shoulders shaking, up for air, down again."""
+    v = vary(seg)
+    k = settle(t, 2.6 + 0.6 * v[3], 0.6)
+    e = env(t, T, seg, 0.15) * k
+    rest(p, t, T, seg, k)
+    p["yaw"] += 0.4 * e                                   # a little side-on: from straight ahead a bend hardly shows
+    # solved: one forearm over the other, high on her stomach (lower down she looked like she needed the toilet)
+    hold = {**arm("R", (-0.56, 0.73, -0.98, 1.35)), **arm("L", (-0.76, 1.03, -0.69, 1.4))}
+    bent = {**hold, "lean": 0.42, "nod": -0.15, "bob": -0.04, "tilt": 0.14, "turn": -0.2}
+    air = {**hold, "lean": -0.14, "nod": -0.32, "tilt": -0.12, "turn": -0.2}
+    put(p, keyed(t, [(0.0, REST), (0.15, FRONTS), (0.35, {**hold, "lean": -0.05}), (0.65, bent), (1.35, bent),
+                     (1.65, air), (1.9, air), (2.2, bent)]), e)
+    ha = math.sin(t * math.tau * 4.5)                     # ha ha ha: the mouth, the shoulders, the chest
+    p["talk_amt"] = 0.35 * e + 0.6 * abs(ha) * e
+    p["bob"] += 0.016 * abs(ha) * e
+    p["lean"] += 0.04 * ha * e
+    p["sway"] += 0.025 * math.sin(t * math.tau * 1.4) * e
+    p["raiseR"] += 0.05 * abs(ha) * e
+    p["raiseL"] += 0.05 * abs(ha) * e
+
+
+def a_loser_l(p, t, T, seg):
+    """Loser! Thumb and index finger make an L on her forehead, the other hand on her hip, chin up. Held."""
+    e = env(t, T, seg, 0.2)
+    rest(p, t, T, seg, 1.0)
+    p["calm"] = False
+    side = {**arm("R", (-0.2, 1.3, 1.2, 1.6)), **arm("L", "hand_on_hip")}        # up by the side, not past her face
+    ell = {**arm("R", ELL), **arm("L", "hand_on_hip"), "lean": -0.04, "tilt": 0.08, "nod": -0.04, "shift": 0.02,
+           "wristR": ELL_WRIST}
+    put(p, keyed(t, [(0.0, REST), (0.3, side), (0.6, ell)]), e)
+    p["tilt"] += 0.05 * math.sin(max(0.0, t - 0.7) * math.tau * 0.9) * e          # a teasing little rock
+
+
+ELL, ELL_WRIST = (-0.6, 2.4, 1.2, 1.45), -0.98       # solved: index up, thumb to her left, in front of her bangs
+
+
+def a_trip(p, t, T, seg):
+    """Trips and falls flat on her face: the foot catches, two running steps with her arms flailing, the whole body
+    tips over and slaps down on the floor, bounces once, her feet flop down after her. She stays down.
+    Pitch (the whole body about her toes) isn't sprung: a fall speeds up and stops dead. set_falls chose which way
+    ("_trip"); with no room anywhere she only stumbles and catches herself."""
+    fall = seg.get("_trip")
+    u = clamp((t - TRIP_CATCH) / (TRIP_LAND - TRIP_CATCH))
+    flail = math.sin(t * math.tau * 3.2)
+    up = {**arm("R", (-0.5, 1.6 + 0.4 * flail, 0.9, 0.5)), **arm("L", (-0.5, 1.6 - 0.4 * flail, 0.9, 0.5)), "lean": 0.25,
+          "nod": -0.2, "earL": -0.4, "earR": -0.4}
+    if not fall:
+        rest(p, t, T, seg, 1.0 - smooth((t - 1.0) / 0.4))
+        put(p, keyed(t, [(0.0, REST), (0.22, up), (TRIP_CATCH, up), (1.0, REST)]), 1.0)
+        step = math.sin(clamp(t / 0.9) * math.pi)
+        p["legL"], p["legR"], p["kneeL"], p["kneeR"] = -0.5 * step, 0.35 * step, 0.4 * step, 0.5 * step
+        return
+    p["fall"], p["cam_yaw"] = fall[0], 0.0                # the cameras stay in front, they don't turn with the fall
+    p["yaw"] = lerp_angle(p["yaw"], fall[0], smooth(min(1.0, t / TRIP_CATCH)))
+    p["loc"] = p["loc"] + Vector((math.sin(p["yaw"]), -math.cos(p["yaw"]), 0.0)) * (fall[1] * clamp(t / TRIP_LAND))
+    b = t - TRIP_LAND
+    p["pitch"] = math.pi / 2 * u ** 2.2
+    if b > 0:
+        p["pitch"] -= 0.13 * math.sin(math.pi * clamp(b / 0.22)) + 0.04 * math.sin(math.pi * clamp((b - 0.22) / 0.14))
+    p["raw_legs"] = p["no_ik"] = True
+    step = math.sin(t / TRIP_CATCH * math.pi) * (1.0 - u)
+    p["legL"], p["legR"] = -0.75 * step, 0.5 * step
+    p["kneeL"], p["kneeR"] = 0.5 * abs(step), 0.9 * abs(step)
+    p["bob"] -= 0.09 * step * step                        # the front foot stays on the floor
+    flop = math.sin(math.pi * clamp((b + 0.12) / 0.5))    # the shins flip up as she lands, then drop
+    twitch = 0.35 * math.sin(math.pi * clamp((b - 1.0) / 0.35))                   # ...and one foot twitches
+    p["kneeL"] += 1.15 * flop
+    p["kneeR"] += 0.9 * flop + twitch
+    put(p, keyed(t, [(0.0, REST), (0.22, up), (TRIP_CATCH, up), (TRIP_LAND - 0.08, {**SPLAT, "nod": -0.15}),
+                     (TRIP_LAND + 0.1, SPLAT)]), 1.0)
+
+
+TRIP_CATCH, TRIP_LAND = 0.5, 0.95                         # s: the fall starts, she hits the floor
+TRIP_TURN = 0.8                                           # across the frame: straight at the lens she's only a head
+# arms flung out flat on the floor: `rot` turns the elbows into that plane (bent forwards = into the floor)
+SPLAT = {"armR": 0.0, "raiseR": 2.0, "rotR": 1.5, "elbowR": 0.5, "armL": 0.0, "raiseL": 1.7, "rotL": 1.5, "elbowL": 0.7}
+
+
+def fall_path(at, blocks, first=1):
+    """(yaw, metres she slides on, floor points under her body) of the first way to fall that is free of blocks
+    [(x, y, radius)] and the room's side walls: the full fall, then one on the spot. None = no room. Always towards the
+    camera's side (yaw 0 = the lens), so her feet end is never what's filmed. first: -1 tries her right side first."""
+    room = EP.get("set_recipe") or {}
+    side = float((room.get("room") or [14.0])[0]) / 2 - 0.3 if room.get("indoor") else 1e9
+    for slide in (0.3, 0.0):
+        for a in (TRIP_TURN, -TRIP_TURN, 1.15, -1.15):
+            a *= first
+            pts = [(at.x + math.sin(a) * d, at.y - math.cos(a) * d) for d in (0.5, 0.8, 1.1, 1.4, 1.65 + slide)]
+            if all(abs(x) < side and not any(math.hypot(x - bx, y - by) < r + 0.25 for bx, by, r in blocks)
+                   for x, y in pts):
+                return a, slide, pts
+    return None
+
+
+def set_falls(segs, blocks_of, first_of=lambda s: 1):
+    """Each trip's "_trip": chosen once per line (its later beats carry on the first one's, see carry_on)."""
+    prev = None
+    for s in segs:
+        if s["anim"] == "trip":
+            s["_trip"] = prev if s.get("_t0") else fall_path(s["p0"], blocks_of(s), first_of(s))
+            prev = s["_trip"]
+
+
+def a_dust_off(p, t, T, seg):
+    """Dusting herself off: looks down, both hands brush her skirt, one hand flicks the other shoulder clean, then
+    chin up as if nothing happened."""
+    k = settle(t, 2.6, 0.45)
+    e = env(t, T, seg, 0.15) * k
+    rest(p, t, T, seg, k)
+    p["yaw"] += 0.3 * e
+    look = {"lean": 0.35, "nod": 0.35, "bob": -0.02}
+    a = {**arm("R", SKIRT_TOP), **arm("L", SKIRT_LOW), **look}                  # the hands take turns
+    b = {**arm("R", SKIRT_LOW), **arm("L", SKIRT_TOP), **look}
+    hang = arm("L", (-0.35, 0.45, 0.0, 0.3))             # clear of her thigh as she straightens up
+    on = {**arm("R", SHOULDER), **hang, "turn": 0.45, "nod": 0.2}
+    off = {**arm("R", (-0.95, 0.05, -1.5, 1.0)), **hang, "turn": 0.45, "nod": 0.25}
+    put(p, keyed(t, [(0.0, REST), (0.12, FRONTS), (0.3, a), (0.47, b), (0.64, a), (0.81, b), (0.98, a),
+                     (1.35, on), (1.5, off), (1.67, on), (1.82, off), (1.99, on), (2.14, off),
+                     (2.6, {**REST, "nod": -0.1, "lean": -0.06})]), e)
+
+
+SKIRT_TOP, SKIRT_LOW = (-0.7, 0.46, -1.33, 0.54), (-0.5, 0.5, -1.2, -0.1)
+SHOULDER = (-1.08, 0.05, -1.4, 1.55)                      # solved: the hand lies on the other sleeve
+
+
 ANIMS = {
     "blow_kiss": a_blow_kiss, "clap": a_clap, "bow": a_bow, "sneeze": a_sneeze, "facepalm": a_facepalm,
     "shiver": a_shiver,
@@ -3549,6 +3721,8 @@ ANIMS = {
     "hammer": a_hammer, "throw": a_throw, "bow_arrow": a_bow_arrow, "fishing": a_fishing, "sprinkler": a_sprinkler, "drive": a_drive, "ride_horse": a_ride_horse, "arm_circles": a_arm_circles, "bunny_hop": a_bunny_hop,
     "high_five": a_high_five, "huff": a_huff, "point_self": a_point_self, "shimmy": a_shimmy, "lift_weights": a_lift_weights, "shoot_hoop": a_shoot_hoop, "air_violin": a_air_violin, "dab": a_dab, "headbang": a_headbang, "gorilla": a_gorilla,
     "stinky": a_stinky, "jog": a_jog, "hula_hoop": a_hula_hoop, "shush": a_shush, "tightrope": a_tightrope, "ballet": a_ballet, "macarena": a_macarena, "dig": a_dig, "itchy": a_itchy, "air_piano": a_air_piano, "raise_roof": a_raise_roof, "superhero": a_superhero, "pom_poms": a_pom_poms, "tennis": a_tennis, "peekaboo": a_peekaboo,
+    "finger_poke": a_finger_poke, "belly_laugh": a_belly_laugh, "loser_l": a_loser_l, "trip": a_trip,
+    "dust_off": a_dust_off,
 }
 
 # animations as data (pipeline/animlib.py: the pose vocabulary + assets/anims/*.json): played like the ones above
@@ -3594,7 +3768,8 @@ ANIM_EXPR = {"surprised": "surprised", "sad": "sad", "angry": "angry", "laugh": 
              "jumping_jacks": "happy", "karate_chop": "angry",
              "hammer": "angry", "throw": "happy", "bow_arrow": "smug", "fishing": "happy", "sprinkler": "happy", "drive": "happy", "ride_horse": "happy", "peekaboo": "happy",
              "high_five": "happy", "huff": "angry", "point_self": "surprised", "shimmy": "happy", "lift_weights": "happy", "shoot_hoop": "surprised", "dab": "smug", "headbang": "happy", "gorilla": "angry",
-             "stinky": "angry", "hula_hoop": "happy", "shush": "smug", "tightrope": "scared", "ballet": "happy", "macarena": "happy", "itchy": "angry", "air_piano": "happy", "raise_roof": "happy", "superhero": "smug", "pom_poms": "happy", "tennis": "smug"}
+             "stinky": "angry", "hula_hoop": "happy", "shush": "smug", "tightrope": "scared", "ballet": "happy", "macarena": "happy", "itchy": "angry", "air_piano": "happy", "raise_roof": "happy", "superhero": "smug", "pom_poms": "happy", "tennis": "smug",
+             "finger_poke": "blush", "belly_laugh": "happy", "loser_l": "smug", "trip": "surprised"}
 EXPRESSIONS = {
     "neutral":   dict(eye=[1.0, 1.0], brow=0.0, brow_up=0.0, mouth=[1.0, 1.0]),
     "happy":     dict(eye=[1.05, 0.3], brow=-0.1, brow_up=0.012, mouth=[1.6, 1.6]),
@@ -3791,7 +3966,7 @@ def listening(p, talk_t, words, seed):
 
 
 WINDUP_S = 0.22                   # the little pull the other way before a gesture
-NO_WINDUP = {"jump", "idle", "listen", "turn"}     # jump crouches by itself
+NO_WINDUP = {"jump", "idle", "listen", "turn", "trip"}     # jump crouches by itself; nobody winds up to trip
 
 
 def windup(p, t, s):
@@ -3867,8 +4042,8 @@ def line_hands(p, seg):
 def write_pose(R, p, fr):
     def k(o, path):
         o.keyframe_insert(data_path=path, frame=fr)
-    R.root.location = p["loc"] + Vector((0, 0, p.get("lift", 0.0)))
-    R.root.rotation_euler = (0, p.get("roll", 0.0), p["yaw"])
+    R.root.location = root_at(p)
+    R.root.rotation_euler = (p.get("pitch", 0.0), p.get("roll", 0.0), p["yaw"])
     k(R.root, "location"); k(R.root, "rotation_euler")
     write_shadow(R.shadow, lying_shadow(p), fr)
     R.hips.location = (p.get("shift", 0.0), 0, HIP_Z + p["bob"]); k(R.hips, "location")
@@ -4277,7 +4452,7 @@ def seat_act(who, si, shot, speaks, acts, pos):
     else:
         base = (acts[0].get("anim", "idle") if speaks and acts else shot.get("listen", "idle")) or "idle"
         if base in MOVE_ANIMS or base in ("sit", "lie_down", "kneel", "kneel_place", "jump", "spin", "dance",
-                                          "fall", "float", "float_up", "land", "bow", "hug", "hug_you"):
+                                          "trip", "fall", "float", "float_up", "land", "bow", "hug", "hug_you"):
             base = "idle"
         a["anim"] = base
         for k in ("at", "times"):
@@ -4565,6 +4740,46 @@ def _held_shots():
     return held
 
 
+def _in_the_way(who):
+    """blocks for fall_path: the furniture, the other main characters and the things beside her at that moment."""
+    def blocks(s):
+        out = list(OBST)
+        for w, tr in TRACKS.items():
+            if w != who:
+                out += [(q.x, q.y, 0.3) for g in tr["segs"] if g["shot"] == s["shot"] for q in (g["p0"], g["p1"])]
+        there = {}
+        for sh in SHOTS[:s["shot"] + 1]:
+            for e in sh.get("events") or []:
+                if e.get("do") in ("vanish", "exit", "hold"):
+                    there.pop(e.get("who"), None)
+                elif isinstance(e.get("to"), (list, tuple)) and len(e["to"]) >= 2:
+                    there[e.get("who")] = (float(e["to"][0]), float(e["to"][1]), 0.45)
+        return out + list(there.values())
+    return blocks
+
+
+def _drop_held():
+    """She can't hold on to anything while she falls (it ended up in the floor, her cat under her): it drops out of
+    her hand when her foot catches and stands on the floor beside her, on the side she doesn't fall to."""
+    held = {}
+    for si, sh in enumerate(SHOTS):
+        evs = sh.setdefault("events", [])
+        for e in evs:
+            if e.get("do") == "hold" and e.get("who") != "balloons":
+                held[e.get("who")] = True
+            else:
+                held.pop(e.get("who"), None)
+        seg = next((g for g in TRACKS[PRIMARY]["segs"] if g["shot"] == si and g.get("_trip") and not g.get("_t0")), None)
+        if seg and held:
+            s_ = -1 if seg["_trip"][0] > 0 else 1
+            evs += [{"who": w, "do": "fall", "dropped": True, "at": TRIP_CATCH * 0.5, "duration": 0.35,
+                     "to": [seg["p0"].x + s_ * (0.75 + 0.35 * k), seg["p0"].y + 0.15]} for k, w in enumerate(held)]
+            held.clear()
+
+
+for who in TRACKS:
+    set_falls(TRACKS[who]["segs"], _in_the_way(who))
+_drop_held()
 HELD = _held_shots()
 LIFTERS = ("balloon", "kite", "umbrella", "parachute")        # things she can hang from while floating
 
@@ -4598,7 +4813,8 @@ RIGHT_ARM_ANIMS = {"wave", "point", "celebrate", "clap", "blow_kiss", "facepalm"
                    "surrender", "side_stretch", "squat", "penguin", "sweep", "cast_spell", "pat_belly", "jumping_jacks", "dizzy", "karate_chop",
                    "hammer", "throw", "bow_arrow", "fishing", "sprinkler", "drive", "ride_horse", "arm_circles", "bunny_hop", "peekaboo",
                    "high_five", "huff", "point_self", "shimmy", "lift_weights", "shoot_hoop", "air_violin", "dab", "headbang", "gorilla",
-                   "stinky", "jog", "hula_hoop", "shush", "tightrope", "ballet", "macarena", "dig", "itchy", "air_piano", "raise_roof", "superhero", "pom_poms", "tennis"}
+                   "stinky", "jog", "hula_hoop", "shush", "tightrope", "ballet", "macarena", "dig", "itchy", "air_piano", "raise_roof", "superhero", "pom_poms", "tennis",
+                   "finger_poke", "belly_laugh", "loser_l", "trip", "dust_off"}
 
 
 def selfie_pose(p, t, seg):
@@ -4613,7 +4829,7 @@ def selfie_pose(p, t, seg):
 SELFIE_ARM = {"armR": -0.85, "raiseR": 0.35, "rotR": 0.0, "elbowR": 0.05}
 
 
-FACE_ANIMS = {"think", "facepalm", "sneeze", "blow_kiss"}     # the right hand to her face: with a thing in it, it hid her
+FACE_ANIMS = {"think", "facepalm", "sneeze", "blow_kiss", "loser_l"}   # the right hand at her face: a thing in it hid her
 
 
 def holding_pose(p, t, seg):
@@ -4634,7 +4850,7 @@ for who, tr in TRACKS.items():
     R = tr["rig"]
     SM = Smoother()
     hip_r = float(getattr(R, "hip_h", HIP_Z))
-    was_seated = None
+    was_seated, was_down = None, False
     for s in tr["segs"]:
         shot = SHOTS[s["shot"]]
         speaks = speaker_of(shot) == who
@@ -4684,11 +4900,16 @@ for who, tr in TRACKS.items():
                     look_toward(p, rel_angle(p, p["loc"], sp))
                 if 0 <= ts <= float(shot.get("talk", 0.0)):
                     listening(p, ts, shot["_spans"] or None, who)
+            if was_down and not p.get("pitch"):
+                SM = Smoother()                  # on her feet at the cut: the springs would peel her off the floor
+            was_down = bool(p.get("pitch"))
             SM.apply(p)
             if who == PRIMARY:
                 p["hat"] = shot.get("hat")
             if who == PRIMARY and shot.get("emote"):
                 p["emote"] = (shot["emote"], emote_amount(t, T) * EMOTE_SCALE.get(shot.get("camera"), 1.0))
+            if not isinstance(R, VRoidRig):
+                p["front"] = FRONT_BODY
             if isinstance(R, VRoidRig):
                 hand_shapes(p, s["anim"], who == PRIMARY and s["shot"] in HELD)
                 R.write(p, fr)
@@ -4702,7 +4923,9 @@ for who, tr in TRACKS.items():
                     R.shadow.scale = (1e-4,) * 3
                     R.shadow.keyframe_insert("scale", frame=fr)
             tr["loc"][fr] = p["loc"].copy()
-            tr["yaw"][fr] = p["yaw"]
+            tr["yaw"][fr] = p.get("cam_yaw", p["yaw"])
+            if "fall" in p:
+                tr.setdefault("fall", {})[fr] = p["fall"]
 char_loc = TRACKS[PRIMARY]["loc"]
 
 
@@ -4947,6 +5170,11 @@ for si, shot in enumerate(SHOTS):
         off = Vector((off.x * SP["head_dist"], off.y * SP["head_dist"], off.z))
     f0, n = shot_info[si]["f0"], shot_info[si]["n"]
     f1 = f0 + n - 1
+    seat_ = SEATS.get(si)
+    seat_front = Vector((math.sin(seat_[1]), -math.cos(seat_[1]), 0.0)) if seat_ else None
+    fell = next((t_["fall"][f1] for t_ in [SP] + list(CAST_TRACKS.values()) if f1 in t_.get("fall", {})), None)
+    if fell is not None:                     # someone lies on the floor: never filmed from the feet end
+        seat_front = Vector((math.sin(fell), -math.cos(fell), 0.0))
     if SP is not TRACKS[PRIMARY] and SP.get("yaw"):
         # she talks to the camera, so her cameras sit on the camera side (-y). Someone else who speaks faces the
         # person they talk to: turn the camera offset with them, or it films the back of their head - and swing it
@@ -4962,6 +5190,8 @@ for si, shot in enumerate(SHOTS):
         for da in (0.0, 0.5, -0.5, 0.9, -0.9, 1.3, -1.3, 1.7, -1.7):
             a = a0 + da
             o = Vector((off.x * math.cos(a) - off.y * math.sin(a), off.x * math.sin(a) + off.y * math.cos(a), off.z))
+            if fell is not None and _behind_seat(o, seat_front):
+                continue
             cam_at = sp_at + Vector((o.x, o.y, 0.0))
             # someone is in the way when they stand nearer the lens than the speaker and inside the frame's width (a
             # vertical frame is narrow: ~0.3 rad each side) - "0.55 m off the sight line" let her back fill half of
@@ -4972,8 +5202,6 @@ for si, shot in enumerate(SHOTS):
                 break
         off = best_off or Vector((off.x * math.cos(a0) - off.y * math.sin(a0),
                                   off.x * math.sin(a0) + off.y * math.cos(a0), off.z))
-    seat_ = SEATS.get(si)
-    seat_front = Vector((math.sin(seat_[1]), -math.cos(seat_[1]), 0.0)) if seat_ else None
     if seat_ and seat_[1] and SP is TRACKS[PRIMARY]:
         # on a sofa that faces another way than the usual camera side: the cameras turn with it
         a0 = seat_[1]
@@ -5150,6 +5378,9 @@ for si, shot in enumerate(SHOTS):
         x = max(-lim, min(lim, center.x + off.x))
         print(f"[cam] shot {si + 1} ({name}): too near a side wall - camera moved {abs(center.x + off.x - x):.1f} m in")
         off = Vector((x - center.x, off.y, off.z))
+    if fell is not None and not cut and _behind_seat(off, seat_front):
+        off = Vector((seat_front.x * 2.4, seat_front.y * 2.4, 1.8))
+        print(f"[cam] shot {si + 1} ({name}): moved round to the head end of the fall")
     cd = bpy.data.cameras.new(f"cam{si}")
     cd.lens = lens
     if not cut:

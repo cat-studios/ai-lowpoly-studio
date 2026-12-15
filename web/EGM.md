@@ -78,7 +78,7 @@ Files are served with byte ranges (206/416). [server.py:Handler.send_file]
 | `actors_web.py` | actors | `GET/POST /api/actors`, `PUT/DELETE /api/actors/<id>`, `POST /api/actors/guests\|keep`, `POST /api/actors/<id>/model` [actors_web.py:handle] |
 | `anims_web.py` | anims | `GET /api/anims`, `POST /api/anims/make\|gifs\|tidy`, `PUT/DELETE /api/anims/<name>` [anims_web.py:handle] |
 | `ideas_web.py` | ideas | `GET /api/ideas[/fresh?n=]`, `POST /api/ideas[/fetch\|/<id>/titles]`, `PUT /api/ideas/<id>`; `start_fetch` [ideas_web.py:handle,start_fetch] |
-| `imported_web.py` | imported | `GET /api/imported[/models\|all\|duplicates]`, `POST /api/imported/upload\|dedupe\|describe\|categorize\|rebuild\|convert\|delete`, `PUT/DELETE /api/imported/model/<id>`, `DELETE /api/imported/pack/<id>` [imported_web.py:handle] |
+| `imported_web.py` | imported | `GET /api/imported[/models\|all\|duplicates]`, `POST /api/imported/upload\|dedupe\|category\|rebuild\|convert\|delete`, `PUT/DELETE /api/imported/model/<id>`, `DELETE /api/imported/pack/<id>` [imported_web.py:handle] |
 | `schedule_web.py` | schedule | `GET /api/schedule[?year&month\|/slot\|/video/<key>\|/postall]`, `POST /api/schedule[/postall\|/<id>/now\|/<id>/delete]`, `PUT/DELETE /api/schedule/<id>`; `after_render`, `spec_for`, `post_all`, `loop` [schedule_web.py:handle] |
 | `autoreply_web.py` | autoreply | `GET /api/autoreply[/check]`, `POST /api/autoreply/renew\|forget\|retry\|run`; `run`, `loop`, `state` [autoreply_web.py:handle] |
 | `cloud_web.py` | cloud | `GET /api/cloud/models[?fresh]`, `GET /api/cloud/check` [cloud_web.py:handle] |

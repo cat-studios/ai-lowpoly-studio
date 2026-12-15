@@ -235,7 +235,7 @@ def model_choices():
         for m in pack.get("models", []):
             if m.get("status") == "ok":
                 imported.append({"id": m["id"], "name": m["name"], "pack": pack["name"],
-                                 "category": cats.get(m["id"]) or "Other",
+                                 "category": cats.get(m["id"], "Unknown"),
                                  "height": m.get("height"), "preview": m.get("preview")})
     return {"rigs": rigs, "imported": imported}
 
