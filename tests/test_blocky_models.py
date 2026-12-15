@@ -183,6 +183,11 @@ class Judge(unittest.TestCase):
         self.assertIn("garage door opener", asked[1])
         self.assertTrue(self.judge([{"thing": "a remote"}, {"verdict": "same"}])[0][0])
 
+    def test_an_answer_that_names_nothing_is_refused(self):
+        same = {"verdict": "same", "show": "a button"}
+        for saw, fine in (("a toy or game piece", False), ("a toy snail", True)):
+            self.assertIs(self.judge([{"thing": saw, "readable": "clear"}, same])[0][0], fine, saw)
+
     def test_a_shapeless_lump_is_refused_whatever_the_names_say(self):
         seen = {"thing": "a remote", "or": ["a box"], "readable": "shapeless"}
         self.assertIs(self.judge([seen, {"verdict": "same"}])[0][0], False)

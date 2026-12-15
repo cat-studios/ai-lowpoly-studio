@@ -102,9 +102,11 @@ def like_drawing(col, area, drawing):
     flat = np.ones(len(p))
     want, have = quantiles(p @ LUM, flat), quantiles(col @ LUM, area)
     g = float(np.mean(np.log(np.clip(want, 0.02, 0.97)) / np.log(np.clip(have, 0.02, 0.97))))
-    g = min(1.0, max(0.6, g))
+    # (a hedgehog came out nearly black all over: lifted more, and only what is black next to IT counts as black)
+    g = min(1.0, max(0.6 if have[1] > 0.12 else 0.4, g))
+    ink = min(INK, 0.4 * have[1])
     lum = (col @ LUM)[:, None]
-    lit = np.clip((lum - INK / 2) / INK, 0, 1)
+    lit = np.clip((lum - ink / 2) / ink, 0, 1)
     col = col + (np.clip(col, 0, 1) ** g - col) * lit
     lum = (col @ LUM)[:, None]
     # only for a strongly coloured thing: a grey pigeon's "strength" is noise, and its red feet went pale
