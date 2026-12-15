@@ -58,6 +58,28 @@ class MainNoun(unittest.TestCase):
                            ("baseball bat", "baseballBat"), ("tissue box", "Tissue Box"), ("van", "Ambulance")]:
             self.assertEqual(pick(kind, name), name.split("/")[-1], f"{kind} -> {name}")
 
+    def test_plurals(self):
+        for many, one in [("boxes", "box"), ("knives", "knife"), ("wolves", "wolf"), ("bookshelves", "bookshelf"),
+                          ("leaves", "leaf"), ("loaves", "loaf"), ("scarves", "scarf"), ("dishes", "dish"),
+                          ("torches", "torch"), ("axes", "axe"), ("stoves", "stove"), ("shoes", "shoe"),
+                          ("sleeves", "sleeve"), ("houses", "house")]:
+            self.assertEqual(I.words(many), {one})
+        for w in ("glass", "dress", "cactus", "bus", "lens", "chess", "cloche", "axe"):
+            self.assertEqual(I.words(w), {w[:-1]} if w in ("cactus", "lens") else {w})       # (as stored in the tags)
+        self.assertEqual(pick("wine glasses", "wine glass"), "wine glass")
+        self.assertEqual(pick("glasses", "glass", setting="a restaurant"), "glass")
+        self.assertIsNone(pick("glasses", "glass"))                           # the stock eyeglasses
+        self.assertIsNone(pick("dishes", "satelliteDish"))
+        self.assertEqual(pick("bush", "Bushes", "Green Bush"), "Green Bush")
+        self.assertEqual(pick("bushes", "Bushes", "Green Bush"), "Bushes")
+
+    def test_tags_stored_before(self):
+        box = {"id": "b", "name": "Old Boxes", "status": "ok", "format": "obj", "file": "x/b.obj", "tags": ["boxe", "old"],
+               "height": 1.0, "width": 1.0}
+        with mock.patch.object(I, "packs", return_value=[{"id": "p", "name": "p", "models": [box]}]), \
+                mock.patch.object(I, "category_map", return_value={}):
+            self.assertEqual(I.match("box")["name"], "Old Boxes")
+
     def test_a_flower_pot_is_not_for_cooking(self):
         cats = {"pot A": "Utensils", "pot B small": "Household"}
         self.assertEqual(pick("flower pot", *cats, cats=cats, setting="kitchen"), "pot B small")

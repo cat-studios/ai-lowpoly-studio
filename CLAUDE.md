@@ -4139,7 +4139,10 @@ yet rendered in production)
   People / Fantasy & creatures (a chef was the chef knife), an asked animal never by Food unless the whole name fits (a
   puppy was a hot dog), one thing comes before a row or stack of it ("Rock 4" before "Rocks") unless several were asked
   for, a flower / plant pot isn't a cooking pot. Tried and dropped: "the plainest name first" (it chose the odd-coloured
-  food of one pack).
+  food of one pack). A chicken is the bird unless the place or the words say food (stock has only roast chicken and a
+  drumstick, so elsewhere nothing imported is used). Bare "glasses" are eyewear unless the place or words say drink.
+- `words()` knows -es / -ves plurals (`_single`: boxes, knives, shelves, glasses; axe, stove, cloche stay). Tags stored
+  before that ("boxe") go through `_single` in `match`, so the index needs no change.
 - The speckled oven window wasn't z-fighting: glass (alpha 0.25) is drawn as random dots by Blender's default, at 1-4
   samples. `blender_models.smooth_glass` (every load) blends it. 32 of production's 3,408 models have such glass; 29
   have overlapping faces of two materials - three of the worst looked clean when rendered, so nothing is done there.

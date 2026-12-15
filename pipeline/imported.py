@@ -60,6 +60,19 @@ def slug(s):
     return re.sub(r"[^a-z0-9]+", "_", str(s or "").lower()).strip("_")[:48] or "pack"
 
 
+# what's left of a plural after its -s: "boxe", "dishe", "knive". Not axe, cloche, demitasse, stove, sleeve, shoe
+_PLURAL_E = re.compile(r".*([eio]x|[nrt]ch|sh|(gl|cl|gr|p)ass|[dt]ress|cross|(pot|tom)ato)e")
+_PLURAL_VE = {"knive": "knife", "wolve": "wolf", "leave": "leaf", "loave": "loaf", "scarve": "scarf", "halve": "half",
+              "calve": "calf", "elve": "elf"}
+
+
+def _single(w):
+    """"boxe" -> box, "knive" -> knife: for new words and for the tags stored before this (2026-12-15)."""
+    if w.endswith("shelve"):
+        return w[:-2] + "f"                                        # bookshelves too
+    return _PLURAL_VE.get(w) or (w[:-1] if _PLURAL_E.fullmatch(w) and w != "avalanche" else w)
+
+
 def words(text):
     """'PineTree_01.fbx' / 'Trees/Big Oak' -> {'pine', 'tree', '01', 'big', 'oak'} (lower case, singular-ish)."""
     text = re.sub(r"([a-z])([A-Z])", r"\1 \2", str(text or ""))
@@ -69,7 +82,7 @@ def words(text):
         if not w or w in NOISE:
             continue
         if len(w) > 3 and w.endswith("s") and not w.endswith("ss"):
-            w = w[:-1]
+            w = _single(w[:-1])
         out.add(w)
     return out
 
@@ -1098,7 +1111,7 @@ def crowd_def(name, looks="", setting="", n=None, seed=0):
     thing = None
     if noun:
         for w in noun:                                         # "army of cats", "herd of cows", "feline army"
-            d = match(w, looks, setting)
+            d = match(w, looks, "" if w in ("chicken", "chickens") else setting)     # a flock is alive, also in a kitchen
             # the model must BE the thing, by its name - a "wall" in a pack folder called "meow" played a talking
             # cat (the folder is one of its tags), 2026-12-11
             if d and cats.get(d["model"]["id"]) != "People" and (
@@ -1184,7 +1197,10 @@ COMPOUNDS = ("hot dog", "corn dog", "dog house", "dog bowl", "dog bed", "dog toy
              "car park", "house plant", "tree house", "bat ball", "duck tape", "baseball bat", "tissue box",
              "rice paddle", "gingerbread man", "ice cream cup", "toothbrush cup", "ferris wheel", "flower bush",
              "melon baller", "rice ball", "cognac balloon", "piggy bank", "chainsaw sword", "popsicle strawberry",
-             "cannon ball", "police car", "house long")   # (the space kit's long capsule)
+             "cannon ball", "police car", "satellite dish", "house long")   # (the space kit's long capsule)
+FOOD_SAID = set("food meal dish roast roasted fried grilled baked cooked crispy golden bbq barbecue barbecued rotisserie "
+                "nugget nuggets leg legs wing wings drumstick drumsticks dinner lunch".split())
+DRINK_SAID = set("drink drinks drinking wine beer water champagne cocktail whiskey shot juice milk tall empty".split())
 PACK_LOCK, PACK_PREFER = False, None    # make_set (style B): models for one set come from one pack
 
 
@@ -1287,13 +1303,19 @@ def match(kind, looks="", setting=""):
     if head == "pot" and {"flower", "plant"} & set(kw):
         kcats = {"Household"}               # not one for cooking
     name_words = [w for w in kw if w in core]
+    asked = set(re.findall(r"[a-z]+", f"{kind} {looks}".replace("_", " ").lower()))
+    meal = "Food" in want_cats or bool(asked & FOOD_SAID)
+    eyewear = re.search(r"glasses$", kind.strip().lower()) and not meal and not asked & DRINK_SAID
+
+    def several(text):
+        return any(t != head and words(t) == {head} for t in re.findall(r"[a-z]+", text))
     best, best_key = None, None
     for pack in packs():
         for m in pack.get("models", []):
             mcat = cats.get(m["id"])
             if m.get("status") != "ok" or mcat in NOT_PICKED:
                 continue
-            tags = set(m.get("tags") or []) - {w for w in (m.get("tags") or []) if w.isdigit()}
+            tags = {_single(w) for w in (m.get("tags") or []) if not w.isdigit()}
             hs = _word_score(head, tags)
             if hs <= 0:
                 continue
@@ -1319,6 +1341,10 @@ def match(kind, looks="", setting=""):
             if pack["id"] == MADE_PACK and any(_word_score(t, set(kw)) <= 0 for t in tags if len(t) > 2):
                 continue                    # a model made for another name is no stand-in: "figurines cat dog melt"
                 #                             played a cat, "ink dot" a dot, "desktop screenshot" a desktop (2026-12-11)
+            if head == "chicken" and mcat == "Food" and not meal:
+                continue                    # the bird, not a drumstick
+            if eyewear and "glasses" not in seen_name:
+                continue                    # "glasses" are for her eyes, "wine glasses" for a drink
             main = _main_noun(m, head, kw, mcat)
             if not main:
                 continue                    # another thing with this word in its name: a stock or built-in one is better
@@ -1340,7 +1366,7 @@ def match(kind, looks="", setting=""):
             score = sum(_word_score(w, tags) for w in name_words) / max(1, len(name_words))
             alive = not (mcat == "Food" and "Animals" in kcats)        # a fish in the street isn't a fillet
             # one thing before a row or a stack of them ("Rocks", "pots stacked"), unless several were asked for
-            one = f"{head}s" in kind.lower() or f"{head}s" not in seen_name
+            one = several(kind.lower()) or not several(seen_name)
             key = (whole, main, mcat in kcats, one, mcat in want_cats, alive, score, hs, len(lt & tags),
                    -len(tags), m["id"])
             if best_key is None or key > best_key:
