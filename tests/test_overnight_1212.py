@@ -64,6 +64,15 @@ class StoryMode(unittest.TestCase):
                 self.assertNotIn(k, s)
         self.assertFalse([w for w, c in r["cast"].items() if c.get("demo")])
 
+    def test_a_hold_the_script_asks_for_is_kept(self):
+        # "[hold: toaster]" was dropped in Story mode: a toaster video without a toaster (production, 2026-12-15)
+        import autodirect
+        r = autodirect.direct("Why does it burn one side?\n[hold: toaster] [angry] This toaster is so dramatic!\n"
+                              "I poured coffee in my lucky cup.", "r_kitchen", title="Why does my toaster burn one side?",
+                              simple=True, teaser=False, deadpan=False)
+        events = [(e["who"], e["do"]) for s in r["shots"] for e in s.get("events") or []]
+        self.assertEqual(events, [("toaster", "hold"), ("toaster", "vanish")])     # and no cup of its own
+
     def test_a_label_for_someone_brought_on_is_them(self):
         import autodirect
         r = autodirect.direct("[+past_self appear ghost] Past Lavender: You did.\nPast Lavender: Some memories burn.",

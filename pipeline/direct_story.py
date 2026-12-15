@@ -635,10 +635,10 @@ def limit_meters(shots):
                 shots[k].pop("hud")
 
 
-def held_things(shots, cast, text_of=lambda s: s.get("line", "")):
+def held_things(shots, cast, text_of=lambda s: s.get("line", ""), auto=True):
     """She picks up the small thing a line is about ("look at this cup") and holds it out for that line; it's put
     away (vanishes) at the next line. At most MAX_HOLDS per video, never on a cutaway line, never a thing the script
-    already brings in itself."""
+    already brings in itself. auto=False (Story mode): only what the script asked for with "[hold: x]"."""
     groups, order = {}, []
     for k, s in enumerate(shots):
         g = s.get("beat_group", f"s{k}")
@@ -656,6 +656,8 @@ def held_things(shots, cast, text_of=lambda s: s.get("line", "")):
         if any(e.get("do") == "hold" for k in idx for e in shots[k].get("events") or []):
             continue                                     # already holding something (a drink: vices)
         asked = next((shots[k].get("hold_thing") for k in idx if shots[k].get("hold_thing")), None)
+        if not asked and not auto:
+            continue
         words = re.findall(r"[a-z']+", " ".join(text_of(shots[k]) for k in idx).lower())
         thing, label = None, None
         if asked:                                        # "[hold: bag of nuts]" - the script asked for it

@@ -4032,6 +4032,11 @@ user switched to `gemma3:12b` that day). `pipeline/story_editor.py`, used by `ll
   one undo brings both back.
 - `llm_lines.PREAMBLE`: every line starting with "here" / "sure" used to be dropped ("Here comes the goose").
 
+- First production test (`zz_test_story_editor`, the toaster): a connected story, but no toaster - Story mode skipped
+  `held_things` whole. Now `held_things(auto=)`: the script's own `[hold: x]` always, holds from a line's words only with
+  `auto_fx`. Then the toaster slid out of her hand between two `[hold:]`s: `blender_cast.attach_to_hand` ignores a hold of
+  what's still in her hand (measured in a dev build; NOT yet re-rendered in production).
+
 ## Songs from Instagram's library on Reels (2026-12-15, the user: "auto set the audio for instagram using the built in
 music system... I have some songs on there I want to use"; `tests/test_igaudio.py`; browser-checked in dev with made-up
 songs; never run live)
