@@ -7,8 +7,8 @@ from desktop import _c, _rect, _t
 
 REACH = 0.15                 # seconds each side of the cut at most
 SHORTEST = 0.08              # a pause shorter than this gets no effect
-BLURS = (3, 8, 16)           # sideways blur (px), weakest first: the strongest is at the cut
-DARKS = (0.2, 0.5, 0.8)      # and how dark the picture is with each
+BLURS = (4, 12, 28)          # sideways blur (px), weakest first: the strongest is at the cut
+DARKS = (0.1, 0.35, 0.6)     # and how dark the picture is with each (darker hid the streaks: it read as a blink)
 COLS = 12
 BLOCKS = ("#000000", "#e3201b", "#f2ede2")
 RAGGED = 6                   # rows the falling edge is uneven by
@@ -17,12 +17,12 @@ RAGGED = 6                   # rows the falling edge is uneven by
 def cuts(shots, tshots, fps, lead_default, first_set=""):
     """[{t, a, b, kind}] for every cut where a new script line starts: the effect runs a..b, inside the pause between
     the words before and after it. kind = "blocks" when the place changes there, else "smear"."""
-    said = []                                                  # (start, end) of each shot's words
+    said = []                                                  # (start, end) of each shot's voice
     for s, tm in zip(shots, tshots):
         talk = float(s.get("talk") or 0.0)
         if tm and talk > 0:
-            t0 = (tm["f0"] - 1) / fps + float(s.get("lead", lead_default))
-            said.append((t0, t0 + talk))
+            t0, lead = (tm["f0"] - 1) / fps, float(s.get("lead", lead_default))
+            said.append((t0 + float(s.get("react_at", lead)), t0 + lead + talk))     # her gasp comes before the words
     out = []
     for prev, s, tm in zip(shots, shots[1:], tshots[1:]):
         g = s.get("beat_group")
@@ -58,7 +58,7 @@ def smear_filters(cuts, fps):
     for sigma, dark, times in zip(BLURS, DARKS, on):
         if times:
             when = f"enable='{'+'.join(times)}'"
-            out += [f"gblur=sigma={sigma}:sigmaV=0:{when}",
+            out += [f"gblur=sigma={sigma}:sigmaV=0:steps=2:{when}",
                     f"drawbox=x=0:y=0:w=iw:h=ih:t=fill:color=black@{dark}:{when}"]
     return out
 

@@ -228,6 +228,22 @@ class Draw(unittest.TestCase):
         self.assertTrue(rows)
         self.assertTrue(all(a < b <= 3.0 for a, b, _ in rows), rows)
 
+    def test_no_word_stays_after_the_cut(self):
+        s, t = shots_of("Your nose picks your perfect match", "Men wore the same shirt")
+        t["shots"], t["total_frames"] = [{"f0": 1, "n": 64}, {"f0": 65, "n": 64}], 128       # the cut: 2.6667 s
+        first = [r for r in built(ass("build", s, t)) if r[0] < 64 / 24]
+        self.assertTrue(first)
+        self.assertTrue(all(b < 64 / 24 for _, b, _ in first), first)
+
+    def test_an_eyes_only_shot_keeps_the_words_at_the_top(self):
+        cap = S.deep_merge(S.DEFAULTS["captions"], {"style": "build"})
+        for camera in R.CLOSE_CAPTION_CAMS:
+            s, t = shots_of("Your nose picks your perfect match", camera=camera)
+            low = {x["low"] for x in R.sentence_words({}, s, t, RES, cap, {})}
+            self.assertEqual(low, {camera != "macro"}, camera)
+            hud = [{"kind": "label", "text": "MOO-3000"}]
+            self.assertEqual("MOO-3000" in ass("build", s, t, hud=hud), camera == "macro", camera)
+
     def test_phone_and_desktop_shots_put_the_words_low(self):
         cap = S.deep_merge(S.DEFAULTS["captions"], {"style": "build"})
         for extra in ({"phone": "lock"}, {"desk": True}):
