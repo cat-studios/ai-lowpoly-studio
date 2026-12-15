@@ -1175,7 +1175,7 @@ def show_topic(shots, cast, title="", every=DEMO_EVERY, cap=MAX_TOPIC):
         busy = shows or any(screen[k] or shots[k].get("texts") for k in idx) \
             or any(s.get("speaker") or s.get("both") or s.get("talk_to") or s.get("want") or s.get("on")
                             or s.get("fire") or s.get("at") or s.get("action") in catalog.MOVE_ANIMS
-                            or s.get("action") in ("lie_down", "kneel", "kneel_place", "sit") for s in ss)
+                            or s.get("action") in ("lie_down", "kneel", "kneel_place", "sit", "trip") for s in ss)
         if li > 0 and ss[0].get("set") != shots[lines[li - 1][0]].get("set"):
             busy = True
         if shows:
@@ -1231,6 +1231,16 @@ GESTURE_CUES = [
     ("show_small", re.compile(r"\b(tiny|teeny|microscopic|miniature|little bit|smaller|smallest|so small|this small|"
                               r"a pinch|barely)\b", re.I)),
     # lifelike gestures (2026-12-09) - before the head shake, which would take "I don't know"
+    ("trip", re.compile(r"\bi (?:\w+ ){0,2}(?<!almost )(?<!nearly )(?<!never )tripped(?= (?:over|on|and|again)\b|[.!?,]|$)"
+                        r"|\b(?:fell|fall) (?:flat )?on my face\b|\bi (?:just )?face-?plant", re.I)),
+    ("dust_off", re.compile(r"\b(dust(?:ing|ed)? (?:myself|yourself|me) off|brush(?:ing|ed)? myself off|"
+                            r"(?:nobody|no one|you didn't) (?:saw|see) that)\b", re.I)),
+    ("belly_laugh", re.compile(r"\b(can't stop laughing|laugh(?:ing|ed)? (?:so|too) (?:hard|much)|belly laugh|in stitches|"
+                               r"(?:sides|tummy|stomach) hurts? from laughing)\b", re.I)),
+    ("loser_l", re.compile(r"\b(sucks to be you|skill issue|(?:bye|later|see ya|nice try|what a),? losers?)\b|"
+                           r"^\W*losers?\s*[!.]", re.I)),
+    ("finger_poke", re.compile(r"\b(um+,? (?:can|could|may|would) (?:i|you)|i was wondering if|if that's okay with you|"
+                               r"i kinda like you|would you maybe)\b", re.I)),
     ("shrug", re.compile(r"\b(who knows|no idea|i don't know|i dunno|dunno|beats me|not sure|who cares)\b", re.I)),
     ("phew", re.compile(r"\b(phew|close one|that was close|what a relief|we made it|i survived)\b", re.I)),
     ("scratch_head", re.compile(r"\b(confus\w*|makes no sense|wait,? what|how does that even)\b", re.I)),
@@ -2059,7 +2069,29 @@ ROOMY = ("wave", "blow_kiss", "clap", "celebrate", "point", "dance", "spin", "st
         "surrender", "side_stretch", "squat", "penguin", "jumping_jacks", "dizzy", "karate_chop", "cast_spell",
          "bow_arrow", "arm_circles", "peekaboo",
          "high_five", "shimmy", "gorilla",
-         "ballet", "macarena", "raise_roof", "superhero", "pom_poms", "tennis")
+         "ballet", "macarena", "raise_roof", "superhero", "pom_poms", "tennis", "trip")
+# small hand moves with one framing they read in: too small from further off, the low ones under a close-up's frame
+FRAMED = {"finger_poke": "waist", "belly_laugh": "waist", "dust_off": "waist", "loser_l": "closeup"}
+
+
+def trips(shots):
+    """A fall needs room: filmed whole (wide or medium) and still, even where the script or the template chose a close
+    camera. She stays down for the rest of her line and is up again at the next line's cut (there's no getting up)."""
+    prev = None
+    for s in shots:
+        carry = (prev and s.get("beat_group") is not None and s.get("beat_group") == prev.get("beat_group")
+                 and not s.get("cutaway") and s.get("speaker") == prev.get("speaker"))
+        if carry:
+            s.update(action="trip", camera=prev["camera"])
+        elif s.get("action") == "trip":
+            if s.get("camera") not in ("wide", "medium"):
+                s["camera"] = "medium"
+        else:
+            prev = None
+            continue
+        s["move"] = "static"
+        s.pop("to", None)
+        prev = s
 
 
 def _arrives(s):
@@ -2141,6 +2173,7 @@ def steady_cameras(shots):
                 reframed = reframed or n > 0
             if cam in ("closeup", "dramatic", "waist", "macro") and s.get("action") in ROOMY:
                 cam = "medium"                           # a wave or a clap needs her hands in the frame
+            cam = FRAMED.get(s.get("action"), cam)
             if prev_cam == cam and n:
                 s["move"] = "static"                     # an unseen cut: no move restarting mid-sentence
             s["camera"] = cam

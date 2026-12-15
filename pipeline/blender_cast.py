@@ -420,7 +420,7 @@ def spans_of(shot):
 PARTY_DANCES = ("dance", "groove", "shimmy", "disco", "raise_roof", "hula", "penguin", "macarena")
 TIP_DOWN = 1.45                                    # radians: a tipped-over thing lies (almost) on its side
 GUEST_SKIP = {"sit", "lie_down", "kneel", "kneel_place", "jump", "spin", "dance", "fall", "float", "float_up", "land",
-              "bow", "hug", "hug_you", "point"}     # need a seat / partner / target, or move them about
+              "bow", "hug", "hug_you", "point", "trip"}     # need a seat / partner / target, or move them about
 ARRIVE_EARLY = 0.25                                # seconds: a guest stands still this long before their first word
 WALK_MAX = 4.0                                     # m/s: the fastest a late arrival is hurried in (a run)
 
