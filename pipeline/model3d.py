@@ -36,7 +36,8 @@ FILES = {"unet": "trellis_2_int8_convrot.safetensors", "clip_vision": "dino_v3_L
 # studio's look before it's simplified. (A flat outlined drawing made smudged models; a smooth toy came out blobby.)
 DRAW_PROMPT = ("a low poly 3D model of a single {name}, {looks}, made of a few large flat-shaded triangular facets, "
                "chunky simplified geometric shapes, sharp edges between faces, each part one solid bright color, no "
-               "textures, no small details, game asset style, soft even lighting, {view}, the whole object fully visible and centered with space around it, plain white "
+               "textures, no small details, game asset style, soft even lighting, {view}, the whole "
+               "object fully visible and centered with space around it, plain white "
                "background, no outlines, not a drawing, no shadow, no floor, nothing else in the picture, no text")
 VIEW = "three-quarter front view from slightly above"
 # the moving parts must be clear in the drawing: wings out to both sides, a fish's whole length
@@ -52,8 +53,8 @@ REMESH = 160         # voxel grid of the clean-up remesh (256 ~ 100k faces)
 FLYING_BUGS = set("butterfly moth bee bees wasp hornet dragonfly firefly fly housefly mosquito ladybug ladybird "
                   "cicada".split())
 NO_TAIL = {"seahorse", "shrimp", "prawn", "stingray"}          # "fish" that don't swim with a swaying tail
-NOT_ALIVE = set("fried grilled cooked baked roast roasted smoked raw sushi canned baseball cricket rubber plastic paper "
-                "wooden origami gummy chocolate".split())
+NOT_ALIVE = set("fried grilled cooked baked roast roasted smoked raw sushi canned baseball cricket rubber plastic "
+                "paper wooden origami gummy chocolate".split())
 
 
 def motion(kind):
@@ -255,7 +256,7 @@ def blocky(painted, drawing, out_glb, faces, moves, log=print):
     return ""
 
 
-def judge(glb, name, looks, ollama, log=print):
+def judge(glb, name, ollama, log=print):
     """(True / False / None = nobody could look, what it needs to show more clearly). Blind, like wall_pictures.check:
     the vision model isn't told what it should be, the text model compares. (That check's own questions - lettering, a
     white box, does it suit the wall - don't apply to a model.)"""
@@ -280,9 +281,9 @@ def judge(glb, name, looks, ollama, log=print):
         # only the two names: with the description in here the small model compared that with the guess and forgot
         # what was asked for (a pyramid passed as a garage door opener)
         r = llm.chat_json(ollama["url"], ollama["model"],
-                          "A game artist made a simple low-poly model of ONE thing. A viewer who wasn't told what it is "
-                          "said what they see. Would the viewer accept it as the thing it was made as? Yes for the same "
-                          "thing, a broader or narrower word or a close relative (a bird for a pigeon, a puppy for a "
+                          "A game artist made a simple low-poly model of ONE thing. A viewer who wasn't told what it "
+                          "is said what they see. Would the viewer accept it as the thing it was made as? Yes for the "
+                          "same thing, a broader or narrower word or a close relative (a bird for a pigeon, a puppy for a "
                           "dog, a sofa for an armchair). No for another kind of object, even one of a similar shape (a "
                           "box for a radio, a rock for a snail). Reply with JSON only, in this order: {\"made_as\": "
                           '"the thing it was made as", "viewer_saw": "what the viewer saw", "verdict": "same" or '
@@ -321,7 +322,7 @@ def make(kind, looks, comfy_cfg, out_glb, seed=None, faces=FACES, log=print, oll
             drawing.write_bytes(png)
             run(url, png, painted, seed, log=log)
             can = blocky(painted, drawing, out_glb, faces, moves, log)
-            ok, show = judge(out_glb, f"flying {kind}" if flying else kind, looks, ollama or {}, log)
+            ok, show = judge(out_glb, f"flying {kind}" if flying else kind, ollama or {}, log)
             if ok is not False:
                 return {"motion": can, "checked": ok}
             if attempt == 1:                     # said as what to show: a picture model ignores "not"

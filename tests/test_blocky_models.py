@@ -118,7 +118,7 @@ class Judge(unittest.TestCase):
             return answers[len(asked) - 1]
         with tempfile.TemporaryDirectory() as tmp, mock.patch("llm.chat_json", chat), \
                 mock.patch.object(model3d, "_blender", lambda s, i, out: (out / "x.look.png").write_bytes(b"p")):
-            return model3d.judge(Path(tmp) / "x.glb", "garage_door_opener", "", {"url": "u", "model": "m"}, **QUIET), asked
+            return model3d.judge(Path(tmp) / "x.glb", "garage_door_opener", {"url": "u", "model": "m"}, **QUIET), asked
 
     def test_blind_then_compared(self):
         got, asked = self.judge([{"thing": "a box"}, {"verdict": "different", "show": "two buttons"}])

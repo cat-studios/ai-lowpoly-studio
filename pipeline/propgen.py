@@ -760,12 +760,13 @@ def _make_model(kind, looks, comfy_cfg, log=print, flying=False, keep_unchecked=
 
 
 def flying_def(kind, looks, comfy_cfg, log=print):
-    """The flying version of a bird / bat / butterfly / dragon, wings out and able to beat (blender_cast): its own Made 3D
-    model, made the first time a video makes one fly. None = can't: the standing one flies as before."""
+    """The flying version of a bird / bat / butterfly / dragon, wings out and able to beat (blender_cast): its own Made
+    3D model, made the first time a video makes one fly. None = can't: the standing one flies as before."""
     import imported
     kind = re.sub(r"^flying_", "", slug(kind))
-    rec = next((m for p in imported.packs() if p["id"] == imported.MADE_PACK for m in p.get("models", [])
-                if m.get("motion") == "flyer" and m.get("status") == "ok" and slug(m["name"]) == f"flying_{kind}"), None)
+    made = [m for p in imported.packs() if p["id"] == imported.MADE_PACK for m in p.get("models", [])]
+    rec = next((m for m in made if m.get("motion") == "flyer" and m.get("status") == "ok"
+                and slug(m["name"]) == f"flying_{kind}"), None)
     rec = rec or (_make_model(kind, looks, comfy_cfg, log, flying=True) if _make_3d_on(comfy_cfg) else None)
     d = imported.model_def(rec["id"], kind, looks) if rec else None
     return dict(_real_size(d, kind, looks, log), made_3d=True) if d else None
