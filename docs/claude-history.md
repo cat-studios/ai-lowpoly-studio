@@ -4211,15 +4211,17 @@ NOT yet rendered in production)
   a butterfly (drawn flat, facing us) is laid on its belly and flies half upright. Under 1.3x the body's width = no
   flap, not used. The def's `motion` -> `blender_cast.body_motion` keys the shape keys per frame.
 - It stands, flies by and lands (round 1 of the review): `run_episode.flying_copy` gives the fly_bys a cast member of
-  their own (`<who>_flying`) and the standing one a `vanish` there; one model for all of it flapped on the ground. Not
+  their own (`<who>_flying`) and the standing one a `vanish` there when it's on
+  stage already (as its first event a `vanish` put it beside her from frame 1); one model for all of it flapped on the ground. Not
   when she ever holds it, and only after `not_a_thing` / `is_real` (a flock became one blob).
 - **A render never ends or drags on over a model**: `propgen._make_model` catches everything (`imported._probe` raises
   SystemExit). `MAKING` (per process = per render): no more new ones after 2 refusals, 10 minutes spent on ones that came
   to nothing, one ComfyUI timeout, or when no picture model answers (`model3d.can_look`, asked before drawing).
+  `--redo-shots` and `--no-keyword` are processes of their own and make none: they repeat the finished render's picture.
   `assets/imported/refused.json` remembers refused names; Assets -> Props lists them (and plain ones) with a tap to try
   again (`GET /api/assets/retry`, `POST /api/assets/retry/<name>` -> `propgen.py retry <name>`); Make it real 3D too.
 - Colours: the palette keeps the hue, TRELLIS turns it (a blue butterfly 18 degrees towards teal), so `like_drawing`
-  turns a one-hue thing back. `bake` smooths ragged borders (5 of 8 neighbours, twice; small patches are left alone).
+  turns a one-hue thing back, last (its brightness curve shifts the hue too). `bake` smooths ragged borders (5 of 8 neighbours, twice; small patches are left alone).
 - Nearly black models (a hedgehog) are lifted further, and "black" is measured against the model itself: eyes stay.
 - glTF shape keys arrive switched on unless their value is 0 when exported (all three poses looked the same).
 - `imported.add_made` stores a `category` (Animals / its word's / Household) and only the NAME's words as tags: the

@@ -2088,17 +2088,27 @@ def plain_show(ep, who, info, log=print):
 
 def flying_copy(ep, who, info, fly):
     """A pigeon that stands, flies by and lands: the fly_bys go to a cast member of their own with the flying model
-    (one model for all of it beat its wings on the ground); the standing one is gone from where it takes off."""
-    name = f"{who}_flying"
+    (one model for all of it beat its wings on the ground); the standing one is gone from where it takes off,
+    and only there once it has come on (blender_cast shows a thing from frame 1 unless its first event brings it on)."""
+    name, there, flew = f"{who}_flying", bool(info.get("start")), False
     ep["cast"][name] = {**{k: v for k, v in info.items() if k not in ("start", "demo")}, "def": fly}
     for s in ep["shots"]:
         out = []
         for e in s.get("events") or []:
-            if e.get("who") == who and e.get("do") == "fly_by":
-                out += [{"who": who, "do": "vanish", "at": e.get("at", 0.1), "duration": 0.01}, dict(e, who=name)]
-            else:
+            do = e.get("do")
+            if e.get("who") != who:
                 out.append(e)
-        if out:
+            elif do == "fly_by":
+                if there:
+                    out.append({"who": who, "do": "vanish", "at": e.get("at", 0.1), "duration": 0.01})
+                out.append(dict(e, who=name))
+                there, flew = False, True
+            elif there or not flew or do not in ("vanish", "exit"):       # (what flew off can't leave again)
+                if flew and not there and do not in ("appear", "enter", "crash_in", "fall"):
+                    out.append({"who": who, "do": "appear", "at": e.get("at", 0.0)})
+                out.append(e)
+                there = do not in ("vanish", "exit", "fling") and not e.get("cutaway")
+        if s.get("events"):
             s["events"] = out
 
 
@@ -2971,6 +2981,9 @@ def main():
                    json.loads(args.voice) if args.voice else None)
     if not args.episode:
         ap.error("give an episode file (or --say TEXT)")
+    if args.redo_shots or args.no_keyword:        # the same picture as the finished render: its models, no new ones
+        import propgen
+        propgen.MAKING["off"] = "this pass only repeats a finished render"
     blender = tool("blender", "BLENDER", BLENDER_DEFAULT)
     ep = json.loads(args.episode.read_text(encoding="utf-8-sig"))
     name = slug(args.episode.stem)

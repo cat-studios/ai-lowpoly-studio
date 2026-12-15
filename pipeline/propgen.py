@@ -1725,7 +1725,7 @@ def retry_model(name, log=print):
     old = [m["id"] for p in imported.packs() if p["id"] == imported.MADE_PACK for m in p["models"]
            if m.get("plain") and slug(m["name"]) == name]
     d = library().get(kind) or {}
-    if not flying and can_make_real(d):
+    if not flying and (can_make_real(d) or (d.get("made") or {}).get("id") in old):     # (points it at the new one)
         ok = make_real(kind, log)
     else:
         ok = bool(_make_model(kind, d.get("looks", ""), S.load_settings()["comfy"], log, flying, keep_unchecked=True))

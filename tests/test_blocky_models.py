@@ -235,6 +235,48 @@ class Cast(unittest.TestCase):
         self.assertEqual(ev, [[("pigeon", "appear")], [("pigeon", "vanish"), ("pigeon_flying", "fly_by")],
                               [("pigeon", "appear")]])
 
+    def test_a_bird_that_flies_by_first_only_stands_where_it_lands(self):
+        """Anything but an arrival as the standing one's first event = "already there": beside her from frame 1."""
+        fly, there = ("pigeon_flying", "fly_by"), ("pigeon", "appear")
+        for verbs, want in ((("fly_by", "appear"), [fly, there]),
+                            (("fly_by", "vanish", "appear"), [fly, there]),
+                            (("fly_by", "bounce"), [fly, there, ("pigeon", "bounce")]),
+                            (("fly_by", "appear", "fly_by"), [fly, there, ("pigeon", "vanish"), fly])):
+            self.cast(*verbs)
+            self.assertEqual([(e["who"], e["do"]) for s in self.ep["shots"] for e in s["events"]], want)
+        ep = {"cast": {}, "shots": [{"events": [{"who": "pigeon", "do": "fly_by"}]}]}
+        run_episode.flying_copy(ep, "pigeon", {"start": "center"}, {})         # it stood there from the start
+        self.assertEqual([e["do"] for e in ep["shots"][0]["events"]], ["vanish", "fly_by"])
+
+
+class SamePicture(unittest.TestCase):
+    def test_passes_over_a_finished_render_make_no_new_models(self):
+        """They're processes of their own: a new model would be in the redone shots only."""
+        class Stop(Exception):
+            pass
+        with tempfile.TemporaryDirectory() as tmp:
+            ep = Path(tmp) / "x.json"
+            ep.write_text("{}", encoding="utf-8")
+            for more, off in (([], False), (["--redo-shots", "1:medium"], True), (["--no-keyword"], True)):
+                with mock.patch.dict(propgen.MAKING, {"off": ""}), mock.patch("sfx.generate_builtin"), \
+                        mock.patch.object(run_episode, "tool", side_effect=["ffmpeg", Stop]), \
+                        mock.patch("sys.argv", ["run_episode.py", str(ep), *more]):
+                    self.assertRaises(Stop, run_episode.main)
+                    self.assertEqual(bool(propgen.MAKING["off"]), off, more)
+
+
+class Retry(unittest.TestCase):
+    def test_a_prop_made_plain_points_at_its_new_model(self):
+        d = {"kind": "lamp", "parts": [1], "made": {"id": "old"}}
+        pack = {"id": imported.MADE_PACK, "models": [{"id": "old", "name": "lamp", "plain": True}]}
+        with mock.patch.object(propgen, "library", return_value={"lamp": d}), \
+                mock.patch.object(propgen, "_save"), mock.patch.object(imported, "packs", return_value=[pack]), \
+                mock.patch.object(propgen, "_make_model", return_value={"id": "new", "checked": True}), \
+                mock.patch.object(imported, "delete_models") as gone:
+            self.assertTrue(propgen.retry_model("lamp", **QUIET))
+        self.assertEqual(d["made"]["id"], "new")
+        gone.assert_called_once_with(["old"])
+
 
 class Record(unittest.TestCase):
     def test_a_made_model_is_found_again_by_its_own_name(self):
