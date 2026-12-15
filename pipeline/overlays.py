@@ -9,6 +9,8 @@ pixels as the picture). Inspired by game-HUD Reels (2026-11-27), in the studio's
   [sticker: NOM NOM]        a comic sound word for the shot
   [header: STEP 2 / The big question]   a two-line section header at the top (white, then the title's second
                             colour) that stays until the next header ([header: off] hides it) - steps, Top 5, chapters
+  [status: NIGHT 1 ok / NIGHT 2 ok]   a small dark tag that fills in while she says the line (ok = a green tick;
+                            [status: KISS 77 / 168] counts up) - only beside the sentence text (captions "build")
   [card: NOVEMBER]          a hard cut to one big word on black (red, rough-edged) for about a second, then back
   + sound-word stickers by themselves: every sound effect the video plays shows its word ("BOOM!", "WHOOSH!")
 
@@ -19,6 +21,8 @@ import random
 import re
 
 import desktop
+import fonts
+import phone
 
 KINDS = {"meter": "meter", "bar": "meter", "battery": "meter", "count": "count", "counter": "count", "score": "count",
          "tag": "tag", "label": "label", "bubble": "bubble", "sticker": "sticker",
@@ -26,10 +30,10 @@ KINDS = {"meter": "meter", "bar": "meter", "battery": "meter", "count": "count",
          "arrow": "arrow", "pov": "pov", "dialog": "dialog", "popup": "dialog", "alert": "dialog",
          "card": "card", "title_card": "card", "interstitial": "card",
          "hp": "hp", "health": "hp", "healthbar": "hp", "risk": "gauge", "gauge": "gauge", "dial": "gauge",
-         "search": "search", "google": "search"}
+         "search": "search", "google": "search", "status": "status"}
 HUD_RX = re.compile(r"\b(meter|bar|battery|count|counter|score|tag|label|bubble|sticker|header|heading|section|"
                     r"chapter|arrow|pov|dialog|popup|alert|card|title_card|interstitial|hp|health|healthbar|risk|gauge|"
-                    r"dial|search|google)\s*:\s*([^,\]]+)", re.I)
+                    r"dial|search|google|status)\s*:\s*([^,\]]+)", re.I)
 # over a character's head (2026-12-05, from a cosy life-sim Reel): "[hp: 100]" / "[hp: ratboy 40]" a green "HP : 100"
 # bar, "[risk: high]" / "[gauge: fear 70]" a half-circle dial with a needle; they follow the head on screen
 # (Blender writes where it is: timing shots' "head") and stay until changed or "off"
@@ -56,6 +60,29 @@ MAX_STICKERS = 10
 CARD_SECONDS = 1.1     # a [card: WORD] covers the start of its shot this long (or the whole shot when shorter)
 CARD_COLOR = "#e3201b"
 CARD_FONT = "Impact"   # tall and blocky; the rough edges come from the layers in _card
+STATUS_COLOR = "#36d6c3"
+STATUS_Y = {True: 0.06, False: 0.62}       # its top (share of H) while the sentence text sits low / at the top
+STATUS_SIZE = 0.032    # bigger than the other HUD text (0.024): it has to be read on a phone while she talks
+STATUS_COUNT = 0.8     # seconds "KISS 77 / 168" counts up from 0
+# the end of a status part: "ok" (drawn as a tick), or the numbers it counts
+STATUS_OK = re.compile(r"(?:\s*[✓✔✅]\ufe0f?|\s+(?:OK|DONE))$")
+STATUS_OF = re.compile(r"\s(\d+) / (\d+)$")
+
+
+def _status_parts(body):
+    """"night 1 ok / kiss 77/168" -> ["NIGHT 1 OK", "KISS 77 / 168"]: a "/" between two numbers doesn't split. Too long:
+    the name is cut, not the numbers or the ok at its end."""
+    body = re.sub(r"(\d)\s*/\s*(?=\d)", "\\1\0", re.sub(r"[_\s]+", " ", body).upper())
+    out = []
+    for p in re.split(r"[/|]", body):
+        p = p.replace("\0", " / ").strip()
+        ok = STATUS_OK.search(p)
+        of = STATUS_OF.search(p[:ok.start()] if ok else p)
+        end = p[(of or ok).start():] if of or ok else ""
+        p = p[:len(p) - len(end)][:24 - len(end)].strip() + end
+        if p:
+            out.append(p)
+    return out[:3]
 
 
 def parse(inner):
@@ -123,6 +150,10 @@ def parse(inner):
             text = re.sub(r"\s+", " ", body.replace("_", " ")).strip()[:44]
             if text:
                 items.append({"kind": kind, "text": text})
+        elif kind == "status":
+            parts = _status_parts(body)
+            if parts:
+                items.append({"kind": kind, "parts": parts})
         else:
             text = re.sub(r"\s+", " ", body.replace("_", " ")).strip()[:28]
             if text:
@@ -192,9 +223,10 @@ def _timeline(shots, timing, lead_default):
 
 
 def events(shots, timing, res, total, stop_at, stickers=(), lead_default=0.15, seed=0, title_end=0.0,
-           header_colors=("#f0f0f0", "#f0e060")):
+           header_colors=("#f0f0f0", "#f0e060"), text_low=(), font="Arial Black"):
     """The ASS Dialogue lines for every overlay in the video. stop_at = when the end card starts (the HUD goes then).
-    title_end: when the title card goes - a header waits for it (both sit at the top). header_colors: the title's."""
+    title_end: when the title card goes - a header waits for it (both sit at the top). header_colors: the title's.
+    text_low: [(seconds, low)] = where each block of sentence text sits from then on (a status tag goes elsewhere)."""
     W, H = res
     rng = random.Random(seed)
     lines = []
@@ -205,7 +237,7 @@ def events(shots, timing, res, total, stop_at, stickers=(), lead_default=0.15, s
     batteries = {}                     # name -> [(time, value)]: the big battery icon
     pov_bottom = 0
     heads = {}                         # (kind, who) -> [(time, value or None, name)]: HP bars / risk dials over a head
-    for a, b, lead, hud, cam in tl:
+    for i, (a, b, lead, hud, cam) in enumerate(tl):
         at = a + min(lead, 0.4)
         for h in hud:
             k = h["kind"]
@@ -242,6 +274,13 @@ def events(shots, timing, res, total, stop_at, stickers=(), lead_default=0.15, s
                              f"\\fscx50\\fscy50\\t(0,120,\\fscx100\\fscy100)\\fad(60,120)}}{_esc(h['text'].lower())}")
             elif k == "sticker":
                 stickers = list(stickers) + [(h["text"].upper(), at + 0.25)]
+            elif k == "status":                  # for the whole script line: its shots share a beat_group
+                j, g = i, shots[i].get("beat_group")
+                while g is not None and j + 1 < len(shots) and shots[j + 1].get("beat_group") == g:
+                    j += 1
+                said = tl[j][0] + tl[j][2] + float(shots[j].get("talk") or 0)
+                eyes = [x[:2] for x in tl[i:j + 1] if x[4] == "macro"]
+                lines += _status(h["parts"], a + lead, said, min(stop_at, tl[j][1] - 0.01), text_low, eyes, W, H, font)
             elif k == "card":                    # a hard cut: from the shot's very start, not after the lead
                 lines += _card(h["text"], W, H, a, min(b, a + CARD_SECONDS), rng)
             elif k in HEAD_KINDS:
@@ -587,6 +626,58 @@ def _pov(h, W, H, a, b, hl):
             f"\\1c&H00A0306E&\\1a&H30&{pop}}}{box}{{\\p0}}",
             f"Dialogue: 7,{_t(a)},{_t(b)},Hud,,0,0,0,,{{\\an8\\pos({W // 2},{y0 + size * 0.4:.0f})\\fs{size}\\bord0"
             f"\\shad0{pop}}}" + "\\N".join(text_rows)], y0 + bh)
+
+
+def _status(parts, a, said, b, text_low, eyes, W, H, font):
+    """The status tag from a to b: a dark box that grows a row a part, spread over the line (said = its last word's
+    end). It sits where the sentence text doesn't, so it changes place when the text does.
+    eyes = the (start, end) of eyes-only shots: with the text at the top there, the rest is her face - no tag."""
+    size = max(4, round(H * STATUS_SIZE))
+    items = []                                                 # (name, number to count to, " / 168", tick)
+    for p in parts:
+        ok = STATUS_OK.search(p)
+        p = p[:ok.start()] if ok else p
+        of = STATUS_OF.search(p)
+        items.append((p[:of.start()] + " ", int(of[1]), f" / {of[2]}", ok) if of else (p, None, "", ok))
+    full = [n + ("" if v is None else str(v)) + rest for n, v, rest, _ in items]
+    wide = lambda sz: max(fonts.text_width(t, font, sz) + (sz if it[3] else 0) for t, it in zip(full, items))
+    size = min(size, size * W * 0.82 / wide(size))             # a long label: smaller, never off the frame
+    pad, row = round(H * 0.012), round(size * 1.15)
+    x, bw = round(W * 0.06), round(wide(size)) + 2 * pad
+    at = [a + (said - a) * i / len(parts) for i in range(len(parts))] + [b]
+    moves = [(t, low) for t, low in text_low if t < b]
+    cuts = sorted({a, b, *(t for t in [m[0] for m in moves] + [t for e in eyes for t in e] if a < t < b)})
+    out = []
+
+    def draw(layer, t0, t1, dy, tags, body):
+        for s, e in zip(cuts, cuts[1:]):
+            s, e = max(s, t0), min(e, t1)
+            low = next((lo for t, lo in reversed(moves) if t <= s + 0.02), False)
+            if e - s < 0.01 or not low and any(m0 <= (s + e) / 2 < m1 for m0, m1 in eyes):
+                continue
+            out.append(f"Dialogue: {layer},{_t(s)},{_t(e)},Hud,,0,0,0,,{{\\an7\\pos({x + pad * (layer > 4)},"
+                       f"{round(H * STATUS_Y[low]) + dy}){tags}}}{body}")
+
+    for i, (name, v, rest, ok) in enumerate(items):
+        if at[i] >= b:
+            break
+        draw(4, at[i], at[i + 1], 0, "\\bord0\\shad0\\1c&H00281A18&\\1a&H28&\\p1",
+             phone._rounded(bw, row * (i + 1) + pad, pad))
+        look = f"\\fs{size:.1f}\\b0\\bord0\\shad0\\c{_c(STATUS_COLOR)}&"
+        y = pad // 2 + row * i
+        if v is None:
+            draw(5, at[i], b, y, look, _esc(name))
+        else:
+            n = max(1, min(8, v))
+            for k in range(n + 1):
+                t0 = at[i] + STATUS_COUNT * k / n
+                draw(5, t0, b if k == n else t0 + STATUS_COUNT / n, y, look, _esc(f"{name}{round(v * k / n)}{rest}"))
+        if ok:
+            s, tx = size * 0.7, round(fonts.text_width(full[i], font, size) + size * 0.3)
+            tick = [(0, .5), (.18, .32), (.4, .55), (.85, .05), (1, .25), (.4, .95)]
+            draw(5, at[i], b, y, "\\bord0\\shad0\\1c" + _c("#5fe36a") + "&\\p1",
+                 _poly([(round(tx + px * s, 1), round(size * 0.25 + py * s, 1)) for px, py in tick]))
+    return out
 
 
 def _card(text, W, H, a, b, rng):

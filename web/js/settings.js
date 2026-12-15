@@ -80,6 +80,7 @@ const S_TABS = {
       ["captions.hud_kinds.hp", "  ↳ HP bars over a head (\"HP : 100\" with a green bar - [hp: 100])", "bool"],
       ["captions.hud_kinds.gauge", "  ↳ Risk dials over a head (a half-circle dial with a needle - [risk: high])", "bool"],
       ["captions.hud_kinds.pickup", "  ↳ Pickup rings (a glowing game ring + name tag under things shown beside her)", "bool", {}, "Only in Cosy explainer videos (or a video whose editor ticks it). Drawn in the 3D frames, so switching it re-renders them."],
+      ["captions.hud_kinds.status", "  ↳ 🏷 Status tags (a small tag that fills in as she talks: \"NIGHT 1 ✓\", \"KISS 77 / 168\")", "bool", {}, "Only in videos with Big sentence text (✏️ Edit → Text). In a script: [status: night 1 ok / night 2 ok]."],
       ["captions.hud_kinds.tag", "  ↳ Corner tag (\"BOSS: ME\")", "bool", {}, "Off by default - it didn't fit the videos."],
     ]],
     ["Sound words", [
@@ -110,6 +111,7 @@ const S_TABS = {
       ["sfx.cues.place", "💨 A whoosh into a new place", "bool"],
       ["sfx.cues.turn", "📈 A riser into the turn (“But…”, “Actually…”)", "bool"],
       ["sfx.cues.punch", "🔉 A low boom after the punchline", "bool"],
+      ["sfx.sparkle", "✨ Sparkle on the sentence text", "select", { options: ["all", "big", "off"], labels: { all: "Once per line (default)", big: "Only on lines with a big word", off: "Off" } }, "A soft sparkle once per line, as its big or coloured word appears. Only in videos with Big sentence text."],
     ]],
     ["Her reaction sounds", [
       ["audio.reactions", "Her own reaction sounds", "bool", {}, "A little gasp, giggle, “hmm” or “yay” in her own voice just before fitting lines (up to 3 per video). Off = none at all; or switch single ones off below."],

@@ -685,7 +685,7 @@ async function editorPage(id, root, preset) {
   const choicesFor = (obj, k) => {
     if (obj === "look" && k === "tint") return META.tints;
     if (obj === "captions" && k === "mode") return VE_MODES;
-    if (obj === "captions" && k === "style") return ["phrase", "pixel", "boxed", "highlight", "gradient", "game"];
+    if (obj === "captions" && k === "style") return ["phrase", "pixel", "boxed", "highlight", "gradient", "game", "build"];
     if (obj === "captions" && k === "effect") return META.effects;
     if (obj === "captions" && k === "font" && fontNames.length) return fontNames;
     if (obj === "branding" && k === "watermark_corner") return VE_CORNERS;
@@ -765,14 +765,21 @@ async function editorPage(id, root, preset) {
     ${(ep.language || META.settings.language || "en") !== "en" ? `<div class="btns"><button data-act="trans">🌐 Check translation</button></div>` : ""}
     <label>A shot in her room (🏠 My Room)<select data-act="bookend">${pairOpts([["__default", `Settings default (${({ "": "no", end: "end", start: "start", both: "start and end" })[(META.settings.home || {}).bookend || ""]})`],
       ["", "No"], ["end", "At the end - she waves bye"], ["start", "At the start"], ["both", "Start and end"]], ep.home_bookend === undefined ? "__default" : ep.home_bookend)}</select></label>
+    ${drawBuild()}
     ${drawExtras()}
     ${drawCta()}
     <p class="muted small" style="margin-top:0">Subtitles and the title card. Tick to change for this video.</p>
     <div style="${VE_GRID}">${fieldRows("captions", D.captions, ep.captions || {})}</div>`;
+  // Big sentence text = captions.style "build"; the style it replaces comes back when it's unticked (this session)
+  const oldStyleKey = () => "lp_oldstyle_" + (id || "new");
+  const drawBuild = () => `<div class="panel" style="margin:10px 0">
+      <label class="check"><input type="checkbox" data-act="build" ${(ep.captions || {}).style === "build" ? "checked" : ""}> <b>Big sentence text</b></label>
+      <p class="muted small" style="margin:4px 0 0">Whole sentences that build up word by word, a big last word, a transition after every sentence.
+        The title card, sound words and most on-screen extras are left out.</p></div>`;
   // on-screen extras in THIS video (the user, 2026-11-28: switch off the ones that don't make sense, then re-render)
   const EXTRAS = [["meter", "📊 Meters"], ["count", "🔢 Counters"], ["label", "🪧 Name signs"], ["bubble", "💬 Speech bubbles"],
     ["header", "📑 Section headers"], ["arrow", "⬇️ Arrow labels"], ["pov", "🎴 POV card"], ["dialog", "🗔 Dialog boxes"], ["card", "🟥 Title cards (one big word)"], ["tag", "🏷 Corner tag (BOSS: ME)"],
-    ["hp", "💚 HP bars"], ["gauge", "🎛 Risk dials"], ["pickup", "💫 Pickup rings under things (re-renders the 3D frames)"]];
+    ["hp", "💚 HP bars"], ["gauge", "🎛 Risk dials"], ["status", "🏷 Status tags (with Big sentence text)"], ["pickup", "💫 Pickup rings under things (re-renders the 3D frames)"]];
   const drawExtras = () => {
     const used = new Set(ep.shots.flatMap((s) => (s.hud || []).map((h) => h.kind)));
     if (Object.values(ep.cast || {}).some((c) => c && c.demo)) used.add("pickup");
@@ -1081,7 +1088,20 @@ async function editorPage(id, root, preset) {
       return draw(m);
     }
     if (act === "ovr") { toggleOvr(el.dataset.obj, el.dataset.k, el.checked); return draw(m); }
-    if (act === "val") { if (!el.disabled) setObj(el.dataset.obj, el.dataset.k, readVal(el)); return; }
+    if (act === "val") {
+      if (!el.disabled) setObj(el.dataset.obj, el.dataset.k, readVal(el));
+      return el.dataset.obj === "captions" && el.dataset.k === "style" ? draw(m) : undefined;      // the tick above follows it
+    }
+    if (act === "build") {
+      if (el.checked) {
+        sessionStorage.setItem(oldStyleKey(), (ep.captions || {}).style || "");
+        setObj("captions", "style", "build");
+      } else {
+        const old = sessionStorage.getItem(oldStyleKey());
+        if (old) setObj("captions", "style", old); else toggleOvr("captions", "style", false);     // "" = as in Settings
+      }
+      return draw(m);
+    }
     if (act === "lang") { if (el.value) ep.language = el.value; else delete ep.language; return draw(m); }
     if (act === "bookend") { if (el.value === "__default") delete ep.home_bookend; else ep.home_bookend = el.value; return; }
     if (act === "cta-on") {

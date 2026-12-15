@@ -784,7 +784,7 @@ def highlight_marks(words, phrases):
 
 HUD_KINDS = {"meter": True, "count": True, "tag": False, "label": True, "bubble": True, "header": True,
              "arrow": True, "pov": True, "dialog": True, "card": True, "hp": True, "gauge": True,
-             "pickup": True}
+             "pickup": True, "status": True}
 
 
 RING_TEMPLATES = {"cosy_explainer"}     # the game look the pickup rings came from
@@ -809,7 +809,7 @@ def hud_shots(shots, cap):
     captions from the editor's Text tab). Old videos with the "BOSS: ME" corner tag lose it on their next render."""
     on = {**HUD_KINDS, **{k: bool(v) for k, v in (cap.get("hud_kinds") or {}).items()}}
     build = sentence_text.is_on(cap)            # whole sentences fill the top: only what can sit beside them
-    keep = lambda k: on.get(k, True) and (not build or k in sentence_text.HUD_OK)  # noqa: E731
+    keep = lambda k: on.get(k, True) and (k in sentence_text.HUD_OK if build else k != "status")  # noqa: E731
     return [dict(s, hud=[h for h in s.get("hud") or [] if keep(h.get("kind"))]) if s.get("hud") else s
             for s in shots]
 
@@ -1196,7 +1196,9 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
     import phone
     on_screen = phone.screen_of(shots)
     seed = sum(map(ord, str(ep.get("title") or "")))
-    lines += sentence_text.ass_lines(sentence_words(ep, shots, timing, res, cap, brand), res, font, seed)
+    placed = sentence_words(ep, shots, timing, res, cap, brand)
+    lines += sentence_text.ass_lines(placed, res, font, seed)
+    text_low = [(w["t"], w["low"]) for p, w in zip([None, *placed], placed) if not p or p["block"] != w["block"]]
     lines += transitions.block_lines(sentence_cuts(ep, shots, timing, cap), res, fps, seed)
     for si, (shot, tm) in enumerate(zip(shots, timing["shots"])):
         if build or not shot.get("line") or cap["mode"] == "off":
@@ -1300,7 +1302,9 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
                                  total, stop,
                                  stickers if cap.get("stickers", True) else (), AUDIO_LEAD,
                                  seed=seed, title_end=title_end,
-                                 header_colors=(cap.get("title_color") or "#f0f0f0", cap.get("title_color2") or "#f0e060"))
+                                 header_colors=(cap.get("title_color") or "#f0f0f0",
+                                                cap.get("title_color2") or "#f0e060"),
+                                 text_low=text_low, font=font)
     if brand.get("watermark"):
         top = brand.get("watermark_corner", "bottom-right").startswith("top")
         tag = "{\\an9}" if top and brand["watermark_corner"].endswith("right") else "{\\an7}" if top else ""
