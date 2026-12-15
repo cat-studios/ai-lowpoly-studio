@@ -473,7 +473,7 @@ Open items:
   - `rebuild_index(sources)`: the list from the pack folders with the SAME ids (pack + slug(stem) + md5 of the Windows
     relative path; Made 3D: stem), converted MDL / text-FBX OBJs found again, details borrowed by id from every copy
     (current, backup, snapshots, `index.*.json` - production got `index.recovery-dev-copy.json`), the rest measured
-    in Blender (150 per `_probe`), pictures reused / drawn, then `ai_categorize`. CLI `imported.py rebuild [--from ...]`,
+    in Blender (150 per `_probe`), pictures reused / drawn (categories borrowed too). CLI `imported.py rebuild [--from ...]`,
     `POST /api/imported/rebuild`, Assets -> Imported -> Packs -> "🛠 Rebuild the list". Dev test: list cut to 3 models
     -> rebuilt 596/596 with identical ids and pictures; a pack's sizes measured again = identical.
   - `tests/test_index_safety.py`: two writers keep both changes, a broken list is never empty, snapshots.
@@ -2596,19 +2596,14 @@ Round 2b (v2 → `_v3`/`_v4`, same script directed again):
   `blender_models.recolour_grey`: materials left at Blender's default grey (0.64) get colours from their names
   (`NAME_COLOURS`: Red, Windows, Lights, Wheel...) or the vehicle's body colour (`BODY_COLOURS`) - the Public
   Transport pack had 48/48 grey materials (no texture files exist; previews redrawn in dev only).
-- Assets → Imported: models grouped by `imported.categorised()` (categories from model names, `CATEGORIES`; a
-  name that says nothing takes its pack's majority category), search + category chips, 🗑 per card, ☑ Select +
+- Assets → Imported: models grouped by `imported.categorised()` (the fixed, hand-sorted `CATEGORIES` since
+  2026-12-15 - see "Model categories by hand"), search + category chips, 🗑 per card, ☑ Select +
   "Delete N picked" (`delete_models`: same-stem files + preview → `packs/.trash/models-<stamp>/`), packs listed
   under a collapsed "Packs" with Remove pack. API: `GET /api/imported/all`, `DELETE /api/imported/model/<id>`,
   `POST /api/imported/delete {ids}`.
-- Categories for names the word list doesn't know: `imported.ai_categorize` (Ollama, 40 names per call, may invent a
-  category: Utensils, Containers...; spellings merged ignoring case) runs at the end of every import and from the
-  🏷 Categorize button (`POST /api/imported/categorize` → job `imported.py categorize [--redo]`); answers are kept
-  in the index as `category` and win over the word list.
-- Category-aware matching (`imported.match`): every model's category (`category_map`; a single outlier word in a
-  70 %+ one-category pack takes the pack's category - the food pack's "Fish"), the setting's categories
+- Category-aware matching (`imported.match`): every model's stored category (`category_map`), the setting's categories
   (`SETTING_CATS`: kitchen → Food, aquarium → Animals, street → Vehicles...) rank first, then the thing's own
-  category (`kind_category`); indoors (`INDOOR_WORDS`) a Vehicles/Street/Trees/Dinosaurs model is only used when
+  category (`kind_category`); indoors (`INDOOR_WORDS`) a Vehicles/Street/Buildings/Trees/Dinosaurs model is only used when
   the thing asked for is one; words that disagree reject (plant pot ≠ CookingPot; `SYNONYMS` street~traffic); no
   match by the old half-the-words rule (table lamp ≠ Table) - the studio generates instead.
 - Duplicates: every model has a SHA-1 `hash` (computed for older ones by `known_hashes`); import skips a file
@@ -2617,10 +2612,8 @@ Round 2b (v2 → `_v3`/`_v4`, same script directed again):
   / `remove_duplicates`, `GET /api/imported/duplicates`, `POST /api/imported/dedupe`): byte-identical copies and
   same-name-other-format copies → trash (the user's Posed Background Humans pack: 28 models × 3 formats).
   `delete_models` moves only the model's own file (+ an OBJ's .mtl) - not every file with that name.
-- ✏️ Name & describe (`describe_models`, job `imported.py describe [--redo]`): the vision model looks at each
-  preview and gives a clearer name (keeping the file name's words: "Bacon Burned" → "Burnt Bacon Strip") + a
-  one-line description; `original_name` kept, new name words join the tags (matching). ~4 s per model; the small
-  model sometimes guesses wrong ("Bacon Cooked" → "Burned..."), hence original_name.
+- Names: ✏️ keeps the file's name as `original_name`, the new name's words join the tags (matching). The AI's
+  "Name & describe" is gone (2026-12-15); the names and descriptions it gave stay.
 
 ## Look check for made props (2026-11-25)
 Every prop the studio makes (AI shapes or a body template: duck, van, ant) gets `propgen.look_checked`: a check
@@ -2926,7 +2919,7 @@ blue-green slab), other slots = built-in or imported. Known: an outdoor ground p
   woman for mom - `FEMALE_WORDS`/`MALE_WORDS`/`CHILD_WORDS`, the plainest pose), as a thing with a voice (no mouth
   moves); the studio body is the fallback (its hair now always contrasts with the skin - Mom was a brown block).
   Set props named after people ("pedestrian", `PERSON_NOUNS` + `ROLE_WORDS`) also use imported people, never blocks.
-- Imported matching: a model renamed by Name & describe matches by its seen name (the file "building-structure" is a
+- Imported matching: a renamed model (`original_name`) matches by its new name (the file "building-structure" is a
   "Wooden Farm Fence" and was a city's buildings; "Single Bed with Pillow" is a bed, not a pillow).
 - Fill the view: at most 2 of each tall thing (`TALL_SINGLES`: lamps, shelves...), 4 indoors / 6 outdoors of others.
 - `animlib.library()` skips dotfiles (`.not_actions.json` was read as an animation every render).
@@ -2935,7 +2928,7 @@ blue-green slab), other slots = built-in or imported. Known: an outdoor ground p
 - New: Settings -> Free up disk space -> "Everything the AI made" (`storage_web._generated`: sets' recipes, previews,
   .glb, texture folders + the whole prop library) -> `sets/.trash/cleared-<stamp>/`, `assets/props/.trash/...`.
   Assets -> Imported: ✏️ / click a card = your own name, description, category (`imported.edit_model`,
-  `PUT /api/imported/model/<id>`; category "" = automatic).
+  `PUT /api/imported/model/<id>`; the category is one of the fixed list).
 
 ## Create page = three buttons + the Custom Video popup (2026-11-25, the user's mock-up) - REPLACED 2026-12-13 by the editor page (see "Create = the editor")
 - The page shows only 🎲 Make a Random Video, 📺 Make a Series and 🪄 Custom Video (`.hero-btn`, star bursts from
@@ -4071,3 +4064,24 @@ yet rendered in production)
   true, 5 ideas with title / kind / hook / steps / ending). Source `mine`, `where` = the statement, `titles` filled; the
   outline + "Keep it honest: <truth>" is the idea's `angle`, which the editor, batch and auto-make already give the
   writer. Answers `truth`, shown as "Is it true?" under the box. No trend filter on the user's own words.
+
+## Model categories by hand (2026-12-15, the user: "remove the auto name and auto categoriser. It's not smart enough";
+`tests/test_model_categories.py`; old and new matching compared on the dev packs; page checked in a dev browser)
+- `imported.CATEGORIES` = one fixed list of 24 names. A model's category is what's stored on it; none stored, or a name
+  that isn't on the list (the AI used to invent some) = **Unknown**. No word lists, no pack majority, no AI:
+  `ai_categorize`, `describe_models`, their CLI commands, routes and buttons are gone.
+- `NOT_PICKED` (Building parts, Unknown) is never picked by the studio: `match` (props, cast, cutaways, set slots,
+  castcards, `story_editor.in_library`), `crowd_def` / `person_def` (People only), `direct_story._imported_words` (->
+  `visual_plan.vocab`; reads the list again when its file changes, so sorting counts without a restart). By hand
+  (`model_def` by id: ✏️ picks, actors, the map editor, older videos and sets) they work as before. So a NEW import does
+  nothing for videos until it's sorted.
+- `KIND_WORDS` / `kind_category(kind)` = the SET of categories a thing ASKED FOR may be in (a sink: Furniture,
+  Appliances, Household), never a model's own. `match` puts a model with every word of a longer name first ("teddy
+  bear" is in Household, "bear" an animal). `BIG_NOUNS` no longer rejects a `NEAREST` stand-in (the bus for a van, the
+  train for a tram).
+- Made 3D models start Unknown too: `propgen.made_3d` uses the unsorted one made for that very name again instead of
+  making it twice.
+- Sorting: Assets -> Imported, Unknown is the first chip; ☑ Select -> "Move N to:" = `POST /api/imported/category {ids,
+  category}`; ✏️ has a select. `imported.py set-categories FILE.json [--dry]` (`set_categories`): all rows are checked
+  first, anything wrong = nothing saved. `merge` goes field by field now, so a job that was drawing pictures while you
+  sorted can't put the old category back.
