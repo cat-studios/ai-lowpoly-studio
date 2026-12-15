@@ -319,6 +319,20 @@ class Drawing(unittest.TestCase):
         self.assertNotIn("toe", self.prompt("toaster", "a pink toaster"))
         self.assertIn("real-life", self.prompt("traffic_light", "a traffic light"))
 
+    def test_a_colour_in_an_animals_name_is_no_order(self):
+        for name, looks in (("blue_whale", ""), ("whale", "a giant blue whale"), ("red_panda", "a red panda"),
+                            ("blue_jay", ""), ("black_widow", "a spider"), ("great_white_shark", "")):
+            p = self.prompt(name, looks)
+            self.assertIn("in the most typical", p)
+            self.assertNotIn("colors named", p)
+            self.assertNotIn("entirely", p)
+        self.assertIn("entirely purple from head to toe", self.prompt("fox", "a purple red fox"))
+        self.assertIn("colors of a black bear", self.prompt("bear", "a black bear"))
+        for name in ("pink_whale", "blue_fish", "purple_snake"):
+            p = self.prompt(name, "")
+            self.assertIn("entirely", p)
+            self.assertNotIn("feet", p)                             # nothing to put them on
+
     def test_the_card_is_freed_only_on_this_pc(self):
         calls = []
 
@@ -366,6 +380,7 @@ class AskedAgain(unittest.TestCase):
                   mock.patch.object(propgen, "stock_for", return_value=None), mock.patch.object(propgen, "real_size"),
                   mock.patch.object(propgen, "design_call", side_effect=lambda *a, **k: raw),
                   mock.patch.object(model3d, "ready", return_value=("u", "")),
+                  mock.patch.object(model3d, "can_look", return_value=True),
                   mock.patch.object(imported, "model_def", side_effect=lambda i, *a: {"model": {"id": i}, "height": 1})):
             p.start()
             self.addCleanup(p.stop)
@@ -384,8 +399,19 @@ class AskedAgain(unittest.TestCase):
     def prop(self):
         return propgen.library()["widget_lamp"]
 
+    def left(self):
+        return propgen._notes("want_3d.json").get("widget_lamp")
+
+    def meanwhile(self, change):
+        """The next video makes a model, and the library's prop is changed while it's being made."""
+        def make(*a, **k):
+            change()
+            return {"model": {"id": "made_3d_x"}}
+        self.ask.side_effect = make
+        return self.video()[0]
+
     def test_two_more_tries_then_the_shapes_stay(self):
-        self.assertEqual((self.video()[1], self.prop()["want_3d"]), (1, 2))
+        self.assertEqual((self.video()[1], self.left()), (1, 2))
         self.assertEqual([self.video()[1] for _ in range(4)], [1, 1, 0, 0])
 
     def test_once_it_works_the_shapes_stay_behind_it(self):
@@ -395,22 +421,22 @@ class AskedAgain(unittest.TestCase):
         d = self.prop()
         self.assertEqual((got["model"]["id"], d["made"]["id"]), ("made_3d_x", "made_3d_x"))
         self.assertTrue(d["parts"])
-        self.assertNotIn("want_3d", d)
+        self.assertIsNone(self.left())
 
     def test_never_flagged(self):
         self.video(cfg=None)                                        # 3D is off
-        self.assertNotIn("want_3d", self.prop())
+        self.assertIsNone(self.left())
         self.assertEqual(self.video()[1], 0)                        # ... and a prop that exists already isn't asked for
         self.ask.side_effect = lambda k, *a, **kw: propgen._refuse(k)
         (propgen.LIB / "widget_lamp.json").unlink()
         self.video()
-        self.assertNotIn("want_3d", self.prop())                    # refused: Assets -> Props has the button
+        self.assertIsNone(self.left())                    # refused: Assets -> Props has the button
 
     def test_a_refusal_on_a_later_try_ends_it(self):
         self.video()
         self.ask.side_effect = lambda k, *a, **kw: propgen._refuse(k)
         self.video()
-        self.assertNotIn("want_3d", self.prop())
+        self.assertIsNone(self.left())
 
     def test_what_uses_up_no_try(self):
         self.video()
@@ -422,12 +448,64 @@ class AskedAgain(unittest.TestCase):
             self.assertEqual(self.video()[1], 0)                    # once a render
         with mock.patch.object(model3d, "ready", return_value=(None, "ComfyUI isn't running")):
             self.assertEqual(self.video()[1], 0)
-        self.assertEqual(self.prop()["want_3d"], 2)
+        propgen.MAKING.pop("looks", None)
+        with mock.patch.object(model3d, "can_look", return_value=False), \
+                mock.patch.dict(propgen.MAKING, {}):
+            self.assertEqual(self.video()[1], 0)                    # nobody could check it
+        self.assertEqual(self.left(), 2)
 
-    def test_your_say_ends_it(self):
+    def test_your_choice_is_never_replaced(self):
         self.video()
-        self.assertEqual(self.video(verified=True)[1], 0)
-        self.assertNotIn("want_3d", propgen.set_verified({"parts": [1], "want_3d": 2}, True))
+        for yours in ({"verified": True}, {"form": "3d"}, {"form": "sprite"}, {"made": {"id": "gone"}}):
+            with mock.patch.object(propgen, "made_def", return_value=None), self.subTest(yours):
+                self.assertEqual(self.video(**{"verified": None, "form": None, "made": None, **yours})[1], 0)
+
+    def test_use_the_shapes_again_is_a_choice(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "web"))
+        import assets_web
+        self.video()
+        propgen._save({**self.prop(), "made": {"id": "made_3d_x"}})
+        h = mock.Mock(**{"body_json.return_value": {"form": "shapes"}})
+        assets_web.assets_api(h, "PUT", "props", ["widget_lamp"])
+        self.assertNotIn("made", self.prop())
+        self.assertEqual(self.video()[1], 0)
+
+    def test_what_you_did_meanwhile_stays(self):
+        self.video()
+        self.meanwhile(lambda: propgen._save({**self.prop(), "height": 1.23}))
+        self.assertEqual((self.prop()["height"], self.prop()["made"]["id"]), (1.23, "made_3d_x"))
+
+    def test_a_choice_made_meanwhile_wins(self):
+        for yours in ({"verified": True}, {"form": "sprite"}, {"made": {"id": "other"}}):
+            with self.subTest(yours):
+                propgen._save({"kind": "widget_lamp", "parts": [1], "height": 1, "size_checked": True})
+                propgen._note("want_3d.json", "widget_lamp", 2)
+                got = self.meanwhile(lambda: propgen._save({**self.prop(), **yours}))
+                self.assertEqual({k: self.prop().get(k) for k in ("verified", "form", "made")},
+                                 {"verified": None, "form": None, "made": None, **yours})
+                self.assertEqual((got.get("model") or {}).get("id"), (yours.get("made") or {}).get("id"))
+
+    def test_deleted_meanwhile_stays_deleted(self):
+        self.video()
+        self.assertTrue(self.meanwhile((propgen.LIB / "widget_lamp.json").unlink)["parts"])
+        self.assertEqual(propgen.library(), {})
+
+    def test_the_button_keeps_what_you_did_meanwhile(self):
+        self.video()
+
+        def make(*a, **k):
+            propgen._save({**self.prop(), "height": 1.23})
+            return {"id": "made_3d_x", "checked": True}
+        with mock.patch.object(propgen, "_make_model", side_effect=make):
+            self.assertTrue(propgen.make_real("widget_lamp", **QUIET))
+        self.assertEqual((self.prop()["height"], self.prop()["made"]["id"]), (1.23, "made_3d_x"))
+
+    def test_the_tries_are_not_in_the_prop(self):
+        """The prop is in the picture's key: a try used up there rendered every frame again."""
+        self.video()
+        before = self.prop()
+        self.video()
+        self.assertEqual((self.prop(), self.left()), (before, 1))
 
 
 class Retry(unittest.TestCase):

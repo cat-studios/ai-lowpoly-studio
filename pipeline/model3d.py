@@ -44,6 +44,14 @@ DRAW_PROMPT = ("a low poly 3D model of a single {name}, {looks}, made of a few l
 NATURAL = "in the most typical, instantly recognisable real-life colors of a {name}"
 LIGHTNESS = {"light", "dark", "bright", "pale"}
 UNREAL = set("purple violet blue pink teal cyan turquoise magenta lilac lavender neon rainbow".split())
+# animals with a colour in their name: that's what they are, not a colour somebody wants them in
+SPECIES = {tuple(p.split()) for p in (
+    "blue jay,blue tit,blue heron,blue macaw,blue whale,blue shark,blue tang,blue marlin,blue crab,blue morpho,"
+    "purple martin,scarlet macaw,rainbow trout,rainbow lorikeet,red panda,red fox,red deer,red squirrel,"
+    "red kangaroo,red snapper,red kite,black widow,black bear,black panther,black mamba,black swan,black rhino,"
+    "white shark,white rhino,white tiger,white stork,brown bear,brown trout,gray wolf,grey wolf,gray whale,grey whale,"
+    "gray squirrel,grey squirrel,grey heron,grey parrot,golden retriever,golden eagle,golden hamster,golden pheasant,"
+    "green iguana,yellow jacket").split(",")}
 VIEW = "three-quarter front view from slightly above"
 # the moving parts must be clear in the drawing: wings out to both sides, a fish's whole length
 MOVING_VIEW = {"flyer": "in flight with both wings stretched straight out level to the left and right, feet tucked in, "
@@ -275,11 +283,17 @@ def like_colours(mine, theirs):
 
 def colours_asked(name, looks):
     """Real-life colours, except what the words name ("a red comb", "a white rooster" keeps its red one). A thing in a
-    made-up colour, "a purple pigeon", is that all over: the model gave it red feet unless the words say so."""
+    made-up colour, "a purple pigeon", is that all over: the model gave it red feet unless the words say so. A "blue
+    whale" is a kind of animal: its colour word asks for nothing."""
     import propgen
     import propwords as PW
     thing, real = name.split()[-1], NATURAL.format(name=name)
     said = PW.words(f"{name} {looks}")
+    for i, w in enumerate(said):
+        if tuple(said[i:i + 2]) in SPECIES:
+            animal = f"{w} {said.pop(i + 1)}"
+            said[i] = thing
+            real = NATURAL.format(name=name if animal in name else animal)   # a "bear", "a black bear"
     named = [w for w in said if w in PW.COLOURS - LIGHTNESS - {thing}]     # (an orange, a rose, a traffic light)
     own = []                                                               # the ones right before the thing itself
     for i in (i for i, w in enumerate(said) if w == thing):
@@ -287,7 +301,7 @@ def colours_asked(name, looks):
             i -= 1
             own.append(said[i])
     if named and set(named) <= set(own) & UNREAL:
-        legs = " from head to toe, the legs and feet too" if propgen.animal_family(name) else ""
+        legs = " from head to toe, the legs and feet too" if propgen.animal_family(name) not in (None, "fish") else ""
         return f"entirely {' and '.join(dict.fromkeys(named))}{legs}"
     return ("in the colors named, everything else " if named else "") + real
 

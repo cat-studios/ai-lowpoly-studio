@@ -4323,7 +4323,14 @@ FromAScript; dev render `zz_check_three`)
   real-life colours; a made-up one for the thing itself ("a purple pigeon", `UNREAL`) is for all of it, legs
   and feet said too, or they came out red on some seeds (`model3d.colours_asked`). "A white rooster" keeps its red comb.
 - `+pigeon` and `+flying_pigeon` in one script are one bird: the flying name is resolved last, `like` the other one's def.
-- Shapes saved because 3D couldn't be made just then get `want_3d: 2`: two later renders ask `made_3d` again
+- Shapes saved because 3D couldn't be made just then get two more tries: two later renders ask `made_3d` again
   (`propgen.made_after_all`), linked like Make it real 3D. Nothing is used up by previews, passes over a finished render,
   a reached cap, a second use in one render, or ComfyUI being off. A refusal, ✅ and "Use the shapes again" end it.
-  Props saved before this have no flag, and a prop already inside a saved set isn't asked for (only `design` asks).
+  Props saved before this have no tries, and a prop already inside a saved set isn't asked for (only `design` asks).
+- Round 5: the tries left are in `assets/imported/want_3d.json` (beside `refused.json`, same helpers `_notes` / `_note`), not
+  in the prop: there they were in the picture's key, and a text-only re-render made every frame again. A prop with ✅, a
+  `form` or a `made` is the user's choice and is never asked for ("Use the shapes again" sets `form: "3d"` when there was none).
+  After the minutes a model takes, the prop is read from disk again and only `made` changes (`made_after_all`, `make_real`):
+  a ✅ or height set meanwhile was lost. No picture model answering (`_can_check`) uses up no try either.
+- `model3d.SPECIES`: a "blue whale", "red panda", "black widow" is a kind of animal, not a colour somebody asked for. A list,
+  since nothing else tells them from "a white rooster". "Legs and feet" only for animals that have them.
