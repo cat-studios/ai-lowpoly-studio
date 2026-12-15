@@ -4261,3 +4261,20 @@ wall; the user: "make sure the set behind the main camera is filled out so we do
 - Stock `window_curtains` and `bookshelf_low` had two surfaces in one plane (half a window, missing books): moved apart.
 - Not covered: free AI layouts (theme `ai`), the built-in Cafe, game maps, pattern worlds, outdoor and air sets. The
   dreamcore places only get a few portholes (empty on purpose).
+
+## Soft arms, a thud when she falls (2026-12-15, the user: "slower arms", "a soft thud when she falls"; `tests/test_soft_arms.py`;
+dev builds of production's `zz_test_rooms` / `zz_test_moves` and 33 gestures back to back; NOT yet rendered in production)
+- **Why arms snapped**: at a cut (and where her talking hands start or stop) the asked-for arm pose changes in one frame, and
+  the 3.2 Hz springs, pulled at full force from the first moment, covered about a quarter of the way in that frame.
+  Softer springs would have blunted claps, chops and word beats too.
+- `Smoother.ease_arms(p, seg)`: where the segment or `p["talking"]` changes, the jump is taken out of the arms' target and
+  given back over `ARM_BLEND_S` 0.5 s (`animlib.joint_u`: elbows bend first, straighten last). Jumps add up, so a second
+  change before the first is over stays smooth. A gesture that starts at rest by itself has no jump: unchanged. 0.4 s was too
+  quick (0.18-0.26 s from 10 to 90 %), 0.6 s too slow for short beats. She's more than 0.3 m away at the cut (a chair) =
+  every spring starts in the new pose. `wristL/R` are sprung now (the loser L's hand jumped round in one frame).
+- Numbers (the hand's change of speed from one frame to the next): rooms 7.1 -> 1.6 m/s, moves 6.2 -> 1.4 (but the cut
+  after a fall, which starts clean on purpose); rise 0.11-0.17 -> 0.24-0.32 s. The gestures' own speed is the same.
+- **Thud**: sound slot `thud` (no trigger words). `note_landings` writes the frame each real fall (hers, a co-star's, a guest's)
+  hits the floor into timing.json's shot as `land`; `sfx_events` plays it there at `THUD_VOLUME` 0.5 of the effects' volume.
+  Not for a stumble, a cutaway, with automatic effects off, or when the line has had its own `sfx` by then (`""` too).
+  Dev encode: 0.13 frames after the landing frame, hers and a guest's. The app's start makes any missing built-in sound.
