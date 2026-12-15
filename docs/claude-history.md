@@ -4302,7 +4302,8 @@ FromAScript; dev render `zz_check_three`)
   a second one or a TRELLIS timeout does. The 300 s stayed.
 - `--no-render` makes no new models either (`MAKING["off"]`).
 - Round 4: a colour named for a part ("a rooster with a red comb", the judge's "orange beak") leaves the rest in its
-  real-life colours; one named for the thing ("a purple pigeon") is for all of it (`model3d.colours_asked`).
+  real-life colours; a made-up one for the thing itself ("a purple pigeon", `UNREAL`) is for all of it, legs
+  and feet said too, or they came out red on some seeds (`model3d.colours_asked`). "A white rooster" keeps its red comb.
 - `+pigeon` and `+flying_pigeon` in one script are one bird: the flying name is resolved last, `like` the other one's def.
 - Shapes saved because 3D couldn't be made just then get `want_3d: 2`: two later renders ask `made_3d` again
   (`propgen.made_after_all`), linked like Make it real 3D. Nothing is used up by previews, passes over a finished render,

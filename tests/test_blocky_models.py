@@ -313,7 +313,10 @@ class Drawing(unittest.TestCase):
         self.assertIn("colors named", self.prompt("rooster", "a rooster with a red comb"))
         self.assertIn("everything else", self.prompt("rooster", "a rooster with a red comb"))
         for name, looks in (("pigeon", "a purple pigeon"), ("purple_pigeon", ""), ("pigeon", "a purple fluffy pigeon")):
-            self.assertNotIn("real-life", self.prompt(name, looks))
+            self.assertIn("entirely purple from head to toe", self.prompt(name, looks))
+        self.assertIn("in the colors named, everything else", self.prompt("rooster", "a white rooster"))
+        self.assertIn("real-life", self.prompt("pigeon", "a purple pigeon with orange feet"))
+        self.assertNotIn("toe", self.prompt("toaster", "a pink toaster"))
         self.assertIn("real-life", self.prompt("traffic_light", "a traffic light"))
 
     def test_the_card_is_freed_only_on_this_pc(self):
