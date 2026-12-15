@@ -19,6 +19,7 @@ import factcheck as FC  # noqa: E402
 import llm  # noqa: E402
 import randomvid  # noqa: E402
 import settings as S  # noqa: E402
+import story_editor  # noqa: E402
 import templates  # noqa: E402
 from progress import report  # noqa: E402
 
@@ -130,6 +131,27 @@ def idea_title(idea, tpl):
     return f"What's so special about {topic}?"
 
 
+def choose(written, n, base, o, model):
+    """The n written videos worth rendering. One the script editor still calls weak after its rewrites is skipped and its
+    idea hidden (Ideas -> Hidden brings it back; a starred one only waits), so it isn't tried again every round."""
+    good = []
+    for v in written:
+        if not v["r"].get("weak"):
+            good.append(v)
+            continue
+        print(f"  skipped '{v['title']}': the story doesn't hold together")
+        if v["idea"].get("id") and not v["idea"].get("starred"):
+            try:
+                call(base, "PUT", f"/api/ideas/{v['idea']['id']}", {"hidden": True})
+            except Exception as exc:
+                print(f"  (couldn't hide the idea: {exc.__class__.__name__})")
+    picked = []
+    while good and len(picked) < n:
+        picked.append(good.pop(story_editor.best_of(o["url"], model, [(v["title"], v["r"]["script"]) for v in good])))
+    print(f"Picked {len(picked)} of {len(written)}: " + (", ".join(v["title"] for v in picked) or "none was good enough"))
+    return picked
+
+
 def main(spec_path):
     spec = json.loads(Path(spec_path).read_text(encoding="utf-8-sig"))
     base, ideas = spec["base"], spec["ideas"][:MAX_IDEAS]
@@ -137,149 +159,175 @@ def main(spec_path):
     model = spec.get("model") or o["model"]
     char = S.load_character(spec.get("character") or S.load_settings()["active_character"])
     stamp = time.strftime("%m%d%H%M")
-    print(f"Batch: {len(ideas)} idea(s) -> one video each" + ("" if spec.get("render", True) else " (saved, not rendered)"))
+    best = int(spec.get("best") or 0)                 # > 0: write every idea, render only the best ones
+    print((f"Batch: {len(ideas)} scripts -> the best {best} rendered" if best else
+           f"Batch: {len(ideas)} idea(s) -> one video each") + ("" if spec.get("render", True) else " (saved, not rendered)"))
     made, failed, renders = [], [], {}
-    for i, idea in enumerate(ideas, 1):
+    def write(i, idea):
+        """One idea's title and script (+ what making it needs)."""
         step = lambda f, what: report(0.02 + 0.96 * ((i - 1) + f) / len(ideas), f"Video {i}/{len(ideas)}: {what}")  # noqa: E731
         tpl_id = idea.get("template") if idea.get("template") in templates.TEMPLATES else templates.DEFAULT
         tpl = templates.get(tpl_id)
+        step(0.02, "picking the title")
+        title = title_for(idea, o, model, char)
+        lo, hi = LENGTHS.get(spec.get("length"), tpl["lines"])
+        rnd = idea.get("random")                     # a random video: its place, vibe and length (randomvid.py)
+        if rnd:
+            lo, hi = rnd["lines"]
+        br_on = bool(spec.get("brainrot") or idea.get("brainrot"))       # 🧠 brain rot mode (Settings tab)
+        regs = list(idea.get("regulars") or spec.get("regulars") or [])  # a guest picked for this video (autopick)
+        co = [str(c) for c in (idea.get("co_stars") or spec.get("co_stars") or []) if c]   # another main character
+        if tpl_id in randomvid.NEEDS_CO_STAR and not co:     # a chat needs someone to talk to
+            import autopick
+            if tpl_id in PAIR_KINDS:                 # seated / dancing as a pair: another MAIN character only
+                ids = autopick.co_star_ids(spec.get("character") or None)   # (a regular is a cast person - the
+                if ids:                                                       # couch date sat her alone, 2026-12-06)
+                    co = [random.choice(ids)]
+                else:
+                    tpl_id, tpl = templates.DEFAULT, templates.get(templates.DEFAULT)
+            elif not regs:
+                import weekly
+                g = autopick.pick_guest(idea.get("topic", ""), weekly.regulars(), 100)
+                if g:
+                    regs = [g["id"]]
+                else:
+                    tpl_id, tpl = templates.DEFAULT, templates.get(templates.DEFAULT)
+        reuse = idea.get("new_set") is False                             # auto-make: a fitting set, not a new one
+        policy = "loose" if reuse else "reuse"
+        set0 = "auto"
+        if rnd:
+            set0 = f"new:{rnd['scene']}"
+            import autodirect
+            import catalog
+            # a ready-made place or a game map that fits is always used (match_set's "new" policy still
+            # checks them); with reuse also any made set that fits loosely
+            got = autodirect.match_set(rnd["scene"], catalog.all_sets(), "loose" if reuse else "new")
+            set0 = got if not got.startswith("new:") else set0
+            # the card's place was drawn at random, apart from the topic ("a busy train station" for a hair
+            # video, production 2026-12-06): a place that fits the TITLE comes first when one exists
+            try:
+                fit, place = autodirect.auto_set(title, "loose", template=tpl_id)
+            except Exception as exc:
+                fit, place = "", ""
+                print(f"  (no place from the title: {exc.__class__.__name__})")
+            if fit and not str(fit).startswith("new:"):
+                print(f"  place: {fit} fits '{title}' ({place}) - not the card's '{rnd['scene']}'")
+                set0 = fit
+                rnd = dict(rnd, scene=place or rnd["scene"])
+        extra = (randomvid.extra(rnd) if rnd else
+                 ((f"The video's angle: {idea['angle']}." if idea.get("angle") else "")
+                  + (f" {spec['note']}" if spec.get("note") else "")))
+        if regs and not co and tpl_id == "conversation":
+            extra += f" The other character in the conversation is the regular +{regs[0]}."
+        step(0.1, "writing the script")
+        r = call(base, "POST", "/api/ai/script", {
+            "title": title, "set": set0, "scene_policy": policy,
+            "character": spec.get("character") or "",
+            "model": model, "lines": random.randint(lo, hi), "tone": rnd["tone"] if rnd else "", "co_stars": co,
+            "template": tpl_id, "regulars": regs, "extra": extra.strip(),
+            "brainrot": br_on,                       # the server picks the words from the bank
+            "cta": "auto"})                          # a comment keyword when Settings -> 📸 Instagram says so
+        # the title is picked from the idea before the script; the script often goes its own (good) way - a
+        # title that fits what's actually said (the user, 2026-12-15). The old one stays when nothing fits.
+        better = "" if title_fits(title, r["script"]) else llm.title_from_script(
+            o["url"], model, char, r["script"], title, starts=tpl.get("title_starts"), hint=tpl.get("title_hint", ""))
+        if better and better != title and title_ok(better, idea):
+            print(f"  title from the script: {better} (was: {title})")
+            title = better
+        print(f"\n== {i}. {title}  [{tpl['name']}, set {r.get('set')}"
+              + (f", guest {', '.join(regs)}" if regs else "") + (f", with {', '.join(co)}" if co else "") + f"]\n{r['script']}")
+        return {"i": i, "idea": idea, "title": title, "tpl_id": tpl_id, "rnd": rnd, "regs": regs, "co": co, "br_on": br_on,
+                "policy": policy, "set0": set0, "r": r}
+
+    def make(v):
+        """The written video: its scene, shots, episode file and render."""
+        i, idea, title, tpl_id, rnd, regs, co, br_on, policy, set0, r = (v[k] for k in (
+            "i", "idea", "title", "tpl_id", "rnd", "regs", "co", "br_on", "policy", "set0", "r"))
+        step = lambda f, what: report(0.02 + 0.96 * ((i - 1) + f) / len(ideas), f"Video {i}/{len(ideas)}: {what}")  # noqa: E731
+        set_id, start = r["set"], None
+        if rnd and set0.startswith("new:"):          # the set for the picked place, made from the title and the script
+            step(0.3, "making the scene")
+            idea_text = f"{rnd['scene']}. {title}. {' '.join((r.get('lines') or [])[:2])}"[:300]
+            job = call(base, "POST", "/api/sets/generate", {"idea": idea_text, "where": "", "light": rnd["light"],
+                                                             "style": rnd["style"]})
+            set_id, start = (wait_job(base, job["id"]).get("result") or {}).get("set"), "front"
+            if not set_id:
+                raise RuntimeError("the scene was made but its id didn't come back - see the set job's log")
+        step(0.5, "directing the shots")
+        direct_req = {
+            "script": r["script"], "set": set_id, "start": start, "cast": {}, "co_stars": co, "beat_words": 4,
+            "brainrot": br_on,                       # the server uses brain rot mode's own cutting
+            "beat_sets": [], "cast_ai": True, "scene_ai": True, "character": spec.get("character") or "",
+            "title": title, "scene_policy": policy, "template": tpl_id}
+        d = call(base, "POST", "/api/autodirect", direct_req)
+        script = r["script"]
+        eid = f"{slug(title)[:40]}_{stamp}{i}"
+        facts_cfg = S.load_settings()
+        if spec.get("render", True) and FC.applies({"template": tpl_id}, facts_cfg):
+            # nobody reads the check before a video made without you renders: wrong facts are fixed first
+            step(0.6, "checking the facts")
+            res = FC.check_episode({"shots": d["shots"]}, FC.build_dir(ROOT / "episodes" / f"{eid}.json"))
+            script2, n_fixed = FC.fix_lines(script, res, o, model)
+            if n_fixed:
+                script = script2
+                d = call(base, "POST", "/api/autodirect", {**direct_req, "script": script})
+        ep = {"title": title, "set": d["set"], "start": d["start"], "shots": d["shots"], "script": script,
+              "template": tpl_id, "idea": idea.get("id"),
+              "set_style": rnd["style"] if rnd else (spec.get("set_style") or "base"),
+              "batch": {"id": stamp, "part": v.get("part", i), "of": best or len(ideas)}}      # the Videos page's 🎬 Batch pill
+        co = d.get("co_stars") or co             # + your characters the script names ("Rosie: ...")
+        if co:
+            ep["co_stars"] = co                    # run_episode loads their profiles (resolve_co_stars)
+        if br_on:
+            ep["brainrot"] = True                  # one-word captions at render (run_episode.py)
+        if spec.get("calendar"):                    # auto-make: on the post calendar once it's rendered
+            ep["to_calendar"] = spec["calendar"]    # (schedule_web.after_render, the next free time slot)
+            ep["calendar_skip_warn"] = bool(spec.get("calendar_skip_warn", True))
+        if r.get("hook_style"):
+            ep["hook_style"] = r["hook_style"]      # the writer's opening (Stats: which hooks work)
+        if r.get("cta"):
+            ep["cta"] = r["cta"]                    # the comment keyword (igreply answers it)
+        if spec.get("variation_of"):              # 🔁 a part 2 / another kind of video of an earlier one
+            ep.pop("batch")
+            ep["variation_of"] = spec["variation_of"]
+        if not idea.get("id"):
+            ep.pop("idea")
+        if spec.get("character"):
+            ep["character"] = spec["character"]
+        cast = d.get("cast") or {}
+        for rid in regs:                                # regulars are played by their own actor
+            if rid in cast:
+                cast[rid].update(type="person", actor=rid)
+        if cast:
+            ep["cast"] = cast
+        call(base, "PUT", f"/api/episodes/{eid}", ep)
+        if spec.get("render", True):
+            job = call(base, "POST", "/api/render", {"id": eid, "fresh_voice": False, "reuse_frames": False})
+            renders[eid] = job.get("id")
+            print(f"  saved as {eid}, render job {job.get('id')} queued")
+        else:
+            print(f"  saved as {eid} (open it from the Videos page's ✏️ Edit after a render, or Custom Video)")
+        made.append(eid)
+        step(1.0, "done")
+
+    def tried(fn, *a):
+        """fn(*a), or None when it failed: the next idea still gets its video."""
+        idea = a[0]["idea"] if isinstance(a[0], dict) else a[1]
         try:
-            step(0.02, "picking the title")
-            title = title_for(idea, o, model, char)
-            lo, hi = LENGTHS.get(spec.get("length"), tpl["lines"])
-            rnd = idea.get("random")                     # a random video: its place, vibe and length (randomvid.py)
-            if rnd:
-                lo, hi = rnd["lines"]
-            br_on = bool(spec.get("brainrot") or idea.get("brainrot"))       # 🧠 brain rot mode (Settings tab)
-            regs = list(idea.get("regulars") or spec.get("regulars") or [])  # a guest picked for this video (autopick)
-            co = [str(c) for c in (idea.get("co_stars") or spec.get("co_stars") or []) if c]   # another main character
-            if tpl_id in randomvid.NEEDS_CO_STAR and not co:     # a chat needs someone to talk to
-                import autopick
-                if tpl_id in PAIR_KINDS:                 # seated / dancing as a pair: another MAIN character only
-                    ids = autopick.co_star_ids(spec.get("character") or None)   # (a regular is a cast person - the
-                    if ids:                                                       # couch date sat her alone, 2026-12-06)
-                        co = [random.choice(ids)]
-                    else:
-                        tpl_id, tpl = templates.DEFAULT, templates.get(templates.DEFAULT)
-                elif not regs:
-                    import weekly
-                    g = autopick.pick_guest(idea.get("topic", ""), weekly.regulars(), 100)
-                    if g:
-                        regs = [g["id"]]
-                    else:
-                        tpl_id, tpl = templates.DEFAULT, templates.get(templates.DEFAULT)
-            reuse = idea.get("new_set") is False                             # auto-make: a fitting set, not a new one
-            policy = "loose" if reuse else "reuse"
-            set0 = "auto"
-            if rnd:
-                set0 = f"new:{rnd['scene']}"
-                import autodirect
-                import catalog
-                # a ready-made place or a game map that fits is always used (match_set's "new" policy still
-                # checks them); with reuse also any made set that fits loosely
-                got = autodirect.match_set(rnd["scene"], catalog.all_sets(), "loose" if reuse else "new")
-                set0 = got if not got.startswith("new:") else set0
-                # the card's place was drawn at random, apart from the topic ("a busy train station" for a hair
-                # video, production 2026-12-06): a place that fits the TITLE comes first when one exists
-                try:
-                    fit, place = autodirect.auto_set(title, "loose", template=tpl_id)
-                except Exception as exc:
-                    fit, place = "", ""
-                    print(f"  (no place from the title: {exc.__class__.__name__})")
-                if fit and not str(fit).startswith("new:"):
-                    print(f"  place: {fit} fits '{title}' ({place}) - not the card's '{rnd['scene']}'")
-                    set0 = fit
-                    rnd = dict(rnd, scene=place or rnd["scene"])
-            extra = (randomvid.extra(rnd) if rnd else
-                     ((f"The video's angle: {idea['angle']}." if idea.get("angle") else "")
-                      + (f" {spec['note']}" if spec.get("note") else "")))
-            if regs and not co and tpl_id == "conversation":
-                extra += f" The other character in the conversation is the regular +{regs[0]}."
-            step(0.1, "writing the script")
-            r = call(base, "POST", "/api/ai/script", {
-                "title": title, "set": set0, "scene_policy": policy,
-                "character": spec.get("character") or "",
-                "model": model, "lines": random.randint(lo, hi), "tone": rnd["tone"] if rnd else "", "co_stars": co,
-                "template": tpl_id, "regulars": regs, "extra": extra.strip(),
-                "brainrot": br_on,                       # the server picks the words from the bank
-                "cta": "auto"})                          # a comment keyword when Settings -> 📸 Instagram says so
-            # the title is picked from the idea before the script; the script often goes its own (good) way - a
-            # title that fits what's actually said (the user, 2026-12-15). The old one stays when nothing fits.
-            better = "" if title_fits(title, r["script"]) else llm.title_from_script(
-                o["url"], model, char, r["script"], title, starts=tpl.get("title_starts"), hint=tpl.get("title_hint", ""))
-            if better and better != title and title_ok(better, idea):
-                print(f"  title from the script: {better} (was: {title})")
-                title = better
-            print(f"\n== {i}. {title}  [{tpl['name']}, set {r.get('set')}"
-                  + (f", guest {', '.join(regs)}" if regs else "") + (f", with {', '.join(co)}" if co else "") + f"]\n{r['script']}")
-            set_id, start = r["set"], None
-            if rnd and set0.startswith("new:"):          # the set for the picked place, made from the title and the script
-                step(0.3, "making the scene")
-                idea_text = f"{rnd['scene']}. {title}. {' '.join((r.get('lines') or [])[:2])}"[:300]
-                job = call(base, "POST", "/api/sets/generate", {"idea": idea_text, "where": "", "light": rnd["light"],
-                                                                 "style": rnd["style"]})
-                set_id, start = (wait_job(base, job["id"]).get("result") or {}).get("set"), "front"
-                if not set_id:
-                    raise RuntimeError("the scene was made but its id didn't come back - see the set job's log")
-            step(0.5, "directing the shots")
-            direct_req = {
-                "script": r["script"], "set": set_id, "start": start, "cast": {}, "co_stars": co, "beat_words": 4,
-                "brainrot": br_on,                       # the server uses brain rot mode's own cutting
-                "beat_sets": [], "cast_ai": True, "scene_ai": True, "character": spec.get("character") or "",
-                "title": title, "scene_policy": policy, "template": tpl_id}
-            d = call(base, "POST", "/api/autodirect", direct_req)
-            script = r["script"]
-            eid = f"{slug(title)[:40]}_{stamp}{i}"
-            facts_cfg = S.load_settings()
-            if spec.get("render", True) and FC.applies({"template": tpl_id}, facts_cfg):
-                # nobody reads the check before a video made without you renders: wrong facts are fixed first
-                step(0.6, "checking the facts")
-                res = FC.check_episode({"shots": d["shots"]}, FC.build_dir(ROOT / "episodes" / f"{eid}.json"))
-                script2, n_fixed = FC.fix_lines(script, res, o, model)
-                if n_fixed:
-                    script = script2
-                    d = call(base, "POST", "/api/autodirect", {**direct_req, "script": script})
-            ep = {"title": title, "set": d["set"], "start": d["start"], "shots": d["shots"], "script": script,
-                  "template": tpl_id, "idea": idea.get("id"),
-                  "set_style": rnd["style"] if rnd else (spec.get("set_style") or "base"),
-                  "batch": {"id": stamp, "part": i, "of": len(ideas)}}      # the Videos page's 🎬 Batch pill
-            co = d.get("co_stars") or co             # + your characters the script names ("Rosie: ...")
-            if co:
-                ep["co_stars"] = co                    # run_episode loads their profiles (resolve_co_stars)
-            if br_on:
-                ep["brainrot"] = True                  # one-word captions at render (run_episode.py)
-            if spec.get("calendar"):                    # auto-make: on the post calendar once it's rendered
-                ep["to_calendar"] = spec["calendar"]    # (schedule_web.after_render, the next free time slot)
-                ep["calendar_skip_warn"] = bool(spec.get("calendar_skip_warn", True))
-            if r.get("hook_style"):
-                ep["hook_style"] = r["hook_style"]      # the writer's opening (Stats: which hooks work)
-            if r.get("cta"):
-                ep["cta"] = r["cta"]                    # the comment keyword (igreply answers it)
-            if spec.get("variation_of"):              # 🔁 a part 2 / another kind of video of an earlier one
-                ep.pop("batch")
-                ep["variation_of"] = spec["variation_of"]
-            if not idea.get("id"):
-                ep.pop("idea")
-            if spec.get("character"):
-                ep["character"] = spec["character"]
-            cast = d.get("cast") or {}
-            for rid in regs:                                # regulars are played by their own actor
-                if rid in cast:
-                    cast[rid].update(type="person", actor=rid)
-            if cast:
-                ep["cast"] = cast
-            call(base, "PUT", f"/api/episodes/{eid}", ep)
-            if spec.get("render", True):
-                job = call(base, "POST", "/api/render", {"id": eid, "fresh_voice": False, "reuse_frames": False})
-                renders[eid] = job.get("id")
-                print(f"  saved as {eid}, render job {job.get('id')} queued")
-            else:
-                print(f"  saved as {eid} (open it from the Videos page's ✏️ Edit after a render, or Custom Video)")
-            made.append(eid)
-        except Exception as exc:                            # the next idea still gets its video
+            return fn(*a)
+        except Exception as exc:
             failed.append(idea.get("topic", "?"))
             print(f"  !! '{idea.get('topic')}' failed: {exc.__class__.__name__}: {str(exc)[:200]}")
-        step(1.0, "done")
+
+    if best:
+        written = [v for v in (tried(write, i, idea) for i, idea in enumerate(ideas, 1)) if v]
+        for part, v in enumerate(choose(written, best, base, o, model), 1):
+            tried(make, dict(v, part=part))
+    else:
+        for i, idea in enumerate(ideas, 1):
+            v = tried(write, i, idea)
+            if v:
+                tried(make, v)
     report(1.0, "All videos queued" if spec.get("render", True) else "All videos saved")
     print(f"\nDone: {len(made)} video(s) " + ("queued to render - they appear on the Videos page as they finish."
                                              if spec.get("render", True) else "saved.")

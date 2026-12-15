@@ -304,7 +304,7 @@ def run_weekly_plan(plan=None, label="WEEKLY PLAN", mark=True):
     f = ROOT / "build" / "series" / f"{stamp()}-weekly.json"
     f.parent.mkdir(parents=True, exist_ok=True)
     f.write_text(json.dumps(spec), encoding="utf-8")
-    job = submit(Job("batch", f"Weekly plan: {len(spec['ideas'])} videos" + (" + Postiz drafts" if spec["drafts"] else ""),
+    job = submit(Job("batch", f"Weekly plan: the best {min(spec['best'], len(spec['ideas']))} of {len(spec['ideas'])} scripts" + (" + Postiz drafts" if spec["drafts"] else ""),
                      [sys.executable, "-u", str(PIPE / "batch.py"), str(f)]))
     if mark:
         weekly.mark_ran(job=job.id)
@@ -338,7 +338,8 @@ def run_idle_batch(cfg):
                            rank=autopick.ranked_kinds(kinds, recent))   # + what your numbers say (learn.py)
     ideas = list(spec["ideas"])
     items = []
-    for _ in range(count):
+    import story_editor
+    for _ in range(count * story_editor.CANDIDATES):      # all written, the best `count` rendered (batch.py "best")
         if ideas and random.random() * 100 >= chance:
             items.append(ideas.pop(0))
         else:   # a random video's topic is a fresh idea too (Reddit first) - the topic cards only when none is left
@@ -358,7 +359,7 @@ def run_idle_batch(cfg):
     f.parent.mkdir(parents=True, exist_ok=True)
     f.write_text(json.dumps(spec), encoding="utf-8")
     n_random = sum(1 for i in items if i.get("random"))
-    job = submit(Job("batch", f"Idle auto-make: {len(items)} video(s)", [sys.executable, "-u", str(PIPE / "batch.py"), str(f)]))
+    job = submit(Job("batch", f"Idle auto-make: the best {count} of {len(items)} scripts", [sys.executable, "-u", str(PIPE / "batch.py"), str(f)]))
     guests = [r for i in items for r in i.get("regulars") or []]
     logs.event(f"IDLE AUTO-MAKE started: {len(items)} video(s), {n_random} random"
                + (f", guest {', '.join(guests)}" if guests else "") + f" (job {job.id})")

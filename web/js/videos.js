@@ -351,7 +351,8 @@ function bindVideoActs(root) {
           <option value="SS_PERFORMANCE" ${d.graduation !== "MANUAL" ? "selected" : ""}>Instagram shares it with my followers by itself</option>
           <option value="MANUAL" ${d.graduation === "MANUAL" ? "selected" : ""}>I'll share it myself in the Instagram app</option></select></label>
         <label class="check"><input type="checkbox" data-igfeed ${d.share_to_feed ? "checked" : ""}> Also show it on my profile grid</label>
-        <label class="small">Cover <select data-igcover>${[["a", "Cover A (with the title)"], ["b", "Cover B"], ["frame", "Just its frame"], ["off", "The first frame"]].map(([k, l]) => `<option value="${k}" ${d.cover === k ? "selected" : ""}>${l}</option>`).join("")}</select></label></div>
+        <label class="small">Cover <select data-igcover>${[["a", "Cover A (with the title)"], ["b", "Cover B"], ["frame", "Just its frame"], ["off", "The first frame"]].map(([k, l]) => `<option value="${k}" ${d.cover === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+        <label class="small">🎵 Song <select data-igmusic>${igSongOptions(r.songs, d.music)}</select>${(r.songs || []).length ? "" : ' <span class="muted">add some in Settings → 📸 Instagram</span>'}</label></div>
       <div class="pz-cap"><b>📅 When</b> <input type="datetime-local" data-igwhen style="max-width:240px"> <span class="muted small" data-igwhy>finding the next free time slot…</span></div>
       <div class="btns"><button class="primary" data-igsched ${r.ready && !r.needs_zipline && !(r.problems || []).length ? "" : "disabled"}>📅 Schedule</button><button data-iggo ${r.ready && !r.needs_zipline && !(r.problems || []).length ? "" : "disabled"}>📸 Post now</button><button data-igx>Cancel</button></div><div class="inline-job" data-igjob></div>
       <p class="muted small" style="margin:4px 0 0">📅 Schedule puts it on the <a href="#calendar">post calendar</a> - the studio posts it at that time (it has to be running then). 📸 Post now publishes straight away. Instagram allows 50 posts a day from apps; trial reels can be shared with your followers later in the Instagram app.</p></div>`;
@@ -362,7 +363,7 @@ function bindVideoActs(root) {
       $("[data-igwhy]", box).textContent = "the next free time slot (Settings → 📸 Instagram → Post calendar)";
     }).catch(() => { $("[data-igwhy]", box).textContent = ""; });
     const igSpec = () => ({ caption: $("[data-igcap]", box).value, comment: $("[data-igcom]", box).value.trim(), trial: $("[data-igtrial]", box).checked,
-      graduation: $("[data-iggradv]", box).value, share_to_feed: $("[data-igfeed]", box).checked, cover: $("[data-igcover]", box).value });
+      graduation: $("[data-iggradv]", box).value, share_to_feed: $("[data-igfeed]", box).checked, cover: $("[data-igcover]", box).value, music: $("[data-igmusic]", box).value });
     $("[data-igsched]", box).onclick = guard(async () => {
       const v = $("[data-igwhen]", box).value;
       if (!v) throw new Error("Pick a day and time first");
@@ -951,7 +952,7 @@ async function editorPage(id, root, preset) {
       : "🎬 <b>Full re-render</b>: the shots changed, so every frame is drawn again (as long as the first render). The video being replaced is kept in output/previous/.";
   };
   let VT = null;
-  const SP = scriptPanel({ ep, root, isNew, topic, save: () => save(), id: () => id, redraw: () => draw(root), undoPoint: () => VT && VT.push(),
+  const SP = scriptPanel({ ep, root, isNew, topic, save: () => save(), id: () => id, redraw: () => draw(root), undoPoint: (withScript) => VT && VT.push(withScript),
     directed: () => {                     // new shots: the old render's times no longer belong to them
       for (const k of Object.keys(TL)) delete TL[k];
       VT.mount(root, $("#ve-body", root)); VT.panel("clip"); showCost(root);

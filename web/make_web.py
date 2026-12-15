@@ -32,6 +32,17 @@ def handle(h, method, parts):
         o = cfg["ollama"]
         model = b.get("model") or o["model"]
         char = S.load_character(b.get("character") or cfg["active_character"])
+        others = []                        # co-stars: the script gives them lines ("Ethan: ...")
+        for cid in [str(c) for c in (b.get("co_stars") or []) if S.valid_id(str(c))]:
+            prof = S.load_character(cid)
+            others.append({"name": prof.get("name") or cid, "about": prof.get("about", ""),
+                           "aliases": S.speaker_names(prof)})
+        if arg == "fix":                  # 🪄 Make it better: the script rewritten with your note
+            import script_fix
+            lines = script_fix.improve(o["url"], model, b.get("title") or "", str(b.get("script") or "").splitlines(),
+                                       b.get("note"), char, others, templates.get(b.get("template"))["tone"],
+                                       chain=bool(templates.wants_game(b.get("template"))), temperature=o["temperature"])
+            return h.send_json({"lines": lines, "script": "\n".join(lines)})
         if arg == "script":
             sets = catalog.all_sets()
             chosen = b.get("set") or ""
@@ -45,17 +56,13 @@ def handle(h, method, parts):
                 s = {"name": chosen[4:], "description": chosen[4:], "marks": autodirect.GENERIC_MARKS}
             else:
                 s = sets.get(chosen) or next(iter(sets.values()))
-            others = []                    # co-stars: the script gives them lines ("Ethan: ...")
-            for cid in [str(c) for c in (b.get("co_stars") or []) if S.valid_id(str(c))]:
-                prof = S.load_character(cid)
-                others.append({"name": prof.get("name") or cid, "about": prof.get("about", ""),
-                               "aliases": S.speaker_names(prof)})
             tpl = templates.get(b.get("template"))     # the kind of video: its own rules for the writer
             import actors as AC                            # regulars picked in Custom Video: the writer knows them
             regs = [str(r) for r in (b.get("regulars") or []) if re.fullmatch(r"[a-z0-9_]{1,48}", str(r))]
             extra = " ".join(x for x in (tpl["script"], AC.writer_note(regs), b.get("extra", "")) if x)
             br = S.load_settings().get("brainrot") or {}           # 🧠 brain rot mode: the words from its bank
             hook_style = llm.pick_hook_style()                      # recorded on the episode (Stats: which hooks work)
+            verdict = {}                                            # the script editor's: weak + why (batch.py skips those)
             lines = llm.generate_script(o["url"], model, b.get("title") or "an ordinary day", char,
                                         {"name": s["name"], "description": s["description"],
                                          "marks": list(s["marks"])},
@@ -72,13 +79,13 @@ def handle(h, method, parts):
                                         story=bool((cfg.get("story") or {}).get("simple", True)),
                                         story_tools=tpl.get("story_tools") or "",
                                         kind=b.get("template") or "",
-                                        drafts=int((cfg.get("story") or {}).get("drafts", 4)))
+                                        drafts=int((cfg.get("story") or {}).get("drafts", 4)), report=verdict)
             import igreply
             cta = igreply.resolve_cta(b.get("cta"), b.get("title") or "")
             if cta:                       # the keyword ending ("Comment VOLCANO and I'll send you the wallpaper!")
                 lines = lines + [igreply.cta_line(cta)]
             return h.send_json({"lines": lines, "script": "\n".join(lines), "model": model, "set": chosen,
-                                   "hook_style": hook_style, "cta": cta})
+                                   "hook_style": hook_style, "cta": cta, **verdict})
         if arg == "kind":                 # ✨ Auto kind of video: rules on the title, else the AI
             import autopick
             kind, why = autopick.kind_for_title(b.get("title"), bool(b.get("co_stars")), o)

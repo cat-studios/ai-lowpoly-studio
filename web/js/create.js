@@ -81,7 +81,7 @@ const SP_PLACES = { auto: "Let the AI decide", stay: "One place", move: "A littl
 function scriptPanel(o) {
   const ep = o.ep;
   const S = { autoKind: !ep.template, kindWhy: "", topic: o.topic || "", length: "medium", tone: "", places: "auto",
-    note: "", regulars: [], regs: null, facts: null };
+    note: "", regulars: [], regs: null, facts: null, fix: "" };
   const tpls = () => META.catalog.templates || [];
   const tpl = () => tpls().find((t) => t.id === ep.template) || {};
   const opts = (pairs, cur) => pairs.map(([v, l]) => `<option value="${esc(v)}" ${String(v) === String(cur) ? "selected" : ""}>${esc(l)}</option>`).join("");
@@ -123,6 +123,9 @@ function scriptPanel(o) {
       <div class="btns"><button data-sp="write" class="primary">✨ Write the script</button></div>
       <label class="sp-l">Script <span class="muted small">- one line per moment; <code>[brackets]</code> are directions</span>
         <textarea data-sp="script" rows="10" placeholder="Write it yourself, or ✨ Write the script">${esc(ep.script || "")}</textarea></label>
+      <div data-sp-fix ${(ep.script || "").trim() ? "" : "hidden"}><label class="sp-l">What's wrong with it?
+        <input type="text" data-sp="fixnote" placeholder="e.g. the ending doesn't land, less dragon - or empty: fix what doesn't follow" value="${esc(S.fix)}"></label>
+        <div class="btns" style="margin-top:8px"><button data-sp="fix">🪄 Make it better</button></div></div>
       <details class="cw-more"><summary>📖 Words you can use in [brackets]</summary><div class="help-box small">
         <b>Camera:</b> ${Object.keys(cat.cameras).map((c) => `<code>${c}</code>`).join(" ")}<br>
         <b>Move:</b> ${Object.keys(cat.moves).map((c) => `<code>${c}</code>`).join(" ")}<br>
@@ -152,6 +155,21 @@ function scriptPanel(o) {
     titleBox()?.focus();
     return false;
   };
+  const makeShots = async (point = true) => {       // the script -> shots; point = false: the caller took the undo point
+    const r = await api("POST", "/api/autodirect", { script: ep.script, set: ep.set || "auto", start: ep.start, cast: {},
+      co_stars: ep.co_stars || [], beat_words: 4, brainrot: brainrotOn(), beat_sets: [], cast_ai: true, character: ep.character || "",
+      scene_ai: true, title: ep.title, scene_policy: "reuse", template: ep.template || "" });
+    if (point) o.undoPoint();
+    ep.shots = r.shots; ep.start = r.start;
+    if (r.set) ep.set = r.set;
+    if (r.co_stars && r.co_stars.length) ep.co_stars = r.co_stars;      // your characters the script names
+    const cast = r.cast || {};
+    for (const id of S.regulars) if (cast[id]) Object.assign(cast[id], { type: "person", actor: id });   // played by their own actor
+    if (Object.keys(cast).length) ep.cast = cast; else delete ep.cast;
+    if (brainrotOn()) ep.brainrot = true; else delete ep.brainrot;
+    o.directed();
+    toast(`${ep.shots.length} shots - 👀 Storyboard for a quick look, 🎬 Render when it's right`);
+  };
   const act = {
     noidea: async () => { S.topic = ""; delete ep.idea; o.redraw(); },
     write: async (b) => {
@@ -177,19 +195,23 @@ function scriptPanel(o) {
       if (!(ep.script || "").trim()) return toast("Write the script first - ✨ Write the script does it for you", true);
       await busy(b, "🎬 Directing…", async () => {
         await kindFromTitle();
-        const r = await api("POST", "/api/autodirect", { script: ep.script, set: ep.set || "auto", start: ep.start, cast: {},
-          co_stars: ep.co_stars || [], beat_words: 4, brainrot: brainrotOn(), beat_sets: [], cast_ai: true, character: ep.character || "",
-          scene_ai: true, title: ep.title, scene_policy: "reuse", template: ep.template || "" });
-        o.undoPoint();
-        ep.shots = r.shots; ep.start = r.start;
-        if (r.set) ep.set = r.set;
-        if (r.co_stars && r.co_stars.length) ep.co_stars = r.co_stars;      // your characters the script names
-        const cast = r.cast || {};
-        for (const id of S.regulars) if (cast[id]) Object.assign(cast[id], { type: "person", actor: id });   // played by their own actor
-        if (Object.keys(cast).length) ep.cast = cast; else delete ep.cast;
-        if (brainrotOn()) ep.brainrot = true; else delete ep.brainrot;
-        o.directed();
-        toast(`${ep.shots.length} shots - 👀 Storyboard for a quick look, 🎬 Render when it's right`);
+        await makeShots();
+      });
+    },
+    fix: async (b) => {                       // 🪄 the script rewritten with your note, then the shots again
+      if (!needTitle()) return;
+      await busy(b, "🪄 Rewriting…", async () => {
+        const r = await api("POST", "/api/ai/fix", { title: ep.title, script: ep.script, note: S.fix, character: ep.character || "",
+          co_stars: ep.co_stars || [], model: CS.model, template: ep.template || "" });
+        o.undoPoint(true);
+        ep.script = r.script; S.facts = null; S.fix = "";
+        if (ep.shots.length) {
+          const box = $('[data-sp="script"]', o.root);
+          if (box) box.value = ep.script;
+          b.innerHTML = "🎬 Directing…";
+          try { await makeShots(false); } catch (e) { o.redraw(); throw e; }
+          $('.vt-rail [data-panel="script"]', o.root)?.click();      // stay with the new script (directing opens ✏ Clip)
+        } else { o.redraw(); toast("Rewritten - ↩ Undo brings the old script back"); }
       });
     },
     facts: async (b) => {
@@ -216,7 +238,8 @@ function scriptPanel(o) {
     if (S.regs === null) api("GET", "/api/actors").then((r) => { S.regs = r.actors.filter((a) => a.regular); }, () => { S.regs = []; }).then(o.redraw);
     box.oninput = (e) => {
       const k = e.target.dataset.sp;
-      if (k === "script") ep.script = e.target.value;
+      if (k === "script") { ep.script = e.target.value; $("[data-sp-fix]", box).hidden = !ep.script.trim(); }
+      else if (k === "fixnote") S.fix = e.target.value;
       else if (k === "note") S.note = e.target.value;
     };
     box.onchange = (e) => {

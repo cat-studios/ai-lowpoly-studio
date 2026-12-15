@@ -389,13 +389,32 @@ def handle(h, method, parts):
 
     if head == "instagram":                  # 📸 posting a video to Instagram as a Reel / trial reel (pipeline/igpost.py)
         import igpost
+        if arg == "songs":                              # 🎵 your list of Instagram songs (igaudio.py)
+            import igaudio
+            import igreply
+            from urllib.parse import parse_qs, urlparse
+            sid = parts[2] if len(parts) > 2 else ""
+            try:
+                if method == "GET" and sid == "search":
+                    q = parse_qs(urlparse(h.path).query).get("q", [""])[0]
+                    return h.send_json({"songs": igaudio.search(q)})
+                if method == "GET" and sid:
+                    return h.send_json(igaudio.details(sid))
+                if method == "POST":
+                    igaudio.add(h.body_json())
+                if method == "DELETE" and sid:
+                    igaudio.remove(sid)
+            except igreply.IgError as exc:
+                return h.send_json({"error": str(exc)}, 400)
+            return h.send_json({"songs": igaudio.songs()})
         if arg == "prepare" and method == "POST":       # the Post box: AI caption, first comment, defaults, checks
             b = h.body_json()
             key = str(b.get("video") or "")
             mp4 = SV.OUTPUT / f"{key}.mp4"
             if "/" in key or not mp4.exists():
                 raise ValueError("no such video")
-            out = {"ok": True, "defaults": igpost.defaults(), "posted": igpost.posted(key)}
+            import igaudio
+            out = {"ok": True, "defaults": igpost.defaults(), "posted": igpost.posted(key), "songs": igaudio.songs()}
             try:
                 info = igpost.probe(mp4)
                 out["problems"] = igpost.spec_problems(info, mp4.stat().st_size)
@@ -417,7 +436,7 @@ def handle(h, method, parts):
             key = str(b.get("video") or "")
             if "/" in key or not (SV.OUTPUT / f"{key}.mp4").exists():
                 raise ValueError("no such video")
-            spec = {k: b.get(k) for k in ("caption", "trial", "graduation", "share_to_feed", "comment", "cover")}
+            spec = {k: b.get(k) for k in ("caption", "trial", "graduation", "share_to_feed", "comment", "cover", "music")}
             tmp = SV.ROOT / "build" / f"igpost_{key}.json"
             tmp.parent.mkdir(exist_ok=True)
             tmp.write_text(json.dumps(spec), encoding="utf-8")

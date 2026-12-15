@@ -71,16 +71,17 @@ const CAL_COVER = [["a", "Cover A (with the title)"], ["b", "Cover B"], ["frame"
 const CAL_OPTS = {
   instagram: [["trial", "check", "🧪 Trial reel (shown to non-followers first)"],
     ["graduation", [["SS_PERFORMANCE", "Instagram shares it with my followers by itself"], ["MANUAL", "I'll share it myself in the Instagram app"]], "If the trial does well"],
-    ["share_to_feed", "check", "Also show it on my profile grid"], ["cover", CAL_COVER, "Cover"], ["comment", "text", "First comment"]],
+    ["share_to_feed", "check", "Also show it on my profile grid"], ["cover", CAL_COVER, "Cover"], ["music", "song", "🎵 Song"], ["comment", "text", "First comment"]],
   facebook: [["as", [["video", "A video post"], ["reel", "A Reel"]], "Post it as"], ["title", "line", "Title"],
     ["cover", CAL_COVER, "Cover"], ["comment", "text", "First comment"]],
   youtube: [["title", "line", "Title"], ["privacy", [["public", "Public"], ["unlisted", "Unlisted (only with the link)"], ["private", "Private (only me)"]], "Who can see it"],
     ["made_for_kids", "check", "Made for kids (YouTube's rule: turns comments off)"], ["cover", CAL_COVER, "Cover"], ["comment", "text", "First comment"]],
 };
-function calOptions(it, open) {
+function calOptions(it, open, songs) {
   const dis = open ? "" : "disabled", sp = it.spec;
   return (CAL_OPTS[it.platform] || []).map(([k, kind, label]) => {
     if (kind === "check") return `<label class="check"><input type="checkbox" data-calopt="${k}" ${sp[k] ? "checked" : ""} ${dis}> ${esc(label)}</label>`;
+    if (kind === "song") return `<label class="muted small">${esc(label)}</label><select data-calopt="${k}" ${dis}>${igSongOptions(songs, sp[k])}</select>`;
     if (kind === "line") return `<label class="muted small">${esc(label)}</label><input data-calopt="${k}" value="${esc(sp[k] || "")}" ${dis}>`;
     if (kind === "text") return `<label class="muted small">${esc(label)}</label><textarea rows="2" data-calopt="${k}" ${dis}>${esc(sp[k] || "")}</textarea>`;
     return `<label class="muted small">${esc(label)}</label><select data-calopt="${k}" ${dis}>${kind.map(([v, l]) => `<option value="${v}" ${sp[k] === v ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
@@ -91,12 +92,13 @@ async function calItem(it, title, plat) {
   if (!it) return;
   const p = plat[it.platform] || { label: it.platform, icon: "📤" };
   const open = ["waiting", "missed", "failed", "cancelled"].includes(it.status) && !it.direct;
+  const songs = it.platform === "instagram" && it.spec ? (await api("GET", "/api/instagram/songs").catch(() => ({}))).songs : [];
   const body = `<p><b>${esc(title)}</b></p>
     <p class="small">${p.icon} ${esc(p.label)}${it.spec?.trial ? " · 🧪 trial reel" : ""} · ${esc(CAL_STATUS[it.status] || it.status)}${it.direct ? " (posted straight away)" : ""}</p>
     ${it.error ? `<p class="small err">${esc(it.error)}</p>` : ""}
     ${it.permalink ? `<p class="small"><a href="${esc(it.permalink)}" target="_blank" rel="noopener">Open the post</a></p>` : ""}
     ${it.spec ? `<label class="muted small">Caption</label><textarea rows="4" data-calcap ${open ? "" : "disabled"} maxlength="${it.platform === "facebook" ? 5000 : 2200}">${esc(it.spec.caption || "")}</textarea>` : ""}
-    ${it.spec ? calOptions(it, open) : ""}
+    ${it.spec ? calOptions(it, open, songs) : ""}
     ${open ? `<label class="muted small">When</label><input type="datetime-local" data-calwhen value="${calLocal(it.at)}">`
       : `<p class="small">${esc(new Date(it.at * 1000).toLocaleString())}</p>`}`;
   const buttons = [{ label: "Close", value: null }];

@@ -144,6 +144,8 @@ that idea, or about what you typed), what state it's in, **＋ New**, **📂 Ope
   places (one place / a little journey / let the AI decide), vibe, a note, 🧠 brain rot mode. **✨ Write the script**
   - or write it yourself - then **🎬 Direct it** makes the shots (↩ Undo brings the old ones back). Fact kinds get
   **🔎 Check facts** (Wikipedia; ✏ Use the fixed lines).
+  Not happy with the script? Say what's wrong under it ("the ending doesn't land, less dragon") and **🪄 Make it
+  better** rewrites it and makes the shots again (no note = the AI finds what doesn't follow); ↩ Undo brings both back.
 - Then 👀 **Storyboard** / 🎞 **Rough preview** from the toolbar for a quick look, change any shot, and 🎬 **Render**.
 - A new video gets its own file the first time it's saved (named from the title). The Ideas page's 🪄 and title chips,
   and a set's "Use" button, start a new video with those filled in.
@@ -525,6 +527,8 @@ side so you see the arm and the thing.
 - **▶ Make videos now** (Settings → 🌙 Auto-make, under the status line): one auto-make round right away with
   those settings - no waiting for the studio to be quiet. It works with the switch off and leaves the switch as it is.
 - **Videos made without you** (the weekly plan and 🌙 Auto-make) now:
+  - write three scripts for every video and render only the best one. A script whose lines still don't follow from each
+    other after two rewrites is skipped, and its idea moves to Ideas → Hidden (a ⭐ starred one stays);
   - bring in one of your ⭐ regulars now and then (*A regular joins, in %*): the one whose role fits the topic
     (Business Man for money, Beach Dude for the ocean, the construction worker for buildings, the dragon for myths...),
     and ONLY when one fits - otherwise nobody. Your models play only people their role is about ("+builder" is your
@@ -884,6 +888,9 @@ The "Comment WORD and I'll send you…" trick from growth Reels, built in. Setti
    numbers and the keyword auto-reply find it. Cards show "📸 trial reel" / "📸 posted" (opens the post) and a
    "📸 On Instagram" filter. Defaults in Settings → 📸 Instagram → Posting. The token needs
    `instagram_business_content_publish` too. Instagram allows about 50 API posts a day.
+   🎵 **Songs**: Settings → 📸 Instagram → Posting → Your songs: search Instagram's own music, ▶ listen, ➕ add. Every
+   Reel then gets one of them (the one used longest ago), quiet under the voice; pick another or none in the post box.
+   It needs the Facebook-login token (EAA...), and Instagram only offers songs it has cleared for other apps.
 5. **📅 Schedule** (in the same box): pick a day and time (it starts at the next free **time slot** - Settings →
    📸 Instagram → Post calendar: times of day and weekdays, like Postiz's) and the studio posts it then, with the
    caption and options you set. The **📅 Calendar** page (top bar) shows the month: waiting, posted (also the ones you

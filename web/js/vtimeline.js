@@ -47,13 +47,15 @@ function veTimeline(c) {
   const spk = (s) => s.speaker || c.main;
 
   // undo: snapshots of the shots and cast before each change
-  const push = () => { T.undo.push(JSON.stringify({ shots: ep.shots, cast: ep.cast })); if (T.undo.length > 60) T.undo.shift(); };
+  // (withScript: 🪄 Make it better changes the script too; other edits leave it out, so undoing a trim keeps typed text)
+  const push = (withScript) => { T.undo.push(JSON.stringify({ shots: ep.shots, cast: ep.cast, ...(withScript === true ? { script: ep.script || "" } : {}) })); if (T.undo.length > 60) T.undo.shift(); };
   const undo = () => {
     const u = T.undo.pop();
     if (!u) return toast("Nothing to undo");
     const v = JSON.parse(u);
     ep.shots = v.shots;
     if (v.cast) ep.cast = v.cast; else delete ep.cast;
+    if ("script" in v) ep.script = v.script;
     T.sel = T.sel !== null && T.sel < ep.shots.length ? T.sel : null;
     refresh();
   };

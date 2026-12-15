@@ -26,6 +26,7 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import igaudio  # noqa: E402
 import igreply  # noqa: E402
 import settings as S  # noqa: E402
 from progress import report  # noqa: E402
@@ -133,7 +134,7 @@ def defaults():
     g = str(c.get("graduation") or "SS_PERFORMANCE").upper()
     return {"trial": bool(c.get("trial_reels", True)), "graduation": g if g in GRADUATION else "SS_PERFORMANCE",
             "share_to_feed": bool(c.get("share_to_feed", True)), "first_comment": bool(c.get("first_comment", True)),
-            "cover": str(c.get("cover") or "a")}
+            "cover": str(c.get("cover") or "a"), "music": igaudio.default()}
 
 
 def caption(video, log=print):
@@ -156,6 +157,8 @@ def container_body(spec, video_url=None):
         body["cover_url"] = spec["cover_url"]
     elif spec.get("thumb_offset") is not None:
         body["thumb_offset"] = int(spec["thumb_offset"])
+    if spec.get("song"):
+        body["audio_configuration"] = igaudio.configuration(spec["song"])
     if spec.get("trial"):
         g = str(spec.get("graduation") or "SS_PERFORMANCE").upper()
         body["trial_params"] = {"graduation_strategy": g if g in GRADUATION else "SS_PERFORMANCE"}
@@ -199,7 +202,18 @@ NO_PERMISSION = "does not have permission"
 def create_container(uid, token, spec, video_url=None, log=print):
     """POST <uid>/media. "Application does not have permission for this action" (production 2026-12-06, a trial reel
     with a cover link): tried once more with the cover as a frame instead of a link; if a trial reel is still refused,
-    it says so plainly - it is never quietly posted as a normal Reel (that would go to every follower)."""
+    it says so plainly - it is never quietly posted as a normal Reel (that would go to every follower).
+    A song picked automatically that Instagram refuses is left out; one you picked yourself stops the post."""
+    song = spec.get("song")
+    if song:
+        try:
+            return igreply._json_call(f"{uid}/media", token, container_body(spec, video_url))
+        except igreply.IgError as exc:
+            if not song.get("auto"):
+                raise PostError(f"Instagram refused the Reel with '{song['title']}' on it: {exc}. Pick another song, or "
+                                "\"No song\".") from None
+            log(f"[instagram] refused with the song '{song['title']}' ({exc}) - posting it without a song")
+            spec.pop("song")
     try:
         return igreply._json_call(f"{uid}/media", token, container_body(spec, video_url))
     except igreply.IgError as exc:
@@ -228,7 +242,8 @@ def create_container(uid, token, spec, video_url=None, log=print):
 
 
 def post(key, spec, log=print, sleep=time.sleep):
-    """Publish output/<key>.mp4 as a Reel. spec = {caption, trial, graduation, share_to_feed, comment, cover}."""
+    """Publish output/<key>.mp4 as a Reel. spec = {caption, trial, graduation, share_to_feed, comment, cover, music
+    ("auto" / a song id of your list / "")}."""
     token, uid = igreply.creds()
     if not token or not uid:
         raise PostError("Add your Instagram token and account id first (Settings -> 📸 Instagram)")
@@ -236,6 +251,15 @@ def post(key, spec, log=print, sleep=time.sleep):
     if not mp4.exists():
         raise PostError(f"no video {key}")
     spec = dict(spec)
+    song = igaudio.choose(spec.get("music"), load())
+    if spec.get("music") and not song and spec["music"] != "auto":
+        raise PostError("The song you picked isn't in your Instagram song list any more - pick another one")
+    if song and token.startswith("IG"):
+        log("[instagram] no song: Instagram only gives its music to Facebook-login tokens (EAA...)")
+        song = None
+    if song:
+        spec["song"] = song
+        log(f"[instagram] song: {song['title']} - {song['artist']}" + (" (picked from your list)" if song.get("auto") else ""))
     report(0.05, "Checking the video")
     reel = reels_copy(key, mp4, log)
     # the cover: the picture with the title (A / B) as cover_url when it can be linked, else its frame's moment
@@ -285,6 +309,10 @@ def post(key, spec, log=print, sleep=time.sleep):
             # Instagram fetches the video itself from a Zipline link (video_url) instead of the direct upload.
             if attempt == 3 or "permission" in str(exc).lower():
                 raise
+            if (spec.get("song") or {}).get("auto"):
+                log(f"[instagram] {exc} - trying once more without the song")
+                spec.pop("song")
+                continue
             if spec.get("cover_url"):
                 log(f"[instagram] {exc} - trying once more without the cover picture link (the cover's frame instead)")
                 spec.pop("cover_url", None)
@@ -307,6 +335,8 @@ def post(key, spec, log=print, sleep=time.sleep):
     rec = {"media_id": media, "permalink": link, "trial": bool(spec.get("trial")),
            "graduation": container_body(spec).get("trial_params", {}).get("graduation_strategy"),
            "caption": spec.get("caption") or "", "cover": which, "at": time.time()}
+    if spec.get("song"):                             # (gone when Instagram refused it)
+        rec["song"] = {k: spec["song"][k] for k in ("id", "title", "artist")}
     if spec.get("comment"):
         try:
             igreply._call("POST", f"{media}/comments", token, message=str(spec["comment"])[:2200])
