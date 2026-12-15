@@ -82,6 +82,9 @@ const S_TABS = {
       ["captions.hud_kinds.pickup", "  ↳ Pickup rings (a glowing game ring + name tag under things shown beside her)", "bool", {}, "Only in Cosy explainer videos (or a video whose editor ticks it). Drawn in the 3D frames, so switching it re-renders them."],
       ["captions.hud_kinds.tag", "  ↳ Corner tag (\"BOSS: ME\")", "bool", {}, "Off by default - it didn't fit the videos."],
     ]],
+    ["With Big sentence text", [
+      ["captions.hud_kinds.status", "🏷 Status tags (a small tag that fills in as she talks: \"NIGHT 1 ✓\", \"KISS 77 / 168\")", "bool", {}, "Part of Big sentence text (✏️ Edit → Text), so Game overlays above doesn't switch them off. In a script: [status: night 1 ok / night 2 ok]."],
+    ]],
     ["Sound words", [
       ["captions.stickers", "Sound words as comic stickers", "bool", {}, "Every sound effect shows its word on screen (BOOM!, WHOOSH!, NYA!), tilted, in its own colour, near the action."],
     ]],
@@ -110,6 +113,7 @@ const S_TABS = {
       ["sfx.cues.place", "💨 A whoosh into a new place", "bool"],
       ["sfx.cues.turn", "📈 A riser into the turn (“But…”, “Actually…”)", "bool"],
       ["sfx.cues.punch", "🔉 A low boom after the punchline", "bool"],
+      ["sfx.sparkle", "✨ Sparkle on the sentence text", "select", { options: ["all", "big", "off"], labels: { all: "Once per line (default)", big: "Only on lines with a big word", off: "Off" } }, "A soft sparkle once per line, as its big or coloured word appears. Only in videos with Big sentence text."],
     ]],
     ["Her reaction sounds", [
       ["audio.reactions", "Her own reaction sounds", "bool", {}, "A little gasp, giggle, “hmm” or “yay” in her own voice just before fitting lines (up to 3 per video). Off = none at all; or switch single ones off below."],

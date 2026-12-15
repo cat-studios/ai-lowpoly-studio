@@ -134,6 +134,11 @@ def parse_directions(line, marks):
         import phone
         d["texts"] = phone.split_texts(tx.group(1))
         inner = inner[:tx.start()]
+    hud = []
+    st = re.search(r"\bstatus\s*:\s*[^,\]]+", inner, re.I)
+    if st:                                   # "[status: HUG 77 / 168]": its words are text, not a hug
+        hud = overlays.parse(st.group(0))[0]
+        inner = inner[:st.start()] + inner[st.end():]
     ph = re.search(r"\bphone\s*:\s*([a-z_ ]+)", inner, re.I)
     if ph:                                   # "[phone: lock]" / home / call / off - phone mode (phone.py)
         import phone
@@ -186,9 +191,9 @@ def parse_directions(line, marks):
         word = re.sub(r"[^a-z?!]+", "", em.group(1).lower())
         d["emote"] = "" if word in ("off", "none", "no") else EMOTE_WORDS.get(word, "")
         inner = inner[:em.start()] + inner[em.end():]
-    hud, inner = overlays.parse(inner)               # "meter: stress 99", "tag: BOSS: ME"... (game overlays)
-    if hud:
-        d["hud"] = hud
+    more, inner = overlays.parse(inner)              # "meter: stress 99", "tag: BOSS: ME"... (game overlays)
+    if hud or more:
+        d["hud"] = hud + more
     cuts = list(re.finditer(r"\bcut(?:away)?\s*:\s*([^,\]]+)", inner, re.I))   # "cutaway: a plane flying past"
     if len(cuts) > 1:
         # "[cutaway: a tiebreaker sign, cutaway: a judge's gavel] Number 2: The judge's vote." - the writer lists the
