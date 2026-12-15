@@ -384,7 +384,7 @@ def picture_issues(ep, timing, build, ffmpeg, ollama, out, log=print):
     if bad:
         _issue(out, "warn", f"The picture model thinks {who} is missing or hidden in {len(bad)} shot(s): "
                + "; ".join(f"shot {k}: {w}" for k, w in sorted(bad.items()) if w)[:300], list(bad),
-               "Look at those shots (🎞 Shots) - the picture model can be wrong.")
+               "Look at those shots (🎞 Shots) - the picture model can be wrong.", kind="hidden")
     if empty:
         _issue(out, "warn", f"Mostly empty background (bare sky or wall) in {len(empty)} shot(s): "
                + ", ".join(str(k) for k in sorted(empty)), list(empty),
@@ -407,6 +407,22 @@ def fact_issues(ep, build, out):
                    [c.get("shot") or 0], fix="Check it (source: " + (c.get("source") or "none") + ") and reword the line")
         elif c.get("verdict") == "unknown":
             _issue(out, "info", f"Not checked: \"{c['claim']}\" ({c.get('note') or 'no source found'})", [c.get("shot") or 0])
+
+
+FIX_CAMS = {"hidden": ("medium", "waist"), "empty": ("waist", "closeup")}   # the first that isn't the shot's own
+
+
+def fix_plan(ep, issues):
+    """{shot index (0-based): camera} for the shots the picture check flagged (she's hidden / missing, mostly empty
+    frame): run_episode renders just those again once with a straight-on camera (--redo-shots)."""
+    plan = {}
+    for i in issues:
+        cams = FIX_CAMS.get(i.get("kind"))
+        for n in i.get("shots") or [] if cams else []:
+            k = int(n) - 1
+            if 0 <= k < len(ep["shots"]) and k not in plan:
+                plan[k] = next(c for c in cams if c != ep["shots"][k].get("camera") or c == cams[-1])
+    return plan
 
 
 def check(ep, timing, build, mp4, cfg, requested=(), ffmpeg="ffmpeg", log=print):
