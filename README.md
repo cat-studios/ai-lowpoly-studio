@@ -178,6 +178,7 @@ Four tabs, each with previews and walkable places:
   a pink suburb, poolrooms by day and by night, a porthole corridor, tiled and white stairwells, a road above the
   clouds, a vending hall at night, a concrete overlook). They're dressed with stock
   props and lit with the studio's own light setup.
+  Indoor places are furnished on all four walls, so a side or turned camera never films a bare wall.
   **When a video needs a place, a ready place (or a game map) that fits is always used first** - a new set is only
   made when none fits. ✏️ Edit and 🗺 Layout save your own copy (the original stays for updates); 🗑 hides a place and
   👁 Show hidden places again brings them back.

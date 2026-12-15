@@ -5109,6 +5109,13 @@ for si, shot in enumerate(SHOTS):
         off = Vector((0.3 * dist, -dist, max(0.22, 0.55 * h)))      # small things: a low, macro-ish angle
         aim_obj = cut["target"]
         lens = 32 if name in ("wide", "medium", "side", "high", "low", "back", "lead") else lens
+    if name == "side" and ROOM_HW and not cut and not both and shot.get("action") != "point":
+        # near the wall the side camera stands at, the walls squeezed it round to her front (0.8 m to the side at the
+        # right mark, 2026-12-15): film her from the other side, where there is room (both walls are furnished now)
+        space = [ROOM_HW - SIDE_PAD - sg * center.x for sg in (1, -1)]
+        here = space[0 if off.x > 0 else 1]
+        if here < 2.5 and max(space) > here:
+            off = Vector((-off.x, off.y, off.z))
     if not cut and OBST:
         # furniture between the camera and the speaker (the post office counter filled half a side shot): swing the
         # camera round her to the nearest clear angle
@@ -5261,6 +5268,8 @@ import blender_puff    # cartoon smoke puffs (shot "puff")
 blender_puff.build(_types.SimpleNamespace(**globals()))
 import blender_events  # "a giant wave engulfed the city": waves, blasts, meteors (shot "big")
 blender_events.build(_types.SimpleNamespace(**globals()))
+import blender_rooms   # the other walls' things (full_rooms.py), hidden in shots that look in through them
+blender_rooms.build(_types.SimpleNamespace(**globals()))
 
 
 # --------------------------------------------------------------------------- time of day
