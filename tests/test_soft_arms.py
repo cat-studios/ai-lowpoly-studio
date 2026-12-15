@@ -68,6 +68,25 @@ class SoftArms(unittest.TestCase):
     def test_when_talking_starts_inside_a_shot(self):
         self.soft(run([(1, 0.0, 0, False)] * 20 + [(1, -1.2, 0, True)] * 30), 20)
 
+    def leave_face(self, roll):
+        """Her hand at her chin for 20 frames (lying down by `roll`), then both arms hang."""
+        sm, out = NS["Smoother"](), []
+        for k in range(50):
+            p = NS["default_pose"]()
+            p.update(loc=Vec((0, 0, 0)), talking=False, raiseR=0.16, **({"armR": -1.2, "elbowR": 2.1, "roll": roll} if k < 20 else
+                                                                       {"armR": 0.0, "elbowR": 0.1}))
+            sm.apply(p, 1 if k < 20 else 21)
+            out.append(p)
+        return out
+
+    def test_a_hand_leaves_her_face_elbow_first_and_outwards(self):
+        p = self.leave_face(0.0)[25]
+        self.assertGreater((2.1 - p["elbowR"]) / 2.0, (p["armR"] + 1.2) / 1.2 + 0.1)
+        self.assertGreater(p["raiseR"], 0.2)
+
+    def test_getting_up_from_lying_is_not_slowed(self):
+        self.assertGreater(self.leave_face(1.57)[25]["armR"], self.leave_face(0.0)[25]["armR"] + 0.3)
+
     def test_a_second_change_before_the_first_is_over(self):
         v = run([(1, 0.0, 0, False)] * 20 + [(21, -1.2, 0, False)] * 5 + [(26, 0.4, 0, True)] * 30)
         self.assertLess(max(abs(b - a) for a, b in zip(steps(v), steps(v)[1:])), 0.05)
