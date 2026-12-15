@@ -41,16 +41,19 @@ developer map: what is true **today**, by topic.
 **Content**
 - Original content only: their character, our sets, generated / royalty-free audio. No copyrighted characters (games / anime /
   films / famous people are fine as a TOPIC, never shown or modelled; private people, gossip, crime, politics, tragedies stay out). From reference Reels take techniques only.
-- Outside assets must be **CC0 / public domain**; nothing that needs credit (no CC-BY, no mocap libraries needing credit).
+- New outside assets must be **CC0 / public domain**; nothing that needs credit (no CC-BY, no mocap libraries needing credit).
+  Already in and staying, each with its licence file beside it: the pixel explosion (MIT, the user's pick), the three web fonts
+  (OFL), the line icons (ISC). Don't add more like them without asking.
 - Adult audience by default, no switch: swearing, drinks, smoking, dark humour, innuendo and crude memes OK; **nothing explicit,
-  no nudes / porn / fetish, no hate slogans, no guessing origin or nationality from looks**. All characters are adults. No camera
+  no nudes / porn / fetish, no slurs, no hate slogans, nothing aimed at a group of people, no guessing origin or nationality from looks**. All characters are adults. No camera
   up her skirt (seated, jumping, low shots have limits for this: keep them).
 - No fake facts on purpose; made-up kinds are clearly jokes.
 
 **Decisions they made (keep)**
 - The N64 / VHS look never changes because of a template or feature (looks are presets the user picks).
-- Voices studio crisp: **never reverb / echo on voices**. Voice -14 LUFS, music 5 %. No music by default: ambience; they add
-  TikTok / YouTube / Instagram music themselves.
+- Voices studio crisp: **never reverb / echo on voices**. Voice -14 LUFS, music 5 %. No music in the video by default: ambience. TikTok /
+  YouTube music they add themselves; an Instagram Reel gets a song from their own list when it's posted (`igaudio`,
+  `instagram.music_auto`).
 - Transitions and wipes are silent. Intro / outro breathing room with fades.
 - No procedural tail on the catgirl. Every new video = a new episode (editing keeps the file).
 - The corner tag ("BOSS: ME") stays off. Captions: white sentence-case phrases (since 2026-12-11), no commas or dashes.
@@ -60,7 +63,7 @@ developer map: what is true **today**, by topic.
 - Imported models first; prebuilt places, props and animations before generated ones. Categories are sorted by hand, no AI.
 - Your own "models" (actors) only for their role; everyone else is a generic man / woman with random looks and an own voice.
 - Her cat only in her room. Her name comes from the Characters page's Name box.
-- Instagram keyword ("comment WORD") in ~30 % of auto-made videos (only Instagram answers it), and a copy without it for the
+- Instagram keyword ("comment WORD") in ~30 % of auto-made videos (when `instagram.cta_auto` is on; only Instagram answers it), and a copy without it for the
   other platforms. Trial reel: ticked by default in the 📸 Instagram box, **unticked** by default in 📤 Post everywhere.
 - Post to Instagram / Facebook / YouTube / TikTok from the studio, Postiz stays for other networks. Interrupted jobs: ask first.
 - Create page = the editor. No Series, no Random / Batch buttons, no Custom Video popup: don't bring them back. Popups for choices,
@@ -83,6 +86,8 @@ python pipeline/make_set.py [--idea "haunted bakery"] [--where inside|outside] [
 python pipeline/ready_sets.py build|recipes|list ; python pipeline/stock_props.py previews|art|match|list
 python pipeline/clipcheck.py idle <anim>          # do her hands go through her body?
 python pipeline/feature_tests.py list             # one test video per feature, run in PRODUCTION
+python pipeline/music_gen.py --style "lofi chill" --seconds 60
+python pipeline/sfx.py                            # remakes the built-in sounds
 python -m unittest discover tests                 # before every push
 & "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" -b --factory-startup --python pipeline/prepare_character.py -- assets/characters/<x>.vrm --out assets/characters/<id>.blend
 ```
@@ -115,7 +120,8 @@ python -m unittest discover tests                 # before every push
    `home_bookends`, the cat (`pet.add_to_episode`), `resolve_cutaways`, `resolve_animations`, `furniture_poses`, `resolve_cast`,
    `embed_set`. Voice layers: global < character < episode < shot; another `engine` replaces the earlier ones.
 2. **Fact check** for fact-heavy kinds (`factcheck`). **Voice** per line (`tts`, cached in `build/tts_cache` by text + voice, word
-   times beside it as `.words.json`; batches `prefetch_local`). Beats of one line (`beat_group`) are one take.
+   times beside it as `.words.json`; batches `prefetch_local`). Never clean `build/tts_cache`: old videos would get new takes. Beats of one line (`beat_group`) are
+   one take.
 3. **Timing**: shot = max(given, lead + speech + `audio.tail_pad`); first + `audio.intro`, last + `audio.outro` / end card. `lead`
    and `talk` are used by lip sync, captions and audio: keep them consistent.
 4. **Blender** (`blender_build.py`): set, characters, cast, animation (one key per frame), cameras, effects -> `build/<ep>/frames`,
@@ -128,6 +134,8 @@ python -m unittest discover tests                 # before every push
 - **Frames are reused** when the picture didn't change: `picture_key` = the episode minus `PICTURE_SKIP` / `SHOT_SKIP`, plus every
   `blender_*.py`, animation and named file. A text-only shot field must go in `SHOT_SKIP` **and** its copy `VT_SKIP_SHOT` in
   `web/js/vtimeline.js`. An interrupted render resumes (`partial.key`, `done.key`).
+- A look / caption option that changes the frames must be copied into the episode in `run_episode` (like `dof`, `glide`,
+  `soft_light`, `pickup_rings`): `look` and `captions` themselves aren't in the key.
 - `server.remember_look` writes look / captions / branding into the episode at its first render, so old videos don't change.
 - Sizes: 216×384 @ 30 fps by default, 4 samples (1 for `sharp_pixels` looks), HD looks have `hd_res`. Storyboard 2 fps, rough
   270×480 @ 12 fps; previews (env `STUDIO_PREVIEW`) make nothing new, only stand-ins.
@@ -206,8 +214,9 @@ python -m unittest discover tests                 # before every push
   the user typed is never changed. 🪄 Make it better = `script_fix.improve`.
 - Auto-made: `CANDIDATES` 3 scripts per video wanted, weak ones never rendered. Brain rot mode: word bank, one-word captions,
   at most `MAX_BRAINROT_SHOTS`.
-- AI routing (`llm._chat`): cloud (OpenRouter, `ai.cloud`, per job text / vision / design, `openrouter.daily_limit`) > big server >
-  this PC. Every answer is capped (`MAX_TOKENS` 4096: a local model once never stopped and blocked the queue). A slow or dead
+- AI routing (`llm._chat`): cloud (OpenRouter, `ai.cloud`, off by default, per job text / vision / design, `openrouter.daily_limit`
+  $2) > big server (3D design; all writing too only with `ollama.design_scope` "text"; **never pictures, ComfyUI or voices**: the
+  user) > this PC (unless `ai.local` is off). Every answer is capped (`MAX_TOKENS` 4096: a local model once never stopped and blocked the queue). A slow or dead
   server is skipped for a while, shared between jobs (`build/remote_down.json`). Tests patch `llm.chat_json`: keep the routing
   in `llm.py`.
 - History: Story mode; One story, read before it's rendered; Example scripts; Overnight review (2026-12-15); Reel-factory ideas;
@@ -227,7 +236,7 @@ python -m unittest discover tests                 # before every push
 - Fire (`fire_of`), ghosts / shadows (`cast_style`), hats, vices (smoke, drinks), packages with writing (`package_of`), invented
   machines (`stock_props.gadget`), sit / lie only on real furniture (`run_episode.furniture_poses`, else floor only if said).
 - Duo kinds: `couch_date`, `vibe`, `walk_and_talk`, `party`, `hugs`, `montage_end`.
-- History: Show it, move, look at you; Fewer things (3 sections); Things grow, big events; Couch date; Party chaos.
+- History: Show it, move, look at you; Fewer things (2 sections); Things beside her; Things grow, big events; Couch date; Party chaos.
 
 ## Cameras (`blender_build`: `CAMS`, director: `steady_cameras`)
 - Default talking shot = `waist`. One camera a line, one punch in / out after `HOLD_WORDS` 8; `FAR` cameras open a line for one
@@ -244,7 +253,8 @@ python -m unittest discover tests                 # before every push
 ## Captions and overlays
 - `run_episode.CAPTION_STYLES`: phrase (default), pixel, boxed, highlight, gradient, game, build. `phrase_chunks` breaks at pauses,
   `fit_chunks` splits instead of shrinking, `word_starts` = word times from the voice. A kind's `caption_style` applies at the first
-  render. Key words bigger (`captions.word_sizes`), hook word pops.
+  render. Key words bigger (`captions.word_sizes`), hook word pops. Small caption
+  styles stay at 0.042 H or more (smaller was unreadable on a phone).
 - **`build` = Big sentence text** (per video, editor's Text panel; `sentence_text.py` + `transitions.py`): one switch for captions,
   sparkle sounds, silent smear / falling-block transitions and status tags. Title card, sound words, most overlays and wipes give
   way (`HUD_OK`). Other styles must stay byte for byte the same.
@@ -282,7 +292,7 @@ python -m unittest discover tests                 # before every push
 - MDL and text FBX are converted (`mdl_convert`, `fbx_ascii`); glass is blended (`smooth_glass`), invisible materials fixed.
 - **Made by AI** (`propgen`): templates for animals, vehicles, signs; `clean` grounds and settles parts; `look_checked` scores a
   check render (`PROP_PASS` 6, one redesign); ✅ verified by the user overrides. Made 3D (`model3d.py`): Z-Image drawing -> TRELLIS 2 ->
-  GLB in pack `made_3d`; refused for junk names.
+  GLB in pack `made_3d`; refused for junk names. A made prop's cutaway is dropped only under `SPRITE_BELOW` 3 (the user's choice).
 - **Explainers** (`[show:]`, `design_explainer`): hollow sections + moving parts; quality limit of small models, so a failed one shows
   nothing (`show_def`).
 - History: Stock props; 1,000 stock props; Model categories by hand; A toaster; Explainer objects; Invented gadgets.
@@ -330,17 +340,20 @@ python -m unittest discover tests                 # before every push
 - Openverse: only `license=cc0`, the title must share words with what was asked, stored with its source. History: Real sounds from Openverse; Room sound; Kokoro.
 
 ## Checks after a render (`review.py`)
-- Warn: she's missing / covered, empty picture, lost or < 1 s cutaways, weak props, huge held things, silence, contradicted facts,
-  stream lengths. Info: pace (gaps, cuts, quiet stretches), same camera too long. Every picture finding is asked twice (grid, then
+- Warn: she's missing / covered, empty picture, lost or < 1 s cutaways, huge held things, silence, contradicted facts,
+  stream lengths. Info: weak props, arrivals with no room, clashing sounds, pace (gaps, cuts, quiet stretches), same camera too
+  long. Every picture finding is asked twice (grid, then
   alone). Shots with another speaker's camera aren't "she's missing". The redo runs once and only for single-place videos.
 
 ## Posting, calendar, stats, auto-reply (all keys from Settings; nothing is sent by tests)
 - `schedule.PLATFORMS` -> posting script: Instagram `igpost.py` (Reel / trial reel, cover, song from your list `igaudio.py`), Facebook Page
   `fbpost.py` (video or Reel), YouTube `ytpost.py` (OAuth, quota, Discord link), TikTok `ttpost.py` (inbox draft). Records in
-  `output/<platform>.json`. `schedule_web.loop` is the clock; late > 12 h = missed. 📤 Post = `post_all` (`POST_ALL` without TikTok).
+  `output/<platform>.json`. `schedule_web.loop` is the clock; late > 12 h = missed. 📤 Post = `post_all` (popup `POST_TO`:
+  TikTok starts unticked; the default `POST_ALL` leaves it out).
 - The user's Instagram token is an "EAA..." Facebook-login one: Graph via graph.facebook.com, private replies on
   `<IG id>/messages` (never `me`), needs `instagram_manage_insights` for stats. Instagram fetches the video from a **Zipline** link
-  (direct uploads failed); "IG..." tokens can't use music. Tokens renew themselves (`renew_token`).
+  (direct uploads failed); "IG..." tokens can't use music. `renew_token` should renew tokens by itself (no
+  successful run on record yet).
 - A trial reel is never silently posted as a normal one; a hand-picked song that's refused stops the post.
 - Auto-reply (`igreply.run_once`, loop in `autoreply_web`): one reply per comment ever, records pruned after `KEEP_DAYS` 90,
   `forget` on request. The public privacy page (outside this repo) promises that: keep it true. `docs/meta-app-review.md`.
@@ -355,7 +368,8 @@ python -m unittest discover tests                 # before every push
 ## Ideas and auto-make
 - `ideas.py`: free sources (Trends, News, Wikipedia, NASA, holidays, Bluesky, Hacker News, YouTube with a key, Reddit via the user's
   Redlib or Arctic Shift) -> `BLOCK` words -> AI picks -> `assets/ideas/ideas.json`. `name_problem` drops brands, the catgirl herself.
-  Reddit first (`weekly.PREFER_SOURCES`). Own statement -> outlines (`from_statement`), `invent`.
+  NSFW Reddit posts are kept (the user's choice; `BLOCK` words still apply, minus `ADULT_OK`). Their Redlib address never goes into
+  the repo (empty default). Reddit first (`weekly.PREFER_SOURCES`). Own statement -> outlines (`from_statement`), `invent`.
 - `server.idle_loop` (🌙) and `plan_loop` (weekly) -> `batch.py` through the studio's own API; `autopick`, `randomvid`, `learn` choose kind,
   guest, co-star, place. `PUT /api/idle` changes only `idle.on`. Finished ones can go on the calendar (`to_calendar`).
 
@@ -368,8 +382,11 @@ python -m unittest discover tests                 # before every push
   (no clipboard on plain http).
 - Editor = `videos.js editorPage` + `vtimeline.js veTimeline` + `create.js scriptPanel` (`#create/<id>`, `#create/new`). Keep
   `VT_SKIP_TOP` / `VT_SKIP_SHOT` in step with run_episode.
-- Look of the app: `style.css` `:root` colours, Inter / JetBrains Mono / VT323 from `web/fonts`; a new emoji = an entry in `EMOJI_ICON`
-  and `ICON_SVG`. Settings tabs: `S_TABS`, `S_NAV`. Look pictures: rerun `look_previews.py` after changing a preset.
+- Look of the app: `style.css` `:root` colours, Inter / JetBrains Mono / VT323 from `web/fonts`. One lavender accent, amber
+  (`--accent2`) only for warnings and running jobs, no hue gradients / glows, weights 400 / 500, no uppercase labels; fonts stay local
+  (the app works offline on the LAN). A new emoji = an entry in `EMOJI_ICON`
+  and `ICON_SVG`. Settings tabs: `S_TABS`, `S_NAV`. Look pictures: rerun `look_previews.py` after changing a preset, and
+  keep its chain in step with run_episode's final encode (a hand-made copy).
 - Videos: ✏️ Edit · 📤 Post · More (variation = part 2 / another kind, remix + compare, guests, cover, shots, GIF, delete to trash). The
   editor can ✂ split, 🔗 merge, trim, add, undo, preview, and says "Quick" or "Full re-render".
 - 🔎 Logs: `studiotrace.event` -> `logs/trace/` (not cleaned by itself), daily `logs/server-*.log`, `logs/jobs/`.
@@ -472,9 +489,10 @@ videos, posting), `sets_web.py`, `assets_web.py`, `characters_web.py`, `settings
 - Z-Image writes fake letters unless told "no text", ignores hex colours (`comfy.colour_word`), and draws what you forbid.
 
 ## Status and open items
-- **No live / real run on record**: Facebook Page posting, Instagram music, the Discord webhook, YouTube Analytics numbers,
+- Posting to Instagram, Facebook, YouTube and TikTok has run live in production; learning (`learn.on`) is switched off there.
+- **No live / real run on record**: Instagram token renewal, Instagram music, the Discord webhook, YouTube Analytics numbers,
   ElevenLabs, MDL converters on real game files, a real `.bsp` map, the weekly plan firing by itself, starter sets and the regenerate
-  popup from the browser, resuming after a real reboot. (Instagram posting and a keyword DM worked live.)
+  popup from the browser, resuming after a real reboot. (A keyword DM worked live.)
 - **Built, no production render on record**: Big sentence text, the Void's five moves, wall picture checks, gadgets, the toaster
   matching, Kokoro voices in a video, guests no longer hidden on their own lines, ideas from a statement.
 - **Next** (the one-method plan): pictures on cue, facts and sources, the method, desk, Case File, props that act. The writer isn't
