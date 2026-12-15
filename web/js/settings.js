@@ -82,6 +82,9 @@ const S_TABS = {
       ["captions.hud_kinds.pickup", "  ↳ Pickup rings (a glowing game ring + name tag under things shown beside her)", "bool", {}, "Only in Cosy explainer videos (or a video whose editor ticks it). Drawn in the 3D frames, so switching it re-renders them."],
       ["captions.hud_kinds.tag", "  ↳ Corner tag (\"BOSS: ME\")", "bool", {}, "Off by default - it didn't fit the videos."],
     ]],
+    ["With Big sentence text", [
+      ["captions.hud_kinds.status", "🏷 Status tags (a small tag that fills in as she talks: \"NIGHT 1 ✓\", \"KISS 77 / 168\")", "bool", {}, "Part of Big sentence text (✏️ Edit → Text), so Game overlays above doesn't switch them off. In a script: [status: night 1 ok / night 2 ok]."],
+    ]],
     ["Sound words", [
       ["captions.stickers", "Sound words as comic stickers", "bool", {}, "Every sound effect shows its word on screen (BOOM!, WHOOSH!, NYA!), tilted, in its own colour, near the action."],
     ]],
@@ -110,6 +113,7 @@ const S_TABS = {
       ["sfx.cues.place", "💨 A whoosh into a new place", "bool"],
       ["sfx.cues.turn", "📈 A riser into the turn (“But…”, “Actually…”)", "bool"],
       ["sfx.cues.punch", "🔉 A low boom after the punchline", "bool"],
+      ["sfx.sparkle", "✨ Sparkle on the sentence text", "select", { options: ["all", "big", "off"], labels: { all: "Once per line (default)", big: "Only on lines with a big word", off: "Off" } }, "A soft sparkle once per line, as its big or coloured word appears. Only in videos with Big sentence text."],
     ]],
     ["Her reaction sounds", [
       ["audio.reactions", "Her own reaction sounds", "bool", {}, "A little gasp, giggle, “hmm” or “yay” in her own voice just before fitting lines (up to 3 per video). Off = none at all; or switch single ones off below."],
@@ -430,7 +434,7 @@ const S_INFO = {
   youtube: "Upload finished videos to your YouTube channel as Shorts, now or on the 📅 Calendar - and its numbers for 📊 Stats.",
   tiktok: "Send finished videos to your TikTok inbox as drafts, now or on the 📅 Calendar - you post them in the TikTok app.",
   phone: "Use the studio from your phone or another computer on your Wi-Fi.",
-  maintenance: "Free up disk space, restart the app, test the connections, reset settings.",
+  maintenance: "Free up disk space, update or restart the app, test the connections, reset settings.",
   examples: "Scripts the AI writer imitates: for each new video it's shown the two closest ones (same kind first). Polish your best past scripts here - voice, rhythm and line length matter more than rules.",
 };
 let S_TAB = ({ stats: "youtube" })[localStorage.getItem("lp_stab")] || localStorage.getItem("lp_stab") || "look";   // the old 📊 Stats accounts tab is ▶ YouTube now
@@ -530,6 +534,10 @@ function maintenanceHtml() {
       <div class="panel"><h3>Restart the app</h3>
         <p class="muted small">Starts the app again with the same settings and loads new code. Anything still running stops.</p>
         <button id="s-restart">🔄 Restart the app</button><div id="s-restart-msg" class="muted small" style="margin-top:6px"></div></div>
+      <div class="panel"><h3>Update the app</h3>
+        <div id="s-upd" class="small" aria-live="polite"></div>
+        <div class="btns" style="margin:8px 0 0"><button id="s-upd-go" disabled>⬇ Update and restart</button><button id="s-upd-check">🔄 Check again</button></div>
+        <div id="s-upd-msg" class="muted small" style="margin-top:6px" aria-live="polite"></div></div>
       <div class="panel"><h3>Test the connections</h3>
         <p class="muted small">Saves first, then asks each service if it answers. The status dot at the top checks everything.</p>
         <div class="btns" style="margin:0"><button id="t-ollama">🖥 Test Ollama</button><button id="t-comfy">🖼 Check ComfyUI</button></div>
@@ -539,8 +547,59 @@ function maintenanceHtml() {
       <p class="muted small">Every setting goes back to its default. Kept: your active character, the Postiz and Zipline connections and the phone PIN.</p>
       <button id="s-reset" class="danger">↩ Reset all settings</button></div>`;
 }
+async function reloadWhenBack(msg) {
+  await new Promise((res) => setTimeout(res, 3000));     // give the old copy time to stop
+  for (let i = 0; i < 60; i++) {
+    try { const m = await fetch("/api/meta", { cache: "no-store" }); if (m.ok) { location.reload(); return; } } catch { /* not back yet */ }
+    await new Promise((res) => setTimeout(res, 1000));
+  }
+  msg.textContent = "The app didn't come back - start it again by hand (start-studio.bat).";
+}
+async function drawUpdate() {
+  const box = $("#s-upd"), go = $("#s-upd-go"), again = $("#s-upd-check");
+  go.disabled = again.disabled = true;
+  box.innerHTML = `<span class="muted">Looking for updates…</span>`;
+  try {
+    const u = await api("GET", "/api/server/update");
+    const more = u.behind - u.changes.length;
+    box.innerHTML = (u.behind ? `<details><summary>${u.behind} update${u.behind > 1 ? "s" : ""} waiting</summary>
+        <ul style="margin:6px 0;padding-left:18px;overflow-wrap:anywhere">${u.changes.map((c) => `<li>${esc(c)}</li>`).join("")}${more ? `<li class="muted">and ${more} more</li>` : ""}</ul></details>`
+        : u.reason || u.restart ? "" : "You have the newest version.")
+      + (u.restart ? `<div>A newer version is already in the folder - restart the app to load it.</div>` : "")
+      + (u.reason ? `<div class="err" style="overflow-wrap:anywhere">Can't update: ${esc(u.reason)}</div>` : "")
+      + (u.commit ? `<div class="muted mono">${esc(u.branch)} ${esc(u.commit)}</div>` : "");
+    go.disabled = !u.behind || !!u.reason;
+  } catch (e) { box.innerHTML = `<span class="err">${esc(e.message)}</span>`; }
+  again.disabled = false;
+}
 function bindMaintenance(st) {
   drawDisk();
+  drawUpdate();
+  $("#s-upd-check").onclick = drawUpdate;
+  $("#s-upd-go").onclick = guard(async () => {
+    const msg = $("#s-upd-msg"), go = $("#s-upd-go"), again = $("#s-upd-check");
+    if (!(await uiConfirm("Gets the newest version and restarts the app. Your videos, characters and settings stay as they are.", { title: "Update and restart", ok: "⬇ Update and restart" }))) return;
+    const run = (body) => { msg.textContent = "Updating…"; return api("POST", "/api/server/update", body); };
+    go.disabled = again.disabled = true;
+    let r;
+    try {
+      try { r = await run({}); }
+      catch (e) {
+        if (e.status !== 409) throw e;             // 409 = jobs still running: ask before stopping them
+        msg.textContent = "";
+        if (!(await uiConfirm(e.message, { title: "Update and restart", ok: "Restart anyway", danger: true }))) { go.disabled = again.disabled = false; return; }
+        r = await run({ force: true });
+      }
+    } catch (e) {
+      msg.textContent = e.message;
+      await drawUpdate();                          // the same reason is in the box now: not twice
+      if ($("#s-upd")?.textContent.includes(e.message)) msg.textContent = "";
+      return;
+    }
+    if (!r.updated && !r.restarting) { msg.textContent = ""; drawUpdate(); return; }     // it says what's there
+    msg.textContent = "Updated. Restarting… this page reloads when the app is back.";
+    await reloadWhenBack(msg);
+  });
   $("#s-restart").onclick = guard(async () => {
     const msg = $("#s-restart-msg");
     try { await api("POST", "/api/server/restart", {}); }
@@ -549,12 +608,7 @@ function bindMaintenance(st) {
       await api("POST", "/api/server/restart", { force: true });
     }
     msg.textContent = "Restarting… this page reloads when the app is back.";
-    await new Promise((res) => setTimeout(res, 3000));     // give the old copy time to stop
-    for (let i = 0; i < 60; i++) {
-      try { const m = await fetch("/api/meta", { cache: "no-store" }); if (m.ok) { location.reload(); return; } } catch { /* not back yet */ }
-      await new Promise((res) => setTimeout(res, 1000));
-    }
-    msg.textContent = "The app didn't come back - start it again by hand (start-studio.bat).";
+    await reloadWhenBack(msg);
   });
   $("#s-reset").onclick = guard(async () => {
     if (!(await uiConfirm("Every setting goes back to its default. Your active character, the Postiz connection and the phone PIN are kept.", { title: "Reset ALL settings?", ok: "Reset everything", danger: true }))) return;

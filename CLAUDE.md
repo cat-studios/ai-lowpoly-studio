@@ -3312,6 +3312,8 @@ too. CLI `python pipeline/review.py episodes/<id>.json` (needs the build folder)
 | `pipeline/autopick.py` | Choices for videos made without you: a regular guest by topic, the least used kind, reuse a set or make one. |
 | `pipeline/castcards.py` | "Who and what appears" cards (`POST /api/castcards`; was Custom Video's, no UI uses it since 2026-12-13): what plays each cast member / cutaway, no AI. |
 | `pipeline/batch.py` | Batch from Ideas: several ideas -> one video each through the studio's own API. |
+| `pipeline/sentence_text.py` | Big sentence text (captions style `build`): word roles, placing, timing, ASS lines, when the sparkle plays. |
+| `pipeline/transitions.py` | The silent transitions after each script line in `build` videos (smear filters, falling blocks). |
 | `pipeline/desktop.py` | Desktop meme videos: her picture in a window on a made-up desktop (PurrOS), drags, dialog boxes. |
 | `pipeline/phone.py` | Phone mode: lock / home / call screens of a made-up phone round her picture, and her texts as notifications. |
 | `pipeline/hyperphone.py` | The lock screen + her texts as a HyperFrames page rendered to see-through frames (falls back to phone.py's drawing). |
@@ -4087,3 +4089,42 @@ yet rendered in production)
   /api/imported/category {ids, category}`; ✏️ has a select (sent only when changed). `imported.py set-categories FILE.json [--dry]` (`set_categories`): all rows are checked
   first, anything wrong = nothing saved. `merge` goes field by field now, so a job that was drawing pictures while you
   sorted can't put the old category back; `rebuild_index` saves through it too (it measures for minutes).
+
+## Update and restart button (2026-12-15; `tests/test_update_button.py`; the tab browser-checked in dev; a live update +
+restart worked in the review)
+- Settings -> 🛠 Maintenance -> "Update the app": `GET /api/server/update` -> `web/update_web.py` `check` (`git fetch`, branch,
+  commit, `behind`, 15 subjects, `reason` = why it can't), `POST /api/server/update {force}` -> `update` (`git pull
+  --ff-only origin main`) then the normal `restart_app`; a 409 = jobs running, as with Restart. Refused (no restart) with
+  changed tracked files, another branch, own commits, a file of the user's (ignored too: git pull overwrites those
+  silently) at a path the update adds, no git / no checkout, or a failed pull. Never add a reset, stash, clean or checkout
+  there: it runs on the user's production folder. Only the user presses it.
+- A pull that stopped halfway (Windows can't replace an open file; the 120 s limit) = `_mixed` files that weren't there
+  before -> the note `build/update_halfway`, a message with the repair steps, the same on every later check until the files
+  are whole again. `send_file` reads files up to 4 MB whole and closes them before sending, so a slow phone holds none open.
+- Jobs are checked after the fetch, right before the pull (`JobsOpen` -> 409). `RUNNING` = HEAD at the app's start
+  (`restart`: pulled by hand, not loaded yet); `PULLED` = a second click only answers `restarting`.
+
+## Big sentence text (2026-12-15, part 1 "Text and rhythm" of `docs/superpowers/specs/2026-12-15-one-method-design.md`;
+`tests/test_sentence_text.py`, `test_transitions.py`, `test_status_tags.py`; stills on real frames + one dev encode; NOT
+yet rendered in production)
+- **One switch**: `captions.style == "build"` (`sentence_text.is_on`), per video: the editor's Text panel tick
+  (`drawBuild`; the old style is kept in sessionStorage), not in Settings' list. Every other style's ASS is byte for byte
+  as before (checked over all dev builds). Captions aren't in the picture key: a quick re-render.
+- `pipeline/sentence_text.py`: `plan` = timed, placed words (roles small / plain / key / big / stamp; text at `TOP`, or
+  `LOW_TOP` where `run_episode.low_text_shots` says: close cameras but not macro, phone, desktop), `ass_lines` (layers
+  20-29), `sparkles` (one a script line, Settings `sfx.sparkle` all / big / off). `run_episode.sentence_words` is the one
+  source of the words for captions and sounds.
+- `pipeline/transitions.py`: `cuts` (one after each script line, inside the pause, never over speech or a reaction),
+  `smear_filters`, `block_lines` (a place change). Silent: no place whoosh, line flash or wipes in these videos.
+- **What gives way**: title card, sound words, every overlay not in `sentence_text.HUD_OK`, name signs on low-text shots.
+- **Status tags** (`overlays` kind `status`, `_status`; only drawn with `build`): `[status: NIGHT 1 ok / KISS 77 / 168]` (a
+  "/" between two numbers doesn't split) -> up to 3 rows spread over the whole script line (its shots share a
+  `beat_group`). It takes the place the sentence doesn't (`STATUS_Y`: 0.62 H, or 0.06 H while the text is low; `events(
+  text_low=)`), moves when the text moves, isn't drawn on a macro shot (all face) and leaves with the end card. Text
+  0.032 H (the other HUD text's 0.024 was too small). `parse_directions` takes it out first ("status: hug 3 / 9" hugged).
+  Not in `templates.HUD_EXTRAS` (a script's own tag stays in every kind); the writer isn't told about it yet (part 4).
+  `captions.hud` (Game overlays) off doesn't hide it: only `hud_kinds.status` or another caption style does (`hud_shots`,
+  `llm_lines.off_overlays`). Several on one line = one tag, 3 rows at most. Not drawn on phone screens, shots with a dialog box
+  or a text banner (`no_tag`). The count takes `STATUS_COUNT` or half the time left, so the real number is always held.
+- **Watermark on call screens** (every caption style): centred at `CALL_MARK_Y`, between "is speaking" and the End call
+  button, which covered it in the corner.

@@ -12,6 +12,8 @@ import urllib.request
 import uuid
 from pathlib import Path
 
+import wall_pictures
+
 ROOT = Path(__file__).resolve().parent.parent
 NEGATIVE = "text, watermark, signature, blurry, photo, realistic, nsfw, frame border"
 
@@ -270,10 +272,16 @@ SURFACE_DEFAULTS = {
 }
 
 
-def texture_set(recipe, cfg, ffmpeg="ffmpeg", log=print, mode="auto"):
+# a neon sign drawn on its own came out on a white square
+NEON_WALL = ", mounted on a dark wall that fills the whole picture from edge to edge"
+
+
+def texture_set(recipe, cfg, ollama, ffmpeg="ffmpeg", log=print, mode="auto"):
     """mode 'auto' (only when needed): just the picture props in the set (posters, signs, windows).
     mode 'required': always - picture props plus the floor, walls (inside) or a sky backdrop (outside);
-    fails loudly if ComfyUI isn't reachable. Returns the list of slots made."""
+    fails loudly if ComfyUI isn't reachable. Returns the list of slots made.
+    Picture props are looked at first (wall_pictures.check, with the models in `ollama`): a bad one is drawn once more,
+    then left out - the panel shows its flat art. Failed pictures stay next to the others as <slot>_failed<n>.png."""
     prompts = dict(recipe.get("texture_prompts") or {})
     wanted = {k: v for k, v in prompts.items() if any(p["kind"] == k for p in recipe.get("props", []))}
     if mode == "required" or "floor" in wanted:
@@ -305,17 +313,34 @@ def texture_set(recipe, cfg, ffmpeg="ffmpeg", log=print, mode="auto"):
     out_dir.mkdir(parents=True, exist_ok=True)
     made = []
     for slot, prompt in wanted.items():
-        log(f"[comfy] generating '{slot}' with {ckpt}: {prompt}")
-        w, h = (1024, 512) if slot == "sky" else (512, 512)
-        png = txt2img(url, f"{prompt}, {cfg.get('style', 'low poly retro game texture, simple shapes')}", model,
-                      width=w, height=h, steps=int(cfg.get("steps", 20)), cfg=float(cfg.get("cfg", 6.5)),
-                      seed=recipe.get("seed"))
+        checked = slot in wall_pictures.PANELS
+        w, h = wall_pictures.PANELS[slot][1] if checked else ((1024, 512) if slot == "sky" else (512, 512))
         raw = out_dir / f"{slot}_full.png"
-        raw.write_bytes(png)
+        problem = ""
+        for attempt in (1, 2):
+            asked = prompt + (NEON_WALL if slot == "neon_sign" else "")
+            if problem:
+                asked += f" (the last picture was wrong: {problem} - avoid that)"
+            log(f"[comfy] generating '{slot}' with {ckpt}: {asked}")
+            raw.write_bytes(txt2img(url, f"{asked}, {cfg.get('style', 'low poly retro game texture, simple shapes')}",
+                                    model, width=w, height=h, steps=int(cfg.get("steps", 20)),
+                                    cfg=float(cfg.get("cfg", 6.5)),
+                                    seed=(recipe.get("seed") or 1) + (attempt - 1) * 7919))
+            if not checked:
+                break
+            place = f"{recipe.get('name', '')}: {recipe.get('description', '')}"
+            problem, saw = wall_pictures.check(raw, slot, prompt, place, ollama)
+            verdict = "used" if problem == "" else f"not used, {problem or 'it could not be checked'}"
+            log(f"[comfy] '{slot}' try {attempt}: the picture model sees {saw} - {verdict}")
+            if not problem:              # fine, or nobody could look at it (a second drawing wouldn't help)
+                break
+            raw.replace(out_dir / f"{slot}_failed{attempt}.png")
+        if problem != "":
+            continue
         small = out_dir / f"{slot}.png"      # tiny texture = N64 look
-        size = int(cfg.get("texture_size", 128)) * (2 if slot == "sky" else 1)
+        size = int(cfg.get("texture_size", 128))         # a 512 px picture's; the other shapes shrink as much
         subprocess.run([ffmpeg, "-y", "-hide_banner", "-loglevel", "error", "-i", str(raw), "-vf",
-                        f"scale={size}:-1:flags=area", str(small)], check=True)
+                        f"scale=iw*{size}/512:-1:flags=area", str(small)], check=True)
         recipe.setdefault("textures", {})[slot] = f"sets/{recipe['id']}/{slot}.png"
         made.append(slot)
     return made
