@@ -1217,6 +1217,9 @@ Easiest: Characters page → import a `.vrm`. By hand:
   folder (trellis_2_int8_convrot, dino_v3_L_naf_fp32, trellis_2_shape_vae_bf16, trellis_2_texture_vae_bf16,
   birefnet - ComfyUI's "Pixal3D & TRELLIS.2: Image to Model" template lists them). Without them, or switched off, the
   AI builds things from simple shapes as before. *3D model detail* sets how many faces (fewer = blockier).
+  Each model is made blocky and crisp (about 500 flat faces), and the picture model looks at it first: one nobody would
+  recognise is drawn once more, then left out. A bird, bat, butterfly or dragon that flies in a video gets its own
+  flying version with beating wings, and a fish's tail sways.
   Props made earlier from simple shapes can be remade too: Assets → Props → 🧊 on a card, or **🧊 Make all real 3D**
   at the top. Every set and video using that prop gets the real model on its next render; *↩ Use the shapes again*
   (in the prop's dialog) switches one back.
@@ -1247,8 +1250,7 @@ test video per feature (`zz_test_<name>` on the Videos page; `list` shows what e
 ```powershell
 python pipeline/feature_tests.py
 ```
-- Uploading to YouTube and posting to Facebook from the studio (no live run yet), resuming after a real reboot
-  (checked in dev by stopping a render by hand).
+- Resuming after a real reboot (checked in dev by stopping a render by hand).
 - Her room's souvenirs in a real video, the weekly plan running by itself (and its Postiz drafts), and getting numbers from
   Instagram (📊 Stats) haven't been run for real yet.
 - The ElevenLabs voice, MDL converters with real game files, and the app on a real phone (only checked at phone
