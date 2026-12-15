@@ -37,7 +37,7 @@ rarely left their first place. A kind changes what the writer is told; the pictu
   smooth look.
 - Her close-ups. Both Side Quest videos keep their character tiny; we don't.
 - Transitions are silent, also when the place changes.
-- Outside pictures are public domain only. Nothing of theirs is copied: no names, characters, scripts or artwork.
+- No outside pictures: our AI draws them and they are checked. Nothing of theirs is copied: no names, characters, scripts or artwork.
 - Old videos render exactly as before. The 21 old kinds stay under "Advanced".
 
 Not in this plan: background music, smooth high-resolution text, real video clips, posting.
@@ -84,7 +84,7 @@ One picture maker, several places to show the result.
 | What | Example | Made by |
 |---|---|---|
 | Icon | a pill, a heart, a nose | ComfyUI, cut out, with a soft glow |
-| Photo | a volcano, a toaster | public-domain search (Openverse) |
+| Picture | a volcano, a toaster | ComfyUI, as a full illustration in our look |
 | Big words | THE END | our code |
 | Bars | two bars, almost equal | our code |
 | Number | 46 %, or counting up to 4,003 | our code |
@@ -94,7 +94,7 @@ Words and numbers are always drawn by our code: AI pictures get them wrong.
 
 **Where:**
 1. Floating beside or behind her, popping in on the word.
-2. On a whiteboard (a taped-up photo, a marker drawing) or a blackboard (a chalk drawing).
+2. On a whiteboard (a taped-up picture, a marker drawing) or a blackboard (a chalk drawing).
 3. On the screen behind her. New place: **Theatre Stage**, with red curtains, seats, aisle lights, a spotlight. She stands
    beside the screen and points. Two sentences with the whole screen in view, then one on her face.
 4. On the desk monitor (part 5).
@@ -102,16 +102,17 @@ Words and numbers are always drawn by our code: AI pictures get them wrong.
 **How a picture is chosen:**
 1. The script is written first. A second AI step picks for each sentence a kind, a subject and the word it appears on, or
    nothing. Code checks it: the word must be in the sentence, a number must be one she says.
-2. A real, concrete thing tries the photo search first, and the picture model must say it matches. In a test "volcano
-   eruption" and "brain diagram" worked, "human nose" found bees, "sweaty t-shirt" nothing.
-3. Otherwise ComfyUI draws it, checked the same way. Still no: big words, or nothing. A wrong picture is worse than none.
-4. Every picture is kept and reused, its source and licence saved beside it. At most 8 a video.
-5. **Never stretched** (the user, 2026-12-15): a picture keeps its own proportions. It is cropped to its frame, or the frame
-   takes the picture's shape.
-6. **Photos only from places that check the rights themselves** (museums, NASA, libraries), marked CC0 or public domain. Not
-   from sites where anyone can upload and pick the licence: there the label is only the uploader's word.
-
-Photos with a recognisable person are skipped, and brands and famous characters as for props now.
+2. **ComfyUI draws it. No stock photos** (the user, 2026-12-15: public domain can't be guaranteed for them).
+3. **Every picture is checked before it is used**, by the picture model, on two questions asked apart:
+   - Does it make sense? It says what it sees without being told what was asked, and that must match the subject: no extra
+     limbs, melted shapes or fake lettering.
+   - Does it fit? The right thing for this sentence, readable small on a phone, in the look of the video, right for where it
+     hangs, and nothing that belongs somewhere else (an OPEN sign in a post office).
+4. A picture that fails is drawn once more with what was wrong. Fails again: big words, or nothing. A wrong picture is worse
+   than none. With the picture model off no unchecked picture is used either.
+5. **Never stretched** (the user, 2026-12-15): it is drawn in the shape of the place it goes, and cropped, never pulled.
+6. They look drawn, never like a real photo of a news event or a real person. No brands or famous characters, as for props now.
+7. Every picture that passed is kept and reused. At most 8 a video.
 
 **In the editor**, for any video: each clip shows its picture, with Change, Upload my own, Move and Remove.
 
@@ -295,7 +296,7 @@ Last because it's the hardest and nothing else needs it. After part 6 we decide 
 | Transitions | the ffmpeg chain beside the `wipe` code | between beat groups only; `look.line_flash` gives way |
 | Sounds | beside `sfx_events` | `cue_events` returns nothing in Story mode (`simple`): the sparkle must not live behind that check |
 | Status tags | `overlays.py` kind `status` | `hud_always` in the method |
-| Pictures | new `pipeline/visuals.py`; `openverse.py` images (`cc0,pdm`); `comfy.object_sprite` | shot `visual {kind, subject, word, where}`; cache `assets/visuals/`, gitignored; cutting needs `tools/voice-venv` (production) |
+| Pictures | new `pipeline/visuals.py`; `comfy.txt2img`, `comfy.object_sprite`; the picture model checks (as `make_set.judge_picture`) | shot `visual {kind, subject, word, where}`; cache `assets/visuals/`, gitignored; cutting needs `tools/voice-venv` (production) |
 | In the scene | new `pipeline/blender_visuals.py`, `blender_sets.picture_part` | planes shown and hidden by scale at their word |
 | Boards, screen | a `screen` rectangle on the place or prop | `projector_screen` is usable; `set_bases.w_board` and `whiteboard_stand` need a blank version |
 | Facts | `llm_writer.research`, `factcheck.article` / `relevant` | title and link must reach the episode; fetched pages are data: text only, size and time limits, public addresses only |
