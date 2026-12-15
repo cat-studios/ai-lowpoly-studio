@@ -37,6 +37,7 @@ DOCK = [("Phone", "#43c463", "&"), ("Chatter", "#43c463", "C"), ("Purrgram", "#f
 STACK_TOP, STACK_BOTTOM = 0.25, 0.62               # where lock-screen notifications stack (shares of H)
 CARD_H, CARD_GAP = 0.074, 0.008
 STACK_MAX = int((STACK_BOTTOM - STACK_TOP) / (CARD_H + CARD_GAP))
+BANNER_Y = 0.045                                   # a banner's top (share of H)
 BANNER_S = 2.2                                     # a banner's time on screen (outside the lock screen)
 TEXT_GAP = 0.45                                    # at least this long between two texts arriving
 
@@ -290,7 +291,7 @@ def texts_lines(texts, sp, W, H, font, name, color):
             banners.append((t, m))
     for i, (t, m) in enumerate(banners):           # a banner drops in at the top until the next one
         b = min(t + BANNER_S, banners[i + 1][0] if i + 1 < len(banners) else t + BANNER_S)
-        for f in card(x, round(H * 0.045), W, H, font, name, m, color, layer=10, fade="\\fad(120,150)"):
+        for f in card(x, round(H * BANNER_Y), W, H, font, name, m, color, layer=10, fade="\\fad(120,150)"):
             out.append(f(t, b))
     return out
 

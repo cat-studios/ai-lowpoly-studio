@@ -678,7 +678,9 @@ build up word by word as she says them:
 - a quick silent transition after every sentence: a smear through dark, or falling blocks into a new place;
 - a soft sparkle once per line (Settings → 🔊 Sound & timing → Story sound cues → *Sparkle on the sentence text*).
 
-The text sits at the top, and below her chin on close shots. The title card, the sound words and most on-screen extras
+The text is centred and sits as near the middle as it can without covering a face: below her chin, or just above her
+ears when she's small in the picture. (Faces in a crowd aren't looked at, and a video rendered before this only gets its
+text moved by the kind of camera until you render it again.) It stays put for the whole sentence. The title card, the sound words and most on-screen extras
 are left out of such a video. Untick it and the old caption look is back. The 3D frames are reused, so switching is quick.
 
 **Status tags** go with it: a small dark tag that fills in while she says the line.
