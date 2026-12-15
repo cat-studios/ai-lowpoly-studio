@@ -3981,3 +3981,22 @@ lines; `tests/test_speaker_view.py`; dev build `zz_check_speaker_view` measured 
   more, the camera turns (up to +-1.2 rad, a small cost per turn) to where the closest two are furthest apart, logged
   "[cam] shot N: turned ... round the group". `IN_SHOT` = the group's people, never "in the way" for `_clear_view`
   (Mom counted as a blocker and swung the camera back to where Rosie covered her).
+
+## Overnight review (2026-12-15, 47 auto-made videos; `tests/test_overnight_1215b.py`; dev frames of `zz_check_framing`;
+NOT yet rendered in production)
+- **Wrong Wikipedia pages** were the main cause of nonsense (replayed: 269 of 653 cached lookups refused now): "hatched"
+  -> Orrin Hatch, "acts like a wife" -> The Good Wife, "fake gold" -> Fake nude photography. `llm_writer.about_title`:
+  EVERY word of the page's name is in the title (or, for a page the model names, 2+ title words in its intro); pages
+  ending "(… film / episode / ship…)" never. No page = no facts. Cache key v3.
+- `llm_lines.EXPLICIT` / `is_explicit` (nudes, porn...): such lines and pages are dropped; innuendo stays.
+- `tidy_writer_lines`: " / " isn't read aloud, "Rusty: Rusty rustles..." / "Twist - Lavender pulls..." / "Aunt enters and..."
+  aren't said, '"Blast!" he yelled...' keeps the quote, "Exactly 12 lines..." goes.
+- `actors.remember` joins beats into whole lines; `writer_note` names only the last video (the quote was copied).
+- `[show: x]`: `propgen.show_def` = an explainer that passed its check > an exact imported / stock model > a new explainer;
+  a failed one = nothing (53 of 55 had scored <= 4/10). `run_episode.plain_show` takes the `show` off the shots then.
+- `direct_lines.enter_before_talking`: a guest comes on at their first spoken line, not a later one.
+- Captions: `run_episode.fit_chunks` splits a group that would be drawn under `FIT` 0.8 of its size.
+- Cameras: `JUMP_CAM_Z` 2.2 for close cameras while she's `OFF_GROUND` and a jump is 0.4 m high (was 0.9): they looked
+  up her skirt. `HEADROOM` = a lens shift on close cameras (her head began at 40 % under bare wall).
+- `settings.write_json`: temp name per thread + retries; `ideas.save` uses it (two threads: "Access is denied" lost a video).
+- The picture check logs Ollama's reason when it fails (14 batches said only "HTTPError"; cause unknown).

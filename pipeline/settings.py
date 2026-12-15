@@ -6,6 +6,8 @@ import copy
 import json
 import os
 import re
+import threading
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -262,9 +264,16 @@ def write_json(path, data, indent=2):
     """Write JSON atomically (temp file + rename): a crash or a second writer can't leave half a file behind."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    tmp = path.with_name(f".{path.name}.{os.getpid()}-{threading.get_ident()}.tmp")
     tmp.write_text(json.dumps(data, indent=indent, ensure_ascii=False), encoding="utf-8")
-    tmp.replace(path)
+    for k in range(20):
+        try:
+            tmp.replace(path)
+            return
+        except PermissionError:                      # Windows: another thread / process is reading it right now
+            if k == 19:
+                raise
+            time.sleep(0.05)
 
 
 def deep_merge(base, over):

@@ -324,9 +324,8 @@ def writer_note(ids):
         if a.get("gag"):
             bits.append(f"running gag: {a['gag']}")
         last = (a.get("history") or [])[-1:]
-        if last and last[0].get("lines"):
-            bits.append(f"last time (\"{last[0].get('title', '')}\") they said: \"{' / '.join(last[0]['lines'][:2])}\" "
-                        "- a short callback to it is welcome")
+        if last and last[0].get("title"):     # not their words: the writer copied them ("does it cut hair?" in 3 videos)
+            bits.append(f"last seen in the video \"{last[0]['title']}\"")
         return "; ".join(bits)
     who = " | ".join(one(a) for a in picked)
     return ("Regulars of the show who come back in these videos - use ALL of them: " + who + ". Bring each one in "
@@ -346,9 +345,13 @@ def remember(ep, log=print):
         a = get(aid) if aid else None
         if not a or a.get("builtin") or not a.get("regular"):
             continue
-        lines = [str(s.get("line_src") or s.get("line") or "").strip() for s in ep.get("shots") or []
-                 if s.get("speaker") == who]
-        lines = [x for x in lines if x][:4]
+        said = {}                               # beats of one script line are one line again
+        for i, s in enumerate(ep.get("shots") or []):
+            x = str(s.get("line_src") or s.get("line") or "").strip()
+            if x and s.get("speaker") == who:
+                g = s.get("beat_group")
+                said.setdefault(("g", g) if g is not None else ("s", i), []).append(x)
+        lines = [" ".join(v) for v in said.values()][:4]
         if not lines:
             continue
         path = DIR / f"{aid}.json"

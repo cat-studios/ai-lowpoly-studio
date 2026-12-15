@@ -497,6 +497,15 @@ def is_hate(text):
     return bool(HATE.search(re.sub(r"[^\w']+", " ", str(text or ""))))
 
 
+# innuendo is fine, this isn't: "a fake nude photo of my teacher" was rendered (2026-12-15, a wrong Wikipedia lookup)
+EXPLICIT = re.compile(r"(?i)\b(?:nudes?|nudity|porn\w*|hentai|genitals?|penis|vagina|blow ?jobs?|masturbat\w*|"
+                      r"naked (?:photos?|pics?|pictures?|images?)|sex tapes?|rape[ds]?)\b")
+
+
+def is_explicit(text):
+    return bool(EXPLICIT.search(re.sub(r"[_\W]+", " ", str(text or ""))))
+
+
 _BRACKETS = re.compile(r"^((?:\s*\[[^\]]*\])*)\s*(.*)$", re.S)
 
 # what someone else does to her, said as narration in HER line ("Mailman hands over a USB...", "Tiny presses his
@@ -508,7 +517,8 @@ DONE_TO_HER = {"pokes": "poke", "boops": "poke", "taps": "poke", "pats": "pat", 
                "points": "point", "laughs": "laugh", "snickers": "laugh", "giggles": "giggle", "waves": "wave",
                "shrugs": "shrug", "nods": "nod", "kisses": "blow_kiss", "pushes": "push", "shoves": "push",
                "kicks": "kick", "salutes": "salute", "beckons": "beckon", "facepalms": "facepalm",
-               "winks": "wave", "grabs": "point", "drops": "point", "holds": "point"}
+               "winks": "wave", "grabs": "point", "drops": "point", "holds": "point",
+               "enters": "enter", "appears": "enter", "arrives": "enter"}
 _LEAD_WORDS = r"(?:(?:then|and|now|so|suddenly|but)\s+)?"
 
 
@@ -557,7 +567,7 @@ def tidy_glitches(lines, her=""):
                 out.append(f"{head} [+{who} {act}]".strip())       # an empty spoken part: the next line gets it
                 continue
         # a line that talks TO her by name ("Lavender, did you just...?") is someone else's
-        if her_l and not labelled and re.search(rf"(^{re.escape(her_l)}\s*[,!?]|,\s*{re.escape(her_l)}\s*[?!.]*$)", said, re.I):
+        if her_l and not labelled and re.search(rf"(^(?:well,?\s+)?{re.escape(her_l)}\s*[,!?]|,\s*{re.escape(her_l)}\s*[?!.]*$)", said, re.I):
             who = seen[-1] if seen else (order[0] if order else "")
             if who:
                 said = f"{who.replace('_', ' ').title()}: {said}"
@@ -601,8 +611,8 @@ def tidy_writer_lines(lines, character=None):
     out, bad, carry = [], 0, []
     lines = tidy_glitches(lines, name)
     for raw in lines:
-        if is_hate(raw):                                  # never said, whatever the joke around it
-            print(f"  [writer] dropped a line with a hate slogan: {raw[:60]}")
+        if is_hate(raw) or is_explicit(raw):              # never said, whatever the joke around it
+            print(f"  [writer] dropped a line with {'a hate slogan' if is_hate(raw) else 'explicit content'}: {raw[:60]}")
             bad += 1
             continue
         if re.search(r"<[a-z][^<>]{0,30}>", raw, re.I):  # a prompt placeholder copied word for word ("<fix 1> and <fix 2>")
@@ -676,6 +686,16 @@ def tidy_writer_lines(lines, character=None):
         if re.match(r"^(?:holding|wearing|carrying|looking|staring|standing|sitting|walking|running|smiling|grinning|"
                     r"waving|pointing|dragging|pushing|pulling|riding|flying|floating|spinning|dancing)\b", text2.strip()):
             text2 = ""
+        text2 = re.sub(r"^(?:twist|plot twist)\s*[-:\u2013\u2014]\s*", "", text2.strip(), flags=re.I)
+        text2 = re.sub(r"[^.!?]*\bexactly \w+ lines\b[^.!?]*[.!?]*\s*", "", text2, flags=re.I)   # the prompt's own words
+        text2 = re.sub(r"(?<=[.!?,\u2026])\s+/\s+", " ", text2)      # "RAWR XD... / do I need" - a slash read aloud
+        text2 = re.sub(r"\s+/\s+", ", ", text2)
+        if label:                                         # "Rusty: Rusty rustles the doorknob": their own stage direction
+            own = re.escape(label.strip())
+            if re.match(rf"^{own}\s+[a-z]+s\s", text2, re.I) and not re.match(rf"^{own}\s+(?:is|was|has|says)\b", text2, re.I):
+                text2 = ""
+            said_q = re.match(r'^"([^"]+)"\s*,?\s*(?:he|she|they|it)\s+[a-z]+', text2)     # '"Blast!" he yelled as his...'
+            text2 = said_q.group(1) if said_q else text2
         text2 = SAY_TAIL.sub("", text2)
         if text2.count('"') % 2:
             text2 = text2.replace('"', "")

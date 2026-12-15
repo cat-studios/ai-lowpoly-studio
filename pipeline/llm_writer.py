@@ -4,13 +4,14 @@ import json
 import re
 from pathlib import Path
 import urllib.error
+import urllib.parse
 import urllib.request
 
 import llm
 from llm_lines import (  # noqa: F401
     HOOK_STYLES, _LINE_HEAD, _clean_lines, brainrot_rule, fix_self_names, limit_nya, limit_cutaways,
     name_rule, pick_hook_style, tidy_writer_lines, writer_system, off_overlays, drop_off_overlays, hook_rule,
-    AUDIENCE_RULE)
+    AUDIENCE_RULE, is_explicit)
 
 
 # ---- the writer, in steps (2026-11-28, the user: "better writing with only local models or my brother's server").
@@ -45,7 +46,7 @@ def research(title, log=print, url=None, model=None):
     words = [w for w in re.findall(r"[A-Za-z][A-Za-z'-]+", str(title or "")) if w.lower() not in Q_STOP]
     if not words:
         return None, ""
-    key = hashlib.sha1(("v2 " + " ".join(words)).lower().encode("utf-8")).hexdigest()[:14]   # v2: stricter match (2026-12-13)
+    key = hashlib.sha1(("v3 " + " ".join(words)).lower().encode("utf-8")).hexdigest()[:14]   # v3: all of the name (2026-12-15)
     cache = RESEARCH_DIR / f"{key}.json"
     try:
         got = json.loads(cache.read_text(encoding="utf-8"))
@@ -72,13 +73,15 @@ def research(title, log=print, url=None, model=None):
             # the article's name shares a word with the title, or its intro two: "Airport Mystery - A surreal
             # encounter with a man" got Trompe-l'oeil through "surreal" alone (2026-12-13), and its facts took over
             if u and (named_in_title(name, title) or not factcheck.NOT_A_SUBJECT_PAGE.search(first)) \
-                    and (_stems4(title) & _stems4(name) or len(_stems4(title) & _stems4(first)) >= 2):
+                    and (about_title(name, title) or len(_stems4(title) & _stems4(first)) >= 2) \
+                    and not is_explicit(f"{name} {first}"):
                 url_, text = u, factcheck.relevant(t, str(title), 1500)
                 break
         if not url_:
             u, t = factcheck.article(" ".join(words), str(title))
             page = re.sub(r"[_()]", " ", str(u).rsplit("/", 1)[-1])
-            if u and (named_in_title(page, title) or not factcheck.NOT_A_SUBJECT_PAGE.search(t.split("\n", 1)[0][:300])):
+            if u and about_title(page, title) and not is_explicit(page) \
+                    and (named_in_title(page, title) or not factcheck.NOT_A_SUBJECT_PAGE.search(t.split("\n", 1)[0][:300])):
                 url_, text = u, t
         url = url_
     except Exception as exc:
@@ -93,6 +96,17 @@ def research(title, log=print, url=None, model=None):
     if url:
         log(f"  [writer] facts from {url}")
     return url, text
+
+
+def about_title(name, title):
+    """Every word of the article's name is in the title ("Sperm whale", "Banana"). One shared word isn't enough: half
+    of one night's lookups were something else, and the script was built on them - "hatched" got Senator Orrin Hatch,
+    "acts like a wife" The Good Wife, "fake gold" Fake nude photography (production 2026-12-15)."""
+    name = urllib.parse.unquote(str(name))
+    if re.search(r"(?:film|episode|album|song|series|novel|band|character|ship|game|comics?|singer)\)$", name.strip()):
+        return False                                     # "Backwards (Red Dwarf episode)", "Junk (ship)"
+    n = _stems4(re.sub(r"\s*\([^)]*\)", "", name))
+    return bool(n) and n <= _stems4(title)
 
 
 def _stems4(s):

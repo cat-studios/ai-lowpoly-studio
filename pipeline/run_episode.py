@@ -894,6 +894,25 @@ def phrase_chunks(words, grp):
     return out
 
 
+FIT = 0.8              # a caption group is never drawn smaller than this share of its size: it's split instead
+
+
+def fit_chunks(words, chunks, room):
+    """Cut the groups wider than `room` (characters at FIT of the caption's size) in two, again if needed: five long
+    words shrank to half the size, unreadable on a phone (half the shots of the 2026-12-15 videos)."""
+    out = []
+    for c in chunks:
+        c = list(c)
+        if len(c) > 1 and sum(len(words[k]) for k in c) + len(c) - 1 > room:
+            # the cut that leaves the most even halves
+            cut = min(range(1, len(c)), key=lambda n: abs(sum(len(words[k]) + 1 for k in c[:n])
+                                                          - sum(len(words[k]) + 1 for k in c[n:])))
+            out += fit_chunks(words, [c[:cut], c[cut:]], room)
+        else:
+            out.append(c)
+    return out
+
+
 def key_word(words, chunk):
     """The word of a caption group shown yellow in the highlight style: like the hook word (the longest word that
     says something), None when the group is only small words."""
@@ -1136,6 +1155,8 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
         marks = highlight_marks(words, cap.get("highlight_words"))       # 🧠 brain rot: the bank's words pop
         hl = ass_color(cap.get("highlight_color"), "#ffe14d")
         chunks = phrase_chunks(ass_text(up(shot["line"])).split(), grp)
+        if not cap.get("box") and not cap.get("key"):      # (those wrap onto a second row instead)
+            chunks = fit_chunks(words, chunks, res[0] * 0.92 / (0.68 * max(4, round(res[1] * cap["size"])) * FIT))
         if cap.get("key"):             # highlight style: one key word per group in yellow (not a bigger pop)
             keys = {key_word(words, list(c)) for c in chunks}
             keys.discard(None)
@@ -1960,6 +1981,28 @@ def frame_def(who, info, cfg, log=print):
     return d
 
 
+def plain_show(ep, who, info, log=print):
+    """A "[show: x]" that isn't an explainer object after all: an ordinary model stands beside her like any thing, and
+    when there's nothing to show the shots go back to framing her alone (a whole video kept her at the edge of an
+    empty frame, waiting beside a finger that wasn't there - 2026-12-15)."""
+    info.pop("explainer", None)
+    gone = bool(info["def"].get("nothing"))
+    if not gone:
+        info["demo"] = True
+    spots = [e.get("to") for s in ep["shots"] for e in s.get("events") or [] if e.get("who") == who and e.get("to")]
+    for s in ep["shots"]:
+        if (s.get("show") or {}).get("who") == who:
+            s.pop("show")
+        if gone:
+            if s.get("events"):
+                s["events"] = [e for e in s["events"] if e.get("who") != who]
+            if s.get("action") == "point" and s.get("at") in spots:
+                s["action"] = "idle"
+                s.pop("at")
+    if gone:
+        log(f"  cast: {who} can't be shown well - the shots frame her instead")
+
+
 def resolve_cast(ep, cfg, log=print):
     """Fill in what Blender needs for the rest of the cast: a look for people, a 3D prop for things
     (from the prop library, a built-in prop, or designed now by Ollama - a simple stand-in when it's offline)."""
@@ -2053,8 +2096,10 @@ def resolve_cast(ep, cfg, log=print):
             first = next((i for i, s in enumerate(ep["shots"]) if (s.get("show") or {}).get("who") == who), 0)
             lines = [s.get("line_src") or s.get("line") or "" for s in ep["shots"][first:first + 14]]
             info["type"] = "thing"
-            info["def"] = propgen.design_explainer(who, info.get("looks") or "", lines, cfg.get("ollama"),
-                                                   log=lambda m: log("  " + m), comfy_cfg=comfy_cfg)
+            info["def"] = propgen.show_def(who, info.get("looks") or "", lines, cfg.get("ollama"),
+                                           log=lambda m: log("  " + m), comfy_cfg=comfy_cfg, title=ep.get("title") or "")
+            if not info["def"].get("explainer"):
+                plain_show(ep, who, info, log)
             cast[who] = info
             continue
         if not info.get("def") and not info.get("actor") and not info.get("generated"):

@@ -338,8 +338,12 @@ def picture_issues(ep, timing, build, ffmpeg, ollama, out, log=print):
                               'false, "blocked": true or false, "empty": true or false}]}', "Answer for every frame.", 0.1,
                               images=[base64.b64encode(grid.read_bytes()).decode("ascii")])
         except Exception as exc:
-            log(f"  check: the picture model couldn't look at shots {part[0][0] + 1}-{part[-1][0] + 1} "
-                f"({exc.__class__.__name__})")
+            why = exc.__class__.__name__
+            try:                       # Ollama says why in the answer's body ("HTTPError" alone told nothing)
+                why += ": " + exc.read().decode("utf-8", "replace")[:160]
+            except Exception:
+                pass
+            log(f"  check: the picture model couldn't look at shots {part[0][0] + 1}-{part[-1][0] + 1} ({why})")
             continue
         for p in (r.get("frames") or []) if isinstance(r, dict) else []:
             try:

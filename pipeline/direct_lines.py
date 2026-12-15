@@ -682,6 +682,30 @@ def bring_labelled(lines, speakers, cast=None):
     return out
 
 
+ARRIVES = re.compile(r"\+([a-z][a-z0-9_]*)\s+(?:enter|appear|walk_in|run_in|crash_in)\b[^,\]]*", re.I)
+
+
+def enter_before_talking(lines):
+    """Someone who says a line before the line that brings them on comes on at that first line: the camera filmed the
+    empty place they would stand in (Rusty, production 2026-12-15)."""
+    out, came, talks = list(lines), {}, {}
+    for i, raw in enumerate(lines):
+        for m in ARRIVES.finditer(raw):
+            came.setdefault(m.group(1).lower(), (i, m.group(0).strip()))
+        head = re.match(r"^\s*(\[[^\]]*\]\s*)*", raw).group(0)
+        m = SPEAKER.match(raw[len(head):])
+        if m:
+            talks.setdefault(re.sub(r"[^a-z0-9]+", "_", m.group(1).strip().lower()).strip("_"), i)
+    for who, (i, ev) in came.items():
+        j = talks.get(who, i)
+        if j >= i or re.search(rf"\+{re.escape(who)}\b", " ".join(lines[:j + 1]), re.I):
+            continue
+        rest = re.sub(r"\[\s*\]\s*", "", re.sub(rf"{re.escape(ev)}\s*,?\s*", "", out[i], count=1))
+        out[i] = re.sub(r",\s*\]", "]", rest)
+        out[j] = re.sub(r"^\s*\[", f"[{ev}, ", out[j]) if re.match(r"^\s*\[", out[j]) else f"[{ev}] {out[j].lstrip()}"
+    return out
+
+
 def fix_labels(lines, speakers):
     """Rewrite a label that label_speaker understands but isn't a speaker's own name ("Past Lavender:") to that
     speaker's name, so beat cutting and the director both see it (it was cut into "Past" / "Lavender: ...")."""
