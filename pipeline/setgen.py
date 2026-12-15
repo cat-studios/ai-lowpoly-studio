@@ -11,6 +11,8 @@ import re
 import time
 from pathlib import Path
 
+import wall_pictures
+
 ROOT = Path(__file__).resolve().parent.parent
 SETS_DIR = ROOT / "sets"
 READY_DIR = ROOT / "assets" / "ready_sets"     # ready-made places (ready_sets.py), in the repo
@@ -552,6 +554,9 @@ def generate_random(seed=None, where=None, light=None, name=None, library=True):
     else:
         amb = "amb_birds"
     nm = name or f"{rng.choice(ADJ)} {rng.choice(NOUN_IN if indoor else NOUN_OUT)}"
+    if not wall_pictures.neon_fits(nm, light == "night"):
+        placed = [p for p in placed if p["kind"] != "neon_sign"]
+        kinds.discard("neon_sign")
     sid = re.sub(r"[^a-z0-9]+", "_", nm.lower()).strip("_") + f"_{seed % 10000:04d}"
     shown = [k.replace("_", " ").replace("desk pc", "desk") for k in kinds if k not in ("hill", "rug", "fence", "liquid")][:4]
     if liquid:
@@ -1029,10 +1034,12 @@ def generate_from_plan(plan, seed=None, where=None, light=None, ollama=None, log
     ex = plan.get("extras") or []
     ex = ex if isinstance(ex, list) else [ex]
     extras = {str(e.get("kind") or e.get("name") or e.get("type") or "") if isinstance(e, dict) else str(e) for e in ex}
+    neon = wall_pictures.neon_fits(f"{plan.get('name') or base['name']} {plan.get('_idea') or ''} {th or ''}",
+                                   base["light"] == "night")
     if not wanted:          # unusable plan: random props, but keep the plan's look and name
         log("[set] the AI plan had no usable props - picking some at random")
         for p in base["props"]:
-            if p["kind"] in PROPS and not (liquid and p["kind"] == "water") and \
+            if p["kind"] in PROPS and not (liquid and p["kind"] == "water") and (neon or p["kind"] != "neon_sign") and \
                     _free(p["pos"][0], p["pos"][1], _radius(p["kind"]), placed, clear=False):
                 placed.append(p)
     # small things that belong on a table: make sure there is a table/counter, and put them there afterwards
@@ -1072,6 +1079,9 @@ def generate_from_plan(plan, seed=None, where=None, light=None, ollama=None, log
     if indoor:
         for wp in (plan.get("wall_pictures") or []):
             if isinstance(wp, dict) and wp.get("kind") in WALL_HANGS:
+                if wp["kind"] == "neon_sign" and not neon:
+                    log("[set] no neon sign: it doesn't belong in this place")
+                    continue
                 add(wp["kind"], rng.choice(["hang_back", "hang_left"]), max(1, min(3, int(wp.get("count", 1) or 1))))
                 if wp.get("prompt"):
                     base["texture_prompts"][wp["kind"]] = str(wp["prompt"])[:200]

@@ -393,7 +393,7 @@ def create_set(idea="", where=None, light=None, seed=None, name=None, ai=None, c
     report(0.65, "Painting textures" if mode != "off" else "Saving")
     if mode != "off" and not recipe.get("air"):
         try:
-            comfy.texture_set(recipe, cfg["comfy"], shutil.which("ffmpeg") or "ffmpeg", mode=mode)
+            comfy.texture_set(recipe, cfg["comfy"], cfg["ollama"], shutil.which("ffmpeg") or "ffmpeg", mode=mode)
         except Exception as exc:
             if mode == "required":
                 raise
