@@ -4077,9 +4077,22 @@ wall; the user: "make sure the set behind the main camera is filled out so we do
   place or a `base:` set uses. Answers `recipe["surround"] {defs, props}` - never in `props`, so no obstacle, seat, mark,
   souvenir spot or pointing target. No randomness; a one-off thing (door, fridge, piano) the place has is left out
   (`REPEAT` = what may come twice). A new indoor ready place needs a `KIND` entry (a test says so).
-- `blender_rooms.build` (after the cameras, before the lights): builds them with no shadow of their own (only the soft
-  contact shadow), closes the gap between the left and front wall, and per shot scales to 0 what reaches nearer the
-  camera than the one filmed. Wide and waist pictures stay as they were.
+- `blender_rooms.build` (right after the set, so `blender_physics` has them to bounce off): each kind built once, its parts
+  joined into one mesh that the copies share (a window's glowing panes stay apart for `night_windows`), no shadow of
+  their own (only the soft contact shadow); closes the gap between the left and front wall. `blender_rooms.hide` (after
+  the cameras): per shot scales to 0 what reaches nearer the camera than the one filmed - not in the 3D view's .glb.
+  Wide and waist pictures stay as they were.
+- `_is_room`: a `base:` set is only furnished when its name / description has one of the base's own words (`LOOSE` ones
+  don't count, `ALSO` adds some) and its name none of `NO_ROOM` ("Inside A Stomach" only borrowed the kitchen).
+- Twins: the second round only repeats `ROW` kinds (counters, bookcases, lockers...) and other pictures, and two of any
+  other kind never stand next to each other.
+- **`prim()` is fast** (`blender_build`): a shape is made by Blender's operator once, then its mesh is copied - every
+  operator call updates the whole scene (library build 8 -> 4 s without, 58 -> 6 s with the furniture). So a new object's
+  `matrix_world` is only right after `view_layer.update()`. Checked: 9 scenes the same object for object, 1,811 stock
+  pictures the same (5 by 1/255).
+- **The rim light stays behind her** (`blender_lights.rim_turn` / `rim_turns`): filmed from behind (lead, back, an orbit)
+  it hit her head-on and her hair was white. Up to 80 degrees round it stays put (front and side shots are
+  pixel-identical), by 130 it has turned all the way with the camera.
 - The `side` camera: its place was fine in shots 17-19 (only the wall was bare). Near the wall it stands at (right mark) it
   was squeezed round to her front: with under 2.5 m there it films from the other side now.
 - Stock `window_curtains` and `bookshelf_low` had two surfaces in one plane (half a window, missing books): moved apart.
