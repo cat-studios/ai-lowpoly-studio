@@ -68,6 +68,12 @@ def quantiles(v, w, at=(0.3, 0.5, 0.7)):
     return np.interp(at, np.cumsum(w[order]) / w.sum(), v[order])
 
 
+def hue(c, w=1.0):
+    """Each colour's hue and strength as a point on the colour wheel, and the hue of all of them together."""
+    z = c @ np.exp(2j * np.pi * np.arange(3) / 3)
+    return z, (z * w).sum() / max(1e-6, (np.abs(z) * w).sum())
+
+
 def like_drawing(col, area, drawing):
     """TRELLIS paints the bare surface colour, without the light the drawing was drawn in: a light blue bird came out a
     strong mid blue. One curve lifts all colours to the drawing's brightness, then they get its strength (how far from
@@ -80,6 +86,16 @@ def like_drawing(col, area, drawing):
     p = p[(p.max(1) - p.min(1) > 0.12) | (p.min(1) < 0.75)]
     if len(p) < 2000:
         return col
+
+    # TRELLIS also turns a colour (a blue butterfly came out teal, 18 degrees off): turned back when the thing has one
+    # hue - of a many-coloured one the drawing shows only one side
+    z, got = hue(col, area)
+    asked = hue(p)[1]
+    turn = float(np.angle(asked / got)) if min(abs(asked), abs(got)) > 0.9 else 0.0
+    if 0.05 < abs(turn) < 0.5:
+        print(f"[blocky] hue turned by {math.degrees(turn):.0f} degrees")
+        rest = col.mean(1, keepdims=True)
+        col = np.clip(rest + 2 / 3 * (z[:, None] * np.exp(1j * turn) * np.exp(-2j * np.pi * np.arange(3) / 3)).real, 0, 1)
 
     def strength(c, w):
         return float(quantiles((c.max(1) - c.min(1)) / np.maximum(c.max(1), 0.05), w)[1])
@@ -182,12 +198,14 @@ def blocky(o, faces):
     return me
 
 
-def bake(me, co, tri, colour):
-    """The pixel texture: every texel takes the colour of the detailed mesh's nearest point."""
+def bake(me, co, tri, cols, lab, keep):
+    """The pixel texture: every texel takes the colour of the detailed mesh's nearest point, then the ragged colour
+    borders are smoothed: a texel takes the colour at least 5 of its 8 neighbours have (keep = points of small patches
+    such as eyes, left alone)."""
     verts = [Vector(v) for v in co.tolist()]
     tree = BVHTree.FromPolygons(verts, tri.tolist())
     uv = me.uv_layers.active.data
-    img, done = np.ones((SIZE, SIZE, 4), np.float32), np.zeros((SIZE, SIZE), bool)
+    pick, done = np.full((SIZE, SIZE), -1), np.zeros((SIZE, SIZE), bool)      # -1: no part of the model
     me.calc_loop_triangles()
     for t in me.loop_triangles:
         a, b, c = (np.array(uv[i].uv) * SIZE for i in t.loops)
@@ -209,8 +227,17 @@ def bake(me, co, tri, colour):
                 s = max(1.0, u + v)
                 at = tree.find_nearest(p + (q - p) * (u / s) + (r - p) * (v / s))
                 near = min(tri[at[2]], key=lambda i: (verts[i] - at[0]).length_squared)
-                img[y, x, :3] = colour[near]
+                pick[y, x] = near
                 done[y, x] |= inside
+    has, own = pick >= 0, keep[pick]
+    tex = np.where(has, lab[pick], -1)
+    ways = [(y, x) for y in (-1, 0, 1) for x in (-1, 0, 1) if y or x]
+    for _ in range(2):
+        near = np.stack([np.where(np.roll(done, w, (0, 1)), np.roll(tex, w, (0, 1)), -1) for w in ways])
+        votes = np.stack([(near == k).sum(0) for k in range(len(cols))])
+        tex = np.where(done & ~own & (votes.max(0) >= 5), votes.argmax(0), tex)
+    img = np.ones((SIZE, SIZE, 4), np.float32)
+    img[..., :3] = cols[np.where(has, tex, np.bincount(lab).argmax())]       # the rest: the main colour
     im = bpy.data.images.new("blocky", SIZE, SIZE)
     im.pixels.foreach_set(img.ravel())
     im.pack()
@@ -332,7 +359,8 @@ def main(src, drawing, out, faces, motion=""):
     cols, lab = palette(like_drawing(col, area, drawing), area)
     lab = clean(co, lab, cols, area, edges)
     me = blocky(o, int(faces))
-    im = bake(me, co, tri, cols[lab])
+    patch = patches(lab, edges)
+    im = bake(me, co, tri, cols, lab, np.bincount(patch, area, len(lab))[patch] < 2 * SPECK * area.sum())
     mat = bpy.data.materials.new("blocky")       # blender_models knows it by this name and gives it its glow
     if mat.node_tree is None:
         mat.use_nodes = True

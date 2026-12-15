@@ -14,6 +14,7 @@ move by keyframing their root (enter, crash_in, fall, fly_by, appear, vanish, ex
 import math
 import random
 import re
+import zlib
 
 import catalog
 from mathutils import Vector
@@ -776,7 +777,7 @@ def play_clips(root, who, plan, seen_at):
 HOVER = 1.2         # a flying version that isn't crossing the sky (it appears, it comes in) stays this high up
 
 
-def body_motion(root, d, tall, hover=HOVER):
+def body_motion(root, d, tall, hover=HOVER, who=""):
     """What a Made 3D model that can move (def "motion", blocky_model.py's shape keys) does at a frame, or None:
     move(fr, loc) keys it and returns where the body is. A flyer's wings beat (about 3 times a second for a small
     bird, slower the bigger it is; the body sinks as they rise), a swimmer's tail sways."""
@@ -788,13 +789,15 @@ def body_motion(root, d, tall, hover=HOVER):
         return None
     rate = max(0.7, (3.0 if flyer else 1.5) * min(1.0, 0.45 / max(tall, 0.01)) ** 0.5)
 
+    phase = zlib.crc32(who.encode()) % 100 / 100 * math.tau      # two birds never beat in step
+
     def move(fr, loc):
-        beat = math.sin((fr - 1) / B.FPS * rate * math.tau)
+        beat = math.sin((fr - 1) / B.FPS * rate * math.tau + phase)
         for kb in keys:
             for name, v in zip(names, ((1 + beat) / 2, (1 - beat) / 2)):
                 kb[name].value = v
                 kb[name].keyframe_insert("value", frame=fr)
-        return loc + Vector((0, 0, max(0.0, hover - loc.z) - 0.08 * tall * beat)) if flyer else loc
+        return Vector((loc.x, loc.y, max(0.0, max(hover, loc.z) - 0.08 * tall * beat))) if flyer else loc
     return move
 
 
@@ -967,7 +970,8 @@ def animate_thing(who, info, side):
     down = 0.0                            # tipped over (tip_over): it stays lying on its side
     seen_at, seen_yaw = {}, {}            # where it is each frame (a speaking imported person needs a camera track)
     # (a cutaway's camera frames the spot itself: no hovering out of it)
-    move = body_motion(root, d, height * size, 0.0 if any(c[1] != "fly_by" for c in cut_plan) else HOVER)
+    move = body_motion(root, d, height * size, 0.0 if any(c[1] != "fly_by" for c in cut_plan) else HOVER,
+                       who)
     for fr in range(1, B.TOTAL + 1):
         while pi < len(plan) and fr >= plan[pi][0] + plan[pi][1] + (round(0.6 * B.FPS) if plan[pi][2] == "crash_in" else 0):
             f, n, verb, p0, p1 = plan[pi]

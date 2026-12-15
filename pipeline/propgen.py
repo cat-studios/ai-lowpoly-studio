@@ -739,24 +739,84 @@ def _save(d):
     f.write_text(json.dumps(d, indent=1), encoding="utf-8")
 
 
+# this process = one render (or one job): how long it has spent on models that came to nothing
+MAKING = {"refused": 0, "secs": 0.0, "off": ""}
+MAX_REFUSED, MAX_WASTED = 2, 600
+
+
+def refused():
+    """{name: when} of the things whose model nobody recognised: not tried again until you ask (Assets -> Props)."""
+    import imported
+    try:
+        return json.loads((imported.LIB / "refused.json").read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+
+
+def _refuse(name, on=True):
+    import imported
+    import settings as S
+    d = refused()
+    d.pop(name, None)
+    S.write_json(imported.LIB / "refused.json", {**d, name: time.time()} if on else d)
+
+
 def _make_model(kind, looks, comfy_cfg, log=print, flying=False, keep_unchecked=False):
-    """Made by model3d (drawn, TRELLIS 2, blocky, looked at) and added to the Made 3D pack: its record, or None. A model
-    nobody could look at isn't used, unless you asked for it yourself (keep_unchecked)."""
+    """Made by model3d (drawn, TRELLIS 2, blocky, looked at) and added to the Made 3D pack: its record, or None -
+    whatever goes wrong: a render never ends over one model. keep_unchecked = you asked for it yourself: a name refused
+    before is tried again, and a model nobody could look at is used."""
     import tempfile
     import imported
     import model3d
     import settings as S
-    cfg = S.load_settings()
-    with tempfile.TemporaryDirectory() as tmp:
-        glb = Path(tmp) / f"{kind}.glb"
-        got = model3d.make(kind, looks, comfy_cfg, glb, faces=int(cfg["model3d"]["faces"]), log=log,
-                           ollama=cfg.get("ollama"), flying=flying)
-        if not got or not got["checked"] and not keep_unchecked:
-            return None
-        if flying and not got["motion"]:
-            log(f"[3d] the flying '{kind}' has no wings to beat - not used")
-            return None
-        return imported.add_made(f"flying_{kind}" if flying else kind, glb, looks, log, **got)
+    name, t0, rec = f"flying_{kind}" if flying else kind, time.time(), None
+    if MAKING.get("hangs") or not keep_unchecked and (MAKING["off"] or name in refused()):
+        log(f"[3d] no model of '{name}': "
+            + (MAKING["off"] or "nobody recognised it before (Assets -> Props: try it again)"))
+        return None
+    try:
+        cfg = S.load_settings()
+        if not keep_unchecked and not MAKING.get("looks"):
+            if not model3d.can_look(cfg.get("ollama") or {}):
+                MAKING["off"] = "no picture model answers, so nobody could check it"
+                log(f"[3d] no model of '{name}': {MAKING['off']}")
+                return None
+            MAKING["looks"] = True
+        with tempfile.TemporaryDirectory() as tmp:
+            glb = Path(tmp) / f"{kind}.glb"
+            got = model3d.make(kind, looks, comfy_cfg, glb, faces=int(cfg["model3d"]["faces"]), log=log,
+                               ollama=cfg.get("ollama"), flying=flying)
+            if got and flying and not got.get("motion") and not got.get("plain"):
+                log(f"[3d] the flying '{kind}' has no wings to beat - not used")
+                got = {"checked": False}
+            if got and got["checked"] is False:
+                _refuse(name)
+                MAKING["refused"] += 1
+            elif got and (got["checked"] or keep_unchecked) and (got["motion"] or not flying):
+                rec = imported.add_made(name, glb, looks, log, **got)
+                if rec and name in refused():
+                    _refuse(name, False)
+    except TimeoutError:
+        log(f"[3d] ComfyUI didn't finish the model of '{name}' in time")
+        MAKING["off"], MAKING["hangs"] = "ComfyUI didn't answer in time before", True     # for the buttons too
+    except (Exception, SystemExit) as exc:       # imported._probe: "Blender couldn't measure" is a SystemExit
+        log(f"[3d] couldn't make the model of '{name}' ({exc.__class__.__name__}: {str(exc)[:160]})")
+    if not rec:
+        MAKING["secs"] += time.time() - t0
+        if MAKING["refused"] >= MAX_REFUSED or MAKING["secs"] > MAX_WASTED:
+            MAKING["off"] = MAKING["off"] or "enough failed models for one video"
+    return rec
+
+
+def _modelable(kind, log=print):
+    """Vague words ("bundle", "recap", "the real answer") came out as rainbow blobs (production 2026-12-06), a flock of
+    birds as one: only things the studio can name are modelled."""
+    import visual_plan
+    import propwords
+    if visual_plan.is_junk(kind) or propwords.not_a_thing(kind.replace("_", " ")):
+        log(f"[3d] '{kind}' isn't a thing a model can show - no 3D model made")
+        return False
+    return True
 
 
 def flying_def(kind, looks, comfy_cfg, log=print):
@@ -767,7 +827,8 @@ def flying_def(kind, looks, comfy_cfg, log=print):
     made = [m for p in imported.packs() if p["id"] == imported.MADE_PACK for m in p.get("models", [])]
     rec = next((m for m in made if m.get("motion") == "flyer" and m.get("status") == "ok"
                 and slug(m["name"]) == f"flying_{kind}"), None)
-    rec = rec or (_make_model(kind, looks, comfy_cfg, log, flying=True) if _make_3d_on(comfy_cfg) else None)
+    rec = rec or (_make_model(kind, looks, comfy_cfg, log, flying=True) if _make_3d_on(comfy_cfg)
+                  and _modelable(kind, log) else None)
     d = imported.model_def(rec["id"], kind, looks) if rec else None
     return dict(_real_size(d, kind, looks, log), made_3d=True) if d else None
 
@@ -787,14 +848,8 @@ def made_3d(kind, looks, comfy_cfg, log=print):
     didn't recognise it: shapes instead."""
     if not _make_3d_on(comfy_cfg):
         return None
-    try:                         # vague words ("bundle", "recap", "the real answer") came out as rainbow blobs,
-        import visual_plan       # production 2026-12-06 - only things the studio can name are modelled
-        import propwords
-        if visual_plan.is_junk(kind) or propwords.not_a_thing(kind.replace("_", " ")):
-            log(f"[3d] '{kind}' isn't a thing a model can show - no 3D model made")
-            return None
-    except ImportError:
-        pass
+    if not _modelable(kind, log):
+        return None
     import imported
 
     def use(rec):
@@ -1653,6 +1708,32 @@ def make_real(kind, log=print):
     return True
 
 
+def to_retry():
+    """What Assets -> Props offers to make again: names whose model was refused, and models that stayed plain (Blender
+    couldn't make them blocky)."""
+    import imported
+    plain = [slug(m["name"]) for p in imported.packs() if p["id"] == imported.MADE_PACK for m in p["models"]
+             if m.get("plain")]
+    return sorted({*refused(), *plain})
+
+
+def retry_model(name, log=print):
+    """🧊 Try again: a refused or plain model, made once more. True when there's a (better) one now."""
+    import imported
+    import settings as S
+    flying, kind = name.startswith("flying_"), re.sub(r"^flying_", "", name)
+    old = [m["id"] for p in imported.packs() if p["id"] == imported.MADE_PACK for m in p["models"]
+           if m.get("plain") and slug(m["name"]) == name]
+    d = library().get(kind) or {}
+    if not flying and can_make_real(d):
+        ok = make_real(kind, log)
+    else:
+        ok = bool(_make_model(kind, d.get("looks", ""), S.load_settings()["comfy"], log, flying, keep_unchecked=True))
+    if ok and old:
+        imported.delete_models(old)
+    return ok
+
+
 if __name__ == "__main__":
     import sys
     sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -1667,6 +1748,8 @@ if __name__ == "__main__":
             ok += bool(make_real(k))
         print(f"[3d] done: {ok} of {len(kinds)} made", flush=True)
         sys.exit(0 if ok or not kinds else 1)
+    if len(sys.argv) > 2 and sys.argv[1] == "retry":         # Assets: a refused model once more
+        sys.exit(0 if retry_model(sys.argv[2]) else 1)
     if len(sys.argv) > 2 and sys.argv[1] == "redraw":
         redraw(sys.argv[2], " ".join(sys.argv[3:]) or None)
         sys.exit(0)

@@ -2086,6 +2086,22 @@ def plain_show(ep, who, info, log=print):
         log(f"  cast: {who} can't be shown well - the shots frame her instead")
 
 
+def flying_copy(ep, who, info, fly):
+    """A pigeon that stands, flies by and lands: the fly_bys go to a cast member of their own with the flying model
+    (one model for all of it beat its wings on the ground); the standing one is gone from where it takes off."""
+    name = f"{who}_flying"
+    ep["cast"][name] = {**{k: v for k, v in info.items() if k not in ("start", "demo")}, "def": fly}
+    for s in ep["shots"]:
+        out = []
+        for e in s.get("events") or []:
+            if e.get("who") == who and e.get("do") == "fly_by":
+                out += [{"who": who, "do": "vanish", "at": e.get("at", 0.1), "duration": 0.01}, dict(e, who=name)]
+            else:
+                out.append(e)
+        if out:
+            s["events"] = out
+
+
 def resolve_cast(ep, cfg, log=print):
     """Fill in what Blender needs for the rest of the cast: a look for people, a 3D prop for things
     (from the prop library, a built-in prop, or designed now by Ollama - a simple stand-in when it's offline)."""
@@ -2267,10 +2283,16 @@ def resolve_cast(ep, cfg, log=print):
                                                                      log=lambda m: log("  " + m))
             stock = fly = None
             mine = real and (real.get("stand_in") or (real.get("model") or {}).get("id", "").startswith("made_3d"))
-            if (not real or mine) and model3d.flies(who, info.get("looks") or "", [
-                    e.get("do") for s in ep["shots"] for e in s.get("events") or [] if e.get("who") == who]):
+            does = [e.get("do") for s in ep["shots"] for e in s.get("events") or [] if e.get("who") == who]
+            if (not real or mine) and "hold" not in does and not PW.not_a_thing(kind) \
+                    and model3d.flies(who, info.get("looks") or "", does) and propgen.is_real(
+                        kind, info.get("looks") or "", cfg.get("ollama"), log=lambda m: log("  " + m)):
                 # in the air: the model with its wings out, beating (a standing bird slid through the sky)
                 fly = propgen.flying_def(kind, info.get("looks") or "", comfy_cfg, log=lambda m: log("  " + m))
+                if fly and set(does) - {"fly_by", "exit", "vanish"} and not model3d.flies(who, info.get("looks") or ""):
+                    flying_copy(ep, who, info, fly)      # it also stands somewhere: only the fly_bys get the wings
+                    log(f"  cast: {who} (the flying version when it flies)")
+                    fly = None
             if not fly and (not real or real.get("stand_in")) and not wants_generated and kind not in setgen.PROPS:
                 stock = propgen.stock_for(kind, info.get("looks") or "", log=lambda m: log("  " + m))
             if fly:

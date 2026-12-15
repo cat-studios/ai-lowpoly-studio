@@ -15,7 +15,6 @@ pictured, look-checked and reused like any imported model. Nothing here is requi
 import base64
 import json
 import re
-import shutil
 import subprocess
 import time
 import urllib.parse
@@ -47,31 +46,42 @@ MOVING_VIEW = {"flyer": "in flight with both wings stretched straight out level 
 FACES = 500           # the final model: blocky, like the studio's own props
 PAINTED = 30000       # what TRELLIS's mesh is simplified to before that: its colours sit on the corners, so many are
 #                       needed for crisp borders
-TIMEOUT = 900
+PLAIN = 3000          # ...and the whole model when Blender can't make it blocky (as before 2026-12-15)
+PATIENCE = 300        # a refused model isn't drawn again when the first try took longer than this (seconds)
+TIMEOUT = 600
 REMESH = 160         # voxel grid of the clean-up remesh (256 ~ 100k faces)
 
 FLYING_BUGS = set("butterfly moth bee bees wasp hornet dragonfly firefly fly housefly mosquito ladybug ladybird "
                   "cicada".split())
+NO_FLIGHT = {"penguin", "ostrich", "emu", "kiwi", "cassowary", "dodo"}
 NO_TAIL = {"seahorse", "shrimp", "prawn", "stingray"}          # "fish" that don't swim with a swaying tail
 NOT_ALIVE = set("fried grilled cooked baked roast roasted smoked raw sushi canned baseball cricket rubber plastic "
                 "paper wooden origami gummy chocolate".split())
 
 
-def motion(kind):
-    """How a thing's body can move, by its name: "flyer" (wings beat), "swimmer" (the tail sways), else ""."""
+def motion(kind, looks=""):
+    """How a thing's body can move, by its name: "flyer" (wings beat), "swimmer" (the tail sways), else "". The words
+    said before it in its description count too ("grilled fish", "a wooden bat" - not "a pigeon on a wooden fence")."""
     import propgen
     ws = re.findall(r"[a-z]+", str(kind).lower())
-    if not ws or set(ws) & (NOT_ALIVE | propgen.THING_WORDS):
+    if not ws:
+        return ""
+    said = re.split(rf"\b({ws[-1]}|with|on|in|at|over|by|near|from|to|and|under|eating)\b",
+                    str(looks).lower())[0]
+    if set(ws) & (NOT_ALIVE | propgen.THING_WORDS) or set(re.findall(r"[a-z]+", said)) & NOT_ALIVE:
+        return ""
+    one = {ws[-1], re.sub(r"s$", "", ws[-1]), re.sub(r"ies$", "y", ws[-1])}
+    if one & NO_FLIGHT:
         return ""
     fam = propgen.animal_family(kind)
-    if fam == "bird" or ws[-1] in FLYING_BUGS | {"bat", "bats", "dragon", "dragons"}:
+    if fam == "bird" or one & (FLYING_BUGS | {"bat", "dragon"}):
         return "flyer"
-    return "swimmer" if fam == "fish" and ws[-1] not in NO_TAIL else ""
+    return "swimmer" if fam == "fish" and not one & NO_TAIL else ""
 
 
 def flies(name, looks="", verbs=()):
     """Does this video make the thing fly (so it needs its flying version)? verbs = what the cast events have it do."""
-    return motion(name) == "flyer" and ("fly_by" in verbs or bool(
+    return motion(name, looks) == "flyer" and ("fly_by" in verbs or bool(
         re.search(r"\b(flying|flies|in flight|soaring|hovering|gliding)\b", f"{name} {looks}".replace("_", " "), re.I)))
 
 
@@ -238,8 +248,8 @@ def _blender(script, *args):
 
 
 def blocky(painted, drawing, out_glb, faces, moves, log=print):
-    """The painted mesh -> the blocky final model (blocky_model.py). Returns the motion it can do ("" = none); when
-    Blender can't make it, the painted mesh itself is the model."""
+    """The painted mesh -> the blocky final model (blocky_model.py). Returns the motion it can do ("" = none), or
+    None when Blender couldn't make it."""
     try:
         Path(out_glb).unlink(missing_ok=True)
         said = _blender("blocky_model.py", painted, drawing, out_glb, faces, moves)
@@ -251,9 +261,37 @@ def blocky(painted, drawing, out_glb, faces, moves, log=print):
         why = next((x for x in reversed(said.splitlines()) if "Error" in x), "no file")
     except Exception as exc:
         why = exc.__class__.__name__
-    log(f"[3d] couldn't make it blocky ({why[:160]}) - using the painted mesh")
-    shutil.copyfile(painted, out_glb)
-    return ""
+    log(f"[3d] couldn't make it blocky ({why[:160]}) - using the plain mesh")
+    return None
+
+
+def can_look(ollama):
+    """Does the picture model answer at all? Asked before minutes of drawing for a model nobody could check."""
+    import llm
+    try:
+        pics = Path(__file__).resolve().parent.parent / "assets" / "stock" / "previews"
+        png = next(pics.glob("*.png")).read_bytes()
+        return bool(llm.chat_json(ollama["url"], ollama.get("vision_model") or ollama["model"],
+                                  'You look at a picture. Reply with JSON only: {"thing": "what it is, 1-3 words"}',
+                                  "What is this?", 0.1, images=[base64.b64encode(png).decode("ascii")]))
+    except Exception:
+        return False
+
+
+def _same(made_as, saw, ollama):
+    """Would someone who said they see `saw` accept it as the thing it was made as? The text model's answer, from the
+    two names only: with the description in here the small model compared that with the guess and forgot what was asked
+    for (a pyramid passed as a garage door opener)."""
+    import llm
+    return llm.chat_json(
+        ollama["url"], ollama["model"],
+        "A game artist made a simple low-poly model of ONE thing. A viewer who wasn't told what it is said what they "
+        "see. Would the viewer accept it as the thing it was made as? Yes for the same thing, a broader or narrower "
+        "word or a close relative (a bird for a pigeon, a puppy for a dog, a sofa for an armchair). No for another kind of "
+        "object, even one of a similar shape (a box for a radio, a rock for a snail). Reply with JSON only, in this "
+        'order: {"made_as": "the thing it was made as", "viewer_saw": "what the viewer saw", "verdict": "same" or '
+        '"different", "show": "the 2-4 visible parts that make the thing it was made as recognisable, a few words"}',
+        f"Made as: {made_as}\nThe viewer saw: {saw}", 0.1)
 
 
 def judge(glb, name, ollama, log=print):
@@ -278,36 +316,32 @@ def judge(glb, name, ollama, log=print):
         if not saw:
             raise ValueError("it saw nothing")
         also = ", ".join(map(str, seen["or"][:3])) if isinstance(seen.get("or"), list) else ""
-        # only the two names: with the description in here the small model compared that with the guess and forgot
-        # what was asked for (a pyramid passed as a garage door opener)
-        r = llm.chat_json(ollama["url"], ollama["model"],
-                          "A game artist made a simple low-poly model of ONE thing. A viewer who wasn't told what it "
-                          "is said what they see. Would the viewer accept it as the thing it was made as? Yes for the "
-                          "same thing, a broader or narrower word or a close relative (a bird for a pigeon, a puppy for a "
-                          "dog, a sofa for an armchair). No for another kind of object, even one of a similar shape (a "
-                          "box for a radio, a rock for a snail). Reply with JSON only, in this order: {\"made_as\": "
-                          '"the thing it was made as", "viewer_saw": "what the viewer saw", "verdict": "same" or '
-                          '"different", "show": "the 2-4 visible parts that make the thing it was made as '
-                          'recognisable, a few words"}',
-                          f"Made as: {name}\nThe viewer saw: {saw}" + (f" (or maybe: {also})" if also else ""), 0.1)
+        # a lump or a plain box is refused whatever anyone calls it (the owner's complaint), and then its "could also
+        # be" guesses mean nothing
+        clear = str(seen.get("readable") or "clear").strip().lower() != "shapeless"
+        r = _same(name, saw, ollama)
+        if r.get("verdict") != "same" and clear and also:
+            r = dict(_same(name, also, ollama), show=r.get("show"))
     except Exception as exc:                     # no vision model / Ollama / picture
         log(f"[3d] nobody could look at the model of '{name}' ({exc.__class__.__name__})")
         return None, ""
-    ok = r.get("verdict") == "same"
-    log(f"[3d] the picture model sees: {saw}{f' / {also}' if also else ''} - {'fine' if ok else 'not'} for '{name}'")
+    ok = clear and r.get("verdict") == "same"
+    log(f"[3d] the picture model sees: {saw}{f' / {also}' if also else ''}{'' if clear else ' (shapeless)'} - "
+        f"{'fine' if ok else 'not'} for '{name}'")
     show = r.get("show") or ""
     return ok, (", ".join(map(str, show)) if isinstance(show, list) else str(show))[:100]
 
 
 def make(kind, looks, comfy_cfg, out_glb, seed=None, faces=FACES, log=print, ollama=None, flying=False):
     """Draw it, make it 3D and blocky, look at it (a model nobody would recognise is drawn once more, another way).
-    Returns {"motion": ..., "checked": True, or None when nobody could look} with the model at out_glb, or None (not
-    set up / failed / not recognisable twice - the caller makes its own shape)."""
+    Returns {"motion", "checked": True, or None when nobody could look} with the model at out_glb (+ "plain": not
+    blocky, worth making again), {"checked": False} = nobody would recognise it, or None (not set up / failed). Raises
+    TimeoutError: ComfyUI hangs, so the caller doesn't ask it for the next thing."""
     url, why = ready(comfy_cfg)
     if not url:
         log(f"[3d] no local 3D model for '{kind}': {why}")
         return None
-    moves = motion(kind)
+    moves, t0 = motion(kind, looks), time.time()
     if moves == "flyer" and not flying:          # standing birds keep their wings folded
         moves = ""
     seed = seed if seed is not None else int(time.time()) % 100000
@@ -322,14 +356,21 @@ def make(kind, looks, comfy_cfg, out_glb, seed=None, faces=FACES, log=print, oll
             drawing.write_bytes(png)
             run(url, png, painted, seed, log=log)
             can = blocky(painted, drawing, out_glb, faces, moves, log)
+            if can is None:
+                run(url, png, out_glb, seed, faces=PLAIN, log=log)
             ok, show = judge(out_glb, f"flying {kind}" if flying else kind, ollama or {}, log)
             if ok is not False:
-                return {"motion": can, "checked": ok}
+                return {"motion": can or "", "checked": ok, **({"plain": True} if can is None else {})}
+            if time.time() - t0 > PATIENCE:
+                break
             if attempt == 1:                     # said as what to show: a picture model ignores "not"
                 seed += 7919
                 asked = f"{looks}, instantly recognisable as a {kind.replace('_', ' ')}" + \
                     (f", clearly showing {show}" if show else "")
         log(f"[3d] nobody would recognise the model of '{kind}' - not used")
+        return {"checked": False}
+    except TimeoutError:
+        raise
     except Exception as exc:
         log(f"[3d] couldn't make a 3D model of '{kind}' ({exc.__class__.__name__}: {str(exc)[:160]}) - "
             "making it from shapes instead")
