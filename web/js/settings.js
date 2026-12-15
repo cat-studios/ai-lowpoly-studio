@@ -248,6 +248,7 @@ const S_TABS = {
   ai: ["🧠 AI models", [
     ["✍ How videos are made", [
       ["story.simple", "Story mode (simple, calm videos)", "bool", {}, "On: the AI writes one short story in one call, and the director only does what the script asks - no automatic props beside her, gestures on every beat, emotes, signs, cold opens, sound cues or the cat's own shots. Off: the full pipeline with every extra (plan, two drafts, review, visual plan)."],
+      ["story.drafts", "  ↳ Drafts to choose from", "range", { min: 1, max: 6, step: 1 }, "Story mode writes this many versions of the script and the AI picks the best in pairs (more = better scripts, about 10-20 s more each on this PC). 1 = one draft, as before."],
     ]],
     ["Which AI to use", [
       ["ai.local", "🖥 Local AI - Ollama on this PC (and the big model server)", "switch", {}, "Free and private: nothing leaves your network. Off = never used, not even when the cloud fails. Press 💾 Save settings to apply."],
@@ -395,12 +396,13 @@ const S_TABS = {
       ["server.pin", "PIN for other devices", "text", { placeholder: "e.g. 2468 (empty = no PIN)" }, "Phones and tablets must enter this once. This PC never needs it."],
     ]],
   ]],
+  examples: ["✍ Example scripts", null],
   maintenance: ["🛠 Maintenance", null],
 };
 // the left-hand menu: tabs in groups
 const S_NAV = [
   ["Your videos", ["look", "captions", "overlays", "sound", "voice", "output", "brainrot"]],
-  ["Making videos", ["sets", "ideas", "auto"]],
+  ["Making videos", ["examples", "sets", "ideas", "auto"]],
   ["AI & services", ["ai", "cloud", "comfy", "posting", "instagram", "facebook", "youtube", "tiktok"]],
   ["This app", ["phone", "maintenance"]],
 ];
@@ -426,6 +428,7 @@ const S_INFO = {
   tiktok: "Send finished videos to your TikTok inbox as drafts, now or on the 📅 Calendar - you post them in the TikTok app.",
   phone: "Use the studio from your phone or another computer on your Wi-Fi.",
   maintenance: "Free up disk space, restart the app, test the connections, reset settings.",
+  examples: "Scripts the AI writer imitates: for each new video it's shown the two closest ones (same kind first). Polish your best past scripts here - voice, rhythm and line length matter more than rules.",
 };
 let S_TAB = ({ stats: "youtube" })[localStorage.getItem("lp_stab")] || localStorage.getItem("lp_stab") || "look";   // the old 📊 Stats accounts tab is ▶ YouTube now
 let S_Q = "";                 // the "Find a setting" box
@@ -468,7 +471,7 @@ function settingsNav() {
   const pick = $("#s-pick");
   if (pick) pick.value = S_TAB;
   const bar = $("#s-savebar");
-  if (bar) bar.hidden = S_TAB === "maintenance" && !S_Q;      // nothing to save there
+  if (bar) bar.hidden = (S_TAB === "maintenance" || S_TAB === "examples") && !S_Q;   // they save themselves
 }
 
 function settingsDirty(on) {
@@ -657,6 +660,11 @@ function drawSettingsTab(st) {
   } else {
     const [label, groups] = S_TABS[S_TAB];
     const head = `<div class="s-head"><h2>${esc(label)}</h2><p class="muted">${esc(S_INFO[S_TAB] || "")}</p></div>`;
+    if (S_TAB === "examples") {
+      body.innerHTML = head + `<div id="s-examples"><p class="muted">Loading...</p></div>`;
+      examplesEditor($("#s-examples"));
+      return;
+    }
     if (S_TAB === "voice") {   // default voice
       body.innerHTML = head + `<div class="panel"><div id="s-voice"></div></div>`;
       voiceEditor($("#s-voice"), st.voice, () => settingsDirty(true));
@@ -1034,4 +1042,38 @@ function drawPet(st) {
       return `<rect x="${cx - W / 2}" y="${cy - H / 2}" width="${W}" height="${H}" rx="${p.shape === "cylinder" ? W / 3 : 0}" fill="${esc(p.color)}" ${tf}/>`;
     }).join("");
   }, 120);
+}
+
+
+// ✍ Example scripts (examples.py): the writer is shown the two closest ones for every new script
+async function examplesEditor(box) {
+  const r = await api("GET", "/api/examples");
+  let list = r.examples || [];
+  const kinds = META.catalog.templates || [];
+  const draw = () => {
+    box.innerHTML = `<p class="muted small">${r.mine ? "Your own list." : "The starter list (polished from your past videos) - saving makes it your own."} Write <code>{co}:</code> for the co-star's lines; those examples are only shown for videos with a co-star.</p>
+      ${list.map((e, i) => `<div class="panel" data-ex="${i}">
+        <div class="row" style="gap:8px;flex-wrap:wrap">
+          <input data-f="title" value="${esc(e.title || "")}" placeholder="Title" style="flex:3;min-width:200px">
+          <select data-f="kind" style="flex:1;min-width:140px"><option value="">Any kind</option>${kinds.map((k) => `<option value="${esc(k.id)}" ${k.id === e.kind ? "selected" : ""}>${esc(k.name || k.id)}</option>`).join("")}</select>
+          <button data-del="${i}" title="Remove this example">🗑</button></div>
+        <textarea data-f="script" rows="${Math.min(14, (e.script || "").split("\n").length + 1)}" style="width:100%;margin-top:6px;font-family:var(--mono, monospace)">${esc(e.script || "")}</textarea>
+        ${e.from ? `<div class="muted small">From: ${esc(e.from)}</div>` : ""}</div>`).join("")}
+      <div class="row" style="gap:8px"><button id="ex-add">➕ Add an example</button><button class="primary" id="ex-save">💾 Save examples</button><span id="ex-out" class="muted small"></span></div>`;
+    box.querySelectorAll("[data-ex]").forEach((el) => el.addEventListener("input", (ev) => {
+      const f = ev.target.dataset.f;
+      if (f) list[+el.dataset.ex][f] = ev.target.value;
+    }));
+    box.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", async () => {
+      if (!(await uiConfirm("Remove this example?"))) return;
+      list.splice(+b.dataset.del, 1); draw();
+    }));
+    $("#ex-add", box).addEventListener("click", () => { list.push({ title: "", kind: "", script: "" }); draw(); });
+    $("#ex-save", box).addEventListener("click", async () => {
+      const got = await api("PUT", "/api/examples", { examples: list });
+      list = got.examples; r.mine = true; draw();
+      $("#ex-out", box).textContent = `✓ Saved ${list.length} example(s)`;
+    });
+  };
+  draw();
 }

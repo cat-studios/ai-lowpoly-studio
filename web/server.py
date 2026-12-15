@@ -636,7 +636,7 @@ AREAS = {
     "sets_web": ("sets", "themes", "comfy", "home"),
     "assets_web": ("assets", "props", "music", "sfx", "voices"),
     "characters_web": ("characters",),
-    "settings_web": ("settings", "ollama", "fonts"),
+    "settings_web": ("settings", "ollama", "fonts", "examples"),
 }
 ROUTES = {head: mod for mod, heads in AREAS.items() for head in heads}
 
