@@ -36,8 +36,10 @@ def _swap(line, table):
 
 
 # What the note wants gone: "remove the texts", "less fire". "Don't remove the pat" / "did you drop the brackets?" isn't that.
-KEEP = re.compile(r"(?i)\b(?:don['’]?t|do not|never|stop|not|did you|did it)\s+(?:los|remov|delet|drop|cut|tak)\w*")
-TAKE = (r"\b(?:less|fewer|remove|delete|drop|cut|lose|stop|skip|get rid of|too many|too much|don['’]?t (?:want|need)|"
+KEEP = re.compile(r"(?i)\b(?:(?:don|shouldn)['’]?t|do not|never|stop|not|did you|did it)\s+(?:los|remov|delet|drop|cut|tak)\w*|"
+                  r"\bdon['’]?t let\b(?=[^.!?]*\b(?:disappear|vanish|lost|gone|removed)\b)")
+TAKE = (r"\b(?:less|fewer|remove|delete|drop|cut|lose|stop|skip|get rid of|too many|too much|don['’]?t (?:want|need|let)|"
+        r"instead of|shouldn['’]?t|should not|"
         r"take(?=[^.!?]*\b(?:out|away|off)\b))\b")
 NEAR = (r"(?:(?:\s+|,\s*(?=the\b))(?!(?:but|make|keep|add|in|at|on|when|because|so)\b)[\w'’]+){0,5}?"       # a few words between
         r"(?:\s+|,\s*(?=the\b))")
@@ -102,8 +104,8 @@ def keep_brackets(old, new, note="", her=()):
     def gone(p):                                 # the old words named them / it, the new ones don't
         low = p.lower()
         about = re.findall(r"[a-z]{3,}", low.split()[0] if low[0] == "+" else low.partition(":")[2] if ":" in low else low)
-        named = [w for w in about if _says(old_text, w) and (low[0] == "+" or ":" in low or w in cast)]
-        return low[0] != "@" and bool(named) and not _says(" ".join(texts), named[-1])
+        named = [w for w in about if _says(old_text, w) and (low[0] in "+@" or ":" in low or w in cast)]
+        return bool(named) and not _says(" ".join(texts), named[-1])
 
     pairs, at = {}, 0                            # {new line: the same old line}, in order
     for j, (_, _, said) in enumerate(now):
@@ -111,9 +113,11 @@ def keep_brackets(old, new, note="", her=()):
         if like and max(like) >= SAME:
             pairs[j] = at + like.index(max(like))
             at = pairs[j] + 1
+    hers = re.search(rf"(?i)\b(?:to|by) (?:{'|'.join(map(re.escape, her)) or '$'})\b|"          # "Lavender says line 2"
+                     rf"\b(?:{'|'.join(map(re.escape, her)) or '$'})\s+(?:\w+\s+){{0,2}}?(?:says?|said|saying|speaks?)\b", note)
     for j, i in pairs.items():                   # "Mom: You forgot your lunch!" without its "Mom:"
         who = was[i][1]
-        if who and not now[j][1] and not _says(note, who) and _says(" ".join(texts[:j] + texts[j + 1:]), who):
+        if who and not now[j][1] and not hers and not _says(note, who) and _says(" ".join(texts[:j] + texts[j + 1:]), who):
             now[j][1] = who
     taken = {p.lower() for ps in wrote for p in ps if p[0] in "+@" or ":" in p}      # the model moved it
     back = {}
@@ -188,11 +192,10 @@ def improve(url, model, title, lines, note, character, others=None, tone="", log
     if len(out) < len(lines) * 0.6:
         raise ValueError(f"The AI only gave {len(out)} usable lines back (the script has {len(lines)}) - your script is "
                            "unchanged, try again")
-    drafted, out = out, keep_brackets(shown, out, note, (name, character.get("id")))
-    count = lambda script: sum("[" in ln for ln in script)                # noqa: E731
-    if asks and out is drafted and count(out) <= count(lines):
+    out = keep_brackets(shown, out, note, (name, character.get("id")))
+    if asks and not any("[" in ln for ln in out):
         out = _directions(url, model, out, character, log)
-        if not count(out):
+        if not any("[" in ln for ln in out):
             other = " ".join(c for c in re.split(r"[.,;!?]|\b(?:and|but)\b", note) if not ASKS.search(c)).lower().split()
             if not set(other) - PRAISE or out == lines:
                 raise ValueError("The AI didn't add any [directions] - your script is unchanged. Try again, or type them "

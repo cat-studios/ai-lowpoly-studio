@@ -116,6 +116,15 @@ class Brackets(unittest.TestCase):
                 self.assertEqual(run("\n".join(bare(LONG_DAY)), note, LONG_DAY)[0], LONG_DAY)
         again.assert_not_called()
 
+    def test_an_answer_with_any_direction_isnt_filled_up(self):
+        was = ["[sad] " + BARE[0], BARE[1], "[happy] " + BARE[2], BARE[3], BARE[4]]
+        new = ["[scared] " + BARE[0]] + was[1:]
+        with mock.patch.object(llm, "chat_json") as again:
+            for note in ("change the bracket on line 1 to scared", "the bracket on line 1 is wrong", "add a camera to line 1",
+                         "keep the brackets, change the ending", "the joke needs work, the actions are good"):
+                self.assertEqual(run("\n".join(new), note, was)[0], new)
+        again.assert_not_called()
+
     def test_a_rewrite_for_another_wish_is_kept_without_them(self):
         new = BARE[:-1] + ["Now give me the pillow back."]
         with mock.patch.object(llm, "chat_json", return_value={}):
@@ -136,13 +145,16 @@ class Brackets(unittest.TestCase):
         for note, word in (("remove the texts", "texts:"), ("less fire please", "fire:"), ("lose the hat", "hat:"),
                            ("no emotes", "emote:"), ("remove the sound effects", "sfx:"), ("drop the cutaways", "cutaway:"),
                            ("take the party hat out", "hat:"), ("don't want the cake", "cutaway:"), ("stop waving", "wave"),
-                           ("get rid of the [scared] face", "scared"), ("no wide shots", "wide")):
+                           ("get rid of the [scared] face", "scared"), ("no wide shots", "wide"),
+                           ("a wig instead of the hat", "hat:"), ("she shouldn't wave", "wave"), ("don't let her wave", "wave"),
+                           ("there should not be a fire", "fire:")):
             out = "\n".join(KEPT(old, bare(old), note))
             self.assertNotIn(word, out, note)
             self.assertEqual(out.count("["), 6, note)
         for note in ("remove the brackets", "take the directions out"):
             self.assertEqual(KEPT(old, bare(old), note), bare(old))
-        for note in ("less boring, happy ending", "I'm not happy with the ending", "why did you drop the texts?"):
+        for note in ("less boring, happy ending", "I'm not happy with the ending", "why did you drop the texts?",
+                     "you shouldn't remove the texts", "don't let the brackets disappear"):
             self.assertEqual(KEPT(old, bare(old), note), old)
 
     def test_a_rewritten_line_gets_a_mood_at_most(self):
@@ -156,6 +168,9 @@ class Brackets(unittest.TestCase):
         unnamed = [b.replace("Mom: ", "") for b in bare(MOM)]
         self.assertEqual(KEPT(MOM, unnamed), MOM)                                       # "..., mom." still names her
         self.assertEqual(KEPT(MOM, unnamed, "give mom's line to Lavender")[2], unnamed[2])
+        for note in ("Lavender says line 3", "Lavender should say line 3", "give line 3 to Lavender"):
+            self.assertEqual(KEPT(MOM, unnamed, note, ("Lavender", "catgirl"))[2], unnamed[2], note)
+        self.assertEqual(KEPT(MOM, unnamed, "Lavender is too calm", ("Lavender", "catgirl")), MOM)
         alone = ["Who's at the door?", "Oh no.", "You forgot your lunch!", "I'm thirty, duh."]
         self.assertEqual(KEPT(MOM, alone), ["[wide] " + alone[0], *alone[1:3], "[sad] " + alone[3]])
         # the cleanup brings a speaker on by itself: not twice, and not as someone solid
@@ -164,6 +179,11 @@ class Brackets(unittest.TestCase):
         self.assertEqual(KEPT(MOM, bare(MOM[:2]) + ["[+mom enter] Mom: You forgot your lunch!", "I'm thirty, mom."]), MOM)
 
     def test_a_thing_that_is_gone_stays_gone(self):
+        old = ["[@ kitchen, happy] I am alone in the kitchen.", "[sad] Nobody is here.", "[wave] Oh, hello."]
+        new = ["I am alone in the garden.", "Nobody is here.", "Oh, hello."]
+        for note in ("garden instead of the kitchen", "use the garden"):
+            self.assertEqual(KEPT(old, new, note), ["[happy] " + new[0], *old[1:]])
+        self.assertEqual(KEPT(old, bare(old)), old)
         old = ["[+dragon enter, scared] A dragon landed here.", "[hold: cup] My cup is hot.", "[hug dragon] I like it here."]
         self.assertEqual(KEPT(old, ["A pigeon landed here.", "My tea is hot.", "I like it here."], "less dragon"),
                          ["[scared] A pigeon landed here.", "My tea is hot.", "I like it here."])
