@@ -32,7 +32,13 @@ MODELS = [
     ("Bear", "Animals"), ("Teddy Bear", "Household"), ("Wooden Door", "Building parts"), ("Zeppelin", None),
     ("Wizard Standing", None), ("Goose", "Unknown"), ("Old Guess", "Instruments"), ("Toilet", "Household"),
     ("Cow", "Animals"), ("Dungeon Brazier", "Building parts"),
+    ("Carrot", "Food"), ("Carrot Avatar", "Fantasy & creatures"), ("Orange", "Food"), ("Warning Orange", "Lights"),
+    ("Frog", "Animals"), ("Frog Astronaut", "Fantasy & creatures"), ("Desk", "Furniture"), ("Desk Fan", "Appliances"),
+    ("Mug", "Utensils"), ("Office Mug", "Household"), ("Rug", "Furniture"), ("Jar", "Utensils"),
+    ("Spaceship", "Vehicles"), ("Rover", "Vehicles"), ("Ferriswheel", "Buildings"),
+    ("Firehydrant", "Street & traffic"),
 ]
+TAGS = {"Ferriswheel": {"ferri", "wheel"}, "Firehydrant": {"fire", "hydrant"}}      # more words, as in the real list
 
 
 def mid(name):
@@ -42,8 +48,8 @@ def mid(name):
 def index():
     models = []
     for name, cat in MODELS:
-        m = {"id": mid(name), "name": name, "status": "ok", "tags": sorted(IM.words(name)), "height": 1.0, "width": 0.5,
-             "depth": 0.5, "file": f"assets/imported/packs/p/{name}.obj", "format": "obj"}
+        m = {"id": mid(name), "name": name, "status": "ok", "tags": sorted(IM.words(name) | TAGS.get(name, set())),
+             "height": 1.0, "width": 0.5, "depth": 0.5, "file": f"assets/imported/packs/p/{name}.obj", "format": "obj"}
         models.append(dict(m, category=cat) if cat else m)
     return {"packs": [{"id": "p", "name": "P", "models": models}]}
 
@@ -97,6 +103,19 @@ class Matching(Base):
         self.assertEqual(self.got("fish", "an aquarium"), "Fish")
         self.assertEqual(self.got("fish"), "Fish")
 
+        self.assertEqual(self.got("fish", "city street"), "Fish")
+
+    def test_what_it_is_beats_where_it_is(self):
+        for kind, place, name in (("carrot", "dungeon", "Carrot"), ("orange", "bedroom", "Orange"),
+                                  ("frog", "dungeon", "Frog"), ("desk", "kitchen", "Desk"), ("mug", "bedroom", "Mug"),
+                                  ("rug", "kitchen", "Rug"), ("jar", "bedroom", "Jar")):
+            self.assertEqual(self.got(kind, place), name, f"{kind} in {place}")
+
+    def test_a_ferris_wheel_is_no_wheel(self):
+        self.assertIsNone(self.got("wheel"))
+        self.assertEqual(self.got("hydrant"), "Firehydrant")
+        self.assertEqual(self.got("ferriswheel"), "Ferriswheel")
+
     def test_rooms(self):
         self.assertEqual(self.got("plant pot", "living room"), "Plant Pot")
         self.assertEqual(self.got("pot", "living room"), "Plant Pot")
@@ -113,6 +132,8 @@ class Matching(Base):
         self.assertEqual(self.got("car", "shop"), "Sports Car")
         self.assertEqual(self.got("tree", "living room"), "Birch Tree")
         self.assertEqual(self.got("sign", "shop"), "Stop Sign")
+        self.assertEqual(self.got("spaceship", "bedroom"), "Spaceship")
+        self.assertEqual(self.got("rover", "classroom"), "Rover")
 
     def test_stand_ins(self):
         self.assertEqual(self.got("van", "street"), "Bus")
@@ -162,10 +183,15 @@ class NeverPicked(Base):
         self.assertEqual(card["label"], "Your pick: Zeppelin")
 
     def test_a_model_the_studio_made_is_used_again_not_made_again(self):
-        idx = IM.load_index()
+        for old in ({}, {"category": "Wheels"}):                            # "Wheels": the AI's, from before the list
+            with self.subTest(old):
+                self.made_again(old)
+
+    def made_again(self, old):
+        idx = index()
         idx["packs"].append({"id": IM.MADE_PACK, "name": "Made 3D", "models": [
             {"id": "made_3d_moon_boot_1", "name": "moon boot", "status": "ok", "tags": ["moon", "boot"], "height": 1.0,
-             "width": 1.0, "depth": 1.0, "real_height": 0.4, "file": "x.glb", "format": "glb"}]})
+             "width": 1.0, "depth": 1.0, "real_height": 0.4, "file": "x.glb", "format": "glb", **old}]})
         IM.save_index(idx)
         with mock.patch("settings.load_settings", return_value={"model3d": {"on": True}}), \
                 mock.patch("model3d.make", side_effect=AssertionError("made again")), \
@@ -230,6 +256,34 @@ class SortingByHand(Base):
         IM.save_index(job)
         goose = next(m for m in IM.packs()[0]["models"] if m["id"] == mid("Goose"))
         self.assertEqual((goose["category"], goose["preview"]), ("Animals", "/impimg/goose.png"))
+
+
+    def test_sorting_while_the_list_is_rebuilt_is_kept(self):
+        for name in ("Goose", "Bat", "Owl"):
+            f = IM.PACKS / "p" / f"{name}.obj"
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_text(name)
+        probes = []
+
+        def probe(files, log=None):
+            probes.append(len(files))
+            if len(probes) == 2:                                            # while the second rebuild measures
+                IM.set_categories([{"id": ids["Goose"], "category": "Animals"}])
+                idx = IM.load_index()
+                idx["packs"][0]["models"] = [m for m in idx["packs"][0]["models"] if m["id"] != ids["Bat"]]
+                idx["packs"].append({"id": "q", "name": "Q", "models": []})
+                IM.save_index(idx)
+            return {str(f): {"ok": True, "height": 1, "width": 1, "depth": 1} for f, _ in files}
+
+        with mock.patch.object(IM, "ROOT", self.lib), mock.patch.object(IM, "_probe", probe), \
+                mock.patch.object(IM, "make_previews"):
+            IM.rebuild_index(log=lambda *a: None)
+            ids = {m["name"]: m["id"] for m in IM.packs()[0]["models"]}
+            (IM.PACKS / "p" / "Duck.obj").write_text("Duck")                # something new to measure
+            IM.rebuild_index(log=lambda *a: None)
+        self.assertEqual(len(probes), 2)
+        packs = {p["id"]: {m["name"]: m.get("category") for m in p["models"]} for p in IM.packs()}
+        self.assertEqual(packs, {"p": {"Goose": "Animals", "Owl": None, "Duck": None}, "q": {}})
 
 
 class TheCommand(Base):

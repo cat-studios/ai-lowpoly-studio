@@ -2601,9 +2601,9 @@ Round 2b (v2 → `_v3`/`_v4`, same script directed again):
   "Delete N picked" (`delete_models`: same-stem files + preview → `packs/.trash/models-<stamp>/`), packs listed
   under a collapsed "Packs" with Remove pack. API: `GET /api/imported/all`, `DELETE /api/imported/model/<id>`,
   `POST /api/imported/delete {ids}`.
-- Category-aware matching (`imported.match`): every model's stored category (`category_map`), the setting's categories
-  (`SETTING_CATS`: kitchen → Food, aquarium → Animals, street → Vehicles...) rank first, then the thing's own
-  category (`kind_category`); indoors (`INDOOR_WORDS`) a Vehicles/Street/Buildings/Trees/Dinosaurs model is only used when
+- Category-aware matching (`imported.match`): every model's stored category (`category_map`), the thing's own
+  categories (`kind_category`) rank first, then the setting's (`SETTING_CATS`: kitchen → Food, aquarium → Animals,
+  street → Vehicles...); indoors (`INDOOR_WORDS`) a Vehicles/Street/Buildings/Trees/Dinosaurs model is only used when
   the thing asked for is one; words that disagree reject (plant pot ≠ CookingPot; `SYNONYMS` street~traffic); no
   match by the old half-the-words rule (table lamp ≠ Table) - the studio generates instead.
 - Duplicates: every model has a SHA-1 `hash` (computed for older ones by `known_hashes`); import skips a file
@@ -4076,12 +4076,14 @@ yet rendered in production)
   (`model_def` by id: ✏️ picks, actors, the map editor, older videos and sets) they work as before. So a NEW import does
   nothing for videos until it's sorted.
 - `KIND_WORDS` / `kind_category(kind)` = the SET of categories a thing ASKED FOR may be in (a sink: Furniture,
-  Appliances, Household), never a model's own. `match` puts a model with every word of a longer name first ("teddy
-  bear" is in Household, "bear" an animal). `BIG_NOUNS` no longer rejects a `NEAREST` stand-in (the bus for a van, the
+  Appliances, Household), never a model's own; checked word by word against the owner's sorting of production's 3,408
+  models (a rug is Furniture there, a pot Utensils). What it is ranks before where it is: with the place first, a
+  carrot in a dungeon was a carrot-headed avatar. A food animal is the living one except in food places.
+  `match` puts a model with every word of a longer name first ("teddy bear" is in Household, "bear" an animal). `BIG_NOUNS` no longer rejects a `NEAREST` stand-in (the bus for a van, the
   train for a tram).
-- Made 3D models start Unknown too: `propgen.made_3d` uses the unsorted one made for that very name again instead of
-  making it twice.
-- Sorting: Assets -> Imported, Unknown is the first chip; ☑ Select -> "Move N to:" = `POST /api/imported/category {ids,
-  category}`; ✏️ has a select. `imported.py set-categories FILE.json [--dry]` (`set_categories`): all rows are checked
+- Made 3D models start Unknown too: `propgen.made_3d` uses the Unknown one made for that very name again (also with
+  an old AI-made category like "Wheels") instead of making it twice.
+- Sorting: Assets -> Imported, Unknown is the first chip; ☑ Select -> "Move N to:" + Move = `POST
+  /api/imported/category {ids, category}`; ✏️ has a select (sent only when changed). `imported.py set-categories FILE.json [--dry]` (`set_categories`): all rows are checked
   first, anything wrong = nothing saved. `merge` goes field by field now, so a job that was drawing pictures while you
-  sorted can't put the old category back.
+  sorted can't put the old category back; `rebuild_index` saves through it too (it measures for minutes).

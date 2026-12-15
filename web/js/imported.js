@@ -99,7 +99,7 @@ async function assetsImported(box, cached = false) {
         <button id="imp-dupes" title="Models imported twice, or the same model saved in several formats: keep one">🧹 Remove duplicates</button>
         <button id="imp-sel">${IMP.select ? "Done" : "☑ Select"}</button>
         ${IMP.select ? `<button id="imp-page">Pick this page (${pg.items.length})</button>${shown.length > pg.items.length ? `<button id="imp-all">Pick all ${shown.length} shown</button>` : ""}<button id="imp-none">Clear</button>
-          <select id="imp-move" aria-label="Move the picked models to a category" style="width:auto" ${IMP.picked.size ? "" : "disabled"}><option value="">Move ${IMP.picked.size || ""} to:</option>${catOptions()}</select>
+          <select id="imp-move" aria-label="Move the picked models to a category" style="width:auto" ${IMP.picked.size ? "" : "disabled"}><option value="">Move ${IMP.picked.size || ""} to:</option>${catOptions()}</select><button id="imp-move-go" ${IMP.picked.size ? "" : "disabled"}>Move</button>
           <button class="danger" id="imp-del" ${IMP.picked.size ? "" : "disabled"}>🗑 Delete ${IMP.picked.size || ""} picked</button>` : ""}
       </div>
       <div class="chips-row" style="margin-top:10px">
@@ -178,9 +178,9 @@ async function assetsImported(box, cached = false) {
     $("#imp-page").onclick = () => { pg.items.forEach((m) => IMP.picked.add(m.id)); assetsImported(box, true); };
     if ($("#imp-all")) $("#imp-all").onclick = () => { shown.forEach((m) => IMP.picked.add(m.id)); assetsImported(box, true); };
     $("#imp-none").onclick = () => { IMP.picked.clear(); assetsImported(box, true); };
-    $("#imp-move").onchange = guard(async (e) => {
-      const category = e.target.value;
-      if (!category) return;
+    $("#imp-move-go").onclick = guard(async () => {
+      const category = $("#imp-move").value;
+      if (!category) return toast("Choose a category first", true);
       const r = await api("POST", "/api/imported/category", { ids: [...IMP.picked], category });
       IMP.picked.clear();
       toast(`${r.moved} model${r.moved === 1 ? "" : "s"} moved to ${category} ✓`);
@@ -214,6 +214,7 @@ async function assetsImported(box, cached = false) {
         Object.fromEntries($$("[data-ie]", mm).map((x) => [x.dataset.ie, x.value.trim()])) }] });
     if (!v) return;
     if (!v.name) return toast("A model needs a name", true);
+    if (v.category === m.category) delete v.category;      // a rename can't undo a sorting done since the page loaded
     await api("PUT", `/api/imported/model/${encodeURIComponent(m.id)}`, v);
     toast(`Saved ${v.name}`);
     await pageAssets("imported");

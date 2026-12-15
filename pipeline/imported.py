@@ -233,6 +233,12 @@ def rebuild_index(sources=(), log=print, measure=True):
     the rest is measured again in Blender. Converted MDL / text-FBX models point at their OBJ again.
     Returns (packs, models, measured)."""
     known, meta = {}, {}
+    base = {"packs": []}                    # what others change while this measures is merged in at the end
+    for src in (BACKUP, INDEX):             # (a broken list: they work on the backup, see load_index)
+        try:
+            base = _read(src)
+        except Exception:
+            pass
     # every copy of the list there is: the given ones, the current list, its backup, the daily snapshots (newest
     # first) and any index.*.json kept beside it (index.broken-..., index.recovery-...)
     extra = sorted(SNAPS.glob("index-*.json"), reverse=True) if SNAPS.exists() else []
@@ -320,12 +326,10 @@ def rebuild_index(sources=(), log=print, measure=True):
                 except OSError:
                     pass
     idx = {"packs": packs_out}
-    with _Lock():
-        if INDEX.exists():
-            shutil.copyfile(INDEX, LIB / f"index.before-rebuild-{time.strftime('%Y%m%d-%H%M%S')}.json")
-        tmp = INDEX.with_name(f".index.{os.getpid()}.rebuild.tmp")
-        tmp.write_text(json.dumps(idx, indent=1), encoding="utf-8")
-        tmp.replace(INDEX)
+    if INDEX.exists():
+        shutil.copyfile(INDEX, LIB / f"index.before-rebuild-{time.strftime('%Y%m%d-%H%M%S')}.json")
+    _BASES[id(idx)] = json.dumps(base, sort_keys=True)
+    save_index(idx)
     progress.report(0.88, "Pictures for models that have none")
     make_previews([r for p in packs_out for r in p["models"] if r.get("status") == "ok"], log)
     idx2 = load_index()
@@ -885,40 +889,48 @@ def categorised():
 # several: a sink could be sorted under Furniture, Appliances or Household.
 KIND_WORDS = {
     "Buildings": "house building tower castle cabin hut shop store church temple barn factory lighthouse skyscraper "
-                 "tent school hospital hotel windmill fortress pyramid garage station shed cottage mansion palace bridge "
-                 "coop hutch kennel hive henhouse",
-    "People": "human man woman person people boy girl guy lady worker character soldier kid child",
-    "Animals": "pug dog cat cow horse pig sheep llama zebra rat mouse frog snake spider wasp bee bat bird fish "
-               "shark whale dolphin manta ray chicken duck rabbit bear fox deer lion tiger elephant monkey "
-               "penguin turtle crab octopus",
+                 "tent school hospital hotel windmill fortress pyramid garage station shed cottage mansion palace "
+                 "bridge coop hutch kennel hive henhouse silo well",
+    "People": "human man woman person people boy girl guy lady worker character soldier kid child astronaut farmer "
+              "king chef doctor",
+    "Animals": "pug dog cat cow horse pig sheep llama zebra rat mouse frog snake spider wasp bee bat bird fish shark "
+               "whale dolphin manta ray chicken duck rabbit bear fox deer lion tiger elephant monkey penguin turtle "
+               "crab octopus wolf goat pigeon butterfly",
     "Dinosaurs": "trex triceratops stegosaurus apatosaurus parasaurolophus velociraptor dinosaur dino raptor",
-    "Fantasy & creatures": "dragon slime skeleton ghost zombie monster goblin creature alien robot",
+    "Fantasy & creatures": "dragon slime skeleton ghost zombie monster goblin creature alien robot vampire demon "
+                           "witch snowman",
     "Vehicles": "car cars taxi bus train ambulance bicycle bike suv cop police truck van boat ship plane airplane "
                 "helicopter tractor motorcycle scooter tram rocket jeep schoolbus sportscar normalcar minivan lorry "
-                "pickup sedan limousine firetruck racecar",
+                "pickup sedan limousine firetruck racecar spaceship rover ufo submarine",
     "Street & traffic": "traffic sign cone streetlight lamppost hydrant mailbox bench fence road barrier bin dumpster",
-    "Signage": "sign signpost billboard poster banner",
+    "Signage": "sign signpost billboard poster banner flag",
     "Trees": "tree pine oak palm birch willow log stump bush cactus",
-    "Nature": "pine oak palm birch bush shrub grass rock stone boulder flower plant leaf log stump cactus "
-              "mushroom fern reed lily cloud mountain hill",
+    "Nature": "pine oak palm birch bush shrub grass rock stone boulder flower plant leaf log stump cactus mushroom "
+              "fern reed lily cloud mountain hill crystal meteor asteroid",
     "Food": "food apple banana bread burger cake candy carrot cheese cherry cookie corn croissant cupcake donut "
             "doughnut egg fries grape hotdog icecream ice cream lemon meat melon orange pancake pear pepper pie "
             "pineapple pizza potato sandwich sausage steak strawberry sushi taco tomato watermelon pumpkin bottle can "
-            "soda juice milk coffee tea wine beer fruit vegetable",
-    "Utensils": "cup mug plate bowl fork knife spoon spatula pan chopstick tray bottle",
-    "Containers": "bottle can jar box crate barrel chest basket bucket bag sack pot cup mug bowl tank bin",
+            "soda juice milk coffee tea wine beer fruit vegetable fish turkey crab avocado bacon broccoli eggplant "
+            "honey ketchup onion mushroom popcorn chocolate lollipop chicken",
+    "Utensils": "cup mug plate bowl fork knife spoon spatula pan chopstick tray bottle glass pot jar kettle board "
+                "whisk shaker scissors cauldron",
+    "Containers": "bottle can jar box crate barrel chest basket bucket bag sack pot cup mug bowl tank bin package "
+                  "present gift cauldron",
     "Furniture": "chair table bed sofa couch desk shelf bookshelf bookcase cabinet cupboard drawer wardrobe closet "
-                 "stool armchair nightstand dresser bench mirror door window bath bathtub shower sink toilet",
-    "Appliances": "tv television fridge freezer oven stove microwave toaster kettle blender dishwasher computer laptop "
-                  "monitor radio phone machine sink",
-    "Lights": "lamp light lantern candle chandelier bulb torch streetlight lamppost",
+                 "stool armchair nightstand dresser bench mirror door window bath bathtub shower sink toilet rug "
+                 "cushion carpet curtain rack fireplace",
+    "Appliances": "tv television fridge freezer oven stove microwave toaster kettle blender dishwasher computer "
+                  "laptop monitor radio phone machine sink refrigerator keyboard speaker antenna",
+    "Lights": "lamp light lantern candle chandelier bulb torch streetlight lamppost flashlight",
     "Household": "rug carpet curtain mirror clock painting frame pillow cushion vase pot door window bath bathtub "
-                 "shower sink toilet candle towel",
-    "Tools": "tool hammer saw wrench screwdriver shovel axe pickaxe drill ladder rope rake",
-    "Weapons": "weapon sword gun rifle pistol knife dagger axe shield spear bomb cannon grenade",
-    "Machinery": "machine engine generator robot excavator tractor crane bulldozer forklift",
-    "Graves & spooky": "grave gravestone tombstone tomb coffin skull skeleton ghost zombie bone pumpkin",
-    "Shapes": "cube sphere cylinder cone pyramid",
+                 "shower sink toilet candle towel book coin doll envelope letter key paper phone trophy umbrella",
+    "Tools": "tool hammer saw wrench screwdriver shovel axe pickaxe drill ladder rope rake anvil crowbar toolbox "
+             "chainsaw scissors",
+    "Weapons": "weapon sword gun rifle pistol knife dagger axe shield spear bomb cannon grenade shotgun bow bullet "
+               "arrow",
+    "Machinery": "machine engine generator robot excavator tractor crane bulldozer forklift satellite antenna",
+    "Graves & spooky": "grave gravestone tombstone tomb coffin skull skeleton ghost zombie bone pumpkin crypt",
+    "Shapes": "cube sphere cylinder cone pyramid star arrow",
 }
 _KIND_WORDS = {name: words(ws) for name, ws in KIND_WORDS.items()}     # through words(): "cactus" is "cactu" in there
 
@@ -1168,7 +1180,7 @@ COMPOUNDS = ("hot dog", "corn dog", "dog house", "dog bowl", "dog bed", "dog toy
              "rocking horse", "teddy bear", "gummy bear", "jelly fish", "star fish", "sea horse", "cow boy",
              "bull dozer", "fire place", "fire truck", "fire hydrant", "lady bug", "butter fly", "dragon fly",
              "egg plant", "pine apple", "light bulb", "light house", "moon cake", "sun flower", "snow man",
-             "car park", "house plant", "tree house", "bat ball", "duck tape")
+             "car park", "house plant", "tree house", "bat ball", "duck tape", "ferris wheel")
 PACK_LOCK, PACK_PREFER = False, None    # make_set (style B): models for one set come from one pack
 
 
@@ -1199,10 +1211,10 @@ def match(kind, looks="", setting=""):
     - Words that disagree reject a model: a "plant pot" isn't the CookingPot (both have a describing word the other
       lacks), a "table lamp" isn't a table (no lamp = no match, it gets generated).
     - A model with every word of a longer name comes first ("teddy bear" is the Teddy Bear, not the Bear).
-    - Categories (category_map): the setting's categories first (a kitchen's fish is the food one), then the
-      ones the thing's own name is in; inside a room a street/vehicle/building/tree model is only used when the thing
-      asked for is one (a van crashing into a shop is fine, a "light" in a cafe is not the traffic light). Building
-      parts and Unknown are never used."""
+    - Categories (category_map): the ones the thing's own name may be in first (a carrot in a dungeon is food, not a
+      carrot-headed creature), then the setting's (a kitchen's fish is the food one, elsewhere it's alive); inside a
+      room a street/vehicle/building/tree model is only used when the thing asked for is one (a van crashing into a
+      shop is fine, a "light" in a cafe is not the traffic light). Building parts and Unknown are never used."""
     global PACK_PREFER                      # set below: the first match picks the set's pack (style B)
     import propwords
     kw = _ordered_words(" ".join(propwords.without_with(propwords.words(kind))))   # "bed with speaker" = a bed
@@ -1226,6 +1238,7 @@ def match(kind, looks="", setting=""):
                 continue
             seen_name = re.sub(r"([a-z])([A-Z])", r"\1 \2", f"{m.get('name', '')} {m.get('original_name') or ''}")
             seen_name = seen_name.lower().replace("-", " ").replace("_", " ")     # "ChickenCoop" = chicken coop
+            seen_name = seen_name.replace("ferriswheel", "ferris wheel")          # (a pack's file name) no wheel
             if any(head in cw.split() and cw in seen_name and cw not in kind.lower().replace("_", " ")
                    for cw in COMPOUNDS):
                 continue                    # "Raw Hot Dog" is food, not a dog (it played the dog in a video)
@@ -1257,7 +1270,8 @@ def match(kind, looks="", setting=""):
             if PACK_LOCK and PACK_PREFER and pack["id"] != PACK_PREFER:
                 continue                    # set style B: every model from the set's one pack (styles don't clash)
             score = sum(_word_score(w, tags) for w in name_words) / max(1, len(name_words))
-            key = (whole, mcat in want_cats, mcat in kcats, score, hs, len(lt & tags), -len(tags), m["id"])
+            alive = not (mcat == "Food" and "Animals" in kcats)        # a fish in the street isn't a fillet
+            key = (whole, mcat in kcats, mcat in want_cats, alive, score, hs, len(lt & tags), -len(tags), m["id"])
             if best_key is None or key > best_key:
                 best, best_key = (pack, m), key
     if not best:
@@ -1265,7 +1279,7 @@ def match(kind, looks="", setting=""):
     if PACK_LOCK and not PACK_PREFER:
         PACK_PREFER = best[0]["id"]         # the first match decides the set's pack
     d = match_model(*best, kind, looks)
-    if best_key[4] < 1.0:
+    if best_key[5] < 1.0:
         d["stand_in"] = True               # not the thing itself: the closest model there is
     return d
 
