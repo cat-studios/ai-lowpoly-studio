@@ -2,8 +2,12 @@
 timing.json as "face": {who: [[frame in the shot, left, hair/ear top, forehead top, right, chin], ...]}, shares of the
 frame, y from the top. Measured on every render: the sentence text can be switched on later without a new one."""
 import math
+import re
 
 SIDES = [(math.cos(a), math.sin(a)) for a in (k * math.pi / 8 for k in range(16))]
+
+HEAD = re.compile(r"(?<![a-z])head(?![a-z])", re.I)
+TOP_PART = (0.36, 0.7)  # the head's share of an imported person's height (least, most) when the model doesn't say where it is
 
 
 def _outline(points, Vector):
@@ -37,17 +41,61 @@ def _points(rig, B):
     return at, face, [(2 * head.x - top.x, top.y, top.z), tuple(top)]                            # both ears
 
 
-def _imported(root, h):
-    """A person played by an imported model moves as a whole: its head is the top fifth."""
-    return (lambda: root.matrix_world), *_ball(0, 0, h * 0.89, h * 0.11, h * 0.11)
+def _under(o, root):
+    """o's matrix seen from root - by hand: a guest not on yet is shrunk to 0, so its matrix_world can't be inverted."""
+    m = o.matrix_parent_inverse @ o.matrix_basis
+    while o.parent is not None and o.parent != root:
+        o = o.parent
+        m = o.matrix_parent_inverse @ o.matrix_basis @ m
+    return m
+
+
+def _neck(points):
+    """How high up the head ends at the latest, from a whole model's (x, z) points."""
+    top = max(z for _, z in points)
+    tall = max(1e-6, top - min(z for _, z in points))
+    crown = [x for x, z in points if z >= top - 0.18 * tall]
+    wide = 1.3 * (max(crown) - min(crown)) / tall              # a wide crown = a big head: blocky people are half head
+    return top - min(TOP_PART[1], max(TOP_PART[0], wide)) * tall
+
+
+def _imported(root, B):
+    """A person played by an imported model: all that hangs on its head bone, else its head mesh, else its top part.
+    Hats, horns and snouts count - too much is better than words over the eyes."""
+    inside = root.children_recursive
+    meshes = [o for o in inside if o.type == "MESH" and len(o.data.vertices)]
+    for arm in (o for o in inside if o.type == "ARMATURE"):
+        bones = [b for b in arm.data.bones if HEAD.search(b.name)]
+        if not bones:
+            continue
+        head = min(bones, key=lambda b: len(b.parent_recursive))
+        names, inv = {head.name, *(b.name for b in head.children_recursive)}, _under(arm, root).inverted()
+        pts = []
+        for o in meshes:
+            mine = {g.index for g in o.vertex_groups if g.name in names}
+            mw = inv @ _under(o, root)
+            pts += [mw @ v.co for v in o.data.vertices if v.groups
+                    and max(v.groups, key=lambda g: g.weight).group in mine]
+        if pts:
+            bone, rest = arm.pose.bones[head.name], head.matrix_local.inverted()
+            pts = _outline(pts, B.Vector)
+            return (lambda: arm.matrix_world @ bone.matrix @ rest), pts, pts
+    pts = [_under(o, root) @ v.co for o in meshes if HEAD.search(o.name) for v in o.data.vertices]
+    if not pts:
+        pts = [_under(o, root) @ v.co for o in meshes for v in o.data.vertices]
+        cut = _neck([(p.x, p.z) for p in pts])
+        pts = [p for p in pts if p.z >= cut]
+        pts += [B.Vector((p.x, p.y, cut)) for p in _outline(pts, B.Vector) for p in [B.Vector(p)]]
+    pts = _outline(pts, B.Vector)
+    return (lambda: root.matrix_world), pts, pts
 
 
 def measure(B, shot_cams, shot_info, models):
-    """models: {who: (root, height)} - people played by an imported model."""
+    """models: {who: root} - people played by an imported model."""
     from bpy_extras.object_utils import world_to_camera_view
     people = {w: _points(t["rig"], B) for w, t in [*B.TRACKS.items(), *B.CAST_TRACKS.items()]
               if w not in models and hasattr(t.get("rig"), "root")}
-    people.update({w: _imported(*m) for w, m in models.items()})
+    people.update({w: _imported(root, B) for w, root in models.items()})
     step = max(1, round(B.FPS / 12))
     for cam, f0, f1 in shot_cams:
         info = next((s for s in shot_info if s["f0"] == f0), None)
