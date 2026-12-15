@@ -4,13 +4,19 @@ ComfyUI does it all on this PC, with nodes it ships with (no add-ons):
   1. Z-Image draws the object (one thing, centred, plain background) - like a sprite, but for 3D
   2. TRELLIS 2 (Comfy-Org's repackage: trellis_2_int8_convrot + dino_v3 + its shape / texture VAEs, BiRefNet to cut
      the background) turns the drawing into a 3D shape and its colours
-  3. the mesh is simplified to a few thousand faces and its corners painted with the colours (flat, N64-like),
-     saved as a GLB
+  3. the mesh is simplified to 30,000 faces with the colours on its corners, saved as a GLB
+  4. Blender (blocky_model.py) makes that blocky and crisp: a few hundred flat faces, a few colours in a small pixel
+     texture, and shape keys for things that move (a flying bird's wings, a fish's tail)
+  5. the vision model looks at it: what isn't recognised is drawn once more, then not used
 The GLB then joins the imported-model library as the "Made 3D" pack (imported.add_made), so it's matched, sized,
 pictured, look-checked and reused like any imported model. Nothing here is required: no ComfyUI / no TRELLIS files
 = None, and the prop maker carries on with its own shapes.
 """
+import base64
 import json
+import re
+import shutil
+import subprocess
 import time
 import urllib.parse
 import urllib.request
@@ -30,12 +36,42 @@ FILES = {"unet": "trellis_2_int8_convrot.safetensors", "clip_vision": "dino_v3_L
 # studio's look before it's simplified. (A flat outlined drawing made smudged models; a smooth toy came out blobby.)
 DRAW_PROMPT = ("a low poly 3D model of a single {name}, {looks}, made of a few large flat-shaded triangular facets, "
                "chunky simplified geometric shapes, sharp edges between faces, each part one solid bright color, no "
-               "textures, no small details, game asset style, soft even lighting, three-quarter front view from "
-               "slightly above, the whole object fully visible and centered with space around it, plain white "
+               "textures, no small details, game asset style, soft even lighting, {view}, the whole object fully visible and centered with space around it, plain white "
                "background, no outlines, not a drawing, no shadow, no floor, nothing else in the picture, no text")
-FACES = 3000          # low-poly: the mesh is simplified to about this many faces (the studio's props are a few hundred)
+VIEW = "three-quarter front view from slightly above"
+# the moving parts must be clear in the drawing: wings out to both sides, a fish's whole length
+MOVING_VIEW = {"flyer": "in flight with both wings stretched straight out level to the left and right, feet tucked in, "
+                        "seen exactly from the front, perfectly symmetrical",
+               "swimmer": "seen exactly from the side, its whole body and tail fin stretched out in a straight line"}
+FACES = 500           # the final model: blocky, like the studio's own props
+PAINTED = 30000       # what TRELLIS's mesh is simplified to before that: its colours sit on the corners, so many are
+#                       needed for crisp borders
 TIMEOUT = 900
-REMESH = 160         # voxel grid of the clean-up remesh (256 ~ 100k faces): enough for a few thousand faces
+REMESH = 160         # voxel grid of the clean-up remesh (256 ~ 100k faces)
+
+FLYING_BUGS = set("butterfly moth bee bees wasp hornet dragonfly firefly fly housefly mosquito ladybug ladybird "
+                  "cicada".split())
+NO_TAIL = {"seahorse", "shrimp", "prawn", "stingray"}          # "fish" that don't swim with a swaying tail
+NOT_ALIVE = set("fried grilled cooked baked roast roasted smoked raw sushi canned baseball cricket rubber plastic paper "
+                "wooden origami gummy chocolate".split())
+
+
+def motion(kind):
+    """How a thing's body can move, by its name: "flyer" (wings beat), "swimmer" (the tail sways), else ""."""
+    import propgen
+    ws = re.findall(r"[a-z]+", str(kind).lower())
+    if not ws or set(ws) & (NOT_ALIVE | propgen.THING_WORDS):
+        return ""
+    fam = propgen.animal_family(kind)
+    if fam == "bird" or ws[-1] in FLYING_BUGS | {"bat", "bats", "dragon", "dragons"}:
+        return "flyer"
+    return "swimmer" if fam == "fish" and ws[-1] not in NO_TAIL else ""
+
+
+def flies(name, looks="", verbs=()):
+    """Does this video make the thing fly (so it needs its flying version)? verbs = what the cast events have it do."""
+    return motion(name) == "flyer" and ("fly_by" in verbs or bool(
+        re.search(r"\b(flying|flies|in flight|soaring|hovering|gliding)\b", f"{name} {looks}".replace("_", " "), re.I)))
 
 
 def missing_files(url):
@@ -71,7 +107,7 @@ def _upload(url, png_bytes, name):
     return (out.get("subfolder") + "/" if out.get("subfolder") else "") + out["name"]
 
 
-def graph(image_name, seed, prefix, faces=FACES, upsample=False):
+def graph(image_name, seed, prefix, faces=PAINTED, upsample=False):
     """ComfyUI's own "Pixal3D & TRELLIS.2: Image to Model" template, TRELLIS 2 path only, ending in a simplified
     mesh painted with the voxel colours (instead of 4K PBR textures + normal / AO bakes) -> SaveGLB."""
     S = lambda n, k, steps, cfg, sch: {"class_type": "KSampler", "inputs": {  # noqa: E731
@@ -152,7 +188,7 @@ def _find_file(outputs, ext=".glb"):
     return None
 
 
-def run(url, png_bytes, out_glb, seed=None, faces=FACES, log=print, timeout=TIMEOUT):
+def run(url, png_bytes, out_glb, seed=None, faces=PAINTED, log=print, timeout=TIMEOUT):
     """A drawing (PNG bytes) -> out_glb through TRELLIS 2. Returns out_glb, or raises."""
     seed = seed if seed is not None else int(time.time()) % 100000
     name = _upload(url, png_bytes, f"lowpoly_{uuid.uuid4().hex[:8]}.png")
@@ -181,36 +217,127 @@ def run(url, png_bytes, out_glb, seed=None, faces=FACES, log=print, timeout=TIME
     raise TimeoutError("TRELLIS 2 took too long")
 
 
-def draw(url, name, looks, cfg, seed=None):
+def draw(url, name, looks, cfg, seed=None, view=VIEW):
     """The object drawn by Z-Image (the same image model as the sprites), 1024 px, plain background."""
     st = comfy.status(url)
     if not st.get("ok") or not st.get("models"):
         raise RuntimeError("ComfyUI has no image model to draw with")
     model = next((m for m in st["models"] if m["name"] == (cfg or {}).get("checkpoint")), None) or st["models"][0]
-    prompt = DRAW_PROMPT.format(looks=looks or name.replace("_", " "), name=name.replace("_", " "))
+    prompt = DRAW_PROMPT.format(looks=looks or name.replace("_", " "), name=name.replace("_", " "), view=view)
     return comfy.txt2img(url, prompt, model, 1024, 1024, steps=int((cfg or {}).get("steps", 20)),
                          cfg=float((cfg or {}).get("cfg", 6.5)), seed=seed)
 
 
-def make(kind, looks, comfy_cfg, out_glb, seed=None, faces=FACES, log=print):
-    """Draw it, make it 3D. Returns the GLB path, or None (not set up / failed - the caller makes its own shape)."""
+def _blender(script, *args):
+    import imported
+    r = subprocess.run([imported.BLENDER, "-b", "--factory-startup", "--python",
+                        str(Path(__file__).resolve().parent / script), "--", *map(str, args)],
+                       capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
+    return r.stdout or ""
+
+
+def blocky(painted, drawing, out_glb, faces, moves, log=print):
+    """The painted mesh -> the blocky final model (blocky_model.py). Returns the motion it can do ("" = none); when
+    Blender can't make it, the painted mesh itself is the model."""
+    try:
+        Path(out_glb).unlink(missing_ok=True)
+        said = _blender("blocky_model.py", painted, drawing, out_glb, faces, moves)
+        for line in said.splitlines():
+            if line.startswith("[blocky]"):
+                log(line)
+        if Path(out_glb).exists():
+            return moves if f"MOTION={moves}" in said and moves else ""
+        why = next((x for x in reversed(said.splitlines()) if "Error" in x), "no file")
+    except Exception as exc:
+        why = exc.__class__.__name__
+    log(f"[3d] couldn't make it blocky ({why[:160]}) - using the painted mesh")
+    shutil.copyfile(painted, out_glb)
+    return ""
+
+
+def judge(glb, name, looks, ollama, log=print):
+    """(True / False / None = nobody could look, what it needs to show more clearly). Blind, like wall_pictures.check:
+    the vision model isn't told what it should be, the text model compares. (That check's own questions - lettering, a
+    white box, does it suit the wall - don't apply to a model.)"""
+    import llm
+    name = name.replace("_", " ")
+    try:
+        pic = Path(glb).with_suffix(".look.json")
+        pic.write_text(json.dumps([{"id": Path(glb).stem + ".look", "path": str(glb), "format": "glb", "solid": True}]),
+                       encoding="utf-8")
+        _blender("imported_preview.py", pic, Path(glb).parent)
+        png = Path(glb).with_suffix(".look.png").read_bytes()
+        seen = llm.chat_json(ollama["url"], ollama.get("vision_model") or ollama["model"],
+                             "You look at one simple, blocky low-poly 3D model from a cartoon game. Reply with JSON "
+                             'only, in this order: {"parts": "its shape, parts and colours, one sentence", "thing": '
+                             '"what it most likely is, 1-4 words", "or": ["two other things it could be"], "readable": '
+                             '"clear" or "shapeless" (a lump or a plain box that could be anything)}',
+                             "What is this a model of?", 0.1, images=[base64.b64encode(png).decode("ascii")])
+        saw = str(seen.get("thing") or "").strip()
+        if not saw:
+            raise ValueError("it saw nothing")
+        also = ", ".join(map(str, seen["or"][:3])) if isinstance(seen.get("or"), list) else ""
+        # only the two names: with the description in here the small model compared that with the guess and forgot
+        # what was asked for (a pyramid passed as a garage door opener)
+        r = llm.chat_json(ollama["url"], ollama["model"],
+                          "A game artist made a simple low-poly model of ONE thing. A viewer who wasn't told what it is "
+                          "said what they see. Would the viewer accept it as the thing it was made as? Yes for the same "
+                          "thing, a broader or narrower word or a close relative (a bird for a pigeon, a puppy for a "
+                          "dog, a sofa for an armchair). No for another kind of object, even one of a similar shape (a "
+                          "box for a radio, a rock for a snail). Reply with JSON only, in this order: {\"made_as\": "
+                          '"the thing it was made as", "viewer_saw": "what the viewer saw", "verdict": "same" or '
+                          '"different", "show": "the 2-4 visible parts that make the thing it was made as '
+                          'recognisable, a few words"}',
+                          f"Made as: {name}\nThe viewer saw: {saw}" + (f" (or maybe: {also})" if also else ""), 0.1)
+    except Exception as exc:                     # no vision model / Ollama / picture
+        log(f"[3d] nobody could look at the model of '{name}' ({exc.__class__.__name__})")
+        return None, ""
+    ok = r.get("verdict") == "same"
+    log(f"[3d] the picture model sees: {saw}{f' / {also}' if also else ''} - {'fine' if ok else 'not'} for '{name}'")
+    show = r.get("show") or ""
+    return ok, (", ".join(map(str, show)) if isinstance(show, list) else str(show))[:100]
+
+
+def make(kind, looks, comfy_cfg, out_glb, seed=None, faces=FACES, log=print, ollama=None, flying=False):
+    """Draw it, make it 3D and blocky, look at it (a model nobody would recognise is drawn once more, another way).
+    Returns {"motion": ..., "checked": True, or None when nobody could look} with the model at out_glb, or None (not
+    set up / failed / not recognisable twice - the caller makes its own shape)."""
     url, why = ready(comfy_cfg)
     if not url:
         log(f"[3d] no local 3D model for '{kind}': {why}")
         return None
+    moves = motion(kind)
+    if moves == "flyer" and not flying:          # standing birds keep their wings folded
+        moves = ""
+    seed = seed if seed is not None else int(time.time()) % 100000
+    looks = looks or kind.replace("_", " ")
+    out_glb = Path(out_glb)
+    drawing, painted = out_glb.with_suffix(".drawing.png"), out_glb.with_suffix(".painted.glb")
+    asked = looks
     try:
-        png = draw(url, kind, looks, comfy_cfg, seed)
-        Path(out_glb).parent.mkdir(parents=True, exist_ok=True)
-        Path(out_glb).with_suffix(".drawing.png").write_bytes(png)
-        return run(url, png, out_glb, seed, faces, log)
+        out_glb.parent.mkdir(parents=True, exist_ok=True)
+        for attempt in (1, 2):
+            png = draw(url, kind, asked, comfy_cfg, seed, MOVING_VIEW.get(moves, VIEW))
+            drawing.write_bytes(png)
+            run(url, png, painted, seed, log=log)
+            can = blocky(painted, drawing, out_glb, faces, moves, log)
+            ok, show = judge(out_glb, f"flying {kind}" if flying else kind, looks, ollama or {}, log)
+            if ok is not False:
+                return {"motion": can, "checked": ok}
+            if attempt == 1:                     # said as what to show: a picture model ignores "not"
+                seed += 7919
+                asked = f"{looks}, instantly recognisable as a {kind.replace('_', ' ')}" + \
+                    (f", clearly showing {show}" if show else "")
+        log(f"[3d] nobody would recognise the model of '{kind}' - not used")
     except Exception as exc:
         log(f"[3d] couldn't make a 3D model of '{kind}' ({exc.__class__.__name__}: {str(exc)[:160]}) - "
             "making it from shapes instead")
-        return None
+    return None
 
 
 if __name__ == "__main__":                       # python pipeline/model3d.py "rubber duck" "a yellow rubber duck" out.glb
     import sys
     import settings as S
-    print(make(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else "", S.load_settings().get("comfy"),
-               sys.argv[3] if len(sys.argv) > 3 else f"{sys.argv[1].replace(' ', '_')}.glb"))
+    cfg = S.load_settings()
+    print(make(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else "", cfg.get("comfy"),
+               sys.argv[3] if len(sys.argv) > 3 else f"{sys.argv[1].replace(' ', '_')}.glb", ollama=cfg.get("ollama")))

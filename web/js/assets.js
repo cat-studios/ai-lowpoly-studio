@@ -368,7 +368,7 @@ function propCard(p) {
       <div class="asset-meta">
         ${p.height ? `<span class="chip">↕ ${(+p.height).toFixed(p.height < 1 ? 2 : 1)} m</span>` : ""}
         <span class="chip">${ON_ICON[p.on] || p.on}</span>
-        ${p.made ? `<span class="chip good" title="Made by TRELLIS 2 - in Assets → Imported → Made 3D">🧊 real 3D</span>` : ""}
+        ${p.made ? `<span class="chip good" title="Made by TRELLIS 2 - in Assets → Imported → Made 3D">🧊 real 3D${p.made_unchecked ? " · not checked" : ""}</span>` : ""}
         ${p.verified ? `<span class="chip good" title="You checked it yourself - the AI's score doesn't count">✅ verified${p.look_score ? ` (AI: ${p.look_score}/10)` : ""}</span>`
           : p.look_score ? `<span class="chip ${p.checked === false ? "warn" : ""}" title="The picture model's look score">${p.checked === false ? "⚠" : "✓"} ${p.look_score}/10</span>` : ""}
         ${used ? `<span class="chip good">in ${used} set${used > 1 ? "s" : ""}</span>` : `<span class="chip dim">not in a set</span>`}

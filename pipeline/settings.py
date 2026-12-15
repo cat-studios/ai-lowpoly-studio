@@ -192,7 +192,7 @@ DEFAULTS = {
     # ComfyUI: "required" = always texture sets (pictures + floor + walls/sky), "auto" = only when a set
     # has picture props, "off" = never. ComfyUI Desktop listens on 8666 (comfy.find_server also tries 8188...)
     # real 3D models made on this PC (model3d.py): a drawing -> TRELLIS 2 in ComfyUI -> a low-poly GLB in "Made 3D"
-    "model3d": {"on": True, "faces": 3000},
+    "model3d": {"on": True, "faces": 500, "faces_v": 2},
     "comfy": {"mode": "auto", "url": "http://127.0.0.1:8666", "checkpoint": "", "steps": 20, "cfg": 6.5,
               "texture_size": 128, "style": "low poly retro game texture, simple shapes, flat colors"},
 }
@@ -305,6 +305,9 @@ def load_settings():
         out.setdefault("look", {})["line_flash"] = False
         b = out.setdefault("branding", {})
         b["end_seconds"] = min(float(b.get("end_seconds") or 2), 2.0)
+    m = out["model3d"]
+    if (data.get("model3d") or {}).get("faces_v", 1) < 2 and m["faces"] == 3000:
+        m["faces"] = 500       # the old default (2026-12-15: blocky models); a picked value stays, as with pause_v
     o = out.get("ollama") or {}
     for k in ("url", "model", "vision_model", "design_url", "design_model"):
         if isinstance(o.get(k), str):     # typed by hand: " qwen3-coder-next:latest" was "no such model" on the server

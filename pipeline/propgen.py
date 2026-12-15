@@ -739,16 +739,52 @@ def _save(d):
     f.write_text(json.dumps(d, indent=1), encoding="utf-8")
 
 
+def _make_model(kind, looks, comfy_cfg, log=print, flying=False, keep_unchecked=False):
+    """Made by model3d (drawn, TRELLIS 2, blocky, looked at) and added to the Made 3D pack: its record, or None. A model
+    nobody could look at isn't used, unless you asked for it yourself (keep_unchecked)."""
+    import tempfile
+    import imported
+    import model3d
+    import settings as S
+    cfg = S.load_settings()
+    with tempfile.TemporaryDirectory() as tmp:
+        glb = Path(tmp) / f"{kind}.glb"
+        got = model3d.make(kind, looks, comfy_cfg, glb, faces=int(cfg["model3d"]["faces"]), log=log,
+                           ollama=cfg.get("ollama"), flying=flying)
+        if not got or not got["checked"] and not keep_unchecked:
+            return None
+        if flying and not got["motion"]:
+            log(f"[3d] the flying '{kind}' has no wings to beat - not used")
+            return None
+        return imported.add_made(f"flying_{kind}" if flying else kind, glb, looks, log, **got)
+
+
+def flying_def(kind, looks, comfy_cfg, log=print):
+    """The flying version of a bird / bat / butterfly / dragon, wings out and able to beat (blender_cast): its own Made 3D
+    model, made the first time a video makes one fly. None = can't: the standing one flies as before."""
+    import imported
+    kind = re.sub(r"^flying_", "", slug(kind))
+    rec = next((m for p in imported.packs() if p["id"] == imported.MADE_PACK for m in p.get("models", [])
+                if m.get("motion") == "flyer" and m.get("status") == "ok" and slug(m["name"]) == f"flying_{kind}"), None)
+    rec = rec or (_make_model(kind, looks, comfy_cfg, log, flying=True) if _make_3d_on(comfy_cfg) else None)
+    d = imported.model_def(rec["id"], kind, looks) if rec else None
+    return dict(_real_size(d, kind, looks, log), made_3d=True) if d else None
+
+
+def _make_3d_on(comfy_cfg):
+    try:
+        import settings as S
+        return bool(S.load_settings()["model3d"]["on"] and comfy_cfg and not _preview())
+    except Exception:
+        return False
+
+
 def made_3d(kind, looks, comfy_cfg, log=print):
     """Settings -> AI tools -> "Make real 3D models on this PC" (model3d.py: Z-Image draws it, TRELLIS 2 makes it 3D):
     a new prop becomes a low-poly GLB in the "Made 3D" pack and is used like an imported model - this time and every
-    later time (imported models come first). None = off, ComfyUI / TRELLIS 2 missing, or it failed: shapes instead."""
-    try:
-        import settings as S
-        on = (S.load_settings().get("model3d") or {}).get("on", False)
-    except Exception:
-        on = False
-    if not on or not comfy_cfg or _preview():
+    later time (imported models come first). None = off, ComfyUI / TRELLIS 2 missing, it failed, or the picture model
+    didn't recognise it: shapes instead."""
+    if not _make_3d_on(comfy_cfg):
         return None
     try:                         # vague words ("bundle", "recap", "the real answer") came out as rainbow blobs,
         import visual_plan       # production 2026-12-06 - only things the studio can name are modelled
@@ -758,14 +794,9 @@ def made_3d(kind, looks, comfy_cfg, log=print):
             return None
     except ImportError:
         pass
-    import tempfile
     import imported
-    import model3d
-    faces = int((S.load_settings().get("model3d") or {}).get("faces", model3d.FACES))
-    with tempfile.TemporaryDirectory() as tmp:
-        log(f"[3d] making a real 3D model of '{kind}' on this PC (a drawing, then TRELLIS 2 - a minute or two)")
-        glb = model3d.make(kind, looks, comfy_cfg, Path(tmp) / f"{kind}.glb", faces=faces, log=log)
-        rec = imported.add_made(kind, glb, looks, log) if glb else None
+    log(f"[3d] making a real 3D model of '{kind}' on this PC (a drawing, then TRELLIS 2 - a minute or two)")
+    rec = _make_model(kind, looks, comfy_cfg, log)
     if not rec:
         return None
     d = imported_def(kind, looks, "", log)     # the same path as any imported model: its real height, tiny/giant
@@ -797,7 +828,17 @@ def imported_def(kind, looks="", setting="", log=print):
     except Exception as exc:
         log(f"[props] imported models unavailable ({exc.__class__.__name__}: {str(exc)[:80]})")
         return None
-    if d and d.get("needs_height"):            # not in the size table: ask once how big the real thing is
+    if d:
+        d = _real_size(d, kind, looks, log)
+        log(f"[props] using imported model '{d['name']}' for '{kind}' (from {d['pack']}"
+            + (", the closest model there is)" if d.get("stand_in") else ")"))
+    return d
+
+
+def _real_size(d, kind, looks, log=print):
+    """An imported / Made 3D model's def at the real thing's height, "tiny" / "giant" in its name or looks counted."""
+    import imported
+    if d.get("needs_height"):                  # not in the size table: ask once how big the real thing is
         try:
             import settings as S
             m = next(x for p in imported.packs() for x in p.get("models", []) if x["id"] == d["model"]["id"])
@@ -805,15 +846,12 @@ def imported_def(kind, looks="", setting="", log=print):
                 d = dict(imported.model_def(m["id"], kind, looks), stand_in=d.get("stand_in", False))
         except Exception as exc:
             log(f"[props] size of '{d['name']}' unknown ({exc.__class__.__name__}) - using its file's size")
-    if d:
-        ws = set(re.findall(r"[a-z]+", f"{kind} {looks}".lower().replace("_", " ")))
-        f = 0.25 if ws & {"tiny", "mini", "miniature", "toy", "baby", "pocket"} else \
-            0.55 if ws & {"small", "little", "smol"} else 1.8 if ws & {"giant", "huge", "enormous", "massive"} else 1.0
-        if f != 1.0:
-            d = dict(d, height=round(max(0.08, d["height"] * f), 3), width=round(d["width"] * f, 3),
-                     radius=round(d["radius"] * f, 2))
-        log(f"[props] using imported model '{d['name']}' for '{kind}' (from {d['pack']}"
-            + (", the closest model there is)" if d.get("stand_in") else ")"))
+    ws = set(re.findall(r"[a-z]+", f"{kind} {looks}".lower().replace("_", " ")))
+    f = 0.25 if ws & {"tiny", "mini", "miniature", "toy", "baby", "pocket"} else \
+        0.55 if ws & {"small", "little", "smol"} else 1.8 if ws & {"giant", "huge", "enormous", "massive"} else 1.0
+    if f != 1.0:
+        d = dict(d, height=round(max(0.08, d["height"] * f), 3), width=round(d["width"] * f, 3),
+                 radius=round(d["radius"] * f, 2))
     return d
 
 
@@ -1599,22 +1637,15 @@ def make_real(kind, log=print):
     """Assets -> 🧊 Make it real 3D: the library prop is drawn and made by TRELLIS 2 (model3d.py) into the Made 3D pack;
     the prop keeps its shapes and points at the model ("made"), so every set / video using it gets the real model on
     its next render (and "Use the shapes again" undoes it). True when made."""
-    import imported
-    import model3d
     import settings as S
-    import tempfile
     d = library().get(kind)
     if not d:
         raise SystemExit(f"no prop '{kind}' in the library")
-    cfg = S.load_settings()
-    with tempfile.TemporaryDirectory() as tmp:
-        glb = model3d.make(kind, d.get("looks") or kind.replace("_", " "), cfg["comfy"], Path(tmp) / f"{kind}.glb",
-                           faces=int((cfg.get("model3d") or {}).get("faces", model3d.FACES)), log=log)
-        rec = imported.add_made(kind, glb, d.get("looks", ""), log) if glb else None
+    rec = _make_model(kind, d.get("looks", ""), S.load_settings()["comfy"], log, keep_unchecked=True)
     if not rec:
         log(f"[3d] '{kind}' stays as it was")
         return False
-    d["made"] = {"id": rec["id"], "at": time.time()}
+    d["made"] = {"id": rec["id"], "at": time.time(), **({} if rec.get("checked") else {"unchecked": True})}
     _save(d)
     log(f"[3d] '{kind}' is a real 3D model now - every set using it gets it on its next render")
     return True
