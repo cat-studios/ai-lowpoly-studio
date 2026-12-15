@@ -4283,3 +4283,22 @@ rendered in production). Replaces `TOP` / `LOW_TOP` of the section "Big sentence
 - Status tags take the side the words leave free, keep off faces too (the right side, a little higher, else none for that shot)
   and never show on a macro shot.
 - Not covered: the sparkle's flying specks can cross a face for a few frames. The falling blocks of a place change cover everything.
+
+## POV stays in your eyes, the pat is on your head (2026-12-16, the user: "should be in pov style but has the camera changing,
+like pov style being patted on the head"; `tests/test_reel_styles.py`; the user's own script directed and rendered in dev, NOT
+yet in production). Replaces "POV only every other line" of 2026-12-11.
+- Template `pov`: every shot is the `pov` camera. `autodirect.direct` locks it like selfie and once more after `trips` (a fall
+  too: you look down at her on the floor, checked in stills); only the script's own `[cutaway:]` / `[show:]` leave it. No recap
+  cutaways, no AI scene / cast guesses (make_web), no cat shots of its own (pet), no bookends, and `review.fix_plan` never swaps a
+  POV shot's camera. Jumps become celebrate (Blender lifts the camera to 2.2 m for a jump). Holding things works in POV (mug, cat:
+  stills), so `NO_HOLD_CAMS` lost it.
+- `blender_build`, the `pov` branch of the camera loop: `pov_near` eases her closer (`POV_NEAR` for a pat, `POV_SOFT` on sad /
+  blush / heart lines) and carries on over the cuts; the view breathes (lens shift 0.4 %) and dips with each pat (`TRACKS[..]["pat"]`
+  = how far down the arm really is, so it follows any spring). `pov_up`: she hops = the camera rises first; the camera itself is
+  0.3 higher (its old height was her skirt's hem).
+- `pat`: the arm goes over your head (`pat_up` / `pat_down`; it was a wave at her chest), 0.8 s a pat, head down to you. 8 arm
+  candidates rendered; more twist (rot -1.0) was centred better but went 7 cm into her head (clipcheck).
+- `[sad]` with happy words: `[sad]`, `[angry]`, `[scared]`, `[surprised]` are an action AND a face, `parse_directions` only set the
+  action, the face came from the words ("nya" = happy). Every kind of video. Now the bracket sets both; a second word still wins.
+- End card, every video: `run_episode.end_card_y` = the middle, else the nearest height clear of every face (`text_boxes`).
+  An eye close-up has no room: it stays in the middle.

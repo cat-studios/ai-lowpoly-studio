@@ -418,13 +418,13 @@ FIX_CAMS = {"hidden": ("medium", "waist"), "empty": ("waist", "closeup")}   # th
 
 def fix_plan(ep, issues):
     """{shot index (0-based): camera} for the shots the picture check flagged (she's hidden / missing, mostly empty
-    frame): run_episode renders just those again once with a straight-on camera (--redo-shots)."""
+    frame): run_episode renders just those again once with a straight-on camera (--redo-shots). Not POV shots."""
     plan = {}
     for i in issues:
         cams = FIX_CAMS.get(i.get("kind"))
         for n in i.get("shots") or [] if cams else []:
             k = int(n) - 1
-            if 0 <= k < len(ep["shots"]) and k not in plan:
+            if 0 <= k < len(ep["shots"]) and k not in plan and ep["shots"][k].get("camera") != "pov":
                 plan[k] = next(c for c in cams if c != ep["shots"][k].get("camera") or c == cams[-1])
     return plan
 
