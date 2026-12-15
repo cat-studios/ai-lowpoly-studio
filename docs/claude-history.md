@@ -4301,3 +4301,10 @@ FromAScript; dev render `zz_check_three`)
   cancelled (`comfy.cancel`: it drew on for two more minutes). One slow drawing no longer ends 3D models for the render,
   a second one or a TRELLIS timeout does. The 300 s stayed.
 - `--no-render` makes no new models either (`MAKING["off"]`).
+- Round 4: a colour named for a part ("a rooster with a red comb", the judge's "orange beak") leaves the rest in its
+  real-life colours; one named for the thing ("a purple pigeon") is for all of it (`model3d.colours_asked`).
+- `+pigeon` and `+flying_pigeon` in one script are one bird: the flying name is resolved last, `like` the other one's def.
+- Shapes saved because 3D couldn't be made just then get `want_3d: 2`: two later renders ask `made_3d` again
+  (`propgen.made_after_all`), linked like Make it real 3D. Nothing is used up by previews, passes over a finished render,
+  a reached cap, a second use in one render, or ComfyUI being off. A refusal, ✅ and "Use the shapes again" end it.
+  Props saved before this have no flag, and a prop already inside a saved set isn't asked for (only `design` asks).

@@ -774,6 +774,7 @@ def _make_model(kind, looks, comfy_cfg, log=print, flying=False, keep_unchecked=
         log(f"[3d] no model of '{name}': "
             + (MAKING["off"] or "nobody recognised it before (Assets -> Props: try it again)"))
         return None
+    MAKING.setdefault("tried", set()).add(name)
     try:
         cfg = S.load_settings()
         if not keep_unchecked and not MAKING.get("looks"):
@@ -1038,6 +1039,26 @@ def library_find(kind, lib=None):
     return same[0] if same else None
 
 
+def made_after_all(d, comfy_cfg, log=print):
+    """The library's shapes were made because 3D couldn't be made just then (a busy card, ComfyUI off...): "want_3d" =
+    how many more videos ask again. Its model's def when one was made now, else None. Nothing is used up when nothing
+    would be drawn. Changes and saves d."""
+    import model3d
+    kind = d["kind"]
+    if not d.get("want_3d") or d.get("verified") or MAKING["off"] or kind in MAKING.get("tried", ()) \
+            or not _make_3d_on(comfy_cfg) or not model3d.ready(comfy_cfg)[0]:
+        return None
+    d["want_3d"] -= 1
+    _save(d)                                   # first: a render that's stopped halfway has had its try
+    got = made_3d(kind, d.get("looks", ""), comfy_cfg, log)
+    if got:
+        d["made"] = {"id": got["model"]["id"], "at": time.time()}
+    if got or not d["want_3d"] or kind in refused():
+        d.pop("want_3d")
+        _save(d)
+    return made_def(d) if got else None
+
+
 def design(kind, looks, setting="", ollama=None, log=print, save=True, comfy_cfg=None, use_imported=True):
     """Get the definition for `kind`. The order (the user, 2026-12-04): 1. your imported models and the stock props
     (an imported model named after the thing, then a stock prop, then an imported stand-in), 2. on demand: the prop
@@ -1065,6 +1086,8 @@ def design(kind, looks, setting="", ollama=None, log=print, save=True, comfy_cfg
     if have and have.get("kind") != kind:
         log(f"[props] '{kind}' is the library's '{have['kind']}' (same thing, other describing words)")
     md = made_def(have) if have else None
+    if have and not md and save and not _preview():
+        md = made_after_all(have, comfy_cfg, log)
     if md:                                     # made real 3D on the Assets page: the model, not the shapes
         log(f"[props] reusing '{kind}' from the prop library (its real 3D model)")
         return md
@@ -1135,6 +1158,8 @@ def design(kind, looks, setting="", ollama=None, log=print, save=True, comfy_cfg
         # every made prop - AI shapes or a body template (duck, van, ant) - is looked at; fails twice -> sprite
         d = look_checked(d, kind, looks, setting, ollama, log)
     if save and (d.get("by") == "ollama" or d.get("sprite") or d.get("animal") or d.get("vehicle") or d.get("sign")):
+        if not d.get("sign") and _make_3d_on(comfy_cfg) and _modelable(kind, log) and kind not in refused():
+            d["want_3d"] = 2
         _save(d)
     return d
 
@@ -1239,6 +1264,7 @@ def set_verified(d, on):
     passed - never re-checked, never turned into a sprite by a score, never dropped from a cutaway. Undo = the score
     decides again (an older check is redone on its next use)."""
     if on:
+        d.pop("want_3d", None)
         d.update(verified=True, checked=True, check_v=CHECK_V)
         if d.get("form") != "sprite" and d.get("parts"):
             d["complex"] = False
@@ -1712,6 +1738,7 @@ def make_real(kind, log=print):
     if not rec:
         log(f"[3d] '{kind}' stays as it was")
         return False
+    d.pop("want_3d", None)
     d["made"] = {"id": rec["id"], "at": time.time(), **({} if rec.get("checked") else {"unchecked": True})}
     _save(d)
     log(f"[3d] '{kind}' is a real 3D model now - every set using it gets it on its next render")

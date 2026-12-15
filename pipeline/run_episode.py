@@ -2225,7 +2225,8 @@ def resolve_cast(ep, cfg, log=print):
         for s in ep["shots"]:
             if s.get("events"):
                 s["events"] = [e for e in s["events"] if e.get("who") != who]
-    for who, info in list(cast.items()):
+    # ("flying_pigeon" after "pigeon": it has to look like that one)
+    for who, info in sorted(cast.items(), key=lambda kv: propgen.slug(kv[0]).startswith("flying_")):
         info = dict(info) if isinstance(info, dict) else {}
         if info.get("actor") and info.pop("demo", None):
             # a regular brought on as "+dragon appear object": not a little thing beside her - their real size, a
@@ -2390,7 +2391,10 @@ def resolve_cast(ep, cfg, log=print):
                     and not model3d.flies(who, info.get("looks") or "")
                 if not stands:
                     # in the air: the model with its wings out, beating (a standing bird slid through the sky)
-                    fly = propgen.flying_def(kind, info.get("looks") or "", comfy_cfg, log=lambda m: log("  " + m))
+                    other = next((i["def"] for w, i in cast.items() if w != who and i.get("def")
+                                  and propgen.slug(w) == re.sub(r"^flying_", "", kind)), None)
+                    fly = propgen.flying_def(kind, info.get("looks") or "", comfy_cfg, log=lambda m: log("  " + m),
+                                             like=other) or other
             if not fly and (not real or real.get("stand_in")) and not wants_generated and kind not in setgen.PROPS:
                 stock = propgen.stock_for(kind, info.get("looks") or "", log=lambda m: log("  " + m))
             if fly:

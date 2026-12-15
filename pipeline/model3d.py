@@ -272,18 +272,31 @@ def like_colours(mine, theirs):
     return [out[tuple(c)] for c, _ in mine]
 
 
+def colours_asked(name, looks):
+    """Real-life colours, except what the words name: "a red comb" is one part of a rooster, "a purple pigeon" is purple
+    all over (asked for both, it got red feet)."""
+    import propwords as PW
+    thing, real = name.split()[-1], NATURAL.format(name=name)
+    said = PW.words(f"{name} {looks}")
+    colours = PW.COLOURS - LIGHTNESS - {thing}               # (not the thing itself: an orange, a rose, a traffic light)
+    if not set(said) & colours:
+        return real
+    for i in (i for i, w in enumerate(said) if w == thing):
+        while i and said[i - 1] in PW.DESCRIBING:
+            i -= 1
+            if said[i] in colours:
+                return "in exactly the colors named"
+    return "in the colors named, everything else " + real
+
+
 def draw(url, name, looks, cfg, seed=None, view=VIEW):
     """The object drawn by Z-Image (the same image model as the sprites), 1024 px, plain background."""
     st = comfy.status(url)
     if not st.get("ok") or not st.get("models"):
         raise RuntimeError("ComfyUI has no image model to draw with")
     model = next((m for m in st["models"] if m["name"] == (cfg or {}).get("checkpoint")), None) or st["models"][0]
-    import propwords
     name = name.replace("_", " ")
-    # (not the thing itself: an orange, a rose, a traffic light)
-    named = set(propwords.words(f"{name} {looks}")) & propwords.COLOURS - LIGHTNESS - {name.split()[-1]}
-    prompt = DRAW_PROMPT.format(looks=looks or name, name=name, view=view,
-                                colors="in exactly the colors named" if named else NATURAL.format(name=name))
+    prompt = DRAW_PROMPT.format(looks=looks or name, name=name, view=view, colors=colours_asked(name, looks))
     return comfy.txt2img(url, prompt, model, 1024, 1024, steps=int((cfg or {}).get("steps", 20)),
                          cfg=float((cfg or {}).get("cfg", 6.5)), seed=seed)
 
