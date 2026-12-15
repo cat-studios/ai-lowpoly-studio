@@ -367,22 +367,32 @@ def _row(items, lo, hi, taken, gap, over=0.0, row=ROW):
     return out
 
 
-def _is_room(rec):
-    """Is a set the AI dressed really the kind of room its base is? "Inside A Stomach" only borrowed the kitchen."""
-    base = str(rec.get("theme")).removeprefix("base:")
-    if base == rec.get("theme"):
-        return True
+def kind_of(rec):
+    """Which list of ROOMS a set gets, "" for none: a ready place its own. A set the AI dressed: the place its name ends
+    in ("Holiday Dining Room" on the bedroom base), else its base's, when it really is that kind of room - "Inside A
+    Stomach" only borrowed the kitchen."""
+    theme = str(rec.get("theme") or "")
+    base = theme.removeprefix("base:")
+    if base == theme:
+        return KIND.get(theme.removeprefix("ready:"), "")
+    import ready_sets
     import set_bases
+    name, about = (re.findall(r"[a-z]+", str(rec.get(k) or "").lower()) for k in ("name", "description"))
+    if NO_ROOM & set(name):
+        return ""
+    for pid, place in sorted(ready_sets.PLACES.items(), key=lambda kv: -len(kv[1]["name"])):      # longest name first
+        words = re.findall(r"[a-z]+", place["name"].lower())
+        if pid in KIND and name[-len(words):] == words:
+            return KIND[pid]
     own = set(set_bases.BASES[base]["words"].split()) - LOOSE | ALSO.get(base, set())
-    name, about = (set(re.findall(r"[a-z]+", str(rec.get(k) or "").lower())) for k in ("name", "description"))
-    return not name & NO_ROOM and bool((name | about) & own)
+    return KIND.get(theme, "") if own & {*name, *about} else ""
 
 
 def furnish(rec):
     """recipe["surround"] = {"defs": {key: prop def}, "props": [{kind, pos, rot, z, scale, wall}]} for an indoor room we
     know (KIND); anything else comes back unchanged."""
-    spec = ROOMS.get(KIND.get(str(rec.get("theme") or "").removeprefix("ready:"), ""))
-    if not spec or not _is_room(rec) or not rec.get("indoor") or rec.get("air") or rec.get("map") or rec.get("pattern"):
+    spec = ROOMS.get(kind_of(rec))
+    if not spec or not rec.get("indoor") or rec.get("air") or rec.get("map") or rec.get("pattern"):
         return rec
     import setgen
     hw, hd = (float(v) / 2 for v in rec.get("room") or (14.0, 12.0))

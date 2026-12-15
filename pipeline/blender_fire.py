@@ -151,7 +151,8 @@ def _props_named(name):
     """The set's prop roots of a kind ("window" finds base_window_l0 too), nearest to her first."""
     rx = re.compile(rf"^(imp_|base_|souv_)?[a-z0-9_]*{re.escape(name)}[a-z0-9_]*?\d+$")
     roots = [o for o in bpy.data.objects
-             if o.type == "EMPTY" and o.parent is None and not o.name.startswith("cast_") and rx.match(o.name)]
+             if o.type == "EMPTY" and o.parent is None and rx.match(o.name)
+             and not o.name.startswith(("cast_", "around_"))]       # around_: blender_rooms, off camera most shots
     her = B.char_loc.get(1, Vector())
     roots.sort(key=lambda o: (o.matrix_world.translation - her).length)
     return roots[:MAX_PROPS]

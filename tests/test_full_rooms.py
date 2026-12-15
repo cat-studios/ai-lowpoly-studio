@@ -130,6 +130,26 @@ class Round2(unittest.TestCase):
                                   ("bedroom", "Gamer Den", "A cluttered bedroom repurposed as a gaming den.")):
             self.assertIn("surround", F.furnish(rec(base, name, about)), name)
 
+    def test_a_set_named_after_a_place_gets_its_list(self):
+        for base, name, kind in (("bedroom", "Holiday Dining Room", "living"),
+                                 ("living_room", "Apartment Hallway", "hallway"), ("classroom", "Antique Study", "study"),
+                                 ("kitchen", "Kitchen", "kitchen"),
+                                 ("scifi", "Synapse Hallway", ""), ("bedroom", "Dining Room Of The Sea", "")):
+            self.assertEqual(F.kind_of({"theme": "base:" + base, "name": name, "description": "A place."}), kind, name)
+
+    def test_fire_never_takes_the_things_round_the_room(self):
+        from types import SimpleNamespace as N
+        from unittest import mock
+        stubs = {"bpy": mock.MagicMock(), "mathutils": mock.MagicMock()}
+        spot = mock.MagicMock(**{"__sub__.return_value": N(length=1)})
+        sys.modules.pop("blender_fire", None)
+        with mock.patch.dict(sys.modules, stubs):
+            import blender_fire as fire
+        stubs["bpy"].data.objects = [N(name=n, type="EMPTY", parent=None, matrix_world=N(translation=spot))
+                                     for n in ("around_window_3", "base_window_l0", "cast_window1", "around_7")]
+        fire.B = N(char_loc={1: spot})
+        self.assertEqual([o.name for o in fire._props_named("window")], ["base_window_l0"])
+
     def test_the_rim_light_stays_behind_her(self):
         import math
         import blender_lights as L
