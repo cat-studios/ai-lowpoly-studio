@@ -4000,3 +4000,14 @@ NOT yet rendered in production)
   up her skirt. `HEADROOM` = a lens shift on close cameras (her head began at 40 % under bare wall).
 - `settings.write_json`: temp name per thread + retries; `ideas.save` uses it (two threads: "Access is denied" lost a video).
 - The picture check logs Ollama's reason when it fails (14 batches said only "HTTPError"; cause unknown).
+
+- Production check of the fixes above (`zz_test_overnight`, 2026-12-15): jumps, captions, no empty stage, an imported
+  clock for `[show: clock]`, the neighbour on screen at their first line - all fine.
+
+## Whole ideas from a statement (2026-12-15, the user: "generate whole video ideas based off a statement like Mr fusion
+... is possible in real life"; `tests/test_ideas_generate.py`; browser-checked in dev; NOT yet rendered)
+- Ideas page -> Your own idea -> textarea `#id-state` + "✨ Make video ideas" = `POST /api/ideas/generate {statement,
+  count}` -> `ideas.from_statement`: a Wikipedia lookup, then one call (`STATEMENT`: what the named things are, what's
+  true, 5 ideas with title / kind / hook / steps / ending). Source `mine`, `where` = the statement, `titles` filled; the
+  outline + "Keep it honest: <truth>" is the idea's `angle`, which the editor, batch and auto-make already give the
+  writer. Answers `truth`, shown as "Is it true?" under the box. No trend filter on the user's own words.

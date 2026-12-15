@@ -79,15 +79,21 @@ def handle(h, method, parts, *, submit, Job, root, jobs):
     if method == "POST" and arg == "generate":     # ✨ Generate ideas: the AI makes some up (no trending source)
         import settings as S
         b = h.body_json() or {}
-        db = ideas.load()
+        db, truth = ideas.load(), ""
+        statement = " ".join(str(b.get("statement") or "").split())[:500]     # 💭 whole ideas from a statement
         try:
-            made = ideas.invent(S.load_settings()["ollama"], max(1, min(12, int(b.get("count") or 8))),
-                                " ".join(str(b.get("theme") or "").split())[:120], [i["topic"] for i in db["ideas"][:60]])
+            if statement:
+                made, truth = ideas.from_statement(S.load_settings()["ollama"], statement,
+                                                   max(1, min(8, int(b.get("count") or 5))))
+                db = ideas.load()                        # it took a while: what was starred meanwhile is kept
+            else:
+                made = ideas.invent(S.load_settings()["ollama"], max(1, min(12, int(b.get("count") or 8))),
+                                    " ".join(str(b.get("theme") or "").split())[:120], [i["topic"] for i in db["ideas"][:60]])
         except (OSError, ConnectionError) as e:          # Ollama off / unreachable (urllib errors are OSErrors)
             return h.send_json({"error": f"The AI isn't reachable - is Ollama running? ({e.__class__.__name__})"}, 503)
         new = [ideas.add(db, it) for it in made]
         ideas.save(db)
-        return h.send_json({"ideas": new})
+        return h.send_json({"ideas": new, "truth": truth})
     if method == "POST" and not arg:
         b = h.body_json() or {}
         topic = " ".join(str(b.get("topic") or "").split())[:80]

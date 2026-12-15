@@ -657,6 +657,49 @@ def invent(ollama, count=8, theme="", known=()):
     return out[:count]
 
 
+STATEMENT = (
+    "The user gives you a statement. Turn it into complete ideas for short, funny animated videos for adults, where a "
+    "cute cartoon catgirl talks to the camera. First say what the things it names are (a person, a machine, a film "
+    "prop, a place...) and stay true to that in every idea. Then judge the statement honestly: what is true, and what is wrong or "
+    "exaggerated (say so plainly - never repeat a false claim as a fact). Then the ideas: every one is about THIS "
+    "statement, each from a clearly different side (how it would work, what goes wrong, what it would be like at home, "
+    "a comparison, a myth check, a story...). The steps follow from each other and use real details. Write about the "
+    "subject only - never mention the catgirl. Reply with JSON only: {\"names\": \"what each named thing is\", \"truth\": \"what's right and what isn't, 1-2 "
+    "short sentences\", \"ideas\": [{\"title\": \"a catchy video title, 4-10 words\", \"template\": \""
+    + "|".join(TEMPLATE_IDS) + "\", \"hook\": \"the first spoken line, 8 words at most\", \"steps\": [\"3 to 5 "
+    "short steps, each a plain point of the video (no 'she explains', no film clips or montages)\"], \"ending\": \"the funny or surprising last line\"}]}")
+
+
+def from_statement(ollama, statement, count=5, log=print):
+    """Whole video ideas from something the user claims ("Mr. Fusion is possible because of D-D fusion"): title, kind,
+    hook, steps and ending each. The outline is the idea's `angle`, which every writer already gets. The user's own
+    words: no trend filter - the writer's own hate / explicit checks still apply."""
+    import llm
+    import llm_lines
+    import llm_writer
+    facts = llm_writer.research(statement, log, ollama["url"], ollama["model"])[1]
+    r = llm.chat_json(ollama["url"], ollama["model"], STATEMENT, f"Statement: {statement}\nMake {count} ideas."
+                      + (f"\nFacts from Wikipedia:\n{facts[:1500]}" if facts else ""), 0.8)
+    r = r if isinstance(r, dict) else {}
+    line = lambda x: re.sub(r"\s+", " ", x.replace(";", ",")).strip() if isinstance(x, str) else ""
+    truth, out = line(r.get("truth"))[:300], []
+    for x in r.get("ideas") if isinstance(r.get("ideas"), list) else []:
+        if not isinstance(x, dict) or not line(x.get("title")):
+            continue
+        steps = [line(s).rstrip(".") for s in (x.get("steps") if isinstance(x.get("steps"), list) else []) if line(s)][:5]
+        angle = " ".join(p for p in (
+            f"Opens with: \"{line(x.get('hook'))}\"" if line(x.get("hook")) else "",
+            "Then: " + "; ".join(steps) + "." if steps else "",
+            f"Ends with: \"{line(x.get('ending'))}\"" if line(x.get("ending")) else "",
+            f"Keep it honest: {truth}" if truth else "") if p)[:1000]
+        title = line(x["title"]).strip('"')[:90]
+        if llm_lines.is_hate(f"{title} {angle}") or llm_lines.is_explicit(f"{title} {angle}"):
+            continue
+        out.append({"topic": title, "titles": [title], "angle": angle, "source": "mine", "where": statement[:70],
+                    "template": x.get("template") if x.get("template") in TEMPLATE_IDS else "what_if"})
+    return out[:count], truth
+
+
 # --------------------------------------------------------------------------- the database
 def load():
     try:
@@ -700,7 +743,7 @@ def add(db, idea, log=print):
             "template": idea.get("template", "what_if"), "source": idea.get("source", "mine"),
             "region": idea.get("region", ""), "trend": idea.get("trend", ""), "url": idea.get("url"),
             "where": idea.get("where", ""), "added": time.time(), "seen": time.time(), "starred": False, "hidden": False, "used": [],
-            "titles": []}
+            "titles": list(idea.get("titles") or [])}
     db["ideas"].insert(0, idea)
     return idea
 
