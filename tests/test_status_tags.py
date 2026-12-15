@@ -114,7 +114,7 @@ class Status(unittest.TestCase):
 
     def test_not_over_her_eyes(self):
         s, t = one_line("macro", hud=tag("NIGHT 1"))
-        self.assertEqual(rows(ass(s, t), "NIGHT 1"), [])                  # the text is at the top, the rest is her face
+        self.assertEqual(rows(ass(s, t), "NIGHT 1"), [])                  # her face is all there is
 
     def test_gone_when_the_end_card_comes(self):
         s, t = one_line("medium", "medium", hud=tag("NIGHT 1", "NIGHT 2"))

@@ -23,7 +23,40 @@ def shots_of(*lines, camera="medium", talk=2.0):
 
 def plan(*lines, **kw):
     s, t = shots_of(*lines, **kw)
-    return ST.plan(s, t, RES, "Arial Black", SMALL, 0.15, ("closeup",))
+    return ST.plan(s, t, RES, "Arial Black", SMALL, 0.15)
+
+
+def reach(w, at):
+    """A word's rectangle (left, top, right, bottom) in pixels at time `at`: the pop and the stamp's landing included."""
+    wide, high, age = fonts.text_width(w["text"], "Arial Black", w["size"]), w["size"], at - w["t"]
+    cx, cy, grow = w["x"] + wide / 2, w["y"] + high / 2, 1.0
+    if w["role"] == "big" and age < 0.24:
+        grow = 1.12
+    if w["role"] == "stamp":
+        grow, wide = 1.6 if age < 0.12 else 1.0, wide + 10
+        wide, high = wide + high * 0.07, high + wide * 0.07                    # tilted 4 degrees
+    return (cx - wide * grow / 2 - 1, cy - high * grow / 2 - 1, cx + wide * grow / 2 + 1, cy + high * grow / 2 + 1)
+
+
+def covered(words, boxes):
+    """Every (word, time) where a word touches a face, checked each hundredth of a second."""
+    W, H = RES
+    out = []
+    for w in words:
+        for k in range(int(round((w["end"] - w["t"]) * 100))):
+            at = w["t"] + k / 100
+            x0, y0, x1, y1 = reach(w, at)
+            out += [(w["text"], round(at, 2)) for t0, t1, l, _, top, r, chin in boxes
+                    if t0 <= at < t1 and x0 < r * W and x1 > l * W and y0 < chin * H and y1 > top * H]
+    return out
+
+
+def tops(words):
+    """Where the block's first row is, per block and shown place."""
+    out = {}
+    for w in words:
+        out.setdefault(w["block"], w["y"])
+    return list(out.values())
 
 
 class Width(unittest.TestCase):
@@ -92,20 +125,15 @@ class Plan(unittest.TestCase):
             self.assertLessEqual(x["x"] + fonts.text_width(x["text"], "Arial Black", x["size"]), 216 * 0.95 + 1, x)
 
     def test_long_line_makes_blocks_of_four_lines(self):
-        w = plan("Security researchers gave several agents two whole hours to break into a fake cloud "
-                 "setup they built to be hacked by everyone", talk=8.0)
+        s, t = shots_of("Security researchers gave several agents two whole hours to break into a fake cloud "
+                        "setup they built to be hacked by everyone", talk=8.0)
+        t["shots"][0]["n"] = 200
+        w = ST.plan(s, t, RES, "Arial Black", SMALL, 0.15)
         blocks = {}
         for x in w:
             blocks.setdefault(x["block"], set()).add(x["y"])
         self.assertGreater(len(blocks), 1)
         self.assertTrue(all(len(ys) <= 4 for ys in blocks.values()))
-
-    def test_close_shot_in_the_middle_keeps_one_place(self):
-        s, t = shots_of("Your nose picks", "your perfect", "match today")
-        for x, cam in zip(s, ("medium", "closeup", "medium")):
-            x.update(beat_group=1, camera=cam)
-        w = ST.plan(s, t, RES, "Arial Black", SMALL, 0.15, ("closeup",))
-        self.assertEqual({x["low"] for x in w if x["block"] == w[0]["block"]}, {True})
 
     def test_word_times_from_the_voice(self):
         s, t = shots_of("Your nose picks your match")
@@ -157,6 +185,156 @@ def built(text):
     sec = lambda t: sum(float(x) * m for x, m in zip(t.split(":"), (3600, 60, 1)))
     rows = [ln.split(",", 9) for ln in text.splitlines() if ln.startswith("Dialogue:") and ",Build," in ln]
     return [(sec(r[1]), sec(r[2]), r[9]) for r in rows]
+
+
+WIDE, CLOSE = (0.42, 0.3, 0.34, 0.58, 0.41), (0.2, 0.1, 0.2, 0.8, 0.58)
+LOW_CAM, MEDIUM = (0.38, 0.2, 0.23, 0.62, 0.32), (0.36, 0.17, 0.25, 0.64, 0.37)
+
+
+class Faces(unittest.TestCase):
+    """The words never touch a face, and sit as near the middle as it lets them."""
+
+    def placed(self, boxes, *lines, group=False, talk=2.0):
+        s, t = shots_of(*lines, talk=talk)
+        for x in s if group else ():
+            x["beat_group"] = 1
+        w = ST.plan(s, t, RES, "Arial Black", SMALL, 0.15, boxes)
+        self.assertEqual(covered(w, boxes), [])
+        self.assertTrue({x["text"] for x in w} >= {x for ln in lines for x in ln.split()})          # nothing left out
+        self.assertGreaterEqual(min(x["size"] for x in w), RES[1] * 0.042)
+        return w
+
+    def one_place(self, w):
+        self.assertFalse([x for x in w if x["still"]])
+        self.assertEqual(len(set(tops([x for x in w if x["line"] == 0]))), 1)
+
+    def test_no_face_is_the_middle(self):
+        w = self.placed((), "Your nose picks your perfect match")
+        self.one_place(w)
+        top, bottom = min(x["y"] for x in w), max(x["y"] + x["size"] for x in w)
+        self.assertAlmostEqual((top + bottom) / 2, RES[1] / 2, delta=3)
+
+    def test_every_row_is_centred(self):
+        rows = {}
+        for x in self.placed((), "Your nose picks your perfect match today because the toaster said so"):
+            rows.setdefault((x["block"], x["y"]), []).append(x)
+        self.assertGreater(len(rows), 2)
+        for r in rows.values():
+            right = r[-1]["x"] + fonts.text_width(r[-1]["text"], "Arial Black", r[-1]["size"])
+            self.assertAlmostEqual((r[0]["x"] + right) / 2, RES[0] / 2, delta=RES[0] * 0.04)
+
+    def test_push_in(self):
+        grow = [(k / 10, k / 10 + 0.2, 0.4 - k * 0.008, 0.3 - k * 0.008, 0.34 - k * 0.006, 0.6 + k * 0.008, 0.42 + k * 0.006)
+                for k in range(25)]
+        self.one_place(self.placed(grow, "Your nose picks your perfect match"))
+
+    def test_jump(self):
+        up = [0.16 * max(0, 1 - abs(k - 12) / 6) for k in range(25)]
+        self.one_place(self.placed([(k / 10, k / 10 + 0.2, 0.4, 0.3 - u, 0.34 - u, 0.6, 0.45 - u) for k, u in enumerate(up)],
+                                   "Now it burns both sides and everything else"))
+
+    def test_two_shot(self):
+        self.one_place(self.placed([(0, 2.5, 0.1, 0.22, 0.3, 0.4, 0.42), (0, 2.5, 0.6, 0.15, 0.22, 0.9, 0.38)],
+                                   "We both know that this toaster started everything"))
+
+    def test_wide_to_close_cut(self):
+        w = self.placed([(0, 2.5, *WIDE), (2.5, 5, *CLOSE)], "First you see everything from far", "then suddenly my face is here",
+                        group=True)
+        self.one_place(w)
+
+    def test_four_rows_on_a_medium_shot(self):
+        w = self.placed([(0, 2.5, *MEDIUM)], "Wait what why does my toaster always burn one side")
+        self.assertEqual(len({x["y"] for x in w}), 4)
+        self.one_place(w)
+        self.assertEqual({x["size"] for x in w if x["role"] == "plain"}, {RES[1] * ST.WORD})
+        self.assertGreater(min(x["y"] for x in w), 0.37 * RES[1])            # below her chin: nearest the middle
+
+    def test_low_camera(self):
+        self.one_place(self.placed([(0, 2.5, *LOW_CAM)], "It looked down at me like a tiny angry king"))
+
+    def test_from_afar_it_sits_just_over_her_ears(self):
+        w = self.placed([(0, 2.5, *WIDE)], "Seriously this toaster is being so dramatic")
+        self.assertAlmostEqual(max(x["y"] + x["size"] for x in w), 0.3 * RES[1], delta=8)
+
+    def test_the_stamp_lands_clear_of_her(self):
+        lines = ("Birds are weird", "Nobody knows why they sing", "But here comes the twist", "So now you know")
+        w = self.placed([(0, 10, *CLOSE)], *lines)
+        self.assertIn("stamp", {x["role"] for x in w})
+
+    def test_the_place_moves_only_at_a_cut_that_forces_it(self):
+        up, down = (0.2, 0.05, 0.08, 0.8, 0.55), (0.2, 0.4, 0.42, 0.8, 0.95)
+        w = self.placed([(0, 2.5, *up), (2.5, 5, *down)], "Your nose picks", "your perfect match", group=True)
+        again = [x for x in w if x["still"]]
+        self.assertEqual([x["text"] for x in again], ["Your", "nose", "picks"])
+        self.assertEqual({x["t"] for x in again}, {2.5})
+        self.assertEqual({x["end"] for x in w if x["t"] < 2.5}, {2.5})
+        lines = ST.ass_lines(again, RES, "Arial Black")
+        self.assertEqual(len(lines), 3)
+        self.assertFalse([ln for ln in lines if r"\t(" in ln or r"\blur" in ln])           # already there: it doesn't land again
+        self.assertEqual(len(ST.sparkles(w)), 1)
+
+    def test_little_room_means_fewer_smaller_words_not_tiny_ones(self):
+        w = self.placed([(0, 2.5, 0.05, 0.16, 0.17, 0.95, 0.9)], "Your nose picks your perfect match")
+        self.assertGreater(len({x["block"] for x in w}), 1)
+
+    def test_a_face_that_fills_the_frame_is_left_alone(self):
+        s, t = shots_of("Your nose picks your perfect match")
+        self.assertEqual(ST.plan(s, t, RES, "Arial Black", SMALL, 0.15, [(0, 2.5, 0, 0, 0, 1, 1)]), [])
+
+
+class Boxes(unittest.TestCase):
+    """run_episode.text_boxes: what Blender measured, else the camera."""
+
+    def boxes(self, face=None, **shot):
+        s, t = shots_of("Your nose picks your perfect match")
+        s[0].update(shot)
+        if face is not None:
+            t["shots"][0]["face"] = face
+        return R.text_boxes({}, s, t)
+
+    def test_measured_faces_of_everyone(self):
+        b = self.boxes({"main": [[0, 0.4, 0.2, 0.25, 0.6, 0.4], [30, 0.4, 0.3, 0.35, 0.6, 0.5]], "mom": [[0, 0.1, 0.2, 0.25, 0.2, 0.4]]})
+        self.assertEqual(len(b), 3)
+        self.assertEqual((b[0][0], b[1][1]), (0.0, 2.5))                         # no moment between two samples is left out
+        self.assertGreaterEqual(b[0][1], b[1][0])
+        self.assertLess(b[0][4], 0.25)
+        self.assertGreater(b[0][6], 0.4)
+
+    def test_a_held_last_frame_keeps_its_face(self):
+        (b,) = self.boxes({"main": [[0, 0.4, 0.2, 0.25, 0.6, 0.4]]})        # measured up to frame 0, shown for 2.5 s
+        self.assertEqual(b[1], 2.5)
+
+    def test_nobody_in_the_picture(self):
+        self.assertEqual(self.boxes({}), [])
+
+    def test_an_older_render_goes_by_the_camera(self):
+        for cam in R.FACE_AT:
+            (b,) = self.boxes(camera=cam)
+            self.assertEqual(b[:2], (0.0, 2.5))
+            w = plan_with(b)
+            self.assertTrue(w, cam)
+            self.assertEqual(covered(w, [b]), [], cam)
+
+    def test_a_cutaway_keeps_its_subject(self):
+        for face in (None, {}):
+            ((_, _, _, _, top, _, end),) = self.boxes(face, cutaway="a toaster")
+            self.assertTrue(top < 0.5 < end)
+
+    def test_the_fisheye_bulge_makes_the_face_bigger(self):
+        face = {"main": [[0, 0.3, 0.25, 0.3, 0.7, 0.7]]}
+        (a,), (b,) = self.boxes(face), self.boxes(face, camera="fisheye")
+        self.assertTrue(b[2] < a[2] and b[4] < a[4] and b[5] > a[5] and b[6] > a[6])
+
+    def test_signs_phones_and_windows_have_their_place(self):
+        self.assertEqual(len(self.boxes({}, hud=[{"kind": "label", "text": "MOO-3000"}])), 1)
+        ((*_, top, _, end),) = self.boxes({"main": [[0, 0.4, 0.2, 0.25, 0.6, 0.4]]}, phone="home")      # she's behind it
+        self.assertEqual((top, end), (0.0, 0.58))
+        self.assertEqual(len(self.boxes({"main": [[0, 0.4, 0.2, 0.25, 0.6, 0.4]]}, desk=True)), 2)
+
+
+def plan_with(*boxes):
+    s, t = shots_of("Your nose picks your perfect match")
+    return ST.plan(s, t, RES, "Arial Black", SMALL, 0.15, boxes)
 
 
 class Draw(unittest.TestCase):
@@ -228,6 +406,23 @@ class Draw(unittest.TestCase):
         self.assertTrue(rows)
         self.assertTrue(all(a < b <= 3.0 for a, b, _ in rows), rows)
 
+    def test_words_keep_off_a_name_sign(self):
+        s, t = shots_of("Your nose picks your perfect match")
+        s[0]["hud"] = [{"kind": "label", "text": "MOO-3000"}]
+        t["shots"][0]["face"] = {"main": [[0, 0.36, 0.17, 0.25, 0.64, 0.37]]}
+        cap = S.deep_merge(S.DEFAULTS["captions"], {"style": "build"})
+        for w in R.sentence_words({}, s, t, RES, cap, {}):
+            self.assertFalse(0.41 * RES[1] < w["y"] + w["size"] and w["y"] < 0.53 * RES[1], w)
+
+    def test_an_hp_bar_keeps_its_place_over_her_head(self):
+        s, t = shots_of("Your nose picks your perfect match")
+        t["shots"][0]["face"] = {"main": [[0, 0.45, 0.5, 0.51, 0.55, 0.55]]}
+        cap = S.deep_merge(S.DEFAULTS["captions"], {"style": "build"})
+        for hud, above in (([], True), ([{"kind": "hp", "value": 50, "who": "main"}], False)):
+            s[0]["hud"] = hud
+            words = R.sentence_words({}, s, t, RES, cap, {})
+            self.assertEqual(any(w["y"] + w["size"] > 0.41 * RES[1] and w["y"] < 0.5 * RES[1] for w in words), above, hud)
+
     def test_no_word_stays_after_the_cut(self):
         s, t = shots_of("Your nose picks your perfect match", "Men wore the same shirt")
         t["shots"], t["total_frames"] = [{"f0": 1, "n": 64}, {"f0": 65, "n": 64}], 128       # the cut: 2.6667 s
@@ -235,22 +430,13 @@ class Draw(unittest.TestCase):
         self.assertTrue(first)
         self.assertTrue(all(b < 64 / 24 for _, b, _ in first), first)
 
-    def test_an_eyes_only_shot_keeps_the_words_at_the_top(self):
-        cap = S.deep_merge(S.DEFAULTS["captions"], {"style": "build"})
-        for camera in R.CLOSE_CAPTION_CAMS:
-            s, t = shots_of("Your nose picks your perfect match", camera=camera)
-            low = {x["low"] for x in R.sentence_words({}, s, t, RES, cap, {})}
-            self.assertEqual(low, {camera != "macro"}, camera)
-            hud = [{"kind": "label", "text": "MOO-3000"}]
-            self.assertEqual("MOO-3000" in ass("build", s, t, hud=hud), camera == "macro", camera)
-
     def test_phone_and_desktop_shots_put_the_words_low(self):
         cap = S.deep_merge(S.DEFAULTS["captions"], {"style": "build"})
         for extra in ({"phone": "lock"}, {"desk": True}):
             s, t = shots_of("Your nose picks your perfect match", "Men wore the same shirt")
             s[1].update(extra)
             w = R.sentence_words({}, s, t, RES, cap, {})
-            self.assertEqual([{x["low"] for x in w if x["line"] == n} for n in (0, 1)], [{False}, {True}])
+            self.assertGreaterEqual(min(x["y"] for x in w if x["line"] == 1), 0.58 * RES[1])
 
 
 if __name__ == "__main__":
