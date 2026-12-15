@@ -17,6 +17,7 @@ Unknown until you sort it; Unknown and Building parts are never picked by the st
 MDL: Blender has no MDL importer, so MDL models are listed as "needs conversion" (convert to OBJ/FBX first).
 """
 import argparse
+import functools
 import hashlib
 import json
 import os
@@ -895,7 +896,7 @@ KIND_WORDS = {
               "king chef doctor",
     "Animals": "pug dog cat cow horse pig sheep llama zebra rat mouse frog snake spider wasp bee bat bird fish shark "
                "whale dolphin manta ray chicken duck rabbit bear fox deer lion tiger elephant monkey penguin turtle "
-               "crab octopus wolf goat pigeon butterfly",
+               "crab octopus wolf goat pigeon butterfly puppy kitten goldfish",
     "Dinosaurs": "trex triceratops stegosaurus apatosaurus parasaurolophus velociraptor dinosaur dino raptor",
     "Fantasy & creatures": "dragon slime skeleton ghost zombie monster goblin creature alien robot vampire demon "
                            "witch snowman",
@@ -1180,7 +1181,10 @@ COMPOUNDS = ("hot dog", "corn dog", "dog house", "dog bowl", "dog bed", "dog toy
              "rocking horse", "teddy bear", "gummy bear", "jelly fish", "star fish", "sea horse", "cow boy",
              "bull dozer", "fire place", "fire truck", "fire hydrant", "lady bug", "butter fly", "dragon fly",
              "egg plant", "pine apple", "light bulb", "light house", "moon cake", "sun flower", "snow man",
-             "car park", "house plant", "tree house", "bat ball", "duck tape", "ferris wheel")
+             "car park", "house plant", "tree house", "bat ball", "duck tape", "baseball bat", "tissue box",
+             "rice paddle", "gingerbread man", "ice cream cup", "toothbrush cup", "ferris wheel", "flower bush",
+             "melon baller", "rice ball", "cognac balloon", "piggy bank", "chainsaw sword", "popsicle strawberry",
+             "cannon ball", "police car", "house long")   # (the space kit's long capsule)
 PACK_LOCK, PACK_PREFER = False, None    # make_set (style B): models for one set come from one pack
 
 
@@ -1188,19 +1192,74 @@ PACK_LOCK, PACK_PREFER = False, None    # make_set (style B): models for one set
 # whatever its other words say - packs name files noun-first ("tower-watch", "house-door", "ship-wheel")
 BIG_NOUNS = {"tower", "house", "building", "castle", "ship", "boat", "bridge", "station", "shop", "store", "tent",
              "cabin", "hut", "truck", "bus", "train", "plane", "fortress", "temple", "church", "barn", "factory",
-             "lighthouse", "skyscraper", "coop", "hutch", "kennel", "shed", "hive", "henhouse"}
+             "lighthouse", "skyscraper", "sawmill", "coop", "hutch", "kennel", "shed", "hive", "henhouse"}
 
 
 # a holder / container named BEFORE the thing is what the model is: "shelf small candles", "crate apples", "tray
 # cups" (after it, the thing is still the thing: "Gold Coin Stack" is coins)
 HOLDERS = {"shelf", "shelves", "rack", "stand", "holder", "crate", "box", "chest", "cabinet", "cupboard", "cart",
-           "tray", "basket", "barrel", "bucket", "display", "case", "pile", "table", "counter", "bag", "sack"}
+           "tray", "basket", "barrel", "bucket", "display", "case", "pile", "table", "counter", "bag", "sack",
+           "banner", "flag", "blender", "cooler"}
 
 
 def _held_by(seen_name, head, kw):
     words = seen_name.split()
     at = next((i for i, w in enumerate(words) if w == head or w.rstrip("s") == head.rstrip("s")), None)
     return at is not None and any(w in HOLDERS and w not in kw for w in words[:at])
+
+
+# Parts and places of other things: after another thing they only say which one ("lampWall" is a lamp, "machine-window"
+# a machine, "bookcaseClosedDoors" a bookcase, "towelrail" a towel rail), and a thing before them stays itself
+PART_WORDS = {"door", "window", "wall", "floor", "ceiling", "roof", "rail", "column", "pipe", "corner", "side", "top",
+              "handle", "lid", "wheel", "lever", "button", "switch", "ramp", "hat",
+              "nail"}
+
+
+@functools.lru_cache(maxsize=1)
+def _things():
+    """Words that are a thing by themselves: the last word of every stock prop's names ("oven", "lamp", "wrench")."""
+    import propwords
+    import stock_props
+    last = {w for e in stock_props.STOCK.values() for phrase in e["words"] for w in words(phrase[-1])}
+    amounts = {"bar", "roll", "leg", "stack", "pile", "gnome"}  # "Gold Coin Stack" is coins, "ChickenLeg" chicken
+    return last - PART_WORDS - propwords.DESCRIBING - propwords.MATERIALS - amounts | {"character", "cross", "light"}
+
+
+@functools.lru_cache(maxsize=None)
+def _name_words(name):
+    """A model's name in order, without numbers and copy letters ("box B")."""
+    return [w for w in _ordered_words(name) if len(w) > 1 and not w.isdigit()]
+
+
+def _main_noun(m, head, kw, cat=None):
+    """Is `head` what this model IS? 0 = no, it is only part of another thing's name ("toaster oven" for a toaster - she
+    held a 30 cm oven, production 2026-12-15), 1 = yes, with something ("Mug with office tools", "Cup of tea"), 2 = yes.
+    A name that doesn't have the word ("Ks5XPumVji") goes by its folder ("Wizard Gnome"), unless it names a thing."""
+    if cat == "Machinery" and head in ("gate", "door", "window", "wall"):
+        return 0                                                         # a space kit's "gate simple" is a ring portal
+    other = _things() - set(kw) - (BIG_NOUNS if head in BIG_NOUNS else set())      # "Cabin shed" is a cabin
+    parts = re.split(r"[\s_-]+(?:with|of)[\s_-]+", m.get("name") or "", flags=re.I)
+
+    def find(ws):
+        return next((i for i, w in enumerate(ws) if _word_score(head, {w}) > 0
+                     or len(head) > 3 and w.endswith(head)), None)        # "kitchentable"
+
+    ws = _name_words(parts[0])
+    at = find(ws)
+    if at is None:
+        if other & set(ws):
+            return 0
+        ws = _name_words(str(m.get("folder") or "").split("/")[-1])
+        at = find(ws)
+        if at is None or head in BIG_NOUNS:                              # a "factory" folder holds its machines
+            return 0 if head in BIG_NOUNS else 1
+        parts = ["", ""]                                                 # a model named after it comes first
+    if other & set(ws[at + 1:]):
+        return 0
+    if head in PART_WORDS and (other & set(ws[:at]) or ws[at] != head and ws[at].endswith(head)
+                                and other & words(ws[at][:-len(head)])):
+        return 0
+    return 1 if len(parts) > 1 else 2
 
 
 def match(kind, looks="", setting=""):
@@ -1225,6 +1284,8 @@ def match(kind, looks="", setting=""):
     cats = category_map()
     want_cats, indoor = _setting_cats(setting)
     kcats = kind_category(kind)
+    if head == "pot" and {"flower", "plant"} & set(kw):
+        kcats = {"Household"}               # not one for cooking
     name_words = [w for w in kw if w in core]
     best, best_key = None, None
     for pack in packs():
@@ -1258,20 +1319,30 @@ def match(kind, looks="", setting=""):
             if pack["id"] == MADE_PACK and any(_word_score(t, set(kw)) <= 0 for t in tags if len(t) > 2):
                 continue                    # a model made for another name is no stand-in: "figurines cat dog melt"
                 #                             played a cat, "ink dot" a dot, "desktop screenshot" a desktop (2026-12-11)
+            main = _main_noun(m, head, kw, mcat)
+            if not main:
+                continue                    # another thing with this word in its name: a stock or built-in one is better
+            if kcats == {"People"} and mcat not in ("People", "Fantasy & creatures"):
+                continue                    # a chef isn't the chef knife
             whole = len(name_words) > 1 and tags.issuperset(name_words)
+            if kcats == {"Animals"} and mcat == "Food" and not whole:
+                continue                    # nor a puppy a hot dog, an octopus sushi
             if indoor and mcat in OUTDOOR_ONLY and mcat not in kcats and not whole:
                 continue
             unmatched = [w for w in kw if _word_score(w, tags) <= 0 and w in core]   # describing words
             # (shiny, old, red, giant...) never reject: the writer piles them onto simple things
             expanded = set(kw) | {x for w in kw for x in SYNONYMS.get(w, ())} |                 {t for w in kw for t in NEAREST.get(w, [])}
-            extra = [t for t in tags if t not in expanded and len(t) > 2]
+            extra = [t for t in tags if t not in expanded and len(t) > 2 and t not in ("small", "medium", "large")]
             if unmatched and extra and not set(unmatched) & {x for t in extra for x in SYNONYMS.get(t, ())}:
                 continue                    # "plant pot" vs CookingPot: each has a word the other doesn't
             if PACK_LOCK and PACK_PREFER and pack["id"] != PACK_PREFER:
                 continue                    # set style B: every model from the set's one pack (styles don't clash)
             score = sum(_word_score(w, tags) for w in name_words) / max(1, len(name_words))
             alive = not (mcat == "Food" and "Animals" in kcats)        # a fish in the street isn't a fillet
-            key = (whole, mcat in kcats, mcat in want_cats, alive, score, hs, len(lt & tags), -len(tags), m["id"])
+            # one thing before a row or a stack of them ("Rocks", "pots stacked"), unless several were asked for
+            one = f"{head}s" in kind.lower() or f"{head}s" not in seen_name
+            key = (whole, main, mcat in kcats, one, mcat in want_cats, alive, score, hs, len(lt & tags),
+                   -len(tags), m["id"])
             if best_key is None or key > best_key:
                 best, best_key = (pack, m), key
     if not best:
@@ -1279,7 +1350,7 @@ def match(kind, looks="", setting=""):
     if PACK_LOCK and not PACK_PREFER:
         PACK_PREFER = best[0]["id"]         # the first match decides the set's pack
     d = match_model(*best, kind, looks)
-    if best_key[5] < 1.0:
+    if best_key[7] < 1.0:
         d["stand_in"] = True               # not the thing itself: the closest model there is
     return d
 
