@@ -287,7 +287,7 @@ def events(shots, timing, res, total, stop_at, stickers=(), lead_default=0.15, s
                 tagged.update(range(i, j + 1))
                 parts = [p for x in tl[i:j + 1] for y in x[3] if y["kind"] == k for p in y["parts"]][:3]
                 said = tl[j][0] + tl[j][2] + float(shots[j].get("talk") or 0)
-                hide = [(*tl[n][:2], n in no_tag) for n in range(i, j + 1) if n in no_tag or tl[n][4] == "macro"]
+                hide = [tl[n][:2] for n in range(i, j + 1) if n in no_tag or tl[n][4] == "macro"]
                 lines += _status(parts, a + lead, said, min(stop_at, tl[j][1] - 0.01), text_low, hide, W, H, font)
             elif k == "card":                    # a hard cut: from the shot's very start, not after the lead
                 lines += _card(h["text"], W, H, a, min(b, a + CARD_SECONDS), rng)
@@ -639,7 +639,7 @@ def _pov(h, W, H, a, b, hl):
 def _status(parts, a, said, b, text_low, hide, W, H, font):
     """The status tag from a to b: a dark box that grows a row a part, spread over the line (said = its last word's
     end). It sits where the sentence text doesn't, so it changes place when the text does.
-    hide = [(start, end, always)] without a tag; not always = an eyes-only shot: no room while the text is at the top."""
+    hide = [(start, end)] without a tag."""
     size = max(4, round(H * STATUS_SIZE))
     items = []                                                 # (name, number to count to, " / 168", tick)
     for p in parts:
@@ -654,14 +654,14 @@ def _status(parts, a, said, b, text_low, hide, W, H, font):
     x, bw = round(W * 0.06), round(wide(size)) + 2 * pad
     at = [a + (said - a) * i / len(parts) for i in range(len(parts))] + [b]
     moves = [(t, low) for t, low in text_low if t < b]
-    cuts = sorted({a, b, *(t for t in [m[0] for m in moves] + [t for h in hide for t in h[:2]] if a < t < b)})
+    cuts = sorted({a, b, *(t for t in [m[0] for m in moves] + [t for h in hide for t in h] if a < t < b)})
     out = []
 
     def draw(layer, t0, t1, dy, tags, body):
         for s, e in zip(cuts, cuts[1:]):
             s, e = max(s, t0), min(e, t1)
             low = next((lo for t, lo in reversed(moves) if t <= s + 0.02), False)
-            if e - s < 0.01 or any(h0 <= (s + e) / 2 < h1 and (always or not low) for h0, h1, always in hide):
+            if e - s < 0.01 or any(h0 <= (s + e) / 2 < h1 for h0, h1 in hide):
                 continue
             out.append(f"Dialogue: {layer},{_t(s)},{_t(e)},Hud,,0,0,0,,{{\\an7\\pos({x + pad * (layer > 4)},"
                        f"{round(H * STATUS_Y[low]) + dy}){tags}}}{body}")
