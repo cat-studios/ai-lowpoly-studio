@@ -309,10 +309,10 @@ class Drawing(unittest.TestCase):
             return model3d.draw("u", name, looks, {})
 
     def test_natural_colours_unless_the_looks_name_one(self):
-        self.assertIn("natural colors of a real pigeon", self.prompt("pigeon", "pigeon"))
+        self.assertIn("real-life colors of a pigeon", self.prompt("pigeon", "pigeon"))
         for name, looks in (("pigeon", "a purple pigeon"), ("purple_pigeon", "")):
-            self.assertNotIn("natural", self.prompt(name, looks))
-        self.assertIn("natural", self.prompt("traffic_light", "a traffic light"))
+            self.assertNotIn("real-life", self.prompt(name, looks))
+        self.assertIn("real-life", self.prompt("traffic_light", "a traffic light"))
 
     def test_the_card_is_freed_only_on_this_pc(self):
         calls = []

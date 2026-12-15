@@ -39,8 +39,9 @@ DRAW_PROMPT = ("a low poly 3D model of a single {name}, {looks}, made of a few l
                "textures, no small details, game asset style, soft even lighting, {view}, the whole "
                "object fully visible and centered with space around it, plain white "
                "background, no outlines, not a drawing, no shadow, no floor, nothing else in the picture, no text")
-# "bright color" alone drew a golden pigeon (production, 2026-12-15)
-NATURAL = "in the natural colors of a real {name}"
+# "bright color" alone drew a golden pigeon (production, 2026-12-15); "natural colors" a sand one for a
+# fire hydrant
+NATURAL = "in the most typical, instantly recognisable real-life colors of a {name}"
 LIGHTNESS = {"light", "dark", "bright", "pale"}
 VIEW = "three-quarter front view from slightly above"
 # the moving parts must be clear in the drawing: wings out to both sides, a fish's whole length
