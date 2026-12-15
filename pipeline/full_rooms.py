@@ -9,6 +9,7 @@ seat, mark, souvenir spot or thing to point at. Blender builds them in blender_r
 the shots where it would stand between the camera and her. No randomness: a place always gets the same things.
 """
 import math
+import re
 
 import stock_props as SP
 
@@ -124,11 +125,11 @@ ROOMS = {
     "train": (
         "train_seat train_seat train_seat / train_window train_window train_window train_window",
         "train_seat train_seat train_seat / train_window train_window train_window train_window",
-        "suitcase elevator fire_extinguisher / wall_calendar train_window"),
+        "+train_seat suitcase fire_extinguisher +train_seat / wall_calendar train_window"),
     "airplane": (
         "drinks_trolley / airplane_window airplane_window airplane_window airplane_window",
         " / airplane_window airplane_window airplane_window airplane_window",
-        "suitcase elevator fire_extinguisher / certificate"),
+        "+airplane_seat suitcase fire_extinguisher +airplane_seat / airplane_window"),
     "scifi": (
         "server_rack oxygen_tank server_rack scifi_crate:grey cryo_pod / wall_pipes poster:planet",
         "cryo_pod scifi_crate:orange server_rack space_suit server_rack / poster:stars wall_pipes",
@@ -295,6 +296,15 @@ KIND = {
     "base:hall": "castle",
 }
 
+# a base's own words (set_bases.BASES) that fit any place, some they lack, and names of places that are no room at all
+LOOSE = {"night", "party", "room", "control", "work", "job", "movie", "family", "dream", "home", "house", "boss",
+         "company", "future", "apartment", "ice", "cream", "food", "video"}
+ALSO = {"shop": {"counter"}, "kitchen": {"fast"}, "bedroom": {"den"}, "living_room": {"lounge"},
+        "office": {"workspace", "workroom", "workbench"}, "scifi": {"sci", "fi", "command", "observation"},
+        "hall": {"hall", "fortress"}}
+NO_ROOM = {"inside", "interior", "stomach", "mouth", "brain", "mind", "heart", "cortex", "synapse", "pocket", "body",
+           "harbour", "harbor", "quay", "rooftop", "warehouse", "staircase"}
+
 # things a room can have several of; anything else never comes twice, nor when the place already has one
 REPEAT = {"kitchen_counter", "bookcase", "bookshelf_low", "pantry_shelf", "grocery_shelf", "lockers",
           "filing_cabinet", "server_rack", "houseplant", "monstera", "planter_box", "flower_buckets",
@@ -304,6 +314,11 @@ REPEAT = {"kitchen_counter", "bookcase", "bookshelf_low", "pantry_shelf", "groce
           "cork_board", "certificate", "scifi_crate", "crystal_cluster", "claw_machine", "mannequin", "cairn",
           "geode", "bean_bag", "glass_case", "suit_of_armor", "cobweb", "wreath", "party_garland", "moving_boxes",
           "wall_pipes"}
+# of those, what stands in a row of its own kind. Of anything else the second round brings no more, and two of a kind
+# never end up next to each other (two identical houseplants side by side, 2026-12-15)
+ROW = {"kitchen_counter", "bookcase", "grocery_shelf", "lockers", "filing_cabinet", "server_rack", "stone_pillar",
+       "window_curtains", "train_seat", "train_window", "airplane_window", "porthole", "jail_bars", "glass_case",
+       "crystal_cluster"}
 # drawn as the list says, not in the place's own variant; the same picture never hangs twice
 PICTURES = {"painting", "canvas_art", "poster"}
 OWN = PICTURES | {"grocery_shelf", "vending_machine", "claw_machine", "bean_bag", "castle_banner"}
@@ -329,14 +344,16 @@ def _box(d, pos, rot, s):
     return min(xs), max(xs), min(ys), max(ys), pos[2] + z0, pos[2] + z1
 
 
-def _row(items, lo, hi, taken, gap, over=0.0):
+def _row(items, lo, hi, taken, gap, over=0.0, row=ROW):
     """Things side by side from lo to hi, at each spot the first of the list that fits there: [(middle, bottom, item)].
-    items [(width, bottom, height, ...)], taken [(from, to, bottom, top)]. `over`: one hangs above what stands under it
-    when that is no taller than this."""
+    items [(width, bottom, height, kind, variant, ...)], taken [(from, to, bottom, top)]. `over`: one hangs above
+    what stands under it when that is no taller than this. `row`: the kinds that may stand next to their own."""
     out, p, items = [], lo, list(items)
     while p < hi and items:
-        last = out[-1][2][3] if out else ""
-        for it in sorted(items, key=lambda it: it[3] == last):    # two of a kind in a row only if nothing else fits
+        last = out[-1][2][3:5] if out else ()
+        for it in sorted(items, key=lambda it: it[3:5] == last):    # two of a kind in a row only if nothing else fits
+            if it[3:5] == last and it[3] not in row:
+                continue
             w, z, h = it[:3]
             near = [t for t in taken if t[0] < p + w + 0.08 and t[1] > p - 0.08]
             z = max([z] + [t[3] + 0.2 for t in near if t[2] < 0.5 and t[3] <= over])
@@ -350,11 +367,22 @@ def _row(items, lo, hi, taken, gap, over=0.0):
     return out
 
 
+def _is_room(rec):
+    """Is a set the AI dressed really the kind of room its base is? "Inside A Stomach" only borrowed the kitchen."""
+    base = str(rec.get("theme")).removeprefix("base:")
+    if base == rec.get("theme"):
+        return True
+    import set_bases
+    own = set(set_bases.BASES[base]["words"].split()) - LOOSE | ALSO.get(base, set())
+    name, about = (set(re.findall(r"[a-z]+", str(rec.get(k) or "").lower())) for k in ("name", "description"))
+    return not name & NO_ROOM and bool((name | about) & own)
+
+
 def furnish(rec):
     """recipe["surround"] = {"defs": {key: prop def}, "props": [{kind, pos, rot, z, scale, wall}]} for an indoor room we
     know (KIND); anything else comes back unchanged."""
     spec = ROOMS.get(KIND.get(str(rec.get("theme") or "").removeprefix("ready:"), ""))
-    if not spec or not rec.get("indoor") or rec.get("air") or rec.get("map") or rec.get("pattern"):
+    if not spec or not _is_room(rec) or not rec.get("indoor") or rec.get("air") or rec.get("map") or rec.get("pattern"):
         return rec
     import setgen
     hw, hd = (float(v) / 2 for v in rec.get("room") or (14.0, 12.0))
@@ -391,8 +419,10 @@ def furnish(rec):
             row, start = [], lo
             for again, name in [(False, x) for x in names] + [(True, x) for x in names if x not in windows]:
                 kind, _, v = name.lstrip("+").partition(":")
-                if kind not in REPEAT and (name[0] != "+" or again) and (
-                        again or kind in have or kind in used or kind in [it[3] for it in row]):
+                if again and kind not in ROW | PICTURES:
+                    continue
+                if kind not in REPEAT and name[0] != "+" and (
+                        kind in have or kind in used or kind in [it[3] for it in row]):
                     continue
                 v = (kind not in OWN and have.get(kind)) or v or None
                 if kind in PICTURES:
@@ -412,7 +442,8 @@ def furnish(rec):
                             y1 * s + 0.06))
             if names and names[0] in windows:
                 start = lo + (hi - lo) * (gap + 1) / (len(windows) + 1) - row[0][0] / 2
-            for mid, z, (*_, kind, v, d, s, off, back) in _row(row, start, hi, taken, gap, over):
+            for mid, z, (*_, kind, v, d, s, off, back) in _row(row, start, hi, taken, gap, over,
+                                                                    ROW | {n[1:] for n in names if n[0] == "+"}):
                 # a prop's middle isn't always its origin (off); its back is 6 cm off the paint (clear of the trim)
                 x, y = {"left": (back - hw, mid - off), "right": (hw - back, mid + off),
                         "front": (mid + off, front + back)}[wall]

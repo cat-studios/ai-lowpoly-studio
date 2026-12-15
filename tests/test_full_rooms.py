@@ -96,12 +96,49 @@ class Furnished(unittest.TestCase):
             self.assertNotIn("surround", F.furnish({**RS.recipe("r_kitchen"), **more}))
 
     def test_a_small_base_room(self):
-        rec = F.furnish({"theme": "base:bedroom", "indoor": True, "room": [7.0, 6.0],
+        rec = F.furnish({"theme": "base:bedroom", "name": "Bedroom", "indoor": True, "room": [7.0, 6.0],
                          "props": [{"kind": "bed", "pos": [2, 2]}], "marks": {"center": [0, 0]}})
         self.assertTrue(rec["surround"]["props"])
         for p in rec["surround"]["props"]:
             x0, x1, y0, y1, *_ = box(rec, p)
             self.assertTrue(x0 >= -3.5 and x1 <= 3.5 and y0 >= -4 and y1 <= 3, p)
+
+
+class Round2(unittest.TestCase):
+    def test_no_twins_side_by_side(self):
+        for key, rec in ROOMS.items():
+            last = None
+            along = lambda p: (p["wall"], p["z"] > 0.5, p["pos"][p["wall"] != "front"])
+            for p in sorted(rec["surround"]["props"], key=along):
+                here = (p["wall"], p["z"] > 0.5, p["kind"])
+                kind = p["kind"].partition("__")[0]
+                if here == last and kind not in F.ROW:
+                    self.assertIn("+" + kind, " ".join(F.ROOMS[F.KIND[key[0]]]), (key, here))
+                last = here
+
+    def test_a_borrowed_base_stays_bare(self):
+        rec = lambda base, name, about: {"theme": "base:" + base, "indoor": True, "room": [10.0, 8.0], "props": [],
+                                         "marks": {}, "name": name, "description": about}
+        for base, name, about in (
+                ("kitchen", "Inside A Stomach", "A kitchen wall and shelf turned into a stomach lining."),
+                ("scifi", "The Giant Mouth", "A surreal dining room where a massive jaw replaces the hero."),
+                ("bedroom", "Harbour Night Quay", "A moonlit sea harbour where townsfolk hold up glowing phones."),
+                ("living_room", "Gpu Supply Warehouse", "A vast sci-fi warehouse.")):
+            self.assertNotIn("surround", F.furnish(rec(base, name, about)), name)
+        for base, name, about in (("kitchen", "Kitchen", "A calm kitchen island."),
+                                  ("shop", "Cheese Shop", "A cozy artisan cheese shop."),
+                                  ("bedroom", "Gamer Den", "A cluttered bedroom repurposed as a gaming den.")):
+            self.assertIn("surround", F.furnish(rec(base, name, about)), name)
+
+    def test_the_rim_light_stays_behind_her(self):
+        import math
+        import blender_lights as L
+        for deg in (0, 30, -66, 80):                          # front and side cameras: as it always was
+            self.assertEqual(L.rim_turn(math.radians(deg)), 0)
+        for deg in (130, 180, -150):                          # behind her: all the way round
+            self.assertAlmostEqual(L.rim_turn(math.radians(deg)), math.radians(deg))
+        turns = [L.rim_turn(math.radians(d)) for d in range(0, 181)]
+        self.assertLess(max(b - a for a, b in zip(turns, turns[1:])), 0.12)      # an orbit has no jump
 
 
 if __name__ == "__main__":

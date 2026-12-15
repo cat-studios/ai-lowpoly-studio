@@ -132,11 +132,21 @@ OPS = {
 }
 
 
+_SHAPES = {}
+
+
 def prim(kind, name, loc=(0, 0, 0), scale=(1, 1, 1), rot=(0, 0, 0), color="#ffffff",
          parent=None, unlit=False, **kw):
-    OPS[kind](**kw)
-    o = bpy.context.active_object
-    o.name = name
+    # a shape is made by Blender's operator once, then copied: every operator call updates the whole scene, so a
+    # room with 500 parts took a minute (its matrices are therefore only right after view_layer.update())
+    key = (kind, repr(sorted(kw.items())))
+    if key not in _SHAPES:
+        OPS[kind](**kw)
+        made = bpy.context.active_object
+        _SHAPES[key] = made.data
+        bpy.data.objects.remove(made)
+    o = bpy.data.objects.new(name, _SHAPES[key].copy())
+    bpy.context.collection.objects.link(o)
     o.location = loc
     o.scale = scale
     o.rotation_euler = rot
@@ -329,6 +339,8 @@ elif EP.get("set_recipe"):            # generated set (sets/<id>.json), embedded
     MARKS = blender_sets.build(EP["set_recipe"], types.SimpleNamespace(
         prim=prim, empty=empty, mat=mat, add_fog=add_fog, hexcol=hexcol, FOG=FOG,
         setup_world=setup_world, add_sun=add_sun, scene=scene))
+    import blender_rooms              # the other walls' things (full_rooms.py)
+    blender_rooms.build(types.SimpleNamespace(bpy=bpy, EP=EP, empty=empty, scene=scene))
 else:
     raise SystemExit(f"Unknown set '{EP.get('set')}'. Built-in: {', '.join(SETS)}; generated sets live in sets/")
 
@@ -5499,8 +5511,9 @@ import blender_puff    # cartoon smoke puffs (shot "puff")
 blender_puff.build(_types.SimpleNamespace(**globals()))
 import blender_events  # "a giant wave engulfed the city": waves, blasts, meteors (shot "big")
 blender_events.build(_types.SimpleNamespace(**globals()))
-import blender_rooms   # the other walls' things (full_rooms.py), hidden in shots that look in through them
-blender_rooms.build(_types.SimpleNamespace(**globals()))
+import blender_rooms   # the other walls' things: hidden in the shots that look in through them
+if not EP.get("_export_glb"):         # (the 3D view has no camera to hide them for)
+    blender_rooms.hide(_types.SimpleNamespace(**globals()))
 
 
 # --------------------------------------------------------------------------- time of day
@@ -5563,6 +5576,7 @@ if _sun is not None and _lk and "WORLD_NODES" in globals():
 
 # the lights of the mood lights (stage spotlight, desk lamp, sun shafts, backstage): blender_lights
 import blender_lights
+bpy.context.view_layer.update()       # prim() doesn't: the lamps are found by where they are
 blender_lights.build(_types.SimpleNamespace(**globals()))
 # a ready place's own fill + rim lights (recipe "lights")
 blender_lights.place_rig(_types.SimpleNamespace(**globals()), (EP.get("set_recipe") or {}).get("lights"))
@@ -5676,6 +5690,7 @@ if EP.get("_export_glb"):             # the set as a 3D file for the 3D view (we
     bpy.ops.export_scene.gltf(filepath=os.path.abspath(EP["_export_glb"]), export_format="GLB",
                               export_yup=True, use_selection=False)
     print(f"[export] {EP['_export_glb']}", flush=True)
+    blender_rooms.hide(_types.SimpleNamespace(**globals()))      # the picture below does
 
 if EP.get("_still"):                  # set preview: one frame from the middle of the first shot
     scene.frame_set(max(1, TOTAL // 2))
