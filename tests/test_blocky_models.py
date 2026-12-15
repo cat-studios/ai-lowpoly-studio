@@ -500,6 +500,21 @@ class AskedAgain(unittest.TestCase):
             self.assertTrue(propgen.make_real("widget_lamp", **QUIET))
         self.assertEqual((self.prop()["height"], self.prop()["made"]["id"]), (1.23, "made_3d_x"))
 
+    def test_a_notes_file_that_cant_be_written_costs_nothing(self):
+        with mock.patch.object(settings, "write_json", side_effect=PermissionError("locked")):
+            self.assertTrue(self.video()[0]["parts"])
+            self.assertTrue(self.prop()["parts"])
+            propgen._refuse("widget_lamp")
+        with mock.patch.object(propgen, "_note", side_effect=KeyboardInterrupt):      # stopped right there
+            (propgen.LIB / "widget_lamp.json").unlink()
+            self.assertRaises(KeyboardInterrupt, self.video)
+        self.assertTrue(self.prop()["parts"])                       # the prop was saved first
+
+    def test_a_notes_file_of_the_wrong_kind_is_empty(self):
+        for text in ("[]", "null", "3", '"x"', "{"):
+            (imported.LIB / "want_3d.json").write_text(text, encoding="utf-8")
+            self.assertEqual(propgen._notes("want_3d.json"), {})
+
     def test_the_tries_are_not_in_the_prop(self):
         """The prop is in the picture's key: a try used up there rendered every frame again."""
         self.video()
@@ -561,6 +576,76 @@ class Record(unittest.TestCase):
                 d = imported.match("pigeon", "a pigeon")
                 self.assertEqual((d["name"], "motion" in d), ("pigeon", False))        # standing: never the flying one
                 self.assertEqual(imported.model_def(recs["flying pigeon"]["id"])["motion"], "flyer")
+
+
+class YourShapes(unittest.TestCase):
+    """After ✅ or "Use the shapes again" the model is still in the Made 3D pack, where imported.match found it first."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        rec = {"status": "ok", "file": "x.glb", "format": "glb", "height": 1, "width": 1, "depth": 1, "motion": ""}
+        self.pack = {"id": imported.MADE_PACK, "name": "Made 3D", "models": [
+            {**rec, "id": "made_3d_pigeon", "name": "pigeon", "tags": ["pigeon"]},
+            {**rec, "id": "made_3d_fly", "name": "flying pigeon", "tags": ["flying", "pigeon"], "motion": "flyer"}]}
+        for p in (mock.patch.object(propgen, "LIB", Path(tmp.name)),
+                  mock.patch.object(imported, "packs", side_effect=lambda: [self.pack]),
+                  mock.patch.object(imported, "category_map", side_effect=lambda: {
+                      m["id"]: "Animals" for m in self.pack["models"]}),
+                  mock.patch.object(propgen, "_real_size", side_effect=lambda d, *a: d),
+                  mock.patch.object(propgen, "_make_3d_on", return_value=False),
+                  mock.patch.object(propgen, "is_real", return_value=True),
+                  mock.patch.object(propgen, "template_for", return_value=None),
+                  mock.patch.object(propgen, "stock_for", return_value=None),
+                  mock.patch("stock_props.find", return_value=None)):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def prop(self, **more):
+        propgen._save({"kind": "pigeon", "name": "pigeon", "parts": [{"shape": "box"}], "height": .3, "width": .3,
+                       "size_checked": True, "checked": True, "check_v": propgen.CHECK_V, **more})
+
+    def cast(self, shot, who="pigeon"):
+        ep = {"set": "park", "cast": {}, "shots": [{"line": "A pigeon!", **shot}]}
+        if not shot.get("cutaway"):
+            ep["cast"][who] = {"type": "thing", "looks": ""}
+        run_episode.resolve_cutaways(ep, **QUIET)
+        run_episode.resolve_cast(ep, {"comfy": {"mode": "off"}, "ollama": {}}, **QUIET)
+        return ep["cast"][who]["def"]
+
+    def everywhere(self):
+        """The pigeon's def by every road to it."""
+        import set_bases
+        return {"name": propgen.imported_def("pigeon", **QUIET) or propgen.library()["pigeon"],
+                "cast": self.cast({"events": [{"who": "pigeon", "do": "appear"}]}),
+                "cutaway": self.cast({"cutaway": "a pigeon"}),
+                "in the air": self.cast({"events": [{"who": "pigeon", "do": "fly_by"}]}),
+                "flying_pigeon": self.cast({"events": [{"who": "flying_pigeon", "do": "fly_by"}]}, "flying_pigeon"),
+                "new set": set_bases._Picker({}, "a park", None, QUIET["log"], None).get("pigeon")[1]}
+
+    def test_your_choice_wins_by_every_road(self):
+        import castcards
+        for yours in ({"verified": True}, {"form": "3d"}):
+            self.prop(**yours)
+            for road, d in self.everywhere().items():
+                with self.subTest(road, **yours):
+                    self.assertTrue(d["parts"])
+                    self.assertNotIn("model", d)
+            self.assertEqual(castcards.card_for("pigeon", {"type": "thing"})["source"], "library")
+
+    def test_otherwise_the_model_plays(self):
+        import castcards
+        for more in ({}, {"verified": True, "made": {"id": "made_3d_pigeon"}}):
+            self.prop(**more)
+            for road, d in self.everywhere().items():
+                with self.subTest(road, **more):
+                    self.assertTrue(d["model"]["id"].startswith("made_3d"))
+            self.assertEqual(castcards.card_for("pigeon", {"type": "thing"})["source"], "imported")
+
+    def test_your_imported_models_are_not_touched(self):
+        self.pack = {**self.pack, "id": "birds", "models": [{**self.pack["models"][0], "id": "birds_pigeon"}]}
+        self.prop(form="3d")
+        self.assertEqual(propgen.imported_def("pigeon", **QUIET)["model"]["id"], "birds_pigeon")
 
 
 if __name__ == "__main__":
