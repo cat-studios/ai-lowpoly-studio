@@ -4284,6 +4284,24 @@ rendered in production). Replaces `TOP` / `LOW_TOP` of the section "Big sentence
   and never show on a macro shot.
 - Not covered: the sparkle's flying specks can cross a face for a few frames. The falling blocks of a place change cover everything.
 
+## Make it better keeps the brackets (2026-12-16, the user: "when I did the fix script at the bottom, the brackets got
+removed"; `tests/test_script_fix.py` `Brackets`, with their two real cases; run live with gemma3:12b in dev; NOT yet used in
+production)
+- gemma3:12b gave all 11 lines back word for word without one bracket; `improve` only asked it to keep them. Now
+  `script_fix.keep_brackets` acts ONLY when the answer lost them wholesale (the script had directions on 3+ lines, the answer on
+  under a third as many); any other answer is left exactly as the model wrote it. The first version restored line by line and
+  guessed what the note meant: texts, fire and hats the note had taken out came back.
+- Then: the same line (`SAME`, words in order: "nest" -> "pile") gets its directions back; a really rewritten one a mood / action /
+  camera at most, and only with equal line counts. Never what the note takes out (`_unwanted`: the kind by its everyday names,
+  `CALLED`, or the thing), nor someone / something the new words don't name any more. "Mom:" only when she's still in the rest.
+- "It's missing brackets" couldn't work (the prompt said "No new kinds of brackets"). A note about brackets, expressions, actions,
+  cameras... or a script without any: the prompt offers `llm_writer.STORY_WORDS` (the story writer's own list). Still none =
+  `_directions` asks for {line number: one word} as JSON; still none = a plain message, the script unchanged (a rewrite that
+  also followed another wish in the note is kept).
+- Looked at and left alone: `review_script`, `polish_script`, `factcheck.fix_lines` keep each line's brackets in code; the story
+  editor's rewrite (`story_editor.edit`) kept 11 of 11 both times it ran in production.
+- Known: "take the mom out" of a short script can still end in "only gave 3 usable lines back" (under 60 % of the lines).
+
 ## One pigeon, in pigeon colours (2026-12-15, the first production run of the flying models, `zz_test_pigeon`: a golden
 pigeon flew past a grey block one, and from a script it never came back; `tests/test_blocky_models.py` OneBird, Drawing,
 FromAScript; dev render `zz_check_three`)
