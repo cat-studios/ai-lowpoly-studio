@@ -430,7 +430,7 @@ const S_INFO = {
   youtube: "Upload finished videos to your YouTube channel as Shorts, now or on the 📅 Calendar - and its numbers for 📊 Stats.",
   tiktok: "Send finished videos to your TikTok inbox as drafts, now or on the 📅 Calendar - you post them in the TikTok app.",
   phone: "Use the studio from your phone or another computer on your Wi-Fi.",
-  maintenance: "Free up disk space, restart the app, test the connections, reset settings.",
+  maintenance: "Free up disk space, update or restart the app, test the connections, reset settings.",
   examples: "Scripts the AI writer imitates: for each new video it's shown the two closest ones (same kind first). Polish your best past scripts here - voice, rhythm and line length matter more than rules.",
 };
 let S_TAB = ({ stats: "youtube" })[localStorage.getItem("lp_stab")] || localStorage.getItem("lp_stab") || "look";   // the old 📊 Stats accounts tab is ▶ YouTube now
@@ -530,6 +530,10 @@ function maintenanceHtml() {
       <div class="panel"><h3>Restart the app</h3>
         <p class="muted small">Starts the app again with the same settings and loads new code. Anything still running stops.</p>
         <button id="s-restart">🔄 Restart the app</button><div id="s-restart-msg" class="muted small" style="margin-top:6px"></div></div>
+      <div class="panel"><h3>Update the app</h3>
+        <div id="s-upd" class="small" aria-live="polite"></div>
+        <div class="btns" style="margin:8px 0 0"><button id="s-upd-go" disabled>⬇ Update and restart</button><button id="s-upd-check">🔄 Check again</button></div>
+        <div id="s-upd-msg" class="muted small" style="margin-top:6px" aria-live="polite"></div></div>
       <div class="panel"><h3>Test the connections</h3>
         <p class="muted small">Saves first, then asks each service if it answers. The status dot at the top checks everything.</p>
         <div class="btns" style="margin:0"><button id="t-ollama">🖥 Test Ollama</button><button id="t-comfy">🖼 Check ComfyUI</button></div>
@@ -539,8 +543,53 @@ function maintenanceHtml() {
       <p class="muted small">Every setting goes back to its default. Kept: your active character, the Postiz and Zipline connections and the phone PIN.</p>
       <button id="s-reset" class="danger">↩ Reset all settings</button></div>`;
 }
+async function reloadWhenBack(msg) {
+  await new Promise((res) => setTimeout(res, 3000));     // give the old copy time to stop
+  for (let i = 0; i < 60; i++) {
+    try { const m = await fetch("/api/meta", { cache: "no-store" }); if (m.ok) { location.reload(); return; } } catch { /* not back yet */ }
+    await new Promise((res) => setTimeout(res, 1000));
+  }
+  msg.textContent = "The app didn't come back - start it again by hand (start-studio.bat).";
+}
+async function drawUpdate() {
+  const box = $("#s-upd"), go = $("#s-upd-go"), again = $("#s-upd-check");
+  go.disabled = again.disabled = true;
+  box.innerHTML = `<span class="muted">Looking for updates…</span>`;
+  try {
+    const u = await api("GET", "/api/server/update");
+    const more = u.behind - u.changes.length;
+    box.innerHTML = (u.behind ? `<details><summary>${u.behind} update${u.behind > 1 ? "s" : ""} waiting</summary>
+        <ul style="margin:6px 0;padding-left:18px;overflow-wrap:anywhere">${u.changes.map((c) => `<li>${esc(c)}</li>`).join("")}${more ? `<li class="muted">and ${more} more</li>` : ""}</ul></details>`
+        : u.reason ? "" : "You have the newest version.")
+      + (u.reason ? `<div class="err" style="overflow-wrap:anywhere">Can't update: ${esc(u.reason)}</div>` : "")
+      + (u.commit ? `<div class="muted mono">${esc(u.branch)} ${esc(u.commit)}</div>` : "");
+    go.disabled = !u.behind || !!u.reason;
+  } catch (e) { box.innerHTML = `<span class="err">${esc(e.message)}</span>`; }
+  again.disabled = false;
+}
 function bindMaintenance(st) {
   drawDisk();
+  drawUpdate();
+  $("#s-upd-check").onclick = drawUpdate;
+  $("#s-upd-go").onclick = guard(async () => {
+    const msg = $("#s-upd-msg"), go = $("#s-upd-go"), again = $("#s-upd-check");
+    if (!(await uiConfirm("Gets the newest version and restarts the app. Your videos, characters and settings stay as they are.", { title: "Update and restart", ok: "⬇ Update and restart" }))) return;
+    const run = (body) => { msg.textContent = "Updating…"; return api("POST", "/api/server/update", body); };
+    go.disabled = again.disabled = true;
+    let r;
+    try {
+      try { r = await run({}); }
+      catch (e) {
+        if (e.status !== 409) throw e;             // 409 = jobs still running: ask before stopping them
+        msg.textContent = "";
+        if (!(await uiConfirm(e.message, { title: "Update and restart", ok: "Restart anyway", danger: true }))) { go.disabled = again.disabled = false; return; }
+        r = await run({ force: true });
+      }
+    } catch (e) { msg.textContent = e.message; go.disabled = again.disabled = false; return; }
+    if (!r.updated) { msg.textContent = "Already up to date."; drawUpdate(); return; }
+    msg.textContent = "Updated. Restarting… this page reloads when the app is back.";
+    await reloadWhenBack(msg);
+  });
   $("#s-restart").onclick = guard(async () => {
     const msg = $("#s-restart-msg");
     try { await api("POST", "/api/server/restart", {}); }
@@ -549,12 +598,7 @@ function bindMaintenance(st) {
       await api("POST", "/api/server/restart", { force: true });
     }
     msg.textContent = "Restarting… this page reloads when the app is back.";
-    await new Promise((res) => setTimeout(res, 3000));     // give the old copy time to stop
-    for (let i = 0; i < 60; i++) {
-      try { const m = await fetch("/api/meta", { cache: "no-store" }); if (m.ok) { location.reload(); return; } } catch { /* not back yet */ }
-      await new Promise((res) => setTimeout(res, 1000));
-    }
-    msg.textContent = "The app didn't come back - start it again by hand (start-studio.bat).";
+    await reloadWhenBack(msg);
   });
   $("#s-reset").onclick = guard(async () => {
     if (!(await uiConfirm("Every setting goes back to its default. Your active character, the Postiz connection and the phone PIN are kept.", { title: "Reset ALL settings?", ok: "Reset everything", danger: true }))) return;

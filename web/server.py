@@ -951,13 +951,23 @@ class Handler(BaseHTTPRequestHandler):
 
 
 
-        if head == "server" and arg == "restart" and method == "POST":   # Settings -> Restart the app
+        if head == "server" and arg == "update" and method == "GET":     # what an update would bring
+            import update_web
+            return self.send_json(update_web.check(ROOT))
+        if head == "server" and arg in ("restart", "update") and method == "POST":   # Settings -> Maintenance
             b = self.body_json()
             running = [j for j in JOBS.values() if j.status in ("queued", "running")]
             if running and not b.get("force"):
                 return self.fail(f"{len(running)} job(s) are still running - restarting stops them. Restart anyway?", 409)
+            updated = 0
+            if arg == "update":
+                import update_web
+                updated = update_web.update(ROOT)     # a refusal or a failed pull raises: no restart
+                if not updated:
+                    return self.send_json({"ok": True, "updated": 0})
+                logs.event(f"UPDATE: {updated} update(s) pulled")
             logs.event(f"RESTART requested ({len(running)} job(s) stopped)")
-            self.send_json({"ok": True, "stopped_jobs": len(running)})
+            self.send_json({"ok": True, "stopped_jobs": len(running), "updated": updated})
             self.wfile.flush()
             threading.Thread(target=restart_app, daemon=True).start()
             return
