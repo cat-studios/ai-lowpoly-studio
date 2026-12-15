@@ -88,7 +88,7 @@ def run(scene):
             continue
         if not o.visible_get() or o.hide_render:
             continue
-        if not (o.name.startswith(("st_", "base_", "p_", "imp_", "custom_")) or "prop" in o.name):
+        if not (o.name.startswith(("st_", "base_", "p_", "imp_", "custom_", "around_")) or "prop" in o.name):
             continue                                                  # her, the cast, the sky: not furniture
         if o.dimensions.z > 3.5 or min(o.dimensions.x, o.dimensions.y) < 0.02:
             continue

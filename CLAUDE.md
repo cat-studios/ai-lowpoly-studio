@@ -315,9 +315,12 @@ python -m unittest discover tests                 # before every push
   picked with `AIR_WORDS`.
 - **Light**: `LIGHT_KEYS` per shot (sun, ambient, gradient sky + fog together); `blender_lights` = mood lights, place rig (only lights
   the characters), lamps and dark windows at night; `soft_light` = real soft shadows, off = the flat Classic look.
+- **The other three walls** (`full_rooms` lists per kind of place -> `blender_rooms`): recipe `surround`, never `props` - so no obstacle,
+  seat or mark - and no shadow; hidden per shot when in the way. A new indoor ready place needs a `KIND` entry. Code that looks for set
+  things by object name must skip `around_*` (only dark windows and physics want them).
 - Room front + right walls are one-sided (`dollhouse_walls`); ceiling lamps only on `LAMP_CAMS`. Weather never indoors.
 - History: Ready places; Room, places and camera polish; Set styles; Sets from Source engine maps; Gradient sky; Look check for sets;
-  Wall pictures.
+  Wall pictures; Rooms furnished all the way round.
 
 ## Animation and physics
 - Built-ins live in `blender_build` (`a_*`, `ANIMS`) and `animlib` (data: named `ARM` / `HEAD` / `BODY` poses), words in
@@ -413,14 +416,14 @@ plans), `llm_writer.py` (`generate_script`, titles, translation), `story_editor.
 (passes over the shots).
 
 **Inside Blender**: `blender_build.py` (rigs, animations, cameras, build), `blender_cast.py` (other people and things), `blender_sets.py`
-(props, rooms, maps), `blender_models.py` (load imports), `blender_lights.py`, `blender_detail.py` (code-made materials),
+(props, rooms, maps), `blender_rooms.py`, `blender_models.py` (load imports), `blender_lights.py`, `blender_detail.py` (code-made materials),
 `blender_fx.py` (particles), `blender_fire.py`, `blender_puff.py` (smoke), `blender_events.py` (big events), `blender_hats.py`,
 `blender_opart.py`, `blender_physics.py`, `blender_springs.py`, `blender_live.py` (open a shot in the running Blender).
 
 **Animation**: `animlib.py` (format, poses), `animgen.py` (maker, GIFs).
 
 **Sets**: `setgen.py` (recipes, zones, themes), `make_set.py` (`create_set`), `set_bases.py`, `ready_sets.py`, `home.py`, `pet.py`,
-`missed_places.py`, `opart_set.py`, `bsp_convert.py`, `bsp_set.py`, `bsp_view.py`, `wall_pictures.py`, `set_preview.py`, `set_export.py`
+`full_rooms.py`, `missed_places.py`, `opart_set.py`, `bsp_convert.py`, `bsp_set.py`, `bsp_view.py`, `wall_pictures.py`, `set_preview.py`, `set_export.py`
 (GLB for the 3D view), `starter_sets.py`, `picture_colors.py` (voice-venv).
 
 **Props and models**: `propgen.py`, `propwords.py` (what a name is about), `stock_props.py` + `stock_home.py` `stock_town.py` `stock_nature.py`
@@ -469,6 +472,7 @@ videos, posting), `sets_web.py`, `assets_web.py`, `characters_web.py`, `settings
 - ASS has no vertical gradient (clipped copies instead); libass wants the legacy font name ("Arial Black"), see `fonts.py`.
 
 **Blender**
+- `prim()` copies a cached mesh, no operator: a new object's `matrix_world` is only right after `view_layer.update()`.
 - 5.x: `use_nodes` only when there's no node tree; `action.fcurves` is gone; socket names differ by version (try both). Look at
   stderr too for tracebacks. An unknown animation, camera or mark stops the render (`SystemExit`).
 - AI parts are built at least 2 cm thick (half-size floor 0.01; stock 1.5 mm): text or pictures on a face must sit further out.

@@ -614,18 +614,18 @@ def b_laptop_open(v):
 
 def b_bookshelf_low(v):
     c = _c(v, {"white": P["white"], "dark": P["wood_d"]}, P["wood"])
-    out = [box(0, 0, .4, 1.2, .3, .8, c, main=True), box(0, -.02, .4, 1.1, .26, .72, P["wood_d"]),
+    out = [box(0, 0, .4, 1.2, .3, .8, c, main=True), box(0, -.03, .4, 1.1, .26, .72, P["wood_d"]),
            box(0, -.04, .4, 1.1, .26, .04, c)]
     cols = [P["red"], P["blue"], P["green"], P["yellow"], P["purple"], P["teal"]]
     for row, z in enumerate((.18, .58)):
-        out += [box(-.48 + k * .075, -.05, z, .06, .2, .3 - (k % 3) * .03, cols[(k + row) % 6]) for k in range(9)]
+        out += [box(-.48 + k * .075, -.075, z, .06, .2, .3 - (k % 3) * .03, cols[(k + row) % 6]) for k in range(9)]
     out += [sph(.35, 0, .86, .18, .18, .14, P["green"]), cyl(.35, 0, .82, .12, .12, .06, P["white"])]
     return out
 
 
 def b_window_curtains(v):
     c = _c(v, {"blue": P["blue"], "pink": P["pink"], "green": P["green"], "yellow": P["yellow"]}, P["red_d"])
-    return [box(0, 0, 1.0, 1.4, .06, 1.3, P["white"]), box(0, -.02, 1.0, 1.24, .02, 1.14, "#bfe6f5", glow=True),
+    return [box(0, 0, 1.0, 1.4, .06, 1.3, P["white"]), box(0, -.03, 1.0, 1.24, .02, 1.14, "#bfe6f5", glow=True),
             box(0, -.04, 1.0, .05, .03, 1.14, P["white"]), box(0, -.04, 1.0, 1.24, .03, .05, P["white"]),
             box(-.78, -.07, .95, .34, .06, 1.6, c, main=True), box(.78, -.07, .95, .34, .06, 1.6, c, main=True),
             cyl(0, -.08, 1.78, .03, .03, 2.0, P["wood_d"], rot=(0, 90, 0))]
