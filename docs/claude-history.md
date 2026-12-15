@@ -4261,3 +4261,25 @@ wall; the user: "make sure the set behind the main camera is filled out so we do
 - Stock `window_curtains` and `bookshelf_low` had two surfaces in one plane (half a window, missing books): moved apart.
 - Not covered: free AI layouts (theme `ai`), the built-in Cafe, game maps, pattern worlds, outdoor and air sets. The
   dreamcore places only get a few portholes (empty on purpose).
+
+## Big text keeps off faces (2026-12-15, the user: "fix the text so it never covers her face but is closer to the centre";
+`tests/test_sentence_text.py` `Faces` + `Boxes`; dev renders with every camera and a guest, every frame measured; NOT yet
+rendered in production). Replaces `TOP` / `LOW_TOP` of the section "Big sentence text".
+- `pipeline/blender_faces.py` (end of every Blender build, ~4 s a video): each visible face -> `timing.json`
+  `shots[i].face = {who: [[rel frame, left, ear top, forehead top, right, chin]]}` in shares of the frame, 12 times a second. Her,
+  co-stars, guests, imported people; not crowds. The scene merge carries it like `head`.
+- `run_episode.text_boxes` = those faces plus what has its own place: name signs, arrows, dialogs, phone screens, the desktop
+  window, an HP bar's room, a text message banner, a cutaway's middle; only overlays that are switched on (`hud_shots`). An
+  older render without `face` goes by its camera (`FACE_AT`, full width): made for her, so a co-star or guest who stands
+  higher or lower in an old render can still get words on the face.
+- An imported person's head (`_imported`): all that hangs on its head bone, else its head mesh, else the top `_neck` share of
+  the model (36-70 %, more for a wide crown), hats, horns and snouts included - too much on purpose. The first version took the
+  top fifth: words over the Silly Dragon's eyes and a hat avatar's face. 56 of the user's People / Fantasy & creatures models
+  checked by eye. `tests/test_blender_faces.py` (one test starts Blender).
+- `sentence_text._place`: the spot nearest the middle where no word touches a box while it's shown; a script line keeps one place.
+  No room -> smaller (`SIZES`, floor 0.042 H), then each block its own place, then a move only at a camera cut (`still` = the same
+  word again, no landing), then fewer rows, then one plain row above the watermark. Nothing fits = those words aren't drawn until
+  the next cut (logged). A head under `SMALL_HEAD` gets the words over it, not across her body.
+- Status tags take the side the words leave free, keep off faces too (the right side, a little higher, else none for that shot)
+  and never show on a macro shot.
+- Not covered: the sparkle's flying specks can cross a face for a few frames. The falling blocks of a place change cover everything.

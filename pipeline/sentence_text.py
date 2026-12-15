@@ -1,5 +1,7 @@
 """Sentence captions ("build" style): which word goes where, when, how big and in what colour (plan), and their ASS
-lines (ass_lines). Measured with the real font so a block never runs off the frame."""
+lines (ass_lines). Measured with the real font so a block never runs off the frame, and placed as near the middle as it
+gets without ever covering a face (_spot)."""
+import math
 import random
 import re
 
@@ -12,7 +14,12 @@ BIG = 0.115                  # the big word's
 LEADING = 1.0                # line height as a share of the size
 STEP = 0.025                 # each text line starts this share of the width further right
 LEFT, RIGHT = 0.06, 0.95     # share of the width the words may use
-TOP, LOW_TOP = 0.06, 0.58    # where a block starts (share of the height); low = while a close camera is on
+TOP, BOTTOM = 0.06, 0.86     # share of the height the words may use
+EDGE = 0.935                 # the last resort's BOTTOM: right above the watermark
+# (word, big word) as a share of the height; smaller only when there's no room. 0.042 = the smallest that reads on a phone
+SIZES = ((WORD, BIG), (0.047, 0.104), (0.042, 0.093))
+SMALL_HEAD = 0.15            # a head shorter than this is filmed from afar: words under it would hide all of her
+LOW = 0.3                    # a block starting below this share leaves the top to a status tag
 MAX_LINES = 4                # text lines in a block, the big word's line included
 GREY, WHITE, RED = "#c8c4d4", "#ffffff", "#ff2e3a"
 COLORS = ["#ff8ab4", "#ffd05a", "#36d6c3", "#8fb8ff"]
@@ -85,13 +92,13 @@ def roles(words, small, turn=False, allow_big=True):
     return out
 
 
-def _lines(items, W, H, font):
+def _lines(items, W, H, font, sizes=SIZES[0]):
     """Lay a block's words out: [[(index, x, size)]] per text line. The big word is alone on its line; a word too
     wide for the space left of RIGHT gets a smaller size."""
     lines, cur, x = [], [], 0.0
     for i, it in enumerate(items):
         big = it["role"] in ("big", "stamp")
-        size = (BIG if big else WORD) * H
+        size = sizes[big] * H
         if big and cur:
             lines.append(cur)
             cur = []
@@ -112,18 +119,102 @@ def _lines(items, W, H, font):
     return lines + ([cur] if cur else [])
 
 
-def _blocks(items, W, H, font):
-    """Split a script line's words into blocks of at most MAX_LINES text lines, breaking after punctuation if possible."""
+def _blocks(items, W, H, font, sizes=SIZES[0], rows=MAX_LINES):
+    """Split a script line's words into blocks of at most `rows` text lines, breaking after punctuation if possible."""
     blocks, cur = [], []
     for it in items:
-        if len(_lines(cur + [it], W, H, font)) <= MAX_LINES:
+        if not cur or len(_lines(cur + [it], W, H, font, sizes)) <= rows:
             cur.append(it)
             continue
-        first = _lines(cur, W, H, font)[-1][0][0]
-        cut = max((j for j in range(first, len(cur)) if cur[j]["raw"][-1:] in BREAKS), default=len(cur) - 1)
+        first = _lines(cur, W, H, font, sizes)[-1][0][0]
+        cut = max((j for j in range(first, len(cur)) if cur[j]["raw"][-1:] in BREAKS and rows > 1), default=len(cur) - 1)
         blocks.append(cur[:cut + 1])
         cur = cur[cut + 1:] + [it]
     return blocks + ([cur] if cur else [])
+
+
+def _reach(w, size, wide):
+    """How far a word gets past its own box while it lands (the pop, the stamp's frame tilted at 160 %), outline included."""
+    if w["role"] == "stamp":
+        tilt = math.sin(math.radians(4))
+        return 0.8 * (wide + 10 + size * tilt) - wide / 2, 0.8 * (size + (wide + 10) * tilt) - size / 2
+    over = 0.06 if w["role"] == "big" else 0
+    return over * wide + 3, over * size + 2
+
+
+def _layout(blk, W, H, font, sizes):
+    """(the block's words with their place in it, its height): every text line centred, each a step further right."""
+    out, y, lines = [], 0.0, _lines(blk, W, H, font, sizes)
+    for n, row in enumerate(lines):
+        wides = [fonts.text_width(blk[i]["text"], font, size) for i, _, size in row]
+        width = row[-1][1] + wides[-1] - row[0][1]
+        left = (W - width) / 2 + STEP * W * (n - (len(lines) - 1) / 2)
+        dx = max(LEFT * W, min(RIGHT * W - width, left)) - row[0][1]
+        for (i, x, size), wide in zip(row, wides):
+            rx, ry = _reach(blk[i], size, wide)
+            out.append({**blk[i], "x": x + dx, "dy": y, "size": size, "x0": x + dx - rx, "x1": x + dx + wide + rx,
+                        "y0": y - ry, "y1": y + size + ry})
+        y += max(size for _, _, size in row) * LEADING
+    return out, y
+
+
+def _spot(parts, boxes, W, H, hair, bottom=BOTTOM):
+    """The top (pixels) nearest the middle where no word of `parts` [(words, height, from, to)] touches a box while it's
+    shown; None = there is none. hair: keep clear of her ears and hair too, not only the face."""
+    words = [(w, max(a, w["t"]), b) for ws, _, a, b in parts for w in ws if w["t"] < b]
+    x0, x1 = min(w["x0"] for w, _, _ in words), max(w["x1"] for w, _, _ in words)
+    height = max(p[1] for p in parts)
+    taken, over = set(), []
+    for t0, t1, left, ears, top, right, chin in boxes:
+        if left * W >= x1 or right * W <= x0:
+            continue
+        for w, a, b in words:
+            if a < t1 and b > t0:
+                taken.add(((ears if hair else top) * H - w["y1"], chin * H - w["y0"]))
+                if 0 < chin - ears < SMALL_HEAD and ears < top:
+                    over.append(chin * H)
+    lo, hi = TOP * H, bottom * H - height
+    mid = (H - height) / 2
+    free = [y for y in {min(max(mid, lo), hi), lo, hi, *(v for iv in taken for v in iv)}
+            if lo <= y <= hi and not any(a + 1e-6 < y < b - 1e-6 for a, b in taken)]
+    # filmed from afar the words go over her head: under it they'd hide all of her
+    return min(free, key=lambda y: (abs(y - mid) + (0.3 * H if over and y >= min(over) - 1 else 0), y), default=None)
+
+
+def _moves(words, height, a, b, cuts, boxes, W, H, hair, bottom):
+    """[(from, to, top)] with as few moves as possible, only ever at a camera cut; top None = no room in that shot."""
+    at, out = [a, *(c for c in cuts if a < c < b), b], []
+    while len(at) > 1:
+        for j in range(len(at) - 1, 0, -1):
+            y = _spot([(words, height, at[0], at[j])], boxes, W, H, hair, bottom)
+            if y is not None or j == 1:
+                out.append((at[0], at[j], y))
+                at = at[j:]
+                break
+    return out
+
+
+def _place(items, end, cuts, boxes, W, H, font):
+    """A script line's blocks and where they sit: [(words, [(from, to, top)])]. The whole line keeps one place; without
+    one each block gets its own; then a block may move at a camera cut; then fewer words at once."""
+    tries = [(how, rows, hair, sizes, BOTTOM) for how, rows, all_sizes in
+             (("line", MAX_LINES, SIZES), ("block", MAX_LINES, SIZES), ("cut", MAX_LINES, SIZES), ("cut", 2, SIZES[-1:]))
+             for hair in (True, False) for sizes in all_sizes]
+    tries.append(("cut", 1, False, (SIZES[-1][0],) * 2, EDGE))          # eyes only: one plain row, under her chin
+    for how, rows, hair, sizes, bottom in tries:
+        blocks = _blocks(items, W, H, font, sizes, rows)
+        ends = [b[0]["t"] for b in blocks[1:]] + [end]
+        parts = [(*_layout(b, W, H, font, sizes), b[0]["t"], e) for b, e in zip(blocks, ends)]
+        if how == "line":
+            y = _spot(parts, boxes, W, H, hair)
+            out = [(ws, [(a, b, y)]) for ws, _, a, b in parts]
+        else:
+            out = [(ws, _moves(ws, h, a, b, cuts if how == "cut" else (), boxes, W, H, hair, bottom))
+                   for ws, h, a, b in parts]
+        if all(y is not None for _, spots in out for _, _, y in spots):
+            return out
+    print("  (sentence text: a face fills the whole frame - those words aren't drawn there)")
+    return out
 
 
 def _script_lines(shots, timing, lead_default, clean):
@@ -155,17 +246,16 @@ def _script_lines(shots, timing, lead_default, clean):
     return out
 
 
-def plan(shots, timing, res, font, small, lead_default, low_cams, low_shots=(), clean=lambda w: w):
-    """One dict a word: text, t (said), end (its block leaves), x, y (top left, \\an7), size, role, color, line, block, low."""
+def plan(shots, timing, res, font, small, lead_default, boxes=(), clean=lambda w: w):
+    """One dict a word: text, t (said), end (its block leaves), x, y (top left, \\an7), size, role, color, line, block, low
+    (the top of the frame is free). still: the same word again in another place after a cut.
+    boxes: [(from, to, left, ear top, forehead top, right, chin)] in seconds and shares of the frame - the faces, and
+    anything else with a place of its own (ear top = its top)."""
     W, H = res
     fps = float(timing["fps"])
     lines = _script_lines(shots, timing, lead_default, clean)
     turn = turn_line(lines)
-
-    def shot_span(k):
-        t = timing["shots"][k]
-        return (t["f0"] - 1) / fps, (t["f0"] - 1 + t["n"]) / fps
-
+    cuts = [(t["f0"] - 1) / fps for t in timing["shots"]]
     out, block_no, color_no, last_big = [], 0, 0, False
     for n, ln in enumerate(lines):
         items = [w for w in ln["words"] if w["text"]]          # an emptied word keeps its time slot but isn't drawn
@@ -177,28 +267,25 @@ def plan(shots, timing, res, font, small, lead_default, low_cams, low_shots=(), 
         last_big = any(r in ("big", "stamp") for r in rs)
         for w, r in zip(items, rs):
             w["role"] = r
-        line_end = shot_span(ln["shots"][1])[1]
-        blocks = _blocks(items, W, H, font)
-        for bi, blk in enumerate(blocks):
-            end = blocks[bi + 1][0]["t"] if bi + 1 < len(blocks) else line_end
-            span = [k for k in range(len(timing["shots"]))
-                    if shot_span(k)[0] < end and shot_span(k)[1] > blk[0]["t"]]
-            low = any(shots[k].get("camera") in low_cams or k in low_shots for k in span)
-            y = (LOW_TOP if low else TOP) * H
-            for row in _lines(blk, W, H, font):
-                for i, x, size in row:
-                    w = blk[i]
-                    if w["role"] in ("small", "plain"):
-                        color = GREY if w["role"] == "small" else WHITE
-                    elif w["role"] == "stamp" or _norm(w["text"]) in RED_WORDS:
-                        color = RED
-                    else:
-                        color = COLORS[color_no % len(COLORS)]
-                        color_no += 1
-                    out.append({"text": w["text"], "t": w["t"], "end": end, "x": x, "y": y, "size": size,
-                                "role": w["role"], "color": color, "line": n, "block": block_no, "low": low})
-                y += max(s for _, _, s in row) * LEADING
-            block_no += 1
+            if r in ("small", "plain"):
+                w["color"] = GREY if r == "small" else WHITE
+            elif r == "stamp" or _norm(w["text"]) in RED_WORDS:
+                w["color"] = RED
+            else:
+                w["color"] = COLORS[color_no % len(COLORS)]
+                color_no += 1
+        last = timing["shots"][ln["shots"][1]]
+        for words, spots in _place(items, (last["f0"] - 1 + last["n"]) / fps, cuts, boxes, W, H, font):
+            shown = set()
+            for a, b, y in spots:
+                for k, w in enumerate(words):
+                    if y is None or w["t"] >= b:
+                        continue
+                    out.append({"text": w["text"], "t": max(a, w["t"]), "end": b, "x": w["x"], "y": y + w["dy"],
+                                "size": w["size"], "role": w["role"], "color": w["color"], "line": n, "block": block_no,
+                                "low": y >= LOW * H, "still": k in shown})
+                    shown.add(k)
+                block_no += 1
     return out
 
 
@@ -209,6 +296,8 @@ def sparkles(words, mode="all", taken=()):
         return []
     pick = {}                                                   # line -> (volume, seconds)
     for w in words:
+        if w.get("still"):
+            continue
         if w["role"] in ("big", "stamp"):
             pick[w["line"]] = (SPARKLE_BIG, w["t"])
         elif w["role"] == "key" and mode != "big":
@@ -240,17 +329,21 @@ def ass_lines(words, res, font, seed=0):
         if not text:
             continue
         look = rf"\fs{size}\c{_c(w['color'])}&"
+        land = "" if w.get("still") else focus                      # moved at a cut: simply there, not landing again
         if w["role"] not in ("big", "stamp"):
-            add(22, a, b, rf"\pos({w['x']:.1f},{w['y']:.1f}){look}{focus}", text)
+            add(22, a, b, rf"\pos({w['x']:.1f},{w['y']:.1f}){look}{land}", text)
             continue
         wide = fonts.text_width(text, font, size)
         cx, cy = w["x"] + wide / 2, w["y"] + size / 2
         if w["role"] == "stamp":
-            pop = rf"\an5\pos({cx:.1f},{cy:.1f})\frz4\fscx160\fscy160\t(0,120,\fscx100\fscy100)"
-            add(22, a, b, pop + look + focus, text)
+            pop = rf"\an5\pos({cx:.1f},{cy:.1f})\frz4" + (r"\fscx160\fscy160\t(0,120,\fscx100\fscy100)" if land else "")
+            add(22, a, b, pop + look + land, text)
             W, H, e = round(wide) + 10, round(size * 0.86), 2        # the frame: a rectangle with a hole in it
             hole = f"m {e} {e} l {e} {H - e} {W - e} {H - e} {W - e} {e}"
-            add(21, a, b, pop + look + focus + r"\p1", f"{_rect(W, H)} {hole}")
+            add(21, a, b, pop + look + land + r"\p1", f"{_rect(W, H)} {hole}")
+            continue
+        if not land:
+            add(22, a, b, rf"\an5\pos({cx:.1f},{cy:.1f}){look}", text)
             continue
         pop = r"\fscx60\fscy60\t(0,140,\fscx112\fscy112)\t(140,240,\fscx100\fscy100)"
         for color, side in ((RED, -1), (CYAN, 1)):
