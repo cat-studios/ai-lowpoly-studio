@@ -258,6 +258,8 @@ python -m unittest discover tests                 # before every push
 - **`build` = Big sentence text** (per video, editor's Text panel; `sentence_text.py` + `transitions.py`): one switch for captions,
   sparkle sounds, silent smear / falling-block transitions and status tags. Title card, sound words, most overlays and wipes give
   way (`HUD_OK`). Other styles must stay byte for byte the same.
+  Its words never cover a face and sit as near the middle as that allows: `blender_faces.py` measures every face into
+  `timing.json`, `run_episode.text_boxes` adds whatever else has its own place (a new overlay goes there too), `_place` finds the spot.
 - Overlays: `overlays.parse` -> shot `hud` -> `events` (ASS at render size). Shown when `captions.hud`, `hud_kinds` and the kind's
   `EXTRAS` allow (`templates` `hud_always` overrides). Switched-off ones are also kept out of scripts (`off_overlays`).
 - Phone (`phone.py`, lock screens by `hyperphone.py`) and desktop (`desktop.py`) use made-up apps, no real logos.
@@ -433,7 +435,7 @@ plans), `llm_writer.py` (`generate_script`, titles, translation), `story_editor.
 
 **Characters**: `prepare_character.py` (VRM -> .blend), `character_preview.py`, `actors.py`.
 
-**Text on screen**: `overlays.py`, `sentence_text.py`, `transitions.py`, `phone.py`, `hyperphone.py`, `desktop.py`, `look_previews.py`,
+**Text on screen**: `overlays.py`, `sentence_text.py`, `blender_faces.py`, `transitions.py`, `phone.py`, `hyperphone.py`, `desktop.py`, `look_previews.py`,
 `fx_preview.py`.
 
 **Sound**: `sfx.py` (slots, synth, `generate_sound`), `openverse.py`, `music_gen.py`, `local_tts.py`, `kokoro_tts.py`, `kokoro_setup.py`.

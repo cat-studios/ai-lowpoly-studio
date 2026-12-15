@@ -10,6 +10,7 @@ ElevenLabs / Windows, cached) -> shot timing -> Blender render (headless, one pa
 import argparse
 import hashlib
 import json
+import math
 import os
 import random
 import re
@@ -1048,8 +1049,8 @@ CALL_MARK_Y = 0.904     # the watermark on a call screen: between "<name> is spe
 
 
 def low_text_shots(ep, shots, timing):
-    """The shots where the "build" words sit low: her face, a phone screen or the desktop window fills the rest. Not a
-    macro: only her eyes show there, so low words run over her mouth and the top is just her fringe."""
+    """The shots where the "build" words take a name sign's place: her face, a phone screen or the desktop window fills
+    the rest."""
     import phone
     fps, desk = timing["fps"], desk_spans(ep, shots, timing)
     return {k for k, (s, screen, tm) in enumerate(zip(shots, phone.screen_of(shots), timing["shots"]))
@@ -1057,12 +1058,97 @@ def low_text_shots(ep, shots, timing):
             or any(d["a"] - 1e-3 <= (tm["f0"] - 1) / fps < d["b"] - 1e-3 for d in desk)}
 
 
+# Where a head is on screen by camera, for renders from before Blender measured the faces (blender_faces): top of the
+# hair / ears, top of the forehead, chin - the widest measured, a push in and a jump included. The whole width: a guest's
+# face can be anywhere in it.
+FACE_AT = {
+    "closeup": (0.26, 0.31, 0.54), "waist": (0.13, 0.17, 0.39), "medium": (0.25, 0.27, 0.48), "wide": (0.34, 0.35, 0.47),
+    "side": (0.3, 0.32, 0.57), "low": (0.42, 0.44, 0.56), "high": (0.28, 0.3, 0.47), "dramatic": (0.22, 0.29, 0.57),
+    "back": (0.4, 0.42, 0.57), "silhouette": (0.38, 0.41, 0.59), "macro": (0.0, 0.08, 0.87), "selfie": (0.26, 0.31, 0.54),
+    "pov": (0.31, 0.34, 0.53), "fisheye": (0.33, 0.38, 0.62), "dutch": (0.37, 0.41, 0.58), "worm": (0.41, 0.43, 0.56),
+    "face_off": (0.34, 0.37, 0.58), "lead": (0.14, 0.21, 0.61),
+    "top": (0.18, 0.24, 0.51), "tiny": (0.38, 0.39, 0.48),
+}
+SITS = {"kneel", "kneel_place", "sit", "lie_down", "squat", "trip"}                  # her head gets lower
+SUBJECT_AT = (0.0, 0.335, 0.335, 1.0, 0.6)      # a cutaway: the middle is what the shot is about
+FACE_GAP = (0.02, 0.012)                        # the clear strip round a face (shares of the width / height)
+HUD_AT = {"label": (0.41, 0.53), "arrow": (0.3, 0.45), "dialog": (0.14, 0.42)}      # what else the words keep off
+PHONE_TO = {"lock": 0.58, "home": 0.58, "call": 0.11}                                # a phone screen fills this much
+
+
+def _bulge(x, y):
+    """Where a point of Blender's fisheye picture ends up after fisheye_filters (shares of the frame)."""
+    k1, k2, zoom = FISHEYE
+    x, y = 2 * x - 1, 2 * y - 1                         # lenscorrection: r = 1 at the corner whatever the shape
+    far = math.hypot(x * 9, y * 16) / math.hypot(9, 16)
+    r = far
+    for _ in range(12):
+        r = far / (1 + k1 * r * r + k2 * r ** 4)
+    f = zoom * (r / far if far else 1)
+    return (x * f + 1) / 2, (y * f + 1) / 2
+
+
+def text_boxes(ep, shots, timing):
+    """What the "build" words keep clear of: [(from, to, left, ear top, forehead top, right, chin)] in seconds and shares
+    of the frame. Every face Blender measured; the shots of an older render go by their camera (FACE_AT)."""
+    import desktop
+    import phone
+    fps, out, low = timing["fps"], [], low_text_shots(ep, shots, timing)
+    desk = desk_spans(ep, shots, timing)
+    texts = [t for t, _ in phone.text_times(shots, timing["shots"], fps)]
+    heads = False                                       # an HP bar / risk dial sits right on a head from its first on
+    for k, (s, screen, tm) in enumerate(zip(shots, phone.screen_of(shots), timing["shots"])):
+        a, b = (tm["f0"] - 1) / fps, (tm["f0"] - 1 + tm["n"]) / fps
+        window = next((d for d in desk if d["a"] - 1e-3 <= a < d["b"] - 1e-3), None)
+        hud = [h.get("kind") for h in s.get("hud") or []]
+        heads = heads or any(h in overlays.HEAD_KINDS for h in hud)
+        full = lambda top, end: out.append((a, b, 0.0, top, top, 1.0, end))                      # noqa: E731
+        if screen or window:
+            full(0.0, PHONE_TO.get(screen, 0.58))
+        if screen == "call":
+            full(0.85, 1.0)
+        for h in hud:
+            if h in HUD_AT and not (h == "label" and k in low):
+                full(*HUD_AT[h])
+        out.extend((t, t + phone.BANNER_S, 0.0, *[phone.BANNER_Y - 0.01] * 2, 1.0, phone.BANNER_Y + phone.CARD_H + 0.01)
+                   for t in texts if a <= t < b and screen != "lock")              # her text messages drop in at the top
+        if screen == "home":                            # its wallpaper covers everybody
+            continue
+        cut = bool(s.get("cutaway") or any(e.get("cutaway") for e in s.get("events") or []))
+        if "face" in tm:
+            faces = [(fr / fps, *box) for pts in tm["face"].values() for fr, *box in pts]
+            steps = sorted({f[0] for f in faces})
+            near = max([y - x for x, y in zip(steps, steps[1:])], default=0) + 1 / fps      # a head moves on between two
+        else:
+            ears, top, chin = FACE_AT.get(s.get("camera"), FACE_AT["closeup"])
+            down = 0.27 if s.get("action") in SITS or s.get("seat") else 0
+            faces, steps, near = [] if cut else [(0.0, 0.0, ears, top, 1.0, chin + down)], [0.0], b - a
+        if cut and not faces:
+            full(SUBJECT_AT[1], SUBJECT_AT[4])
+        for t, l, ears, top, r, chin in faces:
+            if s.get("camera") == "fisheye":
+                pts = [_bulge(x, y) for x in (l, (l + r) / 2, r) for y in (top, (top + chin) / 2, chin)]
+                l, r = min(p[0] for p in pts), max(p[0] for p in pts)
+                top, chin = min(p[1] for p in pts), max(p[1] for p in pts)
+                ears = min(top, *(_bulge(x, ears)[1] for x in (l, 0.5, r)))
+            if window:                                  # the picture is shrunk into the window, which may be dragged
+                l, r = (desktop.WIN_X + desktop.WIN_W * v for v in (l, r))
+                ears, top, chin = (desktop.WIN_Y + desktop.WIN_H * v for v in (ears, top, chin))
+                if window["drag"]:
+                    r, chin = r + desktop.DRAG[0], chin + desktop.DRAG[1]
+            dx, dy = FACE_GAP
+            end = b if t == steps[-1] else min(b, a + t + near)      # (a held last frame: the copy without the keyword)
+            out.append((max(a, a + t - near), end, l - dx, min(ears, top) - 1.5 * dy - (0.1 if heads else 0),
+                        top - dy, r + dx, chin + dy))
+    return out
+
+
 def sentence_words(ep, shots, timing, res, cap, brand):
     """The "build" style's placed words (sentence_text.plan), gone when the end card comes; [] for any other style."""
     if not sentence_text.is_on(cap) or cap["mode"] == "off":
         return []
     words = sentence_text.plan(shots, timing, res, cap["font"].replace(",", " "), FILLER, AUDIO_LEAD,
-                               (), low_text_shots(ep, shots, timing),
+                               text_boxes(ep, hud_shots(shots, cap), timing),
                                lambda w: cap_word(w, cap.get("clean_punct", True)))
     card = float(brand.get("end_seconds", 2.0)) if brand.get("end_text") else 0
     stop = timing["total_frames"] / timing["fps"] - card
@@ -1313,7 +1399,8 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
                                  seed=seed, title_end=title_end,
                                  header_colors=(cap.get("title_color") or "#f0f0f0",
                                                 cap.get("title_color2") or "#f0e060"),
-                                 text_low=text_low, no_tag=no_tag, font=font)
+                                 text_low=text_low, no_tag=no_tag, font=font,
+                                 faces=text_boxes(ep, hud, timing) if build else ())
     calls = [sp for sp in phone.spans(shots, timing["shots"], fps) if sp["screen"] == "call"]
     if brand.get("watermark"):
         for sp in calls:                       # (in a corner its End call button covered the name)
@@ -3256,7 +3343,7 @@ def main():
                 tm = json.loads((seg_dir / "timing.json").read_text(encoding="utf-8-sig"))   # finished before the stop
                 for k, i in enumerate(idxs):
                     merged["shots"][i] = {"f0": tm["shots"][k]["f0"] + offset, "n": tm["shots"][k]["n"], "set": sid}
-                    merged["shots"][i].update({x: tm["shots"][k][x] for x in ("head", "land") if tm["shots"][k].get(x)})
+                    merged["shots"][i].update({h: tm["shots"][k][h] for h in ("head", "face", "land") if h in tm["shots"][k]})
                 merged["fps"] = tm["fps"]
                 offset += tm["total_frames"]
                 print(f"  scene {gi + 1}/{len(segs)}: {sid} - already rendered before the stop")
@@ -3299,8 +3386,8 @@ def main():
             for k, i in enumerate(idxs):
                 merged["shots"][i] = {"f0": tm["shots"][k]["f0"] + offset, "n": tm["shots"][k]["n"], "set": sid,
                                       "scene": gi, "lf0": tm["shots"][k]["f0"]}   # where it is in scene<gi>/scene.blend
-                # head positions on screen, landings (relative frames: no offset)
-                merged["shots"][i].update({x: tm["shots"][k][x] for x in ("head", "land") if tm["shots"][k].get(x)})
+                # where heads and faces are on screen, landings (relative frames: no offset)
+                merged["shots"][i].update({h: tm["shots"][k][h] for h in ("head", "face", "land") if h in tm["shots"][k]})
             merged["fps"] = tm["fps"]
             offset += tm["total_frames"]
             print(f"  scene {gi + 1}/{len(segs)}: {sid} ({tm['total_frames']} frames)")
