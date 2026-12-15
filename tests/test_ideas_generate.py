@@ -27,6 +27,23 @@ class Invent(unittest.TestCase):
         self.assertIn("about: cats", ask)
         self.assertIn("Old idea", ask)
 
+    def test_a_statement_becomes_whole_ideas(self):
+        import llm_writer
+        answer = {"truth": "D-D fusion is real, a kitchen-sized reactor isn't.", "ideas": [
+            {"title": "Could I run my car on banana peels?", "template": "how_it_works", "hook": "I put trash in my car.",
+             "steps": ["Deuterium is in all water.", "Fusing it takes 100 million degrees"], "ending": "I'm taking the bus."},
+            {"title": "", "hook": "no title"}, {"title": "Plain one", "steps": "not a list", "template": "nope"}, "junk"]}
+        with mock.patch.object(llm, "chat_json", return_value=answer), \
+                mock.patch.object(llm_writer, "research", return_value=(None, "")):
+            out, truth = ideas.from_statement({"url": "u", "model": "m"}, "Mr. Fusion is possible in real life", 5)
+        self.assertEqual([i["titles"] for i in out], [["Could I run my car on banana peels?"], ["Plain one"]])
+        self.assertIn("Deuterium is in all water; Fusing it takes", out[0]["angle"])
+        self.assertIn("I'm taking the bus.", out[0]["angle"])
+        self.assertIn(truth, out[0]["angle"])                       # the writer is told what's true
+        self.assertEqual(out[1]["template"], "what_if")
+        db = {"ideas": []}
+        self.assertEqual(ideas.add(db, out[0])["titles"], out[0]["titles"])
+
 
 if __name__ == "__main__":
     unittest.main()

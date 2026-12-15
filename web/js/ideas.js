@@ -7,6 +7,7 @@ const IDEA_SRC = { reddit: "👽 Reddit", google: "🔥 Google Trends", wikipedi
   calendar: "🎉 Coming up", mine: "✍ Yours" };
 const IDEA_FILTERS = { new: "New", starred: "⭐ Starred", used: "Used", mine: "Yours", hidden: "Hidden", all: "All" };
 let IDEA_FILTER = "new", IDEA_REGION = "", IDEA_SOURCE = "";
+let IDEA_STATE = "", IDEA_TRUTH = "";          // the statement box and what the AI said about it (kept over redraws)
 let IDEA_PICK = null;            // a Set of idea ids while "☑ Pick several" is on (Batch from Ideas)
 const ideaSrc = (it) => (it.source === "calendar" ? "holidays" : it.source);      // older ideas said "calendar"
 const tplOf = (id) => (META.catalog.templates || []).find((t) => t.id === id) || {};
@@ -54,6 +55,10 @@ async function pageIdeas() {
         <div class="row" style="align-items:end;margin:10px 0 0">
           <label style="flex:1">Guide the AI <span class="muted small">(optional)</span><input type="text" id="id-guide" placeholder="e.g. spooky ocean stuff, 90s nostalgia, weird food facts"></label>
           <button id="id-gen" title="The AI makes up 8 new ideas - about what you wrote beside it, or anything">✨ Generate ideas</button></div>
+        <label style="display:block;margin:14px 0 6px">Whole video ideas from a statement
+          <textarea id="id-state" rows="3" maxlength="500" placeholder="e.g. Mr. Fusion from Back to the Future is possible in real life because of deuterium-deuterium fusion"></textarea></label>
+        <button id="id-state-go" title="5 ideas, each with a title, an opening line, the steps and an ending">✨ Make video ideas</button>
+        <p class="small" id="id-truth" style="margin:8px 0 0">${IDEA_TRUTH ? `<b>Is it true?</b> ${esc(IDEA_TRUTH)} <span class="muted">(the AI's view - check it)</span>` : ""}</p>
         <p class="muted small" style="margin:8px 0 0">Sources are switched on or off in Settings → 💡 Ideas & fact check.</p></div>
     </div>
     <div class="asset-toolbar">
@@ -79,7 +84,7 @@ async function pageIdeas() {
       <div class="idea-top"><span>${esc(srcLabel(it))}${it.where ? " · " + esc(it.where) : ""}${it.region && it.source !== "mine" && it.region !== "WW" ? " · " + esc(it.region === "GB" ? "UK" : it.region) : ""}</span>
         <span title="${esc(t.name || "")}">${t.icon || ""}</span></div>
       <h4>${it.starred ? "⭐ " : ""}${esc(it.topic)}</h4>
-      ${it.angle ? `<p class="muted small">${esc(it.angle)}</p>` : ""}
+      ${it.angle ? `<p class="muted small" style="white-space:pre-line">${esc(it.angle.replace(/ Keep it honest: .*/s, "").replace(/^(Opens with: .*?) (?=Then: )/s, "$1\n").replace(/; /g, "\n· ").replace(/ (?=Ends with: ")/, "\n"))}</p>` : ""}
       ${it.trend && it.trend.toLowerCase() !== it.topic.toLowerCase() ? `<p class="idea-trend">trending: ${esc(it.trend)}</p>` : ""}
       <div class="chips idea-titles">${(it.titles || []).map((x, k) => `<button class="chip-btn" data-title="${k}" title="Make a video with this title">${esc(x)}</button>`).join("")}</div>
       ${it.used.length ? `<span class="pill ok">used in ${it.used.length} video${it.used.length > 1 ? "s" : ""}</span>` : ""}
@@ -116,6 +121,18 @@ async function pageIdeas() {
     toast(r.ideas.length ? `${r.ideas.length} new idea${r.ideas.length > 1 ? "s" : ""}` : "The AI had nothing new - try again", !r.ideas.length);
     IDEA_FILTER = "new"; pageIdeas();
   }));
+  $("#id-state").value = IDEA_STATE;
+  $("#id-state").oninput = (e) => { IDEA_STATE = e.target.value; };
+  $("#id-state-go").onclick = guard(async (e) => {
+    const statement = IDEA_STATE.trim();
+    if (!statement) return toast("Write the statement first", true);
+    await busy(e.currentTarget, "✨ Thinking…", async () => {
+      const r = await api("POST", "/api/ideas/generate", { statement, count: 5 });
+      toast(r.ideas.length ? `${r.ideas.length} video idea${r.ideas.length > 1 ? "s" : ""} - first in the list` : "The AI gave no usable ideas - try again", !r.ideas.length);
+      IDEA_TRUTH = r.truth || ""; IDEA_FILTER = "new"; IDEA_SOURCE = ""; IDEA_REGION = "";
+      if (location.hash === "#ideas") pageIdeas();
+    });
+  });
   $("#id-guide").onkeydown = (e) => { if (e.key === "Enter") $("#id-gen").click(); };
   $("#id-new").onkeydown = (e) => { if (e.key === "Enter") $("#id-add").click(); };
   const pull = (source) => guard(async (e) => {
