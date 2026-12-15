@@ -4077,7 +4077,7 @@ production yet)
 - Settings -> 🛠 Maintenance -> "Update the app": `GET /api/server/update` -> `web/update_web.py` `check` (`git fetch`, branch,
   commit, `behind`, 15 subjects, `reason` = why it can't), `POST /api/server/update {force}` -> `update` (`git pull
   --ff-only origin main`) then the normal `restart_app`; a 409 = jobs running, as with Restart. Refused (no restart) with
-  changed tracked files, another branch, own commits, no git / no checkout, or a failed pull. Never add a reset, stash,
+  changed tracked files, another branch, own commits, a file of the user's (ignored too) at a path the update adds, no git / no checkout, or a failed pull. Never add a reset, stash,
   clean or checkout there: it runs on the user's production folder. Only the user presses it.
 - A pull that stopped halfway (Windows can't replace an open file; the 120 s limit) = `_mixed` files that weren't there
   before -> the note `build/update_halfway`, a message with the repair steps, the same on every later check until the files

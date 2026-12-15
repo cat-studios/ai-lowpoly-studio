@@ -46,10 +46,15 @@ def _git(root, *args, timeout=30):
     return out.strip()
 
 
+def _in_the_way(root):
+    """Files in the folder at a path only the new version has (--no-renames: a moved file is a new path too)."""
+    new = _git(root, "diff", "--name-only", "--no-renames", "--diff-filter=A", "HEAD", "origin/main").splitlines()
+    return [f for f in new if (root / f).exists()]
+
+
 def _mixed(root):
     """Files that aren't as in this version: changed ones, files only the new version has, git's leftover lock."""
-    new = _git(root, "diff", "--name-only", "--diff-filter=A", "HEAD", "origin/main").splitlines()
-    return (_git(root, "diff", "--name-only", "HEAD").splitlines() + [f for f in new if (root / f).exists()]
+    return (_git(root, "diff", "--name-only", "HEAD").splitlines() + _in_the_way(root)
             + [f for f in (".git/index.lock",) if (root / f).exists()])
 
 
@@ -60,10 +65,10 @@ def _note(root):
 def _halfway(files):
     lock = ".git/index.lock" in files
     return ("The update stopped halfway: some files are new, some old (" + ", ".join(files[:10])
-            + (f" and {len(files) - 10} more" if len(files) > 10 else "") + "). Don't restart the app and don't start "
-            "jobs. To repair it: 1) close the studio, 2) open PowerShell in its folder, 3) run "
+            + (f" and {len(files) - 10} more" if len(files) > 10 else "") + "). Don't restart the app or start jobs "
+            "before it's repaired: 1) open PowerShell in the studio's folder, 2) run "
             + ("Remove-Item .git/index.lock -Force and then " if lock else "")
-            + "git reset --hard origin/main, 4) start the studio again. Your videos, characters and settings aren't touched.")
+            + "git reset --hard origin/main, 3) press Restart the app (if the app doesn't answer: start-studio.bat). Your videos, characters and settings aren't touched.")
 
 
 def _check(root):
@@ -88,6 +93,7 @@ def _check(root):
             raise ValueError(f"Couldn't get the list of updates from GitHub. Git says: {exc}") from None
         st["behind"] = int(_git(root, "rev-list", "--count", "HEAD..origin/main"))
         st["changes"] = _git(root, "log", "--format=%s", "-n15", "HEAD..origin/main").splitlines()
+        own = _in_the_way(root)
         ahead = int(_git(root, "rev-list", "--count", "origin/main..HEAD"))
     except ValueError as exc:
         st["reason"] = str(exc)
@@ -99,6 +105,9 @@ def _check(root):
                         + (f" and {len(changed) - 10} more" if len(changed) > 10 else "") + ".")
     elif ahead:
         st["reason"] = f"This folder has {ahead} commit{'s' if ahead > 1 else ''} of its own that GitHub doesn't have."
+    elif own:                                        # git pull would write over an ignored one without a word
+        st["reason"] = ("The new version brings files where you have your own: " + ", ".join(own[:10])
+                        + (f" and {len(own) - 10} more" if len(own) > 10 else "") + ". Move or rename yours first.")
     return st
 
 

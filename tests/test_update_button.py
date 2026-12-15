@@ -143,14 +143,28 @@ class Update(unittest.TestCase):
         self.assertEqual(self.call(body={"force": True})[1]["updated"], 1)
         self.assertTrue(self.restarted.wait(5))
 
-    def test_pull_fails_no_restart(self):
-        commit(self.dev, "new.txt", "theirs", "adds new.txt")
+    def test_never_writes_over_a_file_of_yours(self):
+        """git pull replaces an ignored file without a word when the new version brings one at that path."""
+        with open(self.app / ".git" / "info" / "exclude", "a", encoding="utf-8") as fh:
+            fh.write("\nsets/\n")
+        for repo, text in ((self.dev, "theirs"), (self.app, "mine")):
+            (repo / "sets").mkdir()
+            (repo / "sets" / "x.json").write_text(text, encoding="utf-8")
+        git(self.dev, "mv", "a.txt", "moved.txt")                        # a rename brings a new path too
+        git(self.dev, "add", "sets/x.json")
+        git(self.dev, "commit", "-m", "adds both")
         git(self.dev, "push", "origin", "main")
-        (self.app / "new.txt").write_text("mine", encoding="utf-8")      # untracked: git won't write over it
+        (self.app / "moved.txt").write_text("mine", encoding="utf-8")
+        self.refused("sets/x.json", "moved.txt")
+        for f in ("sets/x.json", "moved.txt"):
+            self.assertEqual((self.app / f).read_text(encoding="utf-8"), "mine")
+
+    def test_pull_fails_no_restart(self):
+        self.publish("second")
+        (self.app / ".git" / "index.lock").touch()                       # another git is busy: pull stops at once
         status, answer = self.call()
         self.assertEqual(status, 400)
-        self.assertIn("new.txt", answer["error"])
-        self.assertEqual((self.app / "new.txt").read_text(encoding="utf-8"), "mine")
+        self.assertIn("as it was", answer["error"])
         self.assertFalse(self.restarted.wait(0.2))
         self.assertNotIn("halfway", answer["error"])                     # git refused before touching anything
         self.assertNotIn("halfway", self.call("GET")[1]["reason"])
@@ -167,7 +181,7 @@ class Update(unittest.TestCase):
         with open(self.app / "b.txt", encoding="utf-8"):
             status, answer = self.call()
         self.assertEqual(status, 400)
-        for words in ("halfway", "a.txt", "a_new.txt", "git reset --hard origin/main"):
+        for words in ("halfway", "a.txt", "a_new.txt", "git reset --hard origin/main", "Restart the app", "start-studio.bat"):
             self.assertIn(words, answer["error"])
         self.assertNotIn("as it was", answer["error"])
         self.assertFalse(self.restarted.wait(0.2))
