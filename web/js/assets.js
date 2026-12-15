@@ -463,7 +463,7 @@ function assetsProps(box, props, form) {
   if (form === "3d") api("GET", "/api/assets/retry").then((names) => {       // models the picture model refused
     const at = $("#pr-again", box);
     if (!at || !names.length) return;
-    at.innerHTML = `<div class="panel" style="margin-bottom:10px"><p class="muted small" style="margin-top:0">These 3D models didn't turn out recognisable, so videos go without them. Tap one to try it again.</p>
+    at.innerHTML = `<div class="panel" style="margin-bottom:10px"><p class="muted small" style="margin-top:0">These 3D models didn't turn out recognisable, so videos use a simpler stand-in, or nothing when there is none. Tap one to try it again.</p>
       <div class="chips-row">${names.map((n) => `<button class="chip-btn" data-again="${esc(n)}">🧊 ${esc(titleCase(n.replace(/_/g, " ")))}</button>`).join("")}</div></div>`;
     $$("[data-again]", at).forEach((b) => { b.onclick = guard(() => makeReal({ kind: b.dataset.again, name: b.dataset.again.replace(/_/g, " "), again: true })); });
   }).catch(() => {});

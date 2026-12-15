@@ -87,16 +87,6 @@ def like_drawing(col, area, drawing):
     if len(p) < 2000:
         return col
 
-    # TRELLIS also turns a colour (a blue butterfly came out teal, 18 degrees off): turned back when the thing has one
-    # hue - of a many-coloured one the drawing shows only one side
-    z, got = hue(col, area)
-    asked = hue(p)[1]
-    turn = float(np.angle(asked / got)) if min(abs(asked), abs(got)) > 0.9 else 0.0
-    if 0.05 < abs(turn) < 0.5:
-        print(f"[blocky] hue turned by {math.degrees(turn):.0f} degrees")
-        rest = col.mean(1, keepdims=True)
-        col = np.clip(rest + 2 / 3 * (z[:, None] * np.exp(1j * turn) * np.exp(-2j * np.pi * np.arange(3) / 3)).real, 0, 1)
-
     def strength(c, w):
         return float(quantiles((c.max(1) - c.min(1)) / np.maximum(c.max(1), 0.05), w)[1])
     flat = np.ones(len(p))
@@ -113,7 +103,18 @@ def like_drawing(col, area, drawing):
     strong, asked = strength(col, area), strength(p, flat)
     k = min(1.4, max(0.6, asked / max(strong, 0.1))) if max(strong, asked) > 0.4 else 1.0
     print(f"[blocky] brightness {have.round(2)} -> {want.round(2)} in the drawing: curve {g:.2f}, strength {k:.2f}")
-    return np.clip(lum + (col - lum) * k, 0, 1)
+    col = np.clip(lum + (col - lum) * k, 0, 1)
+    # TRELLIS also turns a colour (a blue butterfly came out teal, 18 degrees off): turned back when the thing has one
+    # hue - of a many-coloured one the drawing shows only one side. Last: the curve above shifts the hue too
+    z, got = hue(col, area)
+    asked = hue(p)[1]
+    turn = float(np.angle(asked / got)) if min(abs(asked), abs(got)) > 0.9 else 0.0
+    if 0.05 < abs(turn) < 0.5:
+        print(f"[blocky] hue turned by {math.degrees(turn):.0f} degrees")
+        rest = col.mean(1, keepdims=True)
+        turned = z[:, None] * np.exp(1j * turn) * np.exp(-2j * np.pi * np.arange(3) / 3)
+        col = np.clip(rest + 2 / 3 * turned.real, 0, 1)
+    return col
 
 
 def palette(col, area):
