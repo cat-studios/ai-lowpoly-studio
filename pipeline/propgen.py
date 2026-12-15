@@ -796,9 +796,12 @@ def _make_model(kind, looks, comfy_cfg, log=print, flying=False, keep_unchecked=
                 rec = imported.add_made(name, glb, looks, log, **got)
                 if rec and name in refused():
                     _refuse(name, False)
-    except TimeoutError:
-        log(f"[3d] ComfyUI didn't finish the model of '{name}' in time")
-        MAKING["off"], MAKING["hangs"] = "ComfyUI didn't answer in time before", True     # for the buttons too
+    except TimeoutError as exc:
+        log(f"[3d] ComfyUI didn't finish the model of '{name}' in time ({exc})")
+        MAKING["slow"] = MAKING.get("slow", 0) + 1
+        # one slow drawing = a full card, the next thing may still work; a second one, or TRELLIS, is the end of it
+        if MAKING["slow"] > 1 or not isinstance(exc, model3d.SlowDrawing):
+            MAKING["off"], MAKING["hangs"] = "ComfyUI didn't answer in time before", True     # for the buttons too
     except (Exception, SystemExit) as exc:       # imported._probe: "Blender couldn't measure" is a SystemExit
         log(f"[3d] couldn't make the model of '{name}' ({exc.__class__.__name__}: {str(exc)[:160]})")
     if not rec:
@@ -819,18 +822,25 @@ def _modelable(kind, log=print):
     return True
 
 
-def flying_def(kind, looks, comfy_cfg, log=print):
+def flying_def(kind, looks, comfy_cfg, log=print, like=None):
     """The flying version of a bird / bat / butterfly / dragon, wings out and able to beat (blender_cast): its own Made
-    3D model, made the first time a video makes one fly. None = can't: the standing one flies as before."""
+    3D model, made the first time a video makes one fly. None = can't: the standing one flies as before.
+    It gets the standing one's colours ("colours_of"). like = the standing one's def when both are in the video: None
+    unless that is a made model too - two different-looking birds are never mixed."""
     import imported
     kind = re.sub(r"^flying_", "", slug(kind))
     made = [m for p in imported.packs() if p["id"] == imported.MADE_PACK for m in p.get("models", [])]
+    stand = next((m for m in made if "motion" in m and not m.get("plain") and m.get("status") == "ok"
+                  and (m["id"] == (like.get("model") or {}).get("id") if like else slug(m["name"]) == kind)), None)
+    if like and not stand:
+        return None
     rec = next((m for m in made if m.get("motion") == "flyer" and m.get("status") == "ok"
                 and slug(m["name"]) == f"flying_{kind}"), None)
     rec = rec or (_make_model(kind, looks, comfy_cfg, log, flying=True) if _make_3d_on(comfy_cfg)
                   and _modelable(kind, log) else None)
     d = imported.model_def(rec["id"], kind, looks) if rec else None
-    return dict(_real_size(d, kind, looks, log), made_3d=True) if d else None
+    return dict(_real_size(d, kind, looks, log), made_3d=True, **({"colours_of": stand["file"]} if stand else {})) \
+        if d else None
 
 
 def _make_3d_on(comfy_cfg):

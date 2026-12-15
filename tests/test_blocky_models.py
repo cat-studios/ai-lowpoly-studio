@@ -143,6 +143,14 @@ class Make(unittest.TestCase):
         self.make([], "pigeon")
         self.assertEqual(self.prompts, [])
 
+    def test_one_slow_drawing_is_not_the_end(self):
+        slow = model3d.SlowDrawing("ComfyUI took too long")
+        self.make([], run=slow)
+        self.assertTrue(self.make([True], "pigeon")[0])
+        self.make([], "vase", run=slow)
+        self.make([], "cup")
+        self.assertEqual(self.prompts, [])
+
     def test_nothing_is_drawn_when_nobody_can_look(self):
         self.make([], looks=False)
         self.assertEqual(self.prompts, [])
@@ -257,12 +265,81 @@ class SamePicture(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             ep = Path(tmp) / "x.json"
             ep.write_text("{}", encoding="utf-8")
-            for more, off in (([], False), (["--redo-shots", "1:medium"], True), (["--no-keyword"], True)):
+            for more, off in (([], False), (["--redo-shots", "1:medium"], True), (["--no-keyword"], True),
+                              (["--no-render"], True)):
                 with mock.patch.dict(propgen.MAKING, {"off": ""}), mock.patch("sfx.generate_builtin"), \
                         mock.patch.object(run_episode, "tool", side_effect=["ffmpeg", Stop]), \
                         mock.patch("sys.argv", ["run_episode.py", str(ep), *more]):
                     self.assertRaises(Stop, run_episode.main)
                     self.assertEqual(bool(propgen.MAKING["off"]), off, more)
+
+
+class OneBird(unittest.TestCase):
+    """The bird in the air is the bird on the ground: a golden one flew past a grey one in production."""
+
+    def fly(self, like=None, **stand):
+        recs = [{"id": "s", "name": "pigeon", "status": "ok", "file": "stand.glb", "motion": "", **stand},
+                {"id": "f", "name": "flying pigeon", "status": "ok", "file": "fly.glb", "motion": "flyer"}]
+        with mock.patch.object(imported, "packs", return_value=[{"id": imported.MADE_PACK, "models": recs}]), \
+                mock.patch.object(imported, "model_def", side_effect=lambda i, *a: {"model": {"id": i}}), \
+                mock.patch.object(propgen, "_real_size", side_effect=lambda d, *a: d):
+            return propgen.flying_def("pigeon", "", None, like=like, **QUIET)
+
+    def test_it_takes_the_standing_ones_colours(self):
+        self.assertEqual(self.fly({"model": {"id": "s"}})["colours_of"], "stand.glb")
+        self.assertEqual(self.fly()["colours_of"], "stand.glb")      # only flying here, standing in another video
+
+    def test_never_beside_another_looking_bird(self):
+        self.assertIsNone(self.fly({"kind": "pigeon", "parts": [1]}))        # the standing one is simple shapes
+        self.assertIsNone(self.fly({"model": {"id": "s"}}, plain=True))      # ... or has no flat colours to take
+        self.assertNotIn("colours_of", self.fly(plain=True))
+
+    def test_colours_go_to_the_same_part_of_the_other_bird(self):
+        grey, light, pink, black = (.5, .52, .58), (.8, .8, .82), (.9, .5, .5), (.05, .05, .05)
+        theirs = [(grey, .5), (light, .4), (pink, .06), (black, .04)]
+        gold, pale = (.85, .6, .4), (1, .85, .5)            # gold is near the pink beak, but a body is never beak-coloured
+        mine = [(gold, .5), (pale, .4), ((.88, .55, .5), .06), ((.2, .18, .1), .04), ((.75, .45, .3), .05)]
+        self.assertEqual(model3d.like_colours(mine, theirs), [grey, light, pink, black, grey])
+
+
+class Drawing(unittest.TestCase):
+    def prompt(self, name, looks):
+        with mock.patch.object(model3d.comfy, "status", return_value={"ok": True, "models": [{"name": "z"}]}), \
+                mock.patch.object(model3d.comfy, "txt2img", side_effect=lambda u, p, *a, **k: p):
+            return model3d.draw("u", name, looks, {})
+
+    def test_natural_colours_unless_the_looks_name_one(self):
+        self.assertIn("natural colors of a real pigeon", self.prompt("pigeon", "pigeon"))
+        for name, looks in (("pigeon", "a purple pigeon"), ("purple_pigeon", "")):
+            self.assertNotIn("natural", self.prompt(name, looks))
+        self.assertIn("natural", self.prompt("traffic_light", "a traffic light"))
+
+    def test_the_card_is_freed_only_on_this_pc(self):
+        calls = []
+
+        def req(url, path, payload=None, timeout=0):
+            calls.append((path, payload))
+            return {"models": [{"name": "gemma"}]}
+        with mock.patch("llm._req", req):
+            model3d.free_card({"url": "http://10.1.2.3:11434"})
+            self.assertEqual(calls, [])
+            model3d.free_card({"url": "http://127.0.0.1:11434"})
+        self.assertEqual(calls[1], ("/api/generate", {"model": "gemma", "keep_alive": 0}))
+
+
+class FromAScript(unittest.TestCase):
+    def test_it_comes_back_after_flying_past(self):
+        import autodirect
+        got = autodirect.direct("[+pigeon appear object] This pigeon owes me money.\nLook at this pigeon.\n"
+                                "[+pigeon fly_by] Hey! The pigeon is flying away!\n"
+                                "[+pigeon appear object] Oh. The pigeon came back for more bread.", "park", simple=True)
+        self.assertEqual([e["do"] for s in got["shots"] for e in s.get("events") or []], ["appear", "fly_by", "appear"])
+
+    def test_people_are_unchanged(self):
+        from direct_places import tidy_events
+        shots = [{"events": [{"who": "mom", "do": d}]} for d in ("enter", "fly_by", "enter")]
+        tidy_events(shots, {"mom": {"type": "person"}})
+        self.assertEqual([len(s.get("events") or []) for s in shots], [1, 1, 0])
 
 
 class Retry(unittest.TestCase):
