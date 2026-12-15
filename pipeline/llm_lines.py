@@ -313,11 +313,19 @@ def _about(rx, *texts):
     return bool(re.search(rf"\b({rx})", " ".join(str(t or "") for t in texts), re.I))
 
 
+# when each of The Void's moves fits (both writers: Story mode's short list and the full one)
+MOVES_NOTE = ("trip (she falls flat on her face - at most once a video, only for a real fall or as the punchline), "
+              "dust_off (right after a trip, as if nothing happened), belly_laugh (she can't stop laughing), "
+              "finger_poke (shy, asking for something), loser_l (teasing the viewer: the L on her forehead)")
+
+
 def writer_system(title, tone="funny", extra="", scenes="auto", explain=False, others=None, hook_style=None):
     """The script writer's system prompt: the story rules, then only the tools this video needs."""
-    acts = ", ".join(k for k in catalog.ANIMS if k not in ("sit", "fall", "float", "turn", "walk_to", "run_to",
-                                                            "sneak_to", "float_up", "land", "idle")
-                     and not k.startswith("x_"))[:900]
+    # every built-in by name: cut at 900 letters, the newest ones were never in it
+    acts = ", ".join(k for k in catalog.ANIMS if k in catalog.BUILTIN_ANIMS
+                     and k not in ("sit", "fall", "float", "turn", "walk_to", "run_to", "sneak_to", "float_up", "land",
+                                   "idle")
+                     and not k.startswith("x_"))
     exprs = ", ".join(catalog.EXPRESSIONS)
     names = [str(o.get("name")) for o in (others or []) if isinstance(o, dict) and o.get("name")]
     parts = [
@@ -352,6 +360,7 @@ def writer_system(title, tone="funny", extra="", scenes="auto", explain=False, o
         "Most lines need NO brackets: the camera and her moves are chosen for you. When it really helps, start a "
         "line with ONE pair of square brackets holding only words from these lists:\n"
         f"expressions: {exprs}\nactions: {acts}\n"
+        f"When some of them fit: {MOVES_NOTE}.\n"
         "An action not in the list can be written [do:verb] (one word, a clear body action: [do:salute]). "
         "[hug] = she hugs whoever is in the scene with her (or [hug +name]); alone, she hugs the viewer. "
         "Never write camera words, never invent other bracket words, never put directions in the middle or at the "

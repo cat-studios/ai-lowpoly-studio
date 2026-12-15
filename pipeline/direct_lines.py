@@ -228,6 +228,7 @@ def parse_directions(line, marks):
         ws = sc.group(1).split()
         vocab = set(catalog.ANIMS) | set(catalog.CAMERAS) | set(catalog.MOVES) | set(catalog.EXPRESSIONS) \
             | set(catalog.CAST_VERBS) | set(getattr(catalog, "LIGHTS", {}))
+        vocab.discard("trip")                          # "[@ school trip]" is a place
         tail = []
         while len(ws) > 1 and ws[-1].lower() in vocab:
             tail.insert(0, ws.pop())
@@ -251,6 +252,8 @@ def parse_directions(line, marks):
         elif t in catalog.ANIMS and "action" in d and t in catalog.EXPRESSIONS:
             d["expression"] = t          # "[run_to_back, scared]": second word is the mood
         elif t in catalog.ANIMS and d.get("action") not in catalog.MOVE_ANIMS:
+            if d.get("action") in catalog.EXPRESSIONS:
+                d.setdefault("expression", d["action"])      # "[angry, trip]": the first word is her face
             d["action"] = catalog.prefer_builtin(t)   # a made one a built-in covers ("cheer") plays the built-in
         elif t in catalog.EXPRESSIONS:
             d["expression"] = t

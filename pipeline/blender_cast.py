@@ -181,6 +181,7 @@ def spot(e, fr, side, radius, claim=True):
     h = her(fr)
     # the co-stars too (production 2026-12-07: guests landed on / walked through puppygirl - only her spot counted)
     mains = [p for p in _people(fr, min(getattr(B, "TOTAL", fr), fr + 2 * B.FPS)) if (p - h).length > 0.3]
+    mains += _falls(fr, getattr(B, "TOTAL", fr))               # they stay: not where she falls later on
     xs = [m[0] for m in B.MARKS.values()] + [0.0]
     ys = [m[1] for m in B.MARKS.values()] + [0.0]
     x0, x1, y0, y1 = min(xs) - 0.3, max(xs) + 0.3, min(ys) - 0.3, max(ys) + 0.8
@@ -237,7 +238,13 @@ def _people(f0, f1):
             for k in (0.0, 0.25, 0.5, 0.75, 1.0):       # along the walk too, not only its two ends
                 p = sg["p0"].lerp(sg["p1"], k)
                 pts.append(Vector((p.x, p.y, 0.0)))
-    return pts
+    return pts + _falls(f0, f1)
+
+
+def _falls(f0, f1):
+    """The floor under a main character who falls flat between f0 and f1."""
+    return [Vector((x, y, 0.0)) for t in (getattr(B, "TRACKS", {}) or {}).values() for sg in t.get("segs", [])
+            if sg.get("_trip") and sg["f0"] <= f1 and sg["f0"] + sg["n"] > f0 for x, y in sg["_trip"][2]]
 
 
 def room_for(r):
@@ -420,7 +427,8 @@ def spans_of(shot):
 PARTY_DANCES = ("dance", "groove", "shimmy", "disco", "raise_roof", "hula", "penguin", "macarena")
 TIP_DOWN = 1.45                                    # radians: a tipped-over thing lies (almost) on its side
 GUEST_SKIP = {"sit", "lie_down", "kneel", "kneel_place", "jump", "spin", "dance", "fall", "float", "float_up", "land",
-              "bow", "hug", "hug_you", "point", "trip"}     # need a seat / partner / target, or move them about
+              "bow", "hug", "hug_you", "point",      # need a seat / partner / target, or move them about...
+              "finger_poke", "loser_l"}                # ...or fingers
 ARRIVE_EARLY = 0.25                                # seconds: a guest stands still this long before their first word
 WALK_MAX = 4.0                                     # m/s: the fastest a late arrival is hurried in (a run)
 
@@ -534,6 +542,14 @@ def animate_person(who, info, side):
             segs.append(dict(f0=f, n=max(1, end - f), anim="hug", p0=pos.copy(), p1=pos.copy(), present=True, a=e,
                              hug_yaw=-B.HUG_YAW))
             present = True
+        elif verb == "trip":                      # flat on their face until the line ends, like her
+            si = e["_si"]
+            while si + 1 < len(B.SHOTS) and B.SHOTS[si].get("beat_group") is not None \
+                    and B.SHOTS[si + 1].get("beat_group") == B.SHOTS[si]["beat_group"]:
+                si += 1
+            end = max(f + 1, B.shot_info[si]["f0"] + B.shot_info[si]["n"])
+            segs.append(dict(f0=f, n=end - f, anim="trip", p0=pos.copy(), p1=pos.copy(), present=present, a=e,
+                             expr=e.get("expression")))
         elif verb == "fling":                     # thrown across the room past her, flailing, and gone (Party chaos)
             n = dur_frames(e, verb)
             sgn = -1 if (e.get("from") or ("left" if side > 0 else "right")) == "left" else 1
@@ -569,7 +585,14 @@ def animate_person(who, info, side):
             yaw = s["hug_yaw"]
         s["y1"] = yaw
     B.carry_on([s for s in segs if "shot" in s])  # one line's action over its beats plays once
-    sm = B.Smoother()
+    B.set_falls(segs, lambda s: list(B.OBST) + [(p.x, p.y, 0.3) for p in _people(s["f0"], s["f0"] + s["n"])]
+                + [(p.x, p.y, r_) for p, r_ in TAKEN if (p - s["p0"]).length > 0.3],
+                lambda s: -1 if s["p0"].x > her(s["f0"]).x else 1)        # towards her: in the frame with her
+    for s in segs:
+        if s["anim"] == "trip" and "shot" not in s:
+            note_focus(s["f0"], Vector((*(s["_trip"][2][3] if s["_trip"] else s["p0"][:2]), 0.0)))
+    sm, was_down, fell = B.Smoother(), False, {}
+    front = B.FRONT if isinstance(R, B.VRoidRig) else B.FRONT_BODY
     track = {}                                    # frame -> where they stand (the camera follows a speaking actor)
     yaws = {}                                     # frame -> which way they face (so the camera films their face)
     for s in segs:
@@ -604,9 +627,10 @@ def animate_person(who, info, side):
             B.glances(p, (fr - 1) / B.FPS, who, mine)
             if ln is not None and not mine:
                 sp = B.TRACKS.get(B.speaker_of(ln), {}).get("loc", {}).get(fr)
-                if sp is not None and s["anim"] not in B.MOVE_ANIMS:
+                if sp is not None and s["anim"] not in B.MOVE_ANIMS and not p.get("pitch"):
                     B.look_toward(p, B.rel_angle(p, p["loc"], sp))
-                B.listening(p, ts, spans_of(ln), who)
+                if not p.get("pitch"):                    # (face down they don't nod along)
+                    B.listening(p, ts, spans_of(ln), who)
             g = h * grow_mult(grows, fr)
             for f0, n, verb in scale_ev:
                 if f0 <= fr < f0 + n:
@@ -615,7 +639,11 @@ def animate_person(who, info, side):
                     # that frame instead of standing full size inside her
                     g = h * grow_mult(grows, fr) * (B.smooth(u) * (1 + 0.25 * math.sin(math.pi * u)) if verb == "appear"
                              else 1 - B.smooth(min(1.0, (fr - f0 + 1) / n)))
+            if was_down and not p.get("pitch"):
+                sm = B.Smoother()                 # on their feet at the cut, like her
+            was_down = bool(p.get("pitch"))
             sm.apply(p)
+            p["front"] = front * g
             visible = s["present"] or (s.get("gone_after") and k < s["n"] - 1)
             if not visible:
                 p["loc"], g = AWAY.copy(), 0.0
@@ -624,7 +652,9 @@ def animate_person(who, info, side):
             else:
                 B.write_pose(R, p, fr)
             track[fr] = p["loc"].copy()
-            yaws[fr] = p["yaw"]
+            yaws[fr] = p.get("cam_yaw", p["yaw"])
+            if "fall" in p and visible:
+                fell[fr] = p["fall"]
             R.root.scale = (max(g, 1e-4),) * 3
             R.root.keyframe_insert("scale", frame=fr)
             R.shadow["r"] = 0.34 * max(g, 1e-4)
@@ -642,7 +672,7 @@ def animate_person(who, info, side):
         track[fr] = last.copy()
     # the studio body has a big cartoon head (about twice hers): head shots pull back further so it fits the frame
     big_head = not isinstance(R, B.VRoidRig)
-    B.CAST_TRACKS[who] = {"loc": track, "yaw": yaws, "rig": R, "cam_scale": h if big_head else 1.0,
+    B.CAST_TRACKS[who] = {"loc": track, "yaw": yaws, "fall": fell, "rig": R, "cam_scale": h if big_head else 1.0,
                           "head_dist": 1.6 if big_head else 1.0}
     print(f"[cast] {who}: person, {len(evs)} events, height {h:.2f}")
 
@@ -849,7 +879,7 @@ def animate_thing(who, info, side):
     yaw = 0.0
     # build a per-frame track: (loc, yaw, tilt, scale)
     cur = 1
-    plan, cut_plan, holds = [], [], []
+    plan, cut_plan, holds, drops = [], [], [], set()
     for f, e in evs:
         verb = e.get("do", "enter")
         f = max(f, cur)
@@ -881,6 +911,9 @@ def animate_thing(who, info, side):
             p1 = tgt
         elif verb == "fall":
             p0, p1 = tgt + Vector((0, 0, 9.0)), tgt
+            if e.get("dropped"):                # out of her right hand as she trips (blender_build._drop_held)
+                p0 = her(f) + Vector((-0.3, -0.35, 0.9))
+                drops.add(f)
         elif verb == "exit":
             p0, p1 = pos.copy(), offstage(pos, e, side, f, r)
         elif verb == "hold":                    # in her hand from now on (a constraint does the following)
@@ -1026,7 +1059,7 @@ def animate_thing(who, info, side):
     for f, n, verb, p0, p1 in plan:
         if verb == "crash_in":
             debris(who, p1, colors, f + n)
-        if verb in ("enter", "crash_in", "fall", "appear", "bounce", "spin", "shake"):
+        if verb in ("enter", "crash_in", "fall", "appear", "bounce", "spin", "shake") and f not in drops:
             note_focus(f, p1)
     print(f"[cast] {who}: thing ({'AI prop' if d else info.get('prop', '?')}), {len(evs)} events, size x{size:.2f}")
 
