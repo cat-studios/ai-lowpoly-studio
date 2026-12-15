@@ -12,13 +12,17 @@ BIG = 0.115                  # the big word's
 LEADING = 1.0                # line height as a share of the size
 STEP = 0.025                 # each text line starts this share of the width further right
 LEFT, RIGHT = 0.06, 0.95     # share of the width the words may use
-TOP, LOW_TOP = 0.06, 0.60    # where a block starts (share of the height); low = while a close camera is on
+TOP, LOW_TOP = 0.06, 0.58    # where a block starts (share of the height); low = while a close camera is on
 MAX_LINES = 4                # text lines in a block, the big word's line included
 GREY, WHITE, RED = "#c8c4d4", "#ffffff", "#ff2e3a"
 COLORS = ["#ff8ab4", "#ffd05a", "#36d6c3", "#8fb8ff"]
 RED_WORDS = {"no", "not", "never", "wrong", "killed", "dead", "fake", "false", "lie", "lies"}
 POWER = RED_WORDS | {"nothing", "half", "zero", "twist", "opposite"}
-MAX_KEYS = 3
+# words that carry nothing: never coloured, and big only when a line has nothing better
+DULL = set("""come comes came go goes going went get gets got make makes made wore said says asked take takes took
+several whole really thing things people same some many much into only than then they them have has had been were with
+when from about""".split())
+EMOJI = re.compile("[\u200d\u20e3\u2300-\u23ff\u2600-\u27bf\u2b00-\u2bff\ufe0f\U0001f000-\U0001faff]")
 BREAKS = ",.!?;:"
 CYAN = "#22e6ff"             # the big word's split: a red copy left, a cyan one right
 HUD_OK = {"label", "card", "dialog", "hp", "gauge", "arrow", "status"}     # overlays that may stay beside this text
@@ -41,6 +45,12 @@ def is_on(cap):
     return (cap or {}).get("style") == STYLE
 
 
+def _drawable(w):
+    """The word without emoji (the font has none); "" when no letter or digit is left."""
+    w = EMOJI.sub("", w)
+    return w if any(c.isalnum() for c in w) else ""
+
+
 def _norm(w):
     return re.sub(r"[^\w']", "", w.lower())
 
@@ -55,16 +65,16 @@ def roles(words, small, turn=False, allow_big=True):
             if n in POWER or any(c.isdigit() for c in n):
                 big = i
         if big is None:
-            for i in range(len(words) - 1, max(len(words) - 4, -1), -1):
-                if len(norm[i]) >= 4 and norm[i] not in small:
-                    big = i
-                    break
+            last = [i for i in range(len(words) - 4, len(words)) if len(norm[i]) >= 4 and norm[i] not in small]
+            big = max([i for i in last if norm[i] not in DULL] or last, default=None)
+    strong = [n in RED_WORDS or any(c.isdigit() for c in n) for n in norm]
     keys = sorted((i for i, n in enumerate(norm) if i != big and out[i] != "small"
-                   and (len(n) >= 4 or any(c.isdigit() for c in n))),
-                  key=lambda i: (any(c.isdigit() for c in norm[i]), len(norm[i])), reverse=True)
+                   and (strong[i] or (len(n) >= 4 and n not in DULL))),
+                  key=lambda i: (strong[i], len(norm[i])), reverse=True)
+    most = 1 if len(words) <= 6 else 2 if len(words) <= 12 else 3
     chosen = []
     for i in keys:
-        if len(chosen) < MAX_KEYS and not {i - 1, i + 1} & set(chosen):
+        if len(chosen) < most and not {i - 1, i + 1} & set(chosen):
             chosen.append(i)
     for i in chosen:
         out[i] = "key"
@@ -131,7 +141,7 @@ def _script_lines(shots, timing, lead_default, clean):
             for w in weights:
                 wt.append(acc / sum(weights) * talk)
                 acc += w
-        words = [{"raw": w, "text": clean(w), "t": t0 + float(d)} for w, d in zip(raw, wt)]
+        words = [{"raw": w, "text": _drawable(clean(w)), "t": t0 + float(d)} for w, d in zip(raw, wt)]
         g = s.get("beat_group")
         if out and g is not None and out[-1]["group"] == g and out[-1]["shots"][1] == k - 1:
             out[-1]["shots"] = (out[-1]["shots"][0], k)
@@ -227,8 +237,9 @@ def ass_lines(words, res, font, seed=0):
                 rf"\bord0\fs{size}\c{_c(color)}&{pop}", text)
         add(22, a, b, rf"\an5\pos({cx:.1f},{cy:.1f}){look}{pop}{focus}", text)
         rnd = random.Random(seed + n)                                # the same video draws the same sparkles
-        for _ in range(8):
+        for k in range(8):
+            px = 4 if k < 6 else 3
             dx, dy = rnd.choice((-1, 1)) * rnd.uniform(0.2, 1), rnd.choice((-1, 1)) * rnd.uniform(0.6, 1.2)
-            add(23, a, min(b, a + 0.5), rf"\an5\move({cx:.1f},{cy:.1f},{cx + dx * (wide / 2 + 12):.1f},"
-                rf"{cy + dy * size:.1f},0,500)\bord0\c{_c(w['color'])}&\fad(0,250)\p1", _rect(2, 2))
+            add(23, a, min(b, a + 0.5), rf"\an5\move({cx:.1f},{cy:.1f},{cx + dx * (wide + 24):.1f},"
+                rf"{cy + dy * size * 2:.1f},0,500)\bord0\c{_c(w['color'])}&\fad(0,250)\p1", _rect(px, px))
     return out

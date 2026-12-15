@@ -1042,18 +1042,24 @@ def phone_overlays(ep, shots, timing):
 CLOSE_CAPTION_CAMS = ("closeup", "dramatic", "macro", "selfie", "pov", "fisheye", "dutch", "worm", "top")   # captions sit lower on these
 
 
+def low_text_shots(ep, shots, timing):
+    """The shots where the "build" words sit low: her face, a phone screen or the desktop window fills the rest."""
+    import phone
+    fps, desk = timing["fps"], desk_spans(ep, shots, timing)
+    return {k for k, (s, screen, tm) in enumerate(zip(shots, phone.screen_of(shots), timing["shots"]))
+            if s.get("camera") in CLOSE_CAPTION_CAMS or screen
+            or any(d["a"] - 1e-3 <= (tm["f0"] - 1) / fps < d["b"] - 1e-3 for d in desk)}
+
+
 def sentence_words(ep, shots, timing, res, cap, brand):
     """The "build" style's placed words (sentence_text.plan), gone when the end card comes; [] for any other style."""
     if not sentence_text.is_on(cap) or cap["mode"] == "off":
         return []
-    import phone
-    fps = timing["fps"]
-    desk = desk_spans(ep, shots, timing)
-    low = {k for k, (screen, tm) in enumerate(zip(phone.screen_of(shots), timing["shots"]))
-           if screen or any(d["a"] - 1e-3 <= (tm["f0"] - 1) / fps < d["b"] - 1e-3 for d in desk)}
     words = sentence_text.plan(shots, timing, res, cap["font"].replace(",", " "), FILLER, AUDIO_LEAD,
-                               CLOSE_CAPTION_CAMS, low, lambda w: cap_word(w, cap.get("clean_punct", True)))
-    stop = timing["total_frames"] / fps - (float(brand.get("end_seconds", 2.0)) if brand.get("end_text") else 0)
+                               (), low_text_shots(ep, shots, timing),
+                               lambda w: cap_word(w, cap.get("clean_punct", True)))
+    card = float(brand.get("end_seconds", 2.0)) if brand.get("end_text") else 0
+    stop = timing["total_frames"] / timing["fps"] - card
     return [dict(w, end=min(w["end"], stop)) for w in words if w["t"] < stop]
 
 
@@ -1249,7 +1255,12 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
             t += dur
     if cap.get("hud", True) or stickers:            # game overlays: meters, counters, tags, signs, bubbles, stickers
         stop = total - float(brand.get("end_seconds", 2.0)) if brand.get("end_text") else total
-        lines += overlays.events(hud_shots(shots, cap) if cap.get("hud", True) else [{} for _ in shots], timing, res,
+        hud = hud_shots(shots, cap) if cap.get("hud", True) else [{} for _ in shots]
+        if build:                                            # a name sign would sit right on low words
+            low = low_text_shots(ep, shots, timing)
+            hud = [dict(s, hud=[h for h in s.get("hud") or [] if h.get("kind") != "label"]) if k in low else s
+                   for k, s in enumerate(hud)]
+        lines += overlays.events(hud, timing, res,
                                  total, stop,
                                  stickers if cap.get("stickers", True) else (), AUDIO_LEAD,
                                  seed=seed, title_end=title_end,
