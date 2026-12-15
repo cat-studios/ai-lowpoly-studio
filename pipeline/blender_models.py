@@ -90,6 +90,39 @@ def vertex_colour_materials(objs, glow=0.35):
         me.materials.append(m)
 
 
+def recolour_like(objs, path):
+    """A blocky model's few colours become those of another blocky model (model3d.like_colours)."""
+    import numpy as np
+    import model3d
+
+    def all_of(objs):
+        return [o for top in objs for o in (top, *top.children_recursive)]
+
+    def texture(objs):
+        im = next((n.image for o in all_of(objs) if o.type == "MESH" for m in o.data.materials if m and m.node_tree
+                   for n in m.node_tree.nodes if n.type == "TEX_IMAGE" and n.image), None)
+        if not im:
+            return None
+        px = np.empty(len(im.pixels), np.float32)
+        im.pixels.foreach_get(px)
+        px = px.reshape(-1, im.channels)
+        return (im, px, *np.unique(px[:, :3].round(3), axis=0, return_inverse=True, return_counts=True))
+    other = load_model(path, "glb")
+    a, b = texture(objs), texture(other)
+    for o in all_of(other):
+        bpy.data.objects.remove(o, do_unlink=True)
+    if not a or not b or max(len(a[2]), len(b[2])) > 32:          # not flat colours: left as it is
+        return
+
+    def shares(tex):
+        return list(zip(tex[2].tolist(), (tex[4] / tex[4].sum()).tolist()))
+    im, px, _, at, _ = a
+    new = np.array(model3d.like_colours(shares(a), shares(b)))
+    px[:, :3] = new[at.reshape(-1)]
+    im.pixels.foreach_set(px.ravel())
+    im.update()
+
+
 def flat_light(nt, bsdf, colour, glow):
     nt.links.new(colour, bsdf.inputs["Base Color"])
     for name, v in (("Roughness", 0.9), ("Specular IOR Level", 0.15), ("Emission Strength", glow)):

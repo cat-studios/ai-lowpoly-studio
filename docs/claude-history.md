@@ -4261,3 +4261,20 @@ wall; the user: "make sure the set behind the main camera is filled out so we do
 - Stock `window_curtains` and `bookshelf_low` had two surfaces in one plane (half a window, missing books): moved apart.
 - Not covered: free AI layouts (theme `ai`), the built-in Cafe, game maps, pattern worlds, outdoor and air sets. The
   dreamcore places only get a few portholes (empty on purpose).
+
+## One pigeon, in pigeon colours (2026-12-15, the first production run of the flying models, `zz_test_pigeon`: a golden
+pigeon flew past a grey block one, and from a script it never came back; `tests/test_blocky_models.py` OneBird, Drawing,
+FromAScript; dev render `zz_check_three`)
+- `model3d.draw`: "in the natural colors of a real <name>", or "in exactly the colors named" when the name or looks have
+  a `propwords.COLOURS` word (not the thing's own name: an orange). "Solid bright color" alone drew a golden pigeon.
+- `resolve_cast` makes the standing one first; `flying_def(like=its def)` gives the flying one `colours_of` (the standing
+  model's file). `blender_models.recolour_like` swaps its texture colours while loading (`model3d.like_colours`: small
+  colours such as a beak go to their nearest, the rest becomes the big colour of the same brightness), so a flying model made earlier in other
+  colours fits too. The standing one isn't a blocky made model = no flying copy: one look for both.
+- `tidy_events`: a thing is gone after `fly_by` / `fling`, so it may appear again. People (they run in) unchanged.
+- The "ComfyUI too slow" drawing took 421 s (normal 16-45): 305 s on its text step, until about when Ollama's 5-minute
+  keep-alive ended for gemma3:12b (8 GB), with other Blender renders on the card; gemma alone only makes it 26 s instead
+  of 16. `model3d.free_card` lets go of this PC's Ollama models before a drawing; a job nobody waits for any more is
+  cancelled (`comfy.cancel`: it drew on for two more minutes). One slow drawing no longer ends 3D models for the render,
+  a second one or a TRELLIS timeout does. The 300 s stayed.
+- `--no-render` makes no new models either (`MAKING["off"]`).

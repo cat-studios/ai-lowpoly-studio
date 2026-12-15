@@ -589,6 +589,8 @@ def p_model(r, p, d):
         P("cube", f"{p['kind']}_missing", (0, 0, 0.4), (0.3, 0.3, 0.4), "#9aa0a8", r)
         return r
     objs = BM.load_model(PROJECT / d["model"]["file"], d["model"]["format"])
+    if d.get("colours_of") and (PROJECT / d["colours_of"]).exists():     # a bird in the air: the one on the ground's
+        BM.recolour_like(objs, PROJECT / d["colours_of"])
     clips = [a.name for a in _bpy.data.actions if a.name not in had]      # this model's own animation clips
     if d.get("person"):                          # a person: facing the camera, and arms down from a T-pose
         BM.face_front(objs)
