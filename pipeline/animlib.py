@@ -3,7 +3,7 @@ Animations as data: timed keyframes that name poses from a small vocabulary of p
 Phase 1 of "animations made on the fly": the format, the pose vocabulary and the sampler. blender_build plays
 every animation in the library like a built-in one (ANIMS), with the usual breathing, blinks and smoothing on top.
 The AI generator (later) writes this same format, so it can only combine poses that are known to look right -
-raw joint angles guessed by a model (or by hand) read as salutes and waves (see the facepalm notes in CLAUDE.md).
+raw joint angles guessed by a model (or by hand) read as salutes and waves (see the facepalm notes in docs/claude-history.md).
 
 An animation (assets/anims/<name>.json, or BUILTIN below):
     {"name": "shrug", "description": "...", "length": 1.2, "loop": true,
