@@ -2223,44 +2223,6 @@ def resolve_cast(ep, cfg, log=print):
                 e["do"], e["run"] = "enter", True
 
 
-# the voice in the set's room: (delays ms, decays) for aecho - outdoors / in the air it stays dry
-ECHO = {"small": ("18|35", "0.12|0.06"), "medium": ("28|55", "0.16|0.08"), "large": ("45|95", "0.2|0.11"),
-        "hall": ("70|140", "0.26|0.15")}
-HALL_WORDS = ("cave", "hall", "church", "cathedral", "tunnel", "bathroom", "pool", "dungeon", "tomb", "museum",
-              "gym", "warehouse", "station", "castle", "stairwell")
-_ROOMS = {}
-
-
-def room_of(sid):
-    """"small" / "medium" / "large" / "hall" for an indoor set by its floor size and name, None outdoors."""
-    if sid not in _ROOMS:
-        if sid == "cafe":
-            kind = "medium"
-        elif sid == "park":
-            kind = None
-        else:
-            sub = {"set": sid}
-            try:
-                embed_set(sub)
-            except SystemExit:
-                sub = {}
-            r = sub.get("set_recipe") or {}
-            if not r.get("indoor") or r.get("air"):
-                kind = None
-            else:
-                w, d = (list(r.get("room") or [10, 8]) + [8])[:2]
-                name = f"{sid} {r.get('name', '')} {r.get('description', '')}".lower()
-                kind = ("hall" if any(x in name for x in HALL_WORDS) else
-                        "small" if w * d <= 50 else "medium" if w * d <= 130 else "large")
-        _ROOMS[sid] = kind
-    return _ROOMS[sid]
-
-
-def echo_filter(sid):
-    k = room_of(sid)
-    return f"aecho=1.0:1.0:{ECHO[k][0]}:{ECHO[k][1]}," if k else ""
-
-
 def duck_mix(labels, dur):
     """The mix with the music + ambience bed turned down while someone talks (sidechain on the voices), so lines
     sit on top of the bed instead of fighting it. Labels: [aN] voices, [bpN] bleeps, [mus] / [ambN] the bed."""
@@ -3329,7 +3291,6 @@ def main():
     tail += ["fps=30", "format=yuv420p"]
     fc.append(f"{last}{','.join(tail)}[v]")
     labels, beeps = [], []
-    set_at = {j: sid for sid, idxs in segs for j in idxs}
     for k, (i, wav) in enumerate(wavs):
         cmd += ["-i", str(wav)]
         if isinstance(i, str):                    # ("r3", wav): her reaction before shot 3's line
@@ -3347,8 +3308,7 @@ def main():
                 mute = ("volume=0:enable='" + "+".join(f"between(t,{a:.3f},{b:.3f})" for a, b in spans) + "',")
                 beeps += [(delay / 1000 + a, b - a) for a, b in spans]
                 print(f"  shot {i}: {len(spans)} word(s) bleeped")
-        room = echo_filter(set_at.get(j if isinstance(i, str) else i, ep.get("set", "cafe")))
-        fc.append(f"[{n_in}:a]{mute}{room}adelay={delay}:all=1[a{k}]")
+        fc.append(f"[{n_in}:a]{mute}adelay={delay}:all=1[a{k}]")
         labels.append(f"[a{k}]")
         n_in += 1
     for k, (at, ln) in enumerate(beeps):           # the beep over each muted swear word
