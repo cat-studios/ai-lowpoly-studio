@@ -65,7 +65,7 @@ DEFAULTS = {
         # ("BOSS: ME") is off: the user, 2026-11-28 - "it really doesn't fit"
         "hud_kinds": {"meter": True, "count": True, "tag": False, "label": True, "bubble": True, "header": True,
                       "arrow": True, "pov": True, "dialog": True, "card": True, "hp": True, "gauge": True,
-                                    "pickup": True},
+                      "pickup": True, "status": True},
         "hook_pop": True,                # the first line's key word pops up big as it's said (the hook)
         "word_sizes": True,              # small words smaller, each line's key word bigger + in the highlight colour
         "clean_punct": True,             # no commas or dashes (em/en dash) in the captions; the voice keeps its pauses
