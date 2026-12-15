@@ -5680,6 +5680,17 @@ if EP.get("_head_track") and SHOT_CAMS and not EP.get("_no_render"):
     except Exception as e:
         print(f"[hud] no head positions: {e}")
 
+if SHOT_CAMS and not EP.get("_no_render") and not EP.get("_still"):
+    try:
+        import blender_faces
+        import time
+        _t0 = time.time()
+        blender_faces.measure(types.SimpleNamespace(**globals()), SHOT_CAMS, shot_info,
+                              blender_cast.FACES if EP.get("cast") else {})
+        print(f"[build] faces on screen measured in {time.time() - _t0:.1f} s", flush=True)
+    except Exception as e:                # run_episode then goes by the camera (FACE_AT)
+        print(f"[build] no face places: {e!r}")
+
 with open(os.path.join(os.path.dirname(argv[0]), "timing.json"), "w", encoding="utf-8") as fh:
     json.dump({"fps": FPS, "total_frames": TOTAL, "shots": shot_info}, fh, indent=2)
 

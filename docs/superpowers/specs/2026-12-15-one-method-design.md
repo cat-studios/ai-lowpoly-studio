@@ -66,7 +66,10 @@ Not in this plan: background music, smooth high-resolution text, real video clip
 6. **Status tags.** A small dark tag that fills in as she talks: `[status: NIGHT 1 ✓ / NIGHT 2 ✓]`, `[status: KISS 77 / 168]`.
 7. **Transition after each sentence.** The picture smears sideways through dark and the next sentence starts clean: about
    0.3 s, inside the pause that is already there, so the video gets no longer. A change of place uses falling pixel blocks.
-8. **Her face stays clear.** The text sits in the top third. On close-ups it moves below her chin.
+8. **No face is ever covered, and the text sits near the middle** (the user, 2026-12-15: "fix the text so it never covers
+   her face but is closer to the centre"; this replaces "the top third"). Every line of words is centred. The block sits
+   as near the middle as the faces in the picture let it: below the chin, or just above her ears when she is small in the
+   frame. One place per sentence; it only moves at a camera cut that forces it.
 
 **How it's switched on:** one tick per video in the editor (Text panel: "Big sentence text"), off by default. It turns on
 captions, big word, sparkle and transitions together. Part 4 turns it on by itself.
