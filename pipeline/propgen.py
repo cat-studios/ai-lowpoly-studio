@@ -748,9 +748,10 @@ def _notes(file):
     """{name: value} from a small file beside the imported index: what's remembered about making a thing's model."""
     import imported
     try:
-        return json.loads((imported.LIB / file).read_text(encoding="utf-8"))
+        d = json.loads((imported.LIB / file).read_text(encoding="utf-8"))
     except Exception:
         return {}
+    return d if isinstance(d, dict) else {}
 
 
 def _note(file, name, value):
@@ -759,7 +760,10 @@ def _note(file, name, value):
     import settings as S
     d = _notes(file)
     d.pop(name, None)
-    S.write_json(imported.LIB / file, {**d, name: value} if value else d)
+    try:
+        S.write_json(imported.LIB / file, {**d, name: value} if value else d)
+    except OSError as exc:                     # locked, read-only: no render ends over a note
+        print(f"[3d] couldn't save {file} ({exc})")
 
 
 def refused():
@@ -840,6 +844,21 @@ def _modelable(kind, log=print):
     return True
 
 
+def shapes_chosen(*names):
+    """Did you say the library's prop of one of these names is right as it is (✅, or a `form`)? Its Made 3D model is
+    still in the pack then, but isn't used."""
+    lib = library()
+    have = [lib.get(re.sub(r"^flying_", "", slug(n))) or {} for n in names]
+    return any((d.get("verified") or d.get("form")) and not d.get("made") for d in have)
+
+
+def made_but_unwanted(d):
+    """imported.match's answer is a Made 3D model of a prop you keep as it is (shapes_chosen)."""
+    import imported
+    return bool(d) and str((d.get("model") or {}).get("id")).startswith(imported.MADE_PACK) \
+        and shapes_chosen(d["kind"], d["name"])
+
+
 def flying_def(kind, looks, comfy_cfg, log=print, like=None):
     """The flying version of a bird / bat / butterfly / dragon, wings out and able to beat (blender_cast): its own Made
     3D model, made the first time a video makes one fly. None = can't: the standing one flies as before.
@@ -847,6 +866,8 @@ def flying_def(kind, looks, comfy_cfg, log=print, like=None):
     unless that is a made model too - two different-looking birds are never mixed."""
     import imported
     kind = re.sub(r"^flying_", "", slug(kind))
+    if shapes_chosen(kind):
+        return None
     made = [m for p in imported.packs() if p["id"] == imported.MADE_PACK for m in p.get("models", [])]
     stand = next((m for m in made if "motion" in m and not m.get("plain") and m.get("status") == "ok"
                   and (m["id"] == (like.get("model") or {}).get("id") if like else slug(m["name"]) == kind)), None)
@@ -913,6 +934,8 @@ def imported_def(kind, looks="", setting="", log=print):
         d = imported.match(kind, looks, setting)
     except Exception as exc:
         log(f"[props] imported models unavailable ({exc.__class__.__name__}: {str(exc)[:80]})")
+        return None
+    if made_but_unwanted(d):
         return None
     return _real_size(d, kind, looks, log)
 
@@ -1183,9 +1206,9 @@ def design(kind, looks, setting="", ollama=None, log=print, save=True, comfy_cfg
         # every made prop - AI shapes or a body template (duck, van, ant) - is looked at; fails twice -> sprite
         d = look_checked(d, kind, looks, setting, ollama, log)
     if save and (d.get("by") == "ollama" or d.get("sprite") or d.get("animal") or d.get("vehicle") or d.get("sign")):
+        _save(d)                               # first: the prop matters more than the note
         if not d.get("sign") and _make_3d_on(comfy_cfg) and _modelable(kind, log) and kind not in refused():
             _note("want_3d.json", kind, 2)
-        _save(d)
     return d
 
 

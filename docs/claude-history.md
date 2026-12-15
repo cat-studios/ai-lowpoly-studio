@@ -4334,3 +4334,7 @@ FromAScript; dev render `zz_check_three`)
   a ✅ or height set meanwhile was lost. No picture model answering (`_can_check`) uses up no try either.
 - `model3d.SPECIES`: a "blue whale", "red panda", "black widow" is a kind of animal, not a colour somebody asked for. A list,
   since nothing else tells them from "a white rooster". "Legs and feet" only for animals that have them.
+- Round 6: the model stays in the Made 3D pack, so `imported.match` brought it back for a ✅ / `form` prop before the library was
+  looked at. `imported_def`, `flying_def` and `castcards` now ask `shapes_chosen` (by the model's name and the asked one; a
+  later Make it real 3D = `made` wins again). Not changed: a video or set that has the model saved in it, as it may be a pick
+  made on that video's cards. A note that can't be written is logged, and the prop is saved before it.
