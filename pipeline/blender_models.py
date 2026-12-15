@@ -46,6 +46,7 @@ def load_model(path, fmt):
         vertex_colour_materials(new)
     recolour_grey(new, path)
     fix_invisible(new, path)
+    smooth_glass(new)
     names = {o.name for o in new}
     return [o for o in new if o.parent is None or o.parent.name not in names]
 
@@ -236,6 +237,17 @@ def fix_invisible(objs, path=""):
     if fixed:
         print(f"[models] {fixed} see-through material(s) made solid in {Path(str(path)).name}")
     return fixed
+
+
+def smooth_glass(objs):
+    """See-through materials (glass: alpha 0.25) are blended, not dithered: Blender's default draws them as random dots
+    that change every frame, and at 1-4 samples a toaster oven's window was all red and white speckles (2026-12-15)."""
+    for m in {id(m): m for o in objs if o.type == "MESH" for m in o.data.materials if m and m.node_tree}.values():
+        a = next((n.inputs["Alpha"] for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+        if a and not a.is_linked and a.default_value < 0.99:
+            m.surface_render_method = "BLENDED"
+            m.use_transparency_overlap = False                # only the nearest layer: they aren't sorted
+            m.use_transparent_shadow = False                  # its see-through shadow was the same random dots
 
 
 # Some packs lost their colours on export: every material is Blender's default grey (0.64) - the Public Transport

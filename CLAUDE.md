@@ -4081,8 +4081,8 @@ yet rendered in production)
   Appliances, Household), never a model's own; checked word by word against the owner's sorting of production's 3,408
   models (a rug is Furniture there, a pot Utensils). What it is ranks before where it is: with the place first, a
   carrot in a dungeon was a carrot-headed avatar. A food animal is the living one except in food places.
-  `match` puts a model with every word of a longer name first ("teddy bear" is in Household, "bear" an animal). `BIG_NOUNS` no longer rejects a `NEAREST` stand-in (the bus for a van, the
-  train for a tram).
+  `match` puts a model with every word of a longer name first ("teddy bear" is in Household, "bear" an animal).
+  `BIG_NOUNS` no longer rejects a `NEAREST` stand-in (the bus for a van, the train for a tram).
 - Made 3D models start Unknown too: `propgen.made_3d` uses the Unknown one made for that very name again (also with
   an old AI-made category like "Wheels") instead of making it twice.
 - Sorting: Assets -> Imported, Unknown is the first chip; ☑ Select -> "Move N to:" + Move = `POST
@@ -4128,3 +4128,18 @@ yet rendered in production)
   or a text banner (`no_tag`). The count takes `STATUS_COUNT` or half the time left, so the real number is always held.
 - **Watermark on call screens** (every caption style): centred at `CALL_MARK_Y`, between "is speaking" and the End call
   button, which covered it in the corner.
+
+## A toaster is not a toaster oven (2026-12-15; `tests/test_toaster.py`; NOT yet rendered in production)
+- `imported._main_noun(m, head, kw, cat)` in `match`: 0 = the word is only part of another thing's name -> the model is
+  skipped, so a stock or built-in prop wins ("toaster oven", "bookcaseClosedDoors" for a door, "lampWall", "Pipe Wrench",
+  avatars in a "Milk Character" folder); 1 = "X with / of Y" or only its folder says so; 2 = it is that thing. In the
+  sort key before the categories (after "every word of a longer name"). `_things()` = the last words of the stock props' names; `PART_WORDS` (door, wall,
+  rail, ramp, hat...) after another thing belong to it. Odd names go in `COMPOUNDS` (baseball bat, tissue box) or `HOLDERS`.
+- Merged with the hand-made categories and checked on production's list by picture: an asked person is only played by
+  People / Fantasy & creatures (a chef was the chef knife), an asked animal never by Food unless the whole name fits (a
+  puppy was a hot dog), one thing comes before a row or stack of it ("Rock 4" before "Rocks") unless several were asked
+  for, a flower / plant pot isn't a cooking pot. Tried and dropped: "the plainest name first" (it chose the odd-coloured
+  food of one pack).
+- The speckled oven window wasn't z-fighting: glass (alpha 0.25) is drawn as random dots by Blender's default, at 1-4
+  samples. `blender_models.smooth_glass` (every load) blends it. 32 of production's 3,408 models have such glass; 29
+  have overlapping faces of two materials - three of the worst looked clean when rendered, so nothing is done there.

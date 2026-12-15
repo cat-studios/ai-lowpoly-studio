@@ -36,7 +36,10 @@ MODELS = [
     ("Frog", "Animals"), ("Frog Astronaut", "Fantasy & creatures"), ("Desk", "Furniture"), ("Desk Fan", "Appliances"),
     ("Mug", "Utensils"), ("Office Mug", "Household"), ("Rug", "Furniture"), ("Jar", "Utensils"),
     ("Spaceship", "Vehicles"), ("Rover", "Vehicles"), ("Ferriswheel", "Buildings"),
-    ("Firehydrant", "Street & traffic"),
+    ("Firehydrant", "Street & traffic"), ("bookcaseClosedDoors", "Furniture"), ("machine-window", "Machinery"),
+    ("knife chef knife", "Utensils"), ("Chef", "Unknown"), ("pots stacked", "Household"),
+    ("Rocks", "Nature"), ("Rock 2", "Nature"), ("House Long", "Buildings"), ("House 1", "Buildings"),
+    ("Hot-Dog", "Food"), ("Sushi Octopus", "Food"),
 ]
 TAGS = {"Ferriswheel": {"ferri", "wheel"}, "Firehydrant": {"fire", "hydrant"}}      # more words, as in the real list
 
@@ -110,6 +113,23 @@ class Matching(Base):
                                   ("frog", "dungeon", "Frog"), ("desk", "kitchen", "Desk"), ("mug", "bedroom", "Mug"),
                                   ("rug", "kitchen", "Rug"), ("jar", "bedroom", "Jar")):
             self.assertEqual(self.got(kind, place), name, f"{kind} in {place}")
+
+    def test_a_part_of_another_thing_is_not_it(self):
+        for kind in ("door", "window", "chef"):                     # the real ones are Building parts / Unknown
+            for place in ("", "living room", "kitchen"):
+                self.assertIsNone(self.got(kind, place), f"{kind} in {place}")
+        self.assertEqual(self.got("bookcase", "living room"), "bookcaseClosedDoors")
+        self.assertEqual(self.got("chef knife", "kitchen"), "knife chef knife")
+
+    def test_an_animal_is_not_its_dish(self):
+        for kind, place in (("puppy", "kitchen"), ("octopus", "kitchen"), ("goldfish", "kitchen")):
+            self.assertNotIn(self.got(kind, place), ("Hot-Dog", "Sushi Octopus", "Fish Fillet"), kind)
+        self.assertEqual(self.got("hot dog", "kitchen"), "Hot-Dog")
+
+    def test_one_plain_thing_first(self):
+        self.assertEqual(self.got("rock"), "Rock 2")
+        self.assertEqual(self.got("rocks"), "Rocks")
+        self.assertEqual(self.got("house"), "House 1")
 
     def test_a_ferris_wheel_is_no_wheel(self):
         self.assertIsNone(self.got("wheel"))
