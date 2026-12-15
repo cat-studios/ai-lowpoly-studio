@@ -25,6 +25,7 @@ when from about""".split())
 EMOJI = re.compile("[\u200d\u20e3\u2300-\u23ff\u2600-\u27bf\u2b00-\u2bff\ufe0f\U0001f000-\U0001faff]")
 BREAKS = ",.!?;:"
 CYAN = "#22e6ff"             # the big word's split: a red copy left, a cyan one right
+SPARKLE_GAP = 1.2            # seconds between two sparkles
 HUD_OK = {"label", "card", "dialog", "hp", "gauge", "arrow", "status"}     # overlays that may stay beside this text
 
 TURN_RX = re.compile(r"(?i)^\W*(?:[\w']+\W+){0,3}?(but|actually|except|turns out|instead|plot twist|nope|wrong|"
@@ -198,6 +199,20 @@ def plan(shots, timing, res, font, small, lead_default, low_cams, low_shots=(), 
                 y += max(s for _, _, s in row) * LEADING
             block_no += 1
     return out
+
+
+def sparkles(words, mode="all", taken=()):
+    """[(seconds, volume)]: a sparkle as each coloured word lands - clear on the big one, quiet on the others. Never two
+    within SPARKLE_GAP (the big word wins), never on another sound (taken = their times)."""
+    out = []
+    for roles_, volume in ((("big", "stamp"), 0.5), (("key",), 0.18)):
+        if mode == "off" or (mode == "big" and "key" in roles_):
+            continue
+        for w in words:
+            if w["role"] in roles_ and all(abs(w["t"] - t) >= SPARKLE_GAP for t, _ in out) \
+                    and all(abs(w["t"] - t) >= 0.35 for t in taken):
+                out.append((w["t"], volume))
+    return sorted(out)
 
 
 def styles(font):
