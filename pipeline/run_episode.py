@@ -1414,13 +1414,16 @@ def real_sounds(ep, ffmpeg, log=print):
             shot["sfx"] = fixed if isinstance(raw, list) else fixed[0]
 
 
+THUD_VOLUME = 0.5                # of the sound effects' volume: under her voice
+
+
 def sfx_events(ep, timing, sx):
     """[(slot, seconds, volume)] for the episode. A shot's "sfx" (name or list) wins; "" means none;
     otherwise (if auto) trigger words in the line or the action pick one. Effects triggered by a word
     land roughly when that word is spoken."""
     fps = timing["fps"]
     out, asked = [], []
-    for shot, tm in zip(ep["shots"], timing["shots"]):
+    for i, (shot, tm) in enumerate(zip(ep["shots"], timing["shots"])):
         t0 = (tm["f0"] - 1) / fps
         lead = float(shot.get("lead", AUDIO_LEAD))
         if "sfx" in shot:
@@ -1464,6 +1467,11 @@ def sfx_events(ep, timing, sx):
                 continue
             out = [o for o in out if abs(o[1] - at) > 0.35]
             out.append((snd, at, float(sx.get("volume", 0.55)) * 1.2))
+        # a soft thud where someone falls flat - unless the line has had a sound of its own by then ("" = none wanted)
+        g = shot.get("beat_group")
+        line = [s for s in ep["shots"][:i + 1] if s is shot or (g is not None and s.get("beat_group") == g)]
+        if tm.get("land") and sx.get("auto", True) and sfxlib.path_for("thud") and not any("sfx" in s for s in line):
+            out += [("thud", t0 + k / fps, float(sx.get("volume", 0.55)) * THUD_VOLUME) for k in tm["land"]]
     return out + cue_events(ep, timing, sx, out)
 
 
@@ -3248,8 +3256,7 @@ def main():
                 tm = json.loads((seg_dir / "timing.json").read_text(encoding="utf-8-sig"))   # finished before the stop
                 for k, i in enumerate(idxs):
                     merged["shots"][i] = {"f0": tm["shots"][k]["f0"] + offset, "n": tm["shots"][k]["n"], "set": sid}
-                    if tm["shots"][k].get("head"):
-                        merged["shots"][i]["head"] = tm["shots"][k]["head"]
+                    merged["shots"][i].update({x: tm["shots"][k][x] for x in ("head", "land") if tm["shots"][k].get(x)})
                 merged["fps"] = tm["fps"]
                 offset += tm["total_frames"]
                 print(f"  scene {gi + 1}/{len(segs)}: {sid} - already rendered before the stop")
@@ -3292,8 +3299,8 @@ def main():
             for k, i in enumerate(idxs):
                 merged["shots"][i] = {"f0": tm["shots"][k]["f0"] + offset, "n": tm["shots"][k]["n"], "set": sid,
                                       "scene": gi, "lf0": tm["shots"][k]["f0"]}   # where it is in scene<gi>/scene.blend
-                if tm["shots"][k].get("head"):          # head positions on screen (relative frames: no offset)
-                    merged["shots"][i]["head"] = tm["shots"][k]["head"]
+                # head positions on screen, landings (relative frames: no offset)
+                merged["shots"][i].update({x: tm["shots"][k][x] for x in ("head", "land") if tm["shots"][k].get(x)})
             merged["fps"] = tm["fps"]
             offset += tm["total_frames"]
             print(f"  scene {gi + 1}/{len(segs)}: {sid} ({tm['total_frames']} frames)")
