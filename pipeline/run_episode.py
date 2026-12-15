@@ -26,6 +26,7 @@ from progress import FrameWatcher, report, quiet  # noqa: E402
 import sfx as sfxlib  # noqa: E402
 import overlays  # noqa: E402
 import sentence_text  # noqa: E402
+import transitions  # noqa: E402
 import propwords as PW  # noqa: E402
 import visual_plan as VP  # noqa: E402
 from sentence_text import TURN_RX, turn_line  # noqa: E402,F401  (found there; used here for the riser)
@@ -1063,6 +1064,13 @@ def sentence_words(ep, shots, timing, res, cap, brand):
     return [dict(w, end=min(w["end"], stop)) for w in words if w["t"] < stop]
 
 
+def sentence_cuts(ep, shots, timing, cap):
+    """The "build" style's transitions, one after every script line (transitions.cuts); [] for any other style."""
+    if not sentence_text.is_on(cap):
+        return []
+    return transitions.cuts(shots, timing["shots"], timing["fps"], AUDIO_LEAD, ep.get("set", "cafe"))
+
+
 def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
     """stickers: [(WORD, seconds)] comic sound words (overlays.sound_stickers); the shots' "hud" overlays too."""
     cap = caption_look(cap)
@@ -1162,6 +1170,7 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
     on_screen = phone.screen_of(shots)
     seed = sum(map(ord, str(ep.get("title") or "")))
     lines += sentence_text.ass_lines(sentence_words(ep, shots, timing, res, cap, brand), res, font, seed)
+    lines += transitions.block_lines(sentence_cuts(ep, shots, timing, cap), res, fps, seed)
     for si, (shot, tm) in enumerate(zip(shots, timing["shots"])):
         if build or not shot.get("line") or cap["mode"] == "off":
             continue
@@ -3220,8 +3229,9 @@ def main():
     cap_shots = ([dict(s, line=censor(s["line"])) if s.get("line") else s for s in ep["shots"]] if bleep
                  else ep["shots"])
     ep["_phone_hf"] = phone_overlays(ep, cap_shots, timing)
-    write_captions(build / "captions.ass", ep, cap_shots, timing, res, cap,
-                   cta_brand(S.deep_merge(cfg["branding"], ep.get("branding", {})), ep), stickers)
+    brand = cta_brand(S.deep_merge(cfg["branding"], ep.get("branding", {})), ep)
+    write_captions(build / "captions.ass", ep, cap_shots, timing, res, cap, brand, stickers)
+    sentences = sentence_text.is_on(cap)          # its own transitions: no dark flash, no wipe blobs
     out_dir = ROOT / "output" / ("previews" if args.preview else "")
     out_dir.mkdir(parents=True, exist_ok=True)
     out = out_dir / (f"{name}_rough.mp4" if args.preview else f"{name}.mp4")
@@ -3265,6 +3275,7 @@ def main():
         src, n_in = "[phf]", n_in + len(ep["_phone_hf"])
     v = (src + (pre + "," if pre else "")                                  # tint, dither, colour depth
          + "subtitles=captions.ass,"                                           # text at low res
+         + "".join(f + "," for f in transitions.smear_filters(sentence_cuts(ep, ep["shots"], timing, cap), fps))
          + f"scale={OUT_W}:{OUT_H}:flags=neighbor")                            # chunky pixels
     if look["blur"] and not look.get("sharp_pixels"):
         v += f",gblur=sigma={look['blur']}"
@@ -3288,7 +3299,8 @@ def main():
         fc.append(f"{last}[mask]blend=all_mode=multiply:shortest=1[scan]")
         last, n_in = "[scan]", n_in + 1
     # blurred foreground wipes: a soft brown blob sweeps across the frame at each marked cut (no sound)
-    wipes = [(tm["f0"] - 1) / fps for s, tm in zip(ep["shots"], timing["shots"]) if s.get("wipe") and tm]
+    wipes = [(tm["f0"] - 1) / fps for s, tm in zip(ep["shots"], timing["shots"])
+             if s.get("wipe") and tm and not sentences]
     if wipes:
         blob = build / "wipe_blob.png"
         subprocess.run([ffmpeg, "-y", "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i",
@@ -3303,7 +3315,8 @@ def main():
             fc.append(f"{last}[bw{k}]overlay=x='W-(t-{T:.3f})*(W+w)/{D}':y=0:"
                       f"enable='between(t,{T:.3f},{T + D:.3f})'[wp{k}]")
             last = f"[wp{k}]"
-    tail = flash_filters(flash_times(ep["shots"], timing["shots"], fps), fps) if look.get("line_flash") else []
+    tail = (flash_filters(flash_times(ep["shots"], timing["shots"], fps), fps)
+            if look.get("line_flash") and not sentences else [])
     if look["grain"]:
         tail.append(f"noise=alls={look['grain']}:allf=t")
     if look["vignette"]:
@@ -3356,7 +3369,12 @@ def main():
         print(f"  music: {Path(music).name}")
     # sound effects (per shot) and a background ambience loop
     sx = S.deep_merge(cfg["sfx"], ep.get("sfx", {}))
-    for k, (slot, at, vol) in enumerate(sfx_events(ep, timing, sx)):
+    sounds = sfx_events(ep, timing, sx)
+    said = [s[1] for s in sounds if s[0] == "sparkle"]       # a trigger word's own sparkle ("shiny") keeps the gap too
+    sounds += [("sparkle", at, vol * float(sx.get("volume", 0.55)) / 0.55) for at, vol in sentence_text.sparkles(
+        sentence_words(ep, cap_shots, timing, res, cap, brand), sx.get("sparkle", "all"), [s[1] for s in sounds])
+        if all(abs(at - t) >= sentence_text.SPARKLE_GAP for t in said)]
+    for k, (slot, at, vol) in enumerate(sounds):
         cmd += ["-i", str(sfxlib.path_for(slot))]
         fc.append(f"[{n_in}:a]volume={vol:.2f},adelay={int(at * 1000)}:all=1[s{k}]")
         labels.append(f"[s{k}]")
