@@ -1,23 +1,27 @@
-"""Sentence captions ("build" style): which word goes where, when, how big and in what colour. Pure planning - the
-drawing (ASS lines) comes after. Measured with the real font so a block never runs off the frame."""
+"""Sentence captions ("build" style): which word goes where, when, how big and in what colour (plan), and their ASS
+lines (ass_lines). Measured with the real font so a block never runs off the frame."""
+import random
 import re
 
 import fonts
+from desktop import _c, _esc, _rect, _t
 
 STYLE = "build"
 WORD = 0.052                 # a word's size, share of the frame height
 BIG = 0.115                  # the big word's
-LEADING = 1.12               # line height as a share of the size
+LEADING = 1.0                # line height as a share of the size
 STEP = 0.025                 # each text line starts this share of the width further right
 LEFT, RIGHT = 0.06, 0.95     # share of the width the words may use
-TOP, LOW_TOP = 0.075, 0.60   # where a block starts (share of the height); low = while a close camera is on
+TOP, LOW_TOP = 0.06, 0.60    # where a block starts (share of the height); low = while a close camera is on
 MAX_LINES = 4                # text lines in a block, the big word's line included
-GREY, WHITE, RED = "#b9b4c6", "#ffffff", "#ff2e3a"
+GREY, WHITE, RED = "#c8c4d4", "#ffffff", "#ff2e3a"
 COLORS = ["#ff8ab4", "#ffd05a", "#36d6c3", "#8fb8ff"]
 RED_WORDS = {"no", "not", "never", "wrong", "killed", "dead", "fake", "false", "lie", "lies"}
 POWER = RED_WORDS | {"nothing", "half", "zero", "twist", "opposite"}
 MAX_KEYS = 3
 BREAKS = ",.!?;:"
+CYAN = "#22e6ff"             # the big word's split: a red copy left, a cyan one right
+HUD_OK = {"label", "card", "dialog", "hp", "gauge", "arrow", "status"}     # overlays that may stay beside this text
 
 TURN_RX = re.compile(r"(?i)^\W*(?:[\w']+\W+){0,3}?(but|actually|except|turns out|instead|plot twist|nope|wrong|"
                      r"the truth|the real|the catch|here's the thing)\b")
@@ -183,4 +187,48 @@ def plan(shots, timing, res, font, small, lead_default, low_cams, low_shots=(), 
                                 "role": w["role"], "color": color, "line": n, "block": block_no, "low": low})
                 y += max(s for _, _, s in row) * LEADING
             block_no += 1
+    return out
+
+
+def styles(font):
+    """The ASS style. Not bold: the words are placed by the regular face's widths."""
+    return [f"Style: Build,{font},20,&H00FFFFFF,&H00FFFFFF,{_c('#101018')},{_c('#101018')},"
+            "0,0,0,0,100,100,0,0,1,1,0,7,0,0,0,1"]
+
+
+def ass_lines(words, res, font, seed=0):
+    """Dialogue lines (layers 20-29) for plan()'s words. The big word and the stamp scale from their middle (\\an5)."""
+    out = []
+
+    def add(layer, a, b, tags, text):
+        out.append(f"Dialogue: {layer},{_t(a)},{_t(b)},Build,,0,0,0,,{{{tags}}}{text}")
+
+    focus = r"\blur3\alpha&HFF&\t(0,140,\blur0\alpha&H00&)"
+    for n, w in enumerate(words):
+        text, a, b, size = _esc(w["text"]), w["t"], w["end"], round(w["size"])
+        if not text:
+            continue
+        look = rf"\fs{size}\c{_c(w['color'])}&"
+        if w["role"] not in ("big", "stamp"):
+            add(22, a, b, rf"\pos({w['x']:.1f},{w['y']:.1f}){look}{focus}", text)
+            continue
+        wide = fonts.text_width(text, font, size)
+        cx, cy = w["x"] + wide / 2, w["y"] + size / 2
+        if w["role"] == "stamp":
+            pop = rf"\an5\pos({cx:.1f},{cy:.1f})\frz4\fscx160\fscy160\t(0,120,\fscx100\fscy100)"
+            add(22, a, b, pop + look + focus, text)
+            W, H, e = round(wide) + 10, round(size * 0.86), 2        # the frame: a rectangle with a hole in it
+            hole = f"m {e} {e} l {e} {H - e} {W - e} {H - e} {W - e} {e}"
+            add(21, a, b, pop + look + focus + r"\p1", f"{_rect(W, H)} {hole}")
+            continue
+        pop = r"\fscx60\fscy60\t(0,140,\fscx112\fscy112)\t(140,240,\fscx100\fscy100)"
+        for color, side in ((RED, -1), (CYAN, 1)):
+            add(20, a, min(b, a + 0.18), rf"\an5\move({cx + 2 * side:.1f},{cy:.1f},{cx + side:.1f},{cy:.1f},0,180)"
+                rf"\bord0\fs{size}\c{_c(color)}&{pop}", text)
+        add(22, a, b, rf"\an5\pos({cx:.1f},{cy:.1f}){look}{pop}{focus}", text)
+        rnd = random.Random(seed + n)                                # the same video draws the same sparkles
+        for _ in range(8):
+            dx, dy = rnd.choice((-1, 1)) * rnd.uniform(0.2, 1), rnd.choice((-1, 1)) * rnd.uniform(0.6, 1.2)
+            add(23, a, min(b, a + 0.5), rf"\an5\move({cx:.1f},{cy:.1f},{cx + dx * (wide / 2 + 12):.1f},"
+                rf"{cy + dy * size:.1f},0,500)\bord0\c{_c(w['color'])}&\fad(0,250)\p1", _rect(2, 2))
     return out

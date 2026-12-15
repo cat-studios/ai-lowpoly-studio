@@ -25,6 +25,7 @@ import settings as S  # noqa: E402
 from progress import FrameWatcher, report, quiet  # noqa: E402
 import sfx as sfxlib  # noqa: E402
 import overlays  # noqa: E402
+import sentence_text  # noqa: E402
 import propwords as PW  # noqa: E402
 import visual_plan as VP  # noqa: E402
 from sentence_text import TURN_RX, turn_line  # noqa: E402,F401  (found there; used here for the riser)
@@ -806,7 +807,9 @@ def hud_shots(shots, cap):
     """The shots with only the overlay kinds that are switched on (captions.hud_kinds: Settings, or the video's own
     captions from the editor's Text tab). Old videos with the "BOSS: ME" corner tag lose it on their next render."""
     on = {**HUD_KINDS, **{k: bool(v) for k, v in (cap.get("hud_kinds") or {}).items()}}
-    return [dict(s, hud=[h for h in s.get("hud") or [] if on.get(h.get("kind"), True)]) if s.get("hud") else s
+    build = sentence_text.is_on(cap)            # whole sentences fill the top: only what can sit beside them
+    keep = lambda k: on.get(k, True) and (not build or k in sentence_text.HUD_OK)  # noqa: E731
+    return [dict(s, hud=[h for h in s.get("hud") or [] if keep(h.get("kind"))]) if s.get("hud") else s
             for s in shots]
 
 
@@ -834,6 +837,8 @@ CAPTION_STYLES = {
     "game": {"uppercase": False, "group": 1, "cycle": [], "size": 0.044, "position": 0.31, "outline": 2,
              "color": "#ffd23a", "shadow_color": "#2a1608", "vgrad": ["#fff39a", "#ffc928", "#ff8f1c"],
              "mark_under": True},
+    # whole sentences that build up word by word, one big last word (2026-12-15): placed and drawn by sentence_text
+    "build": {"uppercase": False},
 }
 
 
@@ -1037,6 +1042,21 @@ def phone_overlays(ep, shots, timing):
 CLOSE_CAPTION_CAMS = ("closeup", "dramatic", "macro", "selfie", "pov", "fisheye", "dutch", "worm", "top")   # captions sit lower on these
 
 
+def sentence_words(ep, shots, timing, res, cap, brand):
+    """The "build" style's placed words (sentence_text.plan), gone when the end card comes; [] for any other style."""
+    if not sentence_text.is_on(cap) or cap["mode"] == "off":
+        return []
+    import phone
+    fps = timing["fps"]
+    desk = desk_spans(ep, shots, timing)
+    low = {k for k, (screen, tm) in enumerate(zip(phone.screen_of(shots), timing["shots"]))
+           if screen or any(d["a"] - 1e-3 <= (tm["f0"] - 1) / fps < d["b"] - 1e-3 for d in desk)}
+    words = sentence_text.plan(shots, timing, res, cap["font"].replace(",", " "), FILLER, AUDIO_LEAD,
+                               CLOSE_CAPTION_CAMS, low, lambda w: cap_word(w, cap.get("clean_punct", True)))
+    stop = timing["total_frames"] / fps - (float(brand.get("end_seconds", 2.0)) if brand.get("end_text") else 0)
+    return [dict(w, end=min(w["end"], stop)) for w in words if w["t"] < stop]
+
+
 def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
     """stickers: [(WORD, seconds)] comic sound words (overlays.sound_stickers); the shots' "hud" overlays too."""
     cap = caption_look(cap)
@@ -1045,6 +1065,9 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
     if must:
         cap = {**cap, "hud": True, "hud_kinds": {**{k: False for k in HUD_KINDS}, **(cap.get("hud_kinds") or {}),
                                                 **{k: True for k in must}}}
+    build = sentence_text.is_on(cap)
+    if build:
+        stickers = ()                                        # no comic sound words beside whole sentences
     fps = timing["fps"]
     font = cap["font"].replace(",", " ")
     up = (lambda s: s.upper()) if cap.get("uppercase", True) else (lambda s: s)
@@ -1077,6 +1100,7 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
         f"Style: End,{font},{max(4, round(res[1] * cap['size']))},{tcol2},{tcol2},{shadow},{shadow},"
         f"-1,0,0,0,100,100,1,0,1,{border},5,8,8,0,1",
         *overlays.styles(res, font, shadow),
+        *(sentence_text.styles(font) if build else []),
         "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
     ]
     import desktop
@@ -1087,7 +1111,7 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
     pov = cap.get("hud", True) and any(h.get("kind") == "pov" for s in hud_shots(shots, cap) for h in s.get("hud") or [])
     if pov:                                    # a POV card takes the title's place at the top
         title_end = min(overlays.POV_SECONDS, timing["total_frames"] / fps)
-    elif ep.get("title") and not opens_on_lock(shots):   # a lock screen opening: its clock sits where the title is
+    elif ep.get("title") and not build and not opens_on_lock(shots):   # (a lock screen: its clock sits there)
         first = timing["shots"][0]
         end = max(float(cap.get("title_seconds", 3.0)), 1.0) if cap.get("title_seconds") else max(3.0, first["n"] / fps)
         start = cold_open_at(ep, shots, timing) if cold_open(ep) else 0.0
@@ -1130,8 +1154,10 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
                 line_keys.add(flat[k])
     import phone
     on_screen = phone.screen_of(shots)
+    seed = sum(map(ord, str(ep.get("title") or "")))
+    lines += sentence_text.ass_lines(sentence_words(ep, shots, timing, res, cap, brand), res, font, seed)
     for si, (shot, tm) in enumerate(zip(shots, timing["shots"])):
-        if not shot.get("line") or cap["mode"] == "off":
+        if build or not shot.get("line") or cap["mode"] == "off":
             continue
         start = (tm["f0"] - 1) / fps + float(shot.get("lead", AUDIO_LEAD))
         shot_end = (tm["f0"] - 1 + tm["n"]) / fps
@@ -1226,7 +1252,7 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
         lines += overlays.events(hud_shots(shots, cap) if cap.get("hud", True) else [{} for _ in shots], timing, res,
                                  total, stop,
                                  stickers if cap.get("stickers", True) else (), AUDIO_LEAD,
-                                 seed=sum(map(ord, str(ep.get("title") or ""))), title_end=title_end,
+                                 seed=seed, title_end=title_end,
                                  header_colors=(cap.get("title_color") or "#f0f0f0", cap.get("title_color2") or "#f0e060"))
     if brand.get("watermark"):
         top = brand.get("watermark_corner", "bottom-right").startswith("top")
