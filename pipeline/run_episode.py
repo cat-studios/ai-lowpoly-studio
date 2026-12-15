@@ -27,6 +27,7 @@ import sfx as sfxlib  # noqa: E402
 import overlays  # noqa: E402
 import propwords as PW  # noqa: E402
 import visual_plan as VP  # noqa: E402
+from sentence_text import TURN_RX, turn_line  # noqa: E402,F401  (found there; used here for the riser)
 
 ROOT = Path(__file__).resolve().parent.parent
 BLENDER_DEFAULT = r"C:\Program Files\Blender Foundation\Blender 5.3\blender.exe"
@@ -1401,20 +1402,6 @@ CUE_GAP = 0.35
 CUE_VOLUME = {"cue_open": 0.9, "whoosh": 0.7, "riser": 0.45, "cue_boom": 0.9}
 RISER_S = 1.0                    # the riser's length: it ends as the turn's first word starts
 MAX_PLACE_CUES = 3
-TURN_RX = re.compile(r"(?i)^\W*(?:[\w']+\W+){0,3}?(but|actually|except|turns out|instead|plot twist|nope|wrong|"
-                     r"the truth|the real|the catch|here's the thing)\b")
-
-
-def turn_line(spans):
-    """Which spoken line is the turn: the first from a third of the way in (never the last) that opens with a turn
-    word ("But...", "Actually...", "Turns out..."); None when none does."""
-    n = len(spans)
-    for i in range(max(1, int(n * 0.35)), n - 1):
-        if TURN_RX.search(re.sub(r"\[[^\]]*\]", "", spans[i]["text"])):
-            return i
-    return None
-
-
 def cue_events(ep, timing, sx, others=()):
     """[(slot, seconds, volume)] for the structural cues (see CUE_VOLUME)."""
     cues = sx.get("cues")
