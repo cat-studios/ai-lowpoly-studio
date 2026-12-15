@@ -114,7 +114,22 @@ class Status(unittest.TestCase):
 
     def test_not_over_her_eyes(self):
         s, t = one_line("macro", hud=tag("NIGHT 1"))
-        self.assertEqual(rows(ass(s, t), "NIGHT 1"), [])                  # the text is at the top, the rest is her face
+        self.assertEqual(rows(ass(s, t), "NIGHT 1"), [])                  # her face is all there is
+
+    def test_never_over_a_face(self):
+        three = tag("NIGHT 1 OK", "NIGHT 2 OK", "NIGHT 3 OK")
+        boxed = re.compile(r"Dialogue: 4,.*\\pos\((\d+),(\d+)\).*\\p1\}(.*)")
+        for face, shown in (((0.3, 0.13, 0.17, 0.7, 0.39), True), ((0.05, 0.1, 0.12, 0.45, 0.35), True),
+                            ((0.55, 0.1, 0.12, 0.95, 0.35), True), ((0.05, 0.03, 0.05, 0.95, 0.4), False)):
+            s, t = one_line("waist", hud=three)
+            t["shots"][0]["face"] = {"main": [[0, *face]]}
+            got = boxed.findall(ass(s, t))
+            self.assertEqual(bool(got), shown, face)
+            for x, y, path in got:
+                nums = [float(n) for n in re.findall(r"-?[\d.]+", path)]
+                x1, y1 = int(x) + max(nums[::2]), int(y) + max(nums[1::2])
+                self.assertTrue(x1 <= face[0] * RES[0] or int(x) >= face[3] * RES[0]
+                                or y1 <= face[2] * RES[1] or int(y) >= face[4] * RES[1], (face, x, y, x1, y1))
 
     def test_gone_when_the_end_card_comes(self):
         s, t = one_line("medium", "medium", hud=tag("NIGHT 1", "NIGHT 2"))
