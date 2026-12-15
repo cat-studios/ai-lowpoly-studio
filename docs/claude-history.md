@@ -4187,3 +4187,42 @@ yet rendered in production)
 - The speckled oven window wasn't z-fighting: glass (alpha 0.25) is drawn as random dots by Blender's default, at 1-4
   samples. `blender_models.smooth_glass` (every load) blends it. 32 of production's 3,408 models have such glass; 29
   have overlapping faces of two materials - three of the worst looked clean when rendered, so nothing is done there.
+
+## Blocky Made 3D models that are checked and can move (2026-12-15, the user: the made models looked like blurry blobs
+next to the stock props; `tests/test_blocky_models.py`; 12 things really made in dev + the episode `zz_check_models`;
+NOT yet rendered in production)
+- `model3d.make` = draw -> TRELLIS 2 (`PAINTED` 30,000 faces) -> `blocky` (Blender, `pipeline/blocky_model.py`, ~5 s)
+  -> `judge`. Returns `{motion, checked}`, not a path. Settings `model3d.faces` = the FINAL count, default 500; a saved
+  3000 (the old default, `faces_v` < 2) counts as 500.
+- `blocky_model.py`: `like_drawing` (TRELLIS paints without the drawing's light, so models came out too dark / too
+  strong: one brightness curve + one colour strength, black stays black) -> `palette` (at most 8 colours) -> `clean`
+  (no specks or crease lines, eyes stay) -> decimate, flat faces -> a 128 px nearest-filtered texture, material "blocky"
+  (`blender_models.vertex_colour_materials` knows it by that name). If it fails,
+  TRELLIS makes a plain 3,000-face one and its record is marked `plain` (worth making again).
+- `judge`: the vision model says blind what it sees; the text model gets ONLY the two names (with the description in
+  the question it forgot what was asked for: "a pyramid" passed as a garage door opener). Not recognised = drawn once
+  more (another seed, what to show); twice = nothing added. Nobody could look = not used, except the Make it real 3D
+  button (`made.unchecked`, the card says "not checked"). 23 of 29 test pairs right; a cake still passes as a volcano.
+  `readable: shapeless` (a lump, a plain box) is refused whatever it's called; the "or" guesses only count when clear.
+  An answer that names nothing ("a toy or game piece", `NAMES_NOTHING`) is refused too.
+- `motion(kind)` by name: flyer (birds, bats, dragons, flying bugs), swimmer (fish), else "". A flyer only gets wings
+  that beat in its own record `flying_<kind>` (`propgen.flying_def`, asked by `resolve_cast` when `flies()`: fly_by or
+  "flying" in its looks), drawn from the front, wings out. `wings` measures the drawn wing angle and levels it first;
+  a butterfly (drawn flat, facing us) is laid on its belly and flies half upright. Under 1.3x the body's width = no
+  flap, not used. The def's `motion` -> `blender_cast.body_motion` keys the shape keys per frame.
+- It stands, flies by and lands (round 1 of the review): `run_episode.flying_copy` gives the fly_bys a cast member of
+  their own (`<who>_flying`) and the standing one a `vanish` there when it's on
+  stage already (as its first event a `vanish` put it beside her from frame 1); one model for all of it flapped on the ground. Not
+  when she ever holds it, and only after `not_a_thing` / `is_real` (a flock became one blob).
+- **A render never ends or drags on over a model**: `propgen._make_model` catches everything (`imported._probe` raises
+  SystemExit). `MAKING` (per process = per render): no more new ones after 2 refusals, 10 minutes spent on ones that came
+  to nothing, one ComfyUI timeout, or when no picture model answers (`model3d.can_look`, asked before drawing).
+  `--redo-shots` and `--no-keyword` are processes of their own and make none: they repeat the finished render's picture.
+  `assets/imported/refused.json` remembers refused names; Assets -> Props lists them (and plain ones) with a tap to try
+  again (`GET /api/assets/retry`, `POST /api/assets/retry/<name>` -> `propgen.py retry <name>`); Make it real 3D too.
+- Colours: the palette keeps the hue, TRELLIS turns it (a blue butterfly 18 degrees towards teal), so `like_drawing`
+  turns a one-hue thing back, last (its brightness curve shifts the hue too). `bake` smooths ragged borders (5 of 8 neighbours, twice; small patches are left alone).
+- Nearly black models (a hedgehog) are lifted further, and "black" is measured against the model itself: eyes stay.
+- glTF shape keys arrive switched on unless their value is 0 when exported (all three poses looked the same).
+- `imported.add_made` stores a `category` (Animals / its word's / Household) and only the NAME's words as tags: the
+  looks' words kept `match` from ever finding a made model again, so every render made it anew.

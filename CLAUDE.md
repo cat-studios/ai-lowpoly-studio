@@ -292,7 +292,12 @@ python -m unittest discover tests                 # before every push
 - MDL and text FBX are converted (`mdl_convert`, `fbx_ascii`); glass is blended (`smooth_glass`), invisible materials fixed.
 - **Made by AI** (`propgen`): templates for animals, vehicles, signs; `clean` grounds and settles parts; `look_checked` scores a
   check render (`PROP_PASS` 6, one redesign); ✅ verified by the user overrides. Made 3D (`model3d.py`): Z-Image drawing -> TRELLIS 2 ->
-  GLB in pack `made_3d`; refused for junk names. A made prop's cutaway is dropped only under `SPRITE_BELOW` 3 (the user's choice).
+  GLB in pack `made_3d`; refused for junk names.
+  `model3d.make` returns `{motion, checked}`: made blocky (`blocky_model.py`, 500 faces, 8 colours), then judged blind; a name
+  refused twice waits in `assets/imported/refused.json` until the user retries it (Assets -> Props). `propgen._make_model` never
+  raises and stops for the render after 2 refusals, 10 wasted minutes or a timeout (`MAKING`): keep both.
+  Flyers have their own record `flying_<kind>`; a thing that also stands gets a `<who>_flying` cast member (`flying_copy`).
+  A made prop's cutaway is dropped only under `SPRITE_BELOW` 3 (the user's choice).
 - **Explainers** (`[show:]`, `design_explainer`): hollow sections + moving parts; quality limit of small models, so a failed one shows
   nothing (`show_def`).
 - History: Stock props; 1,000 stock props; Model categories by hand; A toaster; Explainer objects; Invented gadgets.
@@ -421,7 +426,7 @@ plans), `llm_writer.py` (`generate_script`, titles, translation), `story_editor.
 **Props and models**: `propgen.py`, `propwords.py` (what a name is about), `stock_props.py` + `stock_home.py` `stock_town.py` `stock_nature.py`
 `stock_fantasy.py` `stock_more.py` `stock_food.py` `stock_house.py` `stock_work.py` `stock_street.py` `stock_wild.py` `stock_play.py`
 `stock_myth.py` `stock_dream.py`, `stock_art.py` (paintings drawn in code), `stock_preview.py`, `imported.py`, `imported_probe.py`,
-`imported_preview.py`, `mdl_convert.py`, `fbx_ascii.py`, `model3d.py`, `sprite_cut.py` (voice-venv), `comfy.py` (ComfyUI client).
+`imported_preview.py`, `mdl_convert.py`, `fbx_ascii.py`, `model3d.py`, `blocky_model.py`, `sprite_cut.py` (voice-venv), `comfy.py` (ComfyUI client).
 
 **Characters**: `prepare_character.py` (VRM -> .blend), `character_preview.py`, `actors.py`.
 

@@ -31,7 +31,7 @@ def prop_info(kind, d, used=None):
             "needs_picture": propgen.needs_picture(d),
             "sprite": f"/propimg/{kind}.png?v={int(img.stat().st_mtime)}" if sprite else None,
             "preview3d": f"/propimg/{kind}.3d.png?v={int(img3.stat().st_mtime)}" if img3.exists() else None,
-            "made": made_pic(d), "can_make_real": propgen.can_make_real(d),
+            "made": made_pic(d), "made_unchecked": bool((d.get("made") or {}).get("unchecked")), "can_make_real": propgen.can_make_real(d),
             "verified": bool(d.get("verified")), "look_score": d.get("look_score"), "checked": d.get("checked"),
             "used_in": used if used is not None else []}
 
@@ -115,6 +115,13 @@ def assets_api(h, method, arg, rest):
                                      for i, v in enumerate(vs)]
             out.append(e)
         return h.send_json(out)
+    if arg == "retry":                                         # made 3D models that were refused or stayed plain
+        if method == "GET" and not sub:
+            return h.send_json(propgen.to_retry())
+        if method == "POST" and sub in propgen.to_retry():
+            cmd = [sys.executable, "-u", str(SV.PIPE / "propgen.py"), "retry", sub]
+            return h.send_json(SV.submit(SV.Job("props", f"Try {sub.replace('_', ' ')} in real 3D again", cmd)).to_dict())
+        return h.fail("no such model", 404)
     if arg == "props":
         if method == "GET" and not sub:
             return h.send_json(list_props())
