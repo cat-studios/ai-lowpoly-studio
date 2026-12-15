@@ -349,7 +349,7 @@ const propPic = (p) => p.made || (p.form === "sprite" ? p.sprite : p.preview3d);
 // 🧊 Make it real 3D (propgen.make_real: a drawing -> TRELLIS 2 in ComfyUI -> the Made 3D pack); kinds = one prop or "all"
 async function makeReal(p) {
   const all = !p;
-  const job = await api("POST", all ? "/api/assets/props/make3d_all" : `/api/assets/props/${p.kind}/make3d`, {});
+  const job = await api("POST", all ? "/api/assets/props/make3d_all" : p.again ? `/api/assets/retry/${p.kind}` : `/api/assets/props/${p.kind}/make3d`, {});
   await openModal({ title: all ? "Making props real 3D…" : `Making ${titleCase(p.name)} real 3D…`,
     body: `<p class="muted small" style="margin-top:0">Each one is drawn, then made into a 3D model by TRELLIS 2 on your graphics card (about a minute each). You can close this - it carries on in the background.</p><div class="inline-job" data-mj></div>`,
     buttons: [{ label: "Close", primary: true }],
@@ -368,7 +368,7 @@ function propCard(p) {
       <div class="asset-meta">
         ${p.height ? `<span class="chip">↕ ${(+p.height).toFixed(p.height < 1 ? 2 : 1)} m</span>` : ""}
         <span class="chip">${ON_ICON[p.on] || p.on}</span>
-        ${p.made ? `<span class="chip good" title="Made by TRELLIS 2 - in Assets → Imported → Made 3D">🧊 real 3D</span>` : ""}
+        ${p.made ? `<span class="chip good" title="Made by TRELLIS 2 - in Assets → Imported → Made 3D">🧊 real 3D${p.made_unchecked ? " · not checked" : ""}</span>` : ""}
         ${p.verified ? `<span class="chip good" title="You checked it yourself - the AI's score doesn't count">✅ verified${p.look_score ? ` (AI: ${p.look_score}/10)` : ""}</span>`
           : p.look_score ? `<span class="chip ${p.checked === false ? "warn" : ""}" title="The picture model's look score">${p.checked === false ? "⚠" : "✓"} ${p.look_score}/10</span>` : ""}
         ${used ? `<span class="chip good">in ${used} set${used > 1 ? "s" : ""}</span>` : `<span class="chip dim">not in a set</span>`}
@@ -450,6 +450,7 @@ function assetsProps(box, props, form) {
     ${missing ? `<div class="panel" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
       <span style="flex:1">${missing} sprite${missing > 1 ? "s aren't" : " isn't"} drawn yet. New sprites get theirs automatically; this draws the rest.</span>
       <button class="primary" id="pr-missing">🎨 Draw ${missing} missing picture${missing > 1 ? "s" : ""}</button><div class="inline-job" id="pr-missing-job" style="width:100%"></div></div>` : ""}
+    <div id="pr-again"></div>
     <div class="asset-toolbar">
       <div class="search"><span>🔍</span><input type="text" id="as-q" placeholder="Search ${form === "3d" ? "props" : "sprites"}…" value="${esc(AS_Q)}"></div>
       <div class="chips-row">${Object.entries(filters).map(([k, v]) => `<button class="chip-btn ${k === AS_FILTER ? "on" : ""}" data-af="${k}">${v}</button>`).join("")}</div>
@@ -459,6 +460,13 @@ function assetsProps(box, props, form) {
     <p class="muted small asset-foot">${form === "3d"
       ? "These props were made on demand when a set or script needed something your imported models and the stock props don't have, then reused. Each is looked at by the picture model."
       : "Sprites are flat 2D pictures drawn by ComfyUI. They're being phased out: nothing new is drawn unless you ask for it here."} Edits here apply to every set that uses it on its next render.</p>`;
+  if (form === "3d") api("GET", "/api/assets/retry").then((names) => {       // models the picture model refused
+    const at = $("#pr-again", box);
+    if (!at || !names.length) return;
+    at.innerHTML = `<div class="panel" style="margin-bottom:10px"><p class="muted small" style="margin-top:0">These 3D models didn't turn out recognisable, so videos use a simpler stand-in, or nothing when there is none. Tap one to try it again.</p>
+      <div class="chips-row">${names.map((n) => `<button class="chip-btn" data-again="${esc(n)}">🧊 ${esc(titleCase(n.replace(/_/g, " ")))}</button>`).join("")}</div></div>`;
+    $$("[data-again]", at).forEach((b) => { b.onclick = guard(() => makeReal({ kind: b.dataset.again, name: b.dataset.again.replace(/_/g, " "), again: true })); });
+  }).catch(() => {});
   const draw = () => {
     const list = props.filter(keep);
     const pg = pageSlice("props-" + form, list, 60);        // 60 cards a page (production has hundreds)
