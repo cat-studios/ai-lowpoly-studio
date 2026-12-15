@@ -4092,6 +4092,26 @@ to be checked if they make sense and fit before being used"; `tests/test_wall_pi
   instead of drawings") and that a poster only clashes in a place from before posters: 23 of 26 test verdicts right (19
   of 24 before). A good picture is still turned down now and then.
 
+## The Void's five moves (2026-12-15, plan `docs/superpowers/specs/2026-12-15-one-method-design.md`; 165 built-in
+animations now; `tests/test_void_moves.py`; each looked at in 540x960 dev renders + `clipcheck`; NOT yet in production)
+- `finger_poke` (held, blush), `belly_laugh`, `loser_l` (held, smug), `trip`, `dust_off`, in `blender_build` before
+  `ANIMS`. Arm numbers were solved for a hand position (hand on sleeve, fingertips touching), not guessed.
+- New pose channels: `pitch` (the whole body tipped forwards about her toes; `root_at` lifts her by `FRONT` so she lies on
+  the floor, not in it; not sprung), `wristL/R` (the hand bent in the palm's plane). Hand shape `ell` swings the thumb out.
+- `trip`: `set_falls` picks the way once per script line (`fall_path`: across the frame, always towards the camera's side;
+  free of furniture, people, things beside her and the side walls; a shorter fall, else only a stumble), stays down to
+  the line's end (`LINE_LONG`). There's no getting up: the next line cuts to her on her feet (the springs restart,
+  `was_down`). Guests too: `+mom trip` and `Mom: [trip] ...`. What she holds drops beside her (`_drop_held`).
+- Filming a fall: `direct_story.trips` runs last in `direct` (wide or medium, still, no two-shot, over brackets, selfie and
+  POV); cameras don't turn with the fall (`cam_yaw`) and never stand at the feet end (`tr["fall"]` as `seat_front`).
+  `run_episode.hold_falls`: a line with a fall lasts `TRIP_S` 1.6 s at least. None in the air (air sets, floating).
+- The cues need "I" as the one who fell / laughs, and a trip needs the whole script line to fit, not one beat. The moves
+  keep their own face (`MOVE_FACES`) unless the brackets name one. `llm_lines.MOVES_NOTE` tells both writers when each fits.
+- `direct_story.FRAMED`: the four hand moves have one camera they read in (waist; `loser_l` a close-up), unless the
+  script chose one.
+- clipcheck still reports: `loser_l` (forearm in front of her bangs), fingertips / hands touching each other, a brush of
+  the skirt. Checked by eye from the front, the side and above.
+
 ## Update and restart button (2026-12-15; `tests/test_update_button.py`; the tab browser-checked in dev; a live update +
 restart worked in the review)
 - Settings -> 🛠 Maintenance -> "Update the app": `GET /api/server/update` -> `web/update_web.py` `check` (`git fetch`, branch,
