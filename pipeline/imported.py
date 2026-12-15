@@ -681,7 +681,8 @@ MADE_PACK = "made_3d"          # models the studio made itself (model3d.py: a dr
 def add_made(kind, glb, looks="", log=print, **extra):
     """A model the studio made (model3d.make) joins the library in its own pack, "Made 3D": measured and pictured
     like an import, so it's matched by name, sized and reused in every later video. extra goes into its record
-    (motion: what its body can do, checked). Returns the record (status "ok"), or None when Blender couldn't measure it."""
+    (motion: what its body can do, checked). Returns the record (status "ok"), or None when Blender
+    couldn't measure it."""
     import propgen
     glb = Path(glb)
     dest = PACKS / MADE_PACK

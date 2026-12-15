@@ -4113,3 +4113,26 @@ yet rendered in production)
   or a text banner (`no_tag`). The count takes `STATUS_COUNT` or half the time left, so the real number is always held.
 - **Watermark on call screens** (every caption style): centred at `CALL_MARK_Y`, between "is speaking" and the End call
   button, which covered it in the corner.
+
+## Blocky Made 3D models that are checked and can move (2026-12-15, the user: the made models looked like blurry blobs
+next to the stock props; `tests/test_blocky_models.py`; 12 things really made in dev + the episode `zz_check_models`;
+NOT yet rendered in production)
+- `model3d.make` = draw -> TRELLIS 2 (`PAINTED` 30,000 faces) -> `blocky` (Blender, `pipeline/blocky_model.py`, ~5 s)
+  -> `judge`. Returns `{motion, checked}`, not a path. Settings `model3d.faces` = the FINAL count, default 500; a saved
+  3000 (the old default, `faces_v` < 2) counts as 500.
+- `blocky_model.py`: `like_drawing` (TRELLIS paints without the drawing's light, so models came out too dark / too
+  strong: one brightness curve + one colour strength, black stays black) -> `palette` (at most 8 colours) -> `clean`
+  (no specks or crease lines, eyes stay) -> decimate, flat faces -> a 128 px nearest-filtered texture, material "blocky"
+  (`blender_models.vertex_colour_materials` knows it by that name). If it fails, the painted mesh is the model.
+- `judge`: the vision model says blind what it sees; the text model gets ONLY the two names (with the description in
+  the question it forgot what was asked for: "a pyramid" passed as a garage door opener). Not recognised = drawn once
+  more (another seed, what to show); twice = nothing added. Nobody could look = not used, except the Make it real 3D
+  button (`made.unchecked`, the card says "not checked"). 23 of 29 test pairs right; a cake still passes as a volcano.
+- `motion(kind)` by name: flyer (birds, bats, dragons, flying bugs), swimmer (fish), else "". A flyer only gets wings
+  that beat in its own record `flying_<kind>` (`propgen.flying_def`, asked by `resolve_cast` when `flies()`: fly_by or
+  "flying" in its looks), drawn from the front, wings out. `wings` measures the drawn wing angle and levels it first;
+  a butterfly (drawn flat, facing us) is laid on its belly and flies half upright. Under 1.3x the body's width = no
+  flap, not used. The def's `motion` -> `blender_cast.body_motion` keys the shape keys per frame.
+- glTF shape keys arrive switched on unless their value is 0 when exported (all three poses looked the same).
+- `imported.add_made` stores a `category` (Animals / its word's / Household) and only the NAME's words as tags: the
+  looks' words kept `match` from ever finding a made model again, so every render made it anew.
