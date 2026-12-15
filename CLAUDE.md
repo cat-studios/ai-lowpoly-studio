@@ -4071,3 +4071,17 @@ yet rendered in production)
   true, 5 ideas with title / kind / hook / steps / ending). Source `mine`, `where` = the statement, `titles` filled; the
   outline + "Keep it honest: <truth>" is the idea's `angle`, which the editor, batch and auto-make already give the
   writer. Answers `truth`, shown as "Is it true?" under the box. No trend filter on the user's own words.
+
+## The Void's five moves (2026-12-15, plan `docs/superpowers/specs/2026-12-15-one-method-design.md`; 165 built-in
+animations now; `tests/test_void_moves.py`; each looked at in 540x960 dev renders + `clipcheck`; NOT yet in production)
+- `finger_poke` (held, blush), `belly_laugh`, `loser_l` (held, smug), `trip`, `dust_off`, in `blender_build` before
+  `ANIMS`. Arm numbers were solved for a hand position (hand on sleeve, fingertips touching), not guessed.
+- New pose channels: `pitch` (the whole body tipped forwards about her toes; `root_at` lifts her by `FRONT` so she lies on
+  the floor, not in it; not sprung), `wristL/R` (the hand bent in the palm's plane). Hand shape `ell` swings the thumb out.
+- `trip`: falls across the frame to the side with more room (`trip_side`, OBST), stays down to the line's end
+  (`LINE_LONG`). There's no getting up: the next line cuts to her on her feet (the springs restart, `was_down`).
+  `direct_story.trips` runs last in `direct`: any fall is wide or medium and still, over brackets, selfie and POV.
+- `direct_story.FRAMED`: the four hand moves have one camera they read in (waist; `loser_l` a close-up), unless the
+  script chose one.
+- clipcheck still reports: `loser_l` (forearm in front of her bangs), fingertips / hands touching each other, a brush of
+  the skirt. Checked by eye from the front, the side and above.
