@@ -106,6 +106,10 @@ Words and numbers are always drawn by our code: AI pictures get them wrong.
    eruption" and "brain diagram" worked, "human nose" found bees, "sweaty t-shirt" nothing.
 3. Otherwise ComfyUI draws it, checked the same way. Still no: big words, or nothing. A wrong picture is worse than none.
 4. Every picture is kept and reused, its source and licence saved beside it. At most 8 a video.
+5. **Never stretched** (the user, 2026-12-15): a picture keeps its own proportions. It is cropped to its frame, or the frame
+   takes the picture's shape.
+6. **Photos only from places that check the rights themselves** (museums, NASA, libraries), marked CC0 or public domain. Not
+   from sites where anyone can upload and pick the licence: there the label is only the uploader's word.
 
 Photos with a recognisable person are skipped, and brands and famous characters as for props now.
 
@@ -168,7 +172,9 @@ always Together.
 **What makes them look different:**
 1. Each staging has its own cameras. Straight-on views are the exception, except in Face to face.
 2. **A slow, always-moving camera:** one drift through the whole sentence, then a transition. No cuts inside a sentence.
-3. **Dark places with neon:** ready places get a night version with one strong colour of their own and a glowing sign.
+3. **Dark places with neon:** ready places get a night version with one strong colour of their own and a glowing sign. The sign
+   is a cat pun, a made-up shop name or both, by the place and the topic (a bakery: "PURRFECT BUNS"; a quiet horror street:
+   a plain "OPEN LATE"). Words only, drawn by our code, never a real brand, and only where a sign belongs.
 
 **Where the old kinds go:** their good parts become ingredients: rain and a calm voice for serious topics, the selfie view,
 two-shots, emotes, the phone and desktop screens when the story is about them. The Script panel shows no kind menu any more,
@@ -181,6 +187,25 @@ then count stagings the way they count kinds, so what works comes up more often.
 
 **Done when:** the measure under "Why", number 2, passes on ten topics in quick storyboards, and you like the first three
 renders.
+
+**The ten test topics** (from production's Ideas page, 2026-12-15; the idea ids are theirs). "Should become" is our guess before
+the method has seen them, so we can tell whether it chose well:
+
+| Topic | Idea | Should become |
+|---|---|---|
+| The first moons found outside our solar system | exoplanets_efc4f | Desk |
+| New euro banknotes | new_euro_banknotes_87633 | Desk |
+| Does skipping the bra change your chest? | braless_biology_152d8 | Stage |
+| Why is the Roman telescope called that? | roman_telescope_4a8e1 | Stage |
+| How a phone chip works like a laptop's | laptop_phone_chip_5d591 | Stage |
+| Someone keeps moving my chair | the_moving_chair_3f424 | On location |
+| How the first underground train worked | london_underground_c08a9 | On location |
+| A room so quiet it scares you | spooky_silence_26e44 | On location |
+| What is a tsundere? | what_is_a_tsundere_6efc9 | Together |
+| A bird killed my controller | bird_droppings_on_tech_bb6b9 | Face to face |
+
+The Roman telescope idea says it is named after a goddess. It is named after the astronomer Nancy Grace Roman: a script that
+repeats the idea's mistake fails part 3.
 
 ## Part 5: Desk
 
@@ -208,11 +233,21 @@ renders.
 
 The label is her name from the Characters page.
 
+**Her mood follows the topic** (the user, 2026-12-15): calm and deadpan for science, money and serious news; gossipy for
+celebrities, games, anime, drama and odd news - leaning in, a hand beside her mouth, side-eye, "you did not hear this
+from me". The AI picks one of the two with the script; serious topics (illness, death, war) are always calm. Gossip is about
+the story, never a made-up claim about a real person.
+
 **Done when:** one Desk video from a pasted link has no text over other text, and every number on a card is one she says.
 
 ## Part 6: Case File
 
-The series frame for explainers on the Stage.
+The series frame for mystery and horror videos first of all (the user, 2026-12-15), and for "is this true?" explainers on the Stage.
+
+**Horror and mystery:** many ideas come from horror subreddits. The frame goes over On location too: dark place, slow camera,
+no jokes in the text, the ending left open or a last scare instead of the two signs. It is told as a story ("they say..."),
+never as a fact, and has no source line. Those posts are someone's own writing: we take the idea only, and tell our own
+story with our own names, places and ending.
 
 1. **Frame:** "LAVENDER'S CASE FILE", "CASE 11", a 03 / 12 counter, a two-word chapter (THE CLAIM, THE TWIST) and a thin
    progress line, in strips at the very top and bottom edge, clear of the text.
