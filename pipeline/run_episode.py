@@ -1066,6 +1066,7 @@ FACE_AT = {
     "side": (0.3, 0.32, 0.57), "low": (0.42, 0.44, 0.56), "high": (0.28, 0.3, 0.47), "dramatic": (0.22, 0.29, 0.57),
     "back": (0.4, 0.42, 0.57), "silhouette": (0.38, 0.41, 0.59), "macro": (0.0, 0.08, 0.87), "selfie": (0.26, 0.31, 0.54),
     "pov": (0.31, 0.34, 0.53), "fisheye": (0.33, 0.38, 0.62), "dutch": (0.37, 0.41, 0.58), "worm": (0.41, 0.43, 0.56),
+    "face_off": (0.34, 0.37, 0.58), "lead": (0.14, 0.21, 0.61),
     "top": (0.18, 0.24, 0.51), "tiny": (0.38, 0.39, 0.48),
 }
 SITS = {"kneel", "kneel_place", "sit", "lie_down", "squat", "trip"}                  # her head gets lower
@@ -1094,6 +1095,7 @@ def text_boxes(ep, shots, timing):
     import phone
     fps, out, low = timing["fps"], [], low_text_shots(ep, shots, timing)
     desk = desk_spans(ep, shots, timing)
+    texts = [t for t, _ in phone.text_times(shots, timing["shots"], fps)]
     heads = False                                       # an HP bar / risk dial sits right on a head from its first on
     for k, (s, screen, tm) in enumerate(zip(shots, phone.screen_of(shots), timing["shots"])):
         a, b = (tm["f0"] - 1) / fps, (tm["f0"] - 1 + tm["n"]) / fps
@@ -1108,6 +1110,8 @@ def text_boxes(ep, shots, timing):
         for h in hud:
             if h in HUD_AT and not (h == "label" and k in low):
                 full(*HUD_AT[h])
+        out.extend((t, t + phone.BANNER_S, 0.0, *[phone.BANNER_Y - 0.01] * 2, 1.0, phone.BANNER_Y + phone.CARD_H + 0.01)
+                   for t in texts if a <= t < b and screen != "lock")              # her text messages drop in at the top
         if screen == "home":                            # its wallpaper covers everybody
             continue
         cut = bool(s.get("cutaway") or any(e.get("cutaway") for e in s.get("events") or []))
@@ -1144,7 +1148,7 @@ def sentence_words(ep, shots, timing, res, cap, brand):
     if not sentence_text.is_on(cap) or cap["mode"] == "off":
         return []
     words = sentence_text.plan(shots, timing, res, cap["font"].replace(",", " "), FILLER, AUDIO_LEAD,
-                               text_boxes(ep, shots, timing),
+                               text_boxes(ep, hud_shots(shots, cap), timing),
                                lambda w: cap_word(w, cap.get("clean_punct", True)))
     card = float(brand.get("end_seconds", 2.0)) if brand.get("end_text") else 0
     stop = timing["total_frames"] / timing["fps"] - card
@@ -1395,7 +1399,8 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
                                  seed=seed, title_end=title_end,
                                  header_colors=(cap.get("title_color") or "#f0f0f0",
                                                 cap.get("title_color2") or "#f0e060"),
-                                 text_low=text_low, no_tag=no_tag, font=font)
+                                 text_low=text_low, no_tag=no_tag, font=font,
+                                 faces=text_boxes(ep, hud, timing) if build else ())
     calls = [sp for sp in phone.spans(shots, timing["shots"], fps) if sp["screen"] == "call"]
     if brand.get("watermark"):
         for sp in calls:                       # (in a corner its End call button covered the name)

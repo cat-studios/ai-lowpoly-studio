@@ -325,6 +325,11 @@ class Boxes(unittest.TestCase):
         (a,), (b,) = self.boxes(face), self.boxes(face, camera="fisheye")
         self.assertTrue(b[2] < a[2] and b[4] < a[4] and b[5] > a[5] and b[6] > a[6])
 
+    def test_her_texts_drop_in_at_the_top(self):
+        ((a, b, *_, top, _, end),) = self.boxes({}, texts=["hey, you there?"])
+        self.assertTrue(0 < a < b and top < 0.045 and end > 0.119)
+        self.assertEqual(len(self.boxes({}, texts=["hey"], phone="lock")), 1)            # (stacked on the lock screen)
+
     def test_signs_phones_and_windows_have_their_place(self):
         self.assertEqual(len(self.boxes({}, hud=[{"kind": "label", "text": "MOO-3000"}])), 1)
         ((*_, top, _, end),) = self.boxes({"main": [[0, 0.4, 0.2, 0.25, 0.6, 0.4]]}, phone="home")      # she's behind it
@@ -413,6 +418,18 @@ class Draw(unittest.TestCase):
         cap = S.deep_merge(S.DEFAULTS["captions"], {"style": "build"})
         for w in R.sentence_words({}, s, t, RES, cap, {}):
             self.assertFalse(0.41 * RES[1] < w["y"] + w["size"] and w["y"] < 0.53 * RES[1], w)
+
+    def test_switched_off_overlays_take_no_room(self):
+        hud = [{"kind": "label", "text": "MOO-3000"}, {"kind": "dialog", "title": "Oh", "text": "no"},
+               {"kind": "hp", "value": 50, "who": "main"}]
+        cap = S.deep_merge(S.DEFAULTS["captions"], {"style": "build", "hud": False})
+        got = []
+        for h in ([], hud):
+            s, t = shots_of("Your nose picks your perfect match")
+            s[0]["hud"] = h
+            t["shots"][0]["face"] = {"main": [[0, 0.45, 0.5, 0.51, 0.55, 0.55]]}
+            got.append([w["y"] for w in R.sentence_words({}, s, t, RES, cap, {})])
+        self.assertEqual(*got)
 
     def test_an_hp_bar_keeps_its_place_over_her_head(self):
         s, t = shots_of("Your nose picks your perfect match")

@@ -225,11 +225,12 @@ def _timeline(shots, timing, lead_default):
 
 
 def events(shots, timing, res, total, stop_at, stickers=(), lead_default=0.15, seed=0, title_end=0.0,
-           header_colors=("#f0f0f0", "#f0e060"), text_low=(), no_tag=(), font="Arial Black"):
+           header_colors=("#f0f0f0", "#f0e060"), text_low=(), no_tag=(), font="Arial Black",
+           faces=()):
     """The ASS Dialogue lines for every overlay in the video. stop_at = when the end card starts (the HUD goes then).
     title_end: when the title card goes - a header waits for it (both sit at the top). header_colors: the title's.
     text_low: [(seconds, low)] = where each block of sentence text sits from then on (a status tag goes elsewhere).
-    no_tag: the shots (indices) with no room for a status tag."""
+    no_tag: the shots (indices) with no room for a status tag. faces: run_episode.text_boxes - a status tag keeps off."""
     W, H = res
     rng = random.Random(seed)
     lines = []
@@ -288,7 +289,8 @@ def events(shots, timing, res, total, stop_at, stickers=(), lead_default=0.15, s
                 parts = [p for x in tl[i:j + 1] for y in x[3] if y["kind"] == k for p in y["parts"]][:3]
                 said = tl[j][0] + tl[j][2] + float(shots[j].get("talk") or 0)
                 hide = [tl[n][:2] for n in range(i, j + 1) if n in no_tag or tl[n][4] == "macro"]
-                lines += _status(parts, a + lead, said, min(stop_at, tl[j][1] - 0.01), text_low, hide, W, H, font)
+                lines += _status(parts, a + lead, said, min(stop_at, tl[j][1] - 0.01), text_low, hide, W, H, font,
+                                 [tl[n][0] for n in range(i + 1, j + 1)], faces)
             elif k == "card":                    # a hard cut: from the shot's very start, not after the lead
                 lines += _card(h["text"], W, H, a, min(b, a + CARD_SECONDS), rng)
             elif k in HEAD_KINDS:
@@ -636,10 +638,10 @@ def _pov(h, W, H, a, b, hl):
             f"\\shad0{pop}}}" + "\\N".join(text_rows)], y0 + bh)
 
 
-def _status(parts, a, said, b, text_low, hide, W, H, font):
+def _status(parts, a, said, b, text_low, hide, W, H, font, shot_cuts=(), faces=()):
     """The status tag from a to b: a dark box that grows a row a part, spread over the line (said = its last word's
-    end). It sits where the sentence text doesn't, so it changes place when the text does.
-    hide = [(start, end)] without a tag."""
+    end). It sits where the sentence text doesn't, so it changes place when the text does - and where no face is: the
+    other side, a little higher, else no tag for that shot. hide = [(start, end)] without a tag."""
     size = max(4, round(H * STATUS_SIZE))
     items = []                                                 # (name, number to count to, " / 168", tick)
     for p in parts:
@@ -651,20 +653,28 @@ def _status(parts, a, said, b, text_low, hide, W, H, font):
     wide = lambda sz: max(fonts.text_width(t, font, sz) + (sz if it[3] else 0) for t, it in zip(full, items))
     size = min(size, size * W * 0.82 / wide(size))             # a long label: smaller, never off the frame
     pad, row = round(H * 0.012), round(size * 1.15)
-    x, bw = round(W * 0.06), round(wide(size)) + 2 * pad
+    edge, bw, bh = round(W * 0.06), round(wide(size)) + 2 * pad, row * len(parts) + pad
     at = [a + (said - a) * i / len(parts) for i in range(len(parts))] + [b]
     moves = [(t, low) for t, low in text_low if t < b]
-    cuts = sorted({a, b, *(t for t in [m[0] for m in moves] + [t for h in hide for t in h] if a < t < b)})
-    out = []
+    cuts = sorted({a, b, *(t for t in [m[0] for m in moves] + [*shot_cuts] + [t for h in hide for t in h] if a < t < b)})
+    out, places = [], []                                       # places: (from, to, x, y)
+    for s, e in zip(cuts, cuts[1:]):
+        if any(h0 <= (s + e) / 2 < h1 for h0, h1 in hide):
+            continue
+        low = next((lo for t, lo in reversed(moves) if t <= s + 0.02), False)
+        near = [f for f in faces if f[0] < e - 0.01 and f[1] > s + 0.01]
+        free = [(x, y) for y in (STATUS_Y[low] * H, *([0.025 * H] if low else [])) for x in (edge, W - edge - bw)
+                if not any(l * W < x + bw and x < r * W and top * H < y + bh and y < chin * H
+                           for _, _, l, _, top, r, chin in near)]
+        if free:
+            places.append((s, e, free[0][0], round(free[0][1])))
 
     def draw(layer, t0, t1, dy, tags, body):
-        for s, e in zip(cuts, cuts[1:]):
+        for s, e, x, y in places:
             s, e = max(s, t0), min(e, t1)
-            low = next((lo for t, lo in reversed(moves) if t <= s + 0.02), False)
-            if e - s < 0.01 or any(h0 <= (s + e) / 2 < h1 for h0, h1 in hide):
-                continue
-            out.append(f"Dialogue: {layer},{_t(s)},{_t(e)},Hud,,0,0,0,,{{\\an7\\pos({x + pad * (layer > 4)},"
-                       f"{round(H * STATUS_Y[low]) + dy}){tags}}}{body}")
+            if e - s >= 0.01:
+                out.append(f"Dialogue: {layer},{_t(s)},{_t(e)},Hud,,0,0,0,,{{\\an7\\pos({x + pad * (layer > 4)},"
+                           f"{y + dy}){tags}}}{body}")
 
     for i, (name, v, rest, ok) in enumerate(items):
         if at[i] >= b:

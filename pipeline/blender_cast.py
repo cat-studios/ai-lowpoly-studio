@@ -102,7 +102,7 @@ def dur_frames(e, verb, dist=None):
     return max(1, round(1.8 * B.FPS))        # a person's animation (wave, angry...)
 
 
-FACES = {}      # who -> (root, height) of people played by an imported model (blender_faces)
+FACES = {}      # who -> root of people played by an imported model (blender_faces)
 TAKEN = []      # (position, radius) of cast members that have already landed somewhere
 CUT = {}        # shot index -> cutaway subject {target, center, h, r, moving} (blender_build points a camera at it)
 DEMO_H = 0.9    # a demo model's height beside her at most (she is ~1.66 m)
@@ -886,7 +886,7 @@ def animate_thing(who, info, side):
         size = min(cap, max(HOLD_MIN, big)) / big
         print(f"[cast] {who}: held - {big:.2f} m on its biggest side, shown at {big * size:.2f} m")
     if (d or {}).get("person"):
-        FACES[who] = root, height
+        FACES[who] = root
     if (d or {}).get("person") or info.get("actor"):
         info.pop("demo", None)              # a person played by a model is never a demo thing: a speaking business
         #                                     man came out 0.9 m tall in the background (production, 2026-12-07)
