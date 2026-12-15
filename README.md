@@ -679,8 +679,9 @@ are left out of such a video. Untick it and the old caption look is back. The 3D
 [status: night 1 ok / night 2 ok / night 3 ok]   up to 3 rows, one after another; "ok" becomes a green tick
 [status: kiss 77 / 168]                          counts up from 0 to 77
 ```
-Keep each row short (24 letters at most) and without commas. They show only with Big sentence text and while
-*Game overlays* is on in Settings → 🎮 On-screen extras.
+Keep each row short (24 letters at most) and without commas. They show only with Big sentence text, and have
+their own switch (Settings → 🎮 On-screen extras → *Status tags*, and per video in ✏️ Edit → Text); *Game overlays* doesn't
+touch them. No tag is drawn on phone screens, beside a dialog box or while a text message drops in.
 
 ### Random videos
 🌙 **Auto-make** (Settings) makes random videos on its own - a kind, a topic (Reddit and trending ideas first), a place,

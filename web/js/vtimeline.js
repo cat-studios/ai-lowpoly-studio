@@ -119,8 +119,9 @@ function veTimeline(c) {
         ${v.ticks.map((t) => `<i class="vt-tick" style="left:${px(t - v.a)}px"></i>`).join("")}
         <span class="vt-lab">${v.who !== c.main ? `<b>${esc(titleCase(v.who))}:</b> ` : ""}${esc(v.text)}</span></div>`).join("");
     const chips = (list) => list.map((x) => `<span class="vt-chip ${x[1] || ""}" title="${esc(x[0])}">${esc(x[0])}</span>`).join("");
+    const hudText = (h) => h.text || h.name || (h.parts || []).join(" / ");
     const text = ep.shots.map((s, i) => (s.hud || []).length ? cell(i, chips(s.hud.map((h) =>
-      [`${h.kind}${h.text || h.name ? ": " + (h.text || h.name) : ""}${h.value !== undefined && h.value !== null ? " " + h.value : ""}`])))
+      [`${h.kind}${hudText(h) ? ": " + hudText(h) : ""}${h.value !== undefined && h.value !== null ? " " + h.value : ""}`])))
       : "").join("");
     const cast = ep.shots.map((s, i) => (s.events || []).length ? cell(i, chips(s.events.map((e) => [`${titleCase(e.who || "")} ${e.do || ""}`]))) : "").join("");
     const sound = ep.shots.map((s, i) => {

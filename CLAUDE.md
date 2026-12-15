@@ -4093,4 +4093,8 @@ yet rendered in production)
   text_low=)`), moves when the text moves, isn't drawn on a macro shot (all face) and leaves with the end card. Text
   0.032 H (the other HUD text's 0.024 was too small). `parse_directions` takes it out first ("status: hug 3 / 9" hugged).
   Not in `templates.HUD_EXTRAS` (a script's own tag stays in every kind); the writer isn't told about it yet (part 4).
-  With `captions.hud` off in Settings no tag shows. On a phone lock / call screen it covers part of the date / her name.
+  `captions.hud` (Game overlays) off doesn't hide it: only `hud_kinds.status` or another caption style does (`hud_shots`,
+  `llm_lines.off_overlays`). Several on one line = one tag, 3 rows at most. Not drawn on phone screens, shots with a dialog box
+  or a text banner (`no_tag`). The count takes `STATUS_COUNT` or half the time left, so the real number is always held.
+- **Watermark on call screens** (every caption style): centred at `CALL_MARK_Y`, between "is speaking" and the End call
+  button, which covered it in the corner.

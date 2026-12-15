@@ -771,7 +771,8 @@ async function editorPage(id, root, preset) {
     <p class="muted small" style="margin-top:0">Subtitles and the title card. Tick to change for this video.</p>
     <div style="${VE_GRID}">${fieldRows("captions", D.captions, ep.captions || {})}</div>`;
   // Big sentence text = captions.style "build"; the style it replaces comes back when it's unticked (this session)
-  const oldStyleKey = () => "lp_oldstyle_" + (id || "new");
+  let oldStyle;                                                // (a new video has no id to keep it under yet)
+  const oldStyleKey = () => "lp_oldstyle_" + id;
   const drawBuild = () => `<div class="panel" style="margin:10px 0">
       <label class="check"><input type="checkbox" data-act="build" ${(ep.captions || {}).style === "build" ? "checked" : ""}> <b>Big sentence text</b></label>
       <p class="muted small" style="margin:4px 0 0">Whole sentences that build up word by word, a big last word, a transition after every sentence.
@@ -1094,10 +1095,11 @@ async function editorPage(id, root, preset) {
     }
     if (act === "build") {
       if (el.checked) {
-        sessionStorage.setItem(oldStyleKey(), (ep.captions || {}).style || "");
+        oldStyle = (ep.captions || {}).style || "";
+        if (id) sessionStorage.setItem(oldStyleKey(), oldStyle);
         setObj("captions", "style", "build");
       } else {
-        const old = sessionStorage.getItem(oldStyleKey());
+        const old = oldStyle ?? sessionStorage.getItem(oldStyleKey());
         if (old) setObj("captions", "style", old); else toggleOvr("captions", "style", false);     // "" = as in Settings
       }
       return draw(m);

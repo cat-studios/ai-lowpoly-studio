@@ -23,6 +23,7 @@ import re
 import desktop
 import fonts
 import phone
+import sentence_text
 
 KINDS = {"meter": "meter", "bar": "meter", "battery": "meter", "count": "count", "counter": "count", "score": "count",
          "tag": "tag", "label": "label", "bubble": "bubble", "sticker": "sticker",
@@ -71,7 +72,8 @@ STATUS_OF = re.compile(r"\s(\d+) / (\d+)$")
 
 def _status_parts(body):
     """"night 1 ok / kiss 77/168" -> ["NIGHT 1 OK", "KISS 77 / 168"]: a "/" between two numbers doesn't split. Too long:
-    the name is cut, not the numbers or the ok at its end."""
+    the name is cut, not the numbers or the ok at its end. Emoji go, and so do parts with nothing to read."""
+    body = sentence_text.EMOJI.sub(lambda m: m[0] if m[0] in "✓✔✅" else "", body)
     body = re.sub(r"(\d)\s*/\s*(?=\d)", "\\1\0", re.sub(r"[_\s]+", " ", body).upper())
     out = []
     for p in re.split(r"[/|]", body):
@@ -79,9 +81,9 @@ def _status_parts(body):
         ok = STATUS_OK.search(p)
         of = STATUS_OF.search(p[:ok.start()] if ok else p)
         end = p[(of or ok).start():] if of or ok else ""
-        p = p[:len(p) - len(end)][:24 - len(end)].strip() + end
-        if p:
-            out.append(p)
+        name = sentence_text.EMOJI.sub("", p[:len(p) - len(end)])[:max(0, 24 - len(end))].strip()
+        if any(c.isalnum() for c in name + (of[0] if of else "")):
+            out.append((name + end).strip())
     return out[:3]
 
 
@@ -223,16 +225,18 @@ def _timeline(shots, timing, lead_default):
 
 
 def events(shots, timing, res, total, stop_at, stickers=(), lead_default=0.15, seed=0, title_end=0.0,
-           header_colors=("#f0f0f0", "#f0e060"), text_low=(), font="Arial Black"):
+           header_colors=("#f0f0f0", "#f0e060"), text_low=(), no_tag=(), font="Arial Black"):
     """The ASS Dialogue lines for every overlay in the video. stop_at = when the end card starts (the HUD goes then).
     title_end: when the title card goes - a header waits for it (both sit at the top). header_colors: the title's.
-    text_low: [(seconds, low)] = where each block of sentence text sits from then on (a status tag goes elsewhere)."""
+    text_low: [(seconds, low)] = where each block of sentence text sits from then on (a status tag goes elsewhere).
+    no_tag: the shots (indices) with no room for a status tag."""
     W, H = res
     rng = random.Random(seed)
     lines = []
     tl = _timeline(shots, timing, lead_default)
     meters, counts = {}, {}            # name -> [(time, value)] in order
     tags = []                          # [(time, text or "")]
+    tagged = set()                     # shots whose script line has its status tag
     headers = []                       # [(time, text, sub)] - text "" = off
     batteries = {}                     # name -> [(time, value)]: the big battery icon
     pov_bottom = 0
@@ -278,9 +282,13 @@ def events(shots, timing, res, total, stop_at, stickers=(), lead_default=0.15, s
                 j, g = i, shots[i].get("beat_group")
                 while g is not None and j + 1 < len(shots) and shots[j + 1].get("beat_group") == g:
                     j += 1
+                if h is not next(x for x in hud if x["kind"] == k) or i in tagged:
+                    continue                         # its parts are in the line's one tag already
+                tagged.update(range(i, j + 1))
+                parts = [p for x in tl[i:j + 1] for y in x[3] if y["kind"] == k for p in y["parts"]][:3]
                 said = tl[j][0] + tl[j][2] + float(shots[j].get("talk") or 0)
-                eyes = [x[:2] for x in tl[i:j + 1] if x[4] == "macro"]
-                lines += _status(h["parts"], a + lead, said, min(stop_at, tl[j][1] - 0.01), text_low, eyes, W, H, font)
+                hide = [(*tl[n][:2], n in no_tag) for n in range(i, j + 1) if n in no_tag or tl[n][4] == "macro"]
+                lines += _status(parts, a + lead, said, min(stop_at, tl[j][1] - 0.01), text_low, hide, W, H, font)
             elif k == "card":                    # a hard cut: from the shot's very start, not after the lead
                 lines += _card(h["text"], W, H, a, min(b, a + CARD_SECONDS), rng)
             elif k in HEAD_KINDS:
@@ -628,10 +636,10 @@ def _pov(h, W, H, a, b, hl):
             f"\\shad0{pop}}}" + "\\N".join(text_rows)], y0 + bh)
 
 
-def _status(parts, a, said, b, text_low, eyes, W, H, font):
+def _status(parts, a, said, b, text_low, hide, W, H, font):
     """The status tag from a to b: a dark box that grows a row a part, spread over the line (said = its last word's
     end). It sits where the sentence text doesn't, so it changes place when the text does.
-    eyes = the (start, end) of eyes-only shots: with the text at the top there, the rest is her face - no tag."""
+    hide = [(start, end, always)] without a tag; not always = an eyes-only shot: no room while the text is at the top."""
     size = max(4, round(H * STATUS_SIZE))
     items = []                                                 # (name, number to count to, " / 168", tick)
     for p in parts:
@@ -646,14 +654,14 @@ def _status(parts, a, said, b, text_low, eyes, W, H, font):
     x, bw = round(W * 0.06), round(wide(size)) + 2 * pad
     at = [a + (said - a) * i / len(parts) for i in range(len(parts))] + [b]
     moves = [(t, low) for t, low in text_low if t < b]
-    cuts = sorted({a, b, *(t for t in [m[0] for m in moves] + [t for e in eyes for t in e] if a < t < b)})
+    cuts = sorted({a, b, *(t for t in [m[0] for m in moves] + [t for h in hide for t in h[:2]] if a < t < b)})
     out = []
 
     def draw(layer, t0, t1, dy, tags, body):
         for s, e in zip(cuts, cuts[1:]):
             s, e = max(s, t0), min(e, t1)
             low = next((lo for t, lo in reversed(moves) if t <= s + 0.02), False)
-            if e - s < 0.01 or not low and any(m0 <= (s + e) / 2 < m1 for m0, m1 in eyes):
+            if e - s < 0.01 or any(h0 <= (s + e) / 2 < h1 and (always or not low) for h0, h1, always in hide):
                 continue
             out.append(f"Dialogue: {layer},{_t(s)},{_t(e)},Hud,,0,0,0,,{{\\an7\\pos({x + pad * (layer > 4)},"
                        f"{round(H * STATUS_Y[low]) + dy}){tags}}}{body}")
@@ -668,10 +676,10 @@ def _status(parts, a, said, b, text_low, eyes, W, H, font):
         if v is None:
             draw(5, at[i], b, y, look, _esc(name))
         else:
-            n = max(1, min(8, v))
+            n, dur = max(1, min(8, v)), min(STATUS_COUNT, (b - at[i]) / 2)      # the real number always gets its time
             for k in range(n + 1):
-                t0 = at[i] + STATUS_COUNT * k / n
-                draw(5, t0, b if k == n else t0 + STATUS_COUNT / n, y, look, _esc(f"{name}{round(v * k / n)}{rest}"))
+                t0 = at[i] + dur * k / n
+                draw(5, t0, b if k == n else t0 + dur / n, y, look, _esc(f"{name}{round(v * k / n)}{rest}"))
         if ok:
             s, tx = size * 0.7, round(fonts.text_width(full[i], font, size) + size * 0.3)
             tick = [(0, .5), (.18, .32), (.4, .55), (.85, .05), (1, .25), (.4, .95)]

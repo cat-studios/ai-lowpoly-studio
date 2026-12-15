@@ -25,9 +25,8 @@ def off_overlays(cfg=None):
         import overlays
         cap = cfg.get("captions") or {}
         kinds = set(overlays.KINDS.values()) - {"sticker"}
-        if cap.get("hud") is False:
-            return kinds
-        return {k for k, v in (cap.get("hud_kinds") or {}).items() if v is False and k in kinds}
+        off = {k for k, v in (cap.get("hud_kinds") or {}).items() if v is False and k in kinds}
+        return off | (kinds - {"status"}) if cap.get("hud") is False else off       # a status tag has its own switch
     except Exception:
         return set()
 
