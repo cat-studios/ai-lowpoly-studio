@@ -766,8 +766,9 @@ def made_3d(kind, looks, comfy_cfg, log=print):
         pack = next(p for p in imported.packs() if p["id"] == imported.MADE_PACK)
         return dict(_real_size(imported.match_model(pack, rec, kind, looks), kind, looks, log), made_3d=True)
     # made for this very name before and not sorted yet (Unknown: match() skips it): used again, not made twice
+    cats = imported.category_map()
     old = next((m for p in imported.packs() if p["id"] == imported.MADE_PACK for m in p.get("models", [])
-                if m.get("status") == "ok" and not m.get("category") and slug(m["name"]) == slug(kind)), None)
+                if m.get("status") == "ok" and cats[m["id"]] == "Unknown" and slug(m["name"]) == slug(kind)), None)
     if old:
         return use(old)
     faces = int((S.load_settings().get("model3d") or {}).get("faces", model3d.FACES))
