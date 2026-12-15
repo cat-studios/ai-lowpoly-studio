@@ -117,7 +117,8 @@ full screen like an app (Android: ⋮ → *Install app*). Set a PIN in Settings 
 the network can't use it (this PC never needs the PIN). If the phone can't connect, Windows Firewall must allow
 Python on this network: Windows Security → Firewall → *Allow an app through firewall* → Python.
 
-**After updating the code**, use Settings → *Restart the app* (anything still running stops).
+**Updating:** Settings → 🛠 Maintenance → *⬇ Update and restart* gets the newest version from GitHub and restarts the
+app (anything still running stops). After a `git pull` by hand, use *Restart the app* there.
 
 The progress bar at the top right shows every running job; click it for the live log. A failed job has a
 ↻ **Retry** button there. Videos render one at a time, scenes build one at a time (even while a video renders),

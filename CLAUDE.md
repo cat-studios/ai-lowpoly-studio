@@ -4071,3 +4071,11 @@ yet rendered in production)
   true, 5 ideas with title / kind / hook / steps / ending). Source `mine`, `where` = the statement, `titles` filled; the
   outline + "Keep it honest: <truth>" is the idea's `angle`, which the editor, batch and auto-make already give the
   writer. Answers `truth`, shown as "Is it true?" under the box. No trend filter on the user's own words.
+
+## Update and restart button (2026-12-15; `tests/test_update_button.py`; the tab browser-checked in dev; never pressed in
+production yet)
+- Settings -> 🛠 Maintenance -> "Update the app": `GET /api/server/update` -> `web/update_web.py` `check` (`git fetch`, branch,
+  commit, `behind`, 15 subjects, `reason` = why it can't), `POST /api/server/update {force}` -> `update` (`git pull
+  --ff-only origin main`) then the normal `restart_app`; a 409 = jobs running, as with Restart. Refused (no restart) with
+  changed tracked files, another branch, own commits, no git / no checkout, or a failed pull. Never add a reset, stash,
+  clean or checkout there: it runs on the user's production folder. Only the user presses it.
