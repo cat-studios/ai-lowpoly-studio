@@ -1198,8 +1198,11 @@ def attach_to_hand(root, shadow, starts, others, size=1.0, sink=0.0):
     except Exception:
         pass
     keys = {1: 0.0}                     # hold the value flat between keys (Blender would ease 1 -> 0 otherwise)
-    for f in starts:
-        end = min([o for o in others if o > f] + [B.TOTAL + 1])
+    held_to = 0
+    for f in sorted(starts):
+        if f < held_to:                 # held again while still in her hand: a 0 key before it slid the toaster out of
+            continue                    # her hand over two lines and back (production, 2026-12-15)
+        end = held_to = min([o for o in others if o > f] + [B.TOTAL + 1])
         keys[max(1, f) - 1] = keys.get(max(1, f) - 1, 0.0) if f > 1 else 1.0
         keys[max(1, f)] = 1.0
         keys[min(end, B.TOTAL + 1) - 1] = 1.0
