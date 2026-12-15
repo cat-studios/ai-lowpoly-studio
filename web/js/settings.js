@@ -164,8 +164,8 @@ const S_TABS = {
     ]],
     ["New props", [
       ["sets.prop_check", "Check that new props look right", "bool", {}, "Each new prop is looked at; one that fails is rebuilt, then drawn as a picture (about a minute per new prop)."],
-      ["model3d.on", "🧊 Make real 3D models on this PC (TRELLIS 2)", "bool", {}, "A prop that isn't in your imported packs or the prop library is drawn, then turned into a real 3D model by TRELLIS 2 in ComfyUI (about 1-3 minutes each, on your graphics card). It's saved in Assets → Imported → Made 3D and reused in every later video. Off, or when ComfyUI / the TRELLIS 2 files aren't there = the AI builds it from simple shapes, as before."],
-      ["model3d.faces", "3D model detail (faces)", "range", { min: 500, max: 12000, step: 500 }, "Fewer = blockier, more N64; more = smoother. The studio's own props have a few hundred."],
+      ["model3d.on", "🧊 Make real 3D models on this PC (TRELLIS 2)", "bool", {}, "A prop that isn't in your imported packs or the prop library is drawn, then turned into a real 3D model by TRELLIS 2 in ComfyUI (about 1-3 minutes each, on your graphics card), made blocky, and looked at by the vision model: one nobody would recognise is drawn once more, then left out. A bird, bat, butterfly or dragon that flies in a video gets a flying version with beating wings; a fish's tail sways. It's saved in Assets → Imported → Made 3D and reused in every later video. Off, or when ComfyUI / the TRELLIS 2 files aren't there = the AI builds it from simple shapes, as before."],
+      ["model3d.faces", "3D model detail (faces)", "range", { min: 200, max: 12000, step: 100 }, "How many flat faces a finished model has: 500 is blocky and crisp, like the studio's own props; more = smoother."],
     ]],
     ["Her room", [
       ["home.souvenirs", "Her room keeps a souvenir from every video", "bool", {}, "After each render one thing from the video (a cutaway, something she held) is placed in “My Room” (Sets → 🏠 Her room), with a little label saying which video."],

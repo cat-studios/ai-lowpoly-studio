@@ -2071,6 +2071,7 @@ def resolve_cast(ep, cfg, log=print):
         return
     party_on = any(s.get("party") for s in ep.get("shots") or [])   # a party: every guest is a body that can dance
     import autodirect
+    import model3d
     import propgen
     import setgen
     setting = (ep.get("set_recipe") or {}).get("description", "") or ep.get("set", "")
@@ -2241,10 +2242,18 @@ def resolve_cast(ep, cfg, log=print):
             wants_generated = bool(info.get("generated"))     # the video editor's "generate its own"
             real = None if wants_generated else propgen.imported_def(kind, info.get("looks") or "", setting,
                                                                      log=lambda m: log("  " + m))
-            stock = None
-            if (not real or real.get("stand_in")) and not wants_generated and kind not in setgen.PROPS:
+            stock = fly = None
+            mine = real and (real.get("stand_in") or (real.get("model") or {}).get("id", "").startswith("made_3d"))
+            if (not real or mine) and model3d.flies(who, info.get("looks") or "", [
+                    e.get("do") for s in ep["shots"] for e in s.get("events") or [] if e.get("who") == who]):
+                # in the air: the model with its wings out, beating (a standing bird slid through the sky)
+                fly = propgen.flying_def(kind, info.get("looks") or "", comfy_cfg, log=lambda m: log("  " + m))
+            if not fly and (not real or real.get("stand_in")) and not wants_generated and kind not in setgen.PROPS:
                 stock = propgen.stock_for(kind, info.get("looks") or "", log=lambda m: log("  " + m))
-            if not stock and (not real or real.get("stand_in")) and not wants_generated and kind not in setgen.PROPS \
+            if fly:
+                info["def"] = fly
+                log(f"  cast: {who} (the flying version)")
+            elif not stock and (not real or real.get("stand_in")) and not wants_generated and kind not in setgen.PROPS \
                     and not propgen.is_real(kind, info.get("looks") or "", cfg.get("ollama"), log=lambda m: log("  " + m)):
                 info["def"] = propgen.nothing_def(kind, info.get("looks") or "")    # no stand-in for a game / an idea
                 log(f"  cast: {who} isn't a real thing you could film - nothing is shown")
