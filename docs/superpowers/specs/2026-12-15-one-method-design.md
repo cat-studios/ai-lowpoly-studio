@@ -177,6 +177,16 @@ always Together.
    is a cat pun, a made-up shop name or both, by the place and the topic (a bakery: "PURRFECT BUNS"; a quiet horror street:
    a plain "OPEN LATE"). Words only, drawn by our code, never a real brand, and only where a sign belongs.
 
+**The Void** (the user, 2026-12-15, from a 24-second comedy Reel; techniques only, our own jokes). A way to play Face to face:
+1. **The place vanishes on a word.** An ordinary place, then on one word everything is gone: black, one spotlight, a few
+   drifting specks. She carries on as if nothing happened. A hard cut, no transition. Once a video at most.
+2. **The fake-out**, a new story shape for step 1: a sweet or serious set-up, a pause, she breaks it and teases the viewer.
+3. **The empty stage.** She walks off, about a second of nothing, she comes back and it goes wrong. The last line covers it up.
+4. **Five moves:** poking her fingers together shyly, laughing while holding her stomach, the "loser" L on her forehead,
+   tripping flat on her face, dusting herself off. Built and checked like the other built-in moves; a small job of its own that
+   can come earlier. The trip is the hard one: her whole body falls and lands.
+5. **Quiet.** Plain white sentence captions: no big words, sparkle, pictures or extras. The jokes need the room.
+
 **Where the old kinds go:** their good parts become ingredients: rain and a calm voice for serious topics, the selfie view,
 two-shots, emotes, the phone and desktop screens when the story is about them. The Script panel shows no kind menu any more,
 only "Advanced: force a kind".
