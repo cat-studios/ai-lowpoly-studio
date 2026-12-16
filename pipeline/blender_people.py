@@ -16,6 +16,23 @@ NOT_NEEDED = {"handL", "handR"}
 HIGH_HEAD = 0.32
 SWAP = {"facepalm": "shake_head", "scratch_head": "shrug", "neck_rub": "shrug", "look_far": "look_around", "sob": "sad",
         "giggle": "laugh", "giddy": "celebrate", "beg": "shrug", "swoon": "celebrate", "yoga_tree": "stretch"}
+SWAP_ALL = {"nom": "pat_belly"}                       # (on every one of them the bites went through the chin or beside the head)
+
+
+def eased(fixes, cuts, last, w):
+    """{frame: a correction} for frames 1..last from the exact ones {frame: (numbers)}: the largest within w frames, then
+    the average over w frames. It starts before it's needed and leaves slowly, so a hand doesn't jerk when it meets the
+    head (a plain follow-up filter lagged into it). Never over a cut."""
+    none, out = (0.0,) * 6, {}
+    edges = [1, *sorted(c for c in cuts if 1 < c <= last), last + 1]
+    for a, b in zip(edges, edges[1:]):
+        near = lambda f: range(max(a, f - w), min(b, f + w + 1))
+        top = {f: max((fixes.get(g, none) for g in near(f)), key=lambda v: sum(x * x for x in v)) for f in range(a, b)}
+        for f in range(a, b):
+            mean = tuple(sum(x) / len(near(f)) for x in zip(*(top[g] for g in near(f))))
+            if any(mean):
+                out[f] = mean
+    return out
 
 
 def bones_of(names):

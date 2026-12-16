@@ -830,6 +830,7 @@ class ModelRig(VRoidRig):
         self.thigh, self.shin = (at["kneeL"] - at["legL"]).length, (at["footL"] - at["kneeL"]).length
         self.high_head = at["head"].z - at["armL"].z > blender_people.HIGH_HEAD * 2 * (at["forearmL"] - at["armL"]).length
         self.way_out = {}                    # side -> which way that hand was kept out of the head in the last frame
+        self.frames, self.fixes = {}, {"L": {}, "R": {}}     # frame -> the pose; side -> {frame: the turns that keep the hand out}
         self.face_now, self.hand_now, self.keys, self.fingers = {}, {}, {}, {"L": [], "R": []}
         for b in arm.data.bones:             # they curl like hers (flat hands on the end of a bent arm read as paddles)
             f = blender_people.finger_of(b.name)
@@ -881,11 +882,12 @@ class ModelRig(VRoidRig):
         pb.matrix_basis = Matrix()
         pb.matrix_basis = self._posed(pb).inverted() @ (at @ q.to_matrix().to_4x4() @ at.inverted() @ now)
 
-    def _hands_off(self, side, fr):
+    def _hands_off(self, side, fr, v=(0.0,) * 6):
         """A hand that would be inside the head stops in front of it: the poses are measured on her, and these people have
         other heads and arms (a facepalm ended 5-7 cm inside all of them, 2026-12-16)."""
         import numpy as np
         gap, moved, last = 0.01 / self.unit, False, self.way_out.pop(side, None)
+        bones, raw = self._turn_arm(side, v)
         for k in range(16):
             deepest = None
             for bone, planes in self.solid:
@@ -910,8 +912,35 @@ class ModelRig(VRoidRig):
             moved = True
         if moved:
             self.way_out[side] = last
-            for part in ("arm", "forearm"):
-                self.pb[part + side].keyframe_insert("rotation_quaternion", frame=fr)
+            for pb, q in zip(bones, raw):
+                q.make_compatible(pb.rotation_quaternion)          # (or a turn of 20 degrees counts as one of 340)
+            self.fixes[side][fr] = tuple(x for pb, q in zip(bones, raw)
+                                         for x in (pb.rotation_quaternion @ q.inverted()).to_exponential_map())
+
+    def _turn_arm(self, side, v):
+        """Add a correction (the arm's and the forearm's turn) to the pose; the rotations before it."""
+        bones = [self.pb["arm" + side], self.pb["forearm" + side]]
+        raw = [pb.rotation_quaternion.copy() for pb in bones]
+        for pb, q, turn in zip(bones, raw, (v[:3], v[3:])):
+            pb.rotation_quaternion = Quaternion(turn) @ q
+        return bones, raw
+
+    def ease_hands(self, cuts, last):
+        """Once every frame is known: smooth what _hands_off found (frame by frame the hand jerked 10-30 cm at the head)
+        and key it. Smoothed turns can lead through the head again, so that is measured and smoothed three times more."""
+        for side, fixes in self.fixes.items():
+            for again in (True, True, True, False):
+                turns = blender_people.eased(fixes, cuts, last, round((0.1 if again else 0.067) * FPS))
+                fixes = self.fixes[side] = {}
+                for fr, v in turns.items():
+                    for pb, m in self.frames[fr]:
+                        pb.matrix_basis = m
+                    if again:
+                        self._hands_off(side, fr, v)
+                        fixes.setdefault(fr, v)
+                    else:
+                        for pb in self._turn_arm(side, v)[0]:
+                            pb.keyframe_insert("rotation_quaternion", frame=fr)
 
     def _posed(self, pb):
         """The bone's matrix in the skeleton as keyed just now (Blender's own is a frame behind)."""
@@ -934,6 +963,7 @@ class ModelRig(VRoidRig):
             if sunk > 0:
                 hp.location += self.rest["hips"].inverted() @ Vector((0, 0, sunk)) / self.unit
                 hp.keyframe_insert("location", frame=fr)
+        self.frames[fr] = [(pb, pb.matrix_basis.copy()) for pb in self.arm.pose.bones]
         for side in "LR":                    # these feet don't hang on the shins (they were made for IK): taken along
             foot, want = self.pb["foot" + side], self._foot(side)
             foot.matrix_basis = Matrix()
