@@ -645,7 +645,7 @@ def animate_person(who, info, side):
             if was_down and not p.get("pitch"):
                 sm = B.Smoother()                 # on their feet at the cut, like her
             was_down = bool(p.get("pitch"))
-            sm.apply(p, s["f0"])
+            sm.apply(p, s)
             p["front"] = front * g
             visible = s["present"] or (s.get("gone_after") and k < s["n"] - 1)
             if not visible:

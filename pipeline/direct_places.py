@@ -127,7 +127,7 @@ def tidy_events(shots, cast):
             if not e.get("cutaway"):
                 if do in ARRIVE_VERBS:
                     on.add(who)
-                elif do in LEAVE_VERBS:
+                elif do in LEAVE_VERBS or do in ("fly_by", "fling") and not person:   # (a thing is gone after those)
                     on.discard(who)
             keep.append(e)
         if keep:

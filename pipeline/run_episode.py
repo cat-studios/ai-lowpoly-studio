@@ -2233,7 +2233,8 @@ def resolve_cast(ep, cfg, log=print):
         for s in ep["shots"]:
             if s.get("events"):
                 s["events"] = [e for e in s["events"] if e.get("who") != who]
-    for who, info in list(cast.items()):
+    # ("flying_pigeon" after "pigeon": it has to look like that one)
+    for who, info in sorted(cast.items(), key=lambda kv: propgen.slug(kv[0]).startswith("flying_")):
         info = dict(info) if isinstance(info, dict) else {}
         if info.get("actor") and info.pop("demo", None):
             # a regular brought on as "+dragon appear object": not a little thing beside her - their real size, a
@@ -2389,15 +2390,19 @@ def resolve_cast(ep, cfg, log=print):
             stock = fly = None
             mine = real and (real.get("stand_in") or (real.get("model") or {}).get("id", "").startswith("made_3d"))
             does = [e.get("do") for s in ep["shots"] for e in s.get("events") or [] if e.get("who") == who]
+            stands = False
             if (not real or mine) and "hold" not in does and not PW.not_a_thing(kind) \
                     and model3d.flies(who, info.get("looks") or "", does) and propgen.is_real(
                         kind, info.get("looks") or "", cfg.get("ollama"), log=lambda m: log("  " + m)):
-                # in the air: the model with its wings out, beating (a standing bird slid through the sky)
-                fly = propgen.flying_def(kind, info.get("looks") or "", comfy_cfg, log=lambda m: log("  " + m))
-                if fly and set(does) - {"fly_by", "exit", "vanish"} and not model3d.flies(who, info.get("looks") or ""):
-                    flying_copy(ep, who, info, fly)      # it also stands somewhere: only the fly_bys get the wings
-                    log(f"  cast: {who} (the flying version when it flies)")
-                    fly = None
+                # it also stands somewhere: the standing one first (below), then only the fly_bys get the wings
+                stands = bool(set(does) - {"fly_by", "exit", "vanish"}) \
+                    and not model3d.flies(who, info.get("looks") or "")
+                if not stands:
+                    # in the air: the model with its wings out, beating (a standing bird slid through the sky)
+                    other = next((i["def"] for w, i in cast.items() if w != who and i.get("def")
+                                  and propgen.slug(w) == re.sub(r"^flying_", "", kind)), None)
+                    fly = propgen.flying_def(kind, info.get("looks") or "", comfy_cfg, log=lambda m: log("  " + m),
+                                             like=other) or other
             if not fly and (not real or real.get("stand_in")) and not wants_generated and kind not in setgen.PROPS:
                 stock = propgen.stock_for(kind, info.get("looks") or "", log=lambda m: log("  " + m))
             if fly:
@@ -2420,6 +2425,12 @@ def resolve_cast(ep, cfg, log=print):
                 info["def"] = propgen.design(kind, info.get("looks") or who.replace("_", " "), setting,
                                              cfg.get("ollama"), log=lambda m: log("  " + m), comfy_cfg=comfy_cfg,
                                              use_imported=not wants_generated)
+            if stands and info.get("def"):
+                fly = propgen.flying_def(kind, info.get("looks") or "", comfy_cfg, log=lambda m: log("  " + m),
+                                         like=info["def"])
+                log(f"  cast: {who} (" + ("the flying version" if fly else "the same one") + " when it flies)")
+                if fly:
+                    flying_copy(ep, who, info, fly)
         else:
             lib_d = propgen.library().get(info["def"].get("kind") or info["def"].get("library_kind") or "")
             md = propgen.made_def(lib_d) if info["def"].get("source") != "imported" or info["def"].get("made_3d") else None
@@ -3077,7 +3088,7 @@ def main():
                    json.loads(args.voice) if args.voice else None)
     if not args.episode:
         ap.error("give an episode file (or --say TEXT)")
-    if args.redo_shots or args.no_keyword:        # the same picture as the finished render: its models, no new ones
+    if args.redo_shots or args.no_keyword or args.no_render:    # the finished render's picture: no new models
         import propgen
         propgen.MAKING["off"] = "this pass only repeats a finished render"
     blender = tool("blender", "BLENDER", BLENDER_DEFAULT)
