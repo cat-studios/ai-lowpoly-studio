@@ -2929,7 +2929,10 @@ def segment_episode(ep, sid, idxs, first):
     sub["shots"] = shots
     if any(s.get("visual_on") for s in ep["shots"]):
         import visuals
-        visuals.stand_by(sub, [s for s in ep["shots"] if (s.get("set") or ep.get("set", "cafe")) == sid])
+        try:
+            visuals.stand_by(sub, [s for s in ep["shots"] if (s.get("set") or ep.get("set", "cafe")) == sid])
+        except Exception as exc:                       # never ends a render
+            print(f"  (she keeps her place in {sid}: {exc.__class__.__name__}: {str(exc)[:120]})")
     return sub
 
 
