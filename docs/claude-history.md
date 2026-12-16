@@ -4431,3 +4431,8 @@ production render)
   (pigeon 0.33). Not for rubber ducks, hot dogs, "box with cat" or stock props.
 - **Pointing**: `mid_height` gives the middle of the thing at the spot she points at; `a_point` lowers or lifts the arm to it. Shoulder
   to fingertip is 6-9 degrees off a pigeon; clipcheck clean on both sides, in front, with a tall and a far thing.
+- After a review: a bird that comes back keeps its spot (`f_end` counts `fly_by`); with `appear` and `fly_by` in one shot the flying
+  copy waits until the standing one is gone; a grown one takes off as big as it stood and is pointed at higher up.
+- **Big sentence text** crashed on 24 old videos ("min() iterable argument is empty"): Whisper heard "Number 2:" as "2.", both words
+  got one time, and where the faces left no room for the whole line a block was over before it began. Real: the cached word times
+  give the same on a re-encode. `sentence_text._timed` gives such blocks a moment of their own, only there.

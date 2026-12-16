@@ -14,14 +14,17 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "pipeline"))
 import propgen  # noqa: E402
 import run_episode as R  # noqa: E402
+import sentence_text  # noqa: E402
 import settings as S  # noqa: E402
 
 
-class Vec(tuple):
+class Vec(list):
     """Just enough of mathutils.Vector."""
-    def __new__(cls, v=(0.0, 0.0, 0.0)):
-        return tuple.__new__(cls, v)
-    x, y, z = (property(lambda s, i=i: s[i]) for i in range(3))
+    def __init__(self, v=(0.0, 0.0, 0.0)):
+        list.__init__(self, v)
+    x, y, z = (property(lambda s, i=i: s[i], lambda s, v, i=i: s.__setitem__(i, v)) for i in range(3))
+    copy = lambda s: Vec(s)
+    lerp = lambda a, b, u: a + (b - a) * u
     length = property(lambda s: math.sqrt(sum(p * p for p in s)))
     length_squared = property(lambda s: sum(p * p for p in s))
     __add__ = lambda a, b: Vec(p + q for p, q in zip(a, b))
@@ -63,9 +66,9 @@ class Captions(unittest.TestCase):
                 self.assertLessEqual(a[1], b[0], style)
 
     def test_good_times_stay(self):
-        self.assertEqual(R.chunk_starts([0.0, 0.3, 0.42, 0.9], [5, 5, 5, 5], 1.5), [0.0, 0.3, 0.42, 0.9])
-        self.assertEqual(R.chunk_starts([0.0, 0.08, 0.5], [4, 5, 6], 1.0), [0.0, 0.12, 0.5])      # said fast: hardly moved
-        late = R.chunk_starts([0.0, 0.3, 1.2, 1.9], [4, 5, 6, 3], 1.0)                          # past the shot's end
+        self.assertEqual(sentence_text.chunk_starts([0.0, 0.3, 0.42, 0.9], [5, 5, 5, 5], 1.5), [0.0, 0.3, 0.42, 0.9])
+        self.assertEqual(sentence_text.chunk_starts([0.0, 0.08, 0.5], [4, 5, 6], 1.0), [0.0, 0.12, 0.5])      # said fast: hardly moved
+        late = sentence_text.chunk_starts([0.0, 0.3, 1.2, 1.9], [4, 5, 6, 3], 1.0)                          # past the shot's end
         self.assertEqual(late[:2], [0.0, 0.3])
         self.assertLessEqual(late[-1], 0.88 + 1e-6)
 
@@ -92,6 +95,60 @@ class TakeOff(unittest.TestCase):
                             self.assertGreater(BC._seg_dist(p, at, to), 0.6)
 
 
+class OnStage(unittest.TestCase):
+    """The whole track of a thing, frame by frame, without Blender."""
+    AT = [1.15, 0.3]
+
+    def tracks(self, *shots):
+        ep = {"cast": {"pigeon": {"type": "thing", "def": dict(PIGEON), "demo": True}}, "shots": [
+            {"events": [dict({"who": "pigeon", "do": do}, **({"to": self.AT} if do == "appear" else {})) for do in s]} for s in shots]}
+        R.flying_copy(ep, "pigeon", ep["cast"]["pigeon"], dict(PIGEON))
+        bc = blender_cast()
+        total = 60 * len(shots)
+        smooth = lambda u: u * u * (3 - 2 * u)  # noqa: E731
+        bc.B = mock.MagicMock(TOTAL=total, FPS=30, SHOTS=ep["shots"], MARKS={}, OBST=[], TRACKS={}, LENS_LOOK={}, EP=ep,
+                              char_loc={f: Vec() for f in range(1, total + 1)}, smooth=smooth, speaker_of=lambda s: None,
+                              shot_info=[{"f0": 1 + 60 * k, "n": 60} for k in range(len(shots))])
+        bc.AWAY = Vec(bc.AWAY)
+        for who, info in ep["cast"].items():
+            bc.animate_thing(who, info, 1)
+        return bc.STOOD["pigeon"], bc.STOOD["pigeon_flying"]
+
+    def test_it_comes_back_to_its_own_spot(self):
+        for copy in (True, False):                              # with a flying model of its own, and without
+            with mock.patch.object(R, "flying_copy", R.flying_copy if copy else lambda ep, who, info, fly: ep["cast"].update(
+                    pigeon_flying=dict(info))):
+                there = self.tracks(["appear"], ["fly_by"], ["appear"])[0][0]
+            self.assertEqual((there[50][:2], there[180][:2]), (self.AT, self.AT))
+
+    def test_only_one_bird_at_a_time(self):
+        stood, flown = self.tracks(["appear", "fly_by"], [])
+        seen = [(stood[2][f] > 1e-3, flown[2][f] > 1e-3) for f in range(1, 121)]
+        self.assertNotIn((True, True), seen)
+        self.assertNotIn((False, False), seen[1:seen.index((False, True))])              # and no gap between them
+
+    def test_a_grown_one_takes_off_as_big(self):
+        stood, flown = self.tracks(["appear"], ["grow"], ["fly_by"])
+        f = next(f for f in range(1, 181) if flown[2][f] > 1e-3)
+        self.assertAlmostEqual(flown[2][f], 1.1 * 1.8)
+        self.assertAlmostEqual(stood[2][f - 1], flown[2][f])
+
+
+class OneTimeForTwoWords(unittest.TestCase):
+    def test_big_sentence_text(self):
+        """Whisper heard "Number 2:" as "2.": both words at 0.0, and a block of no length had no words to place."""
+        words = [{"raw": w, "text": w, "t": t, "role": "plain"} for w, t in (("Number", 5.0), ("2:", 5.0), ("The", 6.3))]
+        out = sentence_text._timed([words[:1], words[1:]], 8.0)
+        self.assertEqual(out[0][0]["t"], 5.0)
+        self.assertGreaterEqual(out[1][0]["t"], 5.12)
+        self.assertEqual(out[1][1]["t"], 6.3)
+        good = [words[:2], words[2:]]
+        self.assertIs(sentence_text._timed(good, 8.0), good)
+        face = [(0.0, 9.0, 0.0, 0.3, 0.35, 1.0, 0.75)]                      # no room for a whole line: word by word
+        placed = sentence_text._place([dict(w) for w in words], 8.0, [], face, 216, 384, "Arial")
+        self.assertEqual([w["text"] for ws, _ in placed for w in ws], ["Number", "2:", "The"])
+
+
 class AnimalSize(unittest.TestCase):
     def shown(self, d, **info):
         return round(d["height"] * BC.thing_size(d["kind"], {"def": d, "demo": True, **info}, d["height"], d["radius"], False), 2)
@@ -105,6 +162,9 @@ class AnimalSize(unittest.TestCase):
             d = dict(PIGEON, kind=kind, name=name)
             self.assertFalse(propgen.real_animal(d), name)
             self.assertEqual(self.shown(d), 0.6, name)            # as before
+        for name, want in (("wifi mouse", 0), ("usb mouse", 0), ("optical mouse", 0), ("golden calf", 0), ("crystal swan", 0),
+                           ("trojan horse", 0), ("golden retriever", 1), ("golden eagle", 1), ("mouse", 1)):
+            self.assertEqual(propgen.real_animal({"kind": name.replace(" ", "_"), "name": name}), bool(want), name)
 
 
 class PointAtIt(unittest.TestCase):
@@ -118,6 +178,8 @@ class PointAtIt(unittest.TestCase):
         self.assertAlmostEqual(self.mid(PIGEON), 0.165)
         self.assertIsNone(self.mid(PIGEON, si=3))                                             # it flew off
         self.assertIsNone(self.mid(PIGEON, type="person"))
+        shots = [{"events": [{"who": "it", "do": "appear", "to": self.AT}]}, {"events": [{"who": "it", "do": "grow", "factor": 6}]}]
+        self.assertAlmostEqual(BC.mid_height(shots, {"it": {"def": PIGEON, "demo": True}}, 1, self.AT), 0.99)
 
     def test_the_arm_goes_down_to_it(self):
         src = (ROOT / "pipeline" / "blender_build.py").read_text(encoding="utf-8")

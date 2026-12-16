@@ -290,14 +290,18 @@ bath kennel hutch nest coop mask costume pillow figurine bone collar leash""".sp
 
 
 NOT_REAL = set("""with teddy hot corn rocking computer ergonomic wireless gaming cardboard stuffed inflatable balloon lego
-animatronic robot mechanical figurines mascot cartoon lucky piggy stone bronze ice snow""".split())
+animatronic robot mechanical figurines mascot cartoon lucky piggy stone bronze ice snow wifi usb optical bluetooth wired
+cordless golden gold crystal trojan glass ceramic porcelain marble metal neon clay carousel hobby""".split())
 
 
 def real_animal(d):
     """Is this definition a living animal (its name AND what it's shown as), not a rubber duck, a hot dog, an ant farm or
     a "box with cat"? (No stock prop is one.)"""
     import model3d
-    ws = set(re.findall(r"[a-z]+", f"{d.get('kind')} {d.get('name')}".lower()))
+    ws = set()
+    for said in (d.get("kind"), d.get("name")):
+        w = re.findall(r"[a-z]+", str(said).lower())
+        ws |= set(w[:-2] if tuple(w[-2:]) in model3d.SPECIES else w)             # a golden retriever isn't made of gold
     return bool(d.get("by") != "stock" and d.get("source") != "stock" and animal_family(d.get("kind") or "")
                 and animal_family(re.sub(r"[^a-z]+$", "", str(d.get("name") or "").lower()))
                 and not ws & (NOT_REAL | THING_WORDS | MADE_THINGS | model3d.NOT_ALIVE))
