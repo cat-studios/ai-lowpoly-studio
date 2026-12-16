@@ -2,7 +2,8 @@
 
 - a regular GUEST now and then (Settings idle/plan `guest_chance`): the one whose role fits the topic (Business Man for
   money, Beach Dude for the ocean...), else any regular - auto-make never brought one in;
-- the KIND of video least used lately (76 of 158 were What if);
+- the KIND of video least used lately among the ones that fit the topic (76 of 158 were What if);
+- Big sentence text (captions "build") for about every second one (2026-12-16);
 - reusing a fitting set instead of making a new one (Settings `new_set_chance`): ~150 new sets in four days;
 - another main CHARACTER with her now and then (Settings `co_star_chance`, 2026-12-04): auto-make always sent no
   co-stars, so Duo vibe / Conversation never had a real second character.
@@ -64,8 +65,9 @@ def pick_guest(text, regulars, chance, rng=random):
     return guest_fit(text, regulars)
 
 
-def recent_kinds(n=40, folder=None):
-    """The kinds of the newest videos made without you (batch / idle), newest first."""
+def recent_videos(n=40, folder=None):
+    """(kind, Big sentence text?) of the newest videos made without you (batch / idle), newest first. A video is saved
+    when its render is queued, so the ones still waiting count too."""
     out = []
     files = sorted((folder or ROOT / "episodes").glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True)
     for f in files[:n * 3]:
@@ -74,10 +76,33 @@ def recent_kinds(n=40, folder=None):
         except Exception:
             continue
         if ep.get("batch") or ep.get("idle"):
-            out.append(ep.get("template") or "what_if")
+            out.append((ep.get("template") or "what_if", (ep.get("captions") or {}).get("style") == "build"))
         if len(out) >= n:
             break
     return out
+
+
+def recent_kinds(n=40, folder=None):
+    """The kinds of the newest videos made without you, newest first."""
+    return [kind for kind, _ in recent_videos(n, folder)]
+
+
+# Kinds that never get Big sentence text by themselves: it hides the overlays their script is built on (the POV card, the
+# meter and bubbles, the big-text facts, the climbing counter: sentence_text.HUD_OK), or their own picture needs the room
+# (one-word game captions with the watermark under them, the desktop window)
+NO_SENTENCES = {"pov", "talk_show", "talk_to_you", "party", "gadget_story", "cosy_explainer", "desktop"}
+
+
+def wants_sentences(kind, recent):
+    """Big sentence text for this video made without you? When fewer than half of the last ones had it; a kind with a
+    caption style of its own takes turns with that one. recent: recent_videos()."""
+    import templates
+    if kind in NO_SENTENCES:
+        return False
+    if templates.get(kind).get("caption_style"):
+        recent = [r for r in recent if r[0] == kind]
+    last = [build for _, build in recent[:10]]
+    return sum(last) * 2 <= len(last)
 
 
 def kind_order(kinds, recent):
@@ -118,6 +143,72 @@ def pick_kind(kinds, recent, rng=random):
             or next_kind(kinds, recent, rng)
     except Exception:
         return next_kind(kinds, recent, rng)
+
+
+# Which kinds make sense for a topic, by plain rules: the kind its idea came with, the ones that work for anything of that
+# sort (true things / made-up situations), and the picky ones when the topic's own words call for them
+REAL_KINDS = {"quick_facts", "how_it_works", "myth_or_fact", "top_five", "guess_what", "this_or_that", "deep_theory",
+              "cosy_explainer", "party"}
+REAL_FITS = {"what_if", "quick_facts", "myth_or_fact", "top_five", "guess_what", "talk_show", "conversation"}
+MADE_UP_FITS = {"what_if", "mini_story", "gadget_story", "talk_show", "conversation"}
+SERIOUS = re.compile(r"\b(wars?|revolutions?|crucifi\w*|expulsions?|traged\w*|death|dead|died|dies|disease\w*|cancer|seizures?|"
+                     r"healthcare|hospitals?|protests?|covid|pandemic|famine|slave\w*|massacre|genocide|refugees?)\b", re.I)
+SERIOUS_FITS = {"quick_facts", "how_it_works", "myth_or_fact", "deep_theory"}       # no jokes, quizzes or romance about those
+_EVERYDAY = (r"foods?|snacks?|coffee|tea|chocolate|pizza|sandwich\w*|cakes?|cook\w*|cookies?|rice|tofu|drinks?|cats?|dogs?|"
+             r"pets?|pupp\w*|phones?|clothes|fashion|socks?|shoes?|skirts?|makeup|hair|skincare|")
+KIND_WORDS = {kind: re.compile(rf"\b({words})\b", re.I) for kind, words in {
+    "how_it_works": r"how (do|does|is|are|can)|inside|science behind|works?",
+    "this_or_that": r"vs|versus|better|compar\w*|rivals?|smarter|faster|cats?|dogs?|foods?|drinks?|animals?|games?",
+    "deep_theory": r"mind|brains?|dreams?|time|universe|space|black holes?|reality|memor\w*|conscious\w*|simulation|"
+                   r"quantum|origins? of life|exist\w*|psychology|identity|ai",
+    "cosy_explainer": _EVERYDAY + r"homes?|kitchen|sleep\w*|beds?|eat\w*|clean\w*|germs?|skin|vitamins?|teeth|bath\w*",
+    "party": r"foods?|snacks?|coffee|tea|chocolate|pizza|sandwich\w*|cakes?|cookies?|drinks?|wine|beer|cocktails?|"
+             r"holidays?|christmas|halloween|easter|birthdays?|traditions?|part(y|ies)|nightlife|dinners?",
+    "pov": r"pets?|pupp\w*|kittens?|cats?|dogs?|storms?|thunder\w*|tired|scared|afraid|lonely|sick|sad|boss|work|office|"
+           r"school|exams?|roommates?|friends?|anxi\w*|frustrat\w*|sleep\w*|night|creepy",
+    "talk_to_you": r"tired|stress\w*|anxi\w*|lonel\w*|sad|bored\w*|sleep\w*|nervous|worr\w*|frustrat\w*|guilt\w*|"
+                   r"motivat\w*|confiden\w*|jealous\w*|overwhelm\w*|burnout|emotion\w*|feelings?|comfort\w*",
+    "desktop": r"computers?|pcs?|phones?|screens?|internet|online|software|linux|desktops?|coding|code|apps?|ai|servers?|"
+               r"gam(e|es|ing)|minecraft|wifi|passwords?|browsers?|emails?|bugs?|tvs?",
+    "walk_talk": _EVERYDAY + r"people|humans?|habits?|work|office|school|money|shopping|cars?|tvs?|internet|online|social",
+    "fake_lore": _EVERYDAY + r"memes?|games?|gaming|minecraft|toys?|plush\w*|nicknames?|chairs?|tvs?|lore|legends?",
+    "duo_vibe": r"friends?|friendship|besties|roommates?|part(y|ies)|danc\w*|music|nightlife|drinks?|love|crush\w*",
+    "couch_date": r"love|romanc\w*|romantic\w*|dat(e|es|ing)|kiss\w*|couples?|girlfriends?|boyfriends?|husbands?|wife|"
+                  r"crush\w*|cuddl\w*|relationships?|roommates?|flirt\w*|couch|sofa",
+}.items()}
+
+
+def by_hand(item):
+    """The user's own idea, or one whose titles they had written: its kind is theirs."""
+    return bool(item.get("titles")) or item.get("source") == "mine"
+
+
+def fitting_kinds(item):
+    """The kinds that make sense for a batch item {topic, angle, template, co_stars, regulars}."""
+    import randomvid
+    import templates
+    own = item.get("template") if item.get("template") in templates.TEMPLATES else templates.DEFAULT
+    if by_hand(item):
+        return [own]
+    text = f"{item.get('topic') or ''}. {item.get('angle') or ''}"
+    real = own in REAL_KINDS
+    fits = {own} | (REAL_FITS if real else MADE_UP_FITS)
+    fits |= {k for k, rx in KIND_WORDS.items() if rx.search(text) and (real or k not in REAL_KINDS)}
+    if SERIOUS.search(text):
+        fits &= SERIOUS_FITS
+    if not item.get("co_stars"):            # a chat can also be with a regular; a pair needs a main character
+        fits -= randomvid.NEEDS_CO_STAR - ({"conversation"} if item.get("regulars") else set())
+    return [k for k in templates.TEMPLATES if k in fits] or ["quick_facts"]
+
+
+def spread_kinds(items, recent, rng=random):
+    """Each item's kind (in place): of the ones that fit its topic, the one used least lately - the items before it
+    count too, so a batch is spread within itself."""
+    recent = list(recent)
+    for it in items:
+        it["template"] = pick_kind(fitting_kinds(it), recent, rng)
+        recent.insert(0, it["template"])
+    return items
 
 
 def new_set_roll(chance, rng=random):

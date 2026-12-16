@@ -202,7 +202,7 @@ python -m unittest discover tests                 # before every push
   kind), `LIST_KINDS` (no plan), `CHAIN_KINDS`, `MADE_UP` (no Wikipedia). A kind is content and pacing, never the look. Co-star
   kinds: `randomvid.NEEDS_CO_STAR`. `autopick.kind_for_title` = ✨ Auto.
 - The writer's rules: `llm_lines.writer_system` (`AUDIENCE_RULE`, `SPEECH_RULE`, `MOVES_NOTE`, hook styles). No real example object in a
-  prompt: small models copy it.
+  prompt: small models copy it (`[show: thing]` too: write `<that object's name>`).
 - Facts: `about_title` accepts a Wikipedia page only when every word of its name is in the title (or the model named it and the
   intro shares words). `factcheck` (templates in `TEMPLATES`) rewrites or drops contradicted lines; the judge is lenient.
 - Cleanup (`llm_lines`): `tidy_glitches`, `tidy_writer_lines`, `fix_label` (labels that aren't people), `limit_nya`,
@@ -212,7 +212,8 @@ python -m unittest discover tests                 # before every push
 - Titles: `batch.title_fits` keeps an auto-made video's title or `title_from_script` names it from the finished script; a title
   the user typed is never changed. 🪄 Make it better = `script_fix.improve`;
   `keep_brackets` puts back directions the model lost.
-- Auto-made: `CANDIDATES` 3 scripts per video wanted, weak ones never rendered. Brain rot mode: word bank, one-word captions,
+- Auto-made: `CANDIDATES` 3 scripts per video wanted, weak ones never rendered, of the good ones the kind made least lately
+  (`batch.choose`). Brain rot mode: word bank, one-word captions,
   at most `MAX_BRAINROT_SHOTS`.
 - AI routing (`llm._chat`): cloud (OpenRouter, `ai.cloud`, off by default, per job text / vision / design, `openrouter.daily_limit`
   $2) > big server (3D design; all writing too only with `ollama.design_scope` "text"; **never pictures, ComfyUI or voices**:
@@ -255,7 +256,7 @@ python -m unittest discover tests                 # before every push
   `fit_chunks` splits instead of shrinking, `word_starts` = word times from the voice. A kind's `caption_style` applies at the first
   render. Key words bigger (`captions.word_sizes`), hook word pops. Small caption
   styles stay at 0.042 H or more (smaller was unreadable on a phone).
-- **`build` = Big sentence text** (per video, editor's Text panel; `sentence_text.py` + `transitions.py`): one switch for captions,
+- **`build` = Big sentence text** (per video, editor's Text panel, half of the auto-made; `sentence_text.py` + `transitions.py`): one switch for captions,
   sparkle sounds, silent smear / falling-block transitions and status tags. Title card, sound words, most overlays and wipes give
   way (`HUD_OK`). Other styles must stay byte for byte the same.
   Its words never cover a face and sit as near the middle as that allows: `blender_faces.py` measures every face into
@@ -382,7 +383,8 @@ python -m unittest discover tests                 # before every push
   NSFW Reddit posts are kept (the user's choice; `BLOCK` words still apply, minus `ADULT_OK`). Their Redlib address never goes into
   the repo (empty default). Reddit first (`weekly.PREFER_SOURCES`). Own statement -> outlines (`from_statement`), `invent`.
 - `server.idle_loop` (🌙) and `plan_loop` (weekly) -> `batch.py` through the studio's own API; `autopick`, `randomvid`, `learn` choose kind,
-  guest, co-star, place. `PUT /api/idle` changes only `idle.on`. Finished ones
+  guest, co-star, place. Kind = the least used lately of those that fit the topic (`fitting_kinds`, plain word rules: a new kind
+  needs its entry; `by_hand` ideas keep theirs). About half get `build` captions (`wants_sentences`, never `NO_SENTENCES`). `PUT /api/idle` changes only `idle.on`. Finished ones
   can go on the calendar (`to_calendar`).
 
 ## Web app, jobs, logs

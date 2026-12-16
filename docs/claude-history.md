@@ -4436,3 +4436,28 @@ production render)
 - **Big sentence text** crashed on 24 old videos ("min() iterable argument is empty"): Whisper heard "Number 2:" as "2.", both words
   got one time, and where the faces left no room for the whole line a block was over before it began. Real: the cached word times
   give the same on a re-encode. `sentence_text._timed` gives such blocks a moment of their own, only there.
+
+## An even mix of auto-made videos (2026-12-16, `tests/test_even_mix.py`; no production render)
+The user: "make sure that there is an even spread of video types", the new captions "were not used at all", and explainers with 3D
+models must stay. (By styles they mean the kinds of video; looks were left alone.)
+- **Measured in production** (51 auto-made rounds that day, 50 videos): Mini story 10, Quick facts 8, How it works 5, Talk show 0, the
+  rest 1-3. Big sentence text 0 of 50. Over 7 days (792 videos, mostly one script a video) it was far more even: 21-63 a kind.
+- **Why**: (1) half of the items kept the kind their idea was stamped with, and free ideas are mostly How it works (55), Quick
+  facts (44) and Mini story (23) of 179; (2) the other half got the least used kind whatever the topic; (3) since three scripts are
+  written for one video, the judge picked the winner on the story alone: Talk show was written 26 times, weak 17 times, and its 9
+  good ones never won, so it stayed "least used" and took a place in every second round.
+- **Now**: `autopick.fitting_kinds` (plain rules: the idea's own kind, kinds that work for any true / made-up topic, picky ones by
+  the topic's words, serious topics without jokes, company needed) -> `spread_kinds` takes the least used, in the idle round and
+  the weekly plan; `batch.choose` renders the good script whose kind came up least, the judge only decides between equals.
+- **Captions**: `batch.make` writes ALL the caption settings with `style` "build" into the episode (`remember_look` leaves captions
+  that are there alone; only the style would have left the rest following Settings). At most half of the last 10; kinds with their
+  own caption style take turns with it. Never in brain rot mode, nor for `NO_SENTENCES` (their POV card, meter, facts or
+  counter would disappear: `sentence_text.HUD_OK`).
+- **3D explainers**: How it works always asked for a model, but all 5 of that day wrote "[show: thing]", word for word the prompt's
+  placeholder, and "thing" is junk, so nothing was shown (11-27 to 12-15: the scripts named real objects). The prompt now says
+  `[show: <that object's name>]`: 5 of 5 drafts with gemma3:12b named a real thing (spirit_level, espresso_machine). "One plain
+  word" gave vaguer names (machine, wing). Left: 54 of production's 57 AI-designed explainers fail their look check, so an object without an imported or stock
+  model still shows nothing.
+- **Simulated** (40 videos x 30 runs, production's free ideas, that day's weak and win rates, no AI): most of one kind 4.1 -> 3.1,
+  Talk show 0.6 -> 2.0, Conversation 1.0 -> 2.2, How it works 3.6 -> 2.4; Big sentence text 0 -> 17.5 of 40. Rarer by nature:
+  Couch date 0.5, Party 0.6, Duo vibe 0.8, Cosy explainer 1.2, Talk to you 1.3.

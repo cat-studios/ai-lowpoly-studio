@@ -15,6 +15,7 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import autopick  # noqa: E402
 import factcheck as FC  # noqa: E402
 import llm  # noqa: E402
 import randomvid  # noqa: E402
@@ -131,9 +132,11 @@ def idea_title(idea, tpl):
     return f"What's so special about {topic}?"
 
 
-def choose(written, n, base, o, model):
+def choose(written, n, base, o, model, recent=()):
     """The n written videos worth rendering. One the script editor still calls weak after its rewrites is skipped and its
-    idea hidden (Ideas -> Hidden brings it back; a starred one only waits), so it isn't tried again every round."""
+    idea hidden (Ideas -> Hidden brings it back; a starred one only waits), so it isn't tried again every round.
+    Of the good ones the kind made least lately (recent: kinds) goes first, the judge picks between equals: judged on
+    the story alone, Talk show was written 26 times in a day and never won (2026-12-16)."""
     good = []
     for v in written:
         if not v["r"].get("weak"):
@@ -145,9 +148,14 @@ def choose(written, n, base, o, model):
                 call(base, "PUT", f"/api/ideas/{v['idea']['id']}", {"hidden": True})
             except Exception as exc:
                 print(f"  (couldn't hide the idea: {exc.__class__.__name__})")
-    picked = []
+    picked, recent = [], list(recent)
     while good and len(picked) < n:
-        picked.append(good.pop(story_editor.best_of(o["url"], model, [(v["title"], v["r"]["script"]) for v in good])))
+        low = min(recent.count(v["tpl_id"]) for v in good)
+        pool = [v for v in good if recent.count(v["tpl_id"]) == low]
+        v = pool[story_editor.best_of(o["url"], model, [(p["title"], p["r"]["script"]) for p in pool])]
+        good.remove(v)
+        picked.append(v)
+        recent.append(v["tpl_id"])
     print(f"Picked {len(picked)} of {len(written)}: " + (", ".join(v["title"] for v in picked) or "none was good enough"))
     return picked
 
@@ -178,7 +186,6 @@ def main(spec_path):
         regs = list(idea.get("regulars") or spec.get("regulars") or [])  # a guest picked for this video (autopick)
         co = [str(c) for c in (idea.get("co_stars") or spec.get("co_stars") or []) if c]   # another main character
         if tpl_id in randomvid.NEEDS_CO_STAR and not co:     # a chat needs someone to talk to
-            import autopick
             if tpl_id in PAIR_KINDS:                 # seated / dancing as a pair: another MAIN character only
                 ids = autopick.co_star_ids(spec.get("character") or None)   # (a regular is a cast person - the
                 if ids:                                                       # couch date sat her alone, 2026-12-06)
@@ -280,6 +287,9 @@ def main(spec_path):
             ep["co_stars"] = co                    # run_episode loads their profiles (resolve_co_stars)
         if br_on:
             ep["brainrot"] = True                  # one-word captions at render (run_episode.py)
+        if best and not br_on and facts_cfg["captions"].get("mode") != "off" \
+                and autopick.wants_sentences(tpl_id, autopick.recent_videos()):
+            ep["captions"] = {**facts_cfg["captions"], "style": "build"}   # all of them: server.remember_look leaves a video's own alone
         if spec.get("calendar"):                    # auto-make: on the post calendar once it's rendered
             ep["to_calendar"] = spec["calendar"]    # (schedule_web.after_render, the next free time slot)
             ep["calendar_skip_warn"] = bool(spec.get("calendar_skip_warn", True))
@@ -321,7 +331,7 @@ def main(spec_path):
 
     if best:
         written = [v for v in (tried(write, i, idea) for i, idea in enumerate(ideas, 1)) if v]
-        for part, v in enumerate(choose(written, best, base, o, model), 1):
+        for part, v in enumerate(choose(written, best, base, o, model, autopick.recent_kinds()), 1):
             tried(make, dict(v, part=part))
     else:
         for i, idea in enumerate(ideas, 1):

@@ -296,6 +296,8 @@ def run_weekly_plan(plan=None, label="WEEKLY PLAN", mark=True):
     spec = weekly.spec_for(plan if plan is not None else (cfg.get("plan") or {}), IDB.load(),
                            f"http://127.0.0.1:{SERVER_INFO.get('port', 8765)}",
                            bool((cfg.get("postiz") or {}).get("url")))
+    import autopick
+    autopick.spread_kinds(spec["ideas"], autopick.recent_kinds())
     if not spec["ideas"]:
         logs.event(f"{label}: no unused ideas - nothing made")
         if mark:
@@ -340,18 +342,15 @@ def run_idle_batch(cfg):
     items = []
     import story_editor
     for _ in range(count * story_editor.CANDIDATES):      # all written, the best `count` rendered (batch.py "best")
-        if ideas and random.random() * 100 >= chance:
-            items.append(ideas.pop(0))
-        else:   # a random video's topic is a fresh idea too (Reddit first) - the topic cards only when none is left
-            items.append(randomvid.item(template_ids=kinds, idea=ideas.pop(0) if ideas else None))
+        idea = ideas.pop(0) if ideas else None
+        if idea and (autopick.by_hand(idea) or random.random() * 100 >= chance):
+            items.append(idea)
+        else:   # a random video's topic is a fresh idea too (Reddit first) - the topic cards (real things) only when none is left
+            items.append(randomvid.item(template_ids=["what_if" if idea else "quick_facts"], idea=idea))
     # a regular guest now and then (the one who fits the topic), a fitting set reused most of the time
     autopick.plan_items(items, weekly.regulars(), cfg.get("guest_chance", 40), cfg.get("new_set_chance", 30),
                         co_star_chance=cfg.get("co_star_chance", 25))
-    for it in items:
-        if it.get("random"):                       # a random video's kind: the least used lately (a chat needs a guest)
-            allowed = [k for k in kinds if k not in randomvid.NEEDS_CO_STAR or it.get("regulars") or it.get("co_stars")]
-            it["template"] = autopick.pick_kind(allowed, recent)
-            recent.insert(0, it["template"])
+    autopick.spread_kinds(items, recent)           # of the kinds that fit each topic, the least used lately
     spec["ideas"] = weekly.roll_brainrot(items, cfg.get("brainrot_chance", 0))   # 🧠 by chance (Settings)
     spec["calendar"] = weekly.calendar_for(cfg)            # 📅 finished ones go on the post calendar (Settings)
     spec["calendar_skip_warn"] = bool(cfg.get("calendar_skip_warn", True))
