@@ -14,6 +14,7 @@ pictured, look-checked and reused like any imported model. Nothing here is requi
 """
 import base64
 import json
+import math
 import re
 import subprocess
 import time
@@ -34,10 +35,23 @@ FILES = {"unet": "trellis_2_int8_convrot.safetensors", "clip_vision": "dino_v3_L
 # facets and solid colours give TRELLIS clear shapes and clean colour areas, and the result already fits the
 # studio's look before it's simplified. (A flat outlined drawing made smudged models; a smooth toy came out blobby.)
 DRAW_PROMPT = ("a low poly 3D model of a single {name}, {looks}, made of a few large flat-shaded triangular facets, "
-               "chunky simplified geometric shapes, sharp edges between faces, each part one solid bright color, no "
+               "chunky simplified geometric shapes, sharp edges between faces, each part one solid color, {colors}, no "
                "textures, no small details, game asset style, soft even lighting, {view}, the whole "
                "object fully visible and centered with space around it, plain white "
                "background, no outlines, not a drawing, no shadow, no floor, nothing else in the picture, no text")
+# "bright color" alone drew a golden pigeon (production, 2026-12-15); "natural colors" a sand one for a
+# fire hydrant
+NATURAL = "in the most typical, instantly recognisable real-life colors of a {name}"
+LIGHTNESS = {"light", "dark", "bright", "pale"}
+UNREAL = set("purple violet blue pink teal cyan turquoise magenta lilac lavender neon rainbow".split())
+# animals with a colour in their name: that's what they are, not a colour somebody wants them in
+SPECIES = {tuple(p.split()) for p in (
+    "blue jay,blue tit,blue heron,blue macaw,blue whale,blue shark,blue tang,blue marlin,blue crab,blue morpho,"
+    "purple martin,scarlet macaw,rainbow trout,rainbow lorikeet,red panda,red fox,red deer,red squirrel,"
+    "red kangaroo,red snapper,red kite,black widow,black bear,black panther,black mamba,black swan,black rhino,"
+    "white shark,white rhino,white tiger,white stork,brown bear,brown trout,gray wolf,grey wolf,gray whale,grey whale,"
+    "gray squirrel,grey squirrel,grey heron,grey parrot,golden retriever,golden eagle,golden hamster,golden pheasant,"
+    "green iguana,yellow jacket").split(",")}
 VIEW = "three-quarter front view from slightly above"
 # the moving parts must be clear in the drawing: wings out to both sides, a fish's whole length
 MOVING_VIEW = {"flyer": "in flight with both wings stretched straight out level to the left and right, feet tucked in, "
@@ -227,7 +241,69 @@ def run(url, png_bytes, out_glb, seed=None, faces=PAINTED, log=print, timeout=TI
             if st.get("completed"):
                 raise RuntimeError("ComfyUI finished but saved no GLB")
         time.sleep(2.0)
+    comfy.cancel(url, pid)
     raise TimeoutError("TRELLIS 2 took too long")
+
+
+class SlowDrawing(TimeoutError):
+    """The drawing (normally 16-45 s) wasn't done in comfy.txt2img's 300 s: a full card, not a broken ComfyUI."""
+
+
+def free_card(ollama):
+    """Ollama keeps its last model on the graphics card for 5 minutes. Beside another render that left no
+    room: a pigeon's drawing took 421 s, 305 of them until gemma3:12b (8 GB) was gone. Only this PC's; Ollama finishes an
+    answer first."""
+    import llm
+    url = (ollama or {}).get("url") or ""
+    if urllib.parse.urlparse(url).hostname not in ("127.0.0.1", "localhost"):
+        return
+    try:
+        for m in llm._req(url, "/api/ps", timeout=4).get("models", []):
+            llm._req(url, "/api/generate", {"model": m["name"], "keep_alive": 0}, timeout=60)
+    except Exception:
+        pass
+
+
+def like_colours(mine, theirs):
+    """The colours of one model as another one of the same thing has them; both [(rgb, share of its texture)]. A small
+    colour of theirs (a beak, black eyes) goes to the nearest small one of mine, every other one becomes their big
+    colour of the nearest brightness: a golden wing a grey one, never beak-pink."""
+    big = [c for c, share in theirs if share >= 0.1] or [c for c, _ in theirs]
+    small = [c for c, share in mine if share < 0.1]
+
+    def light(c):
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+    out = {tuple(c): min(big, key=lambda t: abs(light(t) - light(c))) for c, _ in mine}
+    for t in [c for c, _ in theirs if c not in big]:
+        near = min(small, key=lambda c: math.dist(c, t), default=None)
+        if near and math.dist(near, t) < 0.3:
+            out[tuple(near)] = t
+    return [out[tuple(c)] for c, _ in mine]
+
+
+def colours_asked(name, looks):
+    """Real-life colours, except what the words name ("a red comb", "a white rooster" keeps its red one). A thing in a
+    made-up colour, "a purple pigeon", is that all over: the model gave it red feet unless the words say so. A "blue
+    whale" is a kind of animal: its colour word asks for nothing."""
+    import propgen
+    import propwords as PW
+    thing, real = name.split()[-1], NATURAL.format(name=name)
+    said = PW.words(f"{name} {looks}")
+    for i, w in enumerate(said):
+        if tuple(said[i:i + 2]) in SPECIES:
+            animal = f"{w} {said.pop(i + 1)}"
+            said[i] = thing
+            real = NATURAL.format(name=name if animal in name else animal)   # a "bear", "a black bear"
+    named = [w for w in said if w in PW.COLOURS - LIGHTNESS - {thing}]     # (an orange, a rose, a traffic light)
+    own = []                                                               # the ones right before the thing itself
+    for i in (i for i, w in enumerate(said) if w == thing):
+        while i and said[i - 1] in PW.DESCRIBING:
+            i -= 1
+            own.append(said[i])
+    if named and set(named) <= set(own) & UNREAL:
+        legs = " from head to toe, the legs and feet too" if propgen.animal_family(name) not in (None, "fish") else ""
+        return f"entirely {' and '.join(dict.fromkeys(named))}{legs}"
+    return ("in the colors named, everything else " if named else "") + real
 
 
 def draw(url, name, looks, cfg, seed=None, view=VIEW):
@@ -236,7 +312,8 @@ def draw(url, name, looks, cfg, seed=None, view=VIEW):
     if not st.get("ok") or not st.get("models"):
         raise RuntimeError("ComfyUI has no image model to draw with")
     model = next((m for m in st["models"] if m["name"] == (cfg or {}).get("checkpoint")), None) or st["models"][0]
-    prompt = DRAW_PROMPT.format(looks=looks or name.replace("_", " "), name=name.replace("_", " "), view=view)
+    name = name.replace("_", " ")
+    prompt = DRAW_PROMPT.format(looks=looks or name, name=name, view=view, colors=colours_asked(name, looks))
     return comfy.txt2img(url, prompt, model, 1024, 1024, steps=int((cfg or {}).get("steps", 20)),
                          cfg=float((cfg or {}).get("cfg", 6.5)), seed=seed)
 
@@ -355,7 +432,11 @@ def make(kind, looks, comfy_cfg, out_glb, seed=None, faces=FACES, log=print, oll
     try:
         out_glb.parent.mkdir(parents=True, exist_ok=True)
         for attempt in (1, 2):
-            png = draw(url, kind, asked, comfy_cfg, seed, MOVING_VIEW.get(moves, VIEW))
+            free_card(ollama)
+            try:
+                png = draw(url, kind, asked, comfy_cfg, seed, MOVING_VIEW.get(moves, VIEW))
+            except TimeoutError as exc:
+                raise SlowDrawing(str(exc))
             drawing.write_bytes(png)
             run(url, png, painted, seed, log=log)
             can = blocky(painted, drawing, out_glb, faces, moves, log)

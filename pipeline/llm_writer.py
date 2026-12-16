@@ -618,6 +618,9 @@ def _draft(url, model, system, user, temperature, lines, others, character):
 # Story mode (the user, 2026-12-12, after an old video that flowed - one small story in her room: smoke, the windows
 # burn, her past self says "you did", she says sorry, the fire stops, she sleeps): ONE writing call with a short
 # brief, then only the cleanup. No plan, second draft, cold read, review or visual plan - each pass added noise.
+STORY_WORDS = ("her mood (happy, sad, surprised, scared, angry, think, smug), maybe one action (wave, point, sit, lie_down, "
+               "kneel, jump, dance, celebrate, facepalm, shrug, hug, think, " + MOVES_NOTE + ") and maybe one camera (wide, "
+               "medium, closeup, low, high)")        # script_fix offers the same words
 STORY_RULES = (
     "Write ONE small story told by her in the first person (I / my), as it happens to her: it starts in the middle "
     "of a moment, gets stranger or bigger line by line, has one turn, and ends on a payoff that lands (quiet, sweet "
@@ -627,10 +630,7 @@ STORY_RULES = (
     "what it's about.\n"
     "- Short spoken lines (4-12 words), contractions, no stage directions in the words, never 'she' about herself.\n"
     "- Line 1 is the hook (8 words at most): it drops us into the moment. No greeting, no 'today we'.\n"
-    "- Brackets are optional, at the START of a line only: her mood (happy, sad, surprised, scared, angry, think, "
-    "smug), maybe one action (wave, point, sit, lie_down, kneel, jump, dance, celebrate, facepalm, shrug, hug, "
-    "think, " + MOVES_NOTE + ") and maybe one camera (wide, medium, closeup, low, high). Most lines need only a mood "
-    "or nothing.\n"
+    "- Brackets are optional, at the START of a line only: " + STORY_WORDS + ". Most lines need only a mood or nothing.\n"
     "- At most ONE big moment in the whole video, only if the story needs it: [fire: <what burns>], "
     "[+<name> appear ghost] (a ghost who then speaks as 'Name: ...'), [+<name> enter] (someone comes in and speaks "
     "as 'Name: ...'), or [hold: <a small object>] for a thing she holds. Nothing else in brackets - no meters, "

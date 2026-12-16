@@ -969,34 +969,36 @@ class Smoother:
 
     def __init__(self):
         self.x, self.v = {}, {}
-        self.key, self.loc, self.roll, self.aim, self.jumps = None, None, 0.0, {}, []
+        self.key, self.loc, self.roll, self.aim, self.arms, self.fade = None, None, 0.0, {}, {}, None
 
-    def ease_arms(self, p, seg):
+    def ease_arms(self, p, s):
         """Where the action changes (a cut, her talking hands starting or stopping) the arms' target jumps, and a
-        spring that is pulled that hard covers a quarter of the way in its first frame: the jump is taken out and
-        given back over ARM_BLEND_S. Moves inside an action (a clap, a chop, a stressed word) are left alone.
-        An arm that opens does it elbow first and a little outwards: else the hand, slower now, stays in her face."""
-        key, aim = (seg, p.get("talking")), {c: p[c] for c in ARM_CHANNELS}
-        if key != self.key and self.key is not None:
+        spring that is pulled that hard covers a quarter of the way in its first frame: the arms fade from where they
+        were to the new action over ARM_BLEND_S (a gesture: a third of its time at most, it has to be seen). A
+        crossfade, so never outside the two poses. Moves inside an action (a clap, a stressed word) are left alone."""
+        aim = {c: p[c] for c in ARM_CHANNELS}
+        key = (s["f0"] - round(s.get("_t0", 0.0) * FPS), p.get("talking"))      # the beats of one line are one action
+        if self.key not in (None, key):
             if (p["loc"] - self.loc).length > 0.3:       # somewhere else (onto a chair): she starts there in her pose
-                self.x, self.v, self.jumps = {}, {}, []
-            elif abs(p["roll"] - self.roll) < 0.5:         # not while she gets up from lying on her arm
-                self.jumps.append([0.0, self.aim, aim])
+                self.x, self.v, self.fade = {}, {}, None
+            elif abs(p["roll"] - self.roll) > 0.5:         # she gets up from lying on her arm
+                self.fade = None
+            elif max(abs(aim[c] - self.aim[c]) for c in aim) > 0.1:
+                span = ARM_BLEND_S if p.get("calm") else min(ARM_BLEND_S, s.get("_T", s["n"] / FPS) / 3)
+                self.fade = [0.0, span, self.arms]
         self.key, self.loc, self.roll, self.aim = key, p["loc"].copy(), p["roll"], aim
-        for j in self.jumps:
-            u = smooth(j[0] / ARM_BLEND_S)
+        if self.fade:
+            self.fade[0] += 1.0 / FPS                      # one frame on already: a 2 fps storyboard shows the new pose
+            u = smooth(self.fade[0] / self.fade[1])
             for c in ARM_CHANNELS:
-                a, b = j[1][c], j[2][c]
-                opens = c.startswith("elbow") and b < a
-                p[c] += (a - b) * (1.0 - (math.sqrt(u) if opens else animlib.joint_u(c, a, b, u)))
-                if opens:
-                    p["raise" + c[-1]] += 0.3 * min(1.0, a - b) * math.sin(math.pi * math.sqrt(u))
-            j[0] += 1.0 / FPS
-        self.jumps = [j for j in self.jumps if j[0] < ARM_BLEND_S]
+                p[c] = lerp(self.fade[2][c], p[c], u)
+            if u >= 1.0:
+                self.fade = None
+        self.arms = {c: p[c] for c in ARM_CHANNELS}
 
-    def apply(self, p, seg):
-        """seg: which action this frame belongs to (its first frame)."""
-        self.ease_arms(p, seg)
+    def apply(self, p, s):
+        """s: the segment (action) this frame belongs to."""
+        self.ease_arms(p, s)
         # steps of at most 1/96 s whatever the frame rate: at 24 fps that's the old 4 per frame; a 2 fps storyboard
         # took 1/8 s steps, the 7 Hz springs blew up and she flew off the screen (only her shadow was left)
         steps = max(4, math.ceil(96 / FPS))
@@ -4957,7 +4959,7 @@ for who, tr in TRACKS.items():
             if was_down and not p.get("pitch"):
                 SM = Smoother()                  # on her feet at the cut: the springs would peel her off the floor
             was_down = bool(p.get("pitch"))
-            SM.apply(p, s["f0"])
+            SM.apply(p, s)
             if who == PRIMARY:
                 p["hat"] = shot.get("hat")
             if who == PRIMARY and shot.get("emote"):

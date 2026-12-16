@@ -82,6 +82,8 @@ def card_for(who, info, setting="", speaks=False):
     if not info.get("generated"):
         try:
             d = imported.crowd_def(kind, looks, setting) if imported.is_group(kind) else imported.match(kind, looks, setting)
+            if propgen.made_but_unwanted(d):
+                d = None
         except Exception:
             d = None
         st = None
