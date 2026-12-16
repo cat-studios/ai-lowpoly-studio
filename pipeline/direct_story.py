@@ -2059,6 +2059,27 @@ def place_objects(shots, cast):
                 s["at"] = e["to"]
 
 
+def point_at_things(shots, cast):
+    """"[point]" on a later line about a thing that stands on stage aims at it (it pointed out front, past the thing)."""
+    there, where = {}, None                        # who -> where it stands, the latest one last
+    for s in shots:
+        if s.get("set") and s["set"] != where:
+            there, where = {}, s["set"]
+        for e in s.get("events") or []:
+            there.pop(e.get("who"), None)          # gone, moving, in her hand - or somewhere new
+            if e.get("do") == "appear" and e.get("to") and not e.get("cutaway") and (cast.get(e.get("who")) or {}).get("type") != "person":
+                there[e["who"]] = e["to"]
+        if s.get("action") != "point" or s.get("at") or not there:
+            continue
+        said = " ".join(x.get("line") or "" for x in shots if x is s or s.get("beat_group") is not None
+                        and x.get("beat_group") == s["beat_group"])
+        at = next((to for who, to in reversed(there.items()) if named_in(who, said)), None)
+        if at is None and re.search(r"\b(it|it's|its|this|that|that's|these|those|here|there)\b", said, re.I):
+            at = list(there.values())[-1]
+        if at is not None:
+            s["at"] = at
+
+
 # One steady camera per script line (production 2026-12-07, "Why does her sauce taste better than mine?": brain rot
 # cut every 2 words and every beat got a different angle - wide, shake, dramatic, close-up, side in 3 seconds; high /
 # tiny / side shots landed mid-sentence; the user: "the camera angles should be adjusted"). Like the reference Reels:

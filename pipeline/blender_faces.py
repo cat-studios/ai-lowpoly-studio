@@ -85,9 +85,18 @@ def _imported(root, B):
         pts = [_under(o, root) @ v.co for o in meshes for v in o.data.vertices]
         cut = _neck([(p.x, p.z) for p in pts])
         pts = [p for p in pts if p.z >= cut]
-        pts += [B.Vector((p.x, p.y, cut)) for p in _outline(pts, B.Vector) for p in [B.Vector(p)]]
+        pts += [B.Vector((p.x, p.y, cut)) for p in map(B.Vector, _outline(pts, B.Vector))]
     pts = _outline(pts, B.Vector)
     return (lambda: root.matrix_world), pts, pts
+
+
+def _growing(sizes):
+    """How many of a shot's first samples show someone still growing in (under 90 % of the size they grow to)."""
+    on = next((i for i, s in enumerate(sizes) if s > 0.02 * max(sizes)), 0)
+    peak = next((i for i in range(on, len(sizes) - 1) if sizes[i + 1] <= sizes[i] * 1.02), len(sizes) - 1)
+    if on == 0 and sizes[0] >= 0.5 * sizes[peak]:                  # there from the start
+        return 0
+    return next(i for i in range(on, peak + 1) if sizes[i] >= 0.9 * sizes[peak])
 
 
 def measure(B, shot_cams, shot_info, models):
@@ -101,11 +110,12 @@ def measure(B, shot_cams, shot_info, models):
         info = next((s for s in shot_info if s["f0"] == f0), None)
         if info is None:
             continue
-        info["face"] = found = {}
+        found, sizes = {}, {}
         for fr in sorted({*range(f0, f1 + 1, step), f1}):
             B.scene.frame_set(fr)
             for who, (at, face, hair) in people.items():
                 m = at()
+                sizes.setdefault(who, []).append((fr - f0, m.to_scale().z))
                 see = lambda pts: [world_to_camera_view(B.scene, cam, m @ B.Vector(p)) for p in pts]   # noqa: E731
                 f = see(face)
                 if min(p.z for p in f) <= 0.02:                                                   # behind the camera
@@ -116,4 +126,8 @@ def measure(B, shot_cams, shot_info, models):
                     continue
                 hair_top = min(top, 1 - max(p.y for p in see(hair)))
                 found.setdefault(who, []).append([fr - f0, *(round(v, 4) for v in (l, hair_top, top, r, chin))])
+        info["face"] = {}
+        for who, got in found.items():                  # a guest popping up is no face yet: text dodged a dot at their feet
+            ready = sizes[who][_growing([s for _, s in sizes[who]])][0]
+            info["face"].update({who: [g for g in got if g[0] >= ready]})
     B.scene.frame_set(1)
