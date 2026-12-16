@@ -176,8 +176,13 @@ def txt2img(url, prompt, model, width=512, height=512, steps=20, cfg=6.5, seed=N
     graph = _graph(model, prompt, width, height, steps, cfg, seed, words)
     pid = _json(url, "/prompt", {"prompt": graph, "client_id": uuid.uuid4().hex})["prompt_id"]
     t0 = time.time()
-    while time.time() - t0 < timeout:
-        hist = _json(url, f"/history/{pid}", timeout=30)         # while it loads a model it answers nobody for over 10 s
+    while (left := timeout - (time.time() - t0)) > 0:
+        try:
+            hist = _json(url, f"/history/{pid}", timeout=max(1, min(30, left)))
+        except OSError as exc:                    # while it loads a model it answers nobody: only busy, the job goes on
+            if not isinstance(getattr(exc, "reason", exc), TimeoutError):
+                raise
+            hist = {}
         if pid in hist:
             outs = hist[pid].get("outputs", {})
             for node in outs.values():
