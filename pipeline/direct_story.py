@@ -2301,7 +2301,7 @@ def big_events(shots, cast=None):
         if kind in BUILT and not s.get("_set_cam"):
             s["camera"] = "wide"      # far enough to see it happen (a medium shot cut the explosion off, 2026-12-15)
         if not s.get("sfx"):
-            s["sfx"] = BIG_SFX[kind]
+            s["sfx"], s["sfx_auto"] = BIG_SFX[kind], True
         if kind in ("quake", "blast", "meteor"):
             s["move"] = "shake"
         if kind == "quake":
