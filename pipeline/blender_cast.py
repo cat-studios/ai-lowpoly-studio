@@ -60,9 +60,13 @@ def grow_mult(grows, fr):
     return m
 
 
+def grow_factor(e):
+    return float(e.get("factor") or (1.8 if e["do"] == "grow" else 0.5))
+
+
 def growth(evs):
     """The grow / shrink events of event_frames() as [(frame, frames, factor)]."""
-    return [(f, dur_frames(e, e["do"]), float(e.get("factor") or (1.8 if e["do"] == "grow" else 0.5)))
+    return [(f, dur_frames(e, e["do"]), grow_factor(e))
             for f, e in evs if e.get("do") in ("grow", "shrink")]
 
 
@@ -115,7 +119,7 @@ DEMO_GROW = 2.0  # a small thing is shown this much bigger than it is, between t
                  # 0.9 m barrel - production "What if clouds could be milked?")
 ANIMAL_MIN, ANIMAL_GROW = 0.3, 1.1    # a real animal is shown about life-size (a 0.3 m pigeon came up over her knee,
                  # 2026-12-16), a tiny one as big as still reads on a phone
-STOOD = {}      # who -> (position per frame, yaw per frame, size): where a thing's flying copy takes off from
+STOOD = {}      # who -> (position, yaw and scale per frame, size): where a thing's flying copy takes off from
 FOCUS = {}      # shot index -> where something arrives in that shot (cameras frame her and it together)
 DEMO_ON = {}    # shot index -> the frame the demo thing framed in it arrived (demo_focus: the newest one wins)
 LIVE = []       # demo things beside her: (position, radius, first frame, last frame) while they're on stage
@@ -911,7 +915,9 @@ def mid_height(shots, cast, si, at):
     held = info.get("held") or any(e.get("who") == who and e.get("do") == "hold" for s in shots for e in s.get("events") or [])
     h = float(d["height"])
     up = HOVER if d.get("motion") == "flyer" else 0.0
-    return up + h / 2 * thing_size(who, info, h, float(d.get("radius", 0.8)), held, log=lambda *_: None)
+    h *= math.prod(grow_factor(e) for s in shots[:si + 1] for e in s.get("events") or []
+                   if e.get("who") == who and e.get("do") in ("grow", "shrink"))
+    return up + h / 2 * thing_size(who, info, float(d["height"]), float(d.get("radius", 0.8)), held, log=lambda *_: None)
 
 
 def take_off(p0, f, n, r, cam):
@@ -952,7 +958,7 @@ def animate_thing(who, info, side):
         info.pop("demo", None)              # a person played by a model is never a demo thing: a speaking business
         #                                     man came out 0.9 m tall in the background (production, 2026-12-07)
     off = next((e["takes_off"] for _f, e in event_frames(who) if e.get("takes_off") in STOOD), None)
-    size = STOOD[off][2] if off else thing_size(who, info, height, radius, held_ever)     # (no jump in size as it takes off)
+    size = STOOD[off][3] if off else thing_size(who, info, height, radius, held_ever)     # (no jump in size as it takes off)
     r = radius * size
     shadow = B.make_shadow(max(0.2, r * 0.8), f"shadow_{who}")
     colors = [p.get("color", "#888888") for p in (d or {}).get("parts", [])][:4] or ["#888888"]
@@ -965,7 +971,7 @@ def animate_thing(who, info, side):
     yaw = 0.0
     # build a per-frame track: (loc, yaw, tilt, scale)
     cur = 1
-    plan, cut_plan, holds, drops, took = [], [], [], set(), {}       # took: the frames it takes off at -> its yaw then
+    plan, cut_plan, holds, drops, took = [], [], [], set(), {}       # took: the frames it takes off at -> its yaw, how grown
     for f, e in evs:
         verb = e.get("do", "enter")
         f = max(f, cur)
@@ -973,15 +979,17 @@ def animate_thing(who, info, side):
                 and len(e["to"]) >= 2:
             # a spot the director chose is checked for everything, not only demo things: an actor's dragon (not a
             # demo) took its spot 1.15 m beside her unchecked, with a 2.2 m radius
-            f_end = next((f2 for f2, e2 in evs if f2 > f and e2.get("do") in ("vanish", "exit", "hold")), B.TOTAL)
+            f_end = next((f2 for f2, e2 in evs if f2 > f and e2.get("do") in ("vanish", "exit", "hold", "fly_by")), B.TOTAL)
             tgt = demo_spot(who, e, f, f_end, r)
         else:
             tgt = spot(e, f, side, r) if (verb in ("enter", "crash_in", "fall", "appear") or e.get("to"))                 else pos.copy()
-        at, yaw0, _s = STOOD.get(e.get("takes_off")) or ({}, {}, 0)
+        at, yaw0, scales, _s = STOOD.get(e.get("takes_off")) or ({}, {}, {}, 0)
+        while scales.get(f, 0) > 1e-3 and f < B.TOTAL:       # the standing one is still arriving: never two at once
+            f += 1
         at = at.get(max(1, f - 1)) or (pos if present and not (plan and plan[-1][2] == "hold") else None)
         if verb == "fly_by" and at and at.z > -10 and not e.get("cutaway"):     # (AWAY is far below the floor)
             # it stands on stage: it flies up from there (it vanished, and half a second later crossed from the other side)
-            p0, took[f] = at.copy(), yaw0.get(max(1, f - 1))
+            p0, took[f] = at.copy(), (yaw0.get(max(1, f - 1)), scales.get(max(1, f - 1), size) / size)
             p1 = take_off(p0, f, dur_frames(e, verb), r, B.SHOTS[e["_si"]].get("camera"))
         elif verb == "fling":                     # thrown from beside her across the room (Party chaos); physics
             frm = e.get("from") or ("left" if side > 0 else "right")      # (blender_physics) takes it from there
@@ -1031,7 +1039,7 @@ def animate_thing(who, info, side):
         bool(start) or (evs and first not in ("enter", "crash_in", "fall", "fly_by", "fling", "appear", "hold")), 0.0
     pi = 0
     down = 0.0                            # tipped over (tip_over): it stays lying on its side
-    seen_at, seen_yaw = {}, {}            # where it is each frame (a speaking imported person needs a camera track)
+    seen_at, seen_yaw, seen_size = {}, {}, {}        # where it is each frame (a speaking imported person needs a camera track)
     # (a cutaway's camera frames the spot itself: no hovering out of it)
     move = body_motion(root, d, height * size, 0.0 if any(c[1] != "fly_by" for c in cut_plan) or any(
                            e.get("takes_off") for _f, e in evs) else HOVER,
@@ -1077,7 +1085,7 @@ def animate_thing(who, info, side):
             elif verb == "tip_over":        # falls onto its side, bounces once, stays down
                 roll = TIP_DOWN * (ease_in(min(1.0, u / 0.75)) if u < 0.75 else 1 - 0.12 * math.sin((u - 0.75) / 0.25 * math.pi))
             elif verb == "fly_by" and f in took:       # up first, then away faster and faster, turning as it goes
-                a, go = yaw if took[f] is None else took[f], ease_in(u)
+                a, go, sc = yaw if took[f][0] is None else took[f][0], ease_in(u), took[f][1]
                 loc = Vector((lerp(p0.x, p1.x, go), lerp(p0.y, p1.y, go), lerp(p0.z, p1.z, ease_out(u))))
                 ry = a + ((travel - a + math.pi) % math.tau - math.pi) * B.smooth(min(1.0, u / 0.25))
                 tilt = -0.25 * math.sin(u * math.pi)
@@ -1107,12 +1115,12 @@ def animate_thing(who, info, side):
         root.location = loc
         root.rotation_euler = (tilt, roll, ry)
         root.scale = (max(sc * size, 1e-4),) * 3
-        seen_at[fr], seen_yaw[fr] = loc.copy(), ry
+        seen_at[fr], seen_yaw[fr], seen_size[fr] = loc.copy(), ry, sc * size
         for path in ("location", "rotation_euler", "scale"):
             root.keyframe_insert(path, frame=fr)
         shadow["r"] = max(0.2, r * 0.8) * max(sc, 1e-4)
         B.write_shadow(shadow, loc if vis else AWAY, fr, base_z=0.0 if vis else AWAY.z)
-    STOOD[who] = (seen_at, seen_yaw, size)
+    STOOD[who] = (seen_at, seen_yaw, seen_size, size)
     # what it really looks like on screen: a sprite's drawn height and width, else the shape's size
     if d and d.get("sprite") and (not d.get("parts") or d.get("complex")):     # shown as its 2D sprite
         asp = float(d.get("sprite_aspect", 1.0))

@@ -926,31 +926,6 @@ def fit_chunks(words, chunks, room):
     return out
 
 
-MIN_SHOWN = 0.12       # seconds a caption group is on screen at least
-SAY_CHAR = 0.06        # seconds one letter takes to say, about: how long a group stays whose own time is missing
-
-
-def chunk_starts(starts, weights, end):
-    """When each caption group of a line comes on, so that no two are ever drawn over each other: one said faster than
-    MIN_SHOWN keeps the next one waiting that long, one without a time of its own (Whisper missed "See?" and gave
-    "Already" its start) gets its share by word length, and none comes on too late to be seen before the shot's `end`.
-    Every other start is left alone."""
-    n = len(starts)
-    said = [min(s, max(0.0, end - MIN_SHOWN * (n - k))) for k, s in enumerate(starts)]
-    t, i = list(said), 0
-    while i < n:
-        j = i + 1                                      # i .. j - 1 share the time up to the next good start
-        while j < n and t[j] - t[i] < MIN_SHOWN * (j - i) - 1e-6:
-            j += 1
-        for k in range(i, j - 1):
-            rem, left = (t[j] if j < n else end) - t[k], j - k
-            low = min(MIN_SHOWN, rem / left)
-            share = min(weights[k] * SAY_CHAR, rem * weights[k] / sum(weights[k:j])) if said[k + 1] - said[k] < 0.04 else 0.0
-            t[k + 1] = t[k] + min(max(low, share, said[k + 1] - t[k]), rem - low * (left - 1))
-        i = j
-    return t
-
-
 def key_word(words, chunk):
     """The word of a caption group shown yellow in the highlight style: like the hook word (the longest word that
     says something), None when the group is only small words."""
@@ -1362,14 +1337,14 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
         else:
             keys = set()
         if wt:
-            on = chunk_starts([wt[c[0]] for c in chunks], [sum(weights[k] for k in c) for c in chunks],
+            on = sentence_text.chunk_starts([wt[c[0]] for c in chunks], [sum(weights[k] for k in c) for c in chunks],
                               min(shot_end - start, shot["talk"] + 0.35))
         for ci, chunk in enumerate(chunks):
             dur = shot["talk"] * sum(weights[k] for k in chunk) / total_w
             last = chunk[-1] == len(words) - 1
             if wt:                     # shown as the first word is said, until the next group's first word
                 t = start + on[ci]
-                dur = on[ci + 1] - on[ci] if not last else max(MIN_SHOWN, shot["talk"] - on[ci])
+                dur = on[ci + 1] - on[ci] if not last else max(sentence_text.MIN_SHOWN, shot["talk"] - on[ci])
             end = min(shot_end, t + dur + (0.35 if last else 0))
             parts = []
             big = hook and hook[0] == si and hook[1] in chunk

@@ -197,6 +197,41 @@ def _moves(words, height, a, b, cuts, boxes, W, H, hair, bottom):
     return out
 
 
+MIN_SHOWN = 0.12       # seconds a caption group is on screen at least
+SAY_CHAR = 0.06        # seconds one letter takes to say, about: how long a group stays whose own time is missing
+
+
+def chunk_starts(starts, weights, end):
+    """When each caption group of a line comes on, so that no two are ever drawn over each other: one said faster than
+    MIN_SHOWN keeps the next one waiting that long, one without a time of its own (Whisper missed "See?" and gave
+    "Already" its start) gets its share by word length, and none comes on too late to be seen before the shot's `end`.
+    Every other start is left alone."""
+    n = len(starts)
+    said = [min(s, max(0.0, end - MIN_SHOWN * (n - k))) for k, s in enumerate(starts)]
+    t, i = list(said), 0
+    while i < n:
+        j = i + 1                                      # i .. j - 1 share the time up to the next good start
+        while j < n and t[j] - t[i] < MIN_SHOWN * (j - i) - 1e-6:
+            j += 1
+        for k in range(i, j - 1):
+            rem, left = (t[j] if j < n else end) - t[k], j - k
+            low = min(MIN_SHOWN, rem / left)
+            share = min(weights[k] * SAY_CHAR, rem * weights[k] / sum(weights[k:j])) if said[k + 1] - said[k] < 0.04 else 0.0
+            t[k + 1] = t[k] + min(max(low, share, said[k + 1] - t[k]), rem - low * (left - 1))
+        i = j
+    return t
+
+
+def _timed(blocks, end):
+    """Blocks that leave the moment they come on (Whisper gave "Number" and "2:" one time) get a moment of their own."""
+    starts = [b[0]["t"] for b in blocks]
+    if all(a < b for a, b in zip(starts, starts[1:] + [end])):
+        return blocks
+    on = chunk_starts([t - starts[0] for t in starts], [sum(len(w["text"]) + 2 for w in b) for b in blocks], end - starts[0])
+    return [[{**w, "t": max(w["t"], starts[0] + t) if k else starts[0] + t} for k, w in enumerate(b)]
+            for b, t in zip(blocks, on)]
+
+
 def _place(items, end, cuts, boxes, W, H, font):
     """A script line's blocks and where they sit: [(words, [(from, to, top)])]. The whole line keeps one place; without
     one each block gets its own; then a block may move at a camera cut; then fewer words at once."""
@@ -206,6 +241,8 @@ def _place(items, end, cuts, boxes, W, H, font):
     tries.append(("cut", 1, False, (SIZES[-1][0],) * 2, EDGE))          # eyes only: one plain row, under her chin
     for how, rows, hair, sizes, bottom in tries:
         blocks = _blocks(items, W, H, font, sizes, rows)
+        if how != "line":
+            blocks = _timed(blocks, end)
         ends = [b[0]["t"] for b in blocks[1:]] + [end]
         parts = [(*_layout(b, W, H, font, sizes), b[0]["t"], e) for b, e in zip(blocks, ends)]
         if how == "line":
