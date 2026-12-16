@@ -289,18 +289,14 @@ def episode_path(eid):
 def run_weekly_plan(plan=None, label="WEEKLY PLAN", mark=True):
     """Start a batch of fresh ideas now (the weekly plan's settings unless `plan` says otherwise; + Postiz drafts when
     Postiz is set up and the plan wants them). mark=False: this batch doesn't count as this week's plan (idle
-    auto-make). None if there are no unused ideas."""
+    auto-make). A kind no unused idea suits gets a topic of its own (weekly.pick)."""
     import ideas as IDB
     import weekly
-    cfg = S.load_settings()
+    import autopick
+    cfg, recent = S.load_settings(), autopick.recent_kinds()
     spec = weekly.spec_for(plan if plan is not None else (cfg.get("plan") or {}), IDB.load(),
                            f"http://127.0.0.1:{SERVER_INFO.get('port', 8765)}",
-                           bool((cfg.get("postiz") or {}).get("url")))
-    if not spec["ideas"]:
-        logs.event(f"{label}: no unused ideas - nothing made")
-        if mark:
-            weekly.mark_ran()
-        return None
+                           bool((cfg.get("postiz") or {}).get("url")), recent=recent)
     f = ROOT / "build" / "series" / f"{stamp()}-weekly.json"
     f.parent.mkdir(parents=True, exist_ok=True)
     f.write_text(json.dumps(spec), encoding="utf-8")
@@ -313,13 +309,11 @@ def run_weekly_plan(plan=None, label="WEEKLY PLAN", mark=True):
 
 
 def run_idle_batch(cfg):
-    """An idle batch: `count` videos, each a random video (the 🎲 cards, randomvid.py) with `random_chance` %, else one
-    of the fresh ideas (weekly.pick). Old trending ideas are refreshed first and waited for, as the weekly plan does.
-    Never reaches Postiz, and doesn't count as the week's plan."""
-    import random
+    """An idle batch: `count` videos, each of a kind made least lately on an idea that suits it (weekly.pick), with
+    `random_chance` % in a random place, mood and time (the 🎲 cards, randomvid.py). Old trending ideas are refreshed first
+    and waited for, as the weekly plan does. Never reaches Postiz, and doesn't count as the week's plan."""
+    import autopick
     import ideas as IDB
-    import randomvid
-    import templates
     import weekly
     db = IDB.load()
     if time.time() - float(db.get("fetched") or 0) > 12 * 3600:
@@ -329,32 +323,10 @@ def run_idle_batch(cfg):
             time.sleep(15)
         db = IDB.load()
     count = max(1, min(3, int(cfg.get("count", 1))))
-    chance = max(0, min(100, int(cfg.get("random_chance", 50))))
-    import autopick
-    plan = {"count": count, "length": (S.load_settings().get("plan") or {}).get("length", "medium"), "drafts": False}
-    kinds, recent = list(templates.TEMPLATES), autopick.recent_kinds()
-    # the kinds least used lately first (76 of 158 auto-made videos were What if, 2026-12-03)
-    spec = weekly.spec_for(plan, db, f"http://127.0.0.1:{SERVER_INFO.get('port', 8765)}", False,
-                           rank=autopick.ranked_kinds(kinds, recent))   # + what your numbers say (learn.py)
-    ideas = list(spec["ideas"])
-    items = []
-    import story_editor
-    for _ in range(count * story_editor.CANDIDATES):      # all written, the best `count` rendered (batch.py "best")
-        if ideas and random.random() * 100 >= chance:
-            items.append(ideas.pop(0))
-        else:   # a random video's topic is a fresh idea too (Reddit first) - the topic cards only when none is left
-            items.append(randomvid.item(template_ids=kinds, idea=ideas.pop(0) if ideas else None))
-    # a regular guest now and then (the one who fits the topic), a fitting set reused most of the time
-    autopick.plan_items(items, weekly.regulars(), cfg.get("guest_chance", 40), cfg.get("new_set_chance", 30),
-                        co_star_chance=cfg.get("co_star_chance", 25))
-    for it in items:
-        if it.get("random"):                       # a random video's kind: the least used lately (a chat needs a guest)
-            allowed = [k for k in kinds if k not in randomvid.NEEDS_CO_STAR or it.get("regulars") or it.get("co_stars")]
-            it["template"] = autopick.pick_kind(allowed, recent)
-            recent.insert(0, it["template"])
-    spec["ideas"] = weekly.roll_brainrot(items, cfg.get("brainrot_chance", 0))   # 🧠 by chance (Settings)
-    spec["calendar"] = weekly.calendar_for(cfg)            # 📅 finished ones go on the post calendar (Settings)
-    spec["calendar_skip_warn"] = bool(cfg.get("calendar_skip_warn", True))
+    # (cfg: its random card, guest, set, co-star and brain rot chances, 📅 the post calendar)
+    plan = {"random_chance": 50, **cfg, "count": count, "length": (S.load_settings().get("plan") or {}).get("length", "medium"), "drafts": False}
+    spec = weekly.spec_for(plan, db, f"http://127.0.0.1:{SERVER_INFO.get('port', 8765)}", False, recent=autopick.recent_kinds())
+    items = spec["ideas"]
     f = ROOT / "build" / "series" / f"{stamp()}-idle.json"
     f.parent.mkdir(parents=True, exist_ok=True)
     f.write_text(json.dumps(spec), encoding="utf-8")
@@ -477,14 +449,24 @@ def idle_loop():
 
 
 def plan_loop():
-    """Every 5 minutes: is it time for the weekly plan? (the ideas are refreshed first when they're old)"""
+    """Every 5 minutes: is it time for the weekly plan? (the ideas are refreshed first when they're old). Like auto-make it
+    waits while the disk has less than IDLE_MIN_FREE_GB free."""
     import ideas as IDB
     import weekly
+    low_disk = False
     while True:
         time.sleep(300)
         try:
             if not weekly.due(S.load_settings().get("plan") or {}, weekly.state()):
                 continue
+            free_gb = shutil.disk_usage(ROOT).free / 1e9
+            if free_gb < IDLE_MIN_FREE_GB:
+                if not low_disk:
+                    logs.event(f"WEEKLY PLAN paused: only {free_gb:.1f} GB free (needs {IDLE_MIN_FREE_GB} GB) - "
+                               "Settings -> Free up disk space")
+                low_disk = True
+                continue
+            low_disk = False
             db = IDB.load()
             if time.time() - float(db.get("fetched") or 0) > 12 * 3600:      # old ideas: get today's first
                 fetch = submit(Job("ideas", "Trending ideas (weekly plan)",

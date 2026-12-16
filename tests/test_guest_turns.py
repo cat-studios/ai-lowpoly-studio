@@ -5,6 +5,7 @@ import math
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
 import blender_people as P  # noqa: E402
@@ -45,6 +46,11 @@ class Turning(unittest.TestCase):
         self.assertAlmostEqual(math.degrees(y[-1]), 190, 3)         # (-170: no jump in the number either)
         self.assertLess(biggest_step(y), 4)
 
+    def test_half_a_circle_is_no_spin(self):
+        y = play(P.Turn(FPS), [(0, 5, False), (180, 40, False)])
+        self.assertLess(biggest_step(y), 10.5)                      # (22 a frame, 24 on top of the arrival's own turn)
+        self.assertAlmostEqual(math.degrees(y[5 + 27]), 180, 3)     # there in 0.9 s
+
     def test_settled_after_a_hug(self):
         y = play(P.Turn(FPS), [(-66, 20, False), (30, 5, True)])
         self.assertAlmostEqual(math.degrees(y[20]), 30, 6)
@@ -73,11 +79,44 @@ class Skeletons(unittest.TestCase):
         self.assertIsNone(P.bones_of([b for b in BODY if "Arm" not in b]))                      # a mech: no arms
         self.assertIsNone(P.bones_of([]))
 
+    def test_swapped_gestures_exist(self):
+        import catalog
+        self.assertEqual(set(P.SWAP) | set(P.SWAP.values()) - set(catalog.BUILTIN_ANIMS), set(P.SWAP))
+        self.assertFalse(set(P.SWAP) & set(P.SWAP.values()))
+
     def test_fingers(self):
         self.assertEqual(P.finger_of("Pinky2.R"), ("Little", "R"))
         self.assertEqual(P.finger_of("Fingers.L"), ("Middle", "L"))
         for n in ("Index3.L_end", "Index4.L", "Wrist.L", "MiddleHand.L"):
             self.assertIsNone(P.finger_of(n))
+
+
+class Picked(unittest.TestCase):
+    """Who may be picked as a guest, and which actors move."""
+    def setUp(self):
+        import imported
+        self.IM = imported
+        names = ("Female Sitting", "Female Running", "Female PickingUp", "Female Standing Hips")
+        pack = {"id": "x", "name": "Posed", "models": [
+            {"id": n, "name": n, "status": "ok", "category": "People", "file": "x.fbx", "format": "fbx", "height": 1.7,
+             "width": 0.6, "depth": 0.4} for n in names]}
+        for m, cat in (("wall", "Building parts"), ("Dragon", "Fantasy & creatures")):
+            pack["models"].append(dict(pack["models"][0], id=m, name=m, category=cat))
+        patcher = mock.patch.object(imported, "packs", lambda *a, **k: [pack])
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_nobody_frozen_in_a_pose(self):
+        for who in ("mom", "seated woman", "running woman"):
+            self.assertEqual(self.IM.person_def(who)["name"], "Female Standing Hips", who)
+
+    def test_unless_the_script_names_that_model(self):
+        self.assertEqual(self.IM.person_def("female_running")["name"], "Female Running")
+
+    def test_a_wall_stands_still(self):
+        import actors
+        still = {m: actors.imported_def({"id": "a", "model_id": m}).get("still") for m in ("wall", "Dragon", "Female Sitting")}
+        self.assertEqual(still, {"wall": True, "Dragon": False, "Female Sitting": False})
 
 
 if __name__ == "__main__":

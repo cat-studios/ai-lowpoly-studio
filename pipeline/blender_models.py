@@ -185,16 +185,19 @@ def face_front(objs, log=print):
     chest = [p for p in pts if lo + 0.55 * h < p.z < lo + 0.8 * h] or pts
     ex = max(p.x for p in chest) - min(p.x for p in chest)
     ey = max(p.y for p in chest) - min(p.y for p in chest)
-    side_on = ey > ex * 1.2                       # the shoulders run along Y: it faces +X or -X
-    ax = "x" if side_on else "y"
+    legs = [p for p in pts if lo + 0.08 * h <= p.z <= lo + 0.3 * h] or pts
+    lx, ly = max(p.x for p in legs) - min(p.x for p in legs), max(p.y for p in legs) - min(p.y for p in legs)
+    # the shoulders and the legs run along Y (one alone was fooled by a round helmet, a long beard): it faces +X
+    # shortcut: every side-on model in the library faces +X, look again (front or back) for a pack that faces -X
+    side_on = ey * ly > 1.44 * ex * lx
     # measured from the legs: from the middle of the whole body a hat, long hair or a raised arm decided it, and 7 of the
     # library's 43 people without a skeleton stood with their back to the camera (2026-12-16)
     def middle(a, b):
-        v = [getattr(p, ax) for p in pts if lo + a * h <= p.z < lo + b * h]
+        v = [p.y for p in pts if lo + a * h <= p.z < lo + b * h]
         return (max(v) + min(v)) / 2 if v else 0.0
     fwd = middle(0.0, 0.05) - middle(0.1, 0.4)              # toes point to the front
     if side_on:
-        angle = -math.pi / 2 if fwd > 0 else math.pi / 2    # +X front -> turn to -Y ; -X front -> turn to -Y
+        angle = -math.pi / 2
     else:
         angle = math.pi if fwd > 0.02 * h else 0.0          # it faces +Y (its back to the camera)
     if not angle:

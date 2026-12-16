@@ -3,13 +3,19 @@ skeleton is which (bones_of), so blender_build.ModelRig can play every animation
 import math
 import re
 
-TURN_S = 0.4                       # seconds a guest takes to turn to someone or back
+TURN_S = 0.4                       # seconds a guest takes for a turn of up to TURN_A radians; a bigger one takes longer
+TURN_A = 1.4
 # our name -> the bone's name in a pack; shortcut: every rigged person in the library is Quaternius-made, so only their
 # names are here - add the next maker's beside them
 NAMES = {"hips": ("Body",), "spine": ("Abdomen",), "chest": ("Torso",), "neck": ("Neck",), "head": ("Head",),
          "arm": ("UpperArm.",), "forearm": ("LowerArm.",), "hand": ("Wrist.", "Palm."),
          "leg": ("UpperLeg.",), "knee": ("LowerLeg.",), "foot": ("Foot.",)}
 NOT_NEEDED = {"handL", "handR"}
+# gestures at the face that ended at the throat on someone whose head starts HIGH_HEAD arm lengths above the shoulders
+# (the modular men 0.37; her, the Animated Men and Women 0.27) -> one with the same meaning that reads
+HIGH_HEAD = 0.32
+SWAP = {"facepalm": "shake_head", "scratch_head": "shrug", "neck_rub": "shrug", "look_far": "look_around", "sob": "sad",
+        "giggle": "laugh", "giddy": "celebrate", "beg": "shrug", "swoon": "celebrate", "yoga_tree": "stretch"}
 
 
 def bones_of(names):
@@ -37,6 +43,7 @@ class Turn:
 
     def __init__(self, fps):
         self.frames, self.yaw, self.off, self.k = max(1, round(TURN_S * fps)), None, 0.0, 0
+        self.n = self.frames
 
     def step(self, want, fresh=False, settled=False):
         """settled: nobody saw them turn (they come on, a hug or a fall ended with its shot) - they stand there already."""
@@ -44,8 +51,9 @@ class Turn:
             self.off = 0.0
         elif fresh:
             self.off, self.k = (self.yaw - want + math.pi) % math.tau - math.pi, 0
+            self.n = max(self.frames, round(self.frames * abs(self.off) / TURN_A))     # (half a circle in 0.4 s was a spin)
         self.k += 1
-        u = min(1.0, self.k / self.frames)
+        u = min(1.0, self.k / self.n)
         out = want + self.off * (1 - u * u * (3 - 2 * u))
         if self.yaw is not None:
             out += math.tau * round((self.yaw - out) / math.tau)       # (179 -> 181, never 179 -> -179)

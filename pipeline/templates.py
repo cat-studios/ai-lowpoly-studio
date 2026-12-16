@@ -26,8 +26,10 @@ TEMPLATES = {
         "title_starts": ["How does", "How do", "What happens inside", "How can"],
         "title_hint": "how one real machine, body part or natural thing works inside",
         "script": ("This is an explainer: she shows how ONE real thing works, step by step, with a model of it beside "
-                   "her. Start with [show: thing] (one word), then [show: thing open] when you talk about the inside, "
-                   "and [show: thing part] for close-ups of the parts that matter. Say what each part DOES in plain "
+                   "her. Choose the ONE solid object the title is most about and call it by its plain name (with _ "
+                   "between two words). Start with [show: <that object's name>], then [show: <the same name> open] when "
+                   "you talk about the inside, and [show: <the same name> <a part's name>] for close-ups of the parts "
+                   "that matter. Say what each part DOES in plain "
                    "words, in the order it happens (\"the chain lifts the flap\", \"the water drains\"). Keep the facts "
                    "true and simple, add a joke or two, and end with a short fun wrap-up after [show: off]."),
         "tone": "excited",
@@ -251,7 +253,8 @@ TEMPLATES = {
                    "\"history\" about how humans used to live (from the far future, looking back at our ordinary "
                    "habits - always clearly a joke, gentle, never mean, no real brands or people); the other asks "
                    "short curious questions and reacts in a cute, over-the-top way (\"That's so fluff!\"). If a "
-                   "co-star is in the video, they take turns with Name: lines; alone, she tells it to the viewer. "
+                   "co-star is in the video, they take turns and every line the co-star says "
+                   "starts with who they are and a colon; alone, she tells it to the viewer. "
                    "Short lines. No walking or camera words (they walk the whole time), no scene changes. The last "
                    "line is a sweet little punchline between them."),
         "tone": "cute and funny",
@@ -332,8 +335,8 @@ TEMPLATES = {
         "script": ("This is a DUO VIBE video: two close friends hanging out in a dreamy, trippy pattern world - "
                    "more movement and mood than talking. Very short lines (2-7 words): teasing, flirty banter, "
                    "inside jokes, little dares, sweet moments (a hug, a cheek kiss, leaning on each other). Drinks or "
-                   "a smoke are fine if they fit. If a co-star is in the video they say about half the lines with "
-                   "Name: lines; alone, she talks to the viewer like her best friend. No scene changes, no camera "
+                   "a smoke are fine if they fit. If a co-star is in the video they say about half the lines and each of "
+                   "those starts with who they are and a colon; alone, she talks to the viewer like her best friend. No scene changes, no camera "
                    "words. The last line calls back to the first."),
         "tone": "flirty and chill",
         "lines": (6, 9),
@@ -362,8 +365,8 @@ TEMPLATES = {
                    "or event, hold nothing: open on the legend's boldest claim about them - never put a person or a "
                    "body part in a jar. The lore stays about the title's subject and what it's really known for. Once, on the line where the lore names its big word, add "
                    "[card: WORD] (one or two words: the name of the legend) - it flashes up full screen. Each line "
-                   "is a new chapter of the lore. If a co-star is in the video they doubt it, gasp or add to the lore "
-                   "with Name: lines. The last line brings it back to today with a punchline. No scene changes "
+                   "is a new chapter of the lore. If a co-star is in the video they doubt it, gasp or add to the lore, "
+                   "and every line they say starts with who they are and a colon. The last line brings it back to today with a punchline. No scene changes "
                    "(every line already gets a new place), no camera words."),
         "tone": "deadpan and dramatic",
         "lines": (8, 11),
@@ -387,7 +390,8 @@ TEMPLATES = {
         "title_starts": ["When your", "Me and my", "POV: your", "Us after", "When she says"],
         "title_hint": "a cute, absurd moment between two close friends or a couple on the sofa",
         "script": ("This is a COUCH DATE: two characters sitting close together on a sofa, being silly and sweet "
-                   "with each other. They talk TO EACH OTHER (not to the viewer) with Name: lines, about half each. "
+                   "with each other. They talk TO EACH OTHER (not to the viewer) about half the lines each, "
+                   "and every line the other one says starts with who they are and a colon. "
                    "Very short lines (2-9 words): a whimsical idea one of them is obsessed with (a made-up theory, a "
                    "game, 'magical thinking'), teasing, pet names, playful confusion. Touch words make them touch: "
                    "'boop' = a poke on the cheek, 'good girl / head pat' = a head pat, 'come here / cuddle' = they "

@@ -638,6 +638,8 @@ def animate_person(who, info, side, model=None):
     turn, phase = blender_people.Turn(B.FPS), zlib.crc32(who.encode()) % 97 / 10      # (no two guests breathe in step)
     turned = True                                 # the first frame, and after a turn that ends with its shot
     for s in segs:
+        if model and R.high_head:
+            s["anim"] = blender_people.SWAP.get(s["anim"], s["anim"])
         T = s["n"] / B.FPS
         settled = turned or not s["present"]
         turned = "hug_yaw" in s or s["anim"] == "trip" or not s["present"] or s.get("gone_after")
@@ -672,9 +674,6 @@ def animate_person(who, info, side, model=None):
                 p["loc"] = s["p0"].lerp(s["p1"], u) + Vector((0, 0, 1.3 * math.sin(u * math.pi)))
                 p["yaw"] = s["y0"] + math.tau * 1.5 * u
                 p["roll"] = 1.2 * math.sin(u * math.tau)
-            if s["anim"] in B.MOVE_ANIMS and t > T - 0.35 \
-                    and not (s.get("_mid") or s.get("gone_after")):                  # turn to her when arriving
-                p["yaw"] = B.lerp_angle(p["yaw"], facing(p["loc"], fr), B.smooth((t - (T - 0.35)) / 0.35))
             # every beat used to start again from the way they last walked: 47-66 degrees back at each cut (2026-12-16)
             p["yaw"] = turn.step(p["yaw"], k == 0 or fr in cuts, settled and k == 0)
             B.apply_expression(p, s.get("expr") or B.ANIM_EXPR.get(s["anim"], "neutral"))
@@ -976,7 +975,7 @@ def take_off(p0, f, n, r, cam):
     return next((p for p in ways if all(_seg_dist(q, p0, p) > r + PERSON_R for q in busy)), ways[0])
 
 
-THING_TURNS = {"enter", "exit", "crash_in", "fly_by", "fling", "spin"}      # verbs with a direction of their own
+THING_TURNS = {"enter", "walk_to", "run_to", "sneak_to", "exit", "crash_in", "fly_by", "fling", "spin"}      # verbs with a direction of their own
 
 
 def whole_body(who, fr, walking):
@@ -1020,7 +1019,7 @@ def animate_thing(who, info, side):
     off = next((e["takes_off"] for _f, e in event_frames(who) if e.get("takes_off") in STOOD), None)
     size = STOOD[off][3] if off else thing_size(who, info, height, radius, held_ever)     # (no jump in size as it takes off)
     r = radius * size
-    person = bool((d or {}).get("person") or info.get("actor"))
+    person = bool((d or {}).get("person") or info.get("actor")) and not (d or {}).get("still")
     arm = next((o for o in root.children_recursive if o.type == "ARMATURE"), None) if person else None
     bones = blender_people.bones_of(arm.data.bones.keys()) if arm else None
     if bones and all(e.get("do", "enter") in PERSON_VERBS or e["do"] in B.ANIMS for _f, e in event_frames(who)):
@@ -1128,7 +1127,7 @@ def animate_thing(who, info, side):
             u = min(1.0, (fr - f) / n)
             vis = True
             travel = yaw_to(p0, p1, yaw) if (p1 - p0).length > 1e-3 else yaw
-            if verb == "enter":
+            if verb in ("enter", "walk_to", "run_to", "sneak_to"):
                 loc, ry = p0.lerp(p1, ease_out(u)), travel
             elif verb == "exit":
                 loc, ry = p0.lerp(p1, ease_in(u)), travel
