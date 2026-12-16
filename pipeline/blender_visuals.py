@@ -243,7 +243,7 @@ def solids(recipe, surface):
             continue
         pts = [c for part in d.get("parts") or [] for c in _corners(part)]
         if not pts:                                      # a built-in prop or an imported model: its footprint
-            r, high = float(d.get("radius") or setgen.PROPS.get(p["kind"]) or 0), float(d.get("height") or 1.2)
+            r, high = float(d.get("radius") or setgen.PROPS.get(p["kind"]) or 0), float(d.get("height") or 2.0)
             pts = [(x, y, h) for x in (-r, r) for y in (-r, r) for h in (0, high)] if r else [(0, 0, 0)]
         c, s = math.cos(float(p.get("rot") or 0)) * k, math.sin(float(p.get("rot") or 0)) * k
         us, ns = zip(*(local(surface, p["pos"][0] + x * c - y * s, p["pos"][1] + x * s + y * c) for x, y, _ in pts))
@@ -265,11 +265,20 @@ def _seen(cam, left, right, n, low, high):
     return 0.5 + side + (left - at) / s, (z - high) / s * FRAME + up, 0.5 + side + (right - at) / s, (z - low) / s * FRAME + up
 
 
-def view(w, low, high, her, heads=(), blocks=(), far=11.0):
-    """The camera for a surface w wide, from low to high, and whoever speaks: {u, n, z: where it is (local()), lens, shift and side: how
-    far the picture is moved down and right in shares of the frame, score}, level and straight at the surface so nothing leans. All of the surface and her from head to hips are in the picture, her
-    head beside or under it if that can be. her: (u, n, top of the head, hips); heads: the others' (u, n, top); blocks:
-    things(); far: the farthest it may go."""
+def in_front(surface, x, y, radius):
+    """Would someone at this floor point stand in front of a low board or screen with a picture on it?"""
+    if not surface or surface["pos"][2] - surface["h"] / 2 > HEAD:
+        return False
+    u, n = local(surface, x, y)
+    return n > 0 and abs(u) < surface["w"] / 2 + radius
+
+
+def view(w, low, high, her, heads=(), blocks=(), far=11.0, other=None):
+    """The camera for a surface w wide, from low to high, and whoever speaks: {u, n, z: where it is (local()), lens, shift and
+    side: how far the picture is moved down and right in shares of the frame, score}, level and straight at the surface so
+    nothing leans. All of the surface and her from head to hips are in the picture, her head beside or under it if that can be.
+    her: (u, n, top of the head, hips); heads: the others' (u, n, top); blocks: things(); far: the farthest it may go; other:
+    the u of a camera this one has to differ from."""
     u, n, top, hip = her
     least, most, found = n + 1.3, max(n + 1.3, min(far, n + 7)), []
     for step in range(12):
@@ -281,7 +290,10 @@ def view(w, low, high, her, heads=(), blocks=(), far=11.0):
             if not 24 <= lens <= 90:
                 continue
             spots = []
-            for at in (u * f for f in (1, 0.5, 0, -0.5, -1, -1.5)):      # seen from the other side she's less in front of it
+            # seen from the other side she's less in front of it
+            for at in (u * f + e for f in (1, 0.5, 0, -0.5, -1, -1.5) for e in ((0,) if other is None else (-0.8, 0.8))):
+                if other is not None and abs(at - other) < 0.5:
+                    continue
                 left, right = min((-w / 2 - 0.1 - at) / wide, (u - 0.3 - at) / wide / k), max((w / 2 + 0.1 - at) / wide, (u + 0.3 - at) / wide / k)
                 if right - left <= 0.96 and abs(left + right) < 0.6:
                     spots.append((at, -(left + right) / 2))
@@ -289,15 +301,20 @@ def view(w, low, high, her, heads=(), blocks=(), far=11.0):
                 up = TOP - min((z - high) / tall, (z - top) / (tall * k))
                 if (z - hip) / (tall * k) + up > 0.94 or (z - low) / tall + up > 0.94:
                     continue
+                # no more floor than down to her knees, but the surface stays over the captions
+                up += max(0, min(0.62 - (z - low) / tall - up, 0.94 - (z - 0.55 * hip) / (tall * k) - up))
                 ys = ((z - high) / tall + up, (z - low) / tall + up)
                 for at, side in spots:
                     cam, face = (d, at, z, wide, up, side), (0.5 + side - (w / 2 + at) / wide, ys[0], 0.5 + side + (w / 2 - at) / wide, ys[1])
                     head, body = _seen(cam, u - 0.2, u + 0.2, n, top - 0.5, top), _seen(cam, u - 0.25, u + 0.25, n, hip, top - 0.5)
                     others = [_seen(cam, q - 0.25, q + 0.25, m, t - 0.5, t) for q, m, t in heads if 0 < m < d - 0.3]
                     hit = [_cover(o, face) for o in others]
+                    # or over whoever speaks
+                    hit += [_cover(_seen(cam, q - 0.2, q + 0.2, m, 0.5, t), head) for q, m, t in heads if n < m < d - 0.3]
                     cut = sum(0.02 < _cover((0, 0, 1, 1), o) < 0.98 for o in others)         # half a face at the picture's edge
-                    found.append((share + 4 * min(0.2, 0.45 / (tall * k)) - 0.4 * abs(z - 1.6) - 0.1 * abs(head[0] + head[2] - 1) - 0.3 * abs(side)
-                                  - 0.3 * cut - sum(0.6 * (c > 0) + 4 * c for c in (_cover(head, face), *hit)) - 2 * _cover(body, face),
+                    found.append((share + 4 * min(0.2, 0.45 / (tall * k)) - 0.4 * abs(z - 1.6) - max(0, z - 2)       # (from high up: the top of her head)
+                                  - 0.1 * abs(head[0] + head[2] - 1) - 0.3 * abs(side)
+                                  - 0.3 * cut - sum(1.5 * (c > 0) + 4 * c for c in (_cover(head, face), *hit)) - 2 * _cover(body, face),
                                   cam, lens, face, (*head[:2], *body[2:])))
     best = None
     for score, cam, lens, face, body in sorted(found, reverse=True):

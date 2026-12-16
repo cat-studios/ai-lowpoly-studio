@@ -5059,6 +5059,8 @@ def in_way(to_sp, to_other, gap):
     return to_other.length < to_sp.length * 0.97 and to_sp.angle(to_other) <= gap
 
 
+# the place's board or screen with a picture on it (visuals.py): the camera "screen" films it and whoever speaks
+BOARD = next((s["visual_on"]["surface"] for s in SHOTS if (s.get("visual_on") or {}).get("surface")), None)
 CAST_TRACKS = {}                           # cast people who speak: where they stand, frame by frame (for the camera)
 if EP.get("cast"):
     import types
@@ -5270,8 +5272,6 @@ POV_TURN = 0.35                      # seconds your head takes to turn to whoeve
 pov_aim, POV_PAIR = None, {}         # what the last POV shot looked at; speaker -> the middle between them and her
 pov_last = None                      # the last POV shot: her height only carries over from the shot right before
 SHOT_CAMS = []
-# the place's board or screen with a picture on it (visuals.py): the camera "screen" films it and whoever speaks
-BOARD = next((s["visual_on"]["surface"] for s in SHOTS if (s.get("visual_on") or {}).get("surface")), None)
 CAM_POS = {}         # frame -> camera position (particles fill the space the camera sees)
 for si, shot in enumerate(SHOTS):
     name = shot.get("camera", "medium")
@@ -5488,7 +5488,11 @@ for si, shot in enumerate(SHOTS):
                  if t_ is not SP for q in (t_["loc"].get(fr) for fr in (f0, fm, f1)) if q is not None and q.z > -10]
         size = [board["w"], *(board["pos"][2] + sg * board["h"] / 2 for sg in (-1, 1))]
         while True:
-            v_ = blender_visuals.view(*size, her, heads, blender_visuals.things(EP["set_recipe"], board), far)
+            blocks = blender_visuals.things(EP["set_recipe"], board)
+            v_ = blender_visuals.view(*size, her, heads, blocks, far)
+            if shot.get("aside"):                # several in a row: not the same framing again
+                w_ = blender_visuals.view(*size, her, heads, blocks, far, other=v_["u"])
+                v_ = w_ if w_["score"] > v_["score"] - 0.6 else v_
             center, off = Vector((*blender_visuals.out_of(board, v_["u"], v_["n"]), 0.0)), Vector((0.0, 0.0, v_["z"]))
             way = center + off - Vector(board["pos"])
             hit = MAP_BVH.ray_cast(Vector(board["pos"]) + way.normalized() * 0.1, way.normalized(), way.length) if MAP_BVH else (None,)

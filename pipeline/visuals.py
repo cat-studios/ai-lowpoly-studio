@@ -406,8 +406,9 @@ def surfaces(ep, recipe_of, log=print):
     shots, out = ep["shots"], {}
     for a, b, _ in lines(shots):
         visual, places = shots[a].get("visual"), {s.get("set") or ep.get("set", "cafe") for s in shots[a:b] if not s.get("cutaway")}
-        # a board no camera of the sentence shows is no place for a picture
-        if not visual or visual.get("where") == "float" or len(places) != 1 or not any(map(_on_camera, shots[a:b])):
+        hit = _word_at(visual.get("word"), shots[a:b]) if visual else None
+        # a board no camera shows from the word on is no place for a picture
+        if not hit or visual.get("where") == "float" or len(places) != 1 or not any(map(_on_camera, shots[a + hit[0]:b])):
             continue
         try:
             surface = surface_of(recipe_of(places.pop()))
@@ -430,14 +431,17 @@ def film(shots):
         for s in filter(_on_camera, beats):
             if surface:
                 s.update(camera="screen", move="static")
+                s.pop("talk_to", None)               # turned to a guest, we'd see the back of her head
+                if run % 2:                          # every second one in a row is framed another way (blender_build)
+                    s["aside"] = True
             elif run > 1 and not beats[0].get("visual") and not _acts(s) & set(direct_story.ROOMY):
                 s["camera"] = "closeup"
         for s in beats if surface else []:
             if s.get("visual_on", {}).get("pop") and s["camera"] == "screen" and s.get("speaker") in (None, "", "main") \
                     and _acts(s) == {"idle"}:
                 x, y, z = surface["pos"]
-                low = z - surface["h"] / 2           # beside a low one her arm would lie over the middle
-                s.update(action="point", at=[x, y, z if low > blender_visuals.HEAD else round(low, 4)])
+                low = z - surface["h"] / 2           # beside a low one her arm would lie over the picture: to its foot
+                s.update(action="point", at=[x, y, z if low > blender_visuals.HEAD else round(low - 0.8, 4)])
         run = run + 1 if surface else 0
 
 
@@ -451,7 +455,7 @@ def stand_by(ep, shots):
     kind, drawn = surface["hide"]
     d = recipe["custom_props"][kind]
     recipe["custom_props"][kind] = {**d, "parts": [q for n, q in enumerate(d["parts"]) if n not in drawn]}
-    if on(ep["shots"]) and ep.get("start") in (None, "", "center") and not any(
+    if on(ep["shots"]) and ep.get("start") in (None, "", "center", "front") and not any(
             s.get("to") or s.get("stroll") or _acts(s) & {"walk_to", "run_to", "sneak_to"} for s in ep["shots"]):
         point = blender_visuals.stand(recipe, surface)
         if point:

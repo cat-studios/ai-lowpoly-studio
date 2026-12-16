@@ -118,6 +118,25 @@ class Where(unittest.TestCase):
         self.assertEqual(self.put(action="wave")[0]["action"], "wave")
         self.assertNotIn("screen", catalog.CAMERAS)
 
+    def test_the_board_counts_from_the_word_on(self):
+        for cam in ("side", "low", "dramatic"):
+            shots = self.put(cameras=("waist", cam))
+            self.assertEqual([s["camera"] for s in shots], ["waist", cam])
+            self.assertEqual(shots[1]["visual_on"]["place"], "float")
+        self.assertEqual([s["camera"] for s in self.put(cameras=("low", "waist"))], ["low", "screen"])
+
+    def test_she_faces_the_viewer(self):
+        self.assertNotIn("talk_to", self.put(talk_to="Harry")[0])
+        self.assertEqual(self.put("r_kitchen", talk_to="Harry")[0]["talk_to"], "Harry")
+
+    def test_every_second_one_from_the_side(self):
+        shots = made(*[say("waist", "waist", n=n, visual=END) for n in range(3)], say("low", n=4), say("waist", n=5, visual=END))["shots"]
+        self.assertEqual([bool(s.get("aside")) for s in shots], [False, False, True, True, False, False, False, False])
+
+    def test_a_low_one_is_pointed_at_below(self):
+        s = self.put("r_cinema")[0]
+        self.assertLess(s["at"][2], 0.13)
+
     def test_a_guests_line_doesnt_make_her_point(self):
         s = self.put(speaker="Tom")[0]
         self.assertEqual((s["camera"], s["action"]), ("screen", "idle"))
@@ -169,6 +188,27 @@ class Stand(unittest.TestCase):
                             self.assertGreater(math.hypot(max(u0 - u, u - u1, 0), max(n0 - d, d - n1, 0)), 0.25)
                     kind, drawn = s["hide"]
                     self.assertEqual(len(ep["set_recipe"]["custom_props"][kind]["parts"]), 2 if drawn else 3)     # wiped
+
+    def test_a_directed_video_starts_there_too(self):
+        self.assertEqual(made(say("waist", visual=END), start="front")["start"], "visual")
+        ep = made(say("waist", n=1, visual=END), say("waist", n=2, set="r_office", visual=END), start="front")
+        self.assertEqual([x["start"] for x in self.subs(ep)], ["visual", "visual"])
+
+    def test_several_places_survive_an_odd_one(self):
+        ep = made(say("waist", n=1), say("waist", n=2, set="r_office", visual=END))
+        with mock.patch.object(BV, "stand", side_effect=KeyError("x")):
+            self.assertEqual([x["start"] for x in self.subs(ep)], ["center", "center"])
+
+    def test_built_in_furniture_is_high(self):
+        rec = place("r_office")
+        rec["props"].append({"kind": "plant", "pos": [0, 0], "rot": 0})
+        self.assertEqual(BV.things(rec, visuals.surface_of(rec))[-1][5], 2.0)
+
+    def test_guests_stay_out_of_a_low_screen(self):
+        low, high = (visuals.surface_of(place(sid)) for sid in ("r_cinema", "r_classroom"))
+        for x, y, want in ((0, 1, True), (1.5, 2, True), (1.8, 2.4, False), (0, 4.5, False)):
+            self.assertEqual(BV.in_front(low, x, y, 0.3), want, (x, y))
+        self.assertFalse(BV.in_front(high, 0, 1, 0.3) or BV.in_front(None, 0, 1, 0.3))
 
     def test_keeps_her_start(self):
         for more, line in (({"start": "left"}, {}), ({}, {"action": "walk_to", "to": "left"}), ({}, {"actions": [{"anim": "run_to", "to": "left"}]}),
@@ -240,6 +280,28 @@ class View(unittest.TestCase):
                 if not (low < 1 and u == 0):                                                 # her head off the picture
                     (hx, top), right = at(u, n, 1.9), at(w / 2, 0, low)
                     self.assertTrue(top > right[1] - 0.01 or abs(u) > w / 2, (top, right))
+
+    def test_no_empty_floor(self):
+        v, at = self.check(2.6, 0.13, 3.15, (-0.55, 2.9, 1.9, 0.85))
+        self.assertGreater(max(at(-0.55, 2.9, 0.47)[1] - 0.9, at(0, 0, 0.13)[1] - 0.58), 0)           # (the captions stay under it)
+        self.assertLess(at(0, 0, 0.13)[1], 0.65)
+
+    def test_another_framing(self):
+        for w, low, high, u, n in ((2.2, 2.35, 3.45, 0.3, 2.5), (2.6, 0.13, 3.15, -0.55, 2.9)):
+            her = (u, n, 1.9, 0.85)
+            a = BV.view(w, low, high, her)
+            b = BV.view(w, low, high, her, other=a["u"])
+            self.assertGreaterEqual(abs(a["u"] - b["u"]), 0.5)
+            self.assertGreater(b["score"], a["score"] - 0.6)
+
+    def test_nobody_in_front_of_who_speaks(self):
+        u, n = 0.3, 1.0
+        v, at = self.check(2.2, 2.35, 3.45, (u, n, 1.9, 0.85))
+        o = (v["u"] + (u - v["u"]) * 0.55, n + (v["n"] - n) * 0.45, 1.9)                     # right in that camera's way
+        w = BV.view(2.2, 2.35, 3.45, (u, n, 1.9, 0.85), [o])
+        x = lambda q, m: (q - w["u"]) / (w["n"] - m)                                         # noqa: E731
+        y = lambda h, m: (w["z"] - h) / (w["n"] - m)                                         # noqa: E731
+        self.assertTrue(abs(x(u, n) - x(o[0], o[1])) > 0.2 / (w["n"] - n) or y(o[2], o[1]) > y(1.4, n), w)     # past or over them
 
     def test_furniture_in_between(self):
         free = self.check(2.2, 2.35, 3.45, (0.4, 2.0, 1.9, 0.85))[0]

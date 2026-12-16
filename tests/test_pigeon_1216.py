@@ -106,7 +106,7 @@ class OnStage(unittest.TestCase):
         bc = blender_cast()
         total = 60 * len(shots)
         smooth = lambda u: u * u * (3 - 2 * u)  # noqa: E731
-        bc.B = mock.MagicMock(TOTAL=total, FPS=30, SHOTS=ep["shots"], MARKS={}, OBST=[], TRACKS={}, LENS_LOOK={}, EP=ep,
+        bc.B = mock.MagicMock(TOTAL=total, FPS=30, SHOTS=ep["shots"], MARKS={}, OBST=[], BOARD=None, TRACKS={}, LENS_LOOK={}, EP=ep,
                               char_loc={f: Vec() for f in range(1, total + 1)}, smooth=smooth, speaker_of=lambda s: None,
                               shot_info=[{"f0": 1 + 60 * k, "n": 60} for k in range(len(shots))])
         bc.AWAY = Vec(bc.AWAY)
