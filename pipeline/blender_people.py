@@ -1,0 +1,53 @@
+"""Guests, the part that needs no Blender: turning without a snap (Turn), and which bone of an imported person's
+skeleton is which (bones_of), so blender_build.ModelRig can play every animation on it."""
+import math
+import re
+
+TURN_S = 0.4                       # seconds a guest takes to turn to someone or back
+# our name -> the bone's name in a pack; shortcut: every rigged person in the library is Quaternius-made, so only their
+# names are here - add the next maker's beside them
+NAMES = {"hips": ("Body",), "spine": ("Abdomen",), "chest": ("Torso",), "neck": ("Neck",), "head": ("Head",),
+         "arm": ("UpperArm.",), "forearm": ("LowerArm.",), "hand": ("Wrist.", "Palm."),
+         "leg": ("UpperLeg.",), "knee": ("LowerLeg.",), "foot": ("Foot.",)}
+NOT_NEEDED = {"handL", "handR"}
+
+
+def bones_of(names):
+    """{"armL": "UpperArm.L", ...} for a skeleton's bone names, or None: not a person we know how to move."""
+    out = {}
+    for part, ways in NAMES.items():
+        for side in ("L", "R") if ways[0].endswith(".") else ("",):
+            got = next((w + side for w in ways if w + side in names), None)
+            if got:
+                out[part + side] = got
+            elif part + side not in NOT_NEEDED:
+                return None
+    return out
+
+
+def finger_of(name):
+    """("Index", "L") for a finger bone, else None. Some packs have one bone for all four fingers."""
+    m = re.fullmatch(r"(Thumb|Index|Middle|Ring|Pinky|Fingers)[1-3]?\.([LR])", name)
+    return ({"Pinky": "Little", "Fingers": "Middle"}.get(m[1], m[1]), m[2]) if m else None
+
+
+class Turn:
+    """Which way a guest faces, frame by frame. What they should face jumps where a beat, a shot or an action starts
+    (`fresh`): they turn there from where they were, the short way round."""
+
+    def __init__(self, fps):
+        self.frames, self.yaw, self.off, self.k = max(1, round(TURN_S * fps)), None, 0.0, 0
+
+    def step(self, want, fresh=False, settled=False):
+        """settled: nobody saw them turn (they come on, a hug or a fall ended with its shot) - they stand there already."""
+        if self.yaw is None or settled:
+            self.off = 0.0
+        elif fresh:
+            self.off, self.k = (self.yaw - want + math.pi) % math.tau - math.pi, 0
+        self.k += 1
+        u = min(1.0, self.k / self.frames)
+        out = want + self.off * (1 - u * u * (3 - 2 * u))
+        if self.yaw is not None:
+            out += math.tau * round((self.yaw - out) / math.tau)       # (179 -> 181, never 179 -> -179)
+        self.yaw = out
+        return out

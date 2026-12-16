@@ -269,8 +269,12 @@ python -m unittest discover tests                 # before every push
 ## Cast and actors
 - Main characters = `assets/characters` (co-stars get their own track, `TRACKS`); extra people = actors (`generic` / `rigged` VRoid /
   `imported`), `CAST_TRACKS`. Speaking people always have an actor or a generic body. `characters_named` turns your characters in
-  a script into co-stars. An imported person is turned, de-T-posed and lit (`face_front`, `relax_tpose`, `brighten_person`), and plays
-  its own clips (`play_clips`).
+  a script into co-stars. An imported person is turned, de-T-posed and lit (`face_front`, `relax_tpose`, `brighten_person`).
+  With a known skeleton (`blender_people.bones_of`, the 19 Quaternius people) they go through `animate_person` like a generic guest, on
+  `blender_build.ModelRig`: every animation, look, nod, walk. No skeleton (43): only the whole body moves (`whole_body`). Any other
+  skeleton (mechs, flying enemies) plays its own clips (`play_clips`).
+- Guests never snap round: `blender_people.Turn` eases (0.4 s, the short way) whenever what they face jumps; already turned only when they come on
+  or after a hug / fall. Co-stars have `fix_faces`.
 - Regulars: personality, catchphrase, gag, history (`writer_note`); auto-made videos get one only when the topic fits
   (`autopick.GUEST_TOPICS`).
 - Placement (`blender_cast`): `spot` / `demo_spot` beside her, free of people (`PERSON_R`, `room_for`), props and others, never behind
@@ -422,7 +426,7 @@ plans), `llm_writer.py` (`generate_script`, titles, translation), `story_editor.
 **Inside Blender**: `blender_build.py` (rigs, animations, cameras, build), `blender_cast.py` (other people and things), `blender_sets.py`
 (props, rooms, maps), `blender_rooms.py`, `blender_models.py`, `blender_lights.py`, `blender_detail.py` (materials),
 `blender_fx.py` (particles), `blender_fire.py`, `blender_puff.py` (smoke), `blender_events.py` (big events), `blender_hats.py`,
-`blender_opart.py`, `blender_physics.py`, `blender_springs.py`, `blender_live.py` (open a shot in the running Blender).
+`blender_opart.py`, `blender_physics.py`, `blender_springs.py`, `blender_people.py` (guests: turning, bone names), `blender_live.py` (open a shot in the running Blender).
 
 **Animation**: `animlib.py` (format, poses), `animgen.py` (maker, GIFs).
 

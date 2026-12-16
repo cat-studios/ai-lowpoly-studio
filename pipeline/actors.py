@@ -8,7 +8,7 @@ An actor is one JSON file in assets/actors/<id>.json:
     description "behind the counter, polo shirt, tired smile"   (fed to the script AI and shown on the page)
     kind        "generic"  - the studio's own body, dressed with `look` (hair, skin, dress, pants, shoes...)
                 "rigged"   - a rigged .blend (e.g. one made with prepare_character.py); animated like a character
-                "imported" - a real model from an imported pack (assets/imported); it moves as a whole
+                "imported" - a real model from an imported pack (assets/imported); without a skeleton it moves as a whole
     look        {...}      generic only: colours, see blender_build.DEFAULT_LOOK
     model       rigged only: path relative to the project, e.g. assets/characters/pokemon.blend
     model_id    imported only: the imported model's id (assets/imported/index.json)

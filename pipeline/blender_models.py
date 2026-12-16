@@ -187,9 +187,12 @@ def face_front(objs, log=print):
     ey = max(p.y for p in chest) - min(p.y for p in chest)
     side_on = ey > ex * 1.2                       # the shoulders run along Y: it faces +X or -X
     ax = "x" if side_on else "y"
-    mid = (max(getattr(p, ax) for p in pts) + min(getattr(p, ax) for p in pts)) / 2
-    feet = [getattr(p, ax) - mid for p in pts if p.z < lo + 0.05 * h]
-    fwd = (sum(feet) / len(feet)) if feet else 0.0          # toes point to the front
+    # measured from the legs: from the middle of the whole body a hat, long hair or a raised arm decided it, and 7 of the
+    # library's 43 people without a skeleton stood with their back to the camera (2026-12-16)
+    def middle(a, b):
+        v = [getattr(p, ax) for p in pts if lo + a * h <= p.z < lo + b * h]
+        return (max(v) + min(v)) / 2 if v else 0.0
+    fwd = middle(0.0, 0.05) - middle(0.1, 0.4)              # toes point to the front
     if side_on:
         angle = -math.pi / 2 if fwd > 0 else math.pi / 2    # +X front -> turn to -Y ; -X front -> turn to -Y
     else:
