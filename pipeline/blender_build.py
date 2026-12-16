@@ -1345,6 +1345,9 @@ def a_shake_head(p, t, T, seg):
     p["nod"] += 0.06 * e
 
 
+SHOULDER_Z = 1.37       # her shoulder's height standing
+
+
 def a_point(p, t, T, seg):
     """Points out and forward, the way a person does: the shoulder leads, the elbow keeps a little bend,
     the head turns to look where the finger goes, her weight settles onto one leg, and the arm breathes
@@ -1366,10 +1369,14 @@ def a_point(p, t, T, seg):
         k = clamp(phi / (math.pi / 2))
         back = clamp((phi - math.pi / 2) / (math.pi / 2))
         sd, sg = ("L", 1.0) if rel > 0 else ("R", -1.0)
+        # a thing on stage: the finger goes to its middle, down at a pigeon, up at a giant (level went over its head)
+        dip = clamp(math.atan2(SHOULDER_Z - seg["_at_z"], Vector((d.x, d.y)).length) / (math.pi / 2), -0.5, 0.65) \
+            if seg.get("_at_z") is not None else 0.0
         # behind her, the arm also rises over the shoulder so it isn't hidden behind her body from the front
-        p["raise" + sd] = lerp(0.16, lerp(0.3, 1.3, k) + 0.35 * back, rise)
-        p["arm" + sd] = lerp(0.0, lerp(-1.35, -0.05, k) + 0.6 * back + 0.03 * hold, rise)
-        p["elbow" + sd] = lerp(0.12, 0.22 + 0.04 * hold, rise)
+        p["raise" + sd] = lerp(0.16, (lerp(0.3, 1.3, k) + 0.35 * back) * (1 - dip), rise)
+        p["arm" + sd] = lerp(0.0, (lerp(-1.35, -0.05, k) + 0.6 * back) * (1 - dip) + 0.03 * hold, rise)
+        p["nod"] += 0.35 * dip * rise
+        p["elbow" + sd] = lerp(0.12, (0.22 + 0.04 * hold) * (1 - 2 * max(0.0, dip)), rise)    # (straighter down: it bends up)
         p["rot" + sd] = lerp(0.0, 0.25, rise)
         p["turn"] += sg * min(0.35, phi * 0.3) * rise
         p["twist"] += sg * 0.12 * rise
@@ -4596,6 +4603,10 @@ def build_track(who, start_pos):
             expr = (a.get("expression") or (shot.get("expression") if speaks else None)
                     or ANIM_EXPR.get(anim, "neutral"))
             at_xy = point_target(a.get("at"), p1) if anim == "point" and speaks else None
+            at_z = None
+            if at_xy is not None and isinstance(a["at"], (list, tuple)) and EP.get("cast"):
+                import blender_cast
+                at_z = blender_cast.mid_height(SHOTS, EP["cast"], si, a["at"])
             on = None
             if anim == "lie_down" and speaks and a.get("on") and LIE_ON.get(a["on"], 0.45) > 0:
                 st = seat_place(a["on"], p1, only=[a["on"]])     # the set's nearest bed / sofa (stock / imported too)
@@ -4642,7 +4653,7 @@ def build_track(who, start_pos):
             turned = turned or "_yaw" in a
             for pn, q0, q1, w0, w1 in _pieces(anim, n, p0, p1, yaw, y1):
                 segs.append(dict(f0=frame, n=pn, anim=anim, a=a, p0=q0, p1=q1, y0=w0, y1=w1, shot=si, alt0=a0,
-                                 alt1=alt, expr=expr, listener=not speaks, _at_xy=at_xy, _on=on))
+                                 alt1=alt, expr=expr, listener=not speaks, _at_xy=at_xy, _at_z=at_z, _on=on))
                 frame += pn
             pos, yaw = p1, y1
         if turned:
