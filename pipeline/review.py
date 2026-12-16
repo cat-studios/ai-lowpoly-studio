@@ -55,6 +55,15 @@ def cutaway_issues(ep, timing, requested, out):
                "appears cards - one of your models, or Draw it), or its line doesn't name it.")
 
 
+def visual_issues(ep, timing, out):
+    """A picture on cue that Blender found hidden most of its time in a clip (timing "visual", blender_visuals)."""
+    hidden = [k + 1 for k, (s, t) in enumerate(zip(ep["shots"], timing["shots"]))
+              if s.get("visual_on") and ((t or {}).get("visual") or {}).get("shown", 1) < 0.5]
+    if hidden:
+        _issue(out, "warn", f"{len(hidden)} clip(s) hide their picture more than half of the time", hidden,
+               "Give the picture another place, or that clip another camera.")
+
+
 def cast_issues(ep, build, out):
     cast = ep.get("cast") or {}
     weak = []
@@ -433,7 +442,8 @@ def check(ep, timing, build, mp4, cfg, requested=(), ffmpeg="ffmpeg", log=print)
     """All the checks -> the issues list (also saved next to the video as <name>_check.json)."""
     out = []
     res = {"time": time.time(), "issues": out}
-    for fn, args in ((cutaway_issues, (ep, timing, list(requested), out)), (cast_issues, (ep, build, out)),
+    for fn, args in ((cutaway_issues, (ep, timing, list(requested), out)), (visual_issues, (ep, timing, out)),
+                     (cast_issues, (ep, build, out)),
                      (sound_issues, (ep, timing, cfg, out)), (stream_issues, (mp4, out)),
                      (dead_air_issues, (ep, timing, mp4, ffmpeg, out)),
                      (fact_issues, (ep, build, out)), (pace_issues, (ep, timing, cfg, out, res)),
