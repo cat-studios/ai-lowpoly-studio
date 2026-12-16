@@ -1,6 +1,8 @@
 """Pictures on cue inside Blender: where a floating one hangs beside her, and its parts (a drawing, words, a number, bars).
 bpy is only imported inside the functions that need it, so the tests can import this."""
+import json
 import math
+import unicodedata
 from pathlib import Path
 
 import wall_pictures
@@ -44,7 +46,7 @@ def float_box(faces, aspect, smallest, side=None, edge=(EDGE, EDGE)):
     return None
 
 
-POP, GROW, COUNT, COUNTS = 0.25, 0.5, 0.8, 24      # seconds: popping in, bars growing, counting up; numbers it counts through
+POP, GROW, COUNT, COUNTS = 0.25, 0.5, 0.8, 12      # seconds: popping in, bars growing, counting up; numbers it counts through
 BEHIND = 0.35                # metres it hangs behind her
 DRAWN = {"icon": 1, "picture": 4 / 3}              # width : height of a drawing
 SMALL, BIG = 0.22, 0.3       # the least width of a drawing; what words try first
@@ -56,7 +58,7 @@ BARS = ("#ff8fb8", "#8fe6ff", "#f0e060", "#ffffff")
 
 
 def boxes(kinds, shots, side):
-    """The box (float_box) of one sentence's picture in each of its shots, None = no room. kinds: [(aspect, least width,
+    """(side, the box (float_box) of one sentence's picture in each of its shots, None = no room). kinds: [(aspect, least width,
     letter size per width)], the biggest letters win; shots: [(faces or None = not measured, fisheye?)]. One side for the
     whole sentence, the other one only in a shot where it doesn't fit."""
     def best(faces, bent, at):
@@ -68,7 +70,13 @@ def boxes(kinds, shots, side):
         free = next((best(*shot, None) for shot in shots if best(*shot, None)), None)      # the first shot's roomier side...
         order = ("left", "right") if free in fits["left"] else ("right", "left")
         side = max(order, key=lambda at: sum(map(bool, fits[at])))                         # ...unless the other fits more shots
-    return [a or b for a, b in zip(fits[side], fits["right" if side == "left" else "left"])]
+    return side, [a or b for a, b in zip(fits[side], fits["right" if side == "left" else "left"])]
+
+
+def kept_side(old, ks):
+    """The side a sentence (its shots' numbers ks) had in the timing of the render being carried on or partly redone."""
+    seen = [(old[k] or {}).get("visual") or {} for k in ks if k < len(old)] if old else []
+    return next((v["side"] for v in seen if v.get("side")), None)
 
 
 def place(box, lens, depth, shift_y):
@@ -121,46 +129,70 @@ def smallest(sheet):
     return LETTER / min(r[3] for r in sheet["rows"]) * sheet["w"] / FRAME
 
 
+def _accent(text):
+    """The extra room a line needs under the one above it: its capitals' accents stick out."""
+    return 0.3 if any(map(unicodedata.combining, unicodedata.normalize("NFD", text))) else 0
+
+
 def sheets(visual, wide):
     """Every way to write a visual of words, a number or bars: {w, h, rows: [(text, x, baseline, size, colour, align)],
     bars: [(left, middle, length, height, colour)]}, y down, 1 = the height of a capital. wide(text) = its width."""
     if visual["kind"] == "bars":
-        return [_bar_sheet(visual, wide, across) for across in (False, True)]
+        return [_bar_sheet(visual, wide, *way) for way in (("under", " "), ("beside", " "), ("beside", "\n"), ("row", " "))]
     if visual["kind"] == "number":
         text, unit = figure(visual["value"], visual.get("unit") or "")
         ways = [[(text, 1, YELLOW)] + ([(unit, max(0.5, min(1, wide(text) / wide(unit))), WHITE)] if unit else [])]
+        ways += [[(f"{text} {unit}", 1, YELLOW)]] if unit else []          # one line, for the low strip over her head
     else:
         w = visual["text"].upper().split()
         cuts = [[" ".join(w)], w, [w[0], " ".join(w[1:])], [" ".join(w[:-1]), w[-1]]]
         ways = [[(t, 1, WHITE) for t in cut] for k, cut in enumerate(cuts) if all(cut) and cut not in cuts[:k]]
     out = []
     for way in ways:
-        w, y, rows = max(wide(t) * size for t, size, _ in way) + 2 * PAD, PAD - SPACE, []
+        pad = PAD + (0.4 if visual.get("cross") and len(way) > 1 else 0)       # the X under a block of lines shows at its corners
+        w, y, rows = max(wide(t) * size for t, size, _ in way) + 2 * pad, pad - SPACE, []
         for text, size, colour in way:
-            y += SPACE + size
+            y += SPACE + size + (_accent(text) * size if rows else 0)
             rows.append((text, w / 2, y, size, colour, "CENTER"))
-        out.append({"w": w, "h": y + PAD, "rows": rows, "bars": []})
+        out.append({"w": w, "h": y + pad, "rows": rows, "bars": []})
     return out
 
 
-def _bar_sheet(visual, wide, across):
-    """Each bar under its label, its number at its end (none when only more / less is known); across = side by side, for
-    the low strip over her head."""
+def _bar_sheet(visual, wide, way, cut):
+    """Each bar with its label over it, its number at its end (none when only more / less is known). way: one "under" the
+    other, "beside" each other, or a "row" of label, bar, number: the low strip over her head only takes the last two.
+    cut: where a label is cut into lines."""
     data = visual["bars"]
     values = ["" if visual.get("relation") else figure(b["value"])[0] for b in data]
-    labels = [b["label"].upper() for b in data]
+    labels = [b["label"].upper().replace(" ", cut).split("\n") for b in data]
     room = max((wide(v) + PAD for v in values if v), default=0)
-    inner, high, most = max(3 + room, *map(wide, labels)), 2.2, max(b["value"] for b in data)
-    rows, bars, n = [], [], len(data)
-    for k, (bar, value, label) in enumerate(zip(data, values, labels)):
-        x, y = (PAD + k * (inner + 2 * PAD), PAD) if across else (PAD, PAD + k * (high + SPACE))
-        long = max(0.15, (inner - room) * bar["value"] / most)
-        bars.append((x, y + 1.7, long, 1, BARS[k % len(BARS)]))
-        rows.append((label, x, y + 1, 1, WHITE, "LEFT"))
+    inner = [max(2.5 + room, *map(wide, lines)) for lines in labels]
+    # cut labels or more than two bars: closer together, or they don't fit beside or over her at the usual camera
+    edge, gap, space = (0.15, 0.15, 0.15) if cut == "\n" or len(data) > 2 else (PAD, 0.2, SPACE)
+    if way == "under":
+        inner = [max(inner)] * len(data)
+    long = min(inner) - room                                    # the longest bar, the same everywhere
+    rows, bars, x, y, low = [], [], PAD, edge, 0
+    for k, (bar, value, lines, w) in enumerate(zip(data, values, labels, inner)):
+        left = x
+        for n, line in enumerate(lines):
+            y += 1 + _accent(line) + (gap if n else 0)
+            rows.append((line, x, y, 1, WHITE, "LEFT"))
+        if way == "row":
+            left, long = PAD + max(wide(t) for t, *_ in labels) + PAD, 2.5
+        else:
+            y += gap + 1
+        size = max(0.15, long * bar["value"] / max(b["value"] for b in data))
+        bars.append((left, y - 0.5, size, 1, BARS[k % len(BARS)]))
         if value:
-            rows.append((value, x + long + PAD, y + high, 1, WHITE, "LEFT"))
-    return {"w": n * (inner + 2 * PAD) if across else inner + 2 * PAD,
-            "h": high + 2 * PAD if across else n * (high + SPACE) - SPACE + 2 * PAD, "rows": rows, "bars": bars}
+            rows.append((value, left + size + PAD, y, 1, WHITE, "LEFT"))
+        low = max(low, y)
+        if way == "beside":
+            x, y = x + w + 2 * PAD, edge
+        else:
+            y += space
+    w = {"under": max(inner) + 2 * PAD, "beside": x - PAD, "row": left + 2.5 + room + PAD}[way]
+    return {"w": w, "h": low + edge, "rows": rows, "bars": bars}
 
 
 # ---------------------------------------------------------------------------- from here on only inside Blender
@@ -286,9 +318,10 @@ def group(visual, w, h, style="float"):
         for x, y, long, high, colour in sheet["bars"]:
             _plate(root, x0 + x * k, y0 - y * k, z, long * k, high * k, _mat(colour))["grows"] = long * k
         steps = counted(visual["value"]) if visual.get("count") and visual["kind"] == "number" else []
-        root["steps"] = len(steps)
+        root["steps"], unit = len(steps), visual.get("unit") or ""
+        final = figure(visual["value"], unit)[0] if steps else ""
         for n, (text, x, y, size, colour, align) in enumerate(sheet["rows"]):
-            for step, t in enumerate([figure(v, visual.get("unit") or "")[0] for v in steps] if steps and not n else [text]):
+            for step, t in enumerate([figure(v, unit)[0] + text[len(final):] for v in steps] if steps and not n else [text]):
                 at = (x0 + x * k, y0 - y * k)
                 parts = [_text(root, t, *at, 2 * z, size * k, colour, align)]
                 if loose and not sheet["bars"]:          # its dark edge: 8 shifted copies (a font's own offset grew spikes)
@@ -302,12 +335,15 @@ def group(visual, w, h, style="float"):
                 for o in parts if steps and not n else []:
                     o["step"] = step
     if visual.get("cross"):
-        thick, x, y = 0.12 * min(w, h), w * 0.42, h * 0.42
-        for n, (wider, colour) in enumerate([(1.6, DARK), (1, RED)] if loose else [(1, RED)]):
+        # over a drawing thin, under letters (over bars) thick: either way what is crossed out can still be read
+        drawn, on = visual["kind"] in DRAWN, {"icon": (4, 5), "picture": (4, 5), "bars": (1.2, 1.6)}.get(visual["kind"], (0.2, 0.6))
+        thick = (0.07 if drawn else 0.12) * min(w, h)
+        x, y = w / 2 - 0.8 * thick, h / 2 - 0.8 * thick          # its dark edge ends where the box does: a face may be next to it
+        for layer, wider, colour in [(on[0], 1.6, DARK), (on[1], 1, RED)][0 if loose else 1:]:
             for s in (1, -1):
                 more = thick * (wider - 1) / 2
                 a = math.atan2(y * s, x)
-                o = _plate(root, -x - more * math.cos(a), -y * s - more * math.sin(a), (4 + n) * z,
+                o = _plate(root, -x - more * math.cos(a), -y * s - more * math.sin(a), layer * z,
                            2 * math.hypot(x, y) + 2 * more, thick * wider, _mat(colour))
                 o.rotation_euler.z = a
     return root
@@ -331,7 +367,7 @@ def _nearer(cam, corners, depth, at, people):
                 while up is not None:
                     over, up = over or up.name in people, up.parent
                 culled = normal.dot(way) > 0 and any(s.material and s.material.use_backface_culling for s in o.material_slots)
-                if not (over or o.hide_render or culled):
+                if not (over or o.hide_render or culled or o.name.startswith("fx_")):       # (a flake or a spark is no scenery)
                     depth, long = min(depth, depth * gone / long * 0.97), gone
                     break
     return max(depth, cam.data.clip_start * 1.5)
@@ -351,7 +387,8 @@ def _hang(visual, box, cam, f0, a, b, start, depth, people):
             root.keyframe_insert("scale", frame=fr)
     for fr in range(f0 + a, f0 + b + 1):
         age = (fr - start + 1) / fps
-        B.scene.frame_set(fr)                            # the POV camera's lens shift is keyed
+        if cam.data.animation_data:                      # the POV camera's lens shift is keyed; any other stays (slow)
+            B.scene.frame_set(fr)
         x, y, _, _ = place(box, lens, depth, cam.data.shift_y + bob(age))
         root.location, root.scale = (x, y, -depth), [pop(age)] * 3
         root.keyframe_insert("location", frame=fr)
@@ -365,11 +402,12 @@ def _hang(visual, box, cam, f0, a, b, start, depth, people):
                 if hide != o.hide_render or fr == f0 + a:
                     o.hide_render = hide
                     o.keyframe_insert("hide_render", frame=fr)
+    return root.name
 
 
 def build(helpers, shot_cams, timing, depths):
     """Hangs every floating visual of the episode (helpers.EP) beside her and writes into timing (blender_build's shot_info)
-    where: "visual": {"boxes": [[frame in the shot, left, top, right, bottom], ...], "shown": 1 or 0 = it didn't fit}.
+    where: "visual": {"boxes": [[frame in the shot, left, top, right, bottom], ...], "shown": 1 or 0 = it didn't fit, "side"}.
     depths: what blender_faces.measure gave."""
     import bpy
     global B
@@ -388,6 +426,12 @@ def build(helpers, shot_cams, timing, depths):
         if on["pop"] or not sentences:                   # (a sentence that goes on from another scene: long popped in)
             sentences.append((info["f0"] + a if on["pop"] else -999, []))
         sentences[-1][1].append((k, on, info, a, b, (faces, s.get("camera") == "fisheye")))
+    old, done = None, set()
+    if B.EP.get("_resume_frames"):                       # frames are kept: the new ones' floats must be on their side
+        try:
+            old = json.loads((Path(B.argv[0]).parent / "timing.json").read_text(encoding="utf-8"))["shots"]
+        except (OSError, ValueError, KeyError):
+            pass
     for start, shots in sentences:
         try:
             visual, kinds = shots[0][1], []
@@ -397,19 +441,19 @@ def build(helpers, shot_cams, timing, depths):
                 for s in sheets(visual, _wide):
                     least = smallest(s)
                     kinds += [(s["w"] / s["h"], w, min(r[3] for r in s["rows"]) / s["w"]) for w in (least, max(BIG, least))]
-            found = boxes(kinds, [x[5] for x in shots], visual.get("side"))
+            side, found = boxes(kinds, [x[5] for x in shots], visual.get("side") or kept_side(old, [x[0] for x in shots]))
             for (k, _, info, a, b, (faces, _)), box in zip(shots, found):
                 if not box:
                     print(f"[visuals] shot {k + 1}: " + ("the faces weren't measured" if faces is None else "no room beside the faces"))
                     continue
                 far = max(depths.get(info["f0"], {}).values(), default=3) + BEHIND
-                _hang(visual, box, cams[info["f0"]], info["f0"], a, b, start, far, people)
+                done.add(_hang(visual, box, cams[info["f0"]], info["f0"], a, b, start, far, people))
                 info["visual"] = {"boxes": [[fr, *(round(v, 4) for v in box)] for fr in sorted({*range(a, b + 1, step), b})],
-                                  "shown": 1}
+                                  "shown": 1, "side": side}
                 print(f"[visuals] shot {k + 1}: {visual['kind']} at {[round(v, 2) for v in box]}")
         except Exception as e:                           # an odd visual or a missing file never ends a render
             print(f"[visuals] shot {shots[0][0] + 1}: not shown: {e!r}")
-            for root in [o for o in B.scene.objects if o.name.startswith("visual_root") and not o.animation_data]:
-                for o in [*root.children, root]:         # half built, it would lie about in every shot
+            for root in [o for o in B.scene.objects if o.name.startswith("visual_root") and o.name not in done]:
+                for o in [*root.children, root]:         # half built or half keyed, it would hang about in other shots
                     bpy.data.objects.remove(o)
     B.scene.frame_set(1)

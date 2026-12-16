@@ -45,13 +45,13 @@ class Times(unittest.TestCase):
     def test_count(self):
         self.assertEqual(BV.counted(3), [0, 1, 2, 3])
         big = BV.counted(1600)
-        self.assertEqual((len(big), big[0], big[-1]), (24, 0, 1600))
+        self.assertEqual((len(big), big[0], big[-1]), (12, 0, 1600))
         self.assertEqual(big, sorted(big))
         self.assertEqual(BV.counted(2.5)[-1], 2.5)
         self.assertTrue(all(round(v, 1) == v for v in BV.counted(2.5)))
         self.assertEqual(BV.counted(-4), [0, -1, -2, -3, -4])
         self.assertEqual(BV.counted(0), [0])
-        self.assertEqual([BV.step_at(a, 24) for a in (0, 0.4, 0.8, 5)], [0, 11, 23, 23])
+        self.assertEqual([BV.step_at(a, 12) for a in (0, 0.4, 0.8, 5)], [0, 5, 11, 11])
 
 
 class Sheet(unittest.TestCase):
@@ -81,7 +81,8 @@ class Sheet(unittest.TestCase):
         self.assertEqual(len(self.sheets(kind="words", text="Never")), 1)
 
     def test_number_and_unit(self):
-        (s,) = self.sheets(kind="number", value=3, unit="minutes")
+        s, line = self.sheets(kind="number", value=3, unit="minutes")
+        self.assertEqual([r[0] for r in line["rows"]], ["3 MINUTES"])
         self.assertEqual([r[0] for r in s["rows"]], ["3", "MINUTES"])
         self.assertGreater(s["rows"][0][3], s["rows"][1][3])
 
@@ -93,6 +94,24 @@ class Sheet(unittest.TestCase):
         for s in self.sheets(kind="bars", bars=[{"label": "a", "value": 1}, {"label": "b", "value": 0.6}], relation="more"):
             self.assertEqual([r[0] for r in s["rows"]], ["A", "B"])                        # nobody gave a figure
         self.sheets(kind="bars", bars=[{"label": "a", "value": 0}, {"label": "b", "value": 12000}])
+
+    def test_an_accent_gets_room_under_the_line_above(self):
+        gap = lambda text: next(s["rows"][1][2] - s["rows"][0][2] for s in self.sheets(kind="words", text=text) if len(s["rows"]) == 2)  # noqa: E731
+        self.assertGreater(gap("geras žmogus"), gap("geras vakaras") + 0.2)
+        self.assertEqual(gap("žmogus geras"), gap("geras vakaras"))
+
+    def test_fits_over_her_head_at_waist(self):
+        waist = {"main": [[0, 0.383, 0.16, 0.2035, 0.619, 0.348]]}                       # measured, the default camera
+        black = dict(zip("ABCDEFGHIJKLMNOPQRSTUVWXYZ .,%", (778, 778, 778, 833, 722, 667, 833, 833, 389, 667, 833, 667, 944, 833, 833,
+                                                             722, 833, 778, 722, 722, 833, 778, 1000, 778, 778, 722, 333, 333, 333, 1000)))
+        real = lambda text: sum(black.get(c, 667) for c in text) / 716                                   # Arial Black  # noqa: E731
+        bars = lambda *names: dict(kind="bars", bars=[{"label": n, "value": 46 - k} for k, n in enumerate(names)])       # noqa: E731
+        number = lambda value, unit: dict(kind="number", value=value, unit=unit)                          # noqa: E731
+        for visual in (number(7.8, "billion"), number(37, "years"), number(3, "minutes"), number(200, "people"), number(1500, "calories"),
+                       bars("men", "women"), bars("placebo", "real pill"), bars("adults", "children"), bars("old people", "young people"),
+                       bars("monday", "tuesday", "friday"), bars("cats", "dogs", "fish", "owls")):
+            found = [BV.float_box(waist, s["w"] / s["h"], BV.smallest(s)) for s in BV.sheets(visual, real)]
+            self.assertTrue(any(found), visual)
 
     def test_letters_are_never_too_small(self):
         for visual in ({"kind": "words", "text": "not a pill"}, {"kind": "number", "value": 25000, "unit": "people"},
@@ -108,7 +127,7 @@ class Side(unittest.TestCase):
     ICON = [(1, 0.22, 0.22)]
 
     def boxes(self, faces, side=None, fisheye=()):
-        return BV.boxes(self.ICON, [(f, k in fisheye) for k, f in enumerate(faces)], side)
+        return BV.boxes(self.ICON, [(f, k in fisheye) for k, f in enumerate(faces)], side)[1]
 
     def test_one_side_a_sentence(self):
         a, b = self.boxes([self.MIDDLE, self.MIDDLE])
@@ -123,6 +142,13 @@ class Side(unittest.TestCase):
         self.assertTrue(a[0] > 0.45 and b[2] < 0.55, (a, b))
         a, b = self.boxes([self.MIDDLE, self.LEFT], "left")
         self.assertTrue(a[2] < 0.4 and b[0] > 0.45, (a, b))
+
+    def test_a_redone_shot_keeps_the_side(self):
+        side, _ = BV.boxes(self.ICON, [(self.MIDDLE, False)], None)
+        self.assertEqual(side, "left")
+        old = [{}, {"visual": {"shown": 1, "side": side}}, {"visual": {"shown": 0}}, None]
+        self.assertEqual([BV.kept_side(old, ks) for ks in ([1, 2], [2, 1], [0, 2, 3], [9])], ["left", "left", None, None])
+        self.assertIsNone(BV.kept_side(None, [1]))
 
     def test_no_room_or_not_measured(self):
         full = {"main": [[0, 0.05, 0.0, 0.05, 0.95, 0.9]]}
@@ -141,7 +167,7 @@ class Side(unittest.TestCase):
 
     def test_the_bigger_letters_win(self):
         kinds = [(0.5, 0.22, 0.3), (6, 0.3, 0.1)]
-        (box,) = BV.boxes(kinds, [(self.MIDDLE, False)], None)
+        _, (box,) = BV.boxes(kinds, [(self.MIDDLE, False)], None)
         self.assertAlmostEqual((box[2] - box[0]) * 9 / ((box[3] - box[1]) * 16), 0.5)
 
 
