@@ -175,7 +175,7 @@ def _roomiest(h, radius, x0, x1, y0, y1, mains=()):
                 # in front of her = between her and the camera: a kudu landed 2.8 m in front, filled the reveal
                 # shot as a grey blur and was out of every later shot - only when nothing else has any room
                 score -= 2.0 + (h.y - c.y)
-            if blender_visuals.in_front(B.BOARD, c.x, c.y, radius):
+            if blender_visuals.in_front(B.BOARD, c.x, c.y, radius, (h.x, h.y)):
                 score -= 5.0
             if score > best_score:
                 best, best_score = c, score
@@ -225,8 +225,8 @@ def spot(e, fr, side, radius, claim=True):
             reason = "furniture"
         elif hidden(c, radius, h):
             reason = "hidden from the camera"
-        elif blender_visuals.in_front(B.BOARD, c.x, c.y, radius):
-            reason = "in front of the screen"
+        elif blender_visuals.in_front(B.BOARD, c.x, c.y, radius, (h.x, h.y)):
+            reason = "in front of the screen or behind her arm"
         else:
             best = c
             break

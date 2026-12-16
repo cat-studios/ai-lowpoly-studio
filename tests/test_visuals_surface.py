@@ -207,8 +207,12 @@ class Stand(unittest.TestCase):
     def test_guests_stay_out_of_a_low_screen(self):
         low, high = (visuals.surface_of(place(sid)) for sid in ("r_cinema", "r_classroom"))
         for x, y, want in ((0, 1, True), (1.5, 2, True), (1.8, 2.4, False), (0, 4.5, False)):
-            self.assertEqual(BV.in_front(low, x, y, 0.3), want, (x, y))
-        self.assertFalse(BV.in_front(high, 0, 1, 0.3) or BV.in_front(None, 0, 1, 0.3))
+            self.assertEqual(BV.in_front(low, x, y, 0.3, (-0.55, 0.8)), want, (x, y))
+        self.assertFalse(BV.in_front(None, 0, 1, 0.3, (0.7, 1.4)))
+        for side in (1, -1):                                          # under a board: not behind her arm, nor behind her
+            her = (0.4 + 0.3 * side, 1.4)
+            for off, y, want in ((-0.9, 1.6, True), (0.1, 2.6, True), (-1.5, 1.6, False), (1.1, 1.6, False), (-2.6, 2.4, False)):
+                self.assertEqual(BV.in_front(high, her[0] + off * side, y, 0.3, her), want, (side, off, y))
 
     def test_keeps_her_start(self):
         for more, line in (({"start": "left"}, {}), ({}, {"action": "walk_to", "to": "left"}), ({}, {"actions": [{"anim": "run_to", "to": "left"}]}),
@@ -293,6 +297,18 @@ class View(unittest.TestCase):
             b = BV.view(w, low, high, her, other=a["u"])
             self.assertGreaterEqual(abs(a["u"] - b["u"]), 0.5)
             self.assertGreater(b["score"], a["score"] - 0.6)
+
+    def test_nobody_cut_off_at_the_edge(self):
+        r = place("r_cinema")                                  # guests speak in front of the screen, she stands nearer the lens
+        s = visuals.surface_of(r)
+        low, (u, n) = s["pos"][2] - s["h"] / 2, BV.local(s, -0.55, 0.782)
+        for y, tall in ((1.5, 1.9), (2.0, 1.7)):
+            v = BV.view(s["w"], low, low + s["h"], (*BV.local(s, -1, y), tall, 0.45 * tall),
+                        [(u, n, 1.9), (*BV.local(s, 1, 3), tall)], BV.things(r, s))
+            k = (v["n"] - n) * 36 / v["lens"]
+            chest, top = (0.5 + v["shift"] - (z - v["z"]) / k for z in (1.15, 1.9))
+            x = 0.5 + v["side"] + (u - v["u"]) / (k * 9 / 16)
+            self.assertTrue(chest < 1 or top > 0.98 or not -0.1 < x < 1.1, (chest, top, x))
 
     def test_nobody_in_front_of_who_speaks(self):
         u, n = 0.3, 1.0

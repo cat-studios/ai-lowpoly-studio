@@ -265,12 +265,17 @@ def _seen(cam, left, right, n, low, high):
     return 0.5 + side + (left - at) / s, (z - high) / s * FRAME + up, 0.5 + side + (right - at) / s, (z - low) / s * FRAME + up
 
 
-def in_front(surface, x, y, radius):
-    """Would someone at this floor point stand in front of a low board or screen with a picture on it?"""
-    if not surface or surface["pos"][2] - surface["h"] / 2 > HEAD:
+def in_front(surface, x, y, radius, her):
+    """Would someone at this floor point stand in front of a low board or screen with a picture on it, or, under a high one,
+    where she or her pointing arm covers them? her: her own floor point."""
+    if not surface:
         return False
-    u, n = local(surface, x, y)
-    return n > 0 and abs(u) < surface["w"] / 2 + radius
+    (u, n), (mine, d) = local(surface, x, y), local(surface, *her)
+    if surface["pos"][2] - surface["h"] / 2 <= HEAD:
+        return n > 0 and abs(u) < surface["w"] / 2 + radius
+    lens = d + 2.4                                       # about where view() films her from, straight at the middle
+    off = (u * (lens - d) / max(0.1, lens - n) - mine) * (-1 if mine > 0 else 1)         # > 0: where she points
+    return 0 < n < lens and -0.5 < off < 1.1
 
 
 def view(w, low, high, her, heads=(), blocks=(), far=11.0, other=None):
@@ -311,10 +316,11 @@ def view(w, low, high, her, heads=(), blocks=(), far=11.0, other=None):
                     hit = [_cover(o, face) for o in others]
                     # or over whoever speaks
                     hit += [_cover(_seen(cam, q - 0.2, q + 0.2, m, 0.5, t), head) for q, m, t in heads if n < m < d - 0.3]
-                    cut = sum(0.02 < _cover((0, 0, 1, 1), o) < 0.98 for o in others)         # half a face at the picture's edge
+                    # half a face at the picture's edge, or only a head
+                    cut = sum(0.02 < _cover((0, 0, 1, 1), _seen(cam, q - 0.25, q + 0.25, m, t - 1, t)) < 0.98 for q, m, t in heads if 0 < m < d - 0.3)
                     found.append((share + 4 * min(0.2, 0.45 / (tall * k)) - 0.4 * abs(z - 1.6) - max(0, z - 2)       # (from high up: the top of her head)
                                   - 0.1 * abs(head[0] + head[2] - 1) - 0.3 * abs(side)
-                                  - 0.3 * cut - sum(1.5 * (c > 0) + 4 * c for c in (_cover(head, face), *hit)) - 2 * _cover(body, face),
+                                  - 0.8 * cut - sum(1.5 * (c > 0) + 4 * c for c in (_cover(head, face), *hit)) - 2 * _cover(body, face),
                                   cam, lens, face, (*head[:2], *body[2:])))
     best = None
     for score, cam, lens, face, body in sorted(found, reverse=True):
@@ -543,8 +549,8 @@ def _nearer(cam, corners, depth, at, people):
 def _hang(visual, box, cam, f0, a, b, start, depth, people):
     """One shot's copy on that shot's camera, keyed on every frame it's seen."""
     fps, lens = B.FPS, cam.data.lens
-    unit = [place((x, y, x, y), lens, 1, cam.data.shift_y)[:2] for x in (box[0], (box[0] + box[2]) / 2, box[2])
-            for y in (box[1], (box[1] + box[3]) / 2, box[3])]
+    unit = [place((x, y, x, y), lens, 1, cam.data.shift_y)[:2] for x in (box[0] + (box[2] - box[0]) * i / 24 for i in range(25))
+            for y in (box[1] + (box[3] - box[1]) * i / 24 for i in range(25))]        # (3 x 3 missed a drone's thin arm)
     depth = _nearer(cam, [(x, y, -1) for x, y in unit], depth, sorted({f0 + a, f0 + (a + b) // 2, f0 + b}), people)
     root = group(visual, *place(box, lens, depth, 0)[2:])
     root.parent = cam
