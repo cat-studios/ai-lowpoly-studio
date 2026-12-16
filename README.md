@@ -540,7 +540,11 @@ side so you see the arm and the thing.
     (Business Man for money, Beach Dude for the ocean, the construction worker for buildings, the dragon for myths...),
     and ONLY when one fits - otherwise nobody. Your models play only people their role is about ("+builder" is your
     construction worker; a plain "man" or "worker" never is); everyone else is a generic actor;
-  - pick the kind of video used least lately, so it isn't What if every time;
+  - pick, of the kinds that fit the topic, the one used least lately (videos still waiting to render count too), and of
+    the three scripts render the good one whose kind came up least. Ideas you wrote yourself, or had titles made for,
+    keep their kind. Couch date, Duo vibe, Party chaos, Cosy explainer and Talk to you stay rarer: few topics fit them;
+  - use **Big sentence text** for nearly every second video (not in brain rot mode, and not for kinds built on their own
+    on-screen text: POV, Talk show, Talk to you, Party chaos, Gadget story, Cosy explainer, Desktop meme);
   - use a set you already have that fits the place most of the time (*New set, in %*).
   - Before rendering, a quick-facts / how-it-works / myth / deep-theory video has its facts checked on Wikipedia,
     and a wrong line is rewritten (or left out).
@@ -672,7 +676,7 @@ with walks over and they hug (a co-star or anyone brought in with `+name`). With
 arms to you and hugs the viewer.
 
 ### Big sentence text
-✏️ Edit → Text → **Big sentence text** (one tick per video, off by default) swaps the captions for whole sentences that
+✏️ Edit → Text → **Big sentence text** (one tick per video; off in videos you make, on in about every second auto-made one) swaps the captions for whole sentences that
 build up word by word as she says them:
 - key words in colour, and one big last word that slams in; on the twist it's a red stamp;
 - a quick silent transition after every sentence: a smear through dark, or falling blocks into a new place;

@@ -102,7 +102,7 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 |---|---|
 | `batch.py` | CLI `batch.py <spec.json>`. At most `MAX_IDEAS` 10. Importable: `title_for`, `wait_job`, `drafts` [batch.py:main] |
 | `series.py` | CLI `series.py <spec.json>`. Importable: `call(base, method, path, body)` (sends the header `X-Studio-Job: 1`), `LENGTHS`, `slug` [series.py:call] |
-| `randomvid.py`, `autopick.py` | `randomvid.item(rng, template_ids)`, `CARDS`. `autopick.plan_items`, `pick_kind`, `guest_fit`, `co_star_ids` [randomvid.py:item, autopick.py:plan_items] |
+| `randomvid.py`, `autopick.py` | `randomvid.item(rng, template_ids)`, `CARDS`. `autopick.plan_items`, `spread_kinds`, `wants_sentences`, `pick_kind`, `guest_fit`, `co_star_ids` [randomvid.py:item, autopick.py:plan_items] |
 | `weekly.py` | `due`, `state`, `mark_ran`, `spec_for`, `pick`, `kind_rank`, `roll_brainrot`, `calendar_for` [weekly.py:due,pick] |
 | `ideas.py` | CLI `ideas.py fetch [source]`. Importable: `SOURCES`, `load`, `add`, `mark_used`, `fresh`, `fetch`, `gather`, `pick_ideas`, `name_problem` [ideas.py:fetch] |
 | `feature_tests.py` | CLI `feature_tests.py [list] [names] [--save-only] [--port N]` [feature_tests.py:main] |
