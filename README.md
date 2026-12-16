@@ -283,8 +283,8 @@ never.
     save the actor first); **🔊 Test voice** says a line in it.
   - **Rigged model** - a VRoid character like the main ones: **📤 Upload a VRoid model (.vrm)** and it walks, talks
     with its mouth and faces, and poses like the catgirl. Best for regulars.
-  - **Imported model** - any of your imported models; ones from an animated pack play their own clips (idle, walk,
-    wave...). They're lit like her so they don't look dark next to her.
+  - **Imported model** - any of your imported models; one with a skeleton (the Men, Women and Modular Men packs) moves
+    like any other guest: every gesture, walking, looking at whoever talks. Without one only the whole body sways. They're lit like her so they don't look dark next to her.
   Tick **⭐ Regular** to offer them in Create's ✍ Script panel; give them a personality, a catchphrase and a running gag, and
   the writer brings those back (it remembers what they said last time). **🎭 Guests** on the Videos page keeps a
   person from a video as an actor.
@@ -554,9 +554,8 @@ side so you see the arm and the thing.
   role fits, else one of your generic actors in new colours (the same one for the same name). Your imported people
   are used only for people who don't speak (background, crowds). Imported people that come in a T-pose or facing sideways are
   turned to the camera with their arms down.
-- **Animated imported people**: an actor from an animated pack (with a skeleton and clips like Idle, Walk, Wave)
-  plays its own animations - idle while standing or talking, walking when it moves, and the clip that matches what
-  it does (wave, clap, jump, sit...).
+- **Animated imported people**: an actor from an animated pack (with a skeleton) plays every animation the other guests
+  can: it talks with its hands, nods, looks at whoever speaks and does the gesture its line asks for. Its mouth can't move.
 - **VRoid actors**: Assets → Actors → open an actor (or ➕ New) → Kind "Rigged model" → 📤 Upload a VRoid model
   (.vrm). It's prepared like a main character (a minute or two) and its picture follows. A VRoid actor walks, talks
   with its mouth and faces, and poses like the catgirl, with the voice you set for that actor - good for regulars.

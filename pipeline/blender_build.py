@@ -22,6 +22,7 @@ from mathutils import Euler, Matrix, Quaternion, Vector
 PROJECT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import catalog  # noqa: E402  (shared with the web app)
+import blender_people  # noqa: E402
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 with open(argv[0], encoding="utf-8") as fh:
@@ -565,6 +566,8 @@ def attach_to_bone(obj, arm, bone_name, world_loc):
 
 
 class VRoidRig:
+    unit = 1.0                        # metres per unit of the skeleton
+
     def __init__(self, path, look):
         look = look or {}
         with bpy.data.libraries.load(str(path), link=False) as (src, dst):
@@ -732,7 +735,7 @@ class VRoidRig:
         leg_ik(p, self.thigh, self.shin)
         hp = self.pb["hips"]
         sh = p.get("shift", 0.0)
-        hp.location = self.rest["hips"].inverted() @ Vector((sh, 0, p["bob"]))
+        hp.location = self.rest["hips"].inverted() @ Vector((sh, 0, p["bob"])) / self.unit
         hp.keyframe_insert("location", frame=fr)
         half = E(p["lean"] / 2, p["sway"] / 2, p["twist"] / 2)
         self._set("spine", half, fr)
@@ -794,6 +797,55 @@ class VRoidRig:
                 pb.rotation_quaternion = rest.inverted() @ q @ rest
                 pb.keyframe_insert("rotation_quaternion", frame=fr)
         self.springs.step(p, fr)
+
+
+class ModelRig(VRoidRig):
+    """An imported person (built under `root`, `tall` m) moved by the same pose channels as everyone: every animation,
+    look and nod plays on their skeleton. Their own clips were one idle and one reach, repeated all video (2026-12-16)."""
+    blush, tail, used_keys, face = (), (), (), None
+
+    def __init__(self, root, arm, names, tall):
+        self.root, self.arm = root, arm
+        arm.animation_data_clear()
+        for pb in arm.pose.bones:
+            pb.rotation_mode, pb.matrix_basis = "QUATERNION", Matrix()
+        bpy.context.view_layer.update()
+        to_root = root.matrix_world.inverted() @ arm.matrix_world
+        self.unit = to_root.to_scale().x
+        self.pb = {k: arm.pose.bones[n] for k, n in names.items()}
+        rest = {k: to_root @ pb.bone.matrix_local for k, pb in self.pb.items()}
+        self.rest = {k: m.to_quaternion() for k, m in rest.items()}
+        at = {k: m.translation for k, m in rest.items()}
+        self.arm_down = {s: (at["forearm" + s] - at["arm" + s]).rotation_difference(Vector((0, 0, -1))) for s in "LR"}
+        self.hip_h = at["legL"].z
+        self.thigh, self.shin = (at["kneeL"] - at["legL"]).length, (at["footL"] - at["kneeL"]).length
+        self.face_now, self.hand_now, self.keys, self.fingers = {}, {}, {}, {"L": [], "R": []}
+        for b in arm.data.bones:             # they curl like hers (flat hands on the end of a bent arm read as paddles)
+            f = blender_people.finger_of(b.name)
+            if f:
+                m = to_root @ b.matrix_local
+                along = (m.to_3x3() @ Vector((0, 1, 0))).normalized()
+                self.fingers[f[1]].append((f[0], arm.pose.bones[b.name], m.to_quaternion(), along.cross(Vector((0, 0, -1)))))
+        self.springs = types.SimpleNamespace(step=lambda p, fr: None)
+        self.shadow = make_shadow(0.34)
+        self.hand = (arm, (self.pb.get("handR") or self.pb["forearmR"]).name)
+        self.aim_head, self.aim_chest, self.aim_body = (empty(f"aim_{n}", root, (0, 0, tall * z))
+                                                        for n, z in (("head", 0.9), ("chest", 0.72), ("body", 0.55)))
+
+    def _posed(self, pb):
+        """The bone's matrix in the skeleton as keyed just now (Blender's own is a frame behind)."""
+        m = pb.bone.matrix_local @ pb.matrix_basis
+        return self._posed(pb.parent) @ pb.parent.bone.matrix_local.inverted() @ m if pb.parent else m
+
+    def write(self, p, fr):
+        super().write(p, fr)
+        for side in "LR":                    # these feet don't hang on the shins (they were made for IK): taken along
+            foot, shin = self.pb["foot" + side], self.pb["knee" + side]
+            want = self._posed(shin) @ shin.bone.matrix_local.inverted() @ foot.bone.matrix_local
+            foot.matrix_basis = Matrix()
+            foot.matrix_basis = self._posed(foot).inverted() @ want
+            foot.keyframe_insert("location", frame=fr)
+            foot.keyframe_insert("rotation_quaternion", frame=fr)
 
 
 def pick_model():

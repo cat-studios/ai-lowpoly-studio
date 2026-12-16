@@ -4479,3 +4479,27 @@ right in the videos that were measured (the pitch changes with the speaker); the
 - Checked: 25 production episodes of the day through cleanup and director: 20 the same, 5 fixed (cheese puffs, home server, digital
   mess, Beatles cake, Japan). All 1,446 raw drafts of 12-13 to 12-16, old against new. Five writer runs with the new rules: every
   guest labelled. Older finished videos keep their scripts: write or edit those again.
+
+## Guests turn without a snap, imported people move like everyone else (2026-12-16, `tests/test_guest_turns.py`; no production render)
+The user: "the generic guests when rotating kept snapping back and also models like construction workers harry have only 1 animation
+and it looks cheap".
+- **The snap**: `animate_person` started every segment (each beat of their own line is one) from `y0`, the way they last WALKED, and eased
+  to her in 0.4 s; "keep the last pose's yaw" was a comment without code. Measured per frame on rebuilt production episodes: Mark 47
+  degrees back at 7 cuts, Brenda 47 at 5, Mom (VRoid actor) 66 at 8. f34cdac carried the yaw on but stood them turned at every cut; in a
+  built test (walk, hug, POV, her on a chair, fall, exit) that still left jumps of 19-148 degrees at 8 cuts that are no hug or fall.
+- Now `blender_people.Turn`: what they should face is worked out as before, and wherever it can jump (a segment, a shot) they ease there
+  from where they were, 0.4 s, the short way, the number never wrapping. Left on purpose: the cut after a hug and after a fall. A walk's
+  own turn (0.25 s) is gone for guests, and nobody turns back to her as they leave. Her and the co-star: yaw and head the same to the last digit.
+- **Why Harry looked cheap**: imported people were things with clips. His file has 24, but `CLIPS` found Idle, Walk and one reach
+  ("Interact") looped through every line; actions of his lines were ignored, he stood side-on the way he walked in and never looked at
+  anyone. The four Animated Men did worse: "Man_" wasn't a known prefix, so they clapped from start to end.
+- **The library**: 62 people. 19 have a skeleton (4 men, 4 women, 11 modular men with Harry), all with Quaternius' bone names; 43 have none.
+  Sharing clips would have given 4-5 usable ones (the rest is guns, swords, dying), so the bones are mapped to the pose channels
+  instead (`blender_build.ModelRig`, a `VRoidRig`): all built-in and generated animations, looks, nods, springs, walking, hugs, falls.
+  Their feet hang on the root (made for IK), so they're carried along with the shins. Fingers curl. A hug is lower: they are taller than her.
+  The three animal astronauts and the big enemy have the same bones; mechs and flying enemies don't and keep their clips.
+- **Without a skeleton** (`whole_body`): breathing, weight shift, rocking steps, a lean into stressed words, and they turn to her. 7 of the 43
+  stood with their back to the camera: `face_front` compared the toes with the middle of the whole body (hats, hair, raised arms); now
+  with the legs. Looked at on one sheet. Still side-on there: Astronaut, Santa, Running, PickingUp.
+- **Open**: three on stage: Mom stood 1.1 m straight behind Pip, 52-66 degrees off the lens: that's `spot`'s place, not her turn. No mouths
+  on these models. `point` on a guest's own line is still left out (`GUEST_SKIP`).

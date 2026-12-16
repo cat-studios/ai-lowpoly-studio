@@ -1,0 +1,84 @@
+"""Guests turn without a snap, and imported people move like everyone else (the user, 2026-12-16: "the generic guests when
+rotating kept snapping back", "models like construction workers harry have only 1 animation").
+python -m unittest discover tests"""
+import math
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
+import blender_people as P  # noqa: E402
+
+FPS = 30
+D = math.radians
+
+
+def play(turn, spans):
+    """spans: (degrees to face, frames, settled). Every span starts a new beat."""
+    return [turn.step(D(want), k == 0, settled and k == 0) for want, n, settled in spans for k in range(n)]
+
+
+def biggest_step(yaws):
+    return max(abs(math.degrees(b - a)) for a, b in zip(yaws, yaws[1:]))
+
+
+class Turning(unittest.TestCase):
+    def test_a_turn_eases_and_arrives(self):
+        y = play(P.Turn(FPS), [(0, 5, False), (60, 30, False), (0, 30, False)])
+        self.assertLess(biggest_step(y), 10)                        # (60 degrees in one frame before)
+        self.assertAlmostEqual(math.degrees(y[5 + 12]), 60, 3)      # there within 0.3-0.5 s
+        self.assertLess(math.degrees(y[5 + 8]), 59)
+        self.assertAlmostEqual(math.degrees(y[-1]), 0, 3)
+
+    def test_stays_turned_over_beats(self):
+        y = play(P.Turn(FPS), [(50, 10, False)] * 5)
+        self.assertEqual({round(math.degrees(v), 6) for v in y}, {50.0})
+
+    def test_a_beat_shorter_than_the_turn(self):
+        y = play(P.Turn(FPS), [(0, 3, False), (90, 4, False), (90, 30, False), (-40, 5, False), (90, 30, False)])
+        self.assertLess(biggest_step(y), 20)
+        self.assertAlmostEqual(math.degrees(y[-1]), 90, 3)
+
+    def test_the_short_way_round(self):
+        y = play(P.Turn(FPS), [(170, 5, False), (-170, 30, False)])
+        self.assertGreaterEqual(min(y), D(169.9))                   # over 180, not back through 0
+        self.assertAlmostEqual(math.degrees(y[-1]), 190, 3)         # (-170: no jump in the number either)
+        self.assertLess(biggest_step(y), 4)
+
+    def test_settled_after_a_hug(self):
+        y = play(P.Turn(FPS), [(-66, 20, False), (30, 5, True)])
+        self.assertAlmostEqual(math.degrees(y[20]), 30, 6)
+
+    def test_a_storyboard_at_two_frames_a_second(self):
+        y = play(P.Turn(2), [(0, 2, False), (60, 1, False)])
+        self.assertAlmostEqual(math.degrees(y[-1]), 60, 3)
+
+
+SIDES = [b + s for s in ("L", "R") for b in ("UpperArm.", "LowerArm.", "UpperLeg.", "LowerLeg.", "Foot.", "Shoulder.")]
+BODY = ["Body", "Hips", "Abdomen", "Torso", "Neck", "Head"] + SIDES
+
+
+class Skeletons(unittest.TestCase):
+    def test_the_library_s_people(self):
+        for hand, root in (("Wrist.", ["Root", "Chest"]), ("Palm.", ["Bone"])):        # Harry's pack, the Animated Men
+            got = P.bones_of(root + BODY + [hand + "L", hand + "R"])
+            self.assertEqual((got["armL"], got["kneeR"], got["handL"], got["hips"]),
+                             ("UpperArm.L", "LowerLeg.R", hand + "L", "Body"))
+
+    def test_hands_are_not_needed(self):
+        self.assertNotIn("handL", P.bones_of(BODY))
+
+    def test_an_unknown_skeleton_is_left_alone(self):
+        self.assertIsNone(P.bones_of(["Root", "Torso", "Neck", "Head"]))                        # a flying enemy
+        self.assertIsNone(P.bones_of([b for b in BODY if "Arm" not in b]))                      # a mech: no arms
+        self.assertIsNone(P.bones_of([]))
+
+    def test_fingers(self):
+        self.assertEqual(P.finger_of("Pinky2.R"), ("Little", "R"))
+        self.assertEqual(P.finger_of("Fingers.L"), ("Middle", "L"))
+        for n in ("Index3.L_end", "Index4.L", "Wrist.L", "MiddleHand.L"):
+            self.assertIsNone(P.finger_of(n))
+
+
+if __name__ == "__main__":
+    unittest.main()
