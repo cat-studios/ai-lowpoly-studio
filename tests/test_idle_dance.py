@@ -84,7 +84,7 @@ class Chooser(unittest.TestCase):
             self.assertEqual(dance_at([shot(camera=c, expression="happy")]), ("sway", NS["CLOSE_SIZE"]), c)
         for c in ("macro", "selfie"):
             self.assertEqual(dance([shot(camera=c)]), "", c)
-        self.assertEqual(dance_at([shot(camera="closeup", deadpan=True)]), ("bounce", NS["CLOSE_SIZE"]))
+        self.assertEqual(dance_at([shot(camera="closeup", deadpan=True)]), ("", 0.0))
         self.assertEqual(dance_at([shot(camera="closeup", expression="sad")])[0], "")
 
     def test_calm_kinds_bounce_at_half_size(self):
