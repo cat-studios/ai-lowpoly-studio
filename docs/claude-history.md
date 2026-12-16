@@ -4459,3 +4459,23 @@ the same takes; a finished 12-14 scene gave 4.4 openings / s, 91 % apart):
 - `talk_mouth` / `VOWEL_KEYS`: every vowel brings the jaw (A) down, so each parts the lips 17-22 mm. Open smiles (Joy, Sorrow, Surprised)
   shrink and grow with the words while she talks: a held smile kept the lips 16 mm apart, so she never closed them.
 - Pure word humps (one a syllable) were tried: 36 % shut in silence, the times are the weak part.
+
+## Guests say their own lines (2026-12-16, `tests/test_who_speaks.py`; no production render)
+The user: "co-actors and other characters are not talking and lavender is taking their lines". Labels, voices and beats were
+right in the videos that were measured (the pitch changes with the speaker); the lines were lost before and the mouths after that.
+- **Lost in the script**: the writer copied "Name: ..." from its own instructions and `tidy_glitches` dropped those lines; the line a
+  guest came in on had no name ("[+mom enter] Honey, build it smaller!"), so she said it; "Dr. Anya:" hid behind its dot. Now
+  `llm_lines.own_words` puts the name in front (whoever came in / is on stage) and the instructions show "Mom: ..." instead
+  of "Name: ...". It stays hers when unsure: line 1, a line that names them or says he / she, one starting with and / then / now...,
+  one with "nya", a quote of someone who isn't on stage.
+- **A co-star without a word** (Rosie in the Beatles cake video): `their_sounds` gives lines that end in their profile's sound to
+  them, a draft where an asked co-star is silent loses to one where they talk, a rewrite that loses their lines isn't taken.
+- **Mouth turned away**: on 2026-12-16, 28 of 50 guest shots were filmed over 60 degrees from the front. Each beat started again from
+  the walking direction, and she stood in the camera's way so it swung round to their cheek. `blender_cast.talk_share` turns a guest
+  less towards her when that keeps a camera free, and they go on from where they faced (already turned at a cut). Built without
+  rendering, old -> new at mid-shot: Noelle 73 -> 28, Mark 74 -> 27, Brenda 69 -> 46, Dad 75 -> 29, Jasper 88 -> 77 and 52 -> 52.
+  **Open**: with three people on stage it hardly helps (Mom beside her and Pip: 45-77 degrees mid-shot, before and after).
+- **Mark had a woman's voice, Noelle a man's**: a name nobody knew was a coin toss; `actors.FEMALE_NAMES` / `MALE_NAMES`.
+- Checked: 25 production episodes of the day through cleanup and director: 20 the same, 5 fixed (cheese puffs, home server, digital
+  mess, Beatles cake, Japan). All 1,446 raw drafts of 12-13 to 12-16, old against new. Five writer runs with the new rules: every
+  guest labelled. Older finished videos keep their scripts: write or edit those again.

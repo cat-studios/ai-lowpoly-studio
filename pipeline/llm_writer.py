@@ -391,10 +391,7 @@ OTHERS = ((catalog.PERSON_WORDS | direct_lines.ROLE_PEOPLE | actors.FEMALE_WORDS
           - set("she her miss human humans people crowd fan fans delivery".split()))         # who "she" can be
 # a capitalised word is a person when it's one of these, one of the script's speakers or guests, or a character / actor
 # of yours (Paris, Monday, TikTok and "the Mega-Monster Masher" aren't) ...
-FIRST_NAMES = set("""Alice Alyson Amy Anna Anne Barbara Becky Betty Brenda Carol Chloe Clara Debbie Diane Donna Dorothy Ella
-Emily Emma Fiona Gina Hannah Helen Jane Janet Jen Jennifer Jenny Jess Jessica Julia Julie Karen Kate Katie Kelly Kim Laura
-Linda Lisa Lucy Luna Maria Martha Mary Megan Mia Mina Molly Nancy Nina Olivia Pam Pip Rachel Rosie Sally Sandra Sara Sarah
-Sharon Sophie Stacy Susan Tina Vicky Wendy Zoe""".split())
+FIRST_NAMES = {n.title() for n in actors.FEMALE_NAMES} | {"Pip"}
 # ... or when it does what people do ("Zorbla texted.", "Zorbla is my neighbour")
 NAMED = re.compile(r"(?<![\w'-])(?<!\b[Aa] )(?<!\b[Aa]n )(?<!\b[Tt]he )([A-Z][a-z]+) (?:texted|texts|called|calls|said|says|told|"
                    r"tells|asked|asks|wrote|writes|laughed|laughs|smiled|smiles|(?:is|was) (?:my|our))\b")
@@ -694,7 +691,31 @@ def _draft(url, model, system, user, temperature, lines, others, character):
             line = (m.group(1) or "") + alias[m.group(2).strip().lower()] + ": " + line[m.end():]
         out.append(line)
     out = out[: int(lines) + 2 + len(others) * 2]
-    return tidy_writer_lines(out, character)
+    out = their_sounds(out, others)
+    return tidy_writer_lines(out, character, people=[*alias, *(o["name"] for o in others)])
+
+
+def their_sounds(lines, others):
+    """A co-star who got no line at all, while lines without a name end in their sound ("It started as bread with sugar
+    added, arf!", Rosie's "arrf" / "woof" from her profile): those lines are theirs, not the main character's."""
+    def flat(w):
+        return re.sub(r"(.)\1+", r"\1", w.lower())
+    for o in others:
+        if any(re.match(rf"(?i)(?:\[[^\]]*\]\s*)*{re.escape(o['name'])}\s*:", ln) for ln in lines):
+            continue
+        sounds = {flat(w) for w in re.findall(r'["\u201c]([A-Za-z]+)["\u201d]', str(o.get("about") or ""))}
+        for i, ln in enumerate(lines):
+            head, text = re.match(r"^((?:\[[^\]]*\]\s*)*)(.*)$", ln).groups()
+            end = re.search(r"(?:^|[,.!?]\s*)([A-Za-z]+)[.!?]*$", text)
+            if end and flat(end.group(1)) in sounds and not re.match(r"[A-Za-z][\w ]{0,30}:\s", text):
+                lines[i] = f"{head}{o['name']}: {text}"
+    return lines
+
+
+def silent(lines, others):
+    """The co-stars who don't say a word in these lines."""
+    return [o["name"] for o in others
+            if not any(re.match(rf"(?i)(?:\[[^\]]*\]\s*)*{re.escape(o['name'])}\s*:", ln) for ln in lines)]
 
 
 # Story mode (the user, 2026-12-12, after an old video that flowed - one small story in her room: smoke, the windows
@@ -714,9 +735,11 @@ STORY_RULES = (
     "- Line 1 is the hook (8 words at most): it drops us into the moment. No greeting, no 'today we'.\n"
     "- Brackets are optional, at the START of a line only: " + STORY_WORDS + ". Most lines need only a mood or nothing.\n"
     "- At most ONE big moment in the whole video, only if the story needs it: [fire: <what burns>], "
-    "[+<name> appear ghost] (a ghost who then speaks as 'Name: ...'), [+<name> enter] (someone comes in and speaks "
-    "as 'Name: ...'), or [hold: <a small object>] for a thing she holds. Nothing else in brackets - no meters, "
-    "signs, labels, cutaways, effects or emojis.\n")
+    "[+<who> appear ghost] (a ghost), [+<who> enter] (someone comes in; <who> = who it is, one lowercase word), or "
+    "[hold: <a small object>] for a thing she holds. Nothing else in brackets - no meters, "
+    "signs, labels, cutaways, effects or emojis.\n"
+    "- Whoever comes in speaks for themselves: EVERY line they say starts with who they are and a colon (Mom: ...), "
+    "also the one they come in on. A line without that is hers, and she never repeats or tells what they say.\n")
 
 
 JUDGE = ("You pick the better of two scripts for the same short vertical video. Better = every line is about the "
@@ -788,6 +811,8 @@ def story_script(url, model, title, character, set_info, lines, tone, extra, oth
     # several drafts (a little warmer and cooler around the asked temperature), the model picks the best in pairs
     temps = [temperature, max(0.3, temperature - 0.15), min(1.2, temperature + 0.1), temperature][:max(1, int(drafts))]
     outs = [_draft(url, model, system, user, tp, lines, others, character)[0] for tp in temps]
+    talk = [d for d in outs if len(d) >= max(3, int(lines * 0.6)) and not silent(d, others)]
+    outs = talk or outs                        # a co-star who was asked for and says nothing isn't in the video
     out = best_draft(url, model, title, outs, lines, log) if len(outs) > 1 else outs[0]
     if len(out) < max(3, int(lines * 0.6)):
         log(f"  [writer] only {len(out)} of {lines} lines - writing it once more")
@@ -799,10 +824,11 @@ def story_script(url, model, title, character, set_info, lines, tone, extra, oth
 
 
     def rewrite(now, notes):
-        return _draft(url, model, system, user + "\nYour last draft:\n" + "\n".join(now) + "\n\nA script editor read "
+        new = _draft(url, model, system, user + "\nYour last draft:\n" + "\n".join(now) + "\n\nA script editor read "
                       f"it and found:\n{notes}\nWrite the whole script again and fix that: keep the lines that work, make "
                       "every line follow from the one before, and end the SAME problem it starts with.",
                       temperature, lines, others, character)[0]
+        return [] if set(silent(new, others)) - set(silent(now, others)) else new      # it lost a co-star's lines
 
     out, verdict = SE.edit(url, model, title, out, rewrite, chain, log)
     if report is not None and verdict and verdict["weak"]:
