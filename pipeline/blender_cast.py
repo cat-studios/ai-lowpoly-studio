@@ -640,7 +640,8 @@ def animate_person(who, info, side):
             mine = ln is not None and B.speaker_of(ln) == who
             # their mouth follows the real words too (it flapped on a steady rhythm), and while someone else talks
             # they look at them and nod now and then
-            B.secondary(p, (fr - 1) / B.FPS + 1.7, ts if mine else None, spans_of(ln) if mine else None)
+            B.secondary(p, (fr - 1) / B.FPS + 1.7, ts if mine else None, spans_of(ln) if mine else None,
+                        ln.get("mouth") if mine else None)
             B.glances(p, (fr - 1) / B.FPS, who, mine)
             if ln is not None and not mine:
                 sp = B.TRACKS.get(B.speaker_of(ln), {}).get("loc", {}).get(fr)

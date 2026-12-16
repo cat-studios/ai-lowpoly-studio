@@ -4461,3 +4461,26 @@ models must stay. (By styles they mean the kinds of video; looks were left alone
 - **Simulated** (40 videos x 30 runs, production's free ideas, that day's weak and win rates, no AI): most of one kind 4.1 -> 3.1,
   Talk show 0.6 -> 2.0, Conversation 1.0 -> 2.2, How it works 3.6 -> 2.4; Big sentence text 0 -> 17.5 of 40. Rarer by nature:
   Couch date 0.5, Party 0.6, Duo vibe 0.8, Cosy explainer 1.2, Talk to you 1.3.
+
+## Her mouth opens with the sound again (2026-12-16)
+The user: "the mouth movement isn't as good as it was before the giant overhaul". Cause: the word-time lip sync of 12-15 00:32
+(`9b69f6c`), nothing later (the same test episode rendered 12-15 22:27 and 12-16 11:55 has identical mouth keys). Two faults:
+- The I and E shapes of her face part the lips by 1.4 and 5.8 mm at full (A 18.5, O 23, U 10), consonants were set at 40 % of that,
+  and most English vowels are written e or i.
+- Word times are too rough to open a mouth by ("People" and the word before it both at 1.5 s; a word's end is a guess).
+Lip gap from the shape keys against the loudness of 3 videos' takes (middle row = their finished scenes; the others = the code run on
+the same takes; a finished 12-14 scene gave 4.4 openings / s, 91 % apart):
+
+| | openings / s | lips > 5 mm apart | while the voice is loud | shut while it's silent |
+|---|---|---|---|---|
+| 13 Hz sine (before 12-15) | 4.2 | 82 % | 82 % | 4 % |
+| word times (12-15 to 12-16) | 2.0 | 46 % | 48 % | 49 % |
+| loudness + word shapes (now) | 3.5 (about 4.5 while she speaks) | 63 % | 92 % | 84 % |
+
+- `run_episode.mouth_track(wav)` = 0-100 at every 1/30 s: loudness stretched between the quietest and loudest moment of the
+  neighbouring syllables, shut in silence. Cut over the beats of a line into shot `mouth`. Works for every voice and language and for
+  guests; no 16-bit wav or no voice (storyboard) = the old steady flap.
+- `mouth_at` takes the opening from that; the word times give the vowel's shape and shut the lips on m / b / p. Accents are stripped.
+- `talk_mouth` / `VOWEL_KEYS`: every vowel brings the jaw (A) down, so each parts the lips 17-22 mm. Open smiles (Joy, Sorrow, Surprised)
+  shrink and grow with the words while she talks: a held smile kept the lips 16 mm apart, so she never closed them.
+- Pure word humps (one a syllable) were tried: 36 % shut in silence, the times are the weak part.
