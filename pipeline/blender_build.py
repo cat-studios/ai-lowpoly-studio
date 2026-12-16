@@ -977,14 +977,15 @@ class Smoother:
         were to the new action over ARM_BLEND_S (a gesture: a third of its time at most, it has to be seen). A
         crossfade, so never outside the two poses. Moves inside an action (a clap, a stressed word) are left alone."""
         aim = {c: p[c] for c in ARM_CHANNELS}
-        key = (s["f0"] - round(s.get("_t0", 0.0) * FPS), p.get("talking"))      # the beats of one line are one action
+        key = (s["f0"] - round(s.get("_t0", 0.0) * FPS),       # the beats of one line are one action
+               bool(p.get("talking") and p.get("calm")))       # (only calm hands talk)
         if self.key not in (None, key):
             if (p["loc"] - self.loc).length > 0.3:       # somewhere else (onto a chair): she starts there in her pose
                 self.x, self.v, self.fade = {}, {}, None
             elif abs(p["roll"] - self.roll) > 0.5:         # she gets up from lying on her arm
                 self.fade = None
             elif max(abs(aim[c] - self.aim[c]) for c in aim) > 0.1:
-                span = ARM_BLEND_S if p.get("calm") else min(ARM_BLEND_S, s.get("_T", s["n"] / FPS) / 3)
+                span = ARM_BLEND_S if s.get("anim") == "idle" else min(ARM_BLEND_S, s.get("_T", s["n"] / FPS) / 3)
                 self.fade = [0.0, span, self.arms]
         self.key, self.loc, self.roll, self.aim = key, p["loc"].copy(), p["roll"], aim
         if self.fade:
@@ -1774,10 +1775,11 @@ def a_scared(p, t, T, seg):
 def a_blow_kiss(p, t, T, seg):
     """Hand up to the lips, then flung out towards the camera - one kiss (now and then two), then she settles."""
     n = 1 if vary(seg)[3] < 0.7 else 2
-    s_k = settle(t, n / 1.25, 0.5)
+    wait = min(0.2, T / 6)          # the hand needs time to get to her lips before it's flung (Smoother.ease_arms)
+    s_k = settle(t, wait + n / 1.25, 0.5)
     e = env(t, T, seg, 0.2) * s_k
     rest(p, t, T, seg, s_k)
-    k = min(t * 1.25, n - 1e-3) % 1.0
+    k = min(max(0.0, t - wait) * 1.25, n - 1e-3) % 1.0
     out = smooth(min(1.0, max(0.0, (k - 0.35) * 3.0)))     # the flick: hand leaves the lips
     # lips: arm forward and twisted in so the hand is at her mouth (raising it out to the side read as a wave);
     # the flick throws it forward and a little out, towards the camera (it used to read as pointing sideways)

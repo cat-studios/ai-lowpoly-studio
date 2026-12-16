@@ -10,6 +10,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "pipeline"))
 import animlib  # noqa: E402
+import autodirect as A  # noqa: E402
 import run_episode as R  # noqa: E402
 import sfx  # noqa: E402
 
@@ -24,7 +25,7 @@ class Vec(tuple):
 
 
 def lifted(**extra):
-    want = {"clamp", "smooth", "default_pose", "SPRINGS", "ARM_CHANNELS", "ARM_BLEND_S", "Smoother", "TRIP_LAND", "note_landings"}
+    want = {"clamp", "smooth", "lerp", "default_pose", "SPRINGS", "ARM_CHANNELS", "ARM_BLEND_S", "Smoother", "TRIP_LAND", "note_landings"}
     def names(node):
         if isinstance(node, (ast.FunctionDef, ast.ClassDef)):
             return {node.name}
@@ -38,13 +39,13 @@ def lifted(**extra):
 NS = lifted()
 
 
-def run(frames):
-    """armR per frame for [(segment, armR asked for, x where she stands, talking)]."""
-    sm, out = NS["Smoother"](), []
+def run(frames, ns=NS, anim="idle", n=60):
+    """armR per frame for [(segment's first frame, armR asked for, x where she stands, talking)]."""
+    sm, out = ns["Smoother"](), []
     for seg, arm, x, talking in frames:
-        p = NS["default_pose"]()
-        p.update(armR=arm, loc=Vec((x, 0.0, 0.0)), talking=talking)
-        sm.apply(p, seg)
+        p = ns["default_pose"]()
+        p.update(armR=arm, loc=Vec((x, 0.0, 0.0)), talking=talking, calm=True)
+        sm.apply(p, {"f0": seg, "n": n, "anim": anim})
         out.append(p["armR"])
     return out
 
@@ -68,24 +69,49 @@ class SoftArms(unittest.TestCase):
     def test_when_talking_starts_inside_a_shot(self):
         self.soft(run([(1, 0.0, 0, False)] * 20 + [(1, -1.2, 0, True)] * 30), 20)
 
-    def leave_face(self, roll):
-        """Her hand at her chin for 20 frames (lying down by `roll`), then both arms hang."""
+    def test_gesture_to_gesture_never_leaves_the_two_poses(self):
+        """yawn -> phew: the new gesture rises by itself while the old one fades (added up, the elbow went to 2.9)."""
         sm, out = NS["Smoother"](), []
         for k in range(50):
             p = NS["default_pose"]()
-            p.update(loc=Vec((0, 0, 0)), talking=False, raiseR=0.16, **({"armR": -1.2, "elbowR": 2.1, "roll": roll} if k < 20 else
-                                                                       {"armR": 0.0, "elbowR": 0.1}))
-            sm.apply(p, 1 if k < 20 else 21)
-            out.append(p)
-        return out
+            p.update(loc=Vec((0, 0, 0)), talking=False, elbowR=2.2 if k < 20 else 2.3 * min(1.0, (k - 20) / 8))
+            sm.apply(p, {"f0": 1 if k < 20 else 21, "n": 30})
+            out.append(p["elbowR"])
+        self.assertLess(max(out), 2.45)
 
-    def test_a_hand_leaves_her_face_elbow_first_and_outwards(self):
-        p = self.leave_face(0.0)[25]
-        self.assertGreater((2.1 - p["elbowR"]) / 2.0, (p["armR"] + 1.2) / 1.2 + 0.1)
-        self.assertGreater(p["raiseR"], 0.2)
+    def test_a_short_gesture_is_still_held(self):
+        v = run([(1, 0.0, 0, False)] * 20 + [(21, -1.2, 0, False)] * 15, anim="think", n=15)           # half a second
+        self.assertGreaterEqual(sum(a < -1.0 for a in v), 6)
+
+    def test_storyboards_show_the_new_pose(self):
+        for fps, frames in ((2, 1), (12, 5)):
+            v = run([(1, 0.0, 0, False)] * 5 + [(6, -1.2, 0, False)] * frames, lifted(FPS=fps), n=2 * fps)
+            self.assertAlmostEqual(v[-1], -1.2, delta=0.25, msg=fps)
+
+    def test_the_beats_of_one_line_are_one_action(self):
+        """A pat over two beats (POV: palm up / down over the lens) goes on as if there was no cut."""
+        pat = [-1.45 - 0.3 * math.cos(k / FPS * math.tau) for k in range(60)]
+        out = []
+        for cut in (60, 30):
+            sm, v = NS["Smoother"](), []
+            for k, a in enumerate(pat):
+                p = NS["default_pose"]()
+                p.update(armR=a, loc=Vec((0, 0, 0)), talking=False)
+                sm.apply(p, {"f0": 1 + (k // cut) * cut, "n": cut, "_t0": (k // cut) * cut / FPS, "_T": 2.0})
+                v.append(p["armR"])
+            out.append(v)
+        self.assertEqual(*out)
+        self.assertGreater(max(out[0][15:]) - min(out[0][15:]), 0.45)           # of 0.6: not flattened
 
     def test_getting_up_from_lying_is_not_slowed(self):
-        self.assertGreater(self.leave_face(1.57)[25]["armR"], self.leave_face(0.0)[25]["armR"] + 0.3)
+        def arm(roll):
+            sm = NS["Smoother"]()
+            for k in range(26):
+                p = NS["default_pose"]()
+                p.update(loc=Vec((0, 0, 0)), talking=False, armR=-1.2 if k < 20 else 0.0, roll=roll if k < 20 else 0.0)
+                sm.apply(p, {"f0": 1 if k < 20 else 21, "n": 60, "anim": "idle"})
+            return p["armR"]
+        self.assertGreater(arm(1.57), arm(0.0) + 0.3)
 
     def test_a_second_change_before_the_first_is_over(self):
         v = run([(1, 0.0, 0, False)] * 20 + [(21, -1.2, 0, False)] * 5 + [(26, 0.4, 0, True)] * 30)
@@ -99,7 +125,7 @@ class SoftArms(unittest.TestCase):
             for a in clap:
                 p = NS["default_pose"]()
                 p["armR"] = a
-                sm.apply(p, 1)
+                sm.apply(p, {"f0": 1, "n": 60})
                 want.append(p["armR"])
         self.assertEqual(run([(1, a, 0, False) for a in clap]), want)
 
@@ -136,6 +162,15 @@ class Thud(unittest.TestCase):
     def test_not_over_the_shots_own_sound_or_switched_off(self):
         for kw in ({"sfx": "boing"}, {"sfx": ""}, {"sx": {"auto": False}}):
             self.assertEqual(self.thuds(**kw), [], kw)
+
+    def test_beside_a_sound_the_director_added_by_itself(self):
+        shot = next(s for s in A.direct("Hello there.\n[trip] Oops, I fell on my face.", "cafe", "center", simple=True)["shots"]
+                    if s.get("sfx"))
+        self.assertTrue(shot["sfx_auto"])
+        for fx in ("fail", ""):
+            self.assertEqual(len(self.thuds(sfx=fx, sfx_auto=True)), 1, fx)
+        asked = A.direct("Hello there.\n[trip, sfx: boing] Oops, I fell on my face.", "cafe", "center", simple=True)["shots"]
+        self.assertFalse(any(s.get("sfx_auto") for s in asked if s.get("sfx") == "boing"))
 
     def test_a_built_in_sound_nothing_else_triggers(self):
         self.assertEqual(sfx.SLOTS["thud"][1:3], ("oneshot", ""))

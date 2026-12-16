@@ -632,7 +632,7 @@ def size_of(word, is_key):
 # worst case is a full render, never a stale picture.
 PICTURE_SKIP = {"captions", "branding", "look", "look_preset", "music", "ambience", "translations", "hook_style",
                 "brainrot", "idea", "series", "batch", "remix", "variation_of", "script"}      # top-level, never in Blender
-SHOT_SKIP = {"sfx", "sfx_at", "sfx_volume", "hud", "phone", "texts"}                       # per shot, sound / overlays only
+SHOT_SKIP = {"sfx", "sfx_auto", "sfx_at", "sfx_volume", "hud", "phone", "texts"}                       # per shot, sound / overlays only
 # every blender_*.py is hashed too (a new Blender module - blender_puff, blender_detail - was left out by hand)
 PICTURE_CODE = ["animlib.py", "catalog.py", "setgen.py", "wall_pictures.py"]
 FILE_EXTS = {".blend", ".vrm", ".glb", ".fbx", ".obj", ".mtl", ".png", ".jpg", ".jpeg", ".json"}
@@ -1554,10 +1554,11 @@ def sfx_events(ep, timing, sx):
                 continue
             out = [o for o in out if abs(o[1] - at) > 0.35]
             out.append((snd, at, float(sx.get("volume", 0.55)) * 1.2))
-        # a soft thud where someone falls flat - unless the line has had a sound of its own by then ("" = none wanted)
+        # a soft thud where someone falls flat - unless the script or the user chose the line's sound by then ("" = none)
         g = shot.get("beat_group")
         line = [s for s in ep["shots"][:i + 1] if s is shot or (g is not None and s.get("beat_group") == g)]
-        if tm.get("land") and sx.get("auto", True) and sfxlib.path_for("thud") and not any("sfx" in s for s in line):
+        if tm.get("land") and sx.get("auto", True) and sfxlib.path_for("thud") \
+                and not any("sfx" in s and not s.get("sfx_auto") for s in line):
             out += [("thud", t0 + k / fps, float(sx.get("volume", 0.55)) * THUD_VOLUME) for k in tm["land"]]
     return out + cue_events(ep, timing, sx, out)
 
