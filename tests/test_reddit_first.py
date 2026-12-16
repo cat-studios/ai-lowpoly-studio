@@ -17,20 +17,12 @@ def idea(i, source, template="what_if", starred=False, added=0):
 
 class RedditFirst(unittest.TestCase):
     def test_pick_takes_reddit_before_newer_news(self):
-        db = {"ideas": [idea("n1", "news", added=9), idea("n2", "google", "quick_facts", added=8),
-                        idea("r1", "reddit", added=1), idea("r2", "reddit", "top_five", added=2)]}
-        got = [it["id"] for it in weekly.pick(db, 3)]
-        self.assertEqual(set(got[:2]), {"r1", "r2"})
-        self.assertEqual(got[2], "n1")
+        db = {"ideas": [idea("n1", "news", added=9), idea("r1", "reddit", added=1), idea("r2", "reddit", added=2)]}
+        self.assertEqual([it["id"] for it in weekly.pick(db, 3, kinds=["what_if"])], ["r2", "r1", "n1"])
 
     def test_starred_still_first(self):
         db = {"ideas": [idea("r1", "reddit", added=5), idea("s1", "news", starred=True, added=1)]}
-        self.assertEqual([it["id"] for it in weekly.pick(db, 2)], ["s1", "r1"])
-
-    def test_kinds_still_mixed_inside_reddit(self):
-        db = {"ideas": [idea("a", "reddit", added=3), idea("b", "reddit", added=2),
-                        idea("c", "reddit", "top_five", added=1)]}
-        self.assertEqual([it["id"] for it in weekly.pick(db, 2)], ["a", "c"])
+        self.assertEqual([it["id"] for it in weekly.pick(db, 2, kinds=["what_if"])], ["s1", "r1"])
 
     def test_fresh_cards_reddit_first(self):
         db = {"ideas": [idea("n1", "news", added=9), idea("r1", "reddit", added=1)]}

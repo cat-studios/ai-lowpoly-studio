@@ -4437,6 +4437,69 @@ production render)
   got one time, and where the faces left no room for the whole line a block was over before it began. Real: the cached word times
   give the same on a re-encode. `sentence_text._timed` gives such blocks a moment of their own, only there.
 
+
+
+## An even mix of auto-made videos (2026-12-16, `tests/test_even_mix.py`; no production render)
+The user: "make sure that there is an even spread of video types", the new captions "were not used at all", and explainers with 3D
+models must stay. (By styles they mean the kinds of video; looks were left alone.)
+- **Measured in production** (51 auto-made rounds that day, 50 videos): Mini story 10, Quick facts 8, How it works 5, Talk show 0, the
+  rest 1-3. Big sentence text 0 of 50. Over 7 days (792 videos, mostly one script a video) it was far more even: 21-63 a kind.
+- **Why**: (1) half of the items kept the kind their idea was stamped with, and free ideas are mostly How it works (55), Quick
+  facts (44) and Mini story (23) of 179; (2) the other half got the least used kind whatever the topic; (3) since three scripts are
+  written for one video, the judge picked the winner on the story alone: Talk show was written 26 times, weak 17 times, and its 9
+  good ones never won, so it stayed "least used" and took a place in every second round.
+- **Now**: `autopick.fitting_kinds` (plain rules: the idea's own kind, kinds that work for any true / made-up topic, picky ones by
+  the topic's words, serious topics without jokes, company needed) -> `spread_kinds` takes the least used, in the idle round and
+  the weekly plan; `batch.choose` renders the good script whose kind came up least, the judge only decides between equals.
+- **Captions**: `batch.make` writes ALL the caption settings with `style` "build" into the episode (`remember_look` leaves captions
+  that are there alone; only the style would have left the rest following Settings). At most half of the last 10; kinds with their
+  own caption style take turns with it. Never in brain rot mode, nor for `NO_SENTENCES` (their POV card, meter, facts or
+  counter would disappear: `sentence_text.HUD_OK`).
+- **3D explainers**: How it works always asked for a model, but all 5 of that day wrote "[show: thing]", word for word the prompt's
+  placeholder, and "thing" is junk, so nothing was shown (11-27 to 12-15: the scripts named real objects). The prompt now says
+  `[show: <that object's name>]`: 5 of 5 drafts with gemma3:12b named a real thing (spirit_level, espresso_machine). "One plain
+  word" gave vaguer names (machine, wing). Left: 54 of production's 57 AI-designed explainers fail their look check, so an object without an imported or stock
+  model still shows nothing.
+- **Simulated** (40 videos x 30 runs, production's free ideas, that day's weak and win rates, no AI): most of one kind 4.1 -> 3.1,
+  Talk show 0.6 -> 2.0, Conversation 1.0 -> 2.2, How it works 3.6 -> 2.4; Big sentence text 0 -> 17.5 of 40. Rarer by nature:
+  Couch date 0.5, Party 0.6, Duo vibe 0.8, Cosy explainer 1.2, Talk to you 1.3.
+- **After a review (same day; replaces what it says above)**. About 20 % of the matched kinds were silly or tasteless (Chernobyl as a
+  Talk show, an auction that "works" as Walk and talk, the Boston Tea Party as Party chaos), and the judge was overruled in 29 %.
+  - Kinds match the topic only, never the angle; `ai`, `work`, `guilt`, bare `tea` / `party` are gone; Talk show only for light everyday
+    topics, Top 5 only for a plural topic or the idea's own kind; more disaster and crime words in `SERIOUS` (that one reads the angle
+    too), which leaves quick_facts, how_it_works and deep_theory. The ideas AI's own Cosy explainer / Talk to you needs its words.
+    Unsure = what_if, quick_facts, myth_or_fact, guess_what (true) or what_if, mini_story, pov (made up), + conversation with company.
+  - `weekly.pick(fits=)`: each kind in turn gets the newest idea that suits it, or rare kinds would wait for a topic to come by.
+  - `batch.choose`: the judge is asked about each pair both ways round; when it changes its mind they're equal and the kind made
+    least wins (18 real pairs with gemma3:12b: 9 ties; Talk show would win 5 of 8). No verdict from the editor = the judge alone.
+  - Newest = the stamp in the episode's name, not the file's date; ideas you picked don't count in the caption half (`batch.auto`).
+    Cosy explainer and Desktop meme may have Big sentence text.
+  - `show_def`: an exact stock / ✅ name first (Brain, Heart, Battery were rejected as body parts / junk), only a model that really is
+    the thing (`_really`: a graphics card was playing cards, a processor a food processor, an ice cream machine a centrifuge), and a
+    failed design becomes a Made 3D model. 101 names from production's How it works videos, AI off: 30 right, 3 doubtful (photo =
+    painting, bill = cash, machine), 0 clearly wrong, 26 would try Made 3D, 42 nothing (mostly words like "next"; but cog, prism, lockpick
+    and neuron are junk words too).
+  - 60 random production topics: 3 silly (a painter's "chocolate" paint as Party chaos, two cyclones and station lights as Top 5).
+    Simulated again (40 runs): most of one kind 4.2 -> 3.5, Talk show 0.6 -> 0.9, Conversation 0.9 -> 2.4, Big sentence text 19; but
+    17.6 different kinds instead of 20.2: the price of only using a kind that fits.
+- **Kind first, topic second (same day; replaces topic first)**. Few news ideas suit a sofa, so the light kinds had almost vanished
+  (Duo vibe 0.1, Talk to you 0.2 in 40). `weekly.pick` now takes the kind made least lately, then the newest unused idea that suits it
+  (Reddit's first), else a topic from `randomvid.KIND_TOPICS` (14 for each picky kind). Only the kind's title hint and no topic gave
+  science questions (gemma3:12b: "How stressed are you? How do stars die?"). The ideas AI's own picky kind counts only when its words are in
+  the idea. The 🎲 cards only add a place, mood and time now. `spread_kinds`, `ranked_kinds` and `kind_rank` are gone (`pick_kind` still
+  asks learn.py).
+  - Idle rounds used the default guest / co-star chances first and the user's after that, so both counted; now only the user's. Kinds
+    that need company get a co-star, and are left out when there is none or the switch is at 0.
+  - Simulated (40 runs): 21 different kinds, most of one kind 2.0, least Talk show 1.6, Big sentence text 17. 75 % from an idea (was 100 %).
+    60 items: 3 silly (two cyclones as Top 5; a wolf and a game's frustration as Gadget story).
+  - `show_def`: a lone word the studio has no model for (cog, prism, lockpick, neuron) is asked of the AI instead of refused. gemma3:12b: yes
+    to those and binder, no to neural, ideal, promise, csv. Words like "next" and "words" are refused without asking.
+- **After the second review (same day)**: `batch.topic` is kept in the episode; a kind's own topic comes back only when all 14 are used
+  (then `ideas.invent` with the kind's title hint gives a new one, without AI the one used longest ago). Without ideas or AI, at 50
+  videos a day: about 6 days (at random it was a median of 1.4). The random place is drawn before the guests again, who may suit
+  it, and GUEST_TOPICS knows more of the home: guests in 11 % of the scripts again (8.3 % before this, 13 % on the old code). An
+  explainer design the picture model didn't look at counts as failed and isn't saved. The weekly plan waits for disk space too.
+
 ## Her mouth opens with the sound again (2026-12-16)
 The user: "the mouth movement isn't as good as it was before the giant overhaul". Cause: the word-time lip sync of 12-15 00:32
 (`9b69f6c`), nothing later (the same test episode rendered 12-15 22:27 and 12-16 11:55 has identical mouth keys). Two faults:
@@ -4480,3 +4543,49 @@ right in the videos that were measured (the pitch changes with the speaker); the
 - Checked: 25 production episodes of the day through cleanup and director: 21 the same, 4 fixed (cheese puffs, home server, digital
   mess, Japan); the Beatles cake is only helped by the choice between drafts (two others had lines for Rosie). All 1,446 raw drafts of 12-13 to 12-16, old against new. Five writer runs with the new rules: every
   guest labelled. Older finished videos keep their scripts: write or edit those again.
+
+## Guests turn without a snap, imported people move like everyone else (2026-12-16, `tests/test_guest_turns.py`; no production render)
+The user: "the generic guests when rotating kept snapping back and also models like construction workers harry have only 1 animation
+and it looks cheap".
+- **The snap**: `animate_person` started every segment (each beat of their own line is one) from `y0`, the way they last WALKED, and eased
+  to her in 0.4 s; "keep the last pose's yaw" was a comment without code. Measured per frame on rebuilt production episodes: Mark 47
+  degrees back at 7 cuts, Brenda 47 at 5, Mom (VRoid actor) 66 at 8. f34cdac carried the yaw on but stood them turned at every cut; in a
+  built test (walk, hug, POV, her on a chair, fall, exit) that still left jumps of 19-148 degrees at 8 cuts that are no hug or fall.
+- Now `blender_people.Turn`: what they should face is worked out as before, and wherever it can jump (a segment, a shot) they ease there
+  from where they were, 0.4 s, the short way, the number never wrapping. Left on purpose: the cut after a hug and after a fall. A walk's
+  own turn (0.25 s) is gone for guests, and nobody turns back to her as they leave. Her and the co-star: yaw and head the same to the last digit.
+- **Why Harry looked cheap**: imported people were things with clips. His file has 24, but `CLIPS` found Idle, Walk and one reach
+  ("Interact") looped through every line; actions of his lines were ignored, he stood side-on the way he walked in and never looked at
+  anyone. The four Animated Men did worse: "Man_" wasn't a known prefix, so they clapped from start to end.
+- **The library**: 62 people. 19 have a skeleton (4 men, 4 women, 11 modular men with Harry), all with Quaternius' bone names; 43 have none.
+  Sharing clips would have given 4-5 usable ones (the rest is guns, swords, dying), so the bones are mapped to the pose channels
+  instead (`blender_build.ModelRig`, a `VRoidRig`): all built-in and generated animations, looks, nods, springs, walking, hugs, falls.
+  Their feet hang on the root (made for IK), so they're carried along with the shins. Fingers curl. A hug is lower: they are taller than her.
+  The three animal astronauts and the big enemy have the same bones; mechs and flying enemies don't and keep their clips.
+- **Without a skeleton** (`whole_body`): breathing, weight shift, rocking steps, a lean into stressed words, and they turn to her. 7 of the 43
+  stood with their back to the camera: `face_front` compared the toes with the middle of the whole body (hats, hair, raised arms); now
+  with the legs. Looked at on one sheet (corrected after the review, below).
+- **Open**: three on stage: Mom stood 1.1 m straight behind Pip, 52-66 degrees off the lens: that's `spot`'s place, not her turn. No mouths
+  on these models. `point` on a guest's own line is still left out (`GUEST_SKIP`).
+
+**After the review (same day)**
+- Hands: the poses are measured on her, so on these people a facepalm ended 5-7.5 cm inside all 19 heads. `ModelRig._hands_off`: the hand's
+  points against 200 planes round that person's own head and neck (hair, helmet), 1 cm clear, by swinging the forearm and the arm, never out
+  under the chin. The modular men's heads start 0.37 arm lengths above the shoulders (her: 0.27), so ten face gestures still ended at the throat
+  or with crossed hands: those play one with the same meaning (`blender_people.SWAP`). Moving the hand by two-joint reach, and lifting it by
+  the difference, were tried and read no better. bmesh's convex hull was tried first and came out broken (up to 33 cm off) on Harry's and Swat's helmets.
+- Feet and knees no longer sink: the hips are lifted by what the lowest one is under the floor (modular men 2-4 cm in a walk).
+- Turns: the length grows with the angle (`TURN_A`; half a circle 0.9 s, at most 10 degrees a frame) and the separate 0.35 s turn at the end of
+  a walk is gone (24 degrees a frame).
+- `face_front`: shoulders times legs decide side-on, and side-on always means facing +X: Santa, "lil dude" and the Astronaut face front.
+  Among the creatures the gnome and one mushroom boy still stand side-on, four-legged animals in profile.
+- People without a skeleton slide to `walk_to` / `run_to` / `sneak_to` (they jumped there). `imported.FROZEN` (sitting, running, picking up,
+  walking) isn't picked as a guest unless the script names that model; `still` for actors made from a thing (`imported.LIVING`).
+- **The hand met the head with a jerk** (second review): the push-out was worked out frame by frame, up to 30 cm per frame squared more than the
+  act itself at 30 fps. `ModelRig.ease_hands` now keys it once all frames are known: `blender_people.eased` takes the largest correction
+  within 0.1 s and averages it, so the hand gives way before it arrives; the smoothed path is measured against the head again, three times.
+  Seconds, not frames: a 2 fps storyboard keeps the exact ones. Never over a cut (the beats of one line are no cut).
+  All 19 at 30 fps, 19 acts: at most 3 cm per frame squared more than without the push-out, most under 1. The price: a hand dips into the
+  head's hull for 1-6 frames in seven acts (boxing 5 cm on the Spacesuit, brush_teeth, stinky 9, scratch_head 7 on one man). Tried: following
+  with a 0.35 slerp (it lags: 10-12 cm for up to 26 frames by the same measure), an average only, one round instead of three.
+- `nom` is `pat_belly` on all of them (`SWAP_ALL`): the bites went through the chin, or beside the head.

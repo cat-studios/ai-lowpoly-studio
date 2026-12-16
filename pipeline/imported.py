@@ -1050,6 +1050,8 @@ CROWD_POSES = [      # words in the name/description -> pose words in the model 
     (("look", "looking", "watch", "watching", "stare", "staring", "sky", "stars"), ("lookingup", "standing")),
 ]
 SEAT_WORDS = set("sitting seated sit bench benches stands bleachers stadium theater theatre cinema seats".split())
+LIVING = {"People", "Animals", "Dinosaurs", "Fantasy & creatures"}     # an actor made from anything else keeps still
+FROZEN = ("sitting", "running", "pickingup", "walking")     # a guest can't stand about like that for a whole video
 CROWD_SKIP = {"hairstyle", "hair", "head", "bust"}          # parts of people, not people
 ANIMAL_ALIASES = {"feline": "cat", "felines": "cat", "kitties": "cat", "kittens": "cat", "canine": "dog",
                   "puppies": "dog", "doggos": "dog", "cattle": "cow", "birds": "bird", "fishes": "fish"}
@@ -1143,6 +1145,10 @@ def crowd_def(name, looks="", setting="", n=None, seed=0):
                                 if m.get("status") == "ok" and cats.get(m["id"]) == "People"
                                 and not words(m["name"]) & CROWD_SKIP
                                 and (seats or "sitting" not in m["name"].lower())])
+        if n == 1:                                       # (unless the script names that very model: "female_running")
+            flat = lambda s: re.sub(r"[^a-z]", "", s.lower())
+            people = [pm for pm in people if flat(pm[1]["name"]) in flat(text)
+                      or not any(f in flat(pm[1]["name"]) for f in FROZEN)]
         if not people:
             return None
         # a woman for "mom", a man for "dad", a child for "kid" - when the pack names say which

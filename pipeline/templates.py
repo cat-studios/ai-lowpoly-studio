@@ -26,8 +26,10 @@ TEMPLATES = {
         "title_starts": ["How does", "How do", "What happens inside", "How can"],
         "title_hint": "how one real machine, body part or natural thing works inside",
         "script": ("This is an explainer: she shows how ONE real thing works, step by step, with a model of it beside "
-                   "her. Start with [show: thing] (one word), then [show: thing open] when you talk about the inside, "
-                   "and [show: thing part] for close-ups of the parts that matter. Say what each part DOES in plain "
+                   "her. Choose the ONE solid object the title is most about and call it by its plain name (with _ "
+                   "between two words). Start with [show: <that object's name>], then [show: <the same name> open] when "
+                   "you talk about the inside, and [show: <the same name> <a part's name>] for close-ups of the parts "
+                   "that matter. Say what each part DOES in plain "
                    "words, in the order it happens (\"the chain lifts the flap\", \"the water drains\"). Keep the facts "
                    "true and simple, add a joke or two, and end with a short fun wrap-up after [show: off]."),
         "tone": "excited",

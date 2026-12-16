@@ -6,6 +6,7 @@ stage():  after them - that object is brought on / held where the lines name it,
 edit():   the script read cold, line by line; a broken one is rewritten with the editor's notes, the best one kept.
 """
 import re
+import threading
 
 import llm
 
@@ -17,6 +18,7 @@ WEAK = 0.25                     # more of the lines than this don't follow = wea
                                 # user's: 6 of 7 broken ones over it, 5 of 6 good ones not. Its "no clear ending" hit good and
                                 # broken ones alike, so that's only a note for the rewrite.
 CANDIDATES = 3                  # videos made without you: this many scripts written for each one rendered
+LAST = threading.local()        # .read: did the editor give this thread's (= this request's) last script a verdict?
 NONE = re.compile(r"(?i)^\W*(none|n/?a|unclear|not clear|no (clear )?(problem|ending)|nothing|unknown)\b|^\W*$")
 
 # No example thing or ending in here: with "a toaster, a frog" the model planned a toaster for hair, stir fry and a sofa.
@@ -153,6 +155,7 @@ def edit(url, model, title, lines, rewrite, chain=True, log=print):
         nv = read(url, model, title, new, chain) if len(new) >= max(3, len(lines) * 0.6) else None
         if nv and nv["share"] < v["share"]:
             lines, v = new, nv
+    LAST.read = bool(v)
     if v:
         log("  [editor] " + ("still weak: " + notes(v).replace("\n", "; ")[:200] if v["weak"]
                              else f"reads well: {v['about'][:100]}"))
@@ -164,16 +167,24 @@ WATCH = ("You pick which of two short vertical videos people would rather watch 
          "Answer with JSON only: {\"better\": 1 or 2, \"why\": \"a few words\"}")
 
 
-def best_of(url, model, scripts, log=print):
-    """The index of the script worth rendering: scripts = [(title, script)], each winner against the next one."""
+def best_of(url, model, scripts, log=print, ties=False):
+    """The index of the script worth rendering: scripts = [(title, script)], each winner against the next one.
+    ties: each pair is asked both ways round; a judge that changes its mind then finds them equally good, and the
+    earlier one in the list stays."""
     best = 0
+
+    def second(x, y):
+        r = llm.chat_json(url, model, WATCH, f"Video 1: {x[0]}\n{x[1]}\n\nVideo 2: {y[0]}\n{y[1]}", 0.1, max_tokens=120)
+        return str(r.get("better")).strip() == "2", _text(r.get("why"), 90)
     for i in range(1, len(scripts)):
         a, b = scripts[best], scripts[i]
         try:
-            r = llm.chat_json(url, model, WATCH, f"Video 1: {a[0]}\n{a[1]}\n\nVideo 2: {b[0]}\n{b[1]}", 0.1, max_tokens=120)
-            if str(r.get("better")).strip() == "2":
+            won, why = second(a, b)
+            if won and ties and second(b, a)[0]:
+                won, why = False, "equally good, its kind was made less lately"
+            if won:
                 best = i
-            log(f"  [pick] '{scripts[best][0]}' - {_text(r.get('why'), 90)}")
+            log(f"  [pick] '{scripts[best][0]}' - {why}")
         except Exception as exc:
             log(f"  [pick] couldn't compare ({exc.__class__.__name__}) - keeping '{a[0]}'")
     return best
