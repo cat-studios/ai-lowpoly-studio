@@ -142,7 +142,7 @@ function drawShots(box, ep, marks, onChange) {
       const k = inp.dataset.k, val = inp.value;
       if (k === "emotion") { s.voice = s.voice || {}; if (val) s.voice.exaggeration = Number(val); else delete s.voice.exaggeration; if (!Object.keys(s.voice).length) delete s.voice; }
       else if (k === "duration") { if (val) s.duration = Number(val); else delete s.duration; }
-      else if (k === "sfx") { if (val === "__auto") delete s.sfx; else s.sfx = val; }
+      else if (k === "sfx") { delete s.sfx_auto; if (val === "__auto") delete s.sfx; else s.sfx = val; }
       else if (k === "particles") { if (val === "__auto") delete s.particles; else s.particles = val ? val.split(",") : []; }
       else if (k === "set") {
         let v = val;

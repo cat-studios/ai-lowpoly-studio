@@ -1166,8 +1166,8 @@ def main():
             logs.event(f"INTERRUPTED JOBS: {n} job(s) were stopped by the restart - the app asks whether to resume them")
     except Exception as exc:
         print(f"[jobs] couldn't read the last run's jobs: {exc}")
-    if not (sfxlib.BUILTIN / "boom.wav").exists():    # a fresh install: synthesise the built-in sounds once
-        submit(Job("sfx", "Make the built-in sound effects (first start)", [sys.executable, "-u", str(PIPE / "sfx.py")]))
+    if any(not (sfxlib.BUILTIN / f"{n}.wav").exists() for n in sfxlib.SLOTS):    # a fresh install, or an update with new ones
+        submit(Job("sfx", "Make the missing built-in sound effects", [sys.executable, "-u", str(PIPE / "sfx.py")]))
     print(f"Low Poly Studio running at http://127.0.0.1:{args.port}  (Ctrl+C to stop)")
     print(f"  logging to {logs.LOGS}  (requests, changes, jobs and job output)")
     if lan:

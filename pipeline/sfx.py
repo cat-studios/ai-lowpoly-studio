@@ -64,6 +64,9 @@ SLOTS = {
               "0.5*sgn(sin(2*PI*1600*t))*exp(-60*t)", ""),
     "sparkle": ("Sparkle / magic", "oneshot", "sparkle magic shiny glitter sparkly", 1.2,
                 "0.25*sin(2*PI*(2000+800*sin(2*PI*9*t))*t)*exp(-2.5*t)+0.2*sin(2*PI*3100*t)*exp(-4*t)", ""),
+    # someone falling flat (run_episode.sfx_events, at the moment they land): no trigger words
+    "thud": ("Body on the floor (a fall)", "oneshot", "", 0.35,
+             "sin(2*PI*(150-120*t)*t)*exp(-16*t)+0.5*(random(0)*2-1)*exp(-35*t)", "lowpass=f=700"),
     # structural cues (run_episode.cue_events): no trigger words - placed by the video's shape, not its words
     "cue_open": ("Cue: opening hit", "oneshot", "", 0.4,
                  "sin(2*PI*(110-60*t)*t)*exp(-14*t)+0.6*(random(0)*2-1)*exp(-40*t)", "lowpass=f=2500,volume=1.3"),

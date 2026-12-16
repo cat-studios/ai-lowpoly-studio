@@ -876,7 +876,7 @@ def default_pose():
     # relaxed stance: arms slightly away from the body and a touch forward, soft elbows
     return dict(loc=Vector(), yaw=0.0, bob=0.0, lean=0.0, twist=0.0, sway=0.0, shift=0.0,
                 legL=0.0, legR=0.0, armL=-0.06, armR=-0.06, raiseL=0.16, raiseR=0.16, elbowL=0.12, elbowR=0.12,
-                rotL=0.0, rotR=0.0,
+                rotL=0.0, rotR=0.0, wristL=0.0, wristR=0.0,
                 nod=0.0, tilt=0.0, turn=0.0, earL=0.0, earR=0.0, ear_spread=0.25,
                 tail_lift=0.0, tail_sway=0.0, tail_speed=1.0,
                 eye=[1.0, 1.0], brow=0.0, brow_up=0.0, mouth=[1.0, 1.0],
@@ -952,12 +952,15 @@ def hip_height():
 SPRINGS = {   # channel: (frequency Hz, damping ratio). Lower damping = more overshoot / bounce
     "raiseL": (3.2, 0.62), "raiseR": (3.2, 0.62), "armL": (3.2, 0.62), "armR": (3.2, 0.62),
     "elbowL": (3.8, 0.6), "elbowR": (3.8, 0.6), "rotL": (3.2, 0.8), "rotR": (3.2, 0.8),
+    "wristL": (3.2, 0.8), "wristR": (3.2, 0.8),
     "nod": (3.0, 0.85), "tilt": (2.6, 0.85), "turn": (2.8, 0.85),
     "lean": (2.4, 0.9), "sway": (2.2, 0.9), "twist": (2.6, 0.85), "shift": (2.0, 1.0), "bob": (6.0, 0.9),
     "legL": (7.0, 0.95), "legR": (7.0, 0.95), "kneeL": (7.0, 0.95), "kneeR": (7.0, 0.95),
     "earL": (5.0, 0.4), "earR": (5.0, 0.4), "ear_spread": (4.0, 0.5), "tail_lift": (2.5, 0.5),
     "roll": (1.6, 1.0), "lift": (1.6, 1.0),      # lying down / getting up takes about half a second
 }
+ARM_CHANNELS = [n + s for s in "LR" for n in ("arm", "raise", "rot", "elbow", "wrist")]
+ARM_BLEND_S = 0.5                 # s an arm takes from one action's pose into the next one's
 
 
 class Smoother:
@@ -966,8 +969,37 @@ class Smoother:
 
     def __init__(self):
         self.x, self.v = {}, {}
+        self.key, self.loc, self.roll, self.aim, self.arms, self.fade = None, None, 0.0, {}, {}, None
 
-    def apply(self, p):
+    def ease_arms(self, p, s):
+        """Where the action changes (a cut, her talking hands starting or stopping) the arms' target jumps, and a
+        spring that is pulled that hard covers a quarter of the way in its first frame: the arms fade from where they
+        were to the new action over ARM_BLEND_S (a gesture: a third of its time at most, it has to be seen). A
+        crossfade, so never outside the two poses. Moves inside an action (a clap, a stressed word) are left alone."""
+        aim = {c: p[c] for c in ARM_CHANNELS}
+        key = (s["f0"] - round(s.get("_t0", 0.0) * FPS),       # the beats of one line are one action
+               bool(p.get("talking") and p.get("calm")))       # (only calm hands talk)
+        if self.key not in (None, key):
+            if (p["loc"] - self.loc).length > 0.3:       # somewhere else (onto a chair): she starts there in her pose
+                self.x, self.v, self.fade = {}, {}, None
+            elif abs(p["roll"] - self.roll) > 0.5:         # she gets up from lying on her arm
+                self.fade = None
+            elif max(abs(aim[c] - self.aim[c]) for c in aim) > 0.1:
+                span = ARM_BLEND_S if s.get("anim") == "idle" else min(ARM_BLEND_S, s.get("_T", s["n"] / FPS) / 3)
+                self.fade = [0.0, span, self.arms]
+        self.key, self.loc, self.roll, self.aim = key, p["loc"].copy(), p["roll"], aim
+        if self.fade:
+            self.fade[0] += 1.0 / FPS                      # one frame on already: a 2 fps storyboard shows the new pose
+            u = smooth(self.fade[0] / self.fade[1])
+            for c in ARM_CHANNELS:
+                p[c] = lerp(self.fade[2][c], p[c], u)
+            if u >= 1.0:
+                self.fade = None
+        self.arms = {c: p[c] for c in ARM_CHANNELS}
+
+    def apply(self, p, s):
+        """s: the segment (action) this frame belongs to."""
+        self.ease_arms(p, s)
         # steps of at most 1/96 s whatever the frame rate: at 24 fps that's the old 4 per frame; a 2 fps storyboard
         # took 1/8 s steps, the 7 Hz springs blew up and she flew off the screen (only her shadow was left)
         steps = max(4, math.ceil(96 / FPS))
@@ -1743,10 +1775,11 @@ def a_scared(p, t, T, seg):
 def a_blow_kiss(p, t, T, seg):
     """Hand up to the lips, then flung out towards the camera - one kiss (now and then two), then she settles."""
     n = 1 if vary(seg)[3] < 0.7 else 2
-    s_k = settle(t, n / 1.25, 0.5)
+    wait = min(0.2, T / 6)          # the hand needs time to get to her lips before it's flung (Smoother.ease_arms)
+    s_k = settle(t, wait + n / 1.25, 0.5)
     e = env(t, T, seg, 0.2) * s_k
     rest(p, t, T, seg, s_k)
-    k = min(t * 1.25, n - 1e-3) % 1.0
+    k = min(max(0.0, t - wait) * 1.25, n - 1e-3) % 1.0
     out = smooth(min(1.0, max(0.0, (k - 0.35) * 3.0)))     # the flick: hand leaves the lips
     # lips: arm forward and twisted in so the hand is at her mouth (raising it out to the side read as a wave);
     # the flick throws it forward and a little out, towards the camera (it used to read as pointing sideways)
@@ -3678,6 +3711,17 @@ def set_falls(segs, blocks_of, first_of=lambda s: 1):
             prev = s["_trip"]
 
 
+def note_landings(segs, seen=lambda s: True):
+    """The frame each real fall hits the floor (a stumble has none) into timing.json, as frames into that shot:
+    run_episode puts the thud there."""
+    for s in segs:
+        k = math.ceil((TRIP_LAND - s.get("_t0", 0.0)) * FPS - 1e-6)
+        if s.get("_trip") and 0 <= k < s["n"] and seen(s):
+            shot = next((x for x in shot_info if x["f0"] <= s["f0"] + k < x["f0"] + x["n"]), None)
+            if shot:
+                shot.setdefault("land", []).append(s["f0"] + k - shot["f0"])
+
+
 def a_dust_off(p, t, T, seg):
     """Dusting herself off: looks down, both hands brush her skirt, one hand flicks the other shoulder clean, then
     chin up as if nothing happened."""
@@ -4025,6 +4069,7 @@ def secondary(p, tg, talk_t, words=None):
     p["blink"] = blinking(tg)
     if p["eye"][1] > 0.5 and p["blink"]:
         p["eye"][1] *= 0.1
+    p["talking"] = talk_t is not None
     if talk_t is not None:
         ph = p.get("gesture_ph", 0.0)                           # per line: the hands never repeat the last line
         if words:
@@ -4803,6 +4848,7 @@ def _drop_held():
 
 for who in TRACKS:
     set_falls(TRACKS[who]["segs"], _in_the_way(who))
+    note_landings(TRACKS[who]["segs"], lambda s: not _is_cutaway(SHOTS[s["shot"]]))
 _drop_held()
 HELD = _held_shots()
 LIFTERS = ("balloon", "kite", "umbrella", "parachute")        # things she can hang from while floating
@@ -4912,7 +4958,7 @@ for who, tr in TRACKS.items():
                 p["phone_arm"] = True
             if shot.get("_spans") is None:
                 shot["_spans"] = word_spans(shot) or False
-            secondary(p, (fr - 1) / FPS, ts if speaks and 0 <= ts <= talk_len else None,   # only the speaker talks
+            secondary(p, (fr - 1) / FPS, ts if speaks and 0 <= ts < talk_len else None,   # only the speaker talks
                       shot["_spans"] or None)
             if p.get("expr") != "eyeroll":
                 glances(p, (fr - 1) / FPS, who, speaks)
@@ -4928,7 +4974,7 @@ for who, tr in TRACKS.items():
             if was_down and not p.get("pitch"):
                 SM = Smoother()                  # on her feet at the cut: the springs would peel her off the floor
             was_down = bool(p.get("pitch"))
-            SM.apply(p)
+            SM.apply(p, s)
             if who == PRIMARY:
                 p["hat"] = shot.get("hat")
             if who == PRIMARY and shot.get("emote"):

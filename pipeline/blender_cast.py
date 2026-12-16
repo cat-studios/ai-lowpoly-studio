@@ -590,6 +590,7 @@ def animate_person(who, info, side):
     B.set_falls(segs, lambda s: list(B.OBST) + [(p.x, p.y, 0.3) for p in _people(s["f0"], s["f0"] + s["n"])]
                 + [(p.x, p.y, r_) for p, r_ in TAKEN if (p - s["p0"]).length > 0.3],
                 lambda s: -1 if s["p0"].x > her(s["f0"]).x else 1)        # towards her: in the frame with her
+    B.note_landings(segs, lambda s: s["present"])
     for s in segs:
         if s["anim"] == "trip" and "shot" not in s:
             note_focus(s["f0"], Vector((*(s["_trip"][2][3] if s["_trip"] else s["p0"][:2]), 0.0)))
@@ -647,7 +648,7 @@ def animate_person(who, info, side):
             if was_down and not p.get("pitch"):
                 sm = B.Smoother()                 # on their feet at the cut, like her
             was_down = bool(p.get("pitch"))
-            sm.apply(p)
+            sm.apply(p, s)
             p["front"] = front * g
             visible = s["present"] or (s.get("gone_after") and k < s["n"] - 1)
             if not visible:

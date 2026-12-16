@@ -331,7 +331,7 @@ python -m unittest discover tests                 # before every push
   `idle` first: a run starts from the T-pose). Motion towards the lens doesn't show; two hands at chest / face read as crossed.
 - Pose channels: arms (`arm raise rot elbow`), `nod turn twist`, `roll lift pitch`, `knees_in legs_side`, `wristL/R`; fingers by
   `HAND_SHAPES` (her rig HAS finger bones; older notes saying no are wrong). The elbow only bends forward.
-- Life: `Smoother` springs, `windup`, `glances`, `stress_beats`, uneven blinks, lip sync from word times (`mouth_at`), hair / skirt /
+- Life: `Smoother` springs (`ease_arms`: arms crossfade into the next action), `windup`, `glances`, `stress_beats`, uneven blinks, lip sync from word times (`mouth_at`), hair / skirt /
   bust springs (`blender_springs`), listeners look at the speaker.
 - `blender_physics`: flung / tipped THINGS run in Blender's rigid bodies; people keep arcs. The blast is a pixel
   sheet in `assets/fx_sprites`.
@@ -344,7 +344,7 @@ python -m unittest discover tests                 # before every push
   Edge. `speakable` lower-cases shouted words (`SPELLED` abbreviations stay).
 - Mix: music + ambience ducked under speech (`duck_mix`); one fixed gain to -14 LUFS (`measure_lufs`) + limiter;
   `dead_air` checks the mix and redoes it once. Loudness never by one-pass `loudnorm` (it died mid-video).
-- Effects (`sfx_events`): trigger words, actions, arrivals; your own sounds win over built-ins. `cue_events` story cues (not in Story
+- Effects (`sfx_events`): trigger words, actions, arrivals, a `thud` where a fall lands (timing.json `land`); your own sounds win over built-ins. `cue_events` story cues (not in Story
   mode). Reactions (gasp, giggle...) per sound switch. `audio.bleep` off by default.
 - Openverse: only `license=cc0`, the title shares words with what was asked, stored with its source. History: Real sounds from Openverse; Room sound; Kokoro.
 
