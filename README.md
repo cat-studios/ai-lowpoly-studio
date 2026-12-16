@@ -862,7 +862,7 @@ Filter by kind, search everything, copy any prompt. "The app itself" lists the A
    on → right-click the channel → Copy Channel ID).
 2. **Videos → 📤 Postiz**: the AI writes a caption per platform (topic hashtags + trending ones like #fyp, #reels,
    #shorts; YouTube/TikTok get a title; Discord a short announcement). Edit anything, **Create drafts**.
-   - The texts (and the titles of auto-made videos) **don't tell the ending**: the AI only gets the start of the script,
+   - The texts (and the titles of auto-made videos) **don't tell the ending**: the AI is kept off it,
      and a sentence or hashtag with a name, number or thing from the rest is left out. What you type yourself stays.
    - At most **5 hashtags** at the end (yours from "Always add these hashtags" first; change the number in Settings).
    - **Thumbnail**: the video's cover picture goes along - Instagram uses it as the Reel's cover, YouTube as the
