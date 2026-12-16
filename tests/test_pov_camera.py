@@ -20,6 +20,8 @@ Twin: You had a long day.
 Come here, let us help you.
 Twin: We made you a pile of plushies!
 [pat] There there, rest now.
+[hug twin] Come here, you two.
+Twin: We are always here for you.
 An earthquake shakes the whole house!
 [float_up] I am so happy I could fly away!
 [celebrate] Yay, we did it!"""
@@ -35,7 +37,11 @@ for si, (cam, f0, f1) in enumerate(G["SHOT_CAMS"]):
         sc.frame_set(fr)
         at = {{w: world_to_camera_view(sc, cam, t["rig"].aim_head.matrix_world.translation) for w, t in G["TRACKS"].items()}}
         her = G["TRACKS"]["main"]["loc"][fr]
-        out.append(dict(si=si, off=list(cam.matrix_world.translation - her), at={{w: list(v) for w, v in at.items()}}))
+        look = cam.matrix_world.to_quaternion() @ __import__("mathutils").Vector((0, 0, -1))
+        out.append(dict(si=si, fr=fr - f0, look=list(look), off=list(cam.matrix_world.translation - her), at={{w: list(v) for w, v in at.items()}}))
+eyes = dict(yaw=0.8, turn=0.0, nod=0.0)         # someone turned to a viewer who stands 0.8 rad round from them
+G["look_at_lens"](eyes, "pov", 1.0, 2.0, G["Vector"]((1.9 * G["math"].sin(0.8), -1.9 * G["math"].cos(0.8), 0.0)))
+assert abs(eyes["eye_side"]) < 0.01, eyes
 json.dump(out, open({out!r}, "w"))
 """
 
@@ -69,7 +75,7 @@ class Pov(unittest.TestCase):
         ep = {"title": "", "template": "pov", "set": "home", "start": r["start"], "cast": r["cast"], "shots": r["shots"],
               "character": {"id": "main", "name": "A", "model": "placeholder"},
               "co_stars": [{"id": "twin", "name": "Twin", "model": "placeholder", "start": None}],
-              "_language": "en", "audio_lead": 0.0, "fps": 12, "render_res": [216, 384], "_no_render": True, "glide": True}
+              "_language": "en", "audio_lead": 0.0, "fps": 24, "render_res": [216, 384], "_no_render": True, "glide": True}
         R.embed_set(ep)
         with tempfile.TemporaryDirectory() as d:
             d = Path(d)
@@ -93,9 +99,14 @@ class Pov(unittest.TestCase):
             self.assertLess(y, -0.4, where)
             self.assertGreater(z, 0.9, where)                    # above her skirt, also while she hops and floats
             self.assertLess(z, 2.2, where)
-            if shot.get("speaker"):
-                u, v, depth = f["at"]["twin"]                    # your eyes turn to whoever speaks
-                self.assertTrue(0.2 < u < 0.8 and 0.2 < v < 0.95 and depth > 0, where)
+            if f["fr"] >= 12 or not f["si"] or shot.get("speaker") == ep["shots"][f["si"] - 1].get("speaker"):
+                u, v, depth = f["at"][shot.get("speaker") or "main"]        # your eyes are on whoever speaks in half a second
+                self.assertTrue(0.1 < u < 0.9 and 0.2 < v < 0.95 and depth > 0, where)
+            if k:                                                # and turn there, no cut
+                cos = sum(a * b for a, b in zip(f["look"], frames[k - 1]["look"]))
+                self.assertLess(math.degrees(math.acos(min(1.0, cos))), 12, where)
+            if "always here" in shot["line"] and f["fr"] >= 12:
+                self.assertTrue(0.1 < f["at"]["main"][0] < 0.9, where)      # beside her: both in the picture
             if last is not None:                                 # no jump, not even at a cut (a quake shakes 6 cm)
                 self.assertLess(math.dist(last, f["off"]), 0.45, where)
             last = f["off"]
