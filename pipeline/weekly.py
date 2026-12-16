@@ -60,9 +60,11 @@ def kind_rank():
         return []
 
 
-def pick(db, n, rank=()):
+def pick(db, n, rank=(), fits=None):
     """n ideas: never used or hidden, starred first, then Reddit's, then the rest, newest first - mixed kinds of video (one of each before
-    a second of any). rank = kinds best first: they're taken first, so with more kinds than slots the weakest drop out."""
+    a second of any). rank = kinds best first: they're taken first, so with more kinds than slots the weakest drop out.
+    fits(idea) -> the kinds it could be (default: only the one it came with): each kind in turn gets the newest idea
+    that suits it, so a kind few topics suit isn't left waiting for one to come by."""
     try:
         from ideas import name_problem
     except Exception:
@@ -79,17 +81,14 @@ def pick(db, n, rank=()):
              [it for it in pool if not it.get("starred") and it.get("source") not in PREFER_SOURCES]]
     out = []
     for tier in tiers:
-        by_kind, order = {}, []
-        for it in tier:
-            k = it.get("template") or "what_if"
-            if k not in by_kind:
-                order.append(k)
-            by_kind.setdefault(k, []).append(it)
+        left = [(it, fits(it) if fits else [it.get("template") or "what_if"]) for it in tier]
+        order = list(dict.fromkeys(k for _, kinds in left for k in kinds))
         order.sort(key=lambda k: rank.index(k) if k in rank else len(rank))     # unranked kinds keep their order
-        while len(out) < n and any(by_kind.values()):
+        while len(out) < n and left:
             for k in order:
-                if by_kind[k] and len(out) < n:
-                    out.append(by_kind[k].pop(0))
+                at = next((i for i, (_, kinds) in enumerate(left) if k in kinds), None)
+                if at is not None and len(out) < n:
+                    out.append(left.pop(at)[0])
     return out
 
 
@@ -125,12 +124,13 @@ def calendar_for(plan):
 
 
 def spec_for(plan, db, base, postiz_on, rank=None):
-    """The batch spec: ideas (rank = kinds to take first; default = best by Stats), brain rot by chance, a regular
+    """The batch spec: ideas (rank = kinds to take first, default = best by Stats; every kind an idea fits counts), brain rot by chance, a regular
     guest by chance (`guest_chance`, the one who fits the topic) and a reused set most of the time (`new_set_chance`)."""
     import autopick
     import story_editor
     count = max(1, min(10, int(plan.get("count", 5))))
-    ideas = pick(db, min(10, count * story_editor.CANDIDATES), kind_rank() if rank is None else rank)
+    ideas = pick(db, min(10, count * story_editor.CANDIDATES), kind_rank() if rank is None else rank,
+                 autopick.fitting_kinds)
     items = [{k: it.get(k) for k in ("id", "topic", "angle", "template", "titles", "trend", "starred", "source")}
              for it in ideas]
     autopick.plan_items(items, regulars(), plan.get("guest_chance", 40), plan.get("new_set_chance", 30),

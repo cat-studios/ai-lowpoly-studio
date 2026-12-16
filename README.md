@@ -541,10 +541,11 @@ side so you see the arm and the thing.
     and ONLY when one fits - otherwise nobody. Your models play only people their role is about ("+builder" is your
     construction worker; a plain "man" or "worker" never is); everyone else is a generic actor;
   - pick, of the kinds that fit the topic, the one used least lately (videos still waiting to render count too), and of
-    the three scripts render the good one whose kind came up least. Ideas you wrote yourself, or had titles made for,
-    keep their kind. Couch date, Duo vibe, Party chaos, Cosy explainer and Talk to you stay rarer: few topics fit them;
+    the three scripts render the best story (between two equally good ones, the kind that came up least). Ideas you wrote
+    yourself, or had titles made for, keep their kind. Serious topics never get a funny or made-up kind. Couch date,
+    Duo vibe, Talk to you and Party chaos stay rarer: few topics fit them;
   - use **Big sentence text** for nearly every second video (not in brain rot mode, and not for kinds built on their own
-    on-screen text: POV, Talk show, Talk to you, Party chaos, Gadget story, Cosy explainer, Desktop meme);
+    on-screen text: POV, Talk show, Talk to you, Party chaos, Gadget story);
   - use a set you already have that fits the place most of the time (*New set, in %*).
   - Before rendering, a quick-facts / how-it-works / myth / deep-theory video has its facts checked on Wikipedia,
     and a wrong line is rewritten (or left out).

@@ -63,6 +63,8 @@ def handle(h, method, parts):
             br = S.load_settings().get("brainrot") or {}           # 🧠 brain rot mode: the words from its bank
             hook_style = llm.pick_hook_style()                      # recorded on the episode (Stats: which hooks work)
             verdict = {}                                            # the script editor's: weak + why (batch.py skips those)
+            import story_editor
+            story_editor.LAST.read = False                          # (stays so without Story mode: nobody reads it there)
             lines = llm.generate_script(o["url"], model, b.get("title") or "an ordinary day", char,
                                         {"name": s["name"], "description": s["description"],
                                          "marks": list(s["marks"])},
@@ -85,7 +87,7 @@ def handle(h, method, parts):
             if cta:                       # the keyword ending ("Comment VOLCANO and I'll send you the wallpaper!")
                 lines = lines + [igreply.cta_line(cta)]
             return h.send_json({"lines": lines, "script": "\n".join(lines), "model": model, "set": chosen,
-                                   "hook_style": hook_style, "cta": cta, **verdict})
+                                   "hook_style": hook_style, "cta": cta, "read": story_editor.LAST.read, **verdict})
         if arg == "kind":                 # ✨ Auto kind of video: rules on the title, else the AI
             import autopick
             kind, why = autopick.kind_for_title(b.get("title"), bool(b.get("co_stars")), o)

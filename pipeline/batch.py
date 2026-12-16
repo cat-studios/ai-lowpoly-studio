@@ -135,8 +135,9 @@ def idea_title(idea, tpl):
 def choose(written, n, base, o, model, recent=()):
     """The n written videos worth rendering. One the script editor still calls weak after its rewrites is skipped and its
     idea hidden (Ideas -> Hidden brings it back; a starred one only waits), so it isn't tried again every round.
-    Of the good ones the kind made least lately (recent: kinds) goes first, the judge picks between equals: judged on
-    the story alone, Talk show was written 26 times in a day and never won (2026-12-16)."""
+    The judge picks the best story; between two it finds equally good the kind made least lately (recent: kinds) wins: on
+    the story alone Talk show was written 26 times in a day and never won (2026-12-16). A script the editor gave no verdict
+    on ("read") could be a bad one: then the kinds have no say."""
     good = []
     for v in written:
         if not v["r"].get("weak"):
@@ -150,10 +151,10 @@ def choose(written, n, base, o, model, recent=()):
                 print(f"  (couldn't hide the idea: {exc.__class__.__name__})")
     picked, recent = [], list(recent)
     while good and len(picked) < n:
-        low = min(recent.count(v["tpl_id"]) for v in good)
-        pool = [v for v in good if recent.count(v["tpl_id"]) == low]
-        v = pool[story_editor.best_of(o["url"], model, [(p["title"], p["r"]["script"]) for p in pool])]
-        good.remove(v)
+        ties = all(v["r"].get("read") for v in good)
+        if ties:
+            good.sort(key=lambda v: recent.count(v["tpl_id"]))
+        v = good.pop(story_editor.best_of(o["url"], model, [(p["title"], p["r"]["script"]) for p in good], ties=ties))
         picked.append(v)
         recent.append(v["tpl_id"])
     print(f"Picked {len(picked)} of {len(written)}: " + (", ".join(v["title"] for v in picked) or "none was good enough"))
@@ -281,14 +282,15 @@ def main(spec_path):
         ep = {"title": title, "set": d["set"], "start": d["start"], "shots": d["shots"], "script": script,
               "template": tpl_id, "idea": idea.get("id"),
               "set_style": rnd["style"] if rnd else (spec.get("set_style") or "base"),
-              "batch": {"id": stamp, "part": v.get("part", i), "of": best or len(ideas)}}      # the Videos page's 🎬 Batch pill
+              "batch": {"id": stamp, "part": v.get("part", i), "of": best or len(ideas),
+                        **({"auto": True} if best else {})}}      # the Videos page's 🎬 Batch pill
         co = d.get("co_stars") or co             # + your characters the script names ("Rosie: ...")
         if co:
             ep["co_stars"] = co                    # run_episode loads their profiles (resolve_co_stars)
         if br_on:
             ep["brainrot"] = True                  # one-word captions at render (run_episode.py)
         if best and not br_on and facts_cfg["captions"].get("mode") != "off" \
-                and autopick.wants_sentences(tpl_id, autopick.recent_videos()):
+                and autopick.wants_sentences(tpl_id, autopick.recent_videos(auto=True)):
             ep["captions"] = {**facts_cfg["captions"], "style": "build"}   # all of them: server.remember_look leaves a video's own alone
         if spec.get("calendar"):                    # auto-make: on the post calendar once it's rendered
             ep["to_calendar"] = spec["calendar"]    # (schedule_web.after_render, the next free time slot)

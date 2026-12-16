@@ -1,10 +1,12 @@
 """Videos made without you: an even spread of kinds that fit the topic, Big sentence text for about half, explainers that
 name their 3D model (2026-12-16).  python -m unittest discover tests"""
 import json
+import os
 import random
 import re
 import sys
 import tempfile
+import time
 import unittest
 from collections import Counter
 from pathlib import Path
@@ -17,6 +19,7 @@ import autopick  # noqa: E402
 import batch  # noqa: E402
 import learn  # noqa: E402
 import overlays  # noqa: E402
+import propgen  # noqa: E402
 import sentence_text  # noqa: E402
 import server  # noqa: E402
 import settings as S  # noqa: E402
@@ -36,10 +39,34 @@ class Fits(unittest.TestCase):
     def test_the_topic_decides(self):
         black = self.fits("Black hole pair orbit", "How do supermassive black holes form such close orbits?", "how_it_works")
         self.assertLessEqual({"how_it_works", "deep_theory", "quick_facts"}, black)
+        self.assertNotIn("top_five", black)
         self.assertFalse(black & {"cosy_explainer", "party", "couch_date", "fake_lore", "talk_to_you", "desktop"})
         self.assertIn("party", self.fits("Panini sandwiches", "Trace the history of this Italian food."))
         self.assertIn("desktop", self.fits("Minecraft Life", template="what_if"))
         self.assertNotIn("quick_facts", self.fits("Minecraft Life", template="what_if"))       # made up: no facts in it
+
+    def test_the_silly_matches_of_the_review(self):
+        comedy = {"talk_show", "what_if", "mini_story", "pov", "party", "conversation", "fake_lore", "talk_to_you", "guess_what", "top_five",
+                  "walk_talk", "couch_date", "gadget_story", "cosy_explainer", "desktop", "duo_vibe"}
+        for topic, angle, kind, never in (
+                ("Chernobyl Reactor", "The mechanics of shutting down the world's most dangerous beast", "how_it_works", comedy),
+                ("Anastasia Impostor", "The fascinating story of someone claiming to be a lost royal.", "mini_story", comedy),
+                ("Women in Print", "How feminist publishers rediscovered forgotten voices.", "quick_facts", {"talk_show"}),
+                ("The Carina Nebula", "why webb sees heavyweight stars as misty ghosts", "how_it_works", {"talk_show"}),
+                ("Great Egret Flight", "How a big white bird stays up", "quick_facts", {"talk_show"}),
+                ("AI planet discovery", "How AI found a planet", "quick_facts", {"desktop"}),
+                ("IPL auction", "How the cricket auction works", "how_it_works", {"walk_talk"}),
+                ("Venus soft landing", "a human-sized craft", "how_it_works", {"walk_talk"}),
+                ("Silksong release", "the food in the game", "quick_facts", {"cosy_explainer"}),
+                ("Guilty dog's reaction", "The psychology of canine guilt", "quick_facts", {"talk_to_you"}),
+                ("Solar Energy", "How solar energy works", "how_it_works", {"top_five"}),
+                ("Boston Tea Party", "What happened in the harbour", "quick_facts", {"party"}),
+                ("Gundam SEED IMAX", "why giant robots look better there", "cosy_explainer", {"cosy_explainer"})):
+            self.assertFalse(self.fits(topic, angle, kind, co_stars=["rat"]) & never, topic)
+
+    def test_light_topics_still_reach_the_talk_show_and_the_top_5(self):
+        self.assertIn("talk_show", self.fits("Cute bunny", "Why bunnies are adorable"))
+        self.assertIn("top_five", self.fits("Christmas traditions", "Unusual customs"))
 
     def test_countries_never_become_fake_lore(self):            # (2026-12-11)
         self.assertNotIn("fake_lore", self.fits("Top 5 countries", template="top_five"))
@@ -50,7 +77,7 @@ class Fits(unittest.TestCase):
         self.assertEqual(self.fits("War story", template="mini_story"), {"quick_facts"})
 
     def test_company_is_needed(self):
-        love = ("A romance", "two friends in love")
+        love = ("Best friends in love", "a romance")
         self.assertFalse(self.fits(*love, "mini_story") & {"couch_date", "duo_vibe", "conversation"})
         self.assertLessEqual({"couch_date", "duo_vibe", "conversation"}, self.fits(*love, "mini_story", co_stars=["rat"]))
         self.assertEqual(self.fits(*love, "mini_story", regulars=["mom"]) & {"couch_date", "duo_vibe", "conversation"},
@@ -69,8 +96,7 @@ class Spread(unittest.TestCase):
         with mock.patch.object(learn, "model", return_value=OFF):
             autopick.spread_kinds(items, ["talk_show"], random.Random(1))
         kinds = [i["template"] for i in items]
-        self.assertEqual(len(set(kinds)), 6)
-        self.assertNotIn("talk_show", kinds[:5])
+        self.assertEqual(sorted(Counter(kinds).values()), [1, 1, 2, 2])        # the four kinds that suit any real topic
 
     def test_the_idle_round_and_the_weekly_plan_use_it(self):
         ideas = [{"id": f"i{n}", "topic": f"space rock {n}", "angle": "", "template": "quick_facts", "source": "reddit",
@@ -91,15 +117,46 @@ class Spread(unittest.TestCase):
             kinds = [i["template"] for i in spec["ideas"]]
             self.assertEqual(kinds[0], "couch_date")                # your own idea: your kind
             self.assertNotIn("random", spec["ideas"][0])
-            self.assertEqual(len(set(kinds[1:6])), len(kinds[1:6]))
+            self.assertLessEqual(max(Counter(kinds[1:6]).values()), 2)
             self.assertNotIn("quick_facts", kinds[1:6])
 
-    def test_the_rendered_one_is_the_kind_made_least(self):
-        v = lambda t, k, **r: {"title": t, "tpl_id": k, "idea": {}, "r": {"script": t, **r}}     # noqa: E731
-        written = [v("a", "mini_story"), v("b", "talk_show"), v("c", "party", weak=True), v("d", "mini_story")]
-        with mock.patch.object(batch.story_editor, "best_of", return_value=0), mock.patch("builtins.print"):
-            got = batch.choose(written, 3, "b", {"url": "u"}, "m", ["mini_story", "mini_story"])
-        self.assertEqual([g["title"] for g in got], ["b", "a", "d"])          # (a weak one is never made)
+    def chosen(self, judge, read=True):
+        """The one rendered of a much-made mini story (a), a never-made talk show (b) and a weak one (c)."""
+        v = lambda t, k, **r: {"title": t, "tpl_id": k, "idea": {}, "r": {"script": t, "read": read, **r}}     # noqa: E731
+
+        def chat(url, model, system, user, *a, **k):
+            return {"better": judge(*re.findall(r"^Video \d: (\w)", user, re.M))}
+        with mock.patch.object(batch.story_editor.llm, "chat_json", chat), mock.patch("builtins.print"):
+            got = batch.choose([v("a", "mini_story"), v("b", "talk_show"), v("c", "party", weak=True)], 1, "b", {"url": "u"}, "m",
+                               ["mini_story"] * 2)
+        return got[0]["title"]
+
+    def test_the_judge_decides_and_the_kind_only_between_equals(self):
+        self.assertEqual(self.chosen(lambda one, two: 1 if one == "a" else 2), "a")     # the better story, whatever its kind
+        self.assertEqual(self.chosen(lambda one, two: 1), "b")                          # can't tell: the kind made least
+        self.assertEqual(self.chosen(lambda one, two: 2), "b")
+        self.assertEqual(self.chosen(lambda one, two: 1, read=False), "a")              # the editor gave no verdict: the judge alone
+
+    def test_the_editor_says_whether_it_read_it(self):
+        SE = batch.story_editor
+        for verdict in (None, {"weak": False, "about": "cats", "share": 0, "broken": []}):
+            with mock.patch.object(SE, "read", return_value=verdict):
+                SE.edit("u", "m", "Cats", ["Cats purr."], lambda *a: [], log=lambda *a: None)
+            self.assertEqual(SE.LAST.read, bool(verdict))
+
+    def test_newest_by_when_it_was_made_not_the_files_date(self):
+        with tempfile.TemporaryDirectory() as d:
+            def save(name, kind, at, **batch_):
+                f = Path(d) / f"{name}.json"
+                f.write_text(json.dumps({"template": kind, "captions": {"style": "build"}, "batch": {"id": "x", **batch_}}))
+                os.utime(f, (at, at))
+            now = time.mktime((2026, 12, 16, 12, 0, 0, 0, 0, -1))
+            save("old_121508001", "party", now, auto=True)                   # saved again today
+            save("new_121609001", "pov", now - 3600, auto=True)
+            save("mine_121610001", "top_five", now - 7200)                   # ideas you picked
+            folder = Path(d)
+            self.assertEqual(autopick.recent_kinds(folder=folder), ["top_five", "pov", "party"])
+            self.assertEqual([k for k, _ in autopick.recent_videos(folder=folder, auto=True)], ["pov", "party"])
 
 
 class Sentences(unittest.TestCase):
@@ -115,6 +172,7 @@ class Sentences(unittest.TestCase):
             recent.insert(0, ("what_if", autopick.wants_sentences("what_if", recent)))
         self.assertIn(sum(b for _, b in recent), (9, 10, 11))
         self.assertFalse(autopick.wants_sentences("pov", []))
+        self.assertTrue(autopick.wants_sentences("cosy_explainer", []) and autopick.wants_sentences("desktop", []))
         # a kind with captions of its own takes turns with them, whatever the others had
         self.assertTrue(autopick.wants_sentences("fake_lore", [("what_if", True)] * 5 + [("fake_lore", False)]))
         self.assertFalse(autopick.wants_sentences("fake_lore", [("what_if", False)] * 5 + [("fake_lore", True)]))
@@ -159,6 +217,30 @@ class Explainers(unittest.TestCase):
         text = templates.TEMPLATES["how_it_works"]["script"]
         self.assertIn("[show: <", text)
         self.assertFalse([w for w in re.findall(r"\[show: (\w+)", text) if w in autodirect.SHOW_PLACEHOLDERS])
+
+    def show(self, kind, imported=None, made=None):
+        """What "[show: kind]" shows when the opened-up design fails its check."""
+        with mock.patch.object(propgen, "library", return_value={}), mock.patch.object(propgen, "imported_def", return_value=imported), \
+                mock.patch.object(propgen, "design_explainer", return_value={"name": "bad", "checked": False}), \
+                mock.patch.object(propgen, "made_3d", return_value=made) as m:
+            return propgen.show_def(kind, title=kind.replace("_", " "), log=lambda *a: None), m.called
+
+    def test_a_failed_design_becomes_a_whole_3d_model_or_nothing(self):
+        self.assertEqual(self.show("firefly", made={"name": "Firefly"}), ({"name": "Firefly"}, True))
+        got, tried = self.show("firefly")
+        self.assertTrue(got.get("nothing") and tried)
+
+    def test_the_stock_brain_heart_and_battery_are_shown(self):
+        for kind in ("brain", "heart", "battery"):
+            self.assertEqual(self.show(kind)[0].get("stock"), kind)
+        self.assertTrue(self.show("finger")[0].get("nothing"))
+
+    def test_a_wrong_model_is_worse_than_none(self):
+        for kind, near in (("graphics_card", None), ("ice_cream_machine", None), ("chip", {"name": "Chips"}),
+                           ("processor", {"name": "Food processor"})):
+            got, tried = self.show(kind, imported=near)
+            self.assertTrue(got.get("nothing") and tried, (kind, got.get("name")))
+        self.assertEqual(self.show("sandwich", imported={"name": "Sandwich"})[0]["name"], "Sandwich")
 
 
 class Simulation(unittest.TestCase):

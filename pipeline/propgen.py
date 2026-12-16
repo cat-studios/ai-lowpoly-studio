@@ -1647,23 +1647,63 @@ def _clean_moves(raw, names):
     return out
 
 
+def _named_prop(kind, looks="", log=print):
+    """A stock prop called exactly this, or your own ✅ prop: a body part or an unusual word then isn't in the way
+    (the stock Brain, Heart and Battery were never shown)."""
+    import propwords as PW
+    import stock_props
+    ws = PW.words(kind)
+    e = stock_props.STOCK.get(stock_props.match(kind) or "")
+    return (stock_for(kind, looks, log) if e and ws in e["words"] else None) or shapes_chosen(kind)
+
+
+def _really(kind, d):
+    """Is this stock / imported model the thing itself? Beside her for a whole explainer, a near fit is a wrong one: every
+    word of the name that says which thing it is must be the model's too (a graphics card was playing cards, an ice cream
+    machine a centrifuge), and a lone word that is no thing by itself can't be half of another's name (a processor was a
+    food processor)."""
+    import imported
+    import propwords as PW
+    import stock_props
+    if not d or d.get("stand_in") or d.get("crowd"):
+        return False
+    ws = {w for w in PW.core_words(kind) if w not in PW.DESCRIBING | PW.MATERIALS} or set(PW.core_words(kind))
+    e = stock_props.STOCK.get(d.get("stock") or "")
+    if e:
+        has = {w for ph in e["words"] for w in ph} | {w for v in e["variants"] or () for w in v.split("_")}
+        if PW.words(kind)[-1] != PW.head(kind):          # asked for several: "cards". One chip isn't a bag of chips
+            has |= {PW.singular(w) for w in has}
+        return ws <= has
+    has = {PW.singular(w) for w in imported.words(d.get("name"))}
+    if any(w not in has and not imported.SYNONYMS.get(w, set()) & has for w in ws):
+        return False
+    if len(ws) > 1:
+        return True
+    phrases, name = [ph for x in stock_props.STOCK.values() for ph in x["words"]], PW.words(kind)[-1]
+    return [name] in phrases or [name + "s"] not in phrases and not has - ws - PW.DESCRIBING - PW.MATERIALS   # (chip, chips)
+
+
 def show_def(kind, looks="", lines=(), ollama=None, log=print, comfy_cfg=None, title=""):
     """What "[show: x]" puts on stage: an explainer object that passed its look check, else an imported / stock model of
-    exactly that thing, else your own ✅ prop, else a new explainer - and nothing rather than one that
-    failed (53 of production's 55 scored 4/10 or less and were shown anyway: a blue dresser for "model", 2026-12-15)."""
+    exactly that thing, else your own ✅ prop, else a new explainer; when that fails its check (53 of production's 55 did)
+    a whole Made 3D model, with its own check and limits, and nothing rather than a wrong one."""
     import visual_plan
     have = library().get("explain_" + slug(kind))
     if not (have and have.get("explainer") and have.get("checked") is not False):
+        named = _named_prop(kind, looks, log)
+        if named:
+            return named
         if visual_plan.is_junk(kind, title) or visual_plan._is_body(kind.replace("_", " ")):
             log(f"[props] '{kind}' isn't a thing to show")
             return nothing_def(kind, looks)
         plain = imported_def(kind, looks, "", log)
-        plain = plain if plain and not plain.get("stand_in") else stock_for(kind, looks, log) \
-            or shapes_chosen(kind)
-        if plain:
+        plain = plain if _really(kind, plain) else stock_for(kind, looks, log)
+        if _really(kind, plain):
             return plain
     d = design_explainer(kind, looks, lines, ollama, log, comfy_cfg=comfy_cfg)
-    return nothing_def(kind, looks) if d.get("checked") is False else d
+    if d.get("checked") is False:
+        return made_3d(kind, looks, comfy_cfg, log) or nothing_def(kind, looks)
+    return d
 
 
 def design_explainer(kind, looks="", lines=(), ollama=None, log=print, save=True, reuse=True, comfy_cfg=None):
@@ -1729,7 +1769,7 @@ def design_explainer(kind, looks="", lines=(), ollama=None, log=print, save=True
         user += f"\nYour last model was checked and did NOT look like it: {problem or 'not recognisable'}. Fix that."
     if not best:
         d = fallback(kind, looks)
-        d.update(explainer=True, moves=[], kind=key)
+        d.update(explainer=True, moves=[], kind=key, checked=False)
         return d
     best["checked"] = (best.get("look_score") or PROP_PASS) >= PROP_PASS
     if comfy_cfg and (best.get("look_score") or 10) < SPRITE_BELOW:

@@ -11,6 +11,7 @@
 import json
 import random
 import re
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -65,17 +66,27 @@ def pick_guest(text, regulars, chance, rng=random):
     return guest_fit(text, regulars)
 
 
-def recent_videos(n=40, folder=None):
-    """(kind, Big sentence text?) of the newest videos made without you (batch / idle), newest first. A video is saved
-    when its render is queued, so the ones still waiting count too."""
+def _made(path):
+    """When a batch made this episode: the stamp batch.py puts at the end of its name (MMDDHHMM + part). A later save or
+    render changes the file's date, not this; the date only gives the year (a December video saved in January)."""
+    at = time.localtime(path.stat().st_mtime)
+    m = re.search(r"_(\d{8})(\d{1,2})$", path.stem)
+    if not m:
+        return time.strftime("%Y%m%d%H%M", at), 0
+    return f"{at.tm_year - (int(m.group(1)[:2]) > at.tm_mon)}{m.group(1)}", int(m.group(2))
+
+
+def recent_videos(n=40, folder=None, auto=False):
+    """(kind, Big sentence text?) of the newest videos made from ideas (batch / idle), newest first. A video is saved when
+    its render is queued, so the ones still waiting count too. auto: only those made without you, not ideas you picked."""
     out = []
-    files = sorted((folder or ROOT / "episodes").glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True)
+    files = sorted((folder or ROOT / "episodes").glob("*.json"), key=_made, reverse=True)
     for f in files[:n * 3]:
         try:
             ep = json.loads(f.read_text(encoding="utf-8-sig"))
         except Exception:
             continue
-        if ep.get("batch") or ep.get("idle"):
+        if ep.get("idle") or ep.get("batch") and (not auto or ep["batch"].get("auto")):
             out.append((ep.get("template") or "what_if", (ep.get("captions") or {}).get("style") == "build"))
         if len(out) >= n:
             break
@@ -88,14 +99,13 @@ def recent_kinds(n=40, folder=None):
 
 
 # Kinds that never get Big sentence text by themselves: it hides the overlays their script is built on (the POV card, the
-# meter and bubbles, the big-text facts, the climbing counter: sentence_text.HUD_OK), or their own picture needs the room
-# (one-word game captions with the watermark under them, the desktop window)
-NO_SENTENCES = {"pov", "talk_show", "talk_to_you", "party", "gadget_story", "cosy_explainer", "desktop"}
+# meter and bubbles, the big-text facts, the climbing counter: sentence_text.HUD_OK)
+NO_SENTENCES = {"pov", "talk_show", "talk_to_you", "party", "gadget_story"}
 
 
 def wants_sentences(kind, recent):
     """Big sentence text for this video made without you? When fewer than half of the last ones had it; a kind with a
-    caption style of its own takes turns with that one. recent: recent_videos()."""
+    caption style of its own takes turns with that one. recent: recent_videos(auto=True)."""
     import templates
     if kind in NO_SENTENCES:
         return False
@@ -145,36 +155,45 @@ def pick_kind(kinds, recent, rng=random):
         return next_kind(kinds, recent, rng)
 
 
-# Which kinds make sense for a topic, by plain rules: the kind its idea came with, the ones that work for anything of that
-# sort (true things / made-up situations), and the picky ones when the topic's own words call for them
+# Which kinds make sense for a topic, by plain rules: the kind its idea came with, a few that work for anything of that
+# sort (true things / made-up situations), and the picky ones when the TOPIC says one of their words. Not the angle: "how it
+# works" and "human-sized" in it gave a cricket auction and a Venus landing a made-up history of humans.
 REAL_KINDS = {"quick_facts", "how_it_works", "myth_or_fact", "top_five", "guess_what", "this_or_that", "deep_theory",
               "cosy_explainer", "party"}
-REAL_FITS = {"what_if", "quick_facts", "myth_or_fact", "top_five", "guess_what", "talk_show", "conversation"}
-MADE_UP_FITS = {"what_if", "mini_story", "gadget_story", "talk_show", "conversation"}
-SERIOUS = re.compile(r"\b(wars?|revolutions?|crucifi\w*|expulsions?|traged\w*|death|dead|died|dies|disease\w*|cancer|seizures?|"
-                     r"healthcare|hospitals?|protests?|covid|pandemic|famine|slave\w*|massacre|genocide|refugees?)\b", re.I)
-SERIOUS_FITS = {"quick_facts", "how_it_works", "myth_or_fact", "deep_theory"}       # no jokes, quizzes or romance about those
-_EVERYDAY = (r"foods?|snacks?|coffee|tea|chocolate|pizza|sandwich\w*|cakes?|cook\w*|cookies?|rice|tofu|drinks?|cats?|dogs?|"
-             r"pets?|pupp\w*|phones?|clothes|fashion|socks?|shoes?|skirts?|makeup|hair|skincare|")
+REAL_FITS = {"what_if", "quick_facts", "myth_or_fact", "guess_what", "conversation"}
+MADE_UP_FITS = {"what_if", "mini_story", "conversation", "pov"}
+SERIOUS = re.compile(
+    r"\b(wars?|battles?|army|soldiers?|troops|invasions?|revolutions?|crucifi\w*|expulsions?|jewish|nazis?|holocaust|"
+    r"traged\w*|disasters?|accidents?|nuclear|chernobyl|fukushima|meltdown|radiat\w*|bomb\w*|explosions?|"
+    r"earthquakes?|tsunamis?|floods?|hurricanes?|wildfires?|famine|death|deaths|dead|deadly|died|dies|dying|kill\w*|"
+    r"murder\w*|crimes?|criminals?|prisons?|executions?|kidnap\w*|impost[eo]rs?|abuse\w*|suicid\w*|shootings?|terror\w*|"
+    r"massacre|genocide|slave\w*|refugees?|skeletal|remains|disease\w*|illness\w*|cancer|seizures?|epilepsy|"
+    r"disabilit\w*|healthcare|hospitals?|covid|pandemic|epidemic|plague|despair|crisis|protests?|politic\w*|president)\b", re.I)
+SERIOUS_FITS = {"quick_facts", "how_it_works", "deep_theory"}       # nothing funny or made up about those
+_FOOD = (r"foods?|snacks?|coffee|chocolates?|pizza|paninis?|sandwich(es)?|cakes?|cookies?|rice|tofu|cheese|noodles?|"
+         r"soup|bread|candy|ice cream|breakfast|dinners?|")
+_WEAR = r"clothes|clothing|fashion|socks?|shoes?|skirts?|dress(es)?|hats?|makeup|hair|skincare|nicknames?|"
+_PETS = r"pets?|pupp(y|ies)|puppyhood|kittens?|cats?|dogs?|bunn(y|ies)|hamsters?|"
+_PLAY = r"video games?|gaming|gamers?|minecraft|memes?|toys?|plush\w*|"
 KIND_WORDS = {kind: re.compile(rf"\b({words})\b", re.I) for kind, words in {
-    "how_it_works": r"how (do|does|is|are|can)|inside|science behind|works?",
-    "this_or_that": r"vs|versus|better|compar\w*|rivals?|smarter|faster|cats?|dogs?|foods?|drinks?|animals?|games?",
-    "deep_theory": r"mind|brains?|dreams?|time|universe|space|black holes?|reality|memor\w*|conscious\w*|simulation|"
-                   r"quantum|origins? of life|exist\w*|psychology|identity|ai",
-    "cosy_explainer": _EVERYDAY + r"homes?|kitchen|sleep\w*|beds?|eat\w*|clean\w*|germs?|skin|vitamins?|teeth|bath\w*",
-    "party": r"foods?|snacks?|coffee|tea|chocolate|pizza|sandwich\w*|cakes?|cookies?|drinks?|wine|beer|cocktails?|"
-             r"holidays?|christmas|halloween|easter|birthdays?|traditions?|part(y|ies)|nightlife|dinners?",
-    "pov": r"pets?|pupp\w*|kittens?|cats?|dogs?|storms?|thunder\w*|tired|scared|afraid|lonely|sick|sad|boss|work|office|"
-           r"school|exams?|roommates?|friends?|anxi\w*|frustrat\w*|sleep\w*|night|creepy",
-    "talk_to_you": r"tired|stress\w*|anxi\w*|lonel\w*|sad|bored\w*|sleep\w*|nervous|worr\w*|frustrat\w*|guilt\w*|"
-                   r"motivat\w*|confiden\w*|jealous\w*|overwhelm\w*|burnout|emotion\w*|feelings?|comfort\w*",
-    "desktop": r"computers?|pcs?|phones?|screens?|internet|online|software|linux|desktops?|coding|code|apps?|ai|servers?|"
-               r"gam(e|es|ing)|minecraft|wifi|passwords?|browsers?|emails?|bugs?|tvs?",
-    "walk_talk": _EVERYDAY + r"people|humans?|habits?|work|office|school|money|shopping|cars?|tvs?|internet|online|social",
-    "fake_lore": _EVERYDAY + r"memes?|games?|gaming|minecraft|toys?|plush\w*|nicknames?|chairs?|tvs?|lore|legends?",
-    "duo_vibe": r"friends?|friendship|besties|roommates?|part(y|ies)|danc\w*|music|nightlife|drinks?|love|crush\w*",
-    "couch_date": r"love|romanc\w*|romantic\w*|dat(e|es|ing)|kiss\w*|couples?|girlfriends?|boyfriends?|husbands?|wife|"
-                  r"crush\w*|cuddl\w*|relationships?|roommates?|flirt\w*|couch|sofa",
+    "top_five": r"(?!\w+ics\b|news\b|series\b)[a-z]{3,}[^aius\W\d]s(?= *$)",              # a topic that is several things ("Christmas traditions")
+    "this_or_that": _FOOD + r"vs|versus|comparisons?|rivals?|rivalry",
+    "deep_theory": r"minds?|brains?|dreams?|dreaming|time travel|universe|black holes?|reality|memor(y|ies)|"
+                   r"conscious\w*|simulation|quantum|deja vu|origins? of life|identity|theor(y|ies)|unknown|mysteries",
+    "cosy_explainer": _FOOD + _PETS + r"homes?|kitchens?|sleep|beds?|clean\w*|germs?|skincare|vitamins?|teeth",
+    "party": _FOOD + r"drinks?|wine|beer|cocktails?|holidays?|christmas|halloween|easter|birthdays?|traditions?|nightlife",
+    "pov": _PETS + r"storms?|thunder\w*|tired|lonely|loneliness|roommates?|exams?|anxiety|frustration|sleep|creepy|spooky",
+    "talk_to_you": r"tired\w*|stress\w*|anxiety|anxious|lonel\w*|bored\w*|sleep|nervous|worr(y|ies|ied)|frustration|"
+                   r"motivation|confidence|jealous\w*|burnout|comfort|apolog\w*",
+    "desktop": r"computers?|pcs?|screens?|internet|online|software|linux|desktops?|coding|code|apps?|servers?|gaming|"
+               r"minecraft|wifi|passwords?|browsers?|emails?",
+    "walk_talk": _FOOD + _WEAR + r"shopping|selfies?|offices?|schools?|texting",
+    "fake_lore": _FOOD + _WEAR + r"memes?|toys?|plush\w*|chairs?|lore",
+    "gadget_story": _FOOD + _PETS + r"homes?|kitchens?|sleep|clean\w*|chores|frustration|umbrellas?|lazy",
+    "talk_show": _FOOD + _WEAR + _PETS + _PLAY + r"roommates?|sleep|holidays?|christmas|halloween|jokes?|silly|awkward\w*",
+    "duo_vibe": r"friends|friendship|best friends?|besties?|roommates?|danc(e|es|ing)|nightlife|crush(es)?",
+    "couch_date": r"love|romances?|romantic|dating|date night|kiss(es|ing)?|couples?|girlfriends?|boyfriends?|husbands?|"
+                  r"wife|crush(es)?|cuddl\w*|relationships?|roommates?|flirt\w*|couch|sofa",
 }.items()}
 
 
@@ -190,11 +209,14 @@ def fitting_kinds(item):
     own = item.get("template") if item.get("template") in templates.TEMPLATES else templates.DEFAULT
     if by_hand(item):
         return [own]
-    text = f"{item.get('topic') or ''}. {item.get('angle') or ''}"
+    topic = str(item.get("topic") or "")
     real = own in REAL_KINDS
-    fits = {own} | (REAL_FITS if real else MADE_UP_FITS)
-    fits |= {k for k, rx in KIND_WORDS.items() if rx.search(text) and (real or k not in REAL_KINDS)}
-    if SERIOUS.search(text):
+    fits = set(REAL_FITS if real else MADE_UP_FITS)
+    # the ideas AI stamps these two on anything (a giant robot film as Cosy explainer)
+    if own not in ("cosy_explainer", "talk_to_you") or KIND_WORDS[own].search(f"{topic}. {item.get('angle') or ''}"):
+        fits.add(own)
+    fits |= {k for k, rx in KIND_WORDS.items() if rx.search(topic) and (real or k not in REAL_KINDS)}
+    if SERIOUS.search(f"{topic}. {item.get('angle') or ''}"):
         fits &= SERIOUS_FITS
     if not item.get("co_stars"):            # a chat can also be with a regular; a pair needs a main character
         fits -= randomvid.NEEDS_CO_STAR - ({"conversation"} if item.get("regulars") else set())
