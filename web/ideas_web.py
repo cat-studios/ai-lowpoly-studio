@@ -2,7 +2,7 @@
 The Ideas page (mounted by web/server.py under /api/ideas; data in pipeline/ideas.py).
 
     GET    /api/ideas                  -> {ideas, fetched, fetching, regions} (starts a fetch when older than 12 h)
-    GET    /api/ideas/fresh?n=6        -> a few new ideas for cards (Custom Video, random video, series)
+    GET    /api/ideas/fresh?n=6        -> a few new ideas for cards (the Create page, random videos)
     POST   /api/ideas/fetch {source?}  -> job: read what's trending now (every source, or one) and add ideas
     POST   /api/ideas {topic, angle?, template?} -> your own idea
     PUT    /api/ideas/<id> {starred?, hidden?}

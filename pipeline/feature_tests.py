@@ -7,7 +7,7 @@ Run it in the PRODUCTION folder while the studio is running (it uses the studio'
     python pipeline/feature_tests.py hug phone       # just those
     (--save-only: direct and save, don't render; --port N: another studio than :8765)
 Each test is a hand-written script (no AI writer: the point is the feature, not the story), directed by the studio
-(/api/autodirect), saved as episodes/zz_test_<name>.json and queued for rendering. Look at them on the Videos page;
+(/api/autodirect), saved as episodes/zz_test_<name>.json (_2, _3... when there is one already) and queued for rendering. Look at them on the Videos page;
 each one's `feature_test` says what to look for.
 """
 import json
@@ -254,7 +254,12 @@ def make(name, t, base, active, co, render=True):
         "script": script, "set": t["set"], "start": "front", "cast": {}, "co_stars": co_stars, "beat_words": 4,
         "beat_sets": [], "cast_ai": False, "scene_ai": False, "character": "", "title": t["title"],
         "scene_policy": "reuse", "template": t["template"]})
-    eid = f"zz_test_{name}"
+    taken = {e["id"] for e in call(base, "GET", "/api/episodes")}      # never over an earlier one: you may have made it yours
+    eid = base_id = f"zz_test_{name}"
+    n = 1
+    while eid in taken:
+        n += 1
+        eid = f"{base_id}_{n}"
     ep = {"title": t["title"], "set": d["set"], "start": d["start"], "shots": d["shots"], "script": script,
           "template": t["template"], "feature_test": t["look"], "captions": test_captions(t)}
     if t["template"] == "cosy_explainer" or "rings" in t.get("look", ""):

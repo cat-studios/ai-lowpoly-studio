@@ -32,7 +32,7 @@ async function pageIdeas() {
   app.innerHTML = `
     <div class="assets-head"><div><h2>Ideas</h2>
       <p class="muted small">What's trending today - Google Trends and News, Wikipedia, NASA, holidays, Reddit, Bluesky,
-        Hacker News and YouTube - turned into video ideas by your AI, plus your own. Tap a title to make it a Custom Video.
+        Hacker News and YouTube - turned into video ideas by your AI, plus your own. Tap a title to start a video with it on the Create page.
         Hide the ones you don't want; 🗑 Clear all empties the list (a copy is kept).</p></div></div>
     <div class="id-top">
       <div class="panel id-trend"><h3>Trending now</h3>

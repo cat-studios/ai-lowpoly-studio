@@ -55,7 +55,7 @@ function assetsActors(box, data) {
     const card = (a) => `<div class="asset-card" tabindex="0" data-ac="${esc(a.id)}" title="${esc(a.description)}">
         <div class="asset-thumb checker">${actorPicture(a)}</div>
         <div class="asset-info"><div class="asset-name">${esc(a.name)}</div>
-          <div class="asset-meta">${a.regular ? '<span class="chip" title="A regular: offered in Custom Video">⭐</span>' : ""}<span class="chip">${esc(a.builtin ? "random look" : a.role || "no role")}</span><span class="chip dim">${a.builtin ? "Built in" : ACT_KIND_SHORT[a.kind] || a.kind}</span></div></div></div>`;
+          <div class="asset-meta">${a.regular ? '<span class="chip" title="A regular: offered on the Create page">⭐</span>' : ""}<span class="chip">${esc(a.builtin ? "random look" : a.role || "no role")}</span><span class="chip dim">${a.builtin ? "Built in" : ACT_KIND_SHORT[a.kind] || a.kind}</span></div></div></div>`;
     // generic actors (the studio body in any colours) first, in their own group - they stand in when no role fits
     const generic = list.filter((a) => a.kind === "generic"), others = list.filter((a) => a.kind !== "generic");
     const group = (title, sub, items) => items.length ? `<h4 class="ac-group">${title} <span class="muted small">${sub}</span></h4><div class="asset-grid">${items.map(card).join("")}</div>` : "";
@@ -105,7 +105,7 @@ function actorEditor(a, data) {
           <input type="text" id="ae-gag" value="${esc(cur.gag || "")}" placeholder="always losing her glasses"></label>
         ${(cur.history || []).length ? `<details class="small"><summary>💬 What they said last (the writer can call back to it)</summary>${cur.history.slice().reverse().map((h) =>
           `<div class="muted small"><b>${esc(h.title || "")}</b>: “${esc((h.lines || []).join(" / "))}”</div>`).join("")}</details>` : ""}
-        ${a && a.builtin ? "" : `<label class="check"><input type="checkbox" id="ae-reg" ${cur.regular ? "checked" : ""}> ⭐ Regular - offered in Custom Video, and the script writer brings them back</label>`}
+        ${a && a.builtin ? "" : `<label class="check"><input type="checkbox" id="ae-reg" ${cur.regular ? "checked" : ""}> ⭐ Regular - offered on the Create page, and the script writer brings them back</label>`}
         <div class="modal-field"><b>🎙 Voice</b>
           <label class="check"><input type="checkbox" id="ae-ownvoice" ${ownVoice ? "checked" : ""}> Choose their voice myself</label>
           <p class="muted small" id="ae-autovoice" ${ownVoice ? "hidden" : ""}>Automatic: a man's, woman's, child's or older voice picked from their name and role.</p>

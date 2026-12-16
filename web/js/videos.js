@@ -63,7 +63,7 @@ async function openGuests(episode) {
   if (!r.guests.length) { toast("Nobody else is in this video - only the main characters"); return; }
   openModal({
     title: "🎭 Keep a guest as a regular",
-    body: `<p class="muted small">A regular keeps the look, height and voice they had here. Pick them in Custom Video (💡 Idea → ⭐ Regulars) and the script brings them back; edit them in Assets → Actors.</p>
+    body: `<p class="muted small">A regular keeps the look, height and voice they had here. Pick them on the Create page (⭐ Regulars) and the script brings them back; edit them in Assets → Actors.</p>
       ${r.guests.map((g, k) => `<div class="row guest-row" style="align-items:flex-end;gap:8px;margin-bottom:8px">
         <label style="flex:1">Name<input type="text" data-gname="${k}" value="${esc(g.name)}"></label>
         <span class="muted small" style="flex:2">${esc(g.looks || "")}</span>
