@@ -180,5 +180,22 @@ class InBlender(unittest.TestCase):
             self.assertIsNone(re.search(r"(?<![\w.])hash\((?!\) )", f.read_text(encoding="utf-8")), f.name)
 
 
+class CallScreen(unittest.TestCase):
+    def test_captions_stay_above_the_is_speaking_band(self):
+        import settings as S
+        shots = [{"line": "Hello there", "talk": 1.5, "lead": 0.1, "camera": "closeup", "phone": "call"}]
+        timing = {"fps": 30, "total_frames": 60, "shots": [{"f0": 1, "n": 60}]}
+        margins = {}
+        for style in R.CAPTION_STYLES:
+            with tempfile.TemporaryDirectory() as d:
+                p = Path(d) / "c.ass"
+                R.write_captions(p, {"title": ""}, shots, timing, [216, 384],
+                                 S.deep_merge(S.DEFAULTS["captions"], {"style": style}), {})
+                text = p.read_text(encoding="utf-8")
+            margins[style] = {r.split(",")[7] for r in text.splitlines() if r.startswith("Dialogue:") and ",Caption," in r}
+        self.assertEqual(margins["gradient"], {"65"})            # 0.17 of 384: the band is 0.15
+        self.assertEqual((margins["phrase"], margins["boxed"]), ({"0"}, {"0"}))      # already higher: as they were
+
+
 if __name__ == "__main__":
     unittest.main()
