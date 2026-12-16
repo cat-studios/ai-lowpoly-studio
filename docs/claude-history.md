@@ -4492,6 +4492,11 @@ models must stay. (By styles they mean the kinds of video; looks were left alone
     60 items: 3 silly (two cyclones as Top 5; a wolf and a game's frustration as Gadget story).
   - `show_def`: a lone word the studio has no model for (cog, prism, lockpick, neuron) is asked of the AI instead of refused. gemma3:12b: yes
     to those and binder, no to neural, ideal, promise, csv. Words like "next" and "words" are refused without asking.
+- **After the second review (same day)**: `batch.topic` is kept in the episode; a kind's own topic comes back only when all 14 are used
+  (then `ideas.invent` with the kind's title hint gives a new one, without AI the one used longest ago). Without ideas or AI, at 50
+  videos a day: about 6 days (at random it was a median of 1.4). The random place is drawn before the guests again, who may suit
+  it, and GUEST_TOPICS knows more of the home: guests in 11 % of the scripts again (8.3 % before this, 13 % on the old code). An
+  explainer design the picture model didn't look at counts as failed and isn't saved. The weekly plan waits for disk space too.
 
 ## Her mouth opens with the sound again (2026-12-16)
 The user: "the mouth movement isn't as good as it was before the giant overhaul". Cause: the word-time lip sync of 12-15 00:32
