@@ -4461,6 +4461,25 @@ models must stay. (By styles they mean the kinds of video; looks were left alone
 - **Simulated** (40 videos x 30 runs, production's free ideas, that day's weak and win rates, no AI): most of one kind 4.1 -> 3.1,
   Talk show 0.6 -> 2.0, Conversation 1.0 -> 2.2, How it works 3.6 -> 2.4; Big sentence text 0 -> 17.5 of 40. Rarer by nature:
   Couch date 0.5, Party 0.6, Duo vibe 0.8, Cosy explainer 1.2, Talk to you 1.3.
+- **After a review (same day; replaces what it says above)**. About 20 % of the matched kinds were silly or tasteless (Chernobyl as a
+  Talk show, an auction that "works" as Walk and talk, the Boston Tea Party as Party chaos), and the judge was overruled in 29 %.
+  - Kinds match the topic only, never the angle; `ai`, `work`, `guilt`, bare `tea` / `party` are gone; Talk show only for light everyday
+    topics, Top 5 only for a plural topic or the idea's own kind; more disaster and crime words in `SERIOUS` (that one reads the angle
+    too), which leaves quick_facts, how_it_works and deep_theory. The ideas AI's own Cosy explainer / Talk to you needs its words.
+    Unsure = what_if, quick_facts, myth_or_fact, guess_what (true) or what_if, mini_story, pov (made up), + conversation with company.
+  - `weekly.pick(fits=)`: each kind in turn gets the newest idea that suits it, or rare kinds would wait for a topic to come by.
+  - `batch.choose`: the judge is asked about each pair both ways round; when it changes its mind they're equal and the kind made
+    least wins (18 real pairs with gemma3:12b: 9 ties; Talk show would win 5 of 8). No verdict from the editor = the judge alone.
+  - Newest = the stamp in the episode's name, not the file's date; ideas you picked don't count in the caption half (`batch.auto`).
+    Cosy explainer and Desktop meme may have Big sentence text.
+  - `show_def`: an exact stock / ✅ name first (Brain, Heart, Battery were rejected as body parts / junk), only a model that really is
+    the thing (`_really`: a graphics card was playing cards, a processor a food processor, an ice cream machine a centrifuge), and a
+    failed design becomes a Made 3D model. 101 names from production's How it works videos, AI off: 30 right, 3 doubtful (photo =
+    painting, bill = cash, machine), 0 clearly wrong, 26 would try Made 3D, 42 nothing (mostly words like "next"; but cog, prism, lockpick
+    and neuron are junk words too).
+  - 60 random production topics: 3 silly (a painter's "chocolate" paint as Party chaos, two cyclones and station lights as Top 5).
+    Simulated again (40 runs): most of one kind 4.2 -> 3.5, Talk show 0.6 -> 0.9, Conversation 0.9 -> 2.4, Big sentence text 19; but
+    17.6 different kinds instead of 20.2: the price of only using a kind that fits.
 
 ## Her mouth opens with the sound again (2026-12-16)
 The user: "the mouth movement isn't as good as it was before the giant overhaul". Cause: the word-time lip sync of 12-15 00:32

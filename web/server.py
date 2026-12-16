@@ -292,12 +292,12 @@ def run_weekly_plan(plan=None, label="WEEKLY PLAN", mark=True):
     auto-make). None if there are no unused ideas."""
     import ideas as IDB
     import weekly
-    cfg = S.load_settings()
+    import autopick
+    cfg, recent = S.load_settings(), autopick.recent_kinds()
     spec = weekly.spec_for(plan if plan is not None else (cfg.get("plan") or {}), IDB.load(),
                            f"http://127.0.0.1:{SERVER_INFO.get('port', 8765)}",
-                           bool((cfg.get("postiz") or {}).get("url")))
-    import autopick
-    autopick.spread_kinds(spec["ideas"], autopick.recent_kinds())
+                           bool((cfg.get("postiz") or {}).get("url")), rank=autopick.ranked_kinds(list(templates.TEMPLATES), recent))
+    autopick.spread_kinds(spec["ideas"], recent)
     if not spec["ideas"]:
         logs.event(f"{label}: no unused ideas - nothing made")
         if mark:
