@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import urllib.error
 from pathlib import Path
 from unittest import mock
 
@@ -135,6 +136,79 @@ class Draw(Studio):
             self.assertIsNone(self.draw(answers=odd))
         self.assertEqual(self.index(), {})                                             # NOT remembered
 
+    def test_half_an_answer_is_not_used_nor_remembered(self):
+        def less(answer, key):
+            return {k: v for k, v in answer.items() if k != key}
+        for odd in ([less(BLIND, "writing")], [{**BLIND, "writing": False}], [BLIND, less(SMALL, "stray")],
+                    [BLIND, {**SMALL, "stray": ["a cup"]}], [BLIND, SMALL, {"verdict": "maybe"}]):
+            with self.subTest(odd):
+                self.assertIsNone(self.draw(answers=odd + GOOD[len(odd):] + GOOD))     # (good ones after it)
+        self.assertEqual(self.index(), {})
+
+    def test_harmless_answers_are_no_flaw(self):
+        answers = [[{**BLIND, "writing": w}, SMALL, SAME] for w in (
+            "N/A", "n/a", "none visible", "no letters", "No.", "no", "None", "There is no text in the picture", None, "NO TEXT")]
+        answers += [[BLIND, {**SMALL, "stray": s}, SAME] for s in (
+            "N/A", "there is nothing", "none visible", "the volcano", "Volcano", None, "nothing else")]
+        for a in answers + [[BLIND, SMALL, {"verdict": " Same"}]]:
+            with self.subTest(a):
+                self.assertTrue(self.draw(answers=a, again=True))
+
+    def test_writing_and_strays_are_still_flaws(self):
+        def wrong(*answers):
+            self.asks.side_effect = answers
+            return visuals._check("x.png", "a volcano", LINE, self.cfg["ollama"])[0]
+        for w in ("NO", "the word NO", 'a sign with "no"', "A", "TEXT", "no parking", "THE END"):
+            with self.subTest(w):
+                self.assertEqual(wrong({**BLIND, "writing": w}), visuals.WP.LETTERS)
+        for s in ("a cup", "letters", "a volcano and a boat", "text"):
+            with self.subTest(s):
+                self.assertEqual(wrong(BLIND, {**SMALL, "stray": s}), visuals.STRAY)
+
+    def test_a_refusal_blocks_only_its_own_line(self):
+        self.assertIsNone(self.draw(answers=OTHER * 2))
+        self.assertIsNone(self.draw(line="the volcano never  sleeps"))                 # the same line
+        self.assertEqual(self.draws.call_count, 2)
+        other = "A volcano is a hole in the ground."
+        file = self.draw(answers=GOOD, line=other)
+        self.assertTrue(file)
+        self.assertIsNone(self.draw())                                                 # refused for this one all the same
+        self.assertEqual(self.draw(line=other), file)
+        mine = self.draw(answers=GOOD, again=True)                                     # until Change finds one
+        self.assertEqual(self.draw(), mine)
+
+    def test_an_empty_file_and_an_odd_index(self):
+        file = self.draw(answers=GOOD)
+        (self.root / file).write_bytes(b"")
+        self.assertNotEqual(self.draw(answers=GOOD), file)
+        key = next(iter(self.index()))
+        for odd in ([], None, "x", {key: None}, {key: ["a"]}):
+            with self.subTest(odd):
+                visuals.S.write_json(visuals.INDEX, odd)
+                self.assertTrue(self.draw(answers=GOOD))
+                self.assertTrue(self.index()[key]["file"])
+
+    def test_cut_cannot_start(self):
+        self.cuts.side_effect = OSError("blocked")
+        icon = pic("icon")
+        self.assertTrue(self.draw(icon, GOOD, (1, 1)))
+        self.assertEqual((icon["kind"], visuals.MAKING["off"]), ("picture", ""))
+
+    def test_repeated_singular_things(self):
+        for subject in ("a bus", "a cactus", "a virus", "an octopus", "a glass", "an iris"):
+            self.assertFalse(visuals.CROWD.search(subject), subject)
+        for subject in ("cats", "a bowl of cherries", "two dice", "buses"):
+            self.assertTrue(visuals.CROWD.search(subject), subject)
+
+    def test_words_and_numbers_are_never_drawn(self):
+        for subject in ("a sign that says open", "the number 42", "the number seven", "the word love", "a page of text",
+                        "the letter q", "42"):
+            with self.subTest(subject):
+                self.assertIsNone(self.draw({**pic(), "subject": subject}))
+        for subject in ("a love letter", "a number of birds", "a 3d printer", "a stop sign", "a man reading a book"):
+            self.assertTrue(visuals._subject_ok(subject, LINE), subject)
+        self.draws.assert_not_called()
+
     def test_icon_is_cut_out(self):
         icon = pic("icon")
         file = self.draw(icon, GOOD, (1, 1))
@@ -157,10 +231,16 @@ class Draw(Studio):
         self.assertEqual((icon["kind"], self.draws.call_count), ("picture", 1))
 
     def test_a_rude_icon_gets_a_face_round_it(self):
-        icon = pic("icon")
+        icon = {**pic("icon"), "subject": "a big nose"}
         self.assertTrue(self.draw(icon, [{**BLIND, "rude": True}] + GOOD, (1, 1)))
         self.assertEqual(icon["kind"], "picture")
         self.assertIn("smiling face", self.draws.call_args.args[1])
+        rocket = {**pic("icon"), "subject": "a rocket"}                                # no face on that
+        self.assertTrue(self.draw(rocket, [{**BLIND, "rude": True}] + GOOD, (1, 1)))
+        self.assertEqual(rocket["kind"], "icon")
+        self.assertNotIn("face", self.draws.call_args.args[1])
+        self.assertIn("from above", self.draws.call_args.args[1])
+        self.draw(icon, [{**BLIND, "rude": True}] + GOOD, (1, 1), again=True)
         self.assertNotIn("magenta", self.draws.call_args.args[1])
 
     def test_marker_and_chalk(self):
@@ -289,6 +369,46 @@ class Cli(Studio):
         self.assertEqual(self.draws.call_count, 2)
         with self.assertRaises(SystemExit):
             self.run_it(OTHER * 2)
+
+
+    def test_odd_jobs_end_with_a_message(self):
+        f = self.root / "in.json"
+        for job in (None, [], {"visual": None, "line": LINE}, {"visual": pic()}, {"visual": pic("words"), "line": LINE}):
+            with self.subTest(job), self.assertRaises(SystemExit) as end:
+                f.write_text(json.dumps(job), encoding="utf-8")
+                visuals.main(["draw", str(f)])
+            self.assertIsInstance(end.exception.code, str)
+        self.draws.assert_not_called()
+
+
+class Poll(unittest.TestCase):
+    """ComfyUI answers nobody while it loads a model."""
+
+    def run_it(self, polls, timeout=300):
+        clock = [0.0]
+
+        def ask(url, path, payload=None, timeout=10):
+            if path == "/prompt":
+                return {"prompt_id": "p"}
+            clock[0] += 30
+            got = polls.pop(0) if polls else TimeoutError("timed out")
+            if isinstance(got, Exception):
+                raise got
+            return got
+        with mock.patch.object(comfy, "_json", ask), mock.patch.object(comfy, "_get", return_value=b"png"), \
+                mock.patch.object(comfy.time, "sleep"), mock.patch.object(comfy.time, "time", lambda: clock[0]), \
+                mock.patch.object(comfy, "cancel") as self.cancel:
+            return comfy.txt2img("u", "x", "m", seed=1, timeout=timeout)
+
+    def test_goes_on_until_the_limit(self):
+        done = {"p": {"outputs": {"7": {"images": [{"filename": "a.png"}]}}}}
+        self.assertEqual(self.run_it([TimeoutError(), urllib.error.URLError(TimeoutError()), {}, done]), b"png")
+        self.cancel.assert_not_called()
+        with self.assertRaises(TimeoutError):
+            self.run_it([])
+        self.cancel.assert_called_once()
+        with self.assertRaises(urllib.error.URLError):           # gone, not busy
+            self.run_it([urllib.error.URLError(ConnectionRefusedError())])
 
 
 class Cut(unittest.TestCase):
