@@ -312,10 +312,8 @@ def run_idle_batch(cfg):
     """An idle batch: `count` videos, each of a kind made least lately on an idea that suits it (weekly.pick), with
     `random_chance` % in a random place, mood and time (the 🎲 cards, randomvid.py). Old trending ideas are refreshed first
     and waited for, as the weekly plan does. Never reaches Postiz, and doesn't count as the week's plan."""
-    import random
     import autopick
     import ideas as IDB
-    import randomvid
     import weekly
     db = IDB.load()
     if time.time() - float(db.get("fetched") or 0) > 12 * 3600:
@@ -325,16 +323,10 @@ def run_idle_batch(cfg):
             time.sleep(15)
         db = IDB.load()
     count = max(1, min(3, int(cfg.get("count", 1))))
-    chance = max(0, min(100, int(cfg.get("random_chance", 50))))
-    # (cfg: its guest, set, co-star and brain rot chances, 📅 the post calendar)
-    plan = {**cfg, "count": count, "length": (S.load_settings().get("plan") or {}).get("length", "medium"), "drafts": False}
+    # (cfg: its random card, guest, set, co-star and brain rot chances, 📅 the post calendar)
+    plan = {"random_chance": 50, **cfg, "count": count, "length": (S.load_settings().get("plan") or {}).get("length", "medium"), "drafts": False}
     spec = weekly.spec_for(plan, db, f"http://127.0.0.1:{SERVER_INFO.get('port', 8765)}", False, recent=autopick.recent_kinds())
     items = spec["ideas"]
-    for it in items:
-        if not autopick.by_hand(it) and it["template"] not in randomvid.NEEDS_CO_STAR and random.random() * 100 < chance:
-            it["random"] = randomvid.item()["random"]
-            if it.get("regulars"):
-                it["random"]["guest"] = "nobody - just her"
     f = ROOT / "build" / "series" / f"{stamp()}-idle.json"
     f.parent.mkdir(parents=True, exist_ok=True)
     f.write_text(json.dumps(spec), encoding="utf-8")
@@ -457,14 +449,24 @@ def idle_loop():
 
 
 def plan_loop():
-    """Every 5 minutes: is it time for the weekly plan? (the ideas are refreshed first when they're old)"""
+    """Every 5 minutes: is it time for the weekly plan? (the ideas are refreshed first when they're old). Like auto-make it
+    waits while the disk has less than IDLE_MIN_FREE_GB free."""
     import ideas as IDB
     import weekly
+    low_disk = False
     while True:
         time.sleep(300)
         try:
             if not weekly.due(S.load_settings().get("plan") or {}, weekly.state()):
                 continue
+            free_gb = shutil.disk_usage(ROOT).free / 1e9
+            if free_gb < IDLE_MIN_FREE_GB:
+                if not low_disk:
+                    logs.event(f"WEEKLY PLAN paused: only {free_gb:.1f} GB free (needs {IDLE_MIN_FREE_GB} GB) - "
+                               "Settings -> Free up disk space")
+                low_disk = True
+                continue
+            low_disk = False
             db = IDB.load()
             if time.time() - float(db.get("fetched") or 0) > 12 * 3600:      # old ideas: get today's first
                 fetch = submit(Job("ideas", "Trending ideas (weekly plan)",

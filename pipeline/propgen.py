@@ -1775,13 +1775,14 @@ def design_explainer(kind, looks="", lines=(), ollama=None, log=print, save=True
         d = fallback(kind, looks)
         d.update(explainer=True, moves=[], kind=key, checked=False)
         return d
-    best["checked"] = (best.get("look_score") or PROP_PASS) >= PROP_PASS
+    unseen = _prop_check_on() and best.get("look_score") is None       # the picture model didn't answer: not passed, not kept
+    best["checked"] = (best.get("look_score") or (0 if _prop_check_on() else PROP_PASS)) >= PROP_PASS
     if comfy_cfg and (best.get("look_score") or 10) < SPRITE_BELOW:
         # 3D first: only when the closed model doesn't look like the real thing is it shown closed as a drawn
         # picture; "open" always swaps in the cut-away model with its moving parts (blender_sets.p_explainer /
         # blender_cast.explain_moves)
         best = add_sprite(best, comfy_cfg, log)
-    if save:
+    if save and not unseen:
         _save(best)
     return best
 

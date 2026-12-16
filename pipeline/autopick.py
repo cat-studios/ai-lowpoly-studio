@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parent.parent
 # office, "moon" for an explorer) isn't one
 GUEST_TOPICS = {
     "business boss suit office manager": "money stock stocks market bank business boss invest investor investing "
-                                         "company companies economy tax taxes rich wealth billionaire ceo",
+                                         "company companies economy tax taxes rich wealth billionaire ceo meetings",
     "beach surfer surf sailor": "beach ocean oceans sea seas surf wave waves island shark sharks sand summer swim tide "
                                 "whale whales coral reef trench octopus octopuses",
     "construction worker builder": "build building buildings built builder house houses brick bricks bridge bridges "
@@ -33,7 +33,8 @@ GUEST_TOPICS = {
     "adventure explorer": "explore explorer explorers expedition jungle adventure adventures mountain mountains treasure "
                           "map desert cave caves pole safari climb climbing",
     "mom mother family": "home family mom mother cook cooking kitchen birthday christmas sleep bedtime school homework "
-                         "dinner breakfast holiday baby chores",
+                         "dinner breakfast holiday baby chores dishes laundry leftovers pancakes cake bed pillow "
+                         "sheets umbrella umbrellas",
 }
 
 
@@ -90,6 +91,18 @@ def recent_videos(n=40, folder=None, auto=False):
             out.append((ep.get("template") or "what_if", (ep.get("captions") or {}).get("style") == "build"))
         if len(out) >= n:
             break
+    return out
+
+
+def used_topics(folder=None, n=1000):
+    """(kind, topic) of the newest videos made from ideas or a kind's own topics, newest first."""
+    out = []
+    for f in sorted((folder or ROOT / "episodes").glob("*.json"), key=_made, reverse=True)[:n]:
+        try:
+            ep = json.loads(f.read_text(encoding="utf-8-sig"))
+            out.append((ep.get("template"), ep["batch"]["topic"]))
+        except Exception:                # made by hand, or before topics were kept
+            continue
     return out
 
 

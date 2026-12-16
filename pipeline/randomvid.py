@@ -39,7 +39,6 @@ LIGHT = {"day": "day", "sunny": "day", "morning": "day", "sunset": "sunset", "go
 STYLES = ["base", "palette", "judged"]      # the set style is a random pick of the three, as in the browser
 # What a kind is about when no unused idea suits it (videos made without you: weekly.pick). The news is rarely about a sofa.
 # Only the title prompt's hint and no topic gave science questions ("How stressed are you? How do stars die?", 2026-12-16).
-# shortcut: picked at random, so a topic can come back within days; when that shows, add more or let ideas.invent fill it.
 KIND_TOPICS = {
     "talk_to_you": ["a long tiring day", "not being able to sleep", "Sunday evening dread", "feeling lonely tonight", "a nervous first date",
                     "overthinking everything", "a bad hair day", "being bored at work", "exam stress", "missing someone",
@@ -91,9 +90,24 @@ def light_for(time_card):
     return next((LIGHT[w] for w in time_card.replace("-", " ").split() if w in LIGHT), "")
 
 
-def topic_for(kind, rng=random):
-    """A topic of the kind's own (KIND_TOPICS), else a topic card (real things any of the other kinds can do)."""
-    return rng.choice(KIND_TOPICS.get(kind) or CARDS["topic"])
+def topic_for(kind, used=(), rng=random):
+    """A topic of the kind's own (KIND_TOPICS; the topic cards for the kinds that can do any real thing), not one it had
+    already (used: newest first). All had: a new one from the AI, else the one used longest ago."""
+    mine, used = KIND_TOPICS.get(kind) or CARDS["topic"], list(used)
+    new = [t for t in mine if t not in used]
+    if new:
+        return rng.choice(new)
+    try:
+        import autopick
+        import ideas
+        import settings
+        import templates
+        had = {t.lower() for t in mine + used}
+        got = ideas.invent(settings.load_settings()["ollama"], 5, templates.get(kind)["title_hint"], used)
+        new = [x["topic"] for x in got if x["topic"].lower() not in had and not autopick.SERIOUS.search(x["topic"])]
+    except Exception:                    # no AI
+        pass
+    return new[0] if new else max(mine, key=used.index)
 
 
 def item(rng=random, template_ids=()):

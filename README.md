@@ -541,7 +541,7 @@ side so you see the arm and the thing.
     and ONLY when one fits - otherwise nobody. Your models play only people their role is about ("+builder" is your
     construction worker; a plain "man" or "worker" never is); everyone else is a generic actor;
   - take the kind of video made least lately (videos still waiting to render count too), then an unused idea that suits
-    that kind, or, when none does, one of the kind's own topics (about one video in four); and of
+    that kind, or, when none does, one of the kind's own topics (about one video in four; one it hasn't had yet); and of
     the three scripts render the best story (between two equally good ones, the kind that came up least). Ideas you wrote
     yourself, or had titles made for, keep their kind. Serious topics never get a funny or made-up kind.
     Duo vibe and Couch date need *Another main character joins, in %* above 0 (a Conversation can also be with a regular);

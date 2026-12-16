@@ -282,7 +282,7 @@ def main(spec_path):
         ep = {"title": title, "set": d["set"], "start": d["start"], "shots": d["shots"], "script": script,
               "template": tpl_id, "idea": idea.get("id"),
               "set_style": rnd["style"] if rnd else (spec.get("set_style") or "base"),
-              "batch": {"id": stamp, "part": v.get("part", i), "of": best or len(ideas),
+              "batch": {"id": stamp, "part": v.get("part", i), "of": best or len(ideas), "topic": idea.get("topic"),
                         **({"auto": True} if best else {})}}      # the Videos page's 🎬 Batch pill
         co = d.get("co_stars") or co             # + your characters the script names ("Rosie: ...")
         if co:

@@ -110,6 +110,42 @@ class Spread(unittest.TestCase):
             self.assertFalse([t for t in topics if autopick.SERIOUS.search(t)])
         self.assertFalse(set(autopick.KIND_WORDS) - set(randomvid.KIND_TOPICS) - {"top_five"})    # picky = has its own
 
+    def test_an_own_topic_comes_back_only_when_the_others_are_used(self):
+        mine = randomvid.KIND_TOPICS["duo_vibe"]
+        with mock.patch("ideas.invent", side_effect=OSError("no AI")):
+            self.assertEqual(randomvid.topic_for("duo_vibe", mine[1:]), mine[0])
+            self.assertEqual(randomvid.topic_for("duo_vibe", mine), mine[-1])               # newest first: the last one is oldest
+        with mock.patch("ideas.invent", return_value=[{"topic": mine[3].upper()}, {"topic": "a murder"}, {"topic": "matching socks"}]):
+            self.assertEqual(randomvid.topic_for("duo_vibe", mine), "matching socks")       # the list is used up: a new one
+
+    def test_used_topics_come_from_the_episodes(self):
+        with tempfile.TemporaryDirectory() as d:
+            for name, topic in (("a_121508001", "one more drink"), ("b_121609001", "a dare gone wrong")):
+                (Path(d) / f"{name}.json").write_text(json.dumps({"template": "duo_vibe", "batch": {"topic": topic}}))
+            (Path(d) / "c_121610001.json").write_text(json.dumps({"template": "duo_vibe", "batch": {}}))
+            self.assertEqual(autopick.used_topics(Path(d)), [("duo_vibe", "a dare gone wrong"), ("duo_vibe", "one more drink")])
+
+    def test_a_place_that_suits_a_guest_counts(self):
+        surfer = {"id": "dude", "name": "Beach Dude", "role": "beach"}
+        card = {"random": {"scene": "a tropical beach", "guest": "a cow"}}
+        with mock.patch.object(autopick, "co_star_ids", return_value=[]), mock.patch.object(weekly, "regulars", return_value=[surfer]), \
+                mock.patch.object(learn, "model", return_value=OFF), mock.patch.object(randomvid, "item", side_effect=lambda: json.loads(json.dumps(card))):
+            got = weekly.spec_for({"count": 1, "guest_chance": 100, "random_chance": 100}, {"ideas": [{"id": 1, **item("space rock")}]}, "b", False,
+                                  recent=[k for k in templates.TEMPLATES if k in autopick.KIND_WORDS or k == "conversation"])["ideas"]
+        self.assertEqual([i.get("regulars") for i in got], [["dude"]] * 3)
+        self.assertEqual({i["random"]["guest"] for i in got}, {"nobody - just her"})
+
+    def test_the_weekly_plan_waits_for_disk_space(self):
+        class Stop(BaseException):
+            pass
+        for free, runs in ((5e9, 0), (500e9, 1)):
+            with mock.patch.object(server.time, "sleep", side_effect=[None, None, Stop]), mock.patch("weekly.due", return_value=True), \
+                    mock.patch.object(server.shutil, "disk_usage", return_value=mock.Mock(free=free)), mock.patch.object(server.logs, "event") as log, \
+                    mock.patch("ideas.load", return_value={"fetched": 9e12}), mock.patch.object(server, "run_weekly_plan") as run:
+                self.assertRaises(Stop, server.plan_loop)
+            self.assertEqual(run.call_count, 2 * runs)
+            self.assertEqual(log.call_count, 1 - runs)                    # said once, not every 5 minutes
+
     def test_company_needs_its_switch(self):
         def kinds(ids, **plan):
             with mock.patch.object(autopick, "co_star_ids", return_value=ids), mock.patch.object(weekly, "regulars", return_value=[]), \
@@ -221,6 +257,7 @@ class Sentences(unittest.TestCase):
         self.assertNotIn("captions", self.episode())                          # ideas you picked
         self.assertNotIn("captions", self.episode(best=1, brainrot=True))     # one-word captions
         ep = self.episode(best=1)
+        self.assertEqual(ep["batch"]["topic"], "cats")
         self.assertEqual(ep["captions"], {**S.load_settings()["captions"], "style": "build"})
 
     def test_the_first_render_keeps_it(self):
@@ -271,6 +308,17 @@ class Explainers(unittest.TestCase):
                 propgen.show_def(kind, title="Can light be frozen?", ollama={"url": "u", "model": "m"}, comfy_cfg={"url": "c"},
                                  log=lambda *a: None)
             self.assertEqual(make.called, want, kind)
+
+    def test_a_design_nobody_looked_at_has_not_passed(self):
+        d = {"parts": [{"name": n} for n in "abc"], "moves": []}
+        for check_on, score, passed in ((True, None, False), (True, 8, True), (True, 3, False), (False, None, True)):
+            with mock.patch.object(propgen, "library", return_value={}), mock.patch.object(propgen, "_preview", return_value=False), \
+                    mock.patch.object(propgen, "design_call", return_value="x"), mock.patch.object(propgen, "_explainer_clean", lambda *a: dict(d)), \
+                    mock.patch.object(propgen, "_prop_check_on", return_value=check_on), \
+                    mock.patch.object(propgen, "look_score", return_value=(score, "")), mock.patch.object(propgen, "_save") as save:
+                got = propgen.design_explainer("cog", ollama={"url": "u", "model": "m"}, log=lambda *a: None)
+            self.assertEqual(got["checked"], passed)
+            self.assertEqual(save.called, not (check_on and score is None))
 
     def test_a_wrong_model_is_worse_than_none(self):
         for kind, near in (("graphics_card", None), ("ice_cream_machine", None), ("chip", {"name": "Chips"}),
