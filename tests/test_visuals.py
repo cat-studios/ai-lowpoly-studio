@@ -52,6 +52,22 @@ class Numbers(unittest.TestCase):
             "several hundred, half a million, hundreds": set(),
             "a 10k run, 1.5k likes, covid19": set(),
             "": set(),
+            "-5 degrees, minus five or minus a hundred": {-5, -100},
+            "It costs -$5 or $-6": {-5, -6},
+            "ages 3-5, five minus three": {3, 5},
+            "two and a half, two point five": {2.5},
+            "2 and a half million": {2500000},
+            "two million and a half": {2500000},
+            "three point one four": {3.14},
+            "two-thirds of it, open 24/7 at 3:30": set(),
+            "the twenty-first, one half, three quarters, two dozen": set(),
+            "two and a third, two and three quarters": set(),
+            "one second, two months, two teeth": {1, 2},
+            "nineteen ninety-nine": {1999},
+            "twenty twenty-six or eighteen twelve": {2026, 1812},
+            "fifteen twenty-minute naps": set(),
+            "5 million 200 thousand": {5200000},
+            "5 million 300 million": {5000000, 300000000},
         }.items():
             self.assertEqual(spoken_numbers(text), want, text)
 
@@ -80,6 +96,27 @@ class Clean(unittest.TestCase):
         self.assertEqual(got, {"kind": "number", "word": "percent", "where": "auto", "value": 46, "count": True})
         for value in (None, True, "nan", [46], float("inf"), 10 ** 400):
             self.assertIsNone(clean({"kind": "number", "value": value, "word": "nose"}, NOSE))
+
+    def test_unit_belongs_to_its_number(self):
+        for line, value, unit, want in (
+                ("5 sacks", 5, "k", None), ("1 man", 1, "m", None), ("5 men and 10 percent", 5, "%", None),
+                ("5 men and 10 percent", 10, "%", "%"), ("5 men and 10%", 10, "percent", "percent"), ("5 men, $10", 5, "$", None),
+                ("5 men, $10", 10, "$", "$"), ("five-year-old", 5, "years", "years"), ("5 men and 5 %", 5, "%", "%"),
+                ("5. Men left", 5, "men", None), ("30 °C today", 30, "°C", "°C"), ("5 square miles", 5, "square mile", "square mile")):
+            got = clean({"kind": "number", "value": value, "unit": unit, "word": line.split()[0]}, line)
+            self.assertEqual(got.get("unit"), want, (line, value, unit))
+
+    def test_bars_count_labels_and_swaps(self):
+        def ok(line, *pairs):
+            return bool(clean({"kind": "Bars", "word": line.split()[0], "bars": [{"label": a, "value": b} for a, b in pairs]}, line))
+        self.assertTrue(ok("46 men and 44 women", ("men", 46), ("women", 44)))
+        self.assertFalse(ok("46 men and 44 women", ("men", 44), ("women", 46)))
+        self.assertTrue(ok("men 46, women 44", ("women", 44), ("men", 46)))
+        self.assertFalse(ok("men 46, women 44", ("women", 46), ("men", 44)))
+        self.assertTrue(ok("Of the men 46 did, women only 44", ("men", 46), ("women", 44)))
+        self.assertFalse(ok("1 a 2 b 3 c 4 d 5 e", ("a", 1), ("b", 2), ("c", 3), ("d", 4), ("e", 5)))
+        self.assertFalse(ok("46 men who like cats and 44 women", ("men who like cats", 46), ("women", 44)))
+        self.assertFalse(ok("cats at -5 and dogs at 3", ("cats", -5), ("dogs", 3)))
 
     def test_bars(self):
         line = "Men got 46 and women 44."
@@ -151,7 +188,17 @@ class Times(unittest.TestCase):
         for last in range(5, 120):                                  # rounding once moved it a whole beat back
             shots = [beat("It was", talk=1.7, visual={"word": "pill"}), beat("only a", talk=0.9), beat("pill.", talk=last / 100)]
             visuals.set_times(shots)
-            self.assertAlmostEqual(shown(shots)[1], 1.2, 2, last)
+            self.assertAlmostEqual(shown(shots)[1], 1.2, msg=last, delta=1 / 30)
+
+    def test_pop_is_never_shorter_than_a_frame(self):
+        shots = [beat("a pill", word_t=[0.0, 0.98], visual={"word": "pill"}), beat("again and again", talk=2.0)]
+        visuals.set_times(shots)
+        self.assertNotIn("visual_on", shots[0])
+        self.assertEqual((shots[1]["visual_on"]["t0"], shots[1]["visual_on"]["pop"]), (0, True))
+        shots = [beat("only a", visual={"word": "pill"}), beat("pill.", talk=1.19)]       # needed there for the 1.2 s
+        visuals.set_times(shots)
+        self.assertGreaterEqual(shown(shots)[1], 1.2)
+        self.assertTrue(shots[0]["visual_on"]["pop"])
 
     def test_nothing_over_a_cutaway(self):
         shots = [beat("It was a", visual={"word": "pill"}), beat("white", talk=0.5), beat("pill.", cutaway="pill")]
@@ -210,6 +257,21 @@ class Choose(unittest.TestCase):
             self.assertEqual(self.choose(shots, self.offer(2)), {}, busy)
         shots = [{"line": "Hello."}, beat("Forty six percent"), beat("have a nose.", events=[{"who": "x", "do": "enter"}])]
         self.assertEqual(list(self.choose(shots, self.offer(2))), [1])
+
+    def test_a_phone_screen_carries_on(self):
+        shots = [{"line": NOSE}, {"line": NOSE, "phone": "call"}, {"line": NOSE}, {"line": NOSE, "phone": ""}, {"line": NOSE}]
+        self.assertEqual(list(self.choose(shots, self.offer(5))), [3, 4])
+
+    def test_answers_written_a_little_differently(self):
+        shots, pick = [{"line": "Hello."}, {"line": NOSE}], {"kind": "Icon", "subject": "a nose", "word": "nose"}
+        for answer in ({"2.": pick}, {" 2 ": pick}, {"pictures": {"2": pick}}, {"note": "ok", "pictures": {"2.": pick}}):
+            self.assertEqual(self.choose(shots, answer), {1: {"kind": "icon", "subject": "a nose", "word": "nose", "where": "auto"}})
+
+    def test_says_when_nothing_was_usable(self):
+        said = []
+        with mock.patch.object(visuals.llm, "chat_json", return_value={"1": "x"}):
+            visuals.choose([{"line": NOSE}], "", AI, log=said.append)
+        self.assertIn("answered, 0 usable", said[0])
 
     def test_pictures_already_there_count(self):
         shots = [{"line": NOSE} for _ in range(20)]
