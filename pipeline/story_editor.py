@@ -43,8 +43,9 @@ def _text(v, most=160):
 
 
 def in_library(name):
-    """The thing's slug when the studio already has a model of it (stock, imported, built-in), else ""."""
+    """The thing's slug when the studio already has a model of it (stock, imported, built-in, your ✅ prop), else ""."""
     import castcards
+    import propgen
     import visual_plan as VP
     slug = VP.thing_name(str(name or ""))
     if not slug or VP._is_body(slug) or VP.is_furniture(slug) or VP.is_junk(slug, str(name)):
@@ -53,7 +54,7 @@ def in_library(name):
         card = castcards.card_for(slug, {"type": "thing", "looks": slug.replace("_", " ")})
     except Exception:
         return ""
-    return slug if card.get("source") in ("stock", "imported", "builtin") else ""
+    return slug if card.get("source") in ("stock", "imported", "builtin") or propgen.shapes_chosen(slug) else ""
 
 
 def plan(url, model, title, extra="", facts="", with_object=True, log=print):

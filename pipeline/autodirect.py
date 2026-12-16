@@ -658,6 +658,8 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
             if s.get("cutaway") or s.get("show"):
                 continue
             s["camera"], s["move"] = "pov", "shake" if s.get("big") else "static"
+            for k in ("both", "pair", "stroll", "talk_to"):     # (a two-shot is filmed from 4 m, talk_to = her profile)
+                s.pop(k, None)
             if s.get("action") in JUMPS:   # (from this low a jump shows up her skirt: Blender lifts the camera)
                 s["action"] = "celebrate"
     for s in shots:
