@@ -4592,7 +4592,7 @@ and it looks cheap".
 
 ## Post texts don't tell the ending (2026-12-17, the user: "make sure video titles that get posted, comments and descriptions dont reveal the ending")
 
-- `social_copy` and `title_from_script` were shown the script up to its end. Now `split_ending` gives them the first 40 % of the spoken
+- `social_copy` was shown the script up to its end (titles: below). Now `split_ending` gives it the first 40 % of the spoken
   lines (a countdown's number 1, the guess, the reveal all come later in the ~45 real scripts read; half the lines let "Number 1" in when a chat followed it), plus the rule `NO_SPOILER`. The keyword / follow-me line is left out first: it isn't the ending. `postiz.captions` hands over whole
   lines now; it gave beats of ~4 words, cut at 16.
 - The model can know the answer by itself, so `no_spoilers` takes out every sentence (and `spoiler_tag` every hashtag, glued ones too) with a
@@ -4601,8 +4601,12 @@ and it looks cheap".
   from 37 videos (written with the whole script in view): 72 taken out, with `ORDINARY` extended and hack ~ hackers 52, most of them real tells
   ("Meet Spike, the cactus who just gave away the answer"). A word by accident costs a sentence, not the post.
 - 15 episodes with gemma3:12b, 6 texts each (90): clear spoilers 7 before ("Why are plushies worth $3,000?", #deepfake), 0 after; borderline
-  3 and 2 (AI, when the answer is deepfakes, is said in the opening itself). Price: a title made from the opening alone is flatter
-  now and then ("What myth involves a staff?").
+  3 and 2 (AI, when the answer is deepfakes, is said in the opening itself).
+- **Titles** made from the opening alone lost the subject ("What myth involves a staff?"). Tried as `batch` does it, old title given, on 25 real
+  auto-made scripts (spoils / fits / flat or off): before 9 / 13 / 3; opening only 0 / 11 / 14; whole script + `NO_SPOILER` 2 / 13 / 10;
+  opening + the rest marked SECRET + `NO_SPOILER` 0 / 17 / 8; the same with "name the subject in the plain words of how it starts" instead of
+  `NO_SPOILER`, and a title naming the subject before a vague one: **0 / 21 / 4**, used. One run each, judged by one reader.
+- gemma3 put all hashtags in one string in 6 of 15 videos ("alchemy #mythology #history") and `_tag` dropped it as too long: `social_copy` splits them.
 - Looked at and fine: the cover's text (the title), Discord webhook, TikTok's caption, Facebook title, YouTube tags, calendar and Post popup (all
   from `postiz.captions`), the fallbacks, public replies (fixed phrases), the keyword (from the title). The "facts" gift DM does list the facts: it's what the
   person asked for. Not changed: the cover's and TikTok's still frame may come from a late shot. Waiting calendar texts stay as written.

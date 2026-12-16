@@ -1240,24 +1240,31 @@ def title_from_script(url, model, character, script, old_title="", starts=None, 
         return ""
     opening, secret = split_ending(old_title, lines)
     spoken = " ".join(opening)[:1500]
-    system = ("You write the title for a short funny Reel; the start of its script is below. The title must say what THIS script "
+    rest = " ".join(ln for ln in lines if ln not in opening)[:1200]
+    system = ("You write the title for a short funny Reel whose script is below. The title must say what THIS script "
               "is about - its subject, its main thing or its big claim - so a viewer who reads the title and then "
-              "watches gets what was promised. " + NO_SPOILER
+              "watches gets what was promised. "
+              "Name the subject itself in the plain words of how it starts, never something vague ('trouble', 'a legend', "
+              "'something strange'). Never tell how it ends or what the answer is. "
               + (f"Start it with one of: {', '.join(starts)}. " if starts else "")
               + (f"The kind of video: {hint}. " if hint else "")
               + "Rules: under 10 words, a question or a 'What if', plain English, no character names, no cat sounds, "
               "no emoji, no hashtags, no quotes. Give 4 different titles, one per line, nothing else.")
-    user = (f"The old title (it doesn't fit the script well): {old_title}\n\n" if old_title else "") + f"Script:\n{spoken}"
+    user = (f"The old title (it doesn't fit the script well): {old_title}\n\n" if old_title else "") + (
+        f"How it starts:\n{spoken}\n\nHow it goes on (SECRET, only so you know what it's about; nothing from here may be in "
+        f"a title):\n{rest}")
     try:
         got = [clean_title(t) for t in _clean_lines(llm.chat(url, model, system, user, 0.7, max_tokens=400), people=False)]
     except Exception:
         return ""
-    words = {w[:5] for w in _re.findall(r"[a-z]{4,}", spoken.lower())}
+    words = {w[:5] for w in _re.findall(r"[a-z]{4,}", f"{spoken} {rest}".lower())}
     got = [t for t in got if 8 < len(t) < 90 and {w[:5] for w in _re.findall(r"[a-z]{4,}", t.lower())} & words
            and no_spoilers(t, secret)]
     if not got:
         return ""
-    return next((t for t in rank_titles(url, model, got) or got if no_spoilers(t, secret)), "")     # ranking may reword one
+    subject = _telling_words("\n".join([old_title or "", *opening]))
+    got = [t for t in rank_titles(url, model, got) or got if no_spoilers(t, secret)]       # ranking may reword one
+    return min(got, key=lambda t: not _telling_words(t) & subject, default="")            # the best that names the subject
 
 
 def rank_titles(url, model, titles):
@@ -1307,7 +1314,11 @@ def social_copy(url, model, title, lines, temperature=0.7):
               "starts. " + NO_SPOILER.strip())
     user = f"Title: {title}\nThe start of the script:\n" + "\n".join(opening)
     r = llm.chat_json(url, model, system, user, temperature)
-    tags = [t for t in (r.get("hashtags") or []) if isinstance(t, str)]
+    got = r.get("hashtags") or []                 # gemma3 often puts them all in one string: "cats #physics #tables"
+    if isinstance(got, str):
+        got = [got if re.search(r"[#,]", got) else got.replace(" ", ",")]
+    tags = ["#" + t.strip() for x in got if isinstance(x, str) and "hashtag" not in x.lower()     # the prompt's own words
+            for t in re.split(r"[#,]", x) if t.strip()]
     said = lambda k, junk=TITLE_JUNK: no_spoilers(junk.sub("", str(r.get(k) or "")), secret)  # noqa: E731
     return {"caption": said("caption"), "hashtags": [t for t in tags if not spoiler_tag(t, secret)],
             "youtube_title": said("youtube_title"), "discord": said("discord"),

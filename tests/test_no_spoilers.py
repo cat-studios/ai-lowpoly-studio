@@ -51,6 +51,17 @@ class Check(unittest.TestCase):
         out, _ = copy(hashtags=["#nestlecoffee", "#Nestlé", "#brand", "#kitchen", "#3000products", "#coffees"])
         self.assertEqual(out["hashtags"], ["#brand", "#kitchen"])
 
+    def test_hashtags_in_one_string(self):
+        want = ["#brand", "#kitchen", "#foodfacts"]
+        for got in ("#brand #nestle #kitchen #foodfacts", "brand, kitchen, nestlecoffee, foodfacts", "brand kitchen foodfacts",
+                    ["brand #kitchen #nestle #foodfacts"], ["brand", "kitchen", 5, "#foodfacts"]):
+            self.assertEqual(copy(hashtags=got)[0]["hashtags"], want, got)
+        self.assertEqual(copy(hashtags=["8-10 specific hashtags, e.g. #science #ants"])[0]["hashtags"], [])
+        with mock.patch.object(P, "cfg", return_value={}), mock.patch.object(P, "episode_for", return_value={"title": TITLE, "shots": []}), \
+                mock.patch.object(llm, "chat_json", return_value={"hashtags": "#brand #kitchen #" + "x" * 31}):
+            out = P.captions("v", [{"id": "x", "identifier": "x"}], log=lambda *a: None)
+        self.assertTrue(out["x"]["content"].endswith("#brand #kitchen"), out["x"]["content"])      # the length rule still holds
+
     def test_numbers_and_plurals(self):
         secret = W.split_ending("", ["Guess.", "It takes 3,000 puppies and seven deepfakes."])[1]
         for told in ("Three thousand!", "3k of them", "A puppy", "7 of them", "one deepfake"):
@@ -79,14 +90,19 @@ class Posts(unittest.TestCase):
 
 
 class Titles(unittest.TestCase):
-    def test_title_from_the_opening(self):
+    def test_title_never_tells_the_ending(self):
         with mock.patch.object(llm, "chat", return_value="Why is Nestle the most hated brand?\nWhat brand does everybody hate?") as m, \
                 mock.patch.object(W, "rank_titles", side_effect=lambda u, mo, t: t):
             self.assertEqual(W.title_from_script("u", "m", {}, "\n".join(LINES)), "What brand does everybody hate?")
-            self.assertNotIn("Nestl", m.call_args.args[3])
+            self.assertNotIn("Nestl", m.call_args.args[3].split("SECRET")[0])
         with mock.patch.object(llm, "chat", return_value="What brand does everybody hate?"), \
                 mock.patch.object(W, "rank_titles", return_value=["Does everybody hate the Nestle brand?"]):
             self.assertEqual(W.title_from_script("u", "m", {}, "\n".join(LINES), "Old title"), "")      # the old one stays
+
+    def test_a_title_naming_the_subject_goes_before_a_vague_one(self):
+        with mock.patch.object(llm, "chat", return_value="What if everybody is wrong?\nWhich brand hides in your kitchen?"), \
+                mock.patch.object(W, "rank_titles", side_effect=lambda u, mo, t: t):
+            self.assertEqual(W.title_from_script("u", "m", {}, "\n".join(LINES)), "Which brand hides in your kitchen?")
 
 
 if __name__ == "__main__":

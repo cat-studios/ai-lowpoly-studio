@@ -378,7 +378,7 @@ python -m unittest discover tests                 # before every push
 - TikTok: uploads <= 64 MB are ONE chunk of the file's size, drafts take no caption (copied by hand), 5 pending a day, sandbox
   only until approved. YouTube: upload quota per Pacific day (`quota`), a cover needs a verified channel.
 - Postiz (`postiz.draft`): Discord drafts get a Zipline link (`discord_link`). Wikipedia and Meta limit bursts: keep the gaps (`GAP`).
-- **No spoilers** in titles and post texts: the AI sees only the opening (`llm_writer.split_ending`), `no_spoilers` drops what tells the rest.
+- **No spoilers** in titles and post texts: the AI sees only the opening (`split_ending`; titles: the rest as SECRET), `no_spoilers` drops what tells it.
 - History: Instagram keyword auto-reply; Post calendar; Facebook Page posting; YouTube uploads; TikTok drafts; Songs; Token.
 
 ## Ideas and auto-make
