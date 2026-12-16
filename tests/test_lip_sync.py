@@ -54,6 +54,41 @@ class LipSync(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             (Path(d) / "a.wav").write_bytes(b"ID3 not a wav")
             self.assertEqual(R.mouth_track(Path(d) / "a.wav"), [])
+            take(Path(d) / "a.wav", lambda t: 1.0)
+            (Path(d) / "a.wav").write_bytes((Path(d) / "a.wav").read_bytes()[:-1001])       # cut off mid-sample
+            self.assertEqual(R.mouth_track(Path(d) / "a.wav"), [])
+
+    def test_each_beat_gets_its_own_part_of_the_take(self):
+        shots = [{"beat_group": 0, "talk": 1.0}, {"beat_group": 0, "talk": 2.0}, {"mouth": [1]}, {"talk": 3.0}]
+        with tempfile.TemporaryDirectory() as d:
+            wav = Path(d) / "a.wav"
+            take(wav, lambda t: abs(math.sin(5 * t)))
+            whole = R.mouth_track(wav)
+            R.share_mouth(shots, [(0, wav), (3, wav)], {0: [0, 1]})
+        self.assertEqual([len(s.get("mouth", [])) for s in shots], [30, 60, 0, 90])
+        self.assertEqual(shots[0]["mouth"] + shots[1]["mouth"], whole)
+        self.assertEqual(shots[3]["mouth"], whole)
+
+    def test_the_track_reaches_her_mouth_and_a_guests(self):
+        def call(src, at):                           # the arguments of the secondary(...) call after `at`
+            part = src[src.index("secondary(p, (fr - 1)", src.index(at)):]
+            return re.sub(r"#.*", "", part[:part.index("glances(")])
+        cast = (ROOT / "pipeline" / "blender_cast.py").read_text(encoding="utf-8")
+        self.assertIn('shot.get("mouth")', call(_src, "for who, tr in TRACKS.items():"))
+        self.assertIn('ln.get("mouth") if mine', call(cast, "def animate_person("))
+        self.assertIn("talk_mouth(vals, p, tg)", _src.split("class VRoidRig")[1])
+        ns = {**_ns, "blinking": lambda t: False, "wob": lambda *a: 0.0, "beat_at": lambda *a: 0.0,
+              "stress_beats": lambda w: []}
+        exec(re.search(r"def secondary\(.*?(?=\n\n\ndef )", _src, re.S).group(0), ns)
+        for words in (None, [(0.0, 0.5, "ah")]):
+            for loud, want in ((0, 0.0), (100, 1.0)):
+                p = dict.fromkeys(("bob", "lean", "earL", "earR", "nod", "tilt"), 0.0)
+                p.update(eye=[1.0, 1.0], mouth=[1.0, 1.0])
+                ns["secondary"](p, 0.0, 0.1, words, [loud] * 9)
+                vals = dict.fromkeys(KEYS, 0.0)
+                ns["talk_mouth"](vals, p, 0.0)
+                self.assertEqual(vals["Fcl_MTH_A"], want)
+                self.assertAlmostEqual(p["mouth"][1], 1.0 + 2.2 * want)              # the plain body's mouth
 
     def test_every_vowel_is_seen(self):
         for v in ("A", "E", "I", "O", "U", None):

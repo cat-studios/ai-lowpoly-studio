@@ -364,7 +364,7 @@ def mouth_track(wav):
                 return []
             step = w.getframerate() * w.getnchannels() / 30
             a = array.array("h", w.readframes(w.getnframes()))
-    except (wave.Error, EOFError, OSError):
+    except (wave.Error, EOFError, OSError, ValueError):       # ValueError: cut off in the middle of a sample
         return []
     parts = [a[int(k * step):int((k + 1) * step):3] for k in range(int(len(a) / step))]
     rms = [math.sqrt(sum(x * x for x in p) / len(p)) for p in parts]
@@ -378,6 +378,18 @@ def mouth_track(wav):
         sound = min(1.0, max(0.0, (x / top - 0.04) / 0.16))
         out.append(round(100 * sound * (0.1 + 0.9 * ((x - lo) / (hi - lo) if hi > lo else 1.0) ** 0.45)))
     return out
+
+
+def share_mouth(shots, wavs, groups):
+    """Each speaking shot's "mouth": its own part of its take. `wavs` [(shot, wav)], `groups` {beat_group: its shots}."""
+    for shot in shots:
+        shot.pop("mouth", None)
+    for i, wav in wavs:
+        track, at = mouth_track(wav), 0.0
+        for j in groups.get(shots[i].get("beat_group"), [i]):
+            talk = shots[j]["talk"]
+            shots[j]["mouth"] = track[round(at * 30):round((at + talk) * 30)]
+            at += talk
 
 
 def word_starts(text, wav, total):
@@ -3337,14 +3349,7 @@ def main():
         shot["talk"] = round(talk, 3)
         shot["lead"] = round(AUDIO_LEAD + intro + extra, 3)
         shot["duration"] = max(float(shot.get("duration", 2.0)), AUDIO_LEAD + talk + TAIL_PAD) + intro + outro + extra
-    for shot in ep["shots"]:
-        shot.pop("mouth", None)
-    for i, wav in wavs:                               # the mouth opens with the sound of the take
-        track, at = mouth_track(wav), 0.0
-        for j in groups[ep["shots"][i]["beat_group"]] if i in grouped else [i]:
-            talk = ep["shots"][j]["talk"]
-            ep["shots"][j]["mouth"] = track[round(at * 30):round((at + talk) * 30) + 1]
-            at += talk
+    share_mouth(ep["shots"], wavs, groups)
     hold_falls(ep["shots"])
     ep["audio_lead"] = AUDIO_LEAD
     wavs += [(f"r{i}", w) for i, (w, _) in sorted(react.items())]       # her reactions go into the voice mix
