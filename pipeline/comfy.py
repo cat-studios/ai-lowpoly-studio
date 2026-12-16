@@ -177,7 +177,7 @@ def txt2img(url, prompt, model, width=512, height=512, steps=20, cfg=6.5, seed=N
     pid = _json(url, "/prompt", {"prompt": graph, "client_id": uuid.uuid4().hex})["prompt_id"]
     t0 = time.time()
     while time.time() - t0 < timeout:
-        hist = _json(url, f"/history/{pid}")
+        hist = _json(url, f"/history/{pid}", timeout=30)         # while it loads a model it answers nobody for over 10 s
         if pid in hist:
             outs = hist[pid].get("outputs", {})
             for node in outs.values():
@@ -212,6 +212,24 @@ SPRITE_PROMPT = ("{looks}, a single {name}, the whole object fully visible and c
 VENV_PY = ROOT / "tools" / "voice-venv" / "Scripts" / "python.exe"
 
 
+def cut(src, out_png, max_px, log=print):
+    """The one thing on a drawing's plain magenta background -> a see-through picture of at most max_px.
+    Returns {"w", "h", "aspect", ...}, or None: no tools/voice-venv, or not cut out cleanly."""
+    if not VENV_PY.exists():
+        return None
+    r = subprocess.run([str(VENV_PY), str(ROOT / "pipeline" / "sprite_cut.py"), str(src), str(out_png), str(max_px)],
+                       capture_output=True, text=True)
+    try:
+        info = json.loads(r.stdout.strip().splitlines()[-1])
+    except Exception:
+        info = {"error": (r.stderr or "no output")[-200:]}
+    # a good cut-out covers a sensible part of the picture and isn't clipped by the frame
+    if "error" not in info and 0.03 < info["coverage"] < 0.75 and not info.get("touches_edge"):
+        return info
+    log(f"[comfy] didn't cut out cleanly ({info})")
+    return None
+
+
 def object_sprite(name, looks, out_png, cfg, seed=None, log=print, max_px=128):
     """Draw one object with the image model and cut it out -> RGBA sprite at out_png.
     Returns {"aspect": w/h, ...} or None (ComfyUI offline, no image model, or the cut-out failed)."""
@@ -229,16 +247,10 @@ def object_sprite(name, looks, out_png, cfg, seed=None, log=print, max_px=128):
     for attempt in range(4):                     # a new seed each time: most cut-outs fail on a bad picture, not on the idea
         raw.write_bytes(txt2img(st["url"], prompt, model, 512, 512, steps=int(cfg.get("steps", 20)),
                                 cfg=float(cfg.get("cfg", 6.5)), seed=(seed or 1) + attempt * 7919))
-        r = subprocess.run([str(VENV_PY), str(ROOT / "pipeline" / "sprite_cut.py"), str(raw), str(out_png), str(max_px)],
-                           capture_output=True, text=True)
-        try:
-            info = json.loads(r.stdout.strip().splitlines()[-1])
-        except Exception:
-            info = {"error": (r.stderr or "no output")[-200:]}
-        # a good cut-out covers a sensible part of the picture and isn't clipped by the frame
-        if "error" not in info and 0.03 < info["coverage"] < 0.75 and not info.get("touches_edge"):
+        info = cut(raw, out_png, max_px, log)
+        if info:
             return info
-        log(f"[props] sprite for '{name}' didn't cut out cleanly ({info}) - " + ("retrying" if attempt < 3 else "giving up"))
+        log(f"[props] sprite for '{name}' - " + ("retrying" if attempt < 3 else "giving up"))
     return None
 
 

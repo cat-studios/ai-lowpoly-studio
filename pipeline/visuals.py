@@ -1,14 +1,36 @@
 """Pictures on cue: one picture, number, bars or words in a sentence, on screen from the word it is about. Which sentence
-gets one (choose), what may be shown (clean) and when (set_times). shot["visual"] sits on the sentence's first beat."""
-import re
+gets one (choose), what may be shown (clean), its drawing (draw, prepare) and when (set_times). shot["visual"] sits on the
+sentence's first beat.
 
+    python pipeline/visuals.py draw <json file>      {"visual", "line", "shape"?, "style"?} -> VISUAL=<json>
+"""
+import base64
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+import uuid
+from pathlib import Path
+
+import comfy
 import ideas
 import llm
 import llm_lines as LL
+import model3d
 import phone
+import progress
+import propgen
 import propwords as PW
 import sentence_text
 import settings as S
+import wall_pictures as WP
+
+ROOT = Path(__file__).resolve().parent.parent
+INDEX = ROOT / "assets" / "visuals" / "index.json"       # every picture that passed its check, and what was refused
+FILE = re.compile(r"assets/visuals/[\w-]+\.\w+")
 
 KINDS = ("icon", "picture", "words", "bars", "number")
 MAX_PICTURES = 8             # a video
@@ -241,7 +263,7 @@ def clean(visual, line):
         out["side"] = visual["side"]
     if visual.get("cross") is True:
         out["cross"] = True
-    if re.fullmatch(r"assets/visuals/[\w-]+\.\w+", str(visual.get("file"))):
+    if FILE.fullmatch(str(visual.get("file"))):
         out["file"] = visual["file"]
     return out
 
@@ -341,3 +363,252 @@ def set_times(shots):
                 beats[k]["visual_on"] = {**visual, "place": "float", "t0": round(max(0.0, start - ends[k]), 3),
                                          "t1": round(ends[k + 1] - ends[k], 3), "pop": pop}
                 pop = False
+
+
+# this process = one render (or one job): seconds spent drawing, ComfyUI's failures in a row, why it stopped
+MAKING = {"secs": 0.0, "failed": 0, "off": ""}
+MAX_SECONDS, MAX_FAILED = 600, 2
+SHAPES = {"icon": (1, 1), "picture": (4, 3)}             # width : height beside her
+ICON_PX, SMALL_PX = 256, 128             # a cut-out's longest side; what the last question of the check is shown
+LOOKS = {      # what is drawn, in which look: it's seen about 60-100 pixels wide
+    # (faceted like "art", a small thing became a gem or a traffic cone)
+    "icon": "{x}, one single object with the details that make it easy to recognise, seen from a three-quarter angle, flat "
+            "cartoon from a 1990s video game, big simple shapes, few flat strong colors, thick dark outline, the whole object "
+            "fully visible and centered with space around it, isolated on a solid flat pure magenta background, no shadow, no "
+            "floor, nothing else in the picture",
+    "art": "{x}, with the details that make it easy to recognise, low poly illustration from a 1990s video game, chunky faceted "
+           "shapes, flat strong colors, one clear subject large in the middle, simple scenery in one calm color that fills the "
+           "picture to every edge",
+    "marker": "{x}, bold line art, thick black felt-tip lines with a few red lines on plain white, large and filling the "
+              "picture, only the lines",
+    "chalk": "{x}, bold line art, thick white and yellow chalk lines on a plain dark green blackboard that fills the picture, "
+             "large, only the lines",
+}
+EXTRA, TINY, PHOTO = "it has limbs or heads too many", "it can't be read small", "it looks like a photo"
+RUDE = "it looks like something rude"                    # a nose did
+STRAY, CLASH = "something in it belongs somewhere else", "it doesn't suit the sentence"
+# as wall_pictures.FIXES: what the second drawing is asked for, never the flaw itself
+FIXES = {**WP.FIXES, EXTRA: "a simple natural body seen from the side", TINY: "one big bold shape, strong contrast",
+         PHOTO: "a simple flat cartoon drawing", STRAY: "only {x} on an empty background",
+         RUDE: "big on a smiling face seen from the side"}
+CROWD = re.compile(WP.SEVERAL.pattern + r"|\b(crowd|people|audience|team|family|army|herd|flock|\w+[^s\W]s)\b", re.I)
+
+# model3d._same asks about a model of one thing and lets a close relative pass: a gem for a pill, a cat sitting for one asleep
+SAME = """A drawing was ordered. Someone who wasn't told what was ordered said what they see in it. Is it a drawing of what was
+ordered? Style, colours, loose lines and the scenery around it never matter. "same": the same thing, another word for it, a
+broader or narrower word. "different": another thing, even one of a similar shape (a ball for an apple, a hill for a pyramid),
+only a bare shape, or something the order asks for is missing (what it does, a part it has). Reply with JSON only, in this order:
+{"ordered": "the thing ordered and what it must do or have", "seen": "the main thing seen", "verdict": "same" or "different"}"""
+
+
+def _size(shape, most=768 * 1024):
+    """(width, height) in pixels for a place of this shape: its ratio within 5 %, sides a multiple of 64."""
+    ratio, sides = shape[0] / shape[1], range(256, 2049, 64)
+    return min(((w, h) for w in sides for h in sides if w * h <= most),
+               key=lambda s: (max(0.05, abs(s[0] / s[1] / ratio - 1)), -s[0] * s[1]))
+
+
+def _png(pic, px=None):
+    """The picture as the check sees it, base64: a cut-out on plain grey (see-through came out black), px = made small."""
+    small = f",scale={px}:{px}:force_original_aspect_ratio=decrease:flags=area" if px else ""
+    flat = f"split[a][b];[a]drawbox=c=0x9098a0:t=fill:replace=1[g];[g][b]overlay=format=rgb,format=rgb24{small}"
+    return base64.b64encode(subprocess.run(
+        ["ffmpeg", "-nostdin", "-loglevel", "error", "-i", str(pic), "-vf", f"format=rgba,{flat}", "-f", "image2pipe",
+         "-c:v", "png", "-"], capture_output=True, check=True).stdout).decode("ascii")
+
+
+def _check(pic, subject, line, ollama):
+    """(what's wrong with a drawing, what the picture model saw). "" = use it, None = the answer was no use. Raises OSError
+    when nobody answers. As wall_pictures.check: first blind, then a small look at it beside its sentence, then the text
+    model compares what was seen with the subject."""
+    with llm.limit(WP.CHECK_SECONDS):
+        look = lambda system, ask, px=None: llm.chat_json(      # noqa: E731
+            ollama["url"], ollama.get("vision_model") or ollama["model"], system, ask, 0.1, images=[_png(pic, px)])
+        try:
+            seen = look('Describe one drawing from a cartoon game. Reply with JSON only: {"shows": "what it shows, 3-12 '
+                        'words", "copies": how many times the same thing is repeated in it (1 = it is there once), '
+                        '"writing": "the letters or words in it, copied exactly (empty if none)", "extra": true only if a '
+                        'person or animal in it clearly has too many arms, legs or heads, "broken": true only if the shapes '
+                        'are melted or garbled so you can\'t tell what they are, "rude": true if its outline could be taken '
+                        'for genitals, so that people would laugh}', "What is in this picture?")
+            shows, copies = str(seen.get("shows") or "").strip(), int(seen["copies"])
+            if not shows or not all(isinstance(seen.get(k), bool) for k in ("extra", "broken", "rude")):
+                raise ValueError("half an answer")
+            if copies > 1 and not CROWD.search(subject):
+                return WP.TWICE, f"{shows} (x{copies})"
+            if set(_parts(seen.get("writing"))) - {"none", "no", "text", "empty"}:
+                return WP.LETTERS, f"{shows} with the words '{str(seen['writing'])[:40]}'"
+            if seen["rude"]:
+                return RUDE, shows
+            if seen["broken"] or seen["extra"]:
+                return WP.MELTED if seen["broken"] else EXTRA, shows
+            small = look('You look at a tiny drawing that pops up for a second beside the speaker of a cartoon video. Reply '
+                         'with JSON only: {"readable": true if you can tell at this size what it is, "photo": true only if it '
+                         'is a real photograph and not a drawing, "stray": "a thing in it that has nothing to do with the '
+                         'sentence (empty if there is none)", "sentence": "fits" or "clashes" (it shows something the sentence '
+                         'isn\'t about)}', f"The speaker says: {line}", SMALL_PX)
+            if not isinstance(small.get("readable"), bool) or not isinstance(small.get("photo"), bool) \
+                    or small.get("sentence") not in ("fits", "clashes"):
+                raise ValueError("half an answer")
+            stray = set(_parts(small.get("stray"))) - {"none", "no", "nothing", "empty", *_parts(subject)}
+            problem = (TINY if not small["readable"] else PHOTO if small["photo"] else STRAY if stray
+                       else CLASH if small["sentence"] != "fits" else "")
+            if problem:
+                return problem, shows
+            # last: loading the text model takes longest
+            same = llm.chat_json(ollama["url"], ollama["model"], SAME, f"Ordered: {subject}\nSeen: {shows}", 0.1)
+            if same["verdict"] != "same":
+                return "it shows something else", shows
+        except OSError:
+            raise
+        except Exception as exc:                          # an unchecked picture isn't used
+            return None, f"nothing ({exc.__class__.__name__})"
+    return "", shows
+
+
+def _index():
+    return json.loads(INDEX.read_text(encoding="utf-8")) if INDEX.exists() else {}
+
+
+def _keep(key, entry, log):
+    """Notes a picture, or that it was refused (never over a good one)."""
+    try:       # shortcut: no lock, two saves in the same millisecond lose one (it's drawn again), lock it when that shows
+        now = _index()                                    # again: another process may have kept one meanwhile
+        if entry.get("file") or not now.get(key, {}).get("file"):
+            S.write_json(INDEX, {**now, key: entry})
+    except (OSError, ValueError) as exc:                  # a broken list is left alone: the pictures in it are the user's
+        log(f"[pictures] couldn't save the list of pictures ({exc.__class__.__name__})")
+
+
+def _there(file):
+    return bool(FILE.fullmatch(str(file))) and (ROOT / file).is_file()
+
+
+def draw(visual, line, shape, style, log=print, again=False):
+    """A checked picture of visual["subject"] for this sentence: its file ("assets/visuals/..."), or None. shape = (width,
+    height) of its place, style = float / screen / marker / chalk. An icon that can't be cut out turns into a "picture"
+    (visual["kind"] too). Kept ones are used again; again = draw a new one, also of a subject refused before (Change)."""
+    subject, kind, cfg = visual.get("subject"), visual.get("kind"), S.load_settings()
+
+    def no(why):
+        log(f"[pictures] no picture of '{subject}': {why}")
+
+    if not isinstance(subject, str) or not _subject_ok(subject, line):
+        return no("not something we draw")
+    cutting = kind == "icon" and style == "float"         # on a board or a screen it's drawn on the place's own ground
+    size = _size(shape, *[512 * 512] * cutting)
+    key = "|".join([kind, style, "x".join(map(str, size)), " ".join(w for w in _parts(subject) if w not in ("a", "an", "the"))])
+    if not again:
+        try:
+            kept = _index().get(key, {})
+        except (OSError, ValueError):
+            kept = {}
+        if _there(kept.get("file")):
+            visual["kind"] = kept["kind"]
+            return kept["file"]
+        if kept.get("refused"):
+            return no(f"refused before ({kept['refused']})")
+    if os.environ.get("STUDIO_PREVIEW") or propgen.MAKING.get("repeat"):
+        return no("nothing new is drawn in this pass")
+    if cfg["comfy"].get("mode") == "off" or MAKING["off"]:
+        return no(MAKING["off"] or "ComfyUI is switched off")
+    cutting, problem, tries, t0 = cutting and comfy.VENV_PY.exists(), "", 0, time.time()
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            while tries < 2:
+                left = MAX_SECONDS - MAKING["secs"] - (time.time() - t0)
+                if left <= 0:
+                    MAKING["off"] = "enough time spent on pictures for one video"
+                    return no(MAKING["off"])
+                look = "icon" if cutting else "chalk" if style == "chalk" else \
+                    "marker" if style == "marker" and kind == "icon" else "art"        # a whiteboard's picture is taped up
+                again = f", {FIXES.get(problem, 'a clear picture of {x}').format(x=subject)}" if problem else ""
+                asked = LOOKS[look].format(x=subject + again)           # right behind the subject: at the end it did nothing
+                pic = raw = Path(tmp) / "raw.png"
+                try:
+                    st = comfy.status(cfg["comfy"].get("url", "http://127.0.0.1:8666"))
+                    if not st["ok"] or not st["models"]:
+                        raise ConnectionError(st.get("error") or "ComfyUI has no image model")
+                    model = next((m for m in st["models"] if m["name"] == cfg["comfy"].get("checkpoint")), st["models"][0])
+                    model3d.free_card(cfg["ollama"])
+                    raw.write_bytes(comfy.txt2img(st["url"], asked, model, width=size[0], height=size[1],
+                                                  steps=int(cfg["comfy"].get("steps", 20)),
+                                                  cfg=float(cfg["comfy"].get("cfg", 6.5)), timeout=min(300, left)))
+                    MAKING["failed"] = 0
+                except Exception as exc:
+                    MAKING["failed"] += 1
+                    if MAKING["failed"] >= MAX_FAILED:
+                        MAKING["off"] = "ComfyUI failed twice in a row"
+                    return no(f"ComfyUI: {str(exc)[:120] or exc.__class__.__name__}")
+                if cutting:
+                    pic = Path(tmp) / "cut.png"
+                    if not comfy.cut(raw, pic, ICON_PX, log):
+                        cutting = False                   # that drawing is no use: a new one, as a picture
+                        continue
+                tries += 1
+                try:
+                    problem, saw = _check(pic, subject, line, cfg["ollama"])
+                except OSError as exc:                    # nobody looked: not used, and the next one wouldn't be either
+                    MAKING["off"] = f"no picture model answers, so nobody could check it ({exc.__class__.__name__})"
+                    return no(MAKING["off"])
+                log(f"[pictures] '{subject}' try {tries}: the picture model sees {saw} - "
+                    + ("used" if problem == "" else f"not used, {problem or 'it could not be checked'}"))
+                if problem is None:
+                    return None
+                cutting = cutting and problem != RUDE     # a whole face is a picture
+                if not problem:
+                    if kind == "icon" and style == "float" and not cutting:
+                        visual["kind"] = "picture"
+                    file = f"assets/visuals/{uuid.uuid4().hex[:12]}.png"       # a new name: old videos keep theirs
+                    INDEX.parent.mkdir(parents=True, exist_ok=True)
+                    (ROOT / file).write_bytes(pic.read_bytes())
+                    _keep(key, {"file": file, "kind": visual["kind"]}, log)
+                    return file
+        _keep(key, {"refused": problem}, log)
+        return None
+    finally:
+        MAKING["secs"] += time.time() - t0
+
+
+def prepare(ep, log=print):
+    """Every icon and picture of a resolved episode gets its file. Without one its cue word is shown in capitals when it has
+    4 letters or more, else nothing. Never ends a render."""
+    shots = ep.get("shots") or []
+    for a, b, line in lines(shots):
+        visual = shots[a].get("visual")
+        if not isinstance(visual, dict) or visual.get("kind") not in ("icon", "picture") or _there(visual.get("file")):
+            continue
+        visual.pop("file", None)
+        # shortcut: every picture floats beside her until boards and screens (surface_of) give their own shape and style
+        try:
+            file = draw(visual, line, SHAPES[visual["kind"]], "float", log)
+        except (SystemExit, Exception) as exc:
+            log(f"[pictures] no picture ({exc.__class__.__name__}: {str(exc)[:120]})")
+            file = None
+        word = re.sub(r"^[\W_]+|[\W_]+$", "", str(visual.get("word") or ""))
+        if file:
+            visual["file"] = file
+        elif len(re.findall(r"[^\W\d_]", word)) >= 4 and not any(
+                s.get("line_src") and s["line_src"] != s.get("line") for s in shots[a:b]):      # translated: it isn't said
+            shots[a]["visual"] = {"kind": "words", "text": word.upper(),
+                                  **{k: visual[k] for k in ("word", "where", "side", "cross") if k in visual}}
+            log(f"[pictures] the word {word.upper()} is shown instead")
+        else:
+            del shots[a]["visual"]
+
+
+def main(argv):
+    if len(argv) != 2 or argv[0] != "draw":
+        sys.exit(__doc__)
+    job = json.loads(Path(argv[1]).read_text(encoding="utf-8-sig"))
+    visual = job["visual"]
+    progress.report(0.1, "Drawing and checking the picture")
+    file = draw(visual, job["line"], job.get("shape") or SHAPES[visual["kind"]], job.get("style") or "float", again=True)
+    if not file:
+        sys.exit("No picture: see the lines above.")
+    progress.report(1, "Done")
+    print("VISUAL=" + json.dumps({**visual, "file": file}), flush=True)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
