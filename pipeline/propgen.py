@@ -851,12 +851,12 @@ def _make_model(kind, looks, comfy_cfg, log=print, flying=False, keep_unchecked=
     return rec
 
 
-def _modelable(kind, log=print):
+def _modelable(kind, log=print, asked=False):
     """Vague words ("bundle", "recap", "the real answer") came out as rainbow blobs (production 2026-12-06), a flock of
-    birds as one: only things the studio can name are modelled."""
+    birds as one: only things the studio can name are modelled. asked: show_def let a word it doesn't know through."""
     import visual_plan
     import propwords
-    if visual_plan.is_junk(kind) or propwords.not_a_thing(kind.replace("_", " ")):
+    if visual_plan.is_junk(kind, kind if asked else "") or propwords.not_a_thing(kind.replace("_", " ")):
         log(f"[3d] '{kind}' isn't a thing a model can show - no 3D model made")
         return False
     return True
@@ -909,14 +909,14 @@ def _make_3d_on(comfy_cfg):
         return False
 
 
-def made_3d(kind, looks, comfy_cfg, log=print):
+def made_3d(kind, looks, comfy_cfg, log=print, asked=False):
     """Settings -> AI tools -> "Make real 3D models on this PC" (model3d.py: Z-Image draws it, TRELLIS 2 makes it 3D):
     a new prop becomes a low-poly GLB in the "Made 3D" pack and is used like an imported model - this time and every
     later time (imported models come first). None = off, ComfyUI / TRELLIS 2 missing, it failed, or the picture model
     didn't recognise it: shapes instead."""
     if not _make_3d_on(comfy_cfg):
         return None
-    if not _modelable(kind, log):
+    if not _modelable(kind, log, asked):
         return None
     import imported
 
@@ -1647,23 +1647,67 @@ def _clean_moves(raw, names):
     return out
 
 
+def _named_prop(kind, looks="", log=print):
+    """A stock prop called exactly this, or your own ✅ prop: a body part or an unusual word then isn't in the way
+    (the stock Brain, Heart and Battery were never shown)."""
+    import propwords as PW
+    import stock_props
+    ws = PW.words(kind)
+    e = stock_props.STOCK.get(stock_props.match(kind) or "")
+    return (stock_for(kind, looks, log) if e and ws in e["words"] else None) or shapes_chosen(kind)
+
+
+def _really(kind, d):
+    """Is this stock / imported model the thing itself? Beside her for a whole explainer, a near fit is a wrong one: every
+    word of the name that says which thing it is must be the model's too (a graphics card was playing cards, an ice cream
+    machine a centrifuge), and a lone word that is no thing by itself can't be half of another's name (a processor was a
+    food processor)."""
+    import imported
+    import propwords as PW
+    import stock_props
+    if not d or d.get("stand_in") or d.get("crowd"):
+        return False
+    ws = {w for w in PW.core_words(kind) if w not in PW.DESCRIBING | PW.MATERIALS} or set(PW.core_words(kind))
+    e = stock_props.STOCK.get(d.get("stock") or "")
+    if e:
+        has = {w for ph in e["words"] for w in ph} | {w for v in e["variants"] or () for w in v.split("_")}
+        if PW.words(kind)[-1] != PW.head(kind):          # asked for several: "cards". One chip isn't a bag of chips
+            has |= {PW.singular(w) for w in has}
+        return ws <= has
+    has = {PW.singular(w) for w in imported.words(d.get("name"))}
+    if any(w not in has and not imported.SYNONYMS.get(w, set()) & has for w in ws):
+        return False
+    if len(ws) > 1:
+        return True
+    phrases, name = [ph for x in stock_props.STOCK.values() for ph in x["words"]], PW.words(kind)[-1]
+    return [name] in phrases or [name + "s"] not in phrases and not has - ws - PW.DESCRIBING - PW.MATERIALS   # (chip, chips)
+
+
 def show_def(kind, looks="", lines=(), ollama=None, log=print, comfy_cfg=None, title=""):
     """What "[show: x]" puts on stage: an explainer object that passed its look check, else an imported / stock model of
-    exactly that thing, else your own ✅ prop, else a new explainer - and nothing rather than one that
-    failed (53 of production's 55 scored 4/10 or less and were shown anyway: a blue dresser for "model", 2026-12-15)."""
+    exactly that thing, else your own ✅ prop, else a new explainer; when that fails its check (53 of production's 55 did)
+    a whole Made 3D model, with its own check and limits, and nothing rather than a wrong one."""
     import visual_plan
     have = library().get("explain_" + slug(kind))
     if not (have and have.get("explainer") and have.get("checked") is not False):
-        if visual_plan.is_junk(kind, title) or visual_plan._is_body(kind.replace("_", " ")):
+        named = _named_prop(kind, looks, log)
+        if named:
+            return named
+        junk = visual_plan.is_junk(kind, title)
+        # a lone word the studio has no model for (cog, prism, lockpick): the script asked for it, so the AI says if it's a thing
+        if junk and ollama and not visual_plan.is_junk(kind, f"{title} {kind}"):
+            junk = not is_real(kind, looks, ollama, log)
+        if junk or visual_plan._is_body(kind.replace("_", " ")):
             log(f"[props] '{kind}' isn't a thing to show")
             return nothing_def(kind, looks)
         plain = imported_def(kind, looks, "", log)
-        plain = plain if plain and not plain.get("stand_in") else stock_for(kind, looks, log) \
-            or shapes_chosen(kind)
-        if plain:
+        plain = plain if _really(kind, plain) else stock_for(kind, looks, log)
+        if _really(kind, plain):
             return plain
     d = design_explainer(kind, looks, lines, ollama, log, comfy_cfg=comfy_cfg)
-    return nothing_def(kind, looks) if d.get("checked") is False else d
+    if d.get("checked") is False:
+        return made_3d(kind, looks, comfy_cfg, log, asked=True) or nothing_def(kind, looks)
+    return d
 
 
 def design_explainer(kind, looks="", lines=(), ollama=None, log=print, save=True, reuse=True, comfy_cfg=None):
@@ -1729,15 +1773,16 @@ def design_explainer(kind, looks="", lines=(), ollama=None, log=print, save=True
         user += f"\nYour last model was checked and did NOT look like it: {problem or 'not recognisable'}. Fix that."
     if not best:
         d = fallback(kind, looks)
-        d.update(explainer=True, moves=[], kind=key)
+        d.update(explainer=True, moves=[], kind=key, checked=False)
         return d
-    best["checked"] = (best.get("look_score") or PROP_PASS) >= PROP_PASS
+    unseen = _prop_check_on() and best.get("look_score") is None       # the picture model didn't answer: not passed, not kept
+    best["checked"] = (best.get("look_score") or (0 if _prop_check_on() else PROP_PASS)) >= PROP_PASS
     if comfy_cfg and (best.get("look_score") or 10) < SPRITE_BELOW:
         # 3D first: only when the closed model doesn't look like the real thing is it shown closed as a drawn
         # picture; "open" always swaps in the cut-away model with its moving parts (blender_sets.p_explainer /
         # blender_cast.explain_moves)
         best = add_sprite(best, comfy_cfg, log)
-    if save:
+    if save and not unseen:
         _save(best)
     return best
 

@@ -18,6 +18,7 @@ import zlib
 
 import blender_visuals
 import catalog
+import blender_people
 from mathutils import Vector
 
 B = None
@@ -447,6 +448,8 @@ TIP_DOWN = 1.45                                    # radians: a tipped-over thin
 GUEST_SKIP = {"sit", "lie_down", "kneel", "kneel_place", "jump", "spin", "dance", "fall", "float", "float_up", "land",
               "bow", "hug", "hug_you", "point",      # need a seat / partner / target, or move them about...
               "finger_poke", "loser_l"}                # ...or fingers
+PERSON_VERBS = {"enter", "exit", "walk_to", "run_to", "sneak_to", "appear", "vanish", "hug", "trip", "fling", "grow",
+                "shrink"}                          # what animate_person does itself
 ARRIVE_EARLY = 0.25                                # seconds: a guest stands still this long before their first word
 WALK_MAX = 4.0                                     # m/s: the fastest a late arrival is hurried in (a run)
 
@@ -505,15 +508,24 @@ def talk_share(at, others):
     return B.TALK_TURN
 
 
-def animate_person(who, info, side):
+def facing(at, fr, share=None):
+    """The way someone standing at `at` faces: turned part of the way from the camera to her."""
+    return B.lerp_angle(0.0, yaw_to(at, her(fr)), B.TALK_TURN if share is None else share)
+
+
+def animate_person(who, info, side, model=None):
+    """model: an imported person's (root, skeleton, bones_of() it, height in metres, size)."""
     look = dict(info.get("look") or {})
     if info.get("actor_model"):                      # a rigged actor: their own .blend, animated like a character
         from pathlib import Path
         R = B.VRoidRig(Path(info["actor_model"]), {"tail": False})   # no procedural tail (the model has its own, or none)
         print(f"[cast] {who}: rigged actor {Path(info['actor_model']).name}")
+    elif model:
+        R = B.ModelRig(*model[:4])
+        print(f"[cast] {who}: an imported person, moved like everyone else")
     else:
         R = B.build_catgirl(look, cat=False)
-    h = max(0.5, min(1.6, float(info.get("height", 1.0))))
+    h = model[4] if model else max(0.5, min(1.6, float(info.get("height", 1.0))))
     R.shadow["r"] = 0.34 * h
     evs = event_frames(who)
     grows = growth(evs)
@@ -628,8 +640,17 @@ def animate_person(who, info, side):
     track = {}                                    # frame -> where they stand (the camera follows a speaking actor)
     yaws = {}                                     # frame -> which way they face (so the camera films their face)
     cuts = {i["f0"] for i in B.shot_info}
+    turn, phase = blender_people.Turn(B.FPS), zlib.crc32(who.encode()) % 97 / 10      # (no two guests breathe in step)
+    turned = True                                 # the first frame, and after a turn that ends with its shot
     for s in segs:
+        if model:
+            swap = {**blender_people.SWAP_ALL, **(blender_people.SWAP if R.high_head else {})}
+            s["anim"] = swap.get(s["anim"], s["anim"])
         T = s["n"] / B.FPS
+        settled = turned or not s["present"]
+        turned = "hug_yaw" in s or s["anim"] == "trip" or not s["present"] or s.get("gone_after")
+        if s["anim"] in B.MOVE_ANIMS:
+            s["y0"] = s["y1"]                     # (the walk's own turn took 0.25 s, half a circle too: Turn does it)
         share = B.TALK_TURN
         if "shot" in s:
             mid = s["f0"] + s["n"] // 2
@@ -644,29 +665,30 @@ def animate_person(who, info, side):
             p["loc"] = s["p0"].copy()
             # turned only part of the way to her, like a co-star (B.TALK_TURN): facing her fully, their own camera had
             # her in its sight line and swung round to their back / a wall (production 2026-12-10)
-            face = s["hug_yaw"] if "hug_yaw" in s else B.lerp_angle(0.0, yaw_to(s["p0"], her(fr), s["y0"]), share)
+            face = s["hug_yaw"] if "hug_yaw" in s else facing(s["p0"], fr, share)
             shot = next((x for x, i in zip(B.SHOTS, B.shot_info) if i["f0"] <= fr < i["f0"] + i["n"]), {})
             if B.speaker_of(shot) == who and shot.get("camera") == "pov" and "hug_yaw" not in s:
                 face = yaw_to(s["p0"], B.pov_eyes(her(fr)), s["y0"])       # a POV video: they talk to you
-            # from where they faced last, already turned at a cut (every beat began with their back half to the lens)
-            p["yaw"] = s["y0"] if s["anim"] in B.MOVE_ANIMS else B.lerp_angle(
-                yaws.get(s["f0"] - 1, s["y0"]), face, 1.0 if s["f0"] in cuts else B.smooth(min(1.0, t / 0.4)))
+            p["yaw"] = s["y0"] if s["anim"] in B.MOVE_ANIMS else face
             B.ANIMS[s["anim"]](p, t + s.get("_t0", 0.0), s.get("_T", T), s)
             B.windup(p, t, s)
+            if model and s["anim"] == "hug":      # these people are taller than her: round her shoulders, not her face
+                for c in ("raiseL", "raiseR", "rotL", "rotR", "elbowL", "elbowR"):
+                    p[c] *= 0.5
             if s.get("fling"):                    # a high arc, spinning and rolling, flailing (a_fall's arms)
                 u = min(1.0, t / max(T, 1e-3))
                 p["loc"] = s["p0"].lerp(s["p1"], u) + Vector((0, 0, 1.3 * math.sin(u * math.pi)))
                 p["yaw"] = s["y0"] + math.tau * 1.5 * u
                 p["roll"] = 1.2 * math.sin(u * math.tau)
-            if s["anim"] in B.MOVE_ANIMS and t > T - 0.35 and not s.get("_mid"):       # turn to her when arriving
-                p["yaw"] = B.lerp_angle(p["yaw"], yaw_to(p["loc"], her(fr), p["yaw"]), B.smooth((t - (T - 0.35)) / 0.35))
+            # every beat used to start again from the way they last walked: 47-66 degrees back at each cut (2026-12-16)
+            p["yaw"] = turn.step(p["yaw"], k == 0 or fr in cuts, settled and k == 0)
             B.apply_expression(p, s.get("expr") or B.ANIM_EXPR.get(s["anim"], "neutral"))
             B.line_hands(p, s)
             ts, ln = line_at(fr)
             mine = ln is not None and B.speaker_of(ln) == who
             # their mouth follows the real words too (it flapped on a steady rhythm), and while someone else talks
             # they look at them and nod now and then
-            B.secondary(p, (fr - 1) / B.FPS + 1.7, ts if mine else None, spans_of(ln) if mine else None,
+            B.secondary(p, (fr - 1) / B.FPS + 1.7 + phase, ts if mine else None, spans_of(ln) if mine else None,
                         ln.get("mouth") if mine else None)
             B.glances(p, (fr - 1) / B.FPS, who, mine)
             if ln is not None and not mine:
@@ -692,6 +714,7 @@ def animate_person(who, info, side):
             if not visible:
                 p["loc"], g = AWAY.copy(), 0.0
             if isinstance(R, B.VRoidRig):
+                B.hand_shapes(p, s["anim"], False)
                 R.write(p, fr)
             else:
                 B.write_pose(R, p, fr)
@@ -704,7 +727,10 @@ def animate_person(who, info, side):
             R.shadow["r"] = 0.34 * max(g, 1e-4)
             if s["anim"] in B.MOVE_ANIMS and not visible:
                 pass
-        # keep the last pose's yaw for the next segment
+    if model:
+        # (the beats of one line are one take, mostly with one camera: no cut)
+        R.ease_hands({i["f0"] for was, x, i in zip([{}, *B.SHOTS], B.SHOTS, B.shot_info)
+                      if x.get("beat_group") is None or x["beat_group"] != was.get("beat_group")}, B.TOTAL)
     for f, e in evs:
         if e.get("cutaway"):
             tgt = B.empty(f"cut_target_{who}", R.root, (0, 0, 1.0))
@@ -716,7 +742,8 @@ def animate_person(who, info, side):
         track[fr] = last.copy()
     # the studio body has a big cartoon head (about twice hers): head shots pull back further so it fits the frame
     big_head = not isinstance(R, B.VRoidRig)
-    B.CAST_TRACKS[who] = {"loc": track, "yaw": yaws, "fall": fell, "rig": R, "cam_scale": h if big_head else 1.0,
+    B.CAST_TRACKS[who] = {"loc": track, "yaw": yaws, "fall": fell, "rig": R,
+                          "cam_scale": model[3] * h / 1.55 if model else h if big_head else 1.0,
                           "head_dist": 1.6 if big_head else 1.0}
     print(f"[cast] {who}: person, {len(evs)} events, height {h:.2f}")
 
@@ -744,7 +771,7 @@ def _clip_names(root):
         if not a:
             continue
         key = n.split("|")[-1].lower()
-        for pre in ("female_", "male_", "character_", "armature_"):
+        for pre in ("female_", "male_", "woman_", "man_", "character_", "armature_"):
             key = key[len(pre):] if key.startswith(pre) else key
         out.setdefault(key, a)
     return out
@@ -958,6 +985,21 @@ def take_off(p0, f, n, r, cam):
     return next((p for p in ways if all(_seg_dist(q, p0, p) > r + PERSON_R for q in busy)), ways[0])
 
 
+THING_TURNS = {"enter", "walk_to", "run_to", "sneak_to", "exit", "crash_in", "fly_by", "fling", "spin"}      # verbs with a direction of their own
+
+
+def whole_body(who, fr, walking):
+    """(lean forward, roll sideways, height x) of a person without a skeleton: they breathe and shift their weight, rock
+    from foot to foot as they walk, and lean into the words they stress when it's their line."""
+    t = (fr - 1) / B.FPS + zlib.crc32(who.encode()) % 97 / 7
+    if walking:
+        return 0.04, 0.06 * math.sin(t * 9.0), 1 - 0.012 * abs(math.sin(t * 9.0))
+    lean, (ts, shot) = 0.012 * B.wob(t, 0.8), line_at(fr)
+    if shot is not None and B.speaker_of(shot) == who:
+        lean += 0.05 * B.beat_at(B.stress_beats(spans_of(shot) or ()), ts) + 0.015 * math.sin(ts * 7)
+    return lean, 0.018 * B.wob(t, 0.6, 1.0), 1 + 0.006 * math.sin(t * 2.3)
+
+
 def animate_thing(who, info, side):
     d = info.get("def")
     if d and d.get("nothing"):
@@ -987,6 +1029,11 @@ def animate_thing(who, info, side):
     off = next((e["takes_off"] for _f, e in event_frames(who) if e.get("takes_off") in STOOD), None)
     size = STOOD[off][3] if off else thing_size(who, info, height, radius, held_ever)     # (no jump in size as it takes off)
     r = radius * size
+    person = bool((d or {}).get("person") or info.get("actor")) and not (d or {}).get("still")
+    arm = next((o for o in root.children_recursive if o.type == "ARMATURE"), None) if person else None
+    bones = blender_people.bones_of(arm.data.bones.keys()) if arm else None
+    if bones and all(e.get("do", "enter") in PERSON_VERBS or e["do"] in B.ANIMS for _f, e in event_frames(who)):
+        return animate_person(who, info, side, (root, arm, bones, height, size))
     shadow = B.make_shadow(max(0.2, r * 0.8), f"shadow_{who}")
     colors = [p.get("color", "#888888") for p in (d or {}).get("parts", [])][:4] or ["#888888"]
     evs = event_frames(who)
@@ -1071,6 +1118,7 @@ def animate_thing(who, info, side):
     move = body_motion(root, d, height * size, 0.0 if any(c[1] != "fly_by" for c in cut_plan) or any(
                            e.get("takes_off") for _f, e in evs) else HOVER,
                        who)
+    turn, cuts, was = blender_people.Turn(B.FPS), {i["f0"] for i in B.shot_info}, None
     for fr in range(1, B.TOTAL + 1):
         while pi < len(plan) and fr >= plan[pi][0] + plan[pi][1] + (round(0.6 * B.FPS) if plan[pi][2] == "crash_in" else 0):
             f, n, verb, p0, p1 = plan[pi]
@@ -1089,7 +1137,7 @@ def animate_thing(who, info, side):
             u = min(1.0, (fr - f) / n)
             vis = True
             travel = yaw_to(p0, p1, yaw) if (p1 - p0).length > 1e-3 else yaw
-            if verb == "enter":
+            if verb in ("enter", "walk_to", "run_to", "sneak_to"):
                 loc, ry = p0.lerp(p1, ease_out(u)), travel
             elif verb == "exit":
                 loc, ry = p0.lerp(p1, ease_in(u)), travel
@@ -1135,13 +1183,25 @@ def animate_thing(who, info, side):
             elif verb in B.ANIMS:      # a person's verb given to a thing: just wobble a little
                 tilt = 0.1 * math.sin(u * math.pi * 4) * (1 - u)
         sc *= grow_mult(grows, fr)
+        alive = 1.0
+        if person and vis:
+            now = (pi, pi < len(plan) and fr >= plan[pi][0])
+            if not (now[1] and plan[pi][2] in THING_TURNS):         # they stood the way they had walked in, side-on
+                ry = facing(loc, fr)
+            ry = turn.step(ry, now != was or fr in cuts, was is None)
+            was = now
+            if not arm:                    # no skeleton (a statue of a person): only the whole body can move
+                lean, roll_, alive = whole_body(who, fr, now[1] and (p1 - p0).length > 0.3)
+                tilt, roll = tilt + lean, roll + roll_
+        elif not vis:
+            was = None
         if not vis:
             loc, sc = AWAY.copy(), 0.0
         elif move:
             loc = move(fr, loc)
         root.location = loc
         root.rotation_euler = (tilt, roll, ry)
-        root.scale = (max(sc * size, 1e-4),) * 3
+        root.scale = (max(sc * size, 1e-4),) * 2 + (max(sc * size * alive, 1e-4),)
         seen_at[fr], seen_yaw[fr], seen_size[fr] = loc.copy(), ry, sc * size
         for path in ("location", "rotation_euler", "scale"):
             root.keyframe_insert(path, frame=fr)
@@ -1598,7 +1658,7 @@ def build(ns):
         if not event_frames(who) and not info.get("start"):
             continue                  # never shows up
         info = info if isinstance(info, dict) else {}
-        if info.get("type") != "person" and any(B.speaker_of(s) == who for s in B.SHOTS):
+        if info.get("type") != "person" and not (info.get("def") or {}).get("person") and any(B.speaker_of(s) == who for s in B.SHOTS):
             print(f"[cast] warning: {who} has lines but is a thing - things have no mouth, so it won't look like it talks")
         before = set(B.bpy.data.objects.keys()) if info.get("style") in STYLES else None
         if info.get("type") == "person":
