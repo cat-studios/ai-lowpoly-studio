@@ -405,7 +405,7 @@ Open items:
   strip with each step's time, filter chips per kind, search, follow-new, events appended live (1.2 s while running);
   an event opens to its details (AI: instructions, prompt, pictures, answer; shots as a table; copy buttons). The job
   panel's open job has "🔎 Everything". Checked in dev with a storyboard and an animation job (write + vision check
-  with its picture), desktop and phone. Trace files aren't cleaned automatically (`studiotrace.prune` exists).
+  with its picture), desktop and phone. Trace files: cleaned after 30 days since 2026-12-16 (`studiotrace.prune`).
 - **Look preset "Toy Box"** (the user liked the storyboard frames): the low-res render as it is - no blur, fringe,
   grain, scanlines, vignette, tint; 8-bit colour, sharp pixels.
 - **No console windows on the desktop**: `server.NO_WINDOW` for jobs; the app's Restart gives the new server a
@@ -4367,3 +4367,23 @@ FromAScript; dev render `zz_check_three`)
   made on that video's cards. A note that can't be written is logged, and the prop is saved before it.
 - Round 7: where only the model counted before, the prop you chose counts now: `[show: x]` (before an explainer is designed),
   `story_editor.in_library`, a set's small things (`set_bases._Picker`, `design=False`).
+
+## Small leftovers of part 1 (2026-12-16, `tests/test_leftovers_1216.py`; dev scenes built and single frames looked at, no
+production render)
+- Job titles: `videos_web.video_title` (the name in labels.json, else the episode's title); the user saw "zz_test_pov" in the
+  queue. `feature_tests.make` takes a free name (`_2`, `_3`): they had turned a test episode into a video of their own.
+- `studiotrace.prune` runs once when the server starts; it only touches `logs/trace/`. A picture shown again is touched, so a
+  recent trace keeps it.
+- `llm_writer.first_person` made "Mom's on the phone. She wants my car" into "I want my car". "she" now stays with I / me / my in
+  the line or after somebody else was named (carried on while lines keep "she"). Compared on about 1,700 scripts (read only).
+- A ✅ library prop of exactly that name beats the stock prop, as What wins says. `full_rooms.kind_of`: one word of a place's name
+  counts only when it isn't another base's word ("Memory Bank" on sci-fi). "dress" never matches the model "Female Dress".
+- `direct_story.point_at_things`: `[point]` with no target aims at the thing brought on beside her (not in POV videos).
+- Orbits are checked against the set's props at their start and end: shorter, else a push in, else still. Seen in the library, the
+  office and the medieval market; most orbits stay as they were.
+- Sky sets: the drift used `hash()`, different every run; now seeded by the object's name.
+- A guest who falls while she sits: the camera is neither behind her seat nor at the faller's feet.
+- Text: low caption styles stay over the call screen's bottom 15 %; `sentence_text.same_line` joins a beat group across a silent
+  shot (captions and `speech_spans`); a last big word takes the word before it along; word times that aren't numbers = by length.
+  A line mixing macro and close-up needed nothing any more: words are placed by the measured faces.
+- `comfy._too_slow`: within one set a dead picture check already stopped the rest; now a timeout also counts for the job's next set.
