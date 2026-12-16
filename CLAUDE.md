@@ -272,7 +272,7 @@ python -m unittest discover tests                 # before every push
   `imported`), `CAST_TRACKS`. Speaking people always have an actor or a generic body. `characters_named` turns your characters in
   a script into co-stars. An imported person is turned, de-T-posed and lit (`face_front`, `relax_tpose`, `brighten_person`).
   With a known skeleton (`blender_people.bones_of`, the 19 Quaternius people) they go through `animate_person` like a generic guest, on
-  `blender_build.ModelRig`: every animation, look, walk; hands stop at the measured head (`_hands_off`; `SWAP` for high heads), feet on the floor. No
+  `blender_build.ModelRig`: every animation, look, walk; hands stop at the measured head (`_hands_off`, smoothed by `ease_hands`; `SWAP`), feet on the floor. No
   skeleton (43): the whole body moves (`whole_body`). Other skeletons play their own clips (`play_clips`). Models `FROZEN` in a pose are
   never picked unless named; an actor whose model isn't `LIVING` (a wall) keeps `still`.
 - Guests never snap round: `blender_people.Turn` eases (0.4-0.9 s, the short way), except as they come on or after a hug / fall.

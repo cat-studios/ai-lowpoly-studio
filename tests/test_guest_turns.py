@@ -81,14 +81,34 @@ class Skeletons(unittest.TestCase):
 
     def test_swapped_gestures_exist(self):
         import catalog
-        self.assertEqual(set(P.SWAP) | set(P.SWAP.values()) - set(catalog.BUILTIN_ANIMS), set(P.SWAP))
-        self.assertFalse(set(P.SWAP) & set(P.SWAP.values()))
+        swap = {**P.SWAP, **P.SWAP_ALL}
+        self.assertLessEqual(set(swap) | set(swap.values()), set(catalog.BUILTIN_ANIMS))
+        self.assertFalse(set(swap) & set(swap.values()))
 
     def test_fingers(self):
         self.assertEqual(P.finger_of("Pinky2.R"), ("Little", "R"))
         self.assertEqual(P.finger_of("Fingers.L"), ("Middle", "L"))
         for n in ("Index3.L_end", "Index4.L", "Wrist.L", "MiddleHand.L"):
             self.assertIsNone(P.finger_of(n))
+
+
+class Eased(unittest.TestCase):
+    """A hand kept out of the head: nothing lost, no jump, nothing over a cut, any frame rate."""
+    FIX = {f: (0.6, 0, 0, 0, 0, 0) for f in range(20, 26)}
+
+    def test_no_jump_and_never_less(self):
+        out = P.eased(self.FIX, {1}, 60, 3)
+        row = [out.get(f, (0,))[0] for f in range(1, 61)]
+        self.assertLess(max(abs(b - a) for a, b in zip(row, row[1:])), 0.1)
+        self.assertTrue(all(out[f][0] > 0.599 for f in self.FIX))
+        self.assertEqual((min(out), max(out)), (14, 31))
+
+    def test_stops_at_a_cut(self):
+        out = P.eased(self.FIX, {1, 20, 26}, 60, 3)
+        self.assertEqual(sorted(out), sorted(self.FIX))
+
+    def test_a_storyboard_keeps_the_exact_ones(self):
+        self.assertEqual(P.eased(self.FIX, {1}, 60, 0), self.FIX)
 
 
 class Picked(unittest.TestCase):
