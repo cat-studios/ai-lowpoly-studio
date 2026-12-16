@@ -1320,7 +1320,7 @@ SKIRT_HANDS = (0.04, 0.36, 0.0, 0.0)
 CLOSE_CAMS = {"closeup", "dramatic", "pov"}
 CLOSE_SIZE = 0.33         # the share of the dance these cameras get: at full size the head drifts about the frame
 STILL_CAMS = {"macro", "selfie"}      # ... but here even that rocks the room behind her eyes, or her phone hand in the frame
-CALM_SIZE = 0.5           # calm and deadpan kinds: alive, but not cheerful (the user's ruling, 2026-12-17: never standing still)
+CALM_SIZE = 0.5           # calm and deadpan kinds: alive, but not cheerful
 SIZE_EASE = 0.5           # seconds from one size to the next inside a line (the camera may glide there, not cut)
 STILL_FACES = {"sad", "scared", "angry"}
 
@@ -1347,7 +1347,8 @@ def _dance(si):
     if line[0] not in _DANCE:
         shots, first = [SHOTS[k] for k in line], SHOTS[line[0]]
         still = not _DANCE["video"] or any(
-            s.get("big") or {s.get("expression"), ANIM_EXPR.get(s.get("action"))} & STILL_FACES for s in shots)
+            s.get("big") or s.get("deadpan")
+            or {s.get("expression"), ANIM_EXPR.get(s.get("action"))} & STILL_FACES for s in shots)
         happy = _DANCE["video"] == 1.0 and first.get("expression") == "happy" and speaker_of(first) == PRIMARY \
             and not HELD & set(line) \
             and not any(math.hypot(x - g["p0"].x, y - g["p0"].y) < r + 0.55          # her arms are wide
