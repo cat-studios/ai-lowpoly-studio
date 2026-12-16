@@ -391,7 +391,7 @@ OTHERS = ((catalog.PERSON_WORDS | direct_lines.ROLE_PEOPLE | actors.FEMALE_WORDS
           - set("she her miss human humans people crowd fan fans delivery".split()))         # who "she" can be
 # a capitalised word is a person when it's one of these, one of the script's speakers or guests, or a character / actor
 # of yours (Paris, Monday, TikTok and "the Mega-Monster Masher" aren't) ...
-FIRST_NAMES = {n.title() for n in actors.FEMALE_NAMES} | {"Pip"}
+FIRST_NAMES = {n.title() for n in actors.FEMALE_NAMES} | {"Pip", "Kim"}
 # ... or when it does what people do ("Zorbla texted.", "Zorbla is my neighbour")
 NAMED = re.compile(r"(?<![\w'-])(?<!\b[Aa] )(?<!\b[Aa]n )(?<!\b[Tt]he )([A-Z][a-z]+) (?:texted|texts|called|calls|said|says|told|"
                    r"tells|asked|asks|wrote|writes|laughed|laughs|smiled|smiles|(?:is|was) (?:my|our))\b")
@@ -696,8 +696,8 @@ def _draft(url, model, system, user, temperature, lines, others, character):
 
 
 def their_sounds(lines, others):
-    """A co-star who got no line at all, while lines without a name end in their sound ("It started as bread with sugar
-    added, arf!", Rosie's "arrf" / "woof" from her profile): those lines are theirs, not the main character's."""
+    """A co-star who got no line at all, while a line without a name is only their sound ("Arf! Woof!", Rosie's from her
+    profile): that line is theirs. "She stared at me. Arf!" stays the main character's."""
     def flat(w):
         return re.sub(r"(.)\1+", r"\1", w.lower())
     for o in others:
@@ -706,8 +706,8 @@ def their_sounds(lines, others):
         sounds = {flat(w) for w in re.findall(r'["\u201c]([A-Za-z]+)["\u201d]', str(o.get("about") or ""))}
         for i, ln in enumerate(lines):
             head, text = re.match(r"^((?:\[[^\]]*\]\s*)*)(.*)$", ln).groups()
-            end = re.search(r"(?:^|[,.!?]\s*)([A-Za-z]+)[.!?]*$", text)
-            if end and flat(end.group(1)) in sounds and not re.match(r"[A-Za-z][\w ]{0,30}:\s", text):
+            said = re.findall(r"\w+", text)
+            if said and all(flat(w) in sounds for w in said):
                 lines[i] = f"{head}{o['name']}: {text}"
     return lines
 

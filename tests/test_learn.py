@@ -75,16 +75,15 @@ class Choosing(unittest.TestCase):
 
 
 class AutoPick(unittest.TestCase):
-    def test_ranked_kinds_uses_the_numbers(self):
+    def test_the_numbers_pick_the_kind(self):
         with mock.patch.object(learn, "cfg", return_value=CFG), \
                 mock.patch.object(learn, "model", return_value=learn.lifts(ROWS) + (True,)):
-            order = autopick.ranked_kinds(["what_if", "top_five"], [], rng=random.Random(0))
-        self.assertEqual(order[0], "top_five")
+            got = [autopick.pick_kind(["what_if", "top_five"], [], rng=random.Random(n)) for n in range(20)]
+        self.assertGreater(got.count("top_five"), 10)
 
-    def test_ranked_kinds_variety_without_numbers(self):
+    def test_variety_without_numbers(self):
         with mock.patch.object(learn, "model", return_value=({}, 0, False)):
-            order = autopick.ranked_kinds(["what_if", "top_five"], ["top_five"], rng=random.Random(0))
-        self.assertEqual(order[0], "what_if")          # least used lately first
+            self.assertEqual(autopick.pick_kind(["what_if", "top_five"], ["top_five"]), "what_if")
 
 
 if __name__ == "__main__":

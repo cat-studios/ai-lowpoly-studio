@@ -819,6 +819,8 @@ class ModelRig(VRoidRig):
         self.arm_down = {s: (at["forearm" + s] - at["arm" + s]).rotation_difference(Vector((0, 0, -1))) for s in "LR"}
         self.hip_h = at["legL"].z
         self.thigh, self.shin = (at["kneeL"] - at["legL"]).length, (at["footL"] - at["kneeL"]).length
+        self.high_head = at["head"].z - at["armL"].z > blender_people.HIGH_HEAD * 2 * (at["forearmL"] - at["armL"]).length
+        self.way_out = {}                    # side -> which way that hand was kept out of the head in the last frame
         self.face_now, self.hand_now, self.keys, self.fingers = {}, {}, {}, {"L": [], "R": []}
         for b in arm.data.bones:             # they curl like hers (flat hands on the end of a bent arm read as paddles)
             f = blender_people.finger_of(b.name)
@@ -827,25 +829,109 @@ class ModelRig(VRoidRig):
                 along = (m.to_3x3() @ Vector((0, 1, 0))).normalized()
                 self.fingers[f[1]].append((f[0], arm.pose.bones[b.name], m.to_quaternion(), along.cross(Vector((0, 0, -1)))))
         self.springs = types.SimpleNamespace(step=lambda p, fr: None)
+        self.low = [(self.pb[n + s], r * tall) for s in "LR" for n, r in (("knee", 0.03), ("leg", 0.07))]
+        self.to_root = to_root
+        self.solid, self.palms, self.soles = self._solids()             # (low: a joint's height on the floor)
         self.shadow = make_shadow(0.34)
         self.hand = (arm, (self.pb.get("handR") or self.pb["forearmR"]).name)
         self.aim_head, self.aim_chest, self.aim_body = (empty(f"aim_{n}", root, (0, 0, tall * z))
                                                         for n, z in (("head", 0.9), ("chest", 0.72), ("body", 0.55)))
+
+    def _solids(self):
+        """What the hands may not go into, and the hands: [(bone, planes round its points)] for the head and neck (their
+        own measured shape, hair and hat too), {side: [(bone, points)]},
+        {side: the foot's points}; all in the skeleton's rest space."""
+        import numpy as np
+        pts = {}
+        for o in self.root.children_recursive:
+            if o.type != "MESH":
+                continue
+            names, m = {g.index: g.name for g in o.vertex_groups}, self.arm.matrix_world.inverted() @ o.matrix_world
+            for v in o.data.vertices:
+                if v.groups:
+                    pts.setdefault(names[max(v.groups, key=lambda g: g.weight).group], []).append(m @ v.co)
+        # a plane against the outermost point in each of 200 directions (bmesh's convex hull came out broken on two heads)
+        z = 1 - (np.arange(200) + 0.5) / 100
+        turn, flat = np.arange(200) * math.pi * (3 - 5 ** 0.5), np.sqrt(1 - z * z)
+        up = np.array(self.to_root.inverted().to_3x3() @ Vector((0, 0, self.unit)))
+        ways = np.stack([flat * np.cos(turn), flat * np.sin(turn), z], axis=1)
+        self.under = ways @ up < -0.3
+        solid = [(self.pb[part], np.column_stack([ways, -(np.array(pts[self.pb[part].name]) @ ways.T).max(axis=0)]))
+                 for part in ("head", "neck") if self.pb[part].name in pts]
+        palms = {}
+        for side in "LR":
+            hand = self.pb.get("hand" + side)
+            palms[side] = [(pb, np.array([(*v, 1.0) for v in pts[pb.name]]))
+                           for pb in ([hand, *hand.children_recursive] if hand else []) if pb.name in pts]
+        return solid, palms, {s: np.array([(*v, 1.0) for v in pts.get(self.pb["foot" + s].name) or [(0, 0, 0)]]) for s in "LR"}
+
+    def _swing(self, pb, q):
+        """Turn a bone by q (skeleton space) about its own joint."""
+        now = self._posed(pb)
+        at = Matrix.Translation(now.translation)
+        pb.matrix_basis = Matrix()
+        pb.matrix_basis = self._posed(pb).inverted() @ (at @ q.to_matrix().to_4x4() @ at.inverted() @ now)
+
+    def _hands_off(self, side, fr):
+        """A hand that would be inside the head stops in front of it: the poses are measured on her, and these people have
+        other heads and arms (a facepalm ended 5-7 cm inside all of them, 2026-12-16)."""
+        import numpy as np
+        gap, moved, last = 0.01 / self.unit, False, self.way_out.pop(side, None)
+        for k in range(16):
+            deepest = None
+            for bone, planes in self.solid:
+                back = bone.bone.matrix_local @ self._posed(bone).inverted()
+                for pb, co in self.palms[side]:
+                    at = co @ np.array(back @ self._posed(pb) @ pb.bone.matrix_local.inverted()).T
+                    d = at @ planes.T
+                    out = d.max(axis=1)                  # how far outside each point is (less than 0 = inside)
+                    i = int(out.argmin())
+                    if out[i] < gap and (deepest is None or out[i] < deepest[0]):
+                        p = back.inverted() @ Vector(at[i][:3])
+                        # out in front or beside, never under the chin; the way of the last frame if that's nearly as
+                        # near (it flipped from one side of the nose to the other: the hand popped 10 cm)
+                        way = d[i] if last is None or k > 5 else d[i] + 0.05 / self.unit * (planes[:, :3] @ last)
+                        j = int(np.where(self.under, -np.inf, way).argmax())
+                        deepest = out[i], p, back.inverted().to_3x3() @ Vector(planes[j][:3]), d[i][j], planes[j][:3]
+            if not deepest:
+                break
+            pb = self.pb[("forearm", "arm")[k % 2] + side]
+            joint, (_, p, n, d, last) = self._posed(pb).translation, deepest
+            self._swing(pb, (p - joint).rotation_difference(p + n * (gap * 1.1 - d) - joint))
+            moved = True
+        if moved:
+            self.way_out[side] = last
+            for part in ("arm", "forearm"):
+                self.pb[part + side].keyframe_insert("rotation_quaternion", frame=fr)
 
     def _posed(self, pb):
         """The bone's matrix in the skeleton as keyed just now (Blender's own is a frame behind)."""
         m = pb.bone.matrix_local @ pb.matrix_basis
         return self._posed(pb.parent) @ pb.parent.bone.matrix_local.inverted() @ m if pb.parent else m
 
+    def _foot(self, side):
+        """Where the shin takes the foot."""
+        shin = self.pb["knee" + side]
+        return self._posed(shin) @ shin.bone.matrix_local.inverted() @ self.pb["foot" + side].bone.matrix_local
+
     def write(self, p, fr):
         super().write(p, fr)
+        if abs(p.get("pitch", 0.0)) < 0.3 and abs(p.get("roll", 0.0)) < 0.3:       # standing, kneeling, sitting: on the floor
+            hp = self.pb["hips"]
+            sunk = max(z - (self.to_root @ self._posed(pb)).translation.z for pb, z in self.low)
+            for side in "LR":
+                m = self.to_root @ self._foot(side) @ self.pb["foot" + side].bone.matrix_local.inverted()
+                sunk = max(sunk, -float((self.soles[side] @ m[2]).min()))
+            if sunk > 0:
+                hp.location += self.rest["hips"].inverted() @ Vector((0, 0, sunk)) / self.unit
+                hp.keyframe_insert("location", frame=fr)
         for side in "LR":                    # these feet don't hang on the shins (they were made for IK): taken along
-            foot, shin = self.pb["foot" + side], self.pb["knee" + side]
-            want = self._posed(shin) @ shin.bone.matrix_local.inverted() @ foot.bone.matrix_local
+            foot, want = self.pb["foot" + side], self._foot(side)
             foot.matrix_basis = Matrix()
             foot.matrix_basis = self._posed(foot).inverted() @ want
             foot.keyframe_insert("location", frame=fr)
             foot.keyframe_insert("rotation_quaternion", frame=fr)
+            self._hands_off(side, fr)
 
 
 def pick_model():

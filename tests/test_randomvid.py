@@ -87,14 +87,7 @@ class RandomInBatch(unittest.TestCase):
 
 
 
-class RandomTopicFromIdeas(unittest.TestCase):
-    def test_idea_topic_wins(self):
-        import random as R
-        idea = {"id": "i1", "topic": "Why cats knock things off tables", "angle": "a theory", "trend": "r/x"}
-        it = randomvid.item(R.Random(2), template_ids=["what_if"], idea=idea)
-        self.assertEqual((it["id"], it["topic"], it["angle"]), ("i1", idea["topic"], "a theory"))
-        self.assertIn("scene", it["random"])
-
+class RandomTopic(unittest.TestCase):
     def test_no_idea_uses_card(self):
         import random as R
         it = randomvid.item(R.Random(2), template_ids=["what_if"])

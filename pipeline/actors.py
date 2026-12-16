@@ -47,13 +47,13 @@ MALE_WORDS = set("""dad father papa daddy grandpa grandfather brother bro uncle 
 groom son king prince wizard waiter actor mr sir he him male boyfriend dude lad fella mister""".split())
 # first names that say it too: the coin toss gave Mark a woman's voice and Noelle a man's (2026-12-16)
 FEMALE_NAMES = set("""alice alyson amy anna anne barbara becky betty brenda carol chloe clara debbie diane donna dorothy ella emily emma
-fiona gina hannah helen jane janet jen jennifer jenny jess jessica julia julie karen kate katie kelly kim laura linda
+fiona gina hannah helen jane janet jen jennifer jenny jess jessica julia julie karen kate katie kelly laura linda
 lisa lucy luna maria martha mary megan mia mina molly nancy nina olivia pam rachel rosie sally sandra sara sarah
 sharon sophie stacy susan tina vicky wendy zoe noelle susie
 """.split())
-MALE_NAMES = set("""adam alex andrew ben bernard bjorn bob brian carl charlie chris dan daniel dave david eli elias ethan finn frank fred gary george
-greg harry henry jack jake james jasper jeff jim joe john josh kenji kevin kris leo liam luke marco marcus mark matt mathew
-matthew max merlin mike nick oliver oscar paul pete peter phil remy rob robert ryan sam sean simon steve ted tim toby tom tony
+MALE_NAMES = set("""adam andrew ben bernard bjorn bob brian carl dan daniel dave david eli elias ethan finn frank fred gary george
+greg harry henry jack jake james jasper jeff jim joe john josh kenji kevin leo liam luke marco marcus mark matt mathew
+matthew merlin mike nick oliver oscar paul pete peter phil remy rob robert ryan sean simon steve ted tim toby tom tony
 victor walter will
 """.split())
 CHILD_WORDS = set("kid kids child children baby toddler little tiny boy girl son daughter".split())
@@ -260,6 +260,7 @@ def imported_def(actor):
     d = imported.model_def(actor.get("model_id", ""), kind="actor_" + actor["id"], looks=actor.get("role", ""))
     if d:
         d["person"] = True                        # p_model lowers the arms of a T-posed person model
+        d["still"] = imported.category_map().get(actor.get("model_id")) not in imported.LIVING    # a table, a wall
     return d
 
 
@@ -343,8 +344,8 @@ def writer_note(ids):
         return "; ".join(bits)
     who = " | ".join(one(a) for a in picked)
     return ("Regulars of the show who come back in these videos - use ALL of them: " + who + ". Bring each one in "
-            "with [+id enter] (that exact id) on their first line, give each at least one line of their own as "
-            "'Name: ...', and keep them in character.")
+            "with a + and their exact id ([+<their id> enter]) on their first line, give each at least one line of their own "
+            "(every line they say starts with their name and a colon), and keep them in character.")
 
 
 HISTORY_KEEP = 4

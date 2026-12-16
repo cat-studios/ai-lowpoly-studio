@@ -284,7 +284,8 @@ never.
   - **Rigged model** - a VRoid character like the main ones: **📤 Upload a VRoid model (.vrm)** and it walks, talks
     with its mouth and faces, and poses like the catgirl. Best for regulars.
   - **Imported model** - any of your imported models; one with a skeleton (the Men, Women and Modular Men packs) moves
-    like any other guest: every gesture, walking, looking at whoever talks. Without one only the whole body sways. They're lit like her so they don't look dark next to her.
+    like any other guest: every gesture, walking, looking at whoever talks. Without one only the whole body sways (a thing, like a table, keeps still).
+    Figures frozen in a pose (sitting, running, walking, picking up) are only used when the script names that model. They're lit like her so they don't look dark next to her.
   Tick **⭐ Regular** to offer them in Create's ✍ Script panel; give them a personality, a catchphrase and a running gag, and
   the writer brings those back (it remembers what they said last time). **🎭 Guests** on the Videos page keeps a
   person from a video as an actor.
@@ -540,7 +541,13 @@ side so you see the arm and the thing.
     (Business Man for money, Beach Dude for the ocean, the construction worker for buildings, the dragon for myths...),
     and ONLY when one fits - otherwise nobody. Your models play only people their role is about ("+builder" is your
     construction worker; a plain "man" or "worker" never is); everyone else is a generic actor;
-  - pick the kind of video used least lately, so it isn't What if every time;
+  - take the kind of video made least lately (videos still waiting to render count too), then an unused idea that suits
+    that kind, or, when none does, one of the kind's own topics (about one video in four; one it hasn't had yet); and of
+    the three scripts render the best story (between two equally good ones, the kind that came up least). Ideas you wrote
+    yourself, or had titles made for, keep their kind. Serious topics never get a funny or made-up kind.
+    Duo vibe and Couch date need *Another main character joins, in %* above 0 (a Conversation can also be with a regular);
+  - use **Big sentence text** for nearly every second video (not in brain rot mode, and not for kinds built on their own
+    on-screen text: POV, Talk show, Talk to you, Party chaos, Gadget story);
   - use a set you already have that fits the place most of the time (*New set, in %*).
   - Before rendering, a quick-facts / how-it-works / myth / deep-theory video has its facts checked on Wikipedia,
     and a wrong line is rewritten (or left out).
@@ -671,7 +678,7 @@ with walks over and they hug (a co-star or anyone brought in with `+name`). With
 arms to you and hugs the viewer.
 
 ### Big sentence text
-✏️ Edit → Text → **Big sentence text** (one tick per video, off by default) swaps the captions for whole sentences that
+✏️ Edit → Text → **Big sentence text** (one tick per video; off in videos you make, on in about every second auto-made one) swaps the captions for whole sentences that
 build up word by word as she says them:
 - key words in colour, and one big last word that slams in; on the twist it's a red stamp;
 - a quick silent transition after every sentence: a smear through dark, or falling blocks into a new place;

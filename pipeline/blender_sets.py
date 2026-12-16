@@ -593,8 +593,9 @@ def p_model(r, p, d):
         BM.recolour_like(objs, PROJECT / d["colours_of"])
     clips = [a.name for a in _bpy.data.actions if a.name not in had]      # this model's own animation clips
     if d.get("person"):                          # a person: facing the camera, and arms down from a T-pose
-        BM.face_front(objs)
-        BM.relax_tpose(objs)
+        if not d.get("still"):
+            BM.face_front(objs)
+            BM.relax_tpose(objs)
         BM.brighten_person(objs)                 # her flat cartoon light, not the set's sun alone
     box = BM.bounds(objs)
     if box is None:                              # nothing usable in the file: a plain stand-in
