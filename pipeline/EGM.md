@@ -160,6 +160,7 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 **Posting**
 
 - Postiz posts are always drafts [postiz.py:draft].
+- Post texts and auto-made titles don't tell the ending: the AI gets the opening, its answer is checked against the rest [llm_writer.py:split_ending, no_spoilers].
 - TikTok only gets inbox drafts [ttpost.py:post].
 - A private YouTube video is never announced on Discord, and Discord mentions are off [ytpost.py:tell_discord].
 - YouTube uploads stop when the quota (Pacific day) runs out [ytpost.py:post].
