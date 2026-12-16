@@ -4285,20 +4285,83 @@ rendered in production). Replaces `TOP` / `LOW_TOP` of the section "Big sentence
 - Not covered: the sparkle's flying specks can cross a face for a few frames. The falling blocks of a place change cover everything.
 
 ## POV stays in your eyes, the pat is on your head (2026-12-16, the user: "should be in pov style but has the camera changing,
-like pov style being patted on the head"; `tests/test_reel_styles.py`; the user's own script directed and rendered in dev, NOT
+like pov style being patted on the head"; `tests/test_reel_styles.py`, `tests/test_pov_camera.py`; the user's own script directed and rendered in dev, NOT
 yet in production). Replaces "POV only every other line" of 2026-12-11.
 - Template `pov`: every shot is the `pov` camera. `autodirect.direct` locks it like selfie and once more after `trips` (a fall
-  too: you look down at her on the floor, checked in stills); only the script's own `[cutaway:]` / `[show:]` leave it. No recap
+  too: you look down at her on the floor, checked in stills); only the script's own `[cutaway:]` / `[show:]` / `[frame:]` leave it. No recap
   cutaways, no AI scene / cast guesses (make_web), no cat shots of its own (pet), no bookends, and `review.fix_plan` never swaps a
   POV shot's camera. Jumps become celebrate (Blender lifts the camera to 2.2 m for a jump). Holding things works in POV (mug, cat:
   stills), so `NO_HOLD_CAMS` lost it.
-- `blender_build`, the `pov` branch of the camera loop: `pov_near` eases her closer (`POV_NEAR` for a pat, `POV_SOFT` on sad /
-  blush / heart lines) and carries on over the cuts; the view breathes (lens shift 0.4 %) and dips with each pat (`TRACKS[..]["pat"]`
-  = how far down the arm really is, so it follows any spring). `pov_up`: she hops = the camera rises first; the camera itself is
-  0.3 higher (its old height was her skirt's hem).
-- `pat`: the arm goes over your head (`pat_up` / `pat_down`; it was a wave at her chest), 0.8 s a pat, head down to you. 8 arm
-  candidates rendered; more twist (rot -1.0) was centred better but went 7 cm into her head (clipcheck).
+- A second person: the lock drops `both` / `pair` / `stroll` / `talk_to` (a two-shot stood 4 m away, talking to the guest was her
+  profile). The camera always stands in front of HER and turns to whoever speaks; they face you (`pov_eyes`).
+- `blender_build`, the `pov` branch of the camera loop (also for a quake's shake; `glide` is ignored): `pov_near` eases her
+  closer (`POV_NEAR` for a pat, `POV_SOFT` on sad / blush / heart lines) and carries on over the cuts; the view breathes (lens
+  shift 0.4 %), looks up 10 % while she is near and dips 6 % with each pat (`TRACKS[..]["pat"]` = how far down the arm really is, so
+  it follows any spring). `pov_up`: she hops or floats = the camera goes up with her, a moment ahead; the camera itself is 0.3
+  higher (its old height was her skirt's hem).
+- `[pat]` on a POV shot plays `animlib.POV_PAT`: her palm comes down and grows at the top of the frame, rests, goes up, about one
+  a second. From any other camera that arm crosses her eyes, so there it's the old `pat`. The first try kept the hand above the frame:
+  only a forearm was seen. 32 held poses rendered; the arm further back (-1.9), or her head further down (`head_down`), put the
+  forearm 7-10 cm into her head. `clipcheck.py` films from `medium`: set its camera to `pov` to check this one.
+- No "Dark flash between lines" (`flash_times`) in a POV video: the camera doesn't change there.
 - `[sad]` with happy words: `[sad]`, `[angry]`, `[scared]`, `[surprised]` are an action AND a face, `parse_directions` only set the
   action, the face came from the words ("nya" = happy). Every kind of video. Now the bracket sets both; a second word still wins.
 - End card, every video: `run_episode.end_card_y` = the middle, else the nearest height clear of every face (`text_boxes`).
   An eye close-up has no room: it stays in the middle.
+
+## Make it better keeps the brackets (2026-12-16, the user: "when I did the fix script at the bottom, the brackets got
+removed"; `tests/test_script_fix.py` `Brackets`, with their two real cases; run live with gemma3:12b in dev; NOT yet used in
+production)
+- gemma3:12b gave all 11 lines back word for word without one bracket; `improve` only asked it to keep them. Now
+  `script_fix.keep_brackets` acts ONLY when the answer lost them wholesale (the script had directions on 3+ lines, the answer on
+  under a third as many); any other answer is left exactly as the model wrote it. The first version restored line by line and
+  guessed what the note meant: texts, fire and hats the note had taken out came back.
+- Then: the same line (`SAME`, words in order: "nest" -> "pile") gets its directions back; a really rewritten one a mood / action /
+  camera at most, and only with equal line counts. Never what the note takes out (`_unwanted`: the kind by its everyday names,
+  `CALLED`, or the thing), nor someone / something the new words don't name any more. "Mom:" only when she's still in the rest.
+- "It's missing brackets" couldn't work (the prompt said "No new kinds of brackets"). A note about brackets, expressions, actions,
+  cameras... or a script without any: the prompt offers `llm_writer.STORY_WORDS` (the story writer's own list). Still none =
+  `_directions` asks for {line number: one word} as JSON; still none = a plain message, the script unchanged (a rewrite that
+  also followed another wish in the note is kept).
+- Looked at and left alone: `review_script`, `polish_script`, `factcheck.fix_lines` keep each line's brackets in code; the story
+  editor's rewrite (`story_editor.edit`) kept 11 of 11 both times it ran in production.
+- Known: "take the mom out" of a short script can still end in "only gave 3 usable lines back" (under 60 % of the lines).
+
+## One pigeon, in pigeon colours (2026-12-15, the first production run of the flying models, `zz_test_pigeon`: a golden
+pigeon flew past a grey block one, and from a script it never came back; `tests/test_blocky_models.py` OneBird, Drawing,
+FromAScript; dev render `zz_check_three`)
+- `model3d.draw`: "in the most typical, instantly recognisable real-life colors of a <name>" ("natural colors" made a
+  fire hydrant sand-coloured), or "in exactly the colors named" when the name or looks have
+  a `propwords.COLOURS` word (not the thing's own name: an orange). "Solid bright color" alone drew a golden pigeon.
+- `resolve_cast` makes the standing one first; `flying_def(like=its def)` gives the flying one `colours_of` (the standing
+  model's file). `blender_models.recolour_like` swaps its texture colours while loading (`model3d.like_colours`: small
+  colours such as a beak go to their nearest, the rest becomes the big colour of the same brightness), so a flying model
+  made earlier in other colours fits too. The standing one isn't a blocky made model = no flying copy: one look for both.
+- `tidy_events`: a thing is gone after `fly_by` / `fling`, so it may appear again. People (they run in) unchanged.
+- The "ComfyUI too slow" drawing took 421 s (normal 16-45): 305 s on its text step, until about when Ollama's 5-minute
+  keep-alive ended for gemma3:12b (8 GB), with other Blender renders on the card; gemma alone only makes it 26 s instead
+  of 16. `model3d.free_card` lets go of this PC's Ollama models before a drawing; a job nobody waits for any more is
+  cancelled (`comfy.cancel`: it drew on for two more minutes). One slow drawing no longer ends 3D models for the render,
+  a second one or a TRELLIS timeout does. The 300 s stayed.
+- `--no-render` makes no new models either (`MAKING["off"]`).
+- Round 4: a colour named for a part ("a rooster with a red comb", the judge's "orange beak") leaves the rest in its
+  real-life colours; a made-up one for the thing itself ("a purple pigeon", `UNREAL`) is for all of it, legs
+  and feet said too, or they came out red on some seeds (`model3d.colours_asked`). "A white rooster" keeps its red comb.
+- `+pigeon` and `+flying_pigeon` in one script are one bird: the flying name is resolved last, `like` the other one's def.
+- Shapes saved because 3D couldn't be made just then get two more tries: two later renders ask `made_3d` again
+  (`propgen.made_after_all`), linked like Make it real 3D. Nothing is used up by previews, passes over a finished render,
+  a reached cap, a second use in one render, or ComfyUI being off. A refusal, ✅ and "Use the shapes again" end it.
+  Props saved before this have no tries, and a prop already inside a saved set isn't asked for (only `design` asks).
+- Round 5: the tries left are in `assets/imported/want_3d.json` (beside `refused.json`, same helpers `_notes` / `_note`), not
+  in the prop: there they were in the picture's key, and a text-only re-render made every frame again. A prop with ✅, a
+  `form` or a `made` is the user's choice and is never asked for ("Use the shapes again" sets `form: "3d"` when there was none).
+  After the minutes a model takes, the prop is read from disk again and only `made` changes (`made_after_all`, `make_real`):
+  a ✅ or height set meanwhile was lost. No picture model answering (`_can_check`) uses up no try either.
+- `model3d.SPECIES`: a "blue whale", "red panda", "black widow" is a kind of animal, not a colour somebody asked for. A list,
+  since nothing else tells them from "a white rooster". "Legs and feet" only for animals that have them.
+- Round 6: the model stays in the Made 3D pack, so `imported.match` brought it back for a ✅ / `form` prop before the library was
+  looked at. `imported_def`, `flying_def` and `castcards` now ask `shapes_chosen` (by the model's name and the asked one; a
+  later Make it real 3D = `made` wins again). Not changed: a video or set that has the model saved in it, as it may be a pick
+  made on that video's cards. A note that can't be written is logged, and the prop is saved before it.
+- Round 7: where only the model counted before, the prop you chose counts now: `[show: x]` (before an explainer is designed),
+  `story_editor.in_library`, a set's small things (`set_bases._Picker`, `design=False`).

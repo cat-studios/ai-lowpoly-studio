@@ -480,7 +480,7 @@ class _Picker:
 
     def get(self, kind, looks="", design=True):
         """(prop kind for the recipe, its custom def or None, width) - or (None, None, 0). design=False: only a
-        built-in prop or an imported model (the AI's made props are kept for the hero spot)."""
+        built-in prop, an imported model or your own ✅ prop (the AI's other made props are kept for the hero spot)."""
         kind = propgen.slug(kind or "")
         if not kind:
             return None, None, 0.0
@@ -492,7 +492,7 @@ class _Picker:
             return "imp_" + kind, real, float(real.get("width") or 1.0)
         if real:
             self.log(f"[set] '{kind}': the imported one is from another pack ({real.get('pack')})")
-        if not design:
+        if not design and not propgen.shapes_chosen(kind):
             return None, None, 0.0
         import comfy                     # colour NAMES: the look check marked a prop down for "missing #ffd36b"
         cols = ", ".join(dict.fromkeys(comfy.colour_word(self.pal[k]) for k in ("accent", "accent2", "trim", "wood")

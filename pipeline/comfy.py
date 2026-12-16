@@ -191,7 +191,19 @@ def txt2img(url, prompt, model, width=512, height=512, steps=20, cfg=6.5, seed=N
             if state.get("completed"):          # finished but saved no picture: don't wait out the timeout
                 raise RuntimeError("ComfyUI finished without making a picture")
         time.sleep(1.0)
+    cancel(url, pid)
     raise TimeoutError("ComfyUI took too long")
+
+
+def cancel(url, pid):
+    """Take back a job nobody waits for any more: it kept the card busy and everything after it waiting."""
+    for path, body in (("/queue", {"delete": [pid]}), ("/interrupt", {"prompt_id": pid})):
+        try:
+            req = urllib.request.Request(url.rstrip("/") + path, json.dumps(body).encode(),
+                                         {"Content-Type": "application/json"})
+            urllib.request.urlopen(req, timeout=10).close()
+        except Exception:
+            pass
 
 
 SPRITE_PROMPT = ("{looks}, a single {name}, the whole object fully visible and centered with space around it, "
