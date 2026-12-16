@@ -37,6 +37,47 @@ LIGHT = {"day": "day", "sunny": "day", "morning": "day", "sunset": "sunset", "go
          "night": "night", "starry": "night", "stormy": "night", "dawn": "sunset", "foggy": "sunset", "rainy": "sunset",
          "snowy": "day"}
 STYLES = ["base", "palette", "judged"]      # the set style is a random pick of the three, as in the browser
+# What a kind is about when no unused idea suits it (videos made without you: weekly.pick). The news is rarely about a sofa.
+# Only the title prompt's hint and no topic gave science questions ("How stressed are you? How do stars die?", 2026-12-16).
+# shortcut: picked at random, so a topic can come back within days; when that shows, add more or let ideas.invent fill it.
+KIND_TOPICS = {
+    "talk_to_you": ["a long tiring day", "not being able to sleep", "Sunday evening dread", "feeling lonely tonight", "a nervous first date",
+                    "overthinking everything", "a bad hair day", "being bored at work", "exam stress", "missing someone",
+                    "too many unread messages", "feeling behind in life", "a small win today", "social battery empty"],
+    "duo_vibe": ["a night out with your bestie", "one more drink", "dancing at 3 am", "texting your ex", "a dare gone wrong",
+                 "getting lost together", "matching tattoos", "the pep talk in the bathroom", "late night snacks", "a terrible idea",
+                 "stealing each other's clothes", "singing badly in the car", "waiting for the last bus", "secrets between friends"],
+    "couch_date": ["sharing one blanket", "choosing a movie for an hour", "the last slice of pizza", "cold feet on the sofa",
+                   "who moved first", "falling asleep mid movie", "a fight over the remote", "cuddling in a heatwave", "naming the sofa pillows",
+                   "stolen hoodies", "staring without blinking", "a theory about cuddles", "snacks between the cushions", "a rainy evening in"],
+    "party": ["pizza", "birthday cake", "fireworks", "champagne", "popcorn", "karaoke", "beer", "pancakes", "Halloween costumes", "confetti",
+              "ice cream", "April Fools' Day", "board games", "hot dogs"],
+    "walk_talk": ["queuing for coffee", "sleeping with an alarm clock", "wearing socks", "selfies", "office meetings", "ironing shirts",
+                  "keeping receipts", "gyms", "high heels", "small talk", "supermarket trolleys", "buying bottled water", "neckties", "umbrellas"],
+    "fake_lore": ["the garlic bread", "odd socks", "the office chair", "instant noodles", "the rubber duck", "bubble wrap", "the snooze button",
+                  "cheese puffs", "flip flops", "the paper clip", "energy drinks", "the traffic cone", "toast", "the shopping bag full of bags"],
+    "gadget_story": ["getting out of bed", "doing the dishes", "a tangled charger cable", "losing your keys", "folding laundry", "cold pizza",
+                     "a dripping tap", "opening a jar", "making the bed", "an itchy back", "burnt toast", "missing socks", "a loud neighbour",
+                     "wet umbrellas"],
+    "talk_show": ["don't laugh", "guess the sound", "finish my sentence", "would you rather", "two truths and a lie", "never have I ever",
+                  "rate my terrible snacks", "guess the smell", "the staring contest", "tongue twisters", "the worst excuse wins",
+                  "name that animal noise", "yes or no only", "draw it blindfolded"],
+    "pov": ["a puppy in a thunderstorm", "the new roommate", "a plant she forgot to water", "the last cookie in the jar", "a tired night guard",
+            "a lost tourist", "her alarm clock at 6 am", "a snowman in spring", "the first day at a new job", "a ghost in her flat",
+            "a goldfish with opinions", "the passenger who can't sleep", "a stray kitten in the rain", "the pizza delivery at midnight"],
+    "cosy_explainer": ["sleeping with your pet", "washing your pillow", "eating before bed", "showering every day", "the kitchen sponge",
+                       "leftovers in the fridge", "napping after lunch", "drinking coffee too early", "cleaning your phone", "houseplants in the bedroom",
+                       "walking barefoot at home", "changing the bed sheets", "chewing gum", "sharing food with your dog"],
+    "desktop": ["too many open tabs", "an update at the worst time", "a full recycle bin", "the forgotten password", "a frozen mouse pointer",
+                "low battery", "a messy desktop", "the loading bar stuck at 99%", "wifi gone", "autocorrect", "a pop-up that won't close",
+                "storage full", "the file named final final 2", "dark mode at midnight"],
+    "this_or_that": ["cats or dogs", "pizza or burgers", "tea or coffee", "sharks or crocodiles", "beach or mountains", "sleep or snacks",
+                     "flying or being invisible", "owls or eagles", "pancakes or waffles", "summer or winter", "octopuses or squids",
+                     "trains or planes", "early bird or night owl", "chocolate or cheese"],
+    "deep_theory": ["deja vu", "living in a simulation", "why we dream", "parallel universes", "the Fermi paradox", "free will",
+                    "what time really is", "the Mandela effect", "quantum immortality", "the ship of Theseus", "consciousness",
+                    "the edge of the universe", "false memories", "the Boltzmann brain"],
+}
 NEEDS_CO_STAR = {"conversation", "duo_vibe", "couch_date"}            # kinds a random video can't be: it has no co-star to talk to
 
 
@@ -50,21 +91,18 @@ def light_for(time_card):
     return next((LIGHT[w] for w in time_card.replace("-", " ").split() if w in LIGHT), "")
 
 
-def item(rng=random, template_ids=(), idea=None):
-    """One random video, as an idea for batch.py: picks the way the 🎲 card deck does. With `idea` (a fresh one from
-    the ideas DB - Reddit first) its topic replaces the topic card's and it is marked used."""
+def topic_for(kind, rng=random):
+    """A topic of the kind's own (KIND_TOPICS), else a topic card (real things any of the other kinds can do)."""
+    return rng.choice(KIND_TOPICS.get(kind) or CARDS["topic"])
+
+
+def item(rng=random, template_ids=()):
+    """One random video, as an idea for batch.py: picks the way the 🎲 card deck does."""
     pick = {k: rng.choice(v) for k, v in CARDS.items()}
     kinds = [t for t in template_ids if t not in NEEDS_CO_STAR]
     kind = rng.choice(kinds) if kinds else "what_if"
     lo, hi = lines_for(pick["length"])
-    idea = idea or {}
-    # an idea keeps the kind it was picked for: a random kind squeezed "Top 5 countries" into Fake lore (2026-12-11)
-    import templates
-    if idea.get("template") in templates.TEMPLATES and idea["template"] not in NEEDS_CO_STAR:
-        kind = idea["template"]
-    return {"id": idea.get("id"), "topic": idea.get("topic") or pick["topic"], "angle": idea.get("angle") or "",
-            "trend": idea.get("trend") or "", "titles": idea.get("titles") or [], "template": kind,
-            "starred": bool(idea.get("starred")),
+    return {"id": None, "topic": pick["topic"], "angle": "", "trend": "", "titles": [], "template": kind, "starred": False,
             "random": {"scene": pick["scene"], "tone": pick["tone"], "guest": pick["guest"], "time": pick["time"],
                        "length": pick["length"], "lines": [lo, hi], "light": light_for(pick["time"]),
                        "style": rng.choice(STYLES)}}

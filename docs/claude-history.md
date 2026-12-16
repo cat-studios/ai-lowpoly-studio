@@ -4480,6 +4480,18 @@ models must stay. (By styles they mean the kinds of video; looks were left alone
   - 60 random production topics: 3 silly (a painter's "chocolate" paint as Party chaos, two cyclones and station lights as Top 5).
     Simulated again (40 runs): most of one kind 4.2 -> 3.5, Talk show 0.6 -> 0.9, Conversation 0.9 -> 2.4, Big sentence text 19; but
     17.6 different kinds instead of 20.2: the price of only using a kind that fits.
+- **Kind first, topic second (same day; replaces topic first)**. Few news ideas suit a sofa, so the light kinds had almost vanished
+  (Duo vibe 0.1, Talk to you 0.2 in 40). `weekly.pick` now takes the kind made least lately, then the newest unused idea that suits it
+  (Reddit's first), else a topic from `randomvid.KIND_TOPICS` (14 for each picky kind). Only the kind's title hint and no topic gave
+  science questions (gemma3:12b: "How stressed are you? How do stars die?"). The ideas AI's own picky kind counts only when its words are in
+  the idea. The 🎲 cards only add a place, mood and time now. `spread_kinds`, `ranked_kinds` and `kind_rank` are gone (`pick_kind` still
+  asks learn.py).
+  - Idle rounds used the default guest / co-star chances first and the user's after that, so both counted; now only the user's. Kinds
+    that need company get a co-star, and are left out when there is none or the switch is at 0.
+  - Simulated (40 runs): 21 different kinds, most of one kind 2.0, least Talk show 1.6, Big sentence text 17. 75 % from an idea (was 100 %).
+    60 items: 3 silly (two cyclones as Top 5; a wolf and a game's frustration as Gadget story).
+  - `show_def`: a lone word the studio has no model for (cog, prism, lockpick, neuron) is asked of the AI instead of refused. gemma3:12b: yes
+    to those and binder, no to neural, ideal, promise, csv. Words like "next" and "words" are refused without asking.
 
 ## Her mouth opens with the sound again (2026-12-16)
 The user: "the mouth movement isn't as good as it was before the giant overhaul". Cause: the word-time lip sync of 12-15 00:32
