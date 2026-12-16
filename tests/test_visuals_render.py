@@ -132,7 +132,7 @@ class WriteBack(unittest.TestCase):
         self.assertEqual((got, ep["shots"][0]["visual"]["file"]), (disk, self.FILE))
 
     def test_odd_visuals_and_a_broken_file_never_end_a_render(self):
-        for odd in ("x", [1], None, {}):
+        for odd in ("x", [1], None, {}, pic(kind=["icon"]), pic(kind="number", file=["a"], word="none")):
             self.assertNotIn("visual_on", self.run_it({"shots": [{"line": "A volcano.", "visual": odd}]})[0]["shots"][0])
         ep = {"shots": [{"line": "A volcano.", "visual": pic()}]}
         with tempfile.TemporaryDirectory() as d, mock.patch.object(visuals, "draw", return_value=self.FILE), \
@@ -141,6 +141,20 @@ class WriteBack(unittest.TestCase):
             R.make_visuals(ep, Path(d) / "e.json")
             self.assertEqual((Path(d) / "e.json").read_text(encoding="utf-8"), "{half")
         self.assertIn("visual_on", ep["shots"][0])
+
+    def test_timing_that_fails_shows_nothing(self):
+        def half(shots):
+            shots[0]["visual_on"] = {}
+            raise TypeError("odd")
+        with mock.patch.object(visuals, "set_times", half):
+            ep, got = self.run_it({"shots": [{"line": "A volcano sleeps.", "visual": pic()}]})
+        self.assertNotIn("visual_on", ep["shots"][0])
+        self.assertEqual(got["shots"][0]["visual"]["file"], self.FILE)
+
+    def test_an_old_visual_on_goes(self):
+        ep = {"shots": [{"line": "Hi.", "visual_on": {"t0": 0}}]}
+        R.make_visuals(ep)
+        self.assertEqual(ep, {"shots": [{"line": "Hi."}]})
 
     def test_without_a_visual_nothing_changes(self):
         ep = {"shots": [{"line": "Hi there.", "duration": 2.0}, {"line": "", "duration": 1.0}]}
@@ -169,6 +183,10 @@ class Text(unittest.TestCase):
         s, t = shots_of("The volcano sleeps under", "seven frozen mountains.")
         s[0]["beat_group"] = s[1]["beat_group"] = 1
         self.assertIn("big", {w["role"] for w in self.words(s, t)})
+        s[1]["visual_on"] = {"t0": 0}
+        self.assertNotIn("big", {w["role"] for w in self.words(s, t)})
+        s, t = shots_of("The volcano sleeps under seven frozen mountains.", "")          # a silent last beat
+        s[0]["beat_group"] = s[1]["beat_group"] = 1
         s[1]["visual_on"] = {"t0": 0}
         self.assertNotIn("big", {w["role"] for w in self.words(s, t)})
 
@@ -204,6 +222,10 @@ class Text(unittest.TestCase):
 
 
 class After(unittest.TestCase):
+    def test_scenes_put_together_keep_it(self):
+        tm = {"f0": 5, "n": 9, "cam": "x", "visual": {"shown": 1, "boxes": []}, "face": {}}
+        self.assertEqual(R.measured(tm), {"visual": tm["visual"], "face": {}})
+
     def still(self, on, n=10):
         with tempfile.TemporaryDirectory() as d:
             frames = Path(d) / "frames"

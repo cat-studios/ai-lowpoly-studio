@@ -203,11 +203,13 @@ class Draw(Studio):
 
     def test_words_and_numbers_are_never_drawn(self):
         for subject in ("a sign that says open", "the number 42", "the number seven", "the word love", "a page of text",
-                        "the letter q", "42", "a door with 42", "candles spelling love", "stones that spell out help"):
+                        "the letter q", "42", "a door with 42", "candles spelling love", "stones that spell out help",
+                        "a birthday cake with a 7 on it", "a 7 on balloons", "a woman in a size 8 dress", "a 50% sale tag",
+                        "a sign that spells danger", "letters that spell love"):
             with self.subTest(subject):
                 self.assertIsNone(self.draw({**pic(), "subject": subject}))
         for subject in ("a love letter", "a number of birds", "a 3d printer", "a stop sign", "a man reading a book",
-                        "a witch casting a spell", "a magic spell book", "2 pills"):
+                        "a witch casting a spell", "a magic spell book", "2 pills", "3 small boats", "1,000 birds"):
             self.assertTrue(visuals._subject_ok(subject, LINE), subject)
         self.draws.assert_not_called()
 
