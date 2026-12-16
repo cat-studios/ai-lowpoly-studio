@@ -5848,16 +5848,22 @@ if EP.get("_head_track") and SHOT_CAMS and not EP.get("_no_render"):
     except Exception as e:
         print(f"[hud] no head positions: {e}")
 
-if SHOT_CAMS and not EP.get("_no_render") and not EP.get("_still"):
+_pics = {i["f0"] for s, i in zip(SHOTS, shot_info) if s.get("visual_on")}      # pictures on cue keep off the faces
+_measured = [c for c in SHOT_CAMS if not EP.get("_no_render") or c[1] in _pics]
+if _measured and not EP.get("_still"):
+    _depths = {}
     try:
         import blender_faces
         import time
         _t0 = time.time()
-        blender_faces.measure(types.SimpleNamespace(**globals()), SHOT_CAMS, shot_info,
-                              blender_cast.FACES if EP.get("cast") else {})
+        _depths = blender_faces.measure(types.SimpleNamespace(**globals()), _measured, shot_info,
+                                        blender_cast.FACES if EP.get("cast") else {})
         print(f"[build] faces on screen measured in {time.time() - _t0:.1f} s", flush=True)
     except Exception as e:                # run_episode then goes by the camera (FACE_AT)
         print(f"[build] no face places: {e!r}")
+    if _pics:
+        import blender_visuals
+        blender_visuals.build(types.SimpleNamespace(**globals()), SHOT_CAMS, shot_info, _depths)
 
 with open(os.path.join(os.path.dirname(argv[0]), "timing.json"), "w", encoding="utf-8") as fh:
     json.dump({"fps": FPS, "total_frames": TOTAL, "shots": shot_info}, fh, indent=2)
