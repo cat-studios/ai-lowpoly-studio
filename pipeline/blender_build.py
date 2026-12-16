@@ -1389,8 +1389,9 @@ def a_surprised(p, t, T, seg):
 
 def a_sad(p, t, T, seg):
     e = env(t, T, seg, 0.4)
-    # bowed this far her fringe hides her eyes. shortcut: only videos with a picture on a board, all when the user wants it
-    p["nod"] += (0.05 if BOARD and SHOTS[seg["shot"]].get("camera") in ("closeup", "waist") else 0.38) * e
+    # close by, a deep bow hides her eyes behind her fringe (a guest's own event has no shot)
+    near = "shot" in seg and SHOTS[seg["shot"]].get("camera") in ("closeup", "waist")
+    p["nod"] += (0.05 if near else 0.38) * e
     p["earL"] = p["earR"] = 0.9 * e
     p["tail_lift"] = -1.0 * e
     p["lean"] += 0.12 * e

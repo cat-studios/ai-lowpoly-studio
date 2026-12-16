@@ -310,6 +310,21 @@ class View(unittest.TestCase):
             x = 0.5 + v["side"] + (u - v["u"]) / (k * 9 / 16)
             self.assertTrue(chest < 1 or top > 0.98 or not -0.1 < x < 1.1, (chest, top, x))
 
+    def test_chins_over_the_captions(self):
+        for sid, spots in (("r_classroom", ((-1, 1.2), (-1, 2), (1.6, 2.8))), ("r_office", ((-1, 2), (0.5, 1.2))), ("r_lab", ((-1, 1.2), (1.6, 2))),
+                           ("r_cinema", ((1.6, 2.8), (1.6, 3.6)))):
+            r = place(sid)
+            s = visuals.surface_of(r)
+            low = s["pos"][2] - s["h"] / 2
+            for at in spots:                                                                   # a guest speaks, she listens
+                she, guest = (*BV.local(s, *BV.stand(r, s)), 1.9), (*at, 1.9)
+                v = BV.view(s["w"], low, low + s["h"], (*guest, 0.85), [she], BV.things(r, s))
+                y = lambda n, z: 0.5 + v["shift"] - (z - v["z"]) / ((v["n"] - n) * 36 / v["lens"])                # noqa: E731
+                x = lambda u, n: 0.5 + v["side"] + (u - v["u"]) / ((v["n"] - n) * 36 / v["lens"] * 9 / 16)          # noqa: E731
+                with self.subTest(sid=sid, at=at):
+                    self.assertLessEqual(max(y(n, 1.4) for u, n, _ in (she, guest) if n < v["n"] - 0.3 and -0.1 < x(u, n) < 1.1), 0.65)
+                    self.assertLessEqual(y(0, low), 0.65)
+
     def test_nobody_in_front_of_who_speaks(self):
         u, n = 0.3, 1.0
         v, at = self.check(2.2, 2.35, 3.45, (u, n, 1.9, 0.85))
@@ -328,6 +343,20 @@ class View(unittest.TestCase):
     def test_walls_only_shorten_it(self):
         far = BV.view(2.2, 2.35, 3.45, (0.4, 2.0, 1.9, 0.85))
         self.assertLessEqual(BV.view(2.2, 2.35, 3.45, (0.4, 2.0, 1.9, 0.85), far=far["n"] - 0.5)["n"], far["n"] - 0.5)
+
+
+class Sad(unittest.TestCase):
+    def test_bows_less_close_by(self):
+        import ast
+        tree = ast.parse((Path(BV.__file__).parent / "blender_build.py").read_text(encoding="utf-8"))
+        code = ast.Module([f for f in tree.body if isinstance(f, ast.FunctionDef) and f.name == "a_sad"], [])
+        g = {"env": lambda *a: 1.0, "lerp": lambda a, b, t: b, "wob": lambda *a: 0.0,
+             "SHOTS": [{"camera": c} for c in ("closeup", "waist", "wide", "medium")]}
+        exec(compile(code, "a_sad", "exec"), g)
+        for seg, nod in (({"shot": 0}, 0.05), ({"shot": 1}, 0.05), ({"shot": 2}, 0.38), ({"shot": 3}, 0.38), ({}, 0.38)):
+            p = dict.fromkeys(("nod", "lean", "bob", "sway"), 0.0)
+            g["a_sad"](p, 1.0, 2.0, seg)
+            self.assertEqual(p["nod"], nod, seg)
 
 
 class After(unittest.TestCase):

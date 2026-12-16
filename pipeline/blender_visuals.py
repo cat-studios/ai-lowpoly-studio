@@ -306,8 +306,9 @@ def view(w, low, high, her, heads=(), blocks=(), far=11.0, other=None):
                 up = TOP - min((z - high) / tall, (z - top) / (tall * k))
                 if (z - hip) / (tall * k) + up > 0.94 or (z - low) / tall + up > 0.94:
                     continue
-                # no more floor than down to her knees, but the surface stays over the captions
-                up += max(0, min(0.62 - (z - low) / tall - up, 0.94 - (z - 0.55 * hip) / (tall * k) - up))
+                # no more floor than down to her knees, but the surface and every chin stay over the captions
+                chin = max((z - t + 0.5) * d / (tall * (d - m)) for _, m, t in (her[:3], *heads) if m < d - 0.3)
+                up += max(0, min(0.62 - (z - low) / tall - up, 0.62 - chin - up, 0.94 - (z - 0.55 * hip) / (tall * k) - up))
                 ys = ((z - high) / tall + up, (z - low) / tall + up)
                 for at, side in spots:
                     cam, face = (d, at, z, wide, up, side), (0.5 + side - (w / 2 + at) / wide, ys[0], 0.5 + side + (w / 2 - at) / wide, ys[1])
@@ -318,9 +319,11 @@ def view(w, low, high, her, heads=(), blocks=(), far=11.0, other=None):
                     hit += [_cover(_seen(cam, q - 0.2, q + 0.2, m, 0.5, t), head) for q, m, t in heads if n < m < d - 0.3]
                     # half a face at the picture's edge, or only a head
                     cut = sum(0.02 < _cover((0, 0, 1, 1), _seen(cam, q - 0.25, q + 0.25, m, t - 1, t)) < 0.98 for q, m, t in heads if 0 < m < d - 0.3)
+                    # a chin down at the captions, before any shift (someone nearer the lens, filmed from high up)
+                    deep = sum(max(0, o[3] - 0.62) for o in (head, *others) if _cover((0, 0, 1, 1), o) > 0.02)
                     found.append((share + 4 * min(0.2, 0.45 / (tall * k)) - 0.4 * abs(z - 1.6) - max(0, z - 2)       # (from high up: the top of her head)
                                   - 0.1 * abs(head[0] + head[2] - 1) - 0.3 * abs(side)
-                                  - 0.8 * cut - sum(1.5 * (c > 0) + 4 * c for c in (_cover(head, face), *hit)) - 2 * _cover(body, face),
+                                  - 0.8 * cut - 15 * deep - sum(1.5 * (c > 0) + 4 * c for c in (_cover(head, face), *hit)) - 2 * _cover(body, face),
                                   cam, lens, face, (*head[:2], *body[2:])))
     best = None
     for score, cam, lens, face, body in sorted(found, reverse=True):
