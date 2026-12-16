@@ -4958,7 +4958,7 @@ for who, tr in TRACKS.items():
                 p["phone_arm"] = True
             if shot.get("_spans") is None:
                 shot["_spans"] = word_spans(shot) or False
-            secondary(p, (fr - 1) / FPS, ts if speaks and 0 <= ts <= talk_len else None,   # only the speaker talks
+            secondary(p, (fr - 1) / FPS, ts if speaks and 0 <= ts < talk_len else None,   # only the speaker talks
                       shot["_spans"] or None)
             if p.get("expr") != "eyeroll":
                 glances(p, (fr - 1) / FPS, who, speaks)
