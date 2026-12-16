@@ -104,6 +104,8 @@ def handle(h, method, parts, *, submit, Job, root):
         cmd = [sys.executable, "-u", str(root / "pipeline" / "gif.py"), str(src), "--out", str(dest),
                "--width", str(width), "--fps", f"{fps:g}", "--colors", str(colors), "--dither", dither]
         result = {"gif": f"/api/gif/file/{dest.name}", "name": dest.name}
-        return h.send_json(submit(Job("gif", f"GIF: {src.stem}", cmd, result=result)).to_dict())
+        import videos_web
+        title = videos_web.video_title(src.stem) if src.parent == out else src.stem      # an upload has only its file name
+        return h.send_json(submit(Job("gif", f"GIF: {title}", cmd, result=result)).to_dict())
 
     return h.fail("not found", 404)

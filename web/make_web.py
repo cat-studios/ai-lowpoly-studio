@@ -57,7 +57,7 @@ def handle(h, method, parts):
             else:
                 s = sets.get(chosen) or next(iter(sets.values()))
             tpl = templates.get(b.get("template"))     # the kind of video: its own rules for the writer
-            import actors as AC                            # regulars picked in Custom Video: the writer knows them
+            import actors as AC                            # regulars picked on the Create page: the writer knows them
             regs = [str(r) for r in (b.get("regulars") or []) if re.fullmatch(r"[a-z0-9_]{1,48}", str(r))]
             extra = " ".join(x for x in (tpl["script"], AC.writer_note(regs), b.get("extra", "")) if x)
             br = S.load_settings().get("brainrot") or {}           # 🧠 brain rot mode: the words from its bank
@@ -288,7 +288,7 @@ def handle(h, method, parts):
             jobs.append(SV.queue_render(q).to_dict())
         return h.send_json({"jobs": jobs, "group": group})
 
-    if head == "factcheck" and method == "POST":  # Custom Video: 🔎 Check facts before the render (factcheck.py)
+    if head == "factcheck" and method == "POST":  # Create page: 🔎 Check facts before the render (factcheck.py)
         b = h.body_json()
         p = SV.episode_path(str(b.get("id") or ""))
         if not p.exists():
@@ -304,7 +304,7 @@ def handle(h, method, parts):
         cmd = [sys.executable, "-u", str(SV.PIPE / "factcheck.py"), str(p)] + (["--fix"] if b.get("fix") else [])
         return h.send_json(SV.submit(SV.Job("factcheck", "Fact check", cmd, facts_done)).to_dict())
 
-    if head == "castcards" and method == "POST":  # Custom Video: who and what appears, before the render
+    if head == "castcards" and method == "POST":  # Create page: who and what appears, before the render
         import castcards
         ep = (h.body_json() or {}).get("episode") or {}
         if not isinstance(ep.get("shots"), list):
@@ -317,16 +317,17 @@ def handle(h, method, parts):
         if not p.exists():
             return h.fail("save the episode first", 404)
         kind = b.get("kind") if b.get("kind") in ("rough", "blender") else "storyboard"
-        name = SV.slug(p.stem)
+        import videos_web
+        name, title = SV.slug(p.stem), videos_web.video_title(p.stem)
         cmd = [sys.executable, "-u", str(SV.PIPE / "run_episode.py"), str(p), "--preview", kind]
         if kind == "blender":           # 🧊 built, not rendered, and opened at that shot in the open Blender
             cmd += ["--shot", str(max(0, int(b.get("shot") or 0)))]
-            job = SV.Job("preview", f"Open in Blender: {p.stem} shot {int(b.get('shot') or 0) + 1}", cmd,
+            job = SV.Job("preview", f"Open in Blender: {title} shot {int(b.get('shot') or 0) + 1}", cmd,
                          result={"kind": kind, "episode": p.stem})
             return h.send_json(SV.submit(job).to_dict())
         result = ({"video": f"/media/previews/{name}_rough.mp4"} if kind == "rough" else
                   {"storyboard": f"/media/previews/{name}/storyboard.json", "base": f"/media/previews/{name}/"})
-        job = SV.Job("preview", ("Rough preview " if kind == "rough" else "Storyboard ") + p.stem, cmd,
+        job = SV.Job("preview", ("Rough preview " if kind == "rough" else "Storyboard ") + title, cmd,
                   result=dict(result, kind=kind, episode=p.stem))
         return h.send_json(SV.submit(job).to_dict())
 

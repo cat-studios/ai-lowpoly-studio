@@ -99,6 +99,8 @@ def save_image(b64_or_bytes):
             tmp = p.with_suffix(".part")
             tmp.write_bytes(raw)
             tmp.replace(p)
+        else:
+            os.utime(p)          # shown again today: prune counts from now
         return name
     except Exception:
         return None

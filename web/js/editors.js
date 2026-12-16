@@ -1,5 +1,5 @@
 "use strict";
-/* Low Poly Studio - Editing pieces shared by Custom Video and the video editor: cast and shot lists, actor / model pickers. */
+/* Low Poly Studio - Editing pieces shared by the Create page and the video editor: cast and shot lists, actor / model pickers. */
 
 // ---- the rest of the cast ("+name verb" in the script, or the 🎭 field on a shot)
 const eventsText = (evs) => (evs || []).map((e) => [e.who, e.do, e.from ? "from_" + e.from : "", e.to || ""].filter(Boolean).join(" ")).join(", ");
@@ -186,7 +186,7 @@ async function pickActor(current = "") {
   });
 }
 
-// pick one of the imported models (Custom Video's "who appears" cards): resolves to its id, or null
+// pick one of the imported models (the "who appears" cards): resolves to its id, or null
 async function pickImportedModel(startCat = "", query = "") {
   const all = (await api("GET", "/api/actors")).models.imported;
   const counts = {};

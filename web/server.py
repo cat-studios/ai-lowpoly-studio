@@ -512,7 +512,8 @@ def queue_render(p, fresh_voice=False, reuse_frames=False):
                 (OUTPUT / "previous").mkdir(exist_ok=True)
                 shutil.copy2(old, OUTPUT / "previous" / f"{old.stem}-{when}{old.suffix}")
     import schedule_web
-    job = Job("render", f"Render {p.stem}" + (" (look only)" if reuse_frames else ""), cmd,
+    import videos_web
+    job = Job("render", f"Render {videos_web.video_title(p.stem)}" + (" (look only)" if reuse_frames else ""), cmd,
               result={"video": f"/media/{name}.mp4", "sheet": f"/media/{name}_shots.png", "episode": p.stem},
               on_done=lambda j: schedule_web.after_render(p, name))   # auto-made: onto the post calendar
     return submit(job)
@@ -1153,6 +1154,8 @@ def main():
             if attempt == 59:
                 raise
             time.sleep(1)
+    import studiotrace
+    studiotrace.prune()                              # the 🔎 Logs page's own files, older than 30 days
     import update_web
     update_web.remember(ROOT)                        # ⬇ Update: tells new files from the version that's running
     logs.event(f"server started on {host}:{args.port} (logs in {logs.LOGS})")
