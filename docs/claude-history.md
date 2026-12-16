@@ -4293,7 +4293,9 @@ yet in production). Replaces "POV only every other line" of 2026-12-11.
   POV shot's camera. Jumps become celebrate (Blender lifts the camera to 2.2 m for a jump). Holding things works in POV (mug, cat:
   stills), so `NO_HOLD_CAMS` lost it.
 - A second person: the lock drops `both` / `pair` / `stroll` / `talk_to` (a two-shot stood 4 m away, talking to the guest was her
-  profile). The camera always stands in front of HER and turns to whoever speaks; they face you (`pov_eyes`).
+  profile). The camera always stands in front of HER and turns to whoever speaks; they face you (`pov_eyes`,
+  also what their eyes look at). A new speaker = your head turns in `POV_TURN` 0.35 s (a second TRACK_TO fades out; too few frames, a
+  cutaway before it or another spot = a cut). Someone right beside her (after a hug): the aim is the middle of the two.
 - `blender_build`, the `pov` branch of the camera loop (also for a quake's shake; `glide` is ignored): `pov_near` eases her
   closer (`POV_NEAR` for a pat, `POV_SOFT` on sad / blush / heart lines) and carries on over the cuts; the view breathes (lens
   shift 0.4 %), looks up 10 % while she is near and dips 6 % with each pat (`TRACKS[..]["pat"]` = how far down the arm really is, so
@@ -4302,7 +4304,7 @@ yet in production). Replaces "POV only every other line" of 2026-12-11.
 - `[pat]` on a POV shot plays `animlib.POV_PAT`: her palm comes down and grows at the top of the frame, rests, goes up, about one
   a second. From any other camera that arm crosses her eyes, so there it's the old `pat`. The first try kept the hand above the frame:
   only a forearm was seen. 32 held poses rendered; the arm further back (-1.9), or her head further down (`head_down`), put the
-  forearm 7-10 cm into her head. `clipcheck.py` films from `medium`: set its camera to `pov` to check this one.
+  forearm 7-10 cm into her head. `python pipeline/clipcheck.py idle pat@pov` checks this one.
 - No "Dark flash between lines" (`flash_times`) in a POV video: the camera doesn't change there.
 - `[sad]` with happy words: `[sad]`, `[angry]`, `[scared]`, `[surprised]` are an action AND a face, `parse_directions` only set the
   action, the face came from the words ("nya" = happy). Every kind of video. Now the bracket sets both; a second word still wins.

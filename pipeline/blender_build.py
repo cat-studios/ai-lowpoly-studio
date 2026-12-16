@@ -3838,14 +3838,15 @@ def pov_eyes(her):
     return her + Vector((*LENS_LOOK["pov"][0], 0.0)) * TRACKS[PRIMARY]["cam_scale"]
 
 
-def look_at_lens(p, cam, t, T):
+def look_at_lens(p, cam, t, T, off=None):
     """Eye contact on her own lines (a viewer, 2026-12-03: "he also looks at the camera"): from the side or above
     she talked straight ahead, past the lens. Her head (not her body) turns most of the way to the camera, and
     looks up at a high one. The camera's world offset (CAMS) is close enough - a swing round a blocker changes
-    it a little."""
+    it a little. `off`: the camera's real offset, when it doesn't stand in front of this speaker (POV: in front of her)."""
     if cam not in LENS_LOOK:
         return
-    off, share = LENS_LOOK[cam]
+    cam_off, share = LENS_LOOK[cam]
+    off = cam_off if off is None else off
     e = smooth(min(1.0, t / 0.35))          # the springs (Smoother) ease it back on the next shot
     rel = (math.atan2(off[0], -off[1]) - p["yaw"] + math.pi) % (2 * math.pi) - math.pi     # > 0: on her left
     head = max(-0.85, min(0.85, rel * share))
@@ -4916,7 +4917,8 @@ for who, tr in TRACKS.items():
             if p.get("expr") != "eyeroll":
                 glances(p, (fr - 1) / FPS, who, speaks)
             if speaks and not shot.get("talk_to") and s["anim"] not in MOVE_ANIMS:
-                look_at_lens(p, shot.get("camera"), t, T)
+                look_at_lens(p, shot.get("camera"), t, T, pov_eyes(_primary_pos_at(s["shot"])) - p["loc"]
+                             if who != PRIMARY and shot.get("camera") == "pov" else None)
             elif not speaks and shot.get("line"):
                 sp = SPEAKER_POS.get(s["shot"], {}).get(speaker_of(shot))
                 if sp is not None and s["anim"] not in MOVE_ANIMS:
@@ -5186,6 +5188,8 @@ def in_way(to_sp, to_other, gap):
 # between that it only breathes. The motion runs on over the cuts, so a POV video is one long look.
 POV_NEAR, POV_SOFT = 0.55, 0.15      # how much nearer she gets, as a share of the camera's distance
 pov_near = pov_up = 0.0
+POV_TURN = 0.35                      # seconds your head takes to turn to whoever speaks next
+pov_aim, POV_PAIR = None, {}         # what the last POV shot looked at; speaker -> the middle between them and her
 pov_last = None                      # the last POV shot: her height only carries over from the shot right before
 SHOT_CAMS = []
 CAM_POS = {}         # frame -> camera position (particles fill the space the camera sees)
@@ -5197,8 +5201,17 @@ for si, shot in enumerate(SHOTS):
     SP = TRACKS.get(speaker_of(shot)) or CAST_TRACKS.get(speaker_of(shot)) or TRACKS[PRIMARY]   # whoever speaks
     srig = SP["rig"]
     if name == "pov":                        # your eyes stay in front of her and turn to whoever speaks (if they're here)
-        if SP["loc"][shot_info[si]["f0"] + shot_info[si]["n"] - 1].z < -10:
+        apart = (SP["loc"][shot_info[si]["f0"] + shot_info[si]["n"] - 1]
+                 - TRACKS[PRIMARY]["loc"][shot_info[si]["f0"] + shot_info[si]["n"] - 1]).length
+        if apart > 10:
             srig = TRACKS[PRIMARY]["rig"]
+        elif 0 < apart < 0.7:                # right beside her (after a hug): both in the picture
+            if speaker_of(shot) not in POV_PAIR:
+                mid = POV_PAIR[speaker_of(shot)] = empty(f"pov_pair_{speaker_of(shot)}", None, (0, 0, 0))
+                for rig_, share in ((TRACKS[PRIMARY]["rig"], 1.0), (srig, 0.5)):
+                    c = mid.constraints.new("COPY_LOCATION")
+                    c.target, c.influence = rig_.aim_head, share
+            srig = types.SimpleNamespace(aim_head=POV_PAIR[speaker_of(shot)])
         SP = TRACKS[PRIMARY]
     loc_of = SP["loc"]
     off = Vector(off) * float(shot.get("zoom", 1.0)) * SP["cam_scale"]
@@ -5479,7 +5492,8 @@ for si, shot in enumerate(SHOTS):
             # she hops or floats up: your head goes up with her, a moment ahead - never from under her skirt
             hop = min(loc_of[fr].z + 0.35, max(loc_of[f].z for f in range(fr, min(TOTAL, fr + round(0.4 * FPS)) + 1)))
             if pov_last != si:
-                pov_up = pov_up if pov_last == si - 1 else hop
+                if pov_last != si - 1:
+                    pov_up, pov_aim = hop, None
                 pov_last = si
             pov_near += (want - pov_near) * min(1.0, (5 if want == POV_NEAR else 3.5) / FPS)     # (near before the first touch)
             pov_up += (hop - pov_up) * min(1.0, 8 / FPS)
@@ -5491,6 +5505,17 @@ for si, shot in enumerate(SHOTS):
             CAM_POS[fr] = cam.location.copy()
             cd.shift_y = HEADROOM["pov"] + 0.1 * pov_near / POV_NEAR - 0.06 * dip + 0.004 * math.sin((fr - 1) / FPS * 1.6)
             cd.keyframe_insert("shift_y", frame=fr)
+        steps = min(round(POV_TURN * FPS), n)
+        if pov_aim not in (None, aim_obj) and f0 - 1 in CAM_POS and steps > 2 \
+                and (CAM_POS[f0] - CAM_POS[f0 - 1]).length < 0.3:
+            # the same spot, someone else speaks: your head turns to them instead of a cut (too few frames = there at once)
+            was = cam.constraints.new("TRACK_TO")
+            was.target, was.track_axis, was.up_axis = pov_aim, "TRACK_NEGATIVE_Z", "UP_Y"
+            cam.constraints.move(1, 0)
+            for k in range(steps):
+                con.influence = smooth((k + 1) / steps)
+                con.keyframe_insert("influence", frame=f0 + k)
+        pov_aim = aim_obj
     elif move == "static":
         cam.location = center + off
         for fr in range(f0, f1 + 1):
