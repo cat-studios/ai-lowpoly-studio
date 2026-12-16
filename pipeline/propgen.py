@@ -744,21 +744,45 @@ MAKING = {"refused": 0, "secs": 0.0, "off": ""}
 MAX_REFUSED, MAX_WASTED = 2, 600
 
 
-def refused():
-    """{name: when} of the things whose model nobody recognised: not tried again until you ask (Assets -> Props)."""
+def _notes(file):
+    """{name: value} from a small file beside the imported index: what's remembered about making a thing's model."""
     import imported
     try:
-        return json.loads((imported.LIB / "refused.json").read_text(encoding="utf-8"))
+        d = json.loads((imported.LIB / file).read_text(encoding="utf-8"))
     except Exception:
         return {}
+    return {k: v for k, v in d.items() if isinstance(v, (int, float))} if isinstance(d, dict) else {}
+
+
+def _note(file, name, value):
+    """Remembers value for name; nothing (None, 0) = forgets it."""
+    import imported
+    import settings as S
+    d = _notes(file)
+    d.pop(name, None)
+    try:
+        S.write_json(imported.LIB / file, {**d, name: value} if value else d)
+    except OSError as exc:                     # locked, read-only: no render ends over a note
+        print(f"[3d] couldn't save {file} ({exc})")
+
+
+def refused():
+    """{name: when} of the things whose model nobody recognised: not tried again until you ask (Assets -> Props)."""
+    return _notes("refused.json")
 
 
 def _refuse(name, on=True):
-    import imported
-    import settings as S
-    d = refused()
-    d.pop(name, None)
-    S.write_json(imported.LIB / "refused.json", {**d, name: time.time()} if on else d)
+    _note("refused.json", name, on and time.time())
+
+
+def _can_check(cfg):
+    """Is there a picture model to check a new 3D model with? Asked once a render; no = no more 3D models in it."""
+    import model3d
+    if not MAKING.get("looks") and not MAKING["off"]:
+        MAKING["looks"] = model3d.can_look(cfg.get("ollama") or {})
+        if not MAKING["looks"]:
+            MAKING["off"] = "no picture model answers, so nobody could check it"
+    return bool(MAKING.get("looks"))
 
 
 def _make_model(kind, looks, comfy_cfg, log=print, flying=False, keep_unchecked=False):
@@ -774,14 +798,12 @@ def _make_model(kind, looks, comfy_cfg, log=print, flying=False, keep_unchecked=
         log(f"[3d] no model of '{name}': "
             + (MAKING["off"] or "nobody recognised it before (Assets -> Props: try it again)"))
         return None
+    MAKING.setdefault("tried", set()).add(name)
     try:
         cfg = S.load_settings()
-        if not keep_unchecked and not MAKING.get("looks"):
-            if not model3d.can_look(cfg.get("ollama") or {}):
-                MAKING["off"] = "no picture model answers, so nobody could check it"
-                log(f"[3d] no model of '{name}': {MAKING['off']}")
-                return None
-            MAKING["looks"] = True
+        if not keep_unchecked and not _can_check(cfg):
+            log(f"[3d] no model of '{name}': {MAKING['off']}")
+            return None
         with tempfile.TemporaryDirectory() as tmp:
             glb = Path(tmp) / f"{kind}.glb"
             got = model3d.make(kind, looks, comfy_cfg, glb, faces=int(cfg["model3d"]["faces"]), log=log,
@@ -796,9 +818,12 @@ def _make_model(kind, looks, comfy_cfg, log=print, flying=False, keep_unchecked=
                 rec = imported.add_made(name, glb, looks, log, **got)
                 if rec and name in refused():
                     _refuse(name, False)
-    except TimeoutError:
-        log(f"[3d] ComfyUI didn't finish the model of '{name}' in time")
-        MAKING["off"], MAKING["hangs"] = "ComfyUI didn't answer in time before", True     # for the buttons too
+    except TimeoutError as exc:
+        log(f"[3d] ComfyUI didn't finish the model of '{name}' in time ({exc})")
+        MAKING["slow"] = MAKING.get("slow", 0) + 1
+        # one slow drawing = a full card, the next thing may still work; a second one, or TRELLIS, is the end of it
+        if MAKING["slow"] > 1 or not isinstance(exc, model3d.SlowDrawing):
+            MAKING["off"], MAKING["hangs"] = "ComfyUI didn't answer in time before", True     # for the buttons too
     except (Exception, SystemExit) as exc:       # imported._probe: "Blender couldn't measure" is a SystemExit
         log(f"[3d] couldn't make the model of '{name}' ({exc.__class__.__name__}: {str(exc)[:160]})")
     if not rec:
@@ -819,18 +844,43 @@ def _modelable(kind, log=print):
     return True
 
 
-def flying_def(kind, looks, comfy_cfg, log=print):
+def shapes_chosen(*names):
+    """The library's prop of one of these names that you said is right as it is (✅, or a `form`), or None. Its Made 3D
+    model is still in the pack then, but isn't used."""
+    lib = library()
+    have = [lib.get(re.sub(r"^flying_", "", slug(n))) or {} for n in names]
+    return next((d for d in have if (d.get("verified") or d.get("form")) and not d.get("made")
+                 and not d.get("explainer")), None)
+
+
+def made_but_unwanted(d):
+    """imported.match's answer is a Made 3D model of a prop you keep as it is (shapes_chosen)."""
+    import imported
+    return bool(d) and str((d.get("model") or {}).get("id")).startswith(imported.MADE_PACK) \
+        and bool(shapes_chosen(d["kind"], d["name"]))
+
+
+def flying_def(kind, looks, comfy_cfg, log=print, like=None):
     """The flying version of a bird / bat / butterfly / dragon, wings out and able to beat (blender_cast): its own Made
-    3D model, made the first time a video makes one fly. None = can't: the standing one flies as before."""
+    3D model, made the first time a video makes one fly. None = can't: the standing one flies as before.
+    It gets the standing one's colours ("colours_of"). like = the standing one's def when both are in the video: None
+    unless that is a made model too - two different-looking birds are never mixed."""
     import imported
     kind = re.sub(r"^flying_", "", slug(kind))
+    if shapes_chosen(kind):
+        return None
     made = [m for p in imported.packs() if p["id"] == imported.MADE_PACK for m in p.get("models", [])]
+    stand = next((m for m in made if "motion" in m and not m.get("plain") and m.get("status") == "ok"
+                  and (m["id"] == (like.get("model") or {}).get("id") if like else slug(m["name"]) == kind)), None)
+    if like and not stand:
+        return None
     rec = next((m for m in made if m.get("motion") == "flyer" and m.get("status") == "ok"
                 and slug(m["name"]) == f"flying_{kind}"), None)
     rec = rec or (_make_model(kind, looks, comfy_cfg, log, flying=True) if _make_3d_on(comfy_cfg)
                   and _modelable(kind, log) else None)
     d = imported.model_def(rec["id"], kind, looks) if rec else None
-    return dict(_real_size(d, kind, looks, log), made_3d=True) if d else None
+    return dict(_real_size(d, kind, looks, log), made_3d=True, **({"colours_of": stand["file"]} if stand else {})) \
+        if d else None
 
 
 def _make_3d_on(comfy_cfg):
@@ -885,6 +935,8 @@ def imported_def(kind, looks="", setting="", log=print):
         d = imported.match(kind, looks, setting)
     except Exception as exc:
         log(f"[props] imported models unavailable ({exc.__class__.__name__}: {str(exc)[:80]})")
+        return None
+    if made_but_unwanted(d):
         return None
     return _real_size(d, kind, looks, log)
 
@@ -1028,6 +1080,31 @@ def library_find(kind, lib=None):
     return same[0] if same else None
 
 
+def made_after_all(d, comfy_cfg, log=print):
+    """The library's shapes were made because 3D couldn't be made just then (a busy card, ComfyUI off...): want_3d.json
+    = how many more videos ask again (not in the prop: it would change the picture's key). Never for a prop you made a
+    choice about, and nothing is used up when nothing would be drawn. Returns the prop as it is in the library now:
+    minutes later you may have changed it, or deleted it (None)."""
+    import model3d
+    import settings as S
+    kind, left = d["kind"], _notes("want_3d.json").get(d["kind"])
+
+    def yours(p):
+        return p.get("verified") or p.get("form") or p.get("made")
+    if not left or yours(d) or MAKING["off"] or kind in MAKING.get("tried", ()) or not _make_3d_on(comfy_cfg) \
+            or not model3d.ready(comfy_cfg)[0] or not _can_check(S.load_settings()):
+        return d
+    _note("want_3d.json", kind, left - 1)      # first: a render that's stopped halfway has had its try
+    got = made_3d(kind, d.get("looks", ""), comfy_cfg, log)
+    if got or kind in refused():
+        _note("want_3d.json", kind, None)
+    now = library().get(kind)
+    if got and now and not yours(now):
+        now["made"] = {"id": got["model"]["id"], "at": time.time()}
+        _save(now)
+    return now
+
+
 def design(kind, looks, setting="", ollama=None, log=print, save=True, comfy_cfg=None, use_imported=True):
     """Get the definition for `kind`. The order (the user, 2026-12-04): 1. your imported models and the stock props
     (an imported model named after the thing, then a stock prop, then an imported stand-in), 2. on demand: the prop
@@ -1055,6 +1132,11 @@ def design(kind, looks, setting="", ollama=None, log=print, save=True, comfy_cfg
     if have and have.get("kind") != kind:
         log(f"[props] '{kind}' is the library's '{have['kind']}' (same thing, other describing words)")
     md = made_def(have) if have else None
+    if have and not md and save and not _preview():
+        now = made_after_all(have, comfy_cfg, log)
+        if not now:                            # you deleted it meanwhile: this video's shapes, not saved again
+            return have
+        have, md = now, made_def(now)
     if md:                                     # made real 3D on the Assets page: the model, not the shapes
         log(f"[props] reusing '{kind}' from the prop library (its real 3D model)")
         return md
@@ -1125,7 +1207,9 @@ def design(kind, looks, setting="", ollama=None, log=print, save=True, comfy_cfg
         # every made prop - AI shapes or a body template (duck, van, ant) - is looked at; fails twice -> sprite
         d = look_checked(d, kind, looks, setting, ollama, log)
     if save and (d.get("by") == "ollama" or d.get("sprite") or d.get("animal") or d.get("vehicle") or d.get("sign")):
-        _save(d)
+        _save(d)                               # first: the prop matters more than the note
+        if not d.get("sign") and _make_3d_on(comfy_cfg) and _modelable(kind, log) and kind not in refused():
+            _note("want_3d.json", kind, 2)
     return d
 
 
@@ -1547,8 +1631,8 @@ def _clean_moves(raw, names):
 
 def show_def(kind, looks="", lines=(), ollama=None, log=print, comfy_cfg=None, title=""):
     """What "[show: x]" puts on stage: an explainer object that passed its look check, else an imported / stock model of
-    exactly that thing, else a new explainer - and nothing rather than one that failed (53 of production's 55 scored 4/10
-    or less and were shown anyway: a blue dresser for "model", 2026-12-15)."""
+    exactly that thing, else your own ✅ prop, else a new explainer - and nothing rather than one that
+    failed (53 of production's 55 scored 4/10 or less and were shown anyway: a blue dresser for "model", 2026-12-15)."""
     import visual_plan
     have = library().get("explain_" + slug(kind))
     if not (have and have.get("explainer") and have.get("checked") is not False):
@@ -1556,7 +1640,8 @@ def show_def(kind, looks="", lines=(), ollama=None, log=print, comfy_cfg=None, t
             log(f"[props] '{kind}' isn't a thing to show")
             return nothing_def(kind, looks)
         plain = imported_def(kind, looks, "", log)
-        plain = plain if plain and not plain.get("stand_in") else stock_for(kind, looks, log)
+        plain = plain if plain and not plain.get("stand_in") else stock_for(kind, looks, log) \
+            or shapes_chosen(kind)
         if plain:
             return plain
     d = design_explainer(kind, looks, lines, ollama, log, comfy_cfg=comfy_cfg)
@@ -1701,6 +1786,10 @@ def make_real(kind, log=print):
     rec = _make_model(kind, d.get("looks", ""), S.load_settings()["comfy"], log, keep_unchecked=True)
     if not rec:
         log(f"[3d] '{kind}' stays as it was")
+        return False
+    d = library().get(kind)                    # as it is now: that took minutes
+    if not d:
+        log(f"[3d] '{kind}' was deleted meanwhile - its model is in the Made 3D pack")
         return False
     d["made"] = {"id": rec["id"], "at": time.time(), **({} if rec.get("checked") else {"unchecked": True})}
     _save(d)
