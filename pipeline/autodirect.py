@@ -528,10 +528,8 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
             same_line = not starts_line and shots and shots[-1].get("beat_group") == shot.get("beat_group")
             if fx and same_line and shots[-1].get("sfx") == fx:
                 fx = None
-            if fx:
-                shot["sfx"] = fx
-            elif sfxlib.suggest(text, shot.get("action")):
-                shot["sfx"] = ""
+            if fx or sfxlib.suggest(text, shot.get("action")):
+                shot["sfx"], shot["sfx_auto"] = fx or "", True      # not asked for: a fall still thuds beside it
         prev_cam = shot["camera"]
         me = list(pos) if isinstance(pos, (list, tuple)) else _xy(sets, cur_set, pos)
         shot["_xy"] = [float(me[0]), float(me[1])] if me else None       # where she ends this shot (show_topic)

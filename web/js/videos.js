@@ -892,7 +892,7 @@ async function editorPage(id, root, preset) {
     const i = +el.closest("[data-i]").dataset.i, s = ep.shots[i], k = el.dataset.k, v = el.value;
     if (k === "duration") { if (v) s.duration = +v; else delete s.duration; }
     else if (k === "set") { if (v) s.set = v; else delete s.set; }
-    else if (k === "sfx") { if (v === "__auto") delete s.sfx; else s.sfx = v; }
+    else if (k === "sfx") { delete s.sfx_auto; if (v === "__auto") delete s.sfx; else s.sfx = v; }
     else if (k === "both") { if (el.checked) s.both = true; else delete s.both; }
     else if (k === "speaker") { if (!v || v === mainId(ep)) delete s.speaker; else s.speaker = v; }
     else if (k === "line") { if (v) s.line = v; else delete s.line; }
