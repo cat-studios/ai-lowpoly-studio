@@ -380,11 +380,14 @@ def kind_of(rec):
     name, about = (re.findall(r"[a-z]+", str(rec.get(k) or "").lower()) for k in ("name", "description"))
     if NO_ROOM & set(name):
         return ""
+    own = set(set_bases.BASES[base]["words"].split())
+    others = {w for b in set_bases.BASES.values() for w in b["words"].split()} - own
     for pid, place in sorted(ready_sets.PLACES.items(), key=lambda kv: -len(kv[1]["name"])):      # longest name first
         words = re.findall(r"[a-z]+", place["name"].lower())
-        if pid in KIND and name[-len(words):] == words:
+        # one word says little: "Memory Bank" on the sci-fi base is no bank (a bank is an office's or a shop's word)
+        if pid in KIND and name[-len(words):] == words and (len(words) > 1 or words[0] not in others):
             return KIND[pid]
-    own = set(set_bases.BASES[base]["words"].split()) - LOOSE | ALSO.get(base, set())
+    own = own - LOOSE | ALSO.get(base, set())
     return KIND.get(theme, "") if own & {*name, *about} else ""
 
 

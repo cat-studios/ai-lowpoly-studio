@@ -808,7 +808,7 @@ def body_motion(root, d, tall, hover=HOVER, who=""):
 # --------------------------------------------------------------------------- things
 def debris(name, at, colors, f_hit, count=12):
     """Bits flying out where something crashes in (incl. glass)."""
-    rng = random.Random(hash(name) & 0xffff)
+    rng = random.Random(name)            # (hash() differs from run to run: a redone shot must match)
     for i in range(count):
         col = rng.choice(colors + ["#cfe8ff", "#cfe8ff"])
         s = rng.uniform(0.05, 0.14)

@@ -636,6 +636,8 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
     direct_story.place_objects(shots, cast)   # "+x appear object" (the visual plan): beside her, demo-sized
     direct_story.no_close_holds(shots, cast)  # nothing in her hand on selfie shots (it filled the lens)
     direct_story.settle_things(shots, cast)   # things stay 2 lines at least, no same-shot flashes
+    if camera != "pov":
+        direct_story.point_at_things(shots, cast)
     direct_story.limit_meters(shots)          # a meter changes 3 times a video at most
     direct_story.grow_shrink(shots, cast)     # "the shadow grows": it really grows
     if extras is not None:                     # the other on-screen extras stay out, the script's own too

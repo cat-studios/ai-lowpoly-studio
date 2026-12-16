@@ -1,6 +1,7 @@
 """The small leftovers of part 1 (2026-12-16).  python -m unittest discover tests"""
 import json
 import os
+import re
 import sys
 import tempfile
 import time
@@ -10,8 +11,13 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "pipeline"), str(ROOT / "web")]
+import autodirect  # noqa: E402
+import blender_faces  # noqa: E402
 import feature_tests  # noqa: E402
+import imported  # noqa: E402
 import llm_writer as LW  # noqa: E402
+import propgen  # noqa: E402
+import run_episode as R  # noqa: E402
 import server as SV  # noqa: E402
 import studiotrace  # noqa: E402
 import videos_web  # noqa: E402
@@ -99,6 +105,79 @@ class SheIsSomeoneElse(unittest.TestCase):
                                           "Lavender is tired, and she sleeps."], "Lavender"),
                          ["But the goo dragged on, so I invented a sled for my paws!", "I love it.",
                           "I've been ready since noon.", "I haven't moved.", "Lavender is tired, and I sleep."])
+
+
+class Cast(unittest.TestCase):
+    def play(self, lib, kind="toaster"):
+        ep = {"set": "park", "shots": [{"line": "Look.", "events": [{"who": kind, "do": "appear"}]}],
+              "cast": {kind: {"type": "thing"}}}
+        with mock.patch.object(propgen, "library", return_value=lib), mock.patch.object(propgen, "imported_def", return_value=None), \
+                mock.patch.object(propgen, "_save"):
+            R.resolve_cast(ep, {"comfy": {"mode": "off"}}, log=lambda *a: None)
+        return ep["cast"][kind]
+
+    def test_your_verified_prop_beats_the_stock_one(self):
+        for kind in ("toaster", "tree"):                     # a stock prop, a set's built-in kind
+            mine = {"kind": kind, "name": "Mine", "parts": [{"shape": "box", "size": [1, 1, 1]}], "height": 1.0,
+                    "verified": True, "checked": True, "size_checked": True, "check_v": 99}
+            self.assertEqual((self.play({kind: mine}, kind).get("def") or {}).get("name"), "Mine", kind)
+        self.assertTrue(self.play({"toaster": dict(mine, kind="toaster", verified=False)})["def"].get("stock"))
+
+    def test_a_dress_is_not_the_woman_in_it(self):
+        pack = {"id": "p", "name": "P", "models": [{"id": "1", "name": "Female Dress", "folder": "Woman in Dress", "file": "a",
+                                                    "format": "glb", "status": "ok", "category": "People",
+                                                    "tags": ["dress", "female", "woman"]}]}
+        with mock.patch.object(imported, "packs", return_value=[pack]):
+            self.assertIsNone(imported.match("dress"))
+            self.assertIsNone(imported.match("red_dresses"))
+            pack["models"][0]["name"] = "Woman"
+            self.assertIsNotNone(imported.match("woman"))
+
+
+class Pointing(unittest.TestCase):
+    def shots(self, *later):
+        d = autodirect.direct("I found something.\n[+cactus appear object] Look, a cactus!\n" + "\n".join(later), set_name="park",
+                              title="t", beat_words=0, simple=True)
+        to = next(e["to"] for s in d["shots"] for e in s.get("events") or [] if e["who"] == "cactus")
+        return to, [s for s in d["shots"] if s.get("action") == "point" and any(s["line"] in ln for ln in later)]
+
+    def test_she_points_at_the_thing_on_stage(self):
+        to, pts = self.shots("[point] That cactus judges me.", "[point] And it never blinks.")
+        self.assertEqual([s.get("at") for s in pts], [to, to])
+
+    def test_not_at_it_when_it_is_gone_or_not_meant(self):
+        self.assertEqual([s.get("at") for s in self.shots("[point] You know who you are.")[1]], [None])
+        self.assertEqual([s.get("at") for s in self.shots("Bye cactus, I said.", "So long to you.",
+                                                          "[+cactus vanish, point] It was nice.")[1]], [None])
+
+
+class GrowingIn(unittest.TestCase):
+    def test_only_the_samples_of_someone_popping_up_are_left_out(self):
+        g = blender_faces._growing
+        self.assertEqual(g([0, 0, 0.2, 0.7, 1.1, 1.0, 1.0]), 4)      # pops up mid-shot, a little too big at first
+        self.assertEqual(g([0.1, 0.6, 1.0, 1.0]), 2)                 # ... right at the cut
+        self.assertEqual(g([1.0, 1.0, 1.0, 0.5, 0.0]), 0)            # there, then gone
+        self.assertEqual(g([1.0, 1.0, 1.5, 2.0]), 0)                 # there, then grows (a ghost, "it grows")
+        self.assertEqual(g([0.0, 0.0]), 0)
+        self.assertEqual(g([1.0]), 0)
+
+
+class InBlender(unittest.TestCase):
+    """blender_build can't be imported here: one function by itself, the rest was looked at in built scenes."""
+    def test_a_camera_is_behind_neither_the_seat_nor_the_fall(self):
+        from types import SimpleNamespace as V
+        src = (ROOT / "pipeline" / "blender_build.py").read_text(encoding="utf-8")
+        ns = {}
+        exec(re.search(r"def _behind_seat\(.*?\n\n\n", src, re.S).group(0), ns)
+        seat, fall = V(x=0, y=-1), V(x=1, y=0)
+        self.assertFalse(ns["_behind_seat"](V(x=2, y=2), []))
+        self.assertTrue(ns["_behind_seat"](V(x=2, y=2), [seat, fall]))        # behind her seat
+        self.assertTrue(ns["_behind_seat"](V(x=-2, y=-2), [seat, fall]))      # at the faller's feet
+        self.assertFalse(ns["_behind_seat"](V(x=2, y=-2), [seat, fall]))
+
+    def test_nothing_is_placed_by_a_hash_that_changes_every_run(self):
+        for f in (ROOT / "pipeline").glob("blender_*.py"):
+            self.assertIsNone(re.search(r"(?<![\w.])hash\((?!\) )", f.read_text(encoding="utf-8")), f.name)
 
 
 if __name__ == "__main__":

@@ -1073,6 +1073,9 @@ PERSON_NOUNS = set("person persons man men woman women boy boys girl girls human
                    "visitor visitors traveler travelers traveller travellers worker workers people".split()) | ROLE_WORDS
 
 
+WORN = {"dress", "suit", "shirt", "hoodie"}         # what the people in the packs are named after
+
+
 def is_group(name):
     """Is this cast name a group of things/people ("feline_army", "crowd")?"""
     return bool(set(re.split(r"[_\s]+", str(name).lower())) & GROUP_WORDS)
@@ -1356,6 +1359,8 @@ def match(kind, looks="", setting=""):
             main = _main_noun(m, head, kw, mcat)
             if not main:
                 continue                    # another thing with this word in its name: a stock or built-in one is better
+            if mcat == "People" and head in WORN:
+                continue                    # "Female Dress" is a woman, not a dress
             if kcats == {"People"} and mcat not in ("People", "Fantasy & creatures"):
                 continue                    # a chef isn't the chef knife
             whole = len(name_words) > 1 and tags.issuperset(name_words)

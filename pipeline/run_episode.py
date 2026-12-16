@@ -2394,6 +2394,8 @@ def resolve_cast(ep, cfg, log=print):
             wants_generated = bool(info.get("generated"))     # the video editor's "generate its own"
             real = None if wants_generated else propgen.imported_def(kind, info.get("looks") or "", setting,
                                                                      log=lambda m: log("  " + m))
+            # your own ✅ on the library's prop of this name wins over a stock / built-in one (propgen.design takes it)
+            yours = (propgen.library().get(kind) or {}).get("verified") and (not real or real.get("stand_in"))
             stock = fly = None
             mine = real and (real.get("stand_in") or (real.get("model") or {}).get("id", "").startswith("made_3d"))
             does = [e.get("do") for s in ep["shots"] for e in s.get("events") or [] if e.get("who") == who]
@@ -2410,22 +2412,25 @@ def resolve_cast(ep, cfg, log=print):
                                   and propgen.slug(w) == re.sub(r"^flying_", "", kind)), None)
                     fly = propgen.flying_def(kind, info.get("looks") or "", comfy_cfg, log=lambda m: log("  " + m),
                                              like=other) or other
-            if not fly and (not real or real.get("stand_in")) and not wants_generated and kind not in setgen.PROPS:
+            if not fly and not yours and (not real or real.get("stand_in")) and not wants_generated \
+                    and kind not in setgen.PROPS:
                 stock = propgen.stock_for(kind, info.get("looks") or "", log=lambda m: log("  " + m))
             if fly:
                 info["def"] = fly
                 log(f"  cast: {who} (the flying version)")
             elif not stock and (not real or real.get("stand_in")) and not wants_generated and kind not in setgen.PROPS \
-                    and not propgen.is_real(kind, info.get("looks") or "", cfg.get("ollama"), log=lambda m: log("  " + m)):
+                    and not propgen.is_real(kind, info.get("looks") or "", None if yours else cfg.get("ollama"),
+                                                log=lambda m: log("  " + m)):
                 info["def"] = propgen.nothing_def(kind, info.get("looks") or "")    # no stand-in for a game / an idea
                 log(f"  cast: {who} isn't a real thing you could film - nothing is shown")
             elif stock:                               # a stock prop beats an imported stand-in
                 info["def"] = stock
                 log(f"  cast: {who} (stock prop '{stock['name']}')")
-            elif real:                                # a real imported model beats both built-in and generated
+            elif real and not yours:                  # a real imported model beats both built-in and generated
                 info["def"] = real
                 log(f"  cast: {who} (imported model '{real['name']}')")
-            elif kind in setgen.PROPS and kind not in ("hill", "water", "fence", "rug") and not wants_generated:
+            elif kind in setgen.PROPS and kind not in ("hill", "water", "fence", "rug") and not wants_generated \
+                    and not yours:
                 info["prop"] = kind
                 log(f"  cast: {who} (built-in prop '{kind}')")
             else:
