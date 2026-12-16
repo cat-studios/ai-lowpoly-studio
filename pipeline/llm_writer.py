@@ -386,34 +386,85 @@ def stiff_lines(lines):
 SHE = re.compile(r"(?i)\b(she|she's|she'd|she'll|herself|the catgirl)\b")
 
 
-ME = re.compile(r"(?i)\b(i|me|my|mine|myself|us)\b")
-OTHERS = ((catalog.PERSON_WORDS | direct_lines.ROLE_PEOPLE | actors.FEMALE_WORDS | {"cat", "kitten", "dog"}) - actors.MALE_WORDS
-          - set("she her miss people crowd fan fans delivery".split()))         # who "she" can be
-# a name inside a sentence, or at its start when they do what only people do ("Anna texted.")
-NAMED = re.compile(r"(?<=[a-z,;] )([A-Z][a-z]+)|(?:^|[.!?] )([A-Z][a-z]+) (?:texted|texts|called|calls|said|says|told|"
-                   r"tells|asked|asks|wrote|writes|laughed|laughs|smiled|smiles)\b")
+ME = re.compile(r"\b(?:[Ii]|(?i:me|my|mine|myself)|us)\b")
+OTHERS = ((catalog.PERSON_WORDS | direct_lines.ROLE_PEOPLE | actors.FEMALE_WORDS | {"cat", "kitten", "dog", "ex"}) - actors.MALE_WORDS
+          - set("she her miss human humans people crowd fan fans delivery".split()))         # who "she" can be
+# a capitalised word is a person when it's one of these, one of the script's speakers or guests, or a character / actor
+# of yours (Paris, Monday, TikTok and "the Mega-Monster Masher" aren't) ...
+FIRST_NAMES = set("""Alice Alyson Amy Anna Anne Barbara Becky Betty Brenda Carol Chloe Clara Debbie Diane Donna Dorothy Ella
+Emily Emma Fiona Gina Hannah Helen Jane Janet Jen Jennifer Jenny Jess Jessica Julia Julie Karen Kate Katie Kelly Kim Laura
+Linda Lisa Lucy Luna Maria Martha Mary Megan Mia Mina Molly Nancy Nina Olivia Pam Pip Rachel Rosie Sally Sandra Sara Sarah
+Sharon Sophie Stacy Susan Tina Vicky Wendy Zoe""".split())
+# ... or when it does what people do ("Zorbla texted.", "Zorbla is my neighbour")
+NAMED = re.compile(r"(?<![\w'-])(?<!\b[Aa] )(?<!\b[Aa]n )(?<!\b[Tt]he )([A-Z][a-z]+) (?:texted|texts|called|calls|said|says|told|"
+                   r"tells|asked|asks|wrote|writes|laughed|laughs|smiled|smiles|(?:is|was) (?:my|our))\b")
+NO_NAMES = set("""he she they you it i we who which what that this nobody everyone everybody so then next first also and but show name
+science nature duty legend history google siri alexa tiktok youtube instagram facebook netflix reddit discord wikipedia internet
+amazon monday tuesday wednesday thursday friday saturday sunday january february march april may june july august september october
+november december christmas halloween easter paris london rome berlin tokyo london english french german japanese spanish
+catgirl""".split())
+HERSELF = r"(?:^|[.!?]\s+|\b(?:so|then|but|and|now|except|until|because)\s+)(?:the catgirl%s)\b(?=\s|'s\s)"     # as the subject
+CLAUSE = re.compile(r"[,;:.!?\u2014]+| - |\b(?:and|but|so|then|because|while|until|when)\b(?=\s+(?:i|it|he|she|they|we|you|the|my|a)\b)", re.I)
 
 
-def _names_someone(text, name=""):
-    if any(w in OTHERS or w.endswith("woman") for w in re.split(r"[^a-z]+", text.lower())):
-        return True
-    return any((a or b).lower() not in (name.lower(), "catgirl", "she", "he", "they", "you", "nobody", "everyone")
-               for a, b in NAMED.findall(text))
+def _known_names(lines):
+    """The script's speakers and guests ("Pip: ...", [+pip enter]), your characters and actors."""
+    import settings as S
+    said = re.findall(r"(?m)^\s*(?:\[[^\]]*\]\s*)*([A-Z][\w ]{0,30}):\s|\+(\w+) enter", "\n".join(lines))
+    names = {a or b.replace("_", " ").title() for a, b in said} | FIRST_NAMES
+    names |= {a["name"] for a in actors.all_actors() if not a.get("builtin")}
+    for cid in S.character_ids():
+        try:
+            names.add(str(S.load_character(cid).get("name") or ""))
+        except (OSError, ValueError):
+            pass
+    return {n for n in names if n[:1].isupper() and n.lower() not in NO_NAMES}
+
+
+def _whose(lines, name=""):
+    """Per line: (its "she" is herself, "the catgirl" is its subject). A she is somebody else after another person in
+    this line or the last (and on while lines keep "she"), or with I / me / my in her own clause ("She texted me").
+    "the chef", a cat or a guest who spoke, may be a man: only a "She ..." that starts a sentence is them, "so she" is herself."""
+    known = "|".join(sorted(map(re.escape, _known_names(lines) - {name})))
+    known = re.compile(rf"(?<![\w'-])(?<!\b[Aa] )(?<!\b[Aa]n )(?<!\b[Tt]he )(?:{known})\b(?!-)")
+    myself = re.compile("(?i)" + HERSELF % ("|" + re.escape(name) if name else ""))
+    catgirl = re.compile("(?i)" + HERSELF % "")
+
+    def someone(text):                             # 2 = surely a she, 1 = may be one, 0 = nobody else
+        if known.search(text) or any(n.lower() not in NO_NAMES | {name.lower()} for n in NAMED.findall(text)):
+            return 2
+        words = [""] + re.findall(r"[a-z]+", text.lower())
+        return max((2 if w in actors.FEMALE_WORDS or w.endswith("woman") else 1 if before == "the" or w in ("cat", "kitten", "dog") else 2
+                    for before, w in zip(words, words[1:]) if before != "her" and (w in OTHERS or w.endswith("woman"))), default=0)
+
+    out, other = [], 0                             # other = who the last line was about (someone)
+    for ln in lines:
+        head, text = _LINE_HEAD.match(re.sub(r"\[[^\]]*\]\s*", "", ln)).groups()
+        label = head.strip(" :")
+        if label:
+            out.append((False, False))
+            other = 0 if label.lower() == name.lower() else \
+                2 if label != "Pip" and (label in FIRST_NAMES or set(label.lower().split()) & actors.FEMALE_WORDS) else 1
+            continue
+        she, me = re.search(r"(?i)\bshe\b", text), None
+        before = text[:she.start()] if she else text
+        for me in myself.finditer(before):
+            pass
+        who = someone(before[me.end():] if me else before) or (0 if me else other)
+        if she:
+            if who == 1 and not re.search(r"(?:^|[.!?])[\s'\"]*$", before):
+                who = 0
+            if any(re.search(r"(?i)\bshe\b", c) and ME.search(c) for c in CLAUSE.split(text)):
+                who = 2
+        out.append((bool(she) and not who, bool(catgirl.search(text))))
+        other = who if she or me else someone(text)
+    return out
 
 
 def third_person_lines(lines, name=""):
-    """0-based numbers of her own lines (no Name: label) that talk about HERSELF (`name`) as 'she'. A she next to I / me
-    / my, or after someone else was named in this line or the last, is that other person ("My boss called. She texted
-    me." became "I texted me.", 2026-12-16)."""
-    out, other = [], False                         # other = the last line was about someone else
-    for i, ln in enumerate(lines):
-        head, text = _LINE_HEAD.match(re.sub(r"\[[^\]]*\]\s*", "", ln)).groups()
-        she, named = SHE.search(text), bool(head.strip()) or _names_someone(text, name)
-        theirs = named or bool(she and (other or ME.search(text)))
-        if she and not theirs:
-            out.append(i)
-        other = theirs
-    return out
+    """0-based numbers of her own lines (no Name: label) that talk about HERSELF (`name`) as 'she' ("My boss called. She
+    texted me." became "I texted me.", 2026-12-16)."""
+    return [i for i, w in enumerate(_whose(lines, name)) if any(w)]
 
 
 IRREGULAR = {"is": "am", "has": "have", "does": "do", "goes": "go", "was": "was", "'s": "'m",
@@ -425,7 +476,7 @@ SHE_SUBJECT = re.compile(r"(?i)(^|[.!?]\s+|\b(?:so|then|but|and|now|except|until
 def first_person(lines, name=""):
     """What the check left: "So she grabs it" on her own line -> "So I grab it" (only she as a sentence's subject, so
     "Mom says she's fine" stays); her / herself after that -> my / myself. `name` = hers; a she who is someone else
-    stays (third_person_lines)."""
+    stays (_whose)."""
     def verb(v):
         lv = v.lower()
         if lv in IRREGULAR:
@@ -436,10 +487,12 @@ def first_person(lines, name=""):
             return v[:-3] + "y"
         return v[:-1] if lv.endswith("s") and not lv.endswith("ss") else v
 
-    out, hers = [], set(third_person_lines(lines, name))
-    for i, ln in enumerate(lines):
-        if i in hers:
+    out = []
+    for ln, (she, catgirl) in zip(lines, _whose(lines, name)):
+        if she or catgirl:
             def rep(m):
+                if m.group(2).lower() == "she" and not she:
+                    return m.group(0)
                 lead, gap, adv, v = m.group(1), m.group(3), m.group(4), m.group(5)
                 if gap.startswith("'"):                     # she's -> I'm
                     return f"{lead}I'{'ve' if v.lower() in ('been', 'got') else 'm'}" + (f" {adv}" if adv else "") + f" {v}"

@@ -133,6 +133,8 @@ def _names(c):
 
 def _sfx(s, name="meow"):
     cur = s.get("sfx")
+    if cur is None:
+        s["sfx_auto"] = True                 # not asked for: a fall still thuds beside it
     if cur in (None, ""):
         s["sfx"] = name
     elif isinstance(cur, list):

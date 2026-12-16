@@ -10,6 +10,7 @@ Logging for the studio server. Everything goes to two places:
 
 Standard library only.
 """
+import itertools
 import threading
 import time
 import traceback
@@ -95,7 +96,9 @@ def event(message, ip=None):
 
 
 def job_started(job):
-    event(f"JOB {job.id} {job.kind} started: {job.title}", job.ip)
+    """With the file it works on: several videos can have the same title."""
+    names = [Path(str(a)).name for a in itertools.takewhile(lambda a: not str(a).startswith("-"), job.cmd[3:])]
+    event(f"JOB {job.id} {job.kind} started: {job.title}" + (f" [{' '.join(names)}]" if names else ""), job.ip)
 
 
 _JOB_FILES = {}       # job id -> its log file, kept open while the job runs (a render writes thousands of lines)

@@ -1704,7 +1704,7 @@ def couch_date(shots, mains=()):
     shots[:] = out
     for s in shots:
         if s.get("seat") and "sfx" not in s:
-            s["sfx"] = sfxlib.trigger(s.get("line") or "") or ""     # no action sounds on every touch
+            s["sfx"], s["sfx_auto"] = sfxlib.trigger(s.get("line") or "") or "", True     # no action sounds on every touch
 
 
 def vibe(shots, mains=()):
@@ -1717,7 +1717,7 @@ def vibe(shots, mains=()):
     duo = len(set(mains) - {"main"}) > 0
     for s in shots:
         if "sfx" not in s:
-            s["sfx"] = sfxlib.trigger(s.get("line") or "") or ""
+            s["sfx"], s["sfx_auto"] = sfxlib.trigger(s.get("line") or "") or "", True
         if s.get("cutaway") or s.get("show"):
             continue
         if s.get("action") in (None, "idle", "nod", "look_around") and "want" not in s:
@@ -1770,6 +1770,7 @@ def montage_end(shots, words=1):
             p.pop("both")                        # a two-shot only where everyone fits
         if n:
             p["flash"] = True                    # a quick dip between the pieces (look.line_flash)
+            p["sfx_auto"] = "sfx" not in p or bool(p.get("sfx_auto"))
             p["sfx"] = ""                        # no action sound on every word
     shots[idx[0]:idx[-1] + 1] = pieces
 

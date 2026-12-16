@@ -5302,9 +5302,9 @@ for si, shot in enumerate(SHOTS):
         # on a sofa that faces another way than the usual camera side: the cameras turn with it
         a0 = seat_[1]
         off = Vector((off.x * math.cos(a0) - off.y * math.sin(a0), off.x * math.sin(a0) + off.y * math.cos(a0), off.z))
-    if (seat_ or shot.get("action") == "sit") and off.z < SEAT_CAM_Z * SP["cam_scale"]:
-        # she sits: a camera down at seat height looks up her skirt - never below SEAT_CAM_Z (low / pov go up)
-        off = Vector((off.x, off.y, SEAT_CAM_Z * SP["cam_scale"]))
+    # she sits: a camera down at seat height looks up her skirt - never below SEAT_CAM_Z (low / pov go up), moves included
+    seat_z = SEAT_CAM_Z * SP["cam_scale"] if seat_ or shot.get("action") == "sit" else -math.inf
+    off = Vector((off.x, off.y, max(off.z, seat_z)))
     if OFF_GROUND & {shot.get("action"), *(a.get("anim") for a in shot.get("actions") or [] if isinstance(a, dict))} \
             and name != "pov" and math.hypot(off.x, off.y) < 3.6 and off.z < JUMP_CAM_Z * SP["cam_scale"]:
         off = Vector((off.x, off.y, JUMP_CAM_Z * SP["cam_scale"]))
@@ -5612,6 +5612,7 @@ for si, shot in enumerate(SHOTS):
                     o = o + side.normalized() * lerp(-span, span, smooth(u))
             elif move == "shake":
                 o += Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1))) * 0.06
+            o.z = max(o.z, seat_z)               # (push_in ends nearer, pull_out starts nearer: lower too)
             cam.location = base + o
             cam.keyframe_insert("location", frame=fr)
             CAM_POS[fr] = (base + o).copy()
