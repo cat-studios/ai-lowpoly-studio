@@ -2,6 +2,7 @@
 old one-draft polish, translations, titles, series titles and social captions."""
 import json
 import re
+import unicodedata
 from pathlib import Path
 import urllib.error
 import urllib.parse
@@ -1146,19 +1147,102 @@ def generate_titles(url, model, character, theme="", count=8, temperature=1.0, s
     return rank_titles(url, model, out[: int(count)])
 
 
+# ---- nothing that's posted tells the ending (the user, 2026-12-17: "make sure video titles that get posted, comments and
+# descriptions dont reveal the ending"). The AI gets only the opening; what it writes is checked against the rest.
+NO_SPOILER = ("Never tell how it ends and never give the answer, not even as a guess or a hint: no names, numbers or "
+              "things the viewer is meant to find out by watching. Make them curious instead. ")
+OPENING = 0.4            # the share of the lines the AI sees: half let a countdown's number 1 in when a chat followed it
+# Words that say nothing about an ending: picked from the most used ones in 1,610 real scripts, nouns left out.
+ORDINARY = Q_STOP | set("""and but or nor not no yes yeah nope now here there again already always never once twice first last next soon
+later today tomorrow tonight before after during while until since because though although however maybe perhaps probably
+actually basically literally honestly seriously totally really exactly definitely obviously apparently suddenly finally
+completely absolutely perfectly officially instantly barely almost mostly entirely kinda pretty quite too enough rather instead
+else anyway anymore otherwise together apart away back down off onto out over under around through between behind above across
+along against inside outside without until near far each every other another both either same own such few less least lot lots
+bit little tiny small big bigger biggest huge giant great good better best bad worse worst nice fine okay cool fun funny weird
+strange wild crazy silly cute simple easy hard real true right wrong sure ready new old long short high low full whole single
+different special perfect amazing incredible surprising unexpected secret hidden mystery ordinary normal common certain
+we us our ours she her hers he him his himself herself itself myself yourself themselves ourselves someone somebody something
+somewhere anyone anything anywhere everyone everybody everything everywhere nobody nothing nowhere none one ones who whoever am isn
+aren wasn weren don doesn didn won couldn wouldn shouldn hasn haven hadn ain ill ive youre youll youve youd theyre theyll theyve
+weve shes hes hed thats whats whos heres theres lets dont doesnt didnt cant wont isnt arent wasnt wouldnt couldnt shouldnt im id
+got get gets getting gotten give gives giving gave given go goes going gone went come comes coming came take takes taking took
+taken make made making keep keeps keeping kept let put puts say says saying said tell tells telling told talk talking ask asks
+asking asked answer question know knows knowing knew known think thinks thinking thought guess guessing believe feel feels
+feeling felt look looks looking looked see sees seeing saw seen watch watches watching watched show shows showing showed hear
+heard find finds finding found want wants wanted need needs needed try tries trying tried use uses using used help start starts
+starting started stop stops stopped end ends ending finish happen turn turns turning turned become becomes mean means meant seem
+seems call called hold stay stays leave left work works working change changes changed wait waiting imagine remember forget
+discover learn explore reveal figure wonder wondering love loves hate enjoy like pick choose vote share follow comment send drop
+click join chat check play ever even still yet may might must shall ought cannot have thing things stuff way ways kind sort part
+point reason idea fact facts truth story video videos reel short shorts episode channel time times day days minute minutes moment
+life world people person friend friends guy guys hey hello wow whoa omg god oh ah um ok please thanks thank welcome nya
+nyaa meow cat cats catgirl girl lavender animation lowpoly lowkey gonna gotta wanna bet top side team favorite favourite
+opinion thoughts below number truly simply surprisingly wonderful ultimate main total
+fast slow quick quickly plain forever buy pay night morning extra add stuck happy sad brain head room home house energy
+character""".split())
+NUMBERS = {w: str(i) for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve".split())}
+BIG = {"hundred": 100, "grand": 1000, "k": 1000, "thousand": 1000, "million": 10 ** 6, "billion": 10 ** 9}
+# the closing line after the payoff ("Comment GOLD and I'll send you...", "Follow for more", "Which one would you pick?")
+CLOSER = re.compile(r"\b[Cc]omment [A-Z0-9]{2,}\b|\b(?:[Ff]ollow|[Ss]ubscribe) (?:me|us|for|to)\b")
+
+
+def _word_key(w):
+    """One form for plurals, endings and number words: puppies ~ puppy, deepfakes ~ deepfake, three = 3."""
+    w = NUMBERS.get(w, w)
+    return re.sub(r"(?:ies|es|ing|ed|s|y|e)$", "", w) if len(w) > 4 else w[:-1] if len(w) == 4 and w[-1] == "s" else w
+
+
+def _fold(text):
+    t = "".join(c for c in unicodedata.normalize("NFKD", str(text or "")) if not unicodedata.combining(c)).lower()
+    return re.sub(r"(?<=\d),(?=\d{3})", "", re.sub(r"['\u2019\u02bc]s\b|['\u2019\u02bc]", "", t))
+
+
+def _telling_words(text):
+    """The words of a text that can give something away: numbers, names, things - not ORDINARY ones."""
+    t = re.sub(rf"\b(\d+|{'|'.join(NUMBERS)}) ?({'|'.join(BIG)})\b",
+               lambda m: str(int(NUMBERS.get(m[1], m[1])) * BIG[m[2]]), _fold(text))
+    return {_word_key(w) for w in re.findall(r"\d+|[^\W\d_]{3,}", t) if w not in ORDINARY and w != "1"}
+
+
+def split_ending(title, lines):
+    """A script's spoken lines -> (the opening the AI may see, the words only the rest says). One entry = one whole line.
+    The keyword / follow-me line is neither: it isn't the ending."""
+    lines = [ln for ln in lines if str(ln).strip() and not CLOSER.search(str(ln))]
+    cut = max(1, int(len(lines) * OPENING))
+    known = _telling_words("\n".join([title or "", *lines[:cut]]))
+    return lines[:cut], {w for w in _telling_words("\n".join(lines[cut:])) - known             # hack ~ hackers
+                         if not any(min(len(w), len(k)) > 3 and (w.startswith(k) or k.startswith(w)) for k in known)}
+
+
+def no_spoilers(text, secret):
+    """The text without the sentences that use a word only the ending says; "" when nothing real is left."""
+    keep = [x for x in re.split(r"(?<=[.!?\u2026])\s+|\n+", str(text or "").strip()) if not _telling_words(x) & secret]
+    out = " ".join(keep).strip()
+    return out if re.search(r"[^\W\d_]", re.sub(r"#\w+", "", out)) else ""
+
+
+def spoiler_tag(tag, secret):
+    """Does a hashtag say a word of the ending, also glued to another one (#nestlecoffee)?"""
+    t = _fold(tag).strip("# ")
+    words = {w for w in secret if len(w) > 3 and not w.isdigit()} | {n for n, d in NUMBERS.items() if d in secret and len(n) > 3}
+    return bool(_telling_words(re.sub(r"(\d+)", r" \1 ", t)) & secret) or any(w in t for w in words)
+
+
 def title_from_script(url, model, character, script, old_title="", starts=None, hint=""):
     """A title that fits the FINISHED script (videos made without you): the title is picked from the idea before the
     script, and the writer then follows the idea or the kind - "What If Every Character Was a Puppy?" over a fake-lore
     script about a jar of pickled gnomes (the user, 2026-12-15: "the title doesn't make sense to the script, but I do
     like the scripts"). -> the best new title that shares a real word with the script, else "" (keep the old one)."""
     import re as _re
-    spoken = " ".join(_re.sub(r"\[[^\]]*\]|^\s*[\w' .-]{1,30}:\s", " ", ln).strip()
-                      for ln in str(script or "").splitlines() if ln.strip())[:1500]
-    if len(spoken.split()) < 8:
+    lines = [_re.sub(r"\[[^\]]*\]|^\s*[\w' .-]{1,30}:\s", " ", ln).strip() for ln in str(script or "").splitlines()]
+    if len(" ".join(lines).split()) < 8:
         return ""
-    system = ("You write the title for a short funny Reel whose script is below. The title must say what THIS script "
+    opening, secret = split_ending(old_title, lines)
+    spoken = " ".join(opening)[:1500]
+    system = ("You write the title for a short funny Reel; the start of its script is below. The title must say what THIS script "
               "is about - its subject, its main thing or its big claim - so a viewer who reads the title and then "
-              "watches gets what was promised. "
+              "watches gets what was promised. " + NO_SPOILER
               + (f"Start it with one of: {', '.join(starts)}. " if starts else "")
               + (f"The kind of video: {hint}. " if hint else "")
               + "Rules: under 10 words, a question or a 'What if', plain English, no character names, no cat sounds, "
@@ -1169,10 +1253,11 @@ def title_from_script(url, model, character, script, old_title="", starts=None, 
     except Exception:
         return ""
     words = {w[:5] for w in _re.findall(r"[a-z]{4,}", spoken.lower())}
-    got = [t for t in got if 8 < len(t) < 90 and {w[:5] for w in _re.findall(r"[a-z]{4,}", t.lower())} & words]
+    got = [t for t in got if 8 < len(t) < 90 and {w[:5] for w in _re.findall(r"[a-z]{4,}", t.lower())} & words
+           and no_spoilers(t, secret)]
     if not got:
         return ""
-    return (rank_titles(url, model, got) or got)[0]
+    return next((t for t in rank_titles(url, model, got) or got if no_spoilers(t, secret)), "")     # ranking may reword one
 
 
 def rank_titles(url, model, titles):
@@ -1205,8 +1290,9 @@ def rank_titles(url, model, titles):
 
 def social_copy(url, model, title, lines, temperature=0.7):
     """Caption + hashtags for a finished video. -> {"caption", "hashtags": [...], "youtube_title", "discord"}.
-    The trendy discovery tags (#fyp, #shorts...) are added per platform by postiz.py; this picks topic tags."""
-    script = "\n".join(lines[:16])
+    The trendy discovery tags (#fyp, #shorts...) are added per platform by postiz.py; this picks topic tags.
+    `lines` = whole spoken lines. A field that would tell the ending comes back "" (postiz.captions has a plain one)."""
+    opening, secret = split_ending(title, lines)
     system = ("You write social media copy for short animated Reels/Shorts starring a cute low-poly catgirl who "
               "answers curious questions. Reply with JSON only:\n"
               '{"caption": "1-2 short punchy sentences that hook viewers and tease the answer, may end with a '
@@ -1217,11 +1303,12 @@ def social_copy(url, model, title, lines, temperature=0.7):
               '"discord": "a friendly 1-2 sentence announcement for a Discord server, no hashtags", '
               '"comment": "the first comment under the post: one short question about THIS video that viewers want '
               'to answer (pick a side, guess, share theirs), at most 1 emoji, no hashtags"}\n'
-              "Don't use the words nya or meow. Don't invent facts that aren't in the script.")
-    user = f"Title: {title}\nScript:\n{script}"
+              "Don't use the words nya or meow. Don't invent facts that aren't in the script. You only see how the video "
+              "starts. " + NO_SPOILER.strip())
+    user = f"Title: {title}\nThe start of the script:\n" + "\n".join(opening)
     r = llm.chat_json(url, model, system, user, temperature)
     tags = [t for t in (r.get("hashtags") or []) if isinstance(t, str)]
-    return {"caption": TITLE_JUNK.sub("", str(r.get("caption") or "")).strip(), "hashtags": tags,
-            "youtube_title": TITLE_JUNK.sub("", str(r.get("youtube_title") or "")).strip(),
-            "discord": TITLE_JUNK.sub("", str(r.get("discord") or "")).strip(),
-            "comment": re.sub(r"#\w+", "", str(r.get("comment") or "")).strip()[:300]}
+    said = lambda k, junk=TITLE_JUNK: no_spoilers(junk.sub("", str(r.get(k) or "")), secret)  # noqa: E731
+    return {"caption": said("caption"), "hashtags": [t for t in tags if not spoiler_tag(t, secret)],
+            "youtube_title": said("youtube_title"), "discord": said("discord"),
+            "comment": said("comment", re.compile(r"#\w+"))[:300]}

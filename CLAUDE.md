@@ -375,10 +375,10 @@ python -m unittest discover tests                 # before every push
   `forget` on request. The public privacy page (outside this repo) promises that: keep it true. `docs/meta-app-review.md`.
 - `igreply.file_for` gives `<name>_nokw` (`keyword_copy`) to every platform but Instagram.
 - Stats (`stats.py`): Instagram, YouTube, Facebook, Postiz, typed views; `learn.py` nudges auto-made choices, never hand-made ones.
-- TikTok: uploads <= 64 MB are ONE chunk of the file's size, drafts take no caption (copied by hand), 5 pending a day, sandbox users
-  only until TikTok approves the app. YouTube: upload quota per Pacific day (`quota`), a cover needs a verified channel.
-- Postiz (`postiz.draft`): Discord drafts get a Zipline link (`discord_link`). Wikipedia and Meta limit bursts:
-  keep the gaps (`WIKI_GAP`, `GAP`, `PZ_MAX_CALLS`).
+- TikTok: uploads <= 64 MB are ONE chunk of the file's size, drafts take no caption (copied by hand), 5 pending a day, sandbox
+  only until approved. YouTube: upload quota per Pacific day (`quota`), a cover needs a verified channel.
+- Postiz (`postiz.draft`): Discord drafts get a Zipline link (`discord_link`). Wikipedia and Meta limit bursts: keep the gaps (`GAP`).
+- **No spoilers** in titles and post texts: the AI sees only the opening (`llm_writer.split_ending`), `no_spoilers` drops what tells the rest.
 - History: Instagram keyword auto-reply; Post calendar; Facebook Page posting; YouTube uploads; TikTok drafts; Songs; Token.
 
 ## Ideas and auto-make

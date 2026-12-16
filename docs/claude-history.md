@@ -4589,3 +4589,23 @@ and it looks cheap".
   head's hull for 1-6 frames in seven acts (boxing 5 cm on the Spacesuit, brush_teeth, stinky 9, scratch_head 7 on one man). Tried: following
   with a 0.35 slerp (it lags: 10-12 cm for up to 26 frames by the same measure), an average only, one round instead of three.
 - `nom` is `pat_belly` on all of them (`SWAP_ALL`): the bites went through the chin, or beside the head.
+
+## Post texts don't tell the ending (2026-12-17, the user: "make sure video titles that get posted, comments and descriptions dont reveal the ending")
+
+- `social_copy` and `title_from_script` were shown the script up to its end. Now `split_ending` gives them the first 40 % of the spoken
+  lines (a countdown's number 1, the guess, the reveal all come later in the ~45 real scripts read; half the lines let "Number 1" in when a chat followed it), plus the rule `NO_SPOILER`. The keyword / follow-me line is left out first: it isn't the ending. `postiz.captions` hands over whole
+  lines now; it gave beats of ~4 words, cut at 16.
+- The model can know the answer by itself, so `no_spoilers` takes out every sentence (and `spoiler_tag` every hashtag, glued ones too) with a
+  word only the held-back part says: accents, plurals and number words are evened out. An emptied field gets the old title-based text.
+- `ORDINARY` (words that tell nothing) comes from the most used words in 1,610 production scripts. Measured on 459 sentences really posted
+  from 37 videos (written with the whole script in view): 72 taken out, with `ORDINARY` extended and hack ~ hackers 52, most of them real tells
+  ("Meet Spike, the cactus who just gave away the answer"). A word by accident costs a sentence, not the post.
+- 15 episodes with gemma3:12b, 6 texts each (90): clear spoilers 7 before ("Why are plushies worth $3,000?", #deepfake), 0 after; borderline
+  3 and 2 (AI, when the answer is deepfakes, is said in the opening itself). Price: a title made from the opening alone is flatter
+  now and then ("What myth involves a staff?").
+- Looked at and fine: the cover's text (the title), Discord webhook, TikTok's caption, Facebook title, YouTube tags, calendar and Post popup (all
+  from `postiz.captions`), the fallbacks, public replies (fixed phrases), the keyword (from the title). The "facts" gift DM does list the facts: it's what the
+  person asked for. Not changed: the cover's and TikTok's still frame may come from a late shot. Waiting calendar texts stay as written.
+- An explainer that answers its question in the second line ("it all began when animators copied Disney") shows the AI that answer: only the prompt
+  rule holds it back.
+- An answer made only of ordinary words ("it was me all along") gets past the check; the AI not seeing it is the guard there.
