@@ -751,7 +751,7 @@ def _notes(file):
         d = json.loads((imported.LIB / file).read_text(encoding="utf-8"))
     except Exception:
         return {}
-    return d if isinstance(d, dict) else {}
+    return {k: v for k, v in d.items() if isinstance(v, (int, float))} if isinstance(d, dict) else {}
 
 
 def _note(file, name, value):
@@ -845,18 +845,19 @@ def _modelable(kind, log=print):
 
 
 def shapes_chosen(*names):
-    """Did you say the library's prop of one of these names is right as it is (✅, or a `form`)? Its Made 3D model is
-    still in the pack then, but isn't used."""
+    """The library's prop of one of these names that you said is right as it is (✅, or a `form`), or None. Its Made 3D
+    model is still in the pack then, but isn't used."""
     lib = library()
     have = [lib.get(re.sub(r"^flying_", "", slug(n))) or {} for n in names]
-    return any((d.get("verified") or d.get("form")) and not d.get("made") for d in have)
+    return next((d for d in have if (d.get("verified") or d.get("form")) and not d.get("made")
+                 and not d.get("explainer")), None)
 
 
 def made_but_unwanted(d):
     """imported.match's answer is a Made 3D model of a prop you keep as it is (shapes_chosen)."""
     import imported
     return bool(d) and str((d.get("model") or {}).get("id")).startswith(imported.MADE_PACK) \
-        and shapes_chosen(d["kind"], d["name"])
+        and bool(shapes_chosen(d["kind"], d["name"]))
 
 
 def flying_def(kind, looks, comfy_cfg, log=print, like=None):
@@ -1630,8 +1631,8 @@ def _clean_moves(raw, names):
 
 def show_def(kind, looks="", lines=(), ollama=None, log=print, comfy_cfg=None, title=""):
     """What "[show: x]" puts on stage: an explainer object that passed its look check, else an imported / stock model of
-    exactly that thing, else a new explainer - and nothing rather than one that failed (53 of production's 55 scored 4/10
-    or less and were shown anyway: a blue dresser for "model", 2026-12-15)."""
+    exactly that thing, else your own ✅ prop, else a new explainer - and nothing rather than one that
+    failed (53 of production's 55 scored 4/10 or less and were shown anyway: a blue dresser for "model", 2026-12-15)."""
     import visual_plan
     have = library().get("explain_" + slug(kind))
     if not (have and have.get("explainer") and have.get("checked") is not False):
@@ -1639,7 +1640,8 @@ def show_def(kind, looks="", lines=(), ollama=None, log=print, comfy_cfg=None, t
             log(f"[props] '{kind}' isn't a thing to show")
             return nothing_def(kind, looks)
         plain = imported_def(kind, looks, "", log)
-        plain = plain if plain and not plain.get("stand_in") else stock_for(kind, looks, log)
+        plain = plain if plain and not plain.get("stand_in") else stock_for(kind, looks, log) \
+            or shapes_chosen(kind)
         if plain:
             return plain
     d = design_explainer(kind, looks, lines, ollama, log, comfy_cfg=comfy_cfg)

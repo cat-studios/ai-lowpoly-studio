@@ -4338,3 +4338,5 @@ FromAScript; dev render `zz_check_three`)
   looked at. `imported_def`, `flying_def` and `castcards` now ask `shapes_chosen` (by the model's name and the asked one; a
   later Make it real 3D = `made` wins again). Not changed: a video or set that has the model saved in it, as it may be a pick
   made on that video's cards. A note that can't be written is logged, and the prop is saved before it.
+- Round 7: where only the model counted before, the prop you chose counts now: `[show: x]` (before an explainer is designed),
+  `story_editor.in_library`, a set's small things (`set_bases._Picker`, `design=False`).

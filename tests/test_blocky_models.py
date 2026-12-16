@@ -514,6 +514,10 @@ class AskedAgain(unittest.TestCase):
         for text in ("[]", "null", "3", '"x"', "{"):
             (imported.LIB / "want_3d.json").write_text(text, encoding="utf-8")
             self.assertEqual(propgen._notes("want_3d.json"), {})
+        self.video()
+        (imported.LIB / "want_3d.json").write_text('{"widget_lamp": "x", "other": 2}', encoding="utf-8")
+        self.assertEqual(self.video()[1], 0)
+        self.assertEqual(propgen._notes("want_3d.json"), {"other": 2})
 
     def test_the_tries_are_not_in_the_prop(self):
         """The prop is in the picture's key: a try used up there rendered every frame again."""
@@ -641,6 +645,24 @@ class YourShapes(unittest.TestCase):
                 with self.subTest(road, **more):
                     self.assertTrue(d["model"]["id"].startswith("made_3d"))
             self.assertEqual(castcards.card_for("pigeon", {"type": "thing"})["source"], "imported")
+
+    def test_shown_planned_and_in_a_sets_row(self):
+        """[show: pigeon], the story's one object, and a set's small things (no new designs) use your shapes too."""
+        import set_bases
+        import story_editor
+
+        def roads():
+            with mock.patch.object(propgen, "design_explainer", return_value={"checked": False}) as new:
+                d = propgen.show_def("pigeon", **QUIET)
+            picker = set_bases._Picker({}, "a park", None, QUIET["log"], None)
+            return bool(d.get("parts")), new.called, story_editor.in_library("pigeon"), \
+                bool((picker.get("pigeon", design=False)[1] or {}).get("parts"))
+        for yours in ({"verified": True}, {"form": "3d"}):
+            self.prop(**yours)
+            self.assertEqual(roads(), (True, False, "pigeon", True))
+        self.pack["models"] = []
+        self.prop()                                                 # no say of yours: as before
+        self.assertEqual(roads(), (False, True, "", False))
 
     def test_your_imported_models_are_not_touched(self):
         self.pack = {**self.pack, "id": "birds", "models": [{**self.pack["models"][0], "id": "birds_pigeon"}]}
