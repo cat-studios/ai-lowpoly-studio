@@ -638,8 +638,9 @@ def animate_person(who, info, side, model=None):
     turn, phase = blender_people.Turn(B.FPS), zlib.crc32(who.encode()) % 97 / 10      # (no two guests breathe in step)
     turned = True                                 # the first frame, and after a turn that ends with its shot
     for s in segs:
-        if model and R.high_head:
-            s["anim"] = blender_people.SWAP.get(s["anim"], s["anim"])
+        if model:
+            swap = {**blender_people.SWAP_ALL, **(blender_people.SWAP if R.high_head else {})}
+            s["anim"] = swap.get(s["anim"], s["anim"])
         T = s["n"] / B.FPS
         settled = turned or not s["present"]
         turned = "hug_yaw" in s or s["anim"] == "trip" or not s["present"] or s.get("gone_after")
@@ -721,6 +722,10 @@ def animate_person(who, info, side, model=None):
             R.shadow["r"] = 0.34 * max(g, 1e-4)
             if s["anim"] in B.MOVE_ANIMS and not visible:
                 pass
+    if model:
+        # (the beats of one line are one take, mostly with one camera: no cut)
+        R.ease_hands({i["f0"] for was, x, i in zip([{}, *B.SHOTS], B.SHOTS, B.shot_info)
+                      if x.get("beat_group") is None or x["beat_group"] != was.get("beat_group")}, B.TOTAL)
     for f, e in evs:
         if e.get("cutaway"):
             tgt = B.empty(f"cut_target_{who}", R.root, (0, 0, 1.0))

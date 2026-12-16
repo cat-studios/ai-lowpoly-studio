@@ -4581,3 +4581,11 @@ and it looks cheap".
   Among the creatures the gnome and one mushroom boy still stand side-on, four-legged animals in profile.
 - People without a skeleton slide to `walk_to` / `run_to` / `sneak_to` (they jumped there). `imported.FROZEN` (sitting, running, picking up,
   walking) isn't picked as a guest unless the script names that model; `still` for actors made from a thing (`imported.LIVING`).
+- **The hand met the head with a jerk** (second review): the push-out was worked out frame by frame, up to 30 cm per frame squared more than the
+  act itself at 30 fps. `ModelRig.ease_hands` now keys it once all frames are known: `blender_people.eased` takes the largest correction
+  within 0.1 s and averages it, so the hand gives way before it arrives; the smoothed path is measured against the head again, three times.
+  Seconds, not frames: a 2 fps storyboard keeps the exact ones. Never over a cut (the beats of one line are no cut).
+  All 19 at 30 fps, 19 acts: at most 3 cm per frame squared more than without the push-out, most under 1. The price: a hand dips into the
+  head's hull for 1-6 frames in seven acts (boxing 5 cm on the Spacesuit, brush_teeth, stinky 9, scratch_head 7 on one man). Tried: following
+  with a 0.35 slerp (it lags: 10-12 cm for up to 26 frames by the same measure), an average only, one round instead of three.
+- `nom` is `pat_belly` on all of them (`SWAP_ALL`): the bites went through the chin, or beside the head.
