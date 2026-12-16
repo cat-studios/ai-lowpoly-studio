@@ -3114,7 +3114,7 @@ def main():
         ap.error("give an episode file (or --say TEXT)")
     if args.redo_shots or args.no_keyword or args.no_render:    # the finished render's picture: no new models
         import propgen
-        propgen.MAKING["off"] = "this pass only repeats a finished render"
+        propgen.MAKING.update(off="this pass only repeats a finished render", repeat=True)      # repeat: visuals.draw
     blender = tool("blender", "BLENDER", BLENDER_DEFAULT)
     ep = json.loads(args.episode.read_text(encoding="utf-8-sig"))
     name = slug(args.episode.stem)

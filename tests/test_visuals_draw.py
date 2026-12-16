@@ -1,0 +1,331 @@
+"""Pictures on cue: drawn, checked, kept (pipeline/visuals.py, comfy.cut).  python -m unittest discover tests"""
+import contextlib
+import io
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
+
+import comfy  # noqa: E402
+import llm  # noqa: E402
+import model3d  # noqa: E402
+import propgen  # noqa: E402
+import visuals  # noqa: E402
+
+LINE = "The volcano never sleeps."
+BLIND = {"shows": "a volcano with red lava", "copies": 1, "writing": "", "extra": False, "broken": False, "rude": False}
+SAME = {"verdict": "same"}
+SMALL = {"readable": True, "photo": False, "stray": "", "sentence": "fits"}
+GOOD = [BLIND, SMALL, SAME]
+OTHER = [{**BLIND, "shows": "a green boat"}, SMALL, {"verdict": "different"}]
+CUT = {"w": 200, "h": 180, "aspect": 1.111, "coverage": 0.4, "touches_edge": False}
+STATUS = {"ok": True, "url": "u", "models": [{"name": "z", "kind": "zimage"}]}
+
+
+def pic(kind="picture", **more):
+    return {"kind": kind, "subject": "a volcano", "word": "volcano", "where": "auto", **more}
+
+
+class Studio(unittest.TestCase):
+    """ComfyUI, Ollama and ffmpeg patched; a folder of its own."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root, self.logged = Path(tmp.name), []
+        self.cfg = {"comfy": {"mode": "auto", "url": "u"}, "ollama": {"url": "o", "model": "t", "vision_model": "v"}}
+        for target, name, value in (
+                (visuals, "ROOT", self.root), (visuals, "INDEX", self.root / "assets/visuals/index.json"),
+                (visuals, "MAKING", {"secs": 0.0, "failed": 0, "off": ""}), (visuals, "_png", lambda *a: "cGlj"),
+                (visuals.S, "load_settings", lambda: self.cfg), (model3d, "free_card", lambda o: None),
+                (comfy, "VENV_PY", self.root), (propgen, "MAKING", {"off": ""})):
+            self.patch(target, name, value)
+        self.draws = self.patch(comfy, "txt2img", mock.Mock(return_value=b"png"))
+        self.status = self.patch(comfy, "status", mock.Mock(return_value=STATUS))
+        self.asks = self.patch(llm, "chat_json", mock.Mock())
+        self.cuts = self.patch(comfy, "cut", mock.Mock(side_effect=self.cut))
+        env = mock.patch.dict("os.environ")
+        env.start()
+        self.addCleanup(env.stop)
+        visuals.os.environ.pop("STUDIO_PREVIEW", None)
+
+    def patch(self, target, name, value):
+        p = mock.patch.object(target, name, value)
+        self.addCleanup(p.stop)
+        return p.start()
+
+    def cut(self, src, out, max_px, log=print):
+        Path(out).write_bytes(b"cut")
+        return CUT
+
+    def draw(self, visual=None, answers=(), shape=(4, 3), style="float", line=LINE, **more):
+        self.asks.reset_mock()
+        self.asks.side_effect = list(answers)
+        return visuals.draw(visual or pic(), line, shape, style, self.logged.append, **more)
+
+    def index(self):
+        return json.loads(visuals.INDEX.read_text(encoding="utf-8")) if visuals.INDEX.exists() else {}
+
+
+class Draw(Studio):
+    def test_checked_and_kept(self):
+        file = self.draw(answers=GOOD)
+        self.assertRegex(file, r"^assets/visuals/\w+\.png$")
+        self.assertEqual((self.root / file).read_bytes(), b"png")
+        self.assertEqual(visuals.clean(pic(file=file), LINE)["file"], file)
+        self.assertNotIn("volcano", str(self.asks.call_args_list[0].args).lower())     # blind: it isn't told
+        self.assertTrue(self.asks.call_args_list[0].kwargs["images"])
+        self.assertIn(LINE, str(self.asks.call_args_list[1].args))
+        self.assertEqual(self.draw({**pic(), "subject": "The  Volcano"}), file)        # kept: nobody is asked again
+        self.assertEqual(self.draws.call_count, 1)
+        (self.root / file).unlink()                                                    # gone from the disk: a new one
+        self.assertNotEqual(self.draw(answers=GOOD), file)
+
+    def test_kept_for_its_place_and_kind_only(self):
+        files = {self.draw(pic(kind), GOOD, shape, style) for kind, shape, style in (
+            ("picture", (4, 3), "float"), ("picture", (3, 1), "float"), ("picture", (4, 3), "marker"),
+            ("icon", (4, 3), "marker"), ("picture", (4, 3), "chalk"))}
+        self.assertEqual(len(files), 5)
+        self.assertIn(self.draw(shape=(2, 1.5)), files)                                # same proportions
+
+    def test_wrong_thing_redrawn_once_then_remembered(self):
+        self.assertIsNone(self.draw(answers=OTHER * 2))
+        first, second = (c.args[1] for c in self.draws.call_args_list)
+        self.assertNotEqual(first, second)
+        self.assertNotIn("boat", second)                                               # a flaw named comes back
+        self.assertIsNone(self.draw())                                                 # refused: no render tries again
+        self.assertEqual(self.draws.call_count, 2)
+        file = self.draw(answers=GOOD, again=True)                                     # the editor's Change does
+        self.assertTrue(file)
+        self.assertIsNone(self.draw(answers=OTHER * 2, again=True))
+        self.assertEqual(self.draw(), file)                                            # the good one isn't forgotten
+        self.assertEqual(len(list(visuals.INDEX.parent.glob("*.png"))), 1)
+
+    def test_every_flaw_is_refused_and_the_second_drawing_may_pass(self):
+        flaws = [[{**BLIND, **bad}] for bad in ({"writing": "OPEИ"}, {"broken": True}, {"extra": True}, {"copies": 2}, {"rude": True})]
+        flaws += [OTHER] + [[BLIND, {**SMALL, **bad}] for bad in (
+            {"readable": False}, {"photo": True}, {"stray": "an OPEN sign"}, {"sentence": "clashes"})]
+        for n, bad in enumerate(flaws):
+            with self.subTest(bad[-1]):
+                self.draws.reset_mock()
+                self.assertTrue(self.draw({**pic(), "subject": f"volcano {'abcdefghijk'[n]}x"}, bad + GOOD))
+                first, again = (c.args[1] for c in self.draws.call_args_list)
+                self.assertNotEqual(first, again)
+                for flaw in ("OPEN", "melted", "extra", "letter", "photo"):
+                    self.assertNotIn(flaw, again)
+
+    def test_a_crowd_may_repeat(self):
+        self.assertTrue(self.draw({**pic(), "subject": "a crowd of people"}, [{**BLIND, "copies": 9}, SMALL, SAME]))
+
+    def test_nobody_looked(self):
+        for answers in ([OSError("off")], [BLIND, OSError("off")], [BLIND, SMALL, TimeoutError()]):
+            self.draws.reset_mock()
+            visuals.MAKING["off"] = ""
+            self.assertIsNone(self.draw(answers=answers))
+            self.assertEqual(self.draws.call_count, 1)
+            self.assertIsNone(self.draw())                                             # no more drawings for nothing
+            self.assertEqual(self.draws.call_count, 1)
+        visuals.MAKING["off"] = ""
+        for odd in ([{}], [{**BLIND, "broken": "no"}], [BLIND, {"readable": True}], [BLIND, SMALL, {}]):
+            self.assertIsNone(self.draw(answers=odd))
+        self.assertEqual(self.index(), {})                                             # NOT remembered
+
+    def test_icon_is_cut_out(self):
+        icon = pic("icon")
+        file = self.draw(icon, GOOD, (1, 1))
+        self.assertEqual(((self.root / file).read_bytes(), icon["kind"]), (b"cut", "icon"))
+        self.assertIn("magenta", self.draws.call_args.args[1])
+        self.assertEqual(self.cuts.call_args.args[2], 256)
+
+    def test_icon_becomes_a_picture(self):
+        self.cuts.side_effect = None
+        self.cuts.return_value = None
+        icon = pic("icon")
+        self.assertTrue(self.draw(icon, GOOD, (1, 1)))                                 # no clean cut
+        self.assertEqual((icon["kind"], self.draws.call_count), ("picture", 2))
+        self.assertNotIn("magenta", self.draws.call_args.args[1])
+        self.draw(icon := pic("icon"), (), (1, 1))                                     # from the index: the same
+        self.assertEqual(icon["kind"], "picture")
+        self.patch(comfy, "VENV_PY", self.root / "none")
+        self.draws.reset_mock()
+        self.assertTrue(self.draw(icon := {**pic("icon"), "subject": "lava"}, GOOD, (1, 1)))
+        self.assertEqual((icon["kind"], self.draws.call_count), ("picture", 1))
+
+    def test_a_rude_icon_gets_a_face_round_it(self):
+        icon = pic("icon")
+        self.assertTrue(self.draw(icon, [{**BLIND, "rude": True}] + GOOD, (1, 1)))
+        self.assertEqual(icon["kind"], "picture")
+        self.assertIn("smiling face", self.draws.call_args.args[1])
+        self.assertNotIn("magenta", self.draws.call_args.args[1])
+
+    def test_marker_and_chalk(self):
+        marker = pic("icon")
+        self.draw(marker, GOOD, (2, 1), "marker")
+        self.assertIn("felt-tip", self.draws.call_args.args[1])
+        self.assertEqual(marker["kind"], "icon")
+        self.draw(pic(), GOOD, (2, 1), "marker")                                       # taped up: an illustration
+        self.assertNotIn("felt-tip", self.draws.call_args.args[1])
+        for kind in ("icon", "picture"):
+            self.draw(pic(kind), GOOD, (2, 1), "chalk")
+            self.assertIn("chalk", self.draws.call_args.args[1])
+        self.cuts.assert_not_called()
+
+    def test_size(self):
+        for shape in ((1, 1), (4, 3), (2.4, 1.2), (3.8, 1.6), (0.9, 1.6), (3.7, 2.08), (6, 1)):
+            with self.subTest(shape):
+                w, h = visuals._size(shape)
+                self.assertEqual((w % 64, h % 64), (0, 0))
+                self.assertLessEqual(abs(w / h / (shape[0] / shape[1]) - 1), 0.05)
+                self.assertTrue(300_000 < w * h <= 1024 ** 2)
+
+    def test_off(self):
+        self.cfg["comfy"]["mode"] = "off"
+        self.assertIsNone(self.draw())
+        self.cfg["comfy"]["mode"] = "auto"
+        propgen.MAKING["repeat"] = True                                                # --no-render, --redo-shots...
+        self.assertIsNone(self.draw())
+        propgen.MAKING.clear()
+        visuals.os.environ["STUDIO_PREVIEW"] = "1"
+        self.assertIsNone(self.draw())
+        self.status.assert_not_called()
+        del visuals.os.environ["STUDIO_PREVIEW"]
+        file = self.draw(answers=GOOD)
+        visuals.os.environ["STUDIO_PREVIEW"] = "1"
+        self.assertEqual(self.draw(), file)                                            # what exists is shown
+
+    def test_names_are_never_drawn(self):
+        self.assertIsNone(self.draw({**pic(), "subject": "super mario"}))
+        self.assertIsNone(self.draw({**pic(), "subject": None}))
+        self.draws.assert_not_called()
+
+    def test_comfy_fails_twice_in_a_row(self):
+        self.draws.side_effect = [RuntimeError("no"), b"png", TimeoutError("slow"), OSError("gone")]
+        self.assertIsNone(self.draw())
+        self.assertTrue(self.draw(answers=GOOD))                                       # one failure isn't remembered
+        for subject in ("lava", "ash", "a rock"):
+            self.assertIsNone(self.draw({**pic(), "subject": subject}))
+        self.assertEqual(self.draws.call_count, 4)                                     # the last one wasn't tried
+        self.assertEqual(len(self.index()), 1)
+
+    def test_ten_minutes_a_render(self):
+        visuals.MAKING["secs"] = 590.0
+        self.draw(answers=GOOD)
+        self.assertLessEqual(self.draws.call_args.kwargs["timeout"], 10)
+        visuals.MAKING["secs"] = 600.0
+        self.assertIsNone(self.draw({**pic(), "subject": "lava"}))
+        self.assertEqual(self.draws.call_count, 1)
+
+    def test_two_writers_keep_both(self):
+        def other(*a, **k):                          # another process keeps one while this one is drawing
+            visuals.S.write_json(visuals.INDEX, {"theirs": {"file": "assets/visuals/t.png"}})
+            return b"png"
+        self.draws.side_effect = other
+        self.assertTrue(self.draw(answers=GOOD))
+        self.assertEqual(len(self.index()), 2)
+        self.assertIn("theirs", self.index())
+
+    def test_a_broken_index_is_never_overwritten(self):
+        visuals.INDEX.parent.mkdir(parents=True)
+        visuals.INDEX.write_text("{half", encoding="utf-8")
+        self.assertTrue(self.draw(answers=GOOD))
+        self.assertEqual(visuals.INDEX.read_text(encoding="utf-8"), "{half")
+
+
+class Prepare(Studio):
+    def run_it(self, *shots, answers=()):
+        self.asks.side_effect = list(answers)
+        ep = {"shots": list(shots)}
+        visuals.prepare(ep, self.logged.append)
+        return [s.get("visual") for s in ep["shots"]]
+
+    def test_gets_its_file(self):
+        number = {"kind": "number", "value": 4, "word": "four"}
+        got = self.run_it({"line": "The volcano", "beat_group": 1, "visual": pic()}, {"line": "never sleeps.", "beat_group": 1},
+                          {"line": "Four of them.", "visual": number}, answers=GOOD)
+        self.assertTrue((self.root / got[0]["file"]).is_file())
+        self.assertEqual(got[2], {"kind": "number", "value": 4, "word": "four"})
+        self.assertIn(LINE, str(self.asks.call_args_list[1].args))                     # the whole sentence
+        self.assertEqual(self.draws.call_args.kwargs["width"] * 3, self.draws.call_args.kwargs["height"] * 4)
+        self.assertEqual(self.run_it({"line": LINE, "visual": got[0]}), [got[0]])      # it has one
+        self.assertEqual(self.draws.call_count, 1)
+
+    def test_comfy_off_gives_words(self):
+        self.status.return_value = {"ok": False, "error": "not reachable"}
+        got = self.run_it({"line": LINE, "visual": pic(side="left", cross=True, file="assets/visuals/gone.png")},
+                          {"line": "The sea is calm.", "visual": {**pic("icon"), "subject": "a sea", "word": "sea"}},
+                          {"line": "El volcán.", "line_src": LINE, "visual": pic()})
+        self.assertEqual(got, [{"kind": "words", "word": "volcano", "text": "VOLCANO", "where": "auto", "side": "left",
+                                "cross": True}, None, None])          # too short a word; an English word in another language
+        self.assertTrue(any("not reachable" in x for x in self.logged))
+        self.assertTrue(any("VOLCANO" in x for x in self.logged))
+
+    def test_a_render_never_ends_over_a_picture(self):
+        self.patch(visuals, "draw", mock.Mock(side_effect=SystemExit("x")))
+        self.assertEqual(self.run_it({"line": LINE, "visual": pic()})[0]["kind"], "words")
+
+
+class Cli(Studio):
+    def run_it(self, answers):
+        self.asks.side_effect = list(answers)
+        f = self.root / "in.json"
+        f.write_text(json.dumps({"visual": pic(), "line": LINE, "shape": [2, 1], "style": "chalk"}), encoding="utf-8-sig")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            visuals.main(["draw", str(f)])
+        return out.getvalue()
+
+    def test_draw(self):
+        out = self.run_it(GOOD)
+        self.assertIn("PROGRESS ", out)
+        got = json.loads(next(x for x in out.splitlines() if x.startswith("VISUAL="))[7:])
+        self.assertTrue((self.root / got["file"]).is_file())
+        self.assertIn("chalk", self.draws.call_args.args[1])
+        self.run_it(GOOD)                                                              # Change = a new drawing
+        self.assertEqual(self.draws.call_count, 2)
+        with self.assertRaises(SystemExit):
+            self.run_it(OTHER * 2)
+
+
+class Cut(unittest.TestCase):
+    def test_cut_and_object_sprite(self):
+        def ran(info):
+            return mock.Mock(stdout=info if isinstance(info, str) else "x\n" + json.dumps(info), stderr="")
+        for info, good in ((CUT, True), ({**CUT, "coverage": 0.9}, False), ({**CUT, "touches_edge": True}, False),
+                           ({"error": "nothing left"}, False), ("", False)):
+            with self.subTest(info), tempfile.TemporaryDirectory() as d, mock.patch.object(comfy, "VENV_PY", Path(d)), \
+                    mock.patch.object(comfy.subprocess, "run", return_value=ran(info)) as run, \
+                    mock.patch.object(comfy, "status", return_value=STATUS), \
+                    mock.patch.object(comfy, "txt2img", return_value=b"png") as draw:
+                quiet = lambda *a: None  # noqa: E731
+                self.assertEqual(comfy.cut("a.png", "b.png", 64, quiet), CUT if good else None)
+                self.assertEqual(run.call_args.args[0][2:], ["a.png", "b.png", "64"])
+                self.assertEqual(comfy.object_sprite("mug", "red", Path(d) / "m.png", {}, log=quiet), CUT if good else None)
+                self.assertEqual(draw.call_count, 1 if good else 4)
+        with mock.patch.object(comfy, "VENV_PY", Path("none")):
+            self.assertIsNone(comfy.cut("a.png", "b.png", 64, quiet))
+
+
+class Picture(unittest.TestCase):
+    def test_png_small_and_flattened(self):
+        """What the check is shown: a cut-out on a plain ground (a see-through one came out black), small when asked."""
+        import base64
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "a.png"
+            subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", "color=red@0.0:s=256x128,format=rgba",
+                            "-frames:v", "1", str(f)], check=True)
+            small = base64.b64decode(visuals._png(f, 128))
+            self.assertEqual((small[16:24]), (128).to_bytes(4) + (64).to_bytes(4))
+            px = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", "-", "-f", "rawvideo", "-pix_fmt", "rgba", "-"],
+                                input=small, capture_output=True, check=True).stdout[:4]
+            self.assertEqual(px[3], 255)
+            self.assertGreater(min(px[:3]), 60)
+            self.assertEqual(base64.b64decode(visuals._png(f))[16:24], (256).to_bytes(4) + (128).to_bytes(4))
+
+
+if __name__ == "__main__":
+    unittest.main()
