@@ -87,7 +87,7 @@ look. On the Videos page it's the video's still before you press play; **🖼 Co
 5. **Optional - AI helpers**: [Ollama](https://ollama.com) (titles, scripts, sets, props, sounds, translations) and
    ComfyUI (textures, prop pictures, music - Z-Image Turbo and ACE-Step 1.5). Pick the models in Settings → AI
    tools. Everything works without them except translating videos into other languages and ComfyUI "Required" mode.
-6. Start the app (below). The first start makes the 24 built-in sound effects. Then go to **Characters → + New
+6. Start the app (below). The first start makes the built-in sound effects. Then go to **Characters → + New
    character** and import your VRoid `.vrm` - until then videos use a simple placeholder body.
 
 ## Updating to a new version
