@@ -7,6 +7,9 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+import actors
+import catalog
+import direct_lines
 import llm
 from llm_lines import (  # noqa: F401
     HOOK_STYLES, _LINE_HEAD, _clean_lines, brainrot_rule, fix_self_names, limit_nya, limit_cutaways,
@@ -383,20 +386,46 @@ def stiff_lines(lines):
 SHE = re.compile(r"(?i)\b(she|she's|she'd|she'll|herself|the catgirl)\b")
 
 
-def third_person_lines(lines):
-    """0-based numbers of her own lines (no Name: label) that talk about her as 'she'."""
-    return [i for i, ln in enumerate(lines)
-            if ":" not in re.sub(r"\[[^\]]*\]", "", _LINE_HEAD.match(ln).group(1)) and SHE.search(re.sub(r"\[[^\]]*\]", "", ln))]
+ME = re.compile(r"(?i)\b(i|me|my|mine|myself|us)\b")
+OTHERS = ((catalog.PERSON_WORDS | direct_lines.ROLE_PEOPLE | actors.FEMALE_WORDS | {"cat", "kitten", "dog"}) - actors.MALE_WORDS
+          - set("she her miss people crowd fan fans delivery".split()))         # who "she" can be
+# a name inside a sentence, or at its start when they do what only people do ("Anna texted.")
+NAMED = re.compile(r"(?<=[a-z,;] )([A-Z][a-z]+)|(?:^|[.!?] )([A-Z][a-z]+) (?:texted|texts|called|calls|said|says|told|"
+                   r"tells|asked|asks|wrote|writes|laughed|laughs|smiled|smiles)\b")
 
 
-IRREGULAR = {"is": "am", "has": "have", "does": "do", "goes": "go", "was": "was", "'s": "'m"}
+def _names_someone(text, name=""):
+    if any(w in OTHERS or w.endswith("woman") for w in re.split(r"[^a-z]+", text.lower())):
+        return True
+    return any((a or b).lower() not in (name.lower(), "catgirl", "she", "he", "they", "you", "nobody", "everyone")
+               for a, b in NAMED.findall(text))
+
+
+def third_person_lines(lines, name=""):
+    """0-based numbers of her own lines (no Name: label) that talk about HERSELF (`name`) as 'she'. A she next to I / me
+    / my, or after someone else was named in this line or the last, is that other person ("My boss called. She texted
+    me." became "I texted me.", 2026-12-16)."""
+    out, other = [], False                         # other = the last line was about someone else
+    for i, ln in enumerate(lines):
+        head, text = _LINE_HEAD.match(re.sub(r"\[[^\]]*\]\s*", "", ln)).groups()
+        she, named = SHE.search(text), bool(head.strip()) or _names_someone(text, name)
+        theirs = named or bool(she and (other or ME.search(text)))
+        if she and not theirs:
+            out.append(i)
+        other = theirs
+    return out
+
+
+IRREGULAR = {"is": "am", "has": "have", "does": "do", "goes": "go", "was": "was", "'s": "'m",
+             "hasn't": "haven't", "doesn't": "don't", "isn't": "am not"}
 SHE_SUBJECT = re.compile(r"(?i)(^|[.!?]\s+|\b(?:so|then|but|and|now|except|until|because)\s+)(she|the catgirl)(\s+|'s\s+)"
                          r"(?:(really|just|finally|actually|still|even|never)\s+)?([a-z']+)")
 
 
-def first_person(lines):
+def first_person(lines, name=""):
     """What the check left: "So she grabs it" on her own line -> "So I grab it" (only she as a sentence's subject, so
-    "Mom says she's fine" stays); her / herself after that -> my / myself."""
+    "Mom says she's fine" stays); her / herself after that -> my / myself. `name` = hers; a she who is someone else
+    stays (third_person_lines)."""
     def verb(v):
         lv = v.lower()
         if lv in IRREGULAR:
@@ -407,13 +436,13 @@ def first_person(lines):
             return v[:-3] + "y"
         return v[:-1] if lv.endswith("s") and not lv.endswith("ss") else v
 
-    out = []
-    for ln in lines:
-        if third_person_lines([ln]):
+    out, hers = [], set(third_person_lines(lines, name))
+    for i, ln in enumerate(lines):
+        if i in hers:
             def rep(m):
                 lead, gap, adv, v = m.group(1), m.group(3), m.group(4), m.group(5)
                 if gap.startswith("'"):                     # she's -> I'm
-                    return f"{lead}I'm" + (f" {adv}" if adv else "") + f" {v}"
+                    return f"{lead}I'{'ve' if v.lower() in ('been', 'got') else 'm'}" + (f" {adv}" if adv else "") + f" {v}"
                 return f"{lead}I {adv + ' ' if adv else ''}{verb(v)}"
             head = re.match(r"^(\s*(?:\[[^\]]*\]\s*)*)", ln).group(1)      # the brackets stay as they are
             ln = head + SHE_SUBJECT.sub(rep, ln[len(head):])
@@ -725,7 +754,7 @@ def story_script(url, model, title, character, set_info, lines, tone, extra, oth
     out, verdict = SE.edit(url, model, title, out, rewrite, chain, log)
     if report is not None and verdict and verdict["weak"]:
         report.update(weak=True, why=SE.notes(verdict))
-    out = limit_nya(fix_self_names(first_person(out), character))
+    out = limit_nya(fix_self_names(first_person(out, character.get("name") or ""), character))
     out = drop_off_overlays(limit_cutaways(drop_repeats(out)), off)
     if scenes != "move":
         out = stay_put(out)                # before stage: a new place clears it (the object came on twice)
@@ -873,7 +902,7 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
             notes += ("\nLine(s) " + ", ".join(str(i + 1) for i in said) + " say the plan's step names out loud "
                       "('the big question', 'the stakes'...) - rewrite them to DO that step: ask the real question, "
                       "make the real turn.")
-        she = third_person_lines(out)
+        she = third_person_lines(out, character.get("name") or "")
         if she:
             notes += ("\nThe main character talks about herself as 'she' in line(s) " + ", ".join(str(i + 1) for i in she)
                       + " - she is the one speaking: rewrite them with 'I' / 'my'.")
@@ -882,7 +911,7 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
         if n_fixed:
             log(f"  [writer] the check rewrote {n_fixed} weak line(s)")
         out, _ = tidy_writer_lines(out, character)
-        out = first_person(out)
+        out = first_person(out, character.get("name") or "")
     elif polish:
         out = polish_script(url, model, title, out, tone)
         out, _ = tidy_writer_lines(out, character)

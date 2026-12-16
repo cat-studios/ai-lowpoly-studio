@@ -11,8 +11,11 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "web"))
+import logs      # noqa: E402
 import proctree  # noqa: E402
 import server    # noqa: E402
+
+logs.setup()     # a fresh clone has no logs/jobs yet (the server makes it at its start)
 
 # a job printing a number every 50 ms, through a child process (so a tree of two)
 CHILD = "import time\nfor i in range(400):\n    print(i, flush=True)\n    time.sleep(0.05)\n"
