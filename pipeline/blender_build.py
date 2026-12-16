@@ -567,6 +567,7 @@ def attach_to_bone(obj, arm, bone_name, world_loc):
 
 class VRoidRig:
     unit = 1.0                        # metres per unit of the skeleton
+    sole = 0.0                        # ankle to the ball of the foot (m): both heels up lift her (0: imported people stay down)
 
     def __init__(self, path, look):
         look = look or {}
@@ -609,6 +610,12 @@ class VRoidRig:
                 pb.rotation_mode = "QUATERNION"
                 self.pb["eye" + side] = pb
                 self.rest["eye" + side] = pb.bone.matrix_local.to_quaternion()
+            toe = bones.get(f"J_Bip_{side}_ToeBase")
+            if toe:
+                pb = self.pb["foot" + side] = self.arm.pose.bones[toe.parent.name]
+                pb.rotation_mode = "QUATERNION"
+                self.rest["foot" + side] = pb.bone.matrix_local.to_quaternion()
+                self.sole = 1.2 * abs(toe.head_local.y - toe.parent.head_local.y)
         # T-pose -> arms down: rotation taking the rest arm direction to straight down
         self.arm_down = {}
         for side in "LR":
@@ -735,7 +742,7 @@ class VRoidRig:
         leg_ik(p, self.thigh, self.shin)
         hp = self.pb["hips"]
         sh = p.get("shift", 0.0)
-        hp.location = self.rest["hips"].inverted() @ Vector((sh, 0, p["bob"])) / self.unit
+        hp.location = self.rest["hips"].inverted() @ Vector((sh, 0, p["bob"] + self.sole * math.sin(min(p["toesL"], p["toesR"])))) / self.unit
         hp.keyframe_insert("location", frame=fr)
         half = E(p["lean"] / 2, p["sway"] / 2, p["twist"] / 2)
         self._set("spine", half, fr)
@@ -756,6 +763,8 @@ class VRoidRig:
             yaw = sgn * KNEE_IN_SIGN * p.get("knees_in", 0.0) + p.get("legs_side", 0.0)
             self._set("leg" + side, E(p["leg" + side], roll, yaw), fr)
             self._set("knee" + side, E(p.get("knee" + side, 0.0), 0, 0), fr)
+            level = -p["leg" + side] - p.get("knee" + side, 0.0) if p.get("flat_feet") else 0.0      # (bent knees tip the foot)
+            self._set("foot" + side, E(level + p["toes" + side], 0, 0), fr)
             self._set("ear" + side, E(-p["ear" + side], (p["ear_spread"] - 0.25) * -sgn, 0), fr)
         tg = (fr - 1) / FPS
         base = [-1.2 + 0.6 * p["tail_lift"], 0.45, 0.35]
@@ -1035,6 +1044,7 @@ def default_pose():
                 tail_lift=0.0, tail_sway=0.0, tail_speed=1.0,
                 eye=[1.0, 1.0], brow=0.0, brow_up=0.0, mouth=[1.0, 1.0],
                 kneeL=0.0, kneeR=0.0, expr="neutral", blink=False, talk_amt=0.0,
+                toesL=0.0, toesR=0.0,      # heel up (radians)
                 roll=0.0, lift=0.0)        # whole body tipped onto her side / raised (lie_down)
 
 
@@ -1111,6 +1121,7 @@ SPRINGS = {   # channel: (frequency Hz, damping ratio). Lower damping = more ove
     "lean": (2.4, 0.9), "sway": (2.2, 0.9), "twist": (2.6, 0.85), "shift": (2.0, 1.0), "bob": (6.0, 0.9),
     "legL": (7.0, 0.95), "legR": (7.0, 0.95), "kneeL": (7.0, 0.95), "kneeR": (7.0, 0.95),
     "earL": (5.0, 0.4), "earR": (5.0, 0.4), "ear_spread": (4.0, 0.5), "tail_lift": (2.5, 0.5),
+    "toesL": (5.0, 1.0), "toesR": (5.0, 1.0),
     "roll": (1.6, 1.0), "lift": (1.6, 1.0),      # lying down / getting up takes about half a second
 }
 ARM_CHANNELS = [n + s for s in "LR" for n in ("arm", "raise", "rot", "elbow", "wrist")]
@@ -1212,6 +1223,79 @@ def a_idle(p, t, T, seg):
     p["armL"] += 0.03 * wob(t, 0.75, ph + 7)
     p["armR"] += 0.03 * wob(t, 0.7, ph + 8)
     p["calm"] = True
+
+
+def _idle_beat(t, seg, per):
+    """(video clock, phase, size) of a dancing idle. The clock and the phase run on through every cut; the tempo, the
+    start and a slow drift come from where they stand (nobody in lockstep), the size from the line."""
+    t = (seg["f0"] - 1) / FPS + t - seg.get("_t0", 0.0)
+    r = random.Random(f"{seg['p0'].x:.1f}|{seg['p0'].y:.1f}")
+    ph = math.tau * (r.random() + t / per * (0.94 + 0.12 * r.random()))
+    return t, ph + 0.4 * wob(t, 0.5, ph=math.tau * r.random()), 0.85 + 0.3 * vary(seg)[3]
+
+
+# Trial (2026-12-16, "a cute little dance so people are not standing still"): three to pick from. Not in catalog.ANIMS,
+# so the writer and the director never choose them.
+def a_idle_bounce(p, t, T, seg):
+    """Weight from foot to foot with a soft dip in between, shoulders against the hips, loose arms swinging late."""
+    a_idle(p, t, T, seg)
+    p["flat_feet"] = True
+    _, ph, k = _idle_beat(t, seg, 2.1)
+    s = math.sin(ph) * (1.3 - 0.3 * math.sin(ph) ** 2) * k        # stays a moment on each foot
+    p["shift"] += 0.045 * s
+    p["bob"] -= 0.02 * math.cos(ph) ** 2 * k
+    for side, free in (("R", s), ("L", -s)):                      # the foot without weight: heel up, knee soft
+        p["leg" + side] -= 0.11 * max(0.0, free)
+        p["knee" + side] += 0.24 * max(0.0, free)
+        p["toes" + side] = 0.2 * max(0.0, free)
+    p["sway"] -= 0.1 * s
+    p["twist"] += 0.07 * math.sin(ph - 0.4) * k
+    p["tilt"] += 0.17 * math.sin(ph - 0.3) * k
+    swing = math.sin(ph - 0.7) * k
+    p["armL"] += 0.13 * swing
+    p["armR"] -= 0.13 * swing
+    p["raiseL"] += 0.04 + 0.04 * swing
+    p["raiseR"] += 0.04 - 0.04 * swing
+
+
+def a_idle_bop(p, t, T, seg):
+    """A light knee bounce on the beat, one shoulder up and then the other, loose hands low in front."""
+    a_idle(p, t, T, seg)
+    p["flat_feet"] = True
+    t, ph, k = _idle_beat(t, seg, 1.9)
+    dip = 0.5 - 0.5 * math.cos(2 * ph)                            # twice a cycle: once per shoulder
+    late = 0.5 - 0.5 * math.cos(2 * ph - 0.9)
+    s = math.sin(ph) * k
+    p["bob"] -= 0.03 * dip * k
+    p["nod"] += 0.04 * late * k
+    p["shift"] += 0.014 * s
+    p["sway"] += 0.085 * s
+    p["twist"] += 0.06 * s
+    p["tilt"] += 0.13 * s * smooth(wob(t, 0.8, seg["p0"].x))       # now and then
+    put(p, {**arm("R", LOW_HANDS), **arm("L", LOW_HANDS)}, 1.0)
+    for side in "LR":
+        p["elbow" + side] += 0.14 * late * k
+    p["gesture_scale"] = 0.45                                     # (on top of bent arms: full size reached her mouth)
+
+
+def a_idle_sway(p, t, T, seg):
+    """Little penguin hands beside the skirt, turning slowly left and right, up on the toes at each end."""
+    a_idle(p, t, T, seg)
+    p["flat_feet"] = True
+    _, ph, k = _idle_beat(t, seg, 2.3)
+    s = math.sin(ph) * (1.3 - 0.3 * math.sin(ph) ** 2) * k
+    put(p, {**arm("R", SKIRT_HANDS), **arm("L", SKIRT_HANDS), "wristL": 0.7, "wristR": 0.7}, 1.0)
+    p["armL"] += 0.1 * math.sin(ph - 0.8) * k                     # the arms trail the turn
+    p["armR"] -= 0.1 * math.sin(ph - 0.8) * k
+    p["twist"] += 0.3 * s
+    p["turn"] -= 0.18 * s                                         # the face stays with you
+    p["tilt"] += 0.08 * s
+    p["shift"] += 0.015 * s
+    p["toesL"] = p["toesR"] = 0.3 * smooth((abs(math.sin(ph)) - 0.55) / 0.45)
+
+
+LOW_HANDS = (-0.3, 0.2, -0.05, 0.75)
+SKIRT_HANDS = (0.04, 0.36, 0.0, 0.0)
 
 
 def _trap(u, r=0.22):
@@ -3908,7 +3992,8 @@ SHOULDER = (-1.08, 0.05, -1.4, 1.55)                      # solved: the hand lie
 ANIMS = {
     "blow_kiss": a_blow_kiss, "clap": a_clap, "bow": a_bow, "sneeze": a_sneeze, "facepalm": a_facepalm,
     "shiver": a_shiver,
-    "idle": a_idle, "turn": a_idle, "walk_to": a_walk, "run_to": a_run, "sneak_to": a_sneak,
+    "idle": a_idle, "idle_bounce": a_idle_bounce, "idle_bop": a_idle_bop, "idle_sway": a_idle_sway,
+    "turn": a_idle, "walk_to": a_walk, "run_to": a_run, "sneak_to": a_sneak,
     "jump": a_jump, "wave": a_wave, "surprised": a_surprised, "sad": a_sad, "angry": a_angry,
     "think": a_think, "laugh": a_laugh, "dance": a_dance, "spin": a_spin, "celebrate": a_celebrate,
     "nod": a_nod, "shake_head": a_shake_head, "point": a_point, "stretch": a_stretch, "sit": a_sit,
@@ -4191,7 +4276,7 @@ def listening(p, talk_t, words, seed):
 
 
 WINDUP_S = 0.22                   # the little pull the other way before a gesture
-NO_WINDUP = {"jump", "idle", "listen", "turn", "trip"}     # jump crouches by itself; nobody winds up to trip
+NO_WINDUP = {"jump", "idle", "idle_bounce", "idle_bop", "idle_sway", "listen", "turn", "trip"}     # jump crouches by itself; nobody winds up to trip
 
 
 def windup(p, t, s):
@@ -4272,9 +4357,12 @@ def write_pose(R, p, fr):
     R.root.rotation_euler = (p.get("pitch", 0.0), p.get("roll", 0.0), p["yaw"])
     k(R.root, "location"); k(R.root, "rotation_euler")
     write_shadow(R.shadow, lying_shadow(p), fr)
+    roll = 0.0
+    if p.get("flat_feet"):                      # legs without knees: they lean so the shoes stay put, and never sink
+        roll, p["bob"] = math.asin(clamp(p["shift"] / HIP_Z, -0.5, 0.5)), max(0.0, p["bob"])
     R.hips.location = (p.get("shift", 0.0), 0, HIP_Z + p["bob"]); k(R.hips, "location")
     R.torso.rotation_euler = (p["lean"], p["sway"], p["twist"]); k(R.torso, "rotation_euler")
-    R.legs[0].rotation_euler = (p["legL"], 0, 0); R.legs[1].rotation_euler = (p["legR"], 0, 0)
+    R.legs[0].rotation_euler = (p["legL"], roll, 0); R.legs[1].rotation_euler = (p["legR"], roll, 0)
     R.arms[0].rotation_euler = (p["armL"], -p["raiseL"], 0); R.arms[1].rotation_euler = (p["armR"], p["raiseR"], 0)
     for o in R.legs + R.arms:
         k(o, "rotation_euler")
