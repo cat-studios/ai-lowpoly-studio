@@ -306,6 +306,8 @@ def parse_directions(line, marks):
         d["want"] = wants[0]
     if d.get("action") in catalog.EXPRESSIONS and pose_of(m.group(2)):
         d["expression"] = d.pop("action")  # "[sad] ...lay down on the bed": the mood is a face, the words a pose
+    elif d.get("action") in catalog.EXPRESSIONS:
+        d.setdefault("expression", d["action"])      # "[sad] You look so drained, nya.": "nya" made her beam
     if d.get("action") == "lie_down" and "to" not in d:
         on = LIE_ON_WORDS.search(m.group(1) if m else "")
         if on:

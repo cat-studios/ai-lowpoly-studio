@@ -4284,6 +4284,33 @@ rendered in production). Replaces `TOP` / `LOW_TOP` of the section "Big sentence
   and never show on a macro shot.
 - Not covered: the sparkle's flying specks can cross a face for a few frames. The falling blocks of a place change cover everything.
 
+## POV stays in your eyes, the pat is on your head (2026-12-16, the user: "should be in pov style but has the camera changing,
+like pov style being patted on the head"; `tests/test_reel_styles.py`, `tests/test_pov_camera.py`; the user's own script directed and rendered in dev, NOT
+yet in production). Replaces "POV only every other line" of 2026-12-11.
+- Template `pov`: every shot is the `pov` camera. `autodirect.direct` locks it like selfie and once more after `trips` (a fall
+  too: you look down at her on the floor, checked in stills); only the script's own `[cutaway:]` / `[show:]` / `[frame:]` leave it. No recap
+  cutaways, no AI scene / cast guesses (make_web), no cat shots of its own (pet), no bookends, and `review.fix_plan` never swaps a
+  POV shot's camera. Jumps become celebrate (Blender lifts the camera to 2.2 m for a jump). Holding things works in POV (mug, cat:
+  stills), so `NO_HOLD_CAMS` lost it.
+- A second person: the lock drops `both` / `pair` / `stroll` / `talk_to` (a two-shot stood 4 m away, talking to the guest was her
+  profile). The camera always stands in front of HER and turns to whoever speaks; they face you (`pov_eyes`,
+  also what their eyes look at). A new speaker = your head turns in `POV_TURN` 0.35 s (a second TRACK_TO fades out; too few frames, a
+  cutaway before it or another spot = a cut). Someone right beside her (after a hug): the aim is the middle of the two.
+- `blender_build`, the `pov` branch of the camera loop (also for a quake's shake; `glide` is ignored): `pov_near` eases her
+  closer (`POV_NEAR` for a pat, `POV_SOFT` on sad / blush / heart lines) and carries on over the cuts; the view breathes (lens
+  shift 0.4 %), looks up 10 % while she is near and dips 6 % with each pat (`TRACKS[..]["pat"]` = how far down the arm really is, so
+  it follows any spring). `pov_up`: she hops or floats = the camera goes up with her, a moment ahead; the camera itself is 0.3
+  higher (its old height was her skirt's hem).
+- `[pat]` on a POV shot plays `animlib.POV_PAT`: her palm comes down and grows at the top of the frame, rests, goes up, about one
+  a second. From any other camera that arm crosses her eyes, so there it's the old `pat`. The first try kept the hand above the frame:
+  only a forearm was seen. 32 held poses rendered; the arm further back (-1.9), or her head further down (`head_down`), put the
+  forearm 7-10 cm into her head. `python pipeline/clipcheck.py idle pat@pov` checks this one.
+- No "Dark flash between lines" (`flash_times`) in a POV video: the camera doesn't change there.
+- `[sad]` with happy words: `[sad]`, `[angry]`, `[scared]`, `[surprised]` are an action AND a face, `parse_directions` only set the
+  action, the face came from the words ("nya" = happy). Every kind of video. Now the bracket sets both; a second word still wins.
+- End card, every video: `run_episode.end_card_y` = the middle, else the nearest height clear of every face (`text_boxes`).
+  An eye close-up has no room: it stays in the middle.
+
 ## Make it better keeps the brackets (2026-12-16, the user: "when I did the fix script at the bottom, the brackets got
 removed"; `tests/test_script_fix.py` `Brackets`, with their two real cases; run live with gemma3:12b in dev; NOT yet used in
 production)

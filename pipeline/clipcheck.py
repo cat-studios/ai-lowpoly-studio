@@ -148,14 +148,15 @@ def inside_blender(out_path):
 
 
 def check(anims, log=print):
-    """{anim: {"depth": m, "where": str, "frames": n, "checked": n}} for her real model."""
+    """{anim: {"depth": m, "where": str, "frames": n, "checked": n}} for her real model. "pat@pov" = as the POV camera
+    sees it (she pats differently there)."""
     import run_episode as R
     import settings as S
     cfg = S.load_settings()
     tmp = Path(tempfile.mkdtemp(prefix="clipcheck_"))
     ep = {"title": "", "set": "cafe", "start": "center", "music": "", "ambience": "", "cast": {}, "co_stars": [],
           "_language": "en", "audio_lead": 0.0, "fps": 12, "render_res": [216, 384], "_no_render": True,
-          "shots": [{"action": a, "camera": "medium", "move": "static", "expression": "neutral", "duration": SHOT_S,
+          "shots": [{"action": a.split("@")[0], "camera": (a + "@medium").split("@")[1], "move": "static", "expression": "neutral", "duration": SHOT_S,
                      "line": "", "talk": 0.0, "lead": 0.0} for a in anims]}
     ep["character"] = R.resolve_character(ep, cfg)
     (tmp / "ep.json").write_text(json.dumps(ep, default=str), encoding="utf-8")
