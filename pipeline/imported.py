@@ -1359,7 +1359,7 @@ def match(kind, looks="", setting=""):
             main = _main_noun(m, head, kw, mcat)
             if not main:
                 continue                    # another thing with this word in its name: a stock or built-in one is better
-            if mcat == "People" and head in WORN:
+            if mcat == "People" and head in WORN and not PERSON_NOUNS & set(name_words):
                 continue                    # "Female Dress" is a woman, not a dress
             if kcats == {"People"} and mcat not in ("People", "Fantasy & creatures"):
                 continue                    # a chef isn't the chef knife

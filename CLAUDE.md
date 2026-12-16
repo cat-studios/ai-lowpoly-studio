@@ -91,10 +91,11 @@ python -m unittest discover tests                 # before every push
 & "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" -b --factory-startup --python pipeline/prepare_character.py -- assets/characters/<x>.vrm --out assets/characters/<id>.blend
 ```
 - **Restart the server after editing any `.py`** (it imports pipeline modules once; script writing runs inside it. Job processes
-  get new code at once). Web files are re-read: reload with `?v=N`.
+  get new code at once). Web files are re-read: reload with `?v=N`. A 404 on a new route = not restarted.
 - Blender code without rendering: an episode copy in the scratchpad with `"_no_render": true` builds every scene, writes
   `timing.json` + `scene.blend`, no frames.
-- `--no-render` re-encodes existing frames (refused when the shots changed). Judge poses at `"render_res": [540, 960]`.
+- `--no-render` re-encodes existing frames (refused when the shots changed). Judge poses at `"render_res": [540, 960]`: at
+  216×384 facing is misread.
 
 ## Environment (Windows 11, PowerShell)
 - **Python 3.15** runs the pipeline and server: stdlib only, no pip deps (except `edge-tts`).

@@ -6,6 +6,7 @@ import sys
 import tempfile
 import time
 import unittest
+from types import SimpleNamespace
 from pathlib import Path
 from unittest import mock
 
@@ -13,9 +14,11 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "pipeline"), str(ROOT / "web")]
 import autodirect  # noqa: E402
 import blender_faces  # noqa: E402
+import direct_story  # noqa: E402
 import feature_tests  # noqa: E402
 import imported  # noqa: E402
 import llm_writer as LW  # noqa: E402
+import pet  # noqa: E402
 import propgen  # noqa: E402
 import run_episode as R  # noqa: E402
 import server as SV  # noqa: E402
@@ -42,6 +45,16 @@ class JobNames(unittest.TestCase):
         self.assertEqual(videos_web.video_title("gone_script"), "gone_script")
         videos_web.LABELS_FILE.write_text(json.dumps({"zz_test_pov": "Long day"}), encoding="utf-8")
         self.assertEqual(videos_web.video_title("zz_test_pov"), "Long day")
+        videos_web.LABELS_FILE.write_text("[1]", encoding="utf-8")               # a broken list: no labels
+        self.assertEqual(videos_web.video_title("zz_test_pov"), "POV: you had a long day")
+
+    def test_the_log_names_the_file_too(self):
+        for args, want in ((["x/zz_test_pov.json", "--no-render"], " [zz_test_pov.json]"), (["draft", "zz_a"], " [draft zz_a]"),
+                           (["--idea", "my secret bakery"], "")):
+            job = SimpleNamespace(id="1", kind="render", title="Render Long day", ip="", cmd=["python", "-u", "run.py", *args])
+            with mock.patch.object(SV.logs, "event") as said:
+                SV.logs.job_started(job)
+            self.assertEqual(said.call_args.args[0], "JOB 1 render started: Render Long day" + want)
 
     def test_the_render_job(self):
         with mock.patch.object(SV, "remember_look"), mock.patch.object(SV, "submit", side_effect=lambda j: j), \
@@ -106,6 +119,33 @@ class SheIsSomeoneElse(unittest.TestCase):
                          ["But the goo dragged on, so I invented a sled for my paws!", "I love it.",
                           "I've been ready since noon.", "I haven't moved.", "Lavender is tired, and I sleep."])
 
+    def test_she_is_herself(self):
+        for line, want in (
+                ("So she grabbed the Shadow-Sucker Plus.", "So I grabbed the Shadow-Sucker Plus."),
+                ("Then she invented the Mega-Monster Masher!", "Then I invented the Mega-Monster Masher!"),
+                ("She's been awake since Monday.", "I've been awake since Monday."),
+                ("So she moved to Paris.", "So I moved to Paris."),
+                ("She learned English.", "I learned English."),
+                ("Then she watched TikTok.", "Then I watched TikTok."),
+                ("So the catgirl balanced on the mat.", "So I balanced on the mat."),
+                ("The catgirl hates my boss.", "I hate my boss."),
+                ("So the catgirl grabbed my sword.", "So I grabbed my sword."),
+                ("So she opens the box, and it bites me.", "So I open the box, and it bites me."),
+                ("Then she looks at her paws and I scream.", "Then I look at my paws and I scream."),
+                ("So she yelled at her boss.", "So I yelled at my boss."),
+                ("The Trap expanded, so she mounted the Expand-A-Lot.", "The Trap expanded, so I mounted the Expand-A-Lot.")):
+            self.assertEqual(LW.first_person([line], "Lavender"), [want])
+        for before in ("Coffee is gone.", "Science says no.", "So the Chef arrived.", "Pip: The chair is too small."):      # both readings: herself
+            self.assertEqual(LW.first_person([before, "So she grabs tea."], "Lavender"), [before, "So I grab tea."])
+
+    def test_a_name_or_a_person_word_is_someone_else(self):
+        self.same("Pip is here. She is loud.")
+        self.same("Emma has a secret.", "Then she told everyone.")
+        self.same("My ex called.", "So she wants her hoodie back.")
+        self.same("Zorbla is my neighbour.", "So she sings all night.")
+        self.same("Quill: I'm bored.", "Quill is late.", "So she runs.")                     # a speaker of the script
+        self.same("The boss called. She is mad.")
+
 
 class Cast(unittest.TestCase):
     def play(self, lib, kind="toaster"):
@@ -132,6 +172,11 @@ class Cast(unittest.TestCase):
             self.assertIsNone(imported.match("red_dresses"))
             pack["models"][0]["name"] = "Woman"
             self.assertIsNotNone(imported.match("woman"))
+        man = {"id": "2", "name": "Male Suit", "folder": "Man in Suit", "file": "a", "format": "glb", "status": "ok",
+               "category": "People", "tags": ["in", "male", "man", "suit"]}
+        with mock.patch.object(imported, "packs", return_value=[{"id": "q", "name": "Q", "models": [man]}]):
+            self.assertIsNone(imported.match("suit"))
+            self.assertIsNotNone(imported.match("man_in_suit"))              # the person was asked for
 
 
 class Pointing(unittest.TestCase):
@@ -149,6 +194,24 @@ class Pointing(unittest.TestCase):
         self.assertEqual([s.get("at") for s in self.shots("[point] You know who you are.")[1]], [None])
         self.assertEqual([s.get("at") for s in self.shots("Bye cactus, I said.", "So long to you.",
                                                           "[+cactus vanish, point] It was nice.")[1]], [None])
+
+
+class OwnSounds(unittest.TestCase):
+    """A sound the director chose by itself is marked, so a fall still thuds beside it; yours isn't."""
+    def test_vibe_couch_and_montage(self):
+        for make in (direct_story.vibe, direct_story.couch_date):
+            shots = [{"line": "Watch me fall", "action": "idle", "camera": "medium"},
+                     {"line": "Boing", "action": "idle", "camera": "medium", "sfx": "boing"}]
+            make(shots)
+            self.assertEqual([s.get("sfx_auto") for s in shots], [True, None], make.__name__)
+        shots = [{"line": "one two three four", "action": "idle", "camera": "medium"}]
+        direct_story.montage_end(shots)
+        self.assertEqual([s.get("sfx_auto") for s in shots], [None, True, True, True])
+
+    def test_her_cat(self):
+        for shot, auto in (({}, True), ({"sfx": "", "sfx_auto": True}, True), ({"sfx": "boing"}, None), ({"sfx": ""}, None)):
+            pet._sfx(shot)
+            self.assertEqual(shot.get("sfx_auto"), auto)
 
 
 class GrowingIn(unittest.TestCase):

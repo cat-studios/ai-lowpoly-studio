@@ -4400,11 +4400,14 @@ production render)
 - `studiotrace.prune` runs once when the server starts; it only touches `logs/trace/`. A picture shown again is touched, so a
   recent trace keeps it.
 - `llm_writer.first_person` made "Mom's on the phone. She wants my car" into "I want my car". "she" now stays with I / me / my in
-  the line or after somebody else was named (carried on while lines keep "she"). Compared on about 1,700 scripts (read only).
+  her own clause, or after somebody else in this line or the last (`_whose`). The first version took every capitalised word for a
+  person ("So she moved to Paris" stayed she): now only speakers, guests, your characters / actors, common first names and
+  person verbs count. "the chef" or a guest who spoke may be a man: "so she" after it is herself. Compared on all
+  production scripts (read only): no line worse than before.
 - A ✅ library prop of exactly that name beats the stock prop, as What wins says. `full_rooms.kind_of`: one word of a place's name
   counts only when it isn't another base's word ("Memory Bank" on sci-fi). "dress" never matches the model "Female Dress".
 - `direct_story.point_at_things`: `[point]` with no target aims at the thing brought on beside her (not in POV videos).
-- Orbits are checked against the set's props at their start and end: shorter, else a push in, else still. Seen in the library, the
+- Orbits are checked against the set's props at 13 points on the way: shorter, else a push in, else still. Seen in the library, the
   office and the medieval market; most orbits stay as they were.
 - Sky sets: the drift used `hash()`, different every run; now seeded by the object's name.
 - A guest who falls while she sits: the camera is neither behind her seat nor at the faller's feet.

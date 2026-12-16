@@ -134,9 +134,10 @@ LABELS_FILE = SV.OUTPUT / "labels.json"        # names shown in the Videos list 
 
 def load_labels():
     try:
-        return json.loads(LABELS_FILE.read_text(encoding="utf-8-sig"))
+        labels = json.loads(LABELS_FILE.read_text(encoding="utf-8-sig"))
     except Exception:
         return {}
+    return labels if isinstance(labels, dict) else {}
 
 
 def video_title(key):
