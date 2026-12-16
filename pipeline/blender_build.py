@@ -1389,7 +1389,8 @@ def a_surprised(p, t, T, seg):
 
 def a_sad(p, t, T, seg):
     e = env(t, T, seg, 0.4)
-    p["nod"] += 0.38 * e
+    # bowed this far her fringe hides her eyes. shortcut: only videos with a picture on a board, all when the user wants it
+    p["nod"] += (0.05 if BOARD and SHOTS[seg["shot"]].get("camera") in ("closeup", "waist") else 0.38) * e
     p["earL"] = p["earR"] = 0.9 * e
     p["tail_lift"] = -1.0 * e
     p["lean"] += 0.12 * e
@@ -5113,6 +5114,15 @@ def holding_pose(p, t, seg):
         p[ch] = lerp(p.get(ch, 0.0), v, w)
 print(f"[build] {len(SHOTS)} shots, {len(TRACKS)} character(s), {TOTAL} frames @ {FPS}fps")
 
+# the place's board or screen with a picture on it (visuals.py): the camera "screen" films it and whoever speaks
+BOARD = next((s["visual_on"]["surface"] for s in SHOTS if (s.get("visual_on") or {}).get("surface")), None)
+if BOARD:
+    import blender_visuals
+    for s in TRACKS[PRIMARY]["segs"]:        # no pointing across a co-star's face (guests: blender_cast.spot keeps them out)
+        if s.get("_board") and any(q["shot"] == s["shot"] and blender_visuals.in_front(BOARD, *q["p1"][:2], 0.3, s["p0"][:2])
+                               for w_, t_ in TRACKS.items() if w_ != PRIMARY for q in t_["segs"]):
+            s["anim"] = "idle"
+
 for who, tr in TRACKS.items():
     tr["loc"] = {}                   # frame -> where this character stands
     tr["yaw"] = {}                   # frame -> which way they face (the camera finds a speaker's face with it)
@@ -5227,8 +5237,6 @@ def in_way(to_sp, to_other, gap):
     return to_other.length < to_sp.length * 0.97 and to_sp.angle(to_other) <= gap
 
 
-# the place's board or screen with a picture on it (visuals.py): the camera "screen" films it and whoever speaks
-BOARD = next((s["visual_on"]["surface"] for s in SHOTS if (s.get("visual_on") or {}).get("surface")), None)
 CAST_TRACKS = {}                           # cast people who speak: where they stand, frame by frame (for the camera)
 if EP.get("cast"):
     import types
