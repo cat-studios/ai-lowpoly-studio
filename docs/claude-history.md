@@ -4436,3 +4436,47 @@ production render)
 - **Big sentence text** crashed on 24 old videos ("min() iterable argument is empty"): Whisper heard "Number 2:" as "2.", both words
   got one time, and where the faces left no room for the whole line a block was over before it began. Real: the cached word times
   give the same on a re-encode. `sentence_text._timed` gives such blocks a moment of their own, only there.
+
+## Her mouth opens with the sound again (2026-12-16)
+The user: "the mouth movement isn't as good as it was before the giant overhaul". Cause: the word-time lip sync of 12-15 00:32
+(`9b69f6c`), nothing later (the same test episode rendered 12-15 22:27 and 12-16 11:55 has identical mouth keys). Two faults:
+- The I and E shapes of her face part the lips by 1.4 and 5.8 mm at full (A 18.5, O 23, U 10), consonants were set at 40 % of that,
+  and most English vowels are written e or i.
+- Word times are too rough to open a mouth by ("People" and the word before it both at 1.5 s; a word's end is a guess).
+Lip gap from the shape keys against the loudness of 3 videos' takes (middle row = their finished scenes; the others = the code run on
+the same takes; a finished 12-14 scene gave 4.4 openings / s, 91 % apart):
+
+| | openings / s | lips > 5 mm apart | while the voice is loud | shut while it's silent |
+|---|---|---|---|---|
+| 13 Hz sine (before 12-15) | 4.2 | 82 % | 82 % | 4 % |
+| word times (12-15 to 12-16) | 2.0 | 46 % | 48 % | 49 % |
+| loudness + word shapes (now) | 3.5 (about 4.5 while she speaks) | 63 % | 92 % | 84 % |
+
+- `run_episode.mouth_track(wav)` = 0-100 at every 1/30 s: loudness stretched between the quietest and loudest moment of the
+  neighbouring syllables, shut in silence. Cut over the beats of a line into shot `mouth`. Works for every voice and language and for
+  guests; no 16-bit wav or no voice (storyboard) = the old steady flap.
+- `mouth_at` takes the opening from that; the word times give the vowel's shape and shut the lips on m / b / p. Accents are stripped.
+- `talk_mouth` / `VOWEL_KEYS`: every vowel brings the jaw (A) down, so each parts the lips 17-22 mm. Open smiles (Joy, Sorrow, Surprised)
+  shrink and grow with the words while she talks: a held smile kept the lips 16 mm apart, so she never closed them.
+- Pure word humps (one a syllable) were tried: 36 % shut in silence, the times are the weak part.
+
+## Guests say their own lines (2026-12-16, `tests/test_who_speaks.py`; no production render)
+The user: "co-actors and other characters are not talking and lavender is taking their lines". Labels, voices and beats were
+right in the videos that were measured (the pitch changes with the speaker); the lines were lost before and the mouths after that.
+- **Lost in the script**: the writer copied "Name: ..." from its own instructions and `tidy_glitches` dropped those lines; the line a
+  guest came in on had no name ("[+mom enter] Honey, build it smaller!"), so she said it; "Dr. Anya:" hid behind its dot. Now
+  `llm_lines.own_words` puts the name in front (whoever came in / is on stage) and the instructions show "Mom: ..." instead
+  of "Name: ...". It stays hers when unsure: line 1, a line that names them or says he / she, one starting with and / then / now...,
+  one with "nya", one that tells what happens ("The front door burst open.", "Oh no, I forgot..."), a quote of someone who isn't
+  on stage. "Lost it, fam!" - a bus ticket? = the quote is the guest's, her reaction a line of her own.
+- **A co-star without a word** (Rosie in the Beatles cake video): `their_sounds` gives a line that is only their profile's
+  sound to them ("She stared. Arf!" stays hers), a draft where an asked co-star is silent loses to one where they talk, a rewrite that loses their lines isn't taken.
+- **Mouth turned away**: on 2026-12-16, 28 of 50 guest shots were filmed over 60 degrees from the front. Each beat started again from
+  the walking direction, and she stood in the camera's way so it swung round to their cheek. `blender_cast.talk_share` turns a guest
+  less towards her when that keeps a camera free, and they go on from where they faced (already turned at a cut). Built without
+  rendering, old -> new at mid-shot: Noelle 73 -> 28, Mark 74 -> 27, Brenda 69 -> 46, Dad 75 -> 29, Jasper 88 -> 77 and 52 -> 52.
+  **Open**: with three people on stage it hardly helps (Mom beside her and Pip: 45-77 degrees mid-shot, before and after).
+- **Mark had a woman's voice, Noelle a man's**: a name nobody knew was a coin toss; `actors.FEMALE_NAMES` / `MALE_NAMES`.
+- Checked: 25 production episodes of the day through cleanup and director: 21 the same, 4 fixed (cheese puffs, home server, digital
+  mess, Japan); the Beatles cake is only helped by the choice between drafts (two others had lines for Rosie). All 1,446 raw drafts of 12-13 to 12-16, old against new. Five writer runs with the new rules: every
+  guest labelled. Older finished videos keep their scripts: write or edit those again.
