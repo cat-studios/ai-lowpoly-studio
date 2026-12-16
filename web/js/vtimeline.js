@@ -9,7 +9,7 @@
 // what the 3D frames depend on = run_episode.picture_key minus PICTURE_SKIP / SHOT_SKIP (keep these in step)
 const VT_SKIP_TOP = ["captions", "branding", "look", "look_preset", "music", "ambience", "translations", "hook_style",
   "brainrot", "idea", "series", "batch", "remix", "variation_of", "script"];
-const VT_SKIP_SHOT = ["sfx", "sfx_at", "sfx_volume", "hud", "phone", "texts", "_tl"];
+const VT_SKIP_SHOT = ["sfx", "sfx_auto", "sfx_at", "sfx_volume", "hud", "phone", "texts", "_tl"];
 function vtPicture(ep) {
   const top = Object.fromEntries(Object.entries(ep).filter(([k]) => !VT_SKIP_TOP.includes(k) && k !== "shots"));
   top.shots = (ep.shots || []).map((s) => Object.fromEntries(Object.entries(s).filter(([k]) => !VT_SKIP_SHOT.includes(k))));
@@ -269,7 +269,7 @@ function veTimeline(c) {
     if (off < 0.2 || off > len - 0.2) return toast("Put the playhead inside a shot, away from its ends", true);
     const w = words(s);
     const b = JSON.parse(JSON.stringify(s));
-    for (const k of ["events", "sfx", "sfx_at", "cutaway", "hud", "show", "to"]) delete b[k];
+    for (const k of ["events", "sfx", "sfx_auto", "sfx_at", "cutaway", "hud", "show", "to"]) delete b[k];
     if (w.length > 1) {          // cut the line at the word being said (word times from the render, else by position)
       const wt = fresh(s) ? s._tl.word_t || [] : [];
       let k = wt.length === w.length ? wt.filter((x) => s._tl.lead + x < off).length : Math.round(w.length * off / len);
@@ -299,7 +299,7 @@ function veTimeline(c) {
     if (n.line) s.line = s.line ? `${s.line} ${n.line}` : n.line;
     if (n.speaker && !s.speaker) s.speaker = n.speaker;
     for (const k of ["events", "hud"]) if (n[k]?.length) s[k] = (s[k] || []).concat(n[k]);
-    if (!("sfx" in s) && "sfx" in n) s.sfx = n.sfx;
+    if (!("sfx" in s) && "sfx" in n) { s.sfx = n.sfx; s.sfx_auto = n.sfx_auto; }
     if (!s.cutaway && n.cutaway) s.cutaway = n.cutaway;
     if (s.duration || n.duration) s.duration = Math.round((lenOf(s, i) + lenOf(n, i + 1)) * 10) / 10;
     edited(s);

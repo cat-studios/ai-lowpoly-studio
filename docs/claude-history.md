@@ -4367,3 +4367,28 @@ FromAScript; dev render `zz_check_three`)
   made on that video's cards. A note that can't be written is logged, and the prop is saved before it.
 - Round 7: where only the model counted before, the prop you chose counts now: `[show: x]` (before an explainer is designed),
   `story_editor.in_library`, a set's small things (`set_bases._Picker`, `design=False`).
+
+## Soft arms, a thud when she falls (2026-12-15, the user: "slower arms", "a soft thud when she falls"; `tests/test_soft_arms.py`;
+dev builds of production's `zz_test_rooms` / `zz_test_moves` and 33 gestures back to back; NOT yet rendered in production)
+- **Why arms snapped**: at a cut (and where her talking hands start or stop) the asked-for arm pose changes in one frame, and
+  the 3.2 Hz springs, pulled at full force from the first moment, covered about a quarter of the way in that frame.
+  Softer springs would have blunted claps, chops and word beats too.
+- `Smoother.ease_arms(p, s)`: where the action changes (the beats of one line are one action; calm hands that start or stop
+  talking count too) and the arms' target jumps more than 0.1 rad, the arms crossfade from where they are to the new action:
+  `lerp(old, target, u)` over `ARM_BLEND_S` 0.5 s, for a gesture a third of its time at most (at 0.4 s it's still held 8 frames).
+  Never outside the two poses; the first frame is one frame on, so a 2 fps storyboard shows the new pose. No fade when she's more
+  than 0.3 m away at the cut (a chair: the springs start in the pose) or gets up from lying. `wristL/R` are sprung now (the loser
+  L's hand jumped round in one frame).
+- `blow_kiss` waits 0.2 s before the flick (its lips pose came and went during the fade). A silent shot (`talk` 0) counted as
+  talking for its first frame: no more.
+- Numbers (the hand's change of speed from one frame to the next): rooms 7.1 -> 1.6 m/s, moves 6.2 -> 1.6 (but the cut after a
+  fall, which starts clean on purpose); rise 0.11-0.17 -> 0.19-0.32 s. Boxing, chop, shush keep their top speed.
+- **Tried and dropped**: the jump taken out and given back on top of the new gesture (the old pose's leftover came on top of a
+  gesture that rises by itself: elbows at 2.9 rad, a hand 7 cm in her chest from one gesture to the next - clipcheck with `idle`
+  in between never showed it); the elbow first and a swing outwards on the way out (hardly better once it's a crossfade).
+- Left: after `think` her thumb takes 4-6 frames to leave her cheek (main: 0-1), hands pass each other on some changes.
+- **Thud**: sound slot `thud` (no trigger words). `note_landings` writes the frame each real fall (hers, a co-star's, a guest's)
+  hits the floor into timing.json's shot as `land`; `sfx_events` plays it there at `THUD_VOLUME` 0.5 of the effects' volume.
+  Not for a stumble, a cutaway, with automatic effects off, or when you or the script chose the
+  line's sound by then (`""` too). A sound the director added by itself ("Oops" = fail) is marked `sfx_auto` and doesn't stop it.
+  Dev encode: 0.13 frames after the landing frame, hers and a guest's. The app's start makes any missing built-in sound.
