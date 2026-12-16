@@ -130,6 +130,9 @@ def _blocks(items, W, H, font, sizes=SIZES[0], rows=MAX_LINES):
         cut = max((j for j in range(first, len(cur)) if cur[j]["raw"][-1:] in BREAKS and rows > 1), default=len(cur) - 1)
         blocks.append(cur[:cut + 1])
         cur = cur[cut + 1:] + [it]
+    if rows > 1 and blocks and len(cur) == 1 and cur[0].get("role") in ("big", "stamp") \
+            and len(blocks[-1]) > 1 and blocks[-1][-1]["raw"][-1:] not in BREAKS:
+        cur.insert(0, blocks[-1].pop())                       # a lone big word brings the one before it along
     return blocks + ([cur] if cur else [])
 
 
@@ -217,6 +220,17 @@ def _place(items, end, cuts, boxes, W, H, font):
     return out
 
 
+def word_times(shot, count):
+    """When each word is said, from the voice; None when they don't fit the line (then: spread by length)."""
+    wt = shot.get("word_t")
+    return wt if isinstance(wt, list) and len(wt) == count and all(isinstance(t, (int, float)) for t in wt) else None
+
+
+def same_line(shots, group, last, k):
+    """Shot k carries on the script line that shot `last` ended: one beat group all the way (silent shots too)."""
+    return group is not None and all(s.get("beat_group") == group for s in shots[last + 1:k + 1])
+
+
 def _script_lines(shots, timing, lead_default, clean):
     """[{shots: (k0, k1), words: [{raw, text, t}], end, text}] - consecutive shots sharing a beat_group are one line."""
     fps = float(timing["fps"])
@@ -227,8 +241,8 @@ def _script_lines(shots, timing, lead_default, clean):
         if not t or not raw or talk <= 0:
             continue
         t0 = (t["f0"] - 1) / fps + float(s.get("lead", lead_default))
-        wt = s.get("word_t")
-        if not (isinstance(wt, list) and len(wt) == len(raw)):
+        wt = word_times(s, len(raw))
+        if not wt:
             weights = [len(w) + 2 for w in raw]
             wt, acc = [], 0.0
             for w in weights:
@@ -236,7 +250,7 @@ def _script_lines(shots, timing, lead_default, clean):
                 acc += w
         words = [{"raw": w, "text": _drawable(clean(w)), "t": t0 + float(d)} for w, d in zip(raw, wt)]
         g = s.get("beat_group")
-        if out and g is not None and out[-1]["group"] == g and out[-1]["shots"][1] == k - 1:
+        if out and out[-1]["group"] == g and same_line(shots, g, out[-1]["shots"][1], k):
             out[-1]["shots"] = (out[-1]["shots"][0], k)
             out[-1]["words"] += words
         else:

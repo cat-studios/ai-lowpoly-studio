@@ -164,6 +164,12 @@ class Checked(unittest.TestCase):
             self.assertIn("the view outside", self.ask.call_args.args[3])
             self.assertEqual(self.draw.call_count, 2)
 
+    def test_a_timeout_counts_for_the_whole_job(self):
+        self.addCleanup(setattr, comfy, "_too_slow", False)
+        self.assertEqual(self.run_set([TimeoutError("timed out")]), {})
+        self.assertEqual(self.run_set([]), {})                    # the same video's next new place: not asked again
+        self.assertEqual(self.draw.call_count, 0)
+
     def test_check_has_a_time_limit(self):
         with mock.patch.object(llm, "_openrouter_for", return_value=None), \
                 mock.patch.object(llm, "local_on", return_value=True), \

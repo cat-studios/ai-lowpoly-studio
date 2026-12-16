@@ -145,6 +145,31 @@ class Plan(unittest.TestCase):
         self.assertEqual(len(w), 5)
         self.assertLess(w[-1]["t"], 0.15 + 2.0)
 
+    def test_word_times_that_are_no_numbers(self):
+        s, t = shots_of("Your nose picks")
+        for bad in ([0.0, None, 0.9], [0.0, "x", 0.9]):
+            s[0]["word_t"] = bad
+            self.assertEqual(len(ST.plan(s, t, RES, "Arial Black", SMALL, 0.15, ())), 3)
+            self.assertIn("nose", ass("phrase", s, t))
+
+    def test_a_silent_shot_in_the_middle_keeps_the_line_whole(self):
+        s, t = shots_of("Your nose picks", "", "your perfect match")
+        for x in s:
+            x["beat_group"] = 1
+        self.assertEqual({w["line"] for w in ST.plan(s, t, RES, "Arial Black", SMALL, 0.15, ())}, {0})
+        self.assertEqual([(p["k0"], p["k1"]) for p in R.speech_spans({"shots": s}, t)], [(0, 2)])
+        s[1]["beat_group"] = None                        # something else in between: two lines, as before
+        self.assertEqual(len(R.speech_spans({"shots": s}, t)), 2)
+
+    def test_the_last_big_word_brings_a_word_along(self):
+        word = lambda t, role="plain": {"raw": t, "text": t, "role": role}                      # noqa: E731
+        items = [word(f"wonderful{k}") for k in range(8)]
+        n = next(n for n in range(2, 9) if len(ST._blocks(items[:n] + [word("today", "big")], *RES, "Arial Black")) == 2)
+        for raw, last in ((items[n - 1]["raw"], 2), ("stop.", 1)):                   # not across a full stop
+            items[n - 1]["raw"] = raw
+            blocks = ST._blocks(items[:n] + [word("today", "big")], *RES, "Arial Black")
+            self.assertEqual((len(blocks[-1]), sum(map(len, blocks))), (last, n + 1))
+
     def test_no_big_word_twice_in_a_row_on_short_lines(self):
         w = plan("Nobody expected this strange result today", "That is completely wrong again")
         self.assertEqual({x["line"] for x in w if x["role"] in ("big", "stamp")}, {0})

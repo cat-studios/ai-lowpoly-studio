@@ -1309,9 +1309,11 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
         start = (tm["f0"] - 1) / fps + float(shot.get("lead", AUDIO_LEAD))
         shot_end = (tm["f0"] - 1 + tm["n"]) / fps
         # close shots: her face fills the middle of the frame, so the words sit lower, over her shoulders
-        # (not on the call screen: its "is speaking" line and End call button fill the bottom)
-        low = round(res[1] * 0.15) if shot.get("camera") in CLOSE_CAPTION_CAMS \
-            and on_screen[si] != "call" else 0
+        # (not on the call screen: its "is speaking" line and End call button fill the bottom 15 % - low styles go over it)
+        if on_screen[si] == "call":
+            low = round(res[1] * 0.17) if cap["position"] < 0.17 else 0
+        else:
+            low = round(res[1] * 0.15) if shot.get("camera") in CLOSE_CAPTION_CAMS else 0
         if cap["mode"] == "line":
             end = min(shot_end, start + shot["talk"] + 0.4)
             lines.append(f"Dialogue: 0,{ass_time(start)},{ass_time(end)},Caption,,0,0,{low},,"
@@ -1322,9 +1324,7 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
         grp = max(1, int(cap.get("group", 1) or 1))
         weights = [len(w) + 2 for w in words]
         total_w = sum(weights) or 1
-        wt = shot.get("word_t")
-        if not isinstance(wt, list) or len(wt) != len(words):
-            wt = None                  # no word times from the voice: spread the words by length
+        wt = sentence_text.word_times(shot, len(words))          # None: spread the words by length
         t = start
         marks = highlight_marks(words, cap.get("highlight_words"))       # 🧠 brain rot: the bank's words pop
         hl = ass_color(cap.get("highlight_color"), "#ffe14d")
@@ -1591,7 +1591,7 @@ def speech_spans(ep, timing):
         t0 = (t["f0"] - 1) / fps
         lead = float(s.get("lead", AUDIO_LEAD))
         g = s.get("beat_group")
-        if out and g is not None and out[-1]["group"] == g and out[-1]["k1"] == k - 1:
+        if out and out[-1]["group"] == g and sentence_text.same_line(ep["shots"], g, out[-1]["k1"], k):
             out[-1].update(k1=k, end=t0 + lead + talk, text=out[-1]["text"] + " " + text)
             continue
         out.append({"k0": k, "k1": k, "group": g, "start": t0 + lead, "end": t0 + lead + talk, "text": text,
@@ -2403,6 +2403,8 @@ def resolve_cast(ep, cfg, log=print):
             wants_generated = bool(info.get("generated"))     # the video editor's "generate its own"
             real = None if wants_generated else propgen.imported_def(kind, info.get("looks") or "", setting,
                                                                      log=lambda m: log("  " + m))
+            # your own ✅ on the library's prop of this name wins over a stock / built-in one (propgen.design takes it)
+            yours = (propgen.library().get(kind) or {}).get("verified") and (not real or real.get("stand_in"))
             stock = fly = None
             mine = real and (real.get("stand_in") or (real.get("model") or {}).get("id", "").startswith("made_3d"))
             does = [e.get("do") for s in ep["shots"] for e in s.get("events") or [] if e.get("who") == who]
@@ -2419,22 +2421,25 @@ def resolve_cast(ep, cfg, log=print):
                                   and propgen.slug(w) == re.sub(r"^flying_", "", kind)), None)
                     fly = propgen.flying_def(kind, info.get("looks") or "", comfy_cfg, log=lambda m: log("  " + m),
                                              like=other) or other
-            if not fly and (not real or real.get("stand_in")) and not wants_generated and kind not in setgen.PROPS:
+            if not fly and not yours and (not real or real.get("stand_in")) and not wants_generated \
+                    and kind not in setgen.PROPS:
                 stock = propgen.stock_for(kind, info.get("looks") or "", log=lambda m: log("  " + m))
             if fly:
                 info["def"] = fly
                 log(f"  cast: {who} (the flying version)")
             elif not stock and (not real or real.get("stand_in")) and not wants_generated and kind not in setgen.PROPS \
-                    and not propgen.is_real(kind, info.get("looks") or "", cfg.get("ollama"), log=lambda m: log("  " + m)):
+                    and not propgen.is_real(kind, info.get("looks") or "", None if yours else cfg.get("ollama"),
+                                                log=lambda m: log("  " + m)):
                 info["def"] = propgen.nothing_def(kind, info.get("looks") or "")    # no stand-in for a game / an idea
                 log(f"  cast: {who} isn't a real thing you could film - nothing is shown")
             elif stock:                               # a stock prop beats an imported stand-in
                 info["def"] = stock
                 log(f"  cast: {who} (stock prop '{stock['name']}')")
-            elif real:                                # a real imported model beats both built-in and generated
+            elif real and not yours:                  # a real imported model beats both built-in and generated
                 info["def"] = real
                 log(f"  cast: {who} (imported model '{real['name']}')")
-            elif kind in setgen.PROPS and kind not in ("hill", "water", "fence", "rug") and not wants_generated:
+            elif kind in setgen.PROPS and kind not in ("hill", "water", "fence", "rug") and not wants_generated \
+                    and not yours:
                 info["prop"] = kind
                 log(f"  cast: {who} (built-in prop '{kind}')")
             else:

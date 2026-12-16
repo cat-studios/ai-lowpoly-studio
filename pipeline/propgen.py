@@ -1123,7 +1123,7 @@ def design(kind, looks, setting="", ollama=None, log=print, save=True, comfy_cfg
         st = stock_for(kind, looks, log) if use_imported else None
         if st:
             return st
-    if not is_real(kind, looks, ollama, log):     # before a stand-in or the library (it kept old game "consoles")
+    if not is_real(kind, looks, None if have and have.get("verified") else ollama, log):     # before a stand-in or the library (it kept old game "consoles")
         log(f"[props] '{kind}' isn't a real thing you could film (a game, a franchise, an idea) - nothing is shown")
         return nothing_def(kind, looks)
     if real:

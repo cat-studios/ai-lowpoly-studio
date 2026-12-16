@@ -134,9 +134,25 @@ LABELS_FILE = SV.OUTPUT / "labels.json"        # names shown in the Videos list 
 
 def load_labels():
     try:
-        return json.loads(LABELS_FILE.read_text(encoding="utf-8-sig"))
+        labels = json.loads(LABELS_FILE.read_text(encoding="utf-8-sig"))
     except Exception:
         return {}
+    return labels if isinstance(labels, dict) else {}
+
+
+def video_title(key):
+    """What a job about this video is called: the name you gave the video, else its script's title, else its file name."""
+    labels = load_labels()
+    base = re.sub(r"-\d{8}-\d{6}$", "", key.split("/")[-1])
+    name = labels.get(key) or labels.get(SV.slug(base))
+    for p in [] if name else SV.EPISODES.glob("*.json"):
+        if SV.slug(p.stem) == SV.slug(base):
+            try:
+                name = json.loads(p.read_text(encoding="utf-8-sig")).get("title")
+            except Exception:
+                pass
+            break
+    return " ".join(str(name or "").split())[:80] or base
 
 
 def delete_video(key):
@@ -334,7 +350,7 @@ def handle(h, method, parts):
             raise ValueError("no such video (or its script is gone)")
         shot = int(b.get("shot") or 0)
         cmd = [sys.executable, "-u", str(SV.PIPE / "cover.py"), str(p)] + (["--shot", str(shot)] if shot > 0 else [])
-        job = SV.Job("cover", f"Cover {key}", cmd, result={"cover": f"/media/{key}_cover.jpg", "video": key})
+        job = SV.Job("cover", f"Cover {video_title(key)}", cmd, result={"cover": f"/media/{key}_cover.jpg", "video": key})
         return h.send_json(SV.submit(job).to_dict())
 
     if head == "videos" and method == "POST" and arg == "delete" and len(parts) == 2:
@@ -441,7 +457,7 @@ def handle(h, method, parts):
             tmp.parent.mkdir(exist_ok=True)
             tmp.write_text(json.dumps(spec), encoding="utf-8")
             cmd = [sys.executable, "-u", str(SV.PIPE / "igpost.py"), key, "--spec", str(tmp)]
-            title = f"Instagram {'trial reel' if spec.get('trial') else 'Reel'}: {key}"
+            title = f"Instagram {'trial reel' if spec.get('trial') else 'Reel'}: {video_title(key)}"
             return h.send_json(SV.submit(SV.Job("instagram", title, cmd)).to_dict())
         return h.send_json({"error": "unknown"}, 404)
 
@@ -517,7 +533,7 @@ def handle(h, method, parts):
             tmp.parent.mkdir(exist_ok=True)
             tmp.write_text(json.dumps(spec), encoding="utf-8")
             cmd = [sys.executable, "-u", str(SV.PIPE / "ytpost.py"), key, "--spec", str(tmp)]
-            return h.send_json(SV.submit(SV.Job("youtube", f"YouTube upload: {key}", cmd)).to_dict())
+            return h.send_json(SV.submit(SV.Job("youtube", f"YouTube upload: {video_title(key)}", cmd)).to_dict())
         return h.send_json({"error": "unknown"}, 404)
 
     if head == "tiktok":                     # 🎵 sending a video to the TikTok inbox as a draft (pipeline/ttpost.py)
@@ -586,7 +602,7 @@ def handle(h, method, parts):
             tmp.parent.mkdir(exist_ok=True)
             tmp.write_text(json.dumps({"caption": str(b.get("caption") or "")}), encoding="utf-8")
             cmd = [sys.executable, "-u", str(SV.PIPE / "ttpost.py"), key, "--spec", str(tmp)]
-            return h.send_json(SV.submit(SV.Job("tiktok", f"TikTok draft: {key}", cmd)).to_dict())
+            return h.send_json(SV.submit(SV.Job("tiktok", f"TikTok draft: {video_title(key)}", cmd)).to_dict())
         return h.send_json({"error": "unknown"}, 404)
 
     if head == "facebook":                   # 📘 posting a video to the Facebook Page as a Reel (pipeline/fbpost.py)
@@ -622,7 +638,7 @@ def handle(h, method, parts):
             tmp.parent.mkdir(exist_ok=True)
             tmp.write_text(json.dumps(spec), encoding="utf-8")
             cmd = [sys.executable, "-u", str(SV.PIPE / "fbpost.py"), key, "--spec", str(tmp)]
-            return h.send_json(SV.submit(SV.Job("facebook", f"Facebook {'Reel' if spec.get('as') == 'reel' else 'video'}: {key}", cmd)).to_dict())
+            return h.send_json(SV.submit(SV.Job("facebook", f"Facebook {'Reel' if spec.get('as') == 'reel' else 'video'}: {video_title(key)}", cmd)).to_dict())
         return h.send_json({"error": "unknown"}, 404)
 
     if head == "postiz":                     # drafts on the user's Postiz (nothing is published from here)
@@ -662,7 +678,7 @@ def handle(h, method, parts):
                 if not when:
                     raise ValueError("bad date")
                 cmd += ["--date", postiz.iso(when)]
-            return h.send_json(SV.submit(SV.Job("postiz", f"Postiz drafts: {key}", cmd)).to_dict())
+            return h.send_json(SV.submit(SV.Job("postiz", f"Postiz drafts: {video_title(key)}", cmd)).to_dict())
         if arg == "slot" and method == "GET":       # the drafts box's date: the channels' next free time slot
             try:
                 when, how = postiz.next_slot(log=lambda *a: None)
