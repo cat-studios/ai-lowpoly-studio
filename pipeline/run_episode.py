@@ -2834,9 +2834,25 @@ def make_visuals(ep, ep_path=None, log=print):
         return
     import visuals
     report(0.29, "Getting the pictures ready")
+    places, multi = {}, several(ep)
+
+    def recipe_of(sid):
+        """The place as Blender gets it: the one embedded already, or (several places) segment_episode's own."""
+        if not multi:
+            return ep.get("set_recipe")
+        if sid not in places:
+            sub = {k: ep[k] for k in ("title", "set_variant") if k in ep}
+            sub["set"] = sid
+            embed_set(sub)
+            places[sid] = sub.get("set_recipe")
+        return places[sid]
     try:
-        visuals.prepare(ep, log)
-        visuals.set_times(shots)
+        on = visuals.surfaces(ep, recipe_of, log)
+        visuals.prepare(ep, log, on)
+        visuals.set_times(shots, on)
+        visuals.film(shots)
+        if not multi:
+            visuals.stand_by(ep, shots)
     except Exception as exc:                           # never ends a render
         log(f"  (no pictures: {exc.__class__.__name__}: {str(exc)[:120]})")
         for s in shots:
@@ -2878,6 +2894,12 @@ def segments(ep):
     return out
 
 
+def several(ep):
+    """Is it rendered place by place (segment_episode)?"""
+    segs = segments(ep)
+    return len(segs) > 1 or segs[0][0] != ep.get("set", "cafe")
+
+
 def segment_episode(ep, sid, idxs, first):
     """A sub-episode for one set: its own set, start mark, and the shots that happen there."""
     import catalog
@@ -2905,6 +2927,9 @@ def segment_episode(ep, sid, idxs, first):
             sh.pop("to", None)
         shots.append(sh)
     sub["shots"] = shots
+    if any(s.get("visual_on") for s in ep["shots"]):
+        import visuals
+        visuals.stand_by(sub, [s for s in ep["shots"] if (s.get("set") or ep.get("set", "cafe")) == sid])
     return sub
 
 
@@ -3463,7 +3488,7 @@ def main():
                 build.mkdir(parents=True, exist_ok=True)
                 part_file.write_text(pkey, encoding="utf-8")
         ep["_resume_frames"] = resume
-        multi = len(segs) > 1 or segs[0][0] != ep.get("set", "cafe")
+        multi = several(ep)
         print("Rendering in Blender..." + (f" ({len(segs)} scenes: {' -> '.join(s for s, _ in segs)})" if multi else ""))
         merged, offset = {"fps": None, "total_frames": 0, "shots": [None] * len(ep["shots"])}, 0
         for gi, (sid, idxs) in enumerate(segs):

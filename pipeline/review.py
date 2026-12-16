@@ -366,7 +366,7 @@ def picture_issues(ep, timing, build, ffmpeg, ollama, out, log=print):
             elif p.get("blocked") is True or str(p.get("blocked")).lower() == "true":
                 bad[part[n][0] + 1] = "something is in front of her"
             elif (p.get("empty") is True or str(p.get("empty")).lower() == "true") and \
-                    ep["shots"][part[n][0]].get("camera") not in ("wide", "tiny", "high", "top", "silhouette"):
+                    ep["shots"][part[n][0]].get("camera") not in ("wide", "tiny", "high", "top", "silhouette", "screen"):
                 bad[part[n][0] + 1] = EMPTY      # far shots are meant to show a lot of sky / room
     shutil.rmtree(tmp, ignore_errors=True)
     # a second look at each flagged frame on its own, full size: only what it says twice is reported (in a grid it
@@ -427,13 +427,14 @@ FIX_CAMS = {"hidden": ("medium", "waist"), "empty": ("waist", "closeup")}   # th
 
 def fix_plan(ep, issues):
     """{shot index (0-based): camera} for the shots the picture check flagged (she's hidden / missing, mostly empty
-    frame): run_episode renders just those again once with a straight-on camera (--redo-shots). Not POV shots."""
+    frame): run_episode renders just those again once with a straight-on camera (--redo-shots). Not POV shots, nor a
+    picture on the place's board: another camera would lose it."""
     plan = {}
     for i in issues:
         cams = FIX_CAMS.get(i.get("kind"))
         for n in i.get("shots") or [] if cams else []:
             k = int(n) - 1
-            if 0 <= k < len(ep["shots"]) and k not in plan and ep["shots"][k].get("camera") != "pov":
+            if 0 <= k < len(ep["shots"]) and k not in plan and ep["shots"][k].get("camera") not in ("pov", "screen"):
                 plan[k] = next(c for c in cams if c != ep["shots"][k].get("camera") or c == cams[-1])
     return plan
 

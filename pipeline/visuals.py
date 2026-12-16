@@ -6,6 +6,7 @@ sentence's first beat.
 """
 import base64
 import json
+import math
 import os
 import re
 import subprocess
@@ -15,6 +16,7 @@ import time
 import uuid
 from pathlib import Path
 
+import blender_visuals
 import comfy
 import ideas
 import llm
@@ -344,8 +346,122 @@ def _word_at(word, shots):
     return None
 
 
-def set_times(shots):
-    """Writes visual_on on every shot a visual is seen in: from its word to the end of the sentence, not over a cutaway."""
+# a place's own board or screen, by the prop's kind (TVs and monitors: later). A blackboard only counts in a classroom: made
+# shops have theirs full of prices
+SURFACES = {"base_board_": "chalk", "base_whiteboard_": "marker", "st_whiteboard_stand": "marker", "st_projector_screen": "screen",
+            "st_stage_screen": "screen"}
+CLASSROOMS = ("ready:r_classroom", "base:classroom")
+TALKING = ("waist", "medium", "closeup", "wide")         # the default cameras: these make way for the board
+# she isn't standing there talking: filmed as it is
+BUSY_BODY = {"walk_to", "run_to", "sneak_to", "trip", "fall", "float", "float_up", "land", "sit", "lie_down", "kneel", "kneel_place",
+             "squat", "hug", "hug_you", "kiss"}
+
+
+def surface_of(recipe):
+    """The biggest board or screen of a place that faces the room: {pos: the middle of what's free of its face, rot, w, h (metres),
+    under: from where to where it goes on behind a curtain, style: chalk / marker / screen, hide: [the prop's kind, its parts that are drawn on the face]}, or None."""
+    best = None
+    for p in (recipe or {}).get("props") or []:
+        kind, rot, k = str(p.get("kind")), float(p.get("rot") or 0), float(p.get("scale") or 1)
+        style = next((v for name, v in SURFACES.items() if kind.startswith(name)), None)
+        parts = ((recipe.get("custom_props") or {}).get(kind) or {}).get("parts") or []
+        flat = [q for q in parts if q.get("shape") == "box" and not any(q.get("rot") or ())]
+        if not style or not flat or math.cos(rot) < 0.8 or style == "chalk" and recipe.get("theme") not in CLASSROOMS:
+            continue
+        area = lambda q: q["size"][0] * q["size"][2]                                             # noqa: E731
+        front = lambda q: q["pos"][1] - max(0.01, q["size"][1] / 2)       # as blender_sets.p_custom builds it   # noqa: E731
+        face = min((q for q in flat if area(q) > 0.7 * max(map(area, flat))), key=front)         # in front of its frame
+        x, _, z = face["pos"]
+        drawn = [n for n, q in enumerate(parts) if front(q) < front(face) and abs(q["pos"][0] - x) < face["size"][0] / 2
+                 and abs(q["pos"][2] - z) < face["size"][2] / 2]
+        at = {"pos": [p["pos"][0], p["pos"][1]], "rot": rot}
+        out = {"pos": [round(v, 4) for v in (*blender_visuals.out_of(at, x * k, -front(face) * k), float(p.get("z") or 0) + z * k)],
+               "rot": rot, "w": round(face["size"][0] * k, 3), "h": round(face["size"][2] * k, 3), "style": style, "hide": [kind, drawn]}
+        left, right, top = -out["w"] / 2, out["w"] / 2, out["pos"][2] + out["h"] / 2
+        for a, b, near, _, low, high in blender_visuals.solids(recipe, out):        # a cinema's curtains hang over its sides
+            if near < 0.4 and min(high, top) - max(low, top - out["h"]) > 0.6 * out["h"]:
+                left, right = max(left, b) if a <= left < b < 0 else left, min(right, a) if 0 < a < right <= b else right
+        out["pos"][:2] = [round(v, 4) for v in blender_visuals.out_of(out, (left + right) / 2, 0)]
+        out["under"] = [round(v - (left + right) / 2, 3) for v in (-out["w"] / 2, out["w"] / 2)]        # (its real sides)
+        out["w"] = round(right - left, 3)
+        if not best or out["w"] * out["h"] > best["w"] * best["h"]:
+            best = out
+    return best
+
+
+def _acts(shot):
+    return {shot.get("action") or "idle", *(a.get("anim") for a in shot.get("actions") or [] if isinstance(a, dict))}
+
+
+def _on_camera(shot):
+    """May the camera of this shot turn to the board? Not a camera chosen on purpose, two people, a walk, a fall or a seat."""
+    return shot.get("camera", "medium") in TALKING and not any(shot.get(f) for f in (
+        "both", "pair", "stroll", "seat", "hug", "kiss", "cutaway", "to")) and not _acts(shot) & BUSY_BODY \
+        and not any(e.get("cutaway") or e.get("do") == "trip" for e in shot.get("events") or [])
+
+
+def surfaces(ep, recipe_of, log=print):
+    """{first shot: surface} of the sentences whose picture goes on their place's board or screen. recipe_of(set id) = the place as
+    the render builds it."""
+    shots, out = ep["shots"], {}
+    for a, b, _ in lines(shots):
+        visual, places = shots[a].get("visual"), {s.get("set") or ep.get("set", "cafe") for s in shots[a:b] if not s.get("cutaway")}
+        # a board no camera of the sentence shows is no place for a picture
+        if not visual or visual.get("where") == "float" or len(places) != 1 or not any(map(_on_camera, shots[a:b])):
+            continue
+        try:
+            surface = surface_of(recipe_of(places.pop()))
+        except (SystemExit, Exception) as exc:
+            log(f"[pictures] shot {a + 1}: its place can't be looked at ({exc.__class__.__name__}), so it floats")
+            continue
+        if surface:
+            out[a] = surface
+    return out
+
+
+def film(shots):
+    """The shots of a sentence with a picture on a board: the camera shows board and speaker, and she points at it as the picture
+    comes. After two such sentences a close-up, her face was small for a while."""
+    import direct_story
+    run = 0
+    for a, b, _ in lines(shots):
+        beats = shots[a:b]
+        surface = next((s["visual_on"]["surface"] for s in beats if (s.get("visual_on") or {}).get("surface")), None)
+        for s in filter(_on_camera, beats):
+            if surface:
+                s.update(camera="screen", move="static")
+            elif run > 1 and not beats[0].get("visual") and not _acts(s) & set(direct_story.ROOMY):
+                s["camera"] = "closeup"
+        for s in beats if surface else []:
+            if s.get("visual_on", {}).get("pop") and s["camera"] == "screen" and s.get("speaker") in (None, "", "main") \
+                    and _acts(s) == {"idle"}:
+                x, y, z = surface["pos"]
+                low = z - surface["h"] / 2           # beside a low one her arm would lie over the middle
+                s.update(action="point", at=[x, y, z if low > blender_visuals.HEAD else round(low, 4)])
+        run = run + 1 if surface else 0
+
+
+def stand_by(ep, shots):
+    """The place (ep["set_recipe"]) made ready for the pictures on its board: wiped when any of `shots`, all of the video's in that
+    place, has one; and the episode starts beside it, unless a mark was chosen or she walks."""
+    on = lambda ss: next((s["visual_on"]["surface"] for s in ss if (s.get("visual_on") or {}).get("surface")), None)      # noqa: E731
+    recipe, surface = ep.get("set_recipe"), on(shots)
+    if not surface or not recipe:
+        return
+    kind, drawn = surface["hide"]
+    d = recipe["custom_props"][kind]
+    recipe["custom_props"][kind] = {**d, "parts": [q for n, q in enumerate(d["parts"]) if n not in drawn]}
+    if on(ep["shots"]) and ep.get("start") in (None, "", "center") and not any(
+            s.get("to") or s.get("stroll") or _acts(s) & {"walk_to", "run_to", "sneak_to"} for s in ep["shots"]):
+        point = blender_visuals.stand(recipe, surface)
+        if point:
+            recipe["marks"] = {**recipe["marks"], "visual": point}
+            ep["start"] = "visual"
+
+
+def set_times(shots, on={}):
+    """Writes visual_on on every shot a visual is seen in: from its word to the end of the sentence, not over a cutaway. on:
+    surfaces()."""
     for s in shots:
         s.pop("visual_on", None)
     for a, b, _ in lines(shots):
@@ -366,8 +482,8 @@ def set_times(shots):
         start, pop = min(start, latest) if seen else start, True
         for k in seen:
             if ends[k + 1] - max(start, ends[k]) > (FRAME - 1e-6 if pop else 0):
-                beats[k]["visual_on"] = {**visual, "place": "float", "t0": round(max(0.0, start - ends[k]), 3),
-                                         "t1": round(ends[k + 1] - ends[k], 3), "pop": pop}
+                beats[k]["visual_on"] = {**visual, **({"place": "surface", "surface": on[a]} if a in on else {"place": "float"}),
+                                         "t0": round(max(0.0, start - ends[k]), 3), "t1": round(ends[k + 1] - ends[k], 3), "pop": pop}
                 pop = False
 
 
@@ -613,18 +729,18 @@ def draw(visual, line, shape, style, log=print, again=False):
         MAKING["secs"] += time.time() - t0
 
 
-def prepare(ep, log=print):
+def prepare(ep, log=print, on={}):
     """Every icon and picture of a resolved episode gets its file. Without one its cue word is shown in capitals when it has
-    4 letters or more, else nothing. Never ends a render."""
+    4 letters or more, else nothing. Never ends a render. on: surfaces()."""
     shots = ep.get("shots") or []
     for a, b, line in lines(shots):
         visual = shots[a].get("visual")
         if not isinstance(visual, dict) or visual.get("kind") not in ("icon", "picture") or _there(visual.get("file")):
             continue
         visual.pop("file", None)
-        # shortcut: every picture floats beside her until boards and screens (surface_of) give their own shape and style
+        shape, style = ((on[a]["w"], on[a]["h"]), on[a]["style"]) if a in on else (SHAPES[visual["kind"]], "float")
         try:
-            file = draw(visual, line, SHAPES[visual["kind"]], "float", log)
+            file = draw(visual, line, shape, style, log)
         except (SystemExit, Exception) as exc:
             log(f"[pictures] no picture ({exc.__class__.__name__}: {str(exc)[:120]})")
             file = None

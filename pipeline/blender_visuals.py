@@ -55,6 +55,10 @@ CAP = 0.515                  # a capital's height in Arial Black at Blender's te
 PAD, SPACE = 0.35, 0.4       # round and between the lines, in capitals' heights
 WHITE, YELLOW, RED, DARK = "#ffffff", "#ffd23a", "#ff2e3a", "#101018"       # the captions' colours (run_episode, sentence_text)
 BARS = ("#ff8fb8", "#8fe6ff", "#f0e060", "#ffffff")
+INK = {     # on a board they're written with what belongs there: what each of the colours above becomes
+    "chalk": {WHITE: "#f1f1e6", YELLOW: "#ffe27a", RED: "#ff6b60", BARS[0]: "#ffa3c0", BARS[1]: "#a5dff2", BARS[2]: "#f3e490"},
+    "marker": {WHITE: "#23232c", YELLOW: "#1c56c8", RED: "#e0202e", BARS[0]: "#e0457f", BARS[1]: "#2b86dd", BARS[2]: "#e39a12"}}
+SLIDE, TAPE, PAPER = "#1b1e46", "#e6cf8a", "#ffffff"       # behind writing on a white screen; a picture stuck on a whiteboard
 
 
 def boxes(kinds, shots, side):
@@ -195,6 +199,143 @@ def _bar_sheet(visual, wide, way, cut):
     return {"w": w, "h": low + edge, "rows": rows, "bars": bars}
 
 
+HEAD, HIPS = 1.9, 0.85       # metres: the top of her ears and her hips when she stands
+TOP = 0.05                   # a board's line of sight: share of the frame's height kept free over it
+
+
+def local(surface, x, y):
+    """(to the right, out of the face) in metres of a floor point, seen by someone looking straight at the surface."""
+    dx, dy, c, s = x - surface["pos"][0], y - surface["pos"][1], math.cos(surface["rot"]), math.sin(surface["rot"])
+    return dx * c + dy * s, dx * s - dy * c
+
+
+def out_of(surface, u, n):
+    """The floor point of local()'s numbers."""
+    c, s = math.cos(surface["rot"]), math.sin(surface["rot"])
+    return surface["pos"][0] + u * c + n * s, surface["pos"][1] + u * s - n * c
+
+
+def _corners(part):
+    """A prop part's 8 corners in its prop's space."""
+    size, (rx, ry, rz) = part.get("size", (0.5, 0.5, 0.5)), (math.radians(v) for v in part.get("rot", (0, 0, 0)))
+    for k in range(8):
+        x, y, z = (s / 2 * (1 if k >> i & 1 else -1) for i, s in enumerate(size))
+        for a, turn in ((rx, "x"), (ry, "y"), (rz, "z")):
+            c, s = math.cos(a), math.sin(a)
+            x, y, z = (x, y * c - z * s, y * s + z * c) if turn == "x" else (x * c + z * s, y, z * c - x * s) if turn == "y" \
+                else (x * c - y * s, x * s + y * c, z)
+        px, py, pz = part.get("pos", (0, 0, 0))
+        yield x + px, y + py, z + pz
+
+
+def things(recipe, surface):
+    """The place's furniture in front of the surface (solids()), not what hangs on its own wall."""
+    return [b for b in solids(recipe, surface) if b[3] > 0.3 and b[5] - b[4] > 0.02]
+
+
+def solids(recipe, surface):
+    """Everything in the place as boxes seen from the surface: [(left, right, nearest to it, farthest, bottom, top)]."""
+    import setgen
+    out, custom = [], recipe.get("custom_props") or {}
+    for p in recipe.get("props") or []:
+        d, k, z = custom.get(p["kind"]) or {}, float(p.get("scale") or 1), float(p.get("z") or 0)
+        if p["kind"].startswith("base_") or p["kind"] == surface["hide"][0]:
+            continue
+        pts = [c for part in d.get("parts") or [] for c in _corners(part)]
+        if not pts:                                      # a built-in prop or an imported model: its footprint
+            r, high = float(d.get("radius") or setgen.PROPS.get(p["kind"]) or 0), float(d.get("height") or 1.2)
+            pts = [(x, y, h) for x in (-r, r) for y in (-r, r) for h in (0, high)] if r else [(0, 0, 0)]
+        c, s = math.cos(float(p.get("rot") or 0)) * k, math.sin(float(p.get("rot") or 0)) * k
+        us, ns = zip(*(local(surface, p["pos"][0] + x * c - y * s, p["pos"][1] + x * s + y * c) for x, y, _ in pts))
+        zs = [z + h * k for _, _, h in pts]
+        out.append((min(us), max(us), min(ns), max(ns), min(zs), max(zs)))
+    return out
+
+
+def _cover(a, b):
+    """The share of rectangle b (left, top, right, bottom) that a lies over."""
+    over = max(0, min(a[2], b[2]) - max(a[0], b[0])) * max(0, min(a[3], b[3]) - max(a[1], b[1]))
+    return over / max(1e-9, (b[2] - b[0]) * (b[3] - b[1]))
+
+
+def _seen(cam, left, right, n, low, high):
+    """(left, top, right, bottom) in the picture, in shares of it, of something that far out of the surface."""
+    d, at, z, wide, up, side = cam
+    s = wide * max(0.3, d - n) / d
+    return 0.5 + side + (left - at) / s, (z - high) / s * FRAME + up, 0.5 + side + (right - at) / s, (z - low) / s * FRAME + up
+
+
+def view(w, low, high, her, heads=(), blocks=(), far=11.0):
+    """The camera for a surface w wide, from low to high, and whoever speaks: {u, n, z: where it is (local()), lens, shift and side: how
+    far the picture is moved down and right in shares of the frame, score}, level and straight at the surface so nothing leans. All of the surface and her from head to hips are in the picture, her
+    head beside or under it if that can be. her: (u, n, top of the head, hips); heads: the others' (u, n, top); blocks:
+    things(); far: the farthest it may go."""
+    u, n, top, hip = her
+    least, most, found = n + 1.3, max(n + 1.3, min(far, n + 7)), []
+    for step in range(12):
+        d = least + (most - least) * step / 11
+        k = (d - n) / d                                  # her frame against the surface's: the same picture, nearer the lens
+        for share in (0.92, 0.86, 0.8, 0.74, 0.68, 0.62, 0.56, 0.5, 0.44, 0.38, 0.32, 0.26, 0.2):
+            wide = w / share
+            tall, lens = wide / FRAME, 36 * d * FRAME / wide
+            if not 24 <= lens <= 90:
+                continue
+            spots = []
+            for at in (u * f for f in (1, 0.5, 0, -0.5, -1, -1.5)):      # seen from the other side she's less in front of it
+                left, right = min((-w / 2 - 0.1 - at) / wide, (u - 0.3 - at) / wide / k), max((w / 2 + 0.1 - at) / wide, (u + 0.3 - at) / wide / k)
+                if right - left <= 0.96 and abs(left + right) < 0.6:
+                    spots.append((at, -(left + right) / 2))
+            for z in (1.2, 1.4, 1.6, 1.8, 2.0, 2.3, 2.6, 3.0):
+                up = TOP - min((z - high) / tall, (z - top) / (tall * k))
+                if (z - hip) / (tall * k) + up > 0.94 or (z - low) / tall + up > 0.94:
+                    continue
+                ys = ((z - high) / tall + up, (z - low) / tall + up)
+                for at, side in spots:
+                    cam, face = (d, at, z, wide, up, side), (0.5 + side - (w / 2 + at) / wide, ys[0], 0.5 + side + (w / 2 - at) / wide, ys[1])
+                    head, body = _seen(cam, u - 0.2, u + 0.2, n, top - 0.5, top), _seen(cam, u - 0.25, u + 0.25, n, hip, top - 0.5)
+                    others = [_seen(cam, q - 0.25, q + 0.25, m, t - 0.5, t) for q, m, t in heads if 0 < m < d - 0.3]
+                    hit = [_cover(o, face) for o in others]
+                    cut = sum(0.02 < _cover((0, 0, 1, 1), o) < 0.98 for o in others)         # half a face at the picture's edge
+                    found.append((share + 4 * min(0.2, 0.45 / (tall * k)) - 0.4 * abs(z - 1.6) - 0.1 * abs(head[0] + head[2] - 1) - 0.3 * abs(side)
+                                  - 0.3 * cut - sum(0.6 * (c > 0) + 4 * c for c in (_cover(head, face), *hit)) - 2 * _cover(body, face),
+                                  cam, lens, face, (*head[:2], *body[2:])))
+    best = None
+    for score, cam, lens, face, body in sorted(found, reverse=True):
+        if best and score <= best["score"]:
+            break
+        for a, b, n0, n1, z0, z1 in blocks:              # furniture between the lens and the surface, or the lens and her
+            if n0 < cam[0]:
+                near, off = _seen(cam, a, b, min(n1, cam[0] - 0.05), z0, z1), _seen(cam, a, b, n0, z0, z1)
+                seen = [f(v) for f, v in zip((min, min, max, max), zip(near, off))]
+                score -= 4 * _cover(seen, face) + (2 * _cover(seen, body) if n0 > n else 0)                     + (2 * _cover(seen, (0, 0, 1, 1)) if n1 > cam[0] - 1 else 0)          # (right at the lens)
+        if not best or score > best["score"]:
+            best = {"u": cam[1], "n": cam[0], "z": cam[2], "lens": lens, "shift": cam[4] - 0.5, "side": cam[5], "score": score}
+    if best:
+        return best
+    # she is too far off for one picture of both (her own mark): the surface, and as much of her as goes with it
+    d = min(far, max(n + 2.5, w / 0.6))
+    return {"u": max(-w, min(w, u / 3)), "n": d, "z": 1.8, "lens": max(18, 36 * d * FRAME / (w / 0.6)), "shift": 0.0, "side": 0.0, "score": -9.0}
+
+
+def stand(recipe, surface):
+    """The floor point (x, y) from which she shows this surface best: under a high one, to one side of its middle; beside a low
+    one as the camera sees it (nearer the lens that's less far out). Clear of the furniture; None = no room."""
+    blocks, half, best = things(recipe, surface), surface["w"] / 2, None
+    low, high = (surface["pos"][2] + s * surface["h"] / 2 for s in (-1, 1))
+    hw, hd = (float(v) / 2 - 0.5 for v in recipe.get("room") or (40, 40))
+    for u in [x for x in (0.3, 0.5, 0.7, 0.9) if x <= half] if low > HEAD else [half + x for x in (-0.75, -0.4, 0, 0.35, 0.6)]:
+        for u, n in [(s * u, 0.9 + k * 0.4) for s in (1, -1) for k in range(7)]:
+            x, y = out_of(surface, u, n)
+            if abs(x) > hw or abs(y) > hd or any(
+                    z0 < 1.5 and z1 > 0.08 and math.hypot(max(a - u, u - b, 0), max(n0 - n, n - n1, 0)) <= 0.3
+                    for a, b, n0, n1, z0, z1 in blocks):
+                continue
+            score = view(surface["w"], low, high, (u, n, HEAD, HIPS), blocks=blocks)["score"]
+            if best is None or score > best[0] + 1e-9:
+                best = (score, [round(x, 2), round(y, 2)])
+    return best[1] if best and best[0] > -9 else None
+
+
 # ---------------------------------------------------------------------------- from here on only inside Blender
 def _mat(colour=None, image=None, glow=False):
     """Its exact colours whatever the light: no shading, no fog. An image's see-through parts are cut out hard; glow = a
@@ -294,6 +435,7 @@ def group(visual, w, h, style="float"):
     anywhere. Only style "float" has the plates, edges and glow that keep it readable over any room."""
     root = B.empty("visual_root")
     loose, z = style == "float", 0.004 * max(w, h)       # z: what lies over what
+    ink = lambda colour: INK.get(style, {}).get(colour, colour)                                  # noqa: E731
     if visual["kind"] in DRAWN:
         path = str(PROJECT / visual["file"])
         mat = _mat(image=path)
@@ -316,14 +458,14 @@ def group(visual, w, h, style="float"):
         if loose and sheet["bars"]:
             _plate(root, x0, 0, 0, sheet["w"] * k, sheet["h"] * k, _mat(DARK))
         for x, y, long, high, colour in sheet["bars"]:
-            _plate(root, x0 + x * k, y0 - y * k, z, long * k, high * k, _mat(colour))["grows"] = long * k
+            _plate(root, x0 + x * k, y0 - y * k, z, long * k, high * k, _mat(ink(colour)))["grows"] = long * k
         steps = counted(visual["value"]) if visual.get("count") and visual["kind"] == "number" else []
         root["steps"], unit = len(steps), visual.get("unit") or ""
         final = figure(visual["value"], unit)[0] if steps else ""
         for n, (text, x, y, size, colour, align) in enumerate(sheet["rows"]):
             for step, t in enumerate([figure(v, unit)[0] + text[len(final):] for v in steps] if steps and not n else [text]):
                 at = (x0 + x * k, y0 - y * k)
-                parts = [_text(root, t, *at, 2 * z, size * k, colour, align)]
+                parts = [_text(root, t, *at, 2 * z, size * k, ink(colour), align)]
                 if loose and not sheet["bars"]:          # its dark edge: 8 shifted copies (a font's own offset grew spikes)
                     parts.append(_text(root, t, *at, z, size * k, DARK, align))
                     for _ in range(7):
@@ -344,9 +486,27 @@ def group(visual, w, h, style="float"):
                 more = thick * (wider - 1) / 2
                 a = math.atan2(y * s, x)
                 o = _plate(root, -x - more * math.cos(a), -y * s - more * math.sin(a), layer * z,
-                           2 * math.hypot(x, y) + 2 * more, thick * wider, _mat(colour))
+                           2 * math.hypot(x, y) + 2 * more, thick * wider, _mat(ink(colour)))
                 o.rotation_euler.z = a
     return root
+
+
+def _first_hit(graph, eye, way, long, skip=()):
+    """How far along the way (a unit vector) the first thing is that shows in the picture, None = nothing within long. skip: the
+    roots of people who don't count."""
+    gone = 0.0
+    for _ in range(30):
+        hit, at_, normal, _, o, _ = B.scene.ray_cast(graph, eye + way * gone, way, distance=long - gone)
+        if not hit:
+            return None
+        gone = (at_ - eye).length + 1e-3
+        over, up = False, o
+        while up is not None:
+            over, up = over or up.name in skip, up.parent
+        culled = normal.dot(way) > 0 and any(s.material and s.material.use_backface_culling for s in o.material_slots)
+        if not (over or o.hide_render or culled or o.name.startswith("fx_")):       # (a flake or a spark is no scenery)
+            return gone
+    return None
 
 
 def _nearer(cam, corners, depth, at, people):
@@ -357,19 +517,9 @@ def _nearer(cam, corners, depth, at, people):
         graph, eye = bpy.context.evaluated_depsgraph_get(), cam.matrix_world.translation.copy()
         for c in corners:
             way = cam.matrix_world @ (B.Vector(c) * depth) - eye
-            long, way, gone = way.length, way.normalized(), 0.0
-            for _ in range(30):
-                hit, at_, normal, _, o, _ = B.scene.ray_cast(graph, eye + way * gone, way, distance=long - gone)
-                if not hit:
-                    break
-                gone = (at_ - eye).length + 1e-3
-                over, up = False, o
-                while up is not None:
-                    over, up = over or up.name in people, up.parent
-                culled = normal.dot(way) > 0 and any(s.material and s.material.use_backface_culling for s in o.material_slots)
-                if not (over or o.hide_render or culled or o.name.startswith("fx_")):       # (a flake or a spark is no scenery)
-                    depth, long = min(depth, depth * gone / long * 0.97), gone
-                    break
+            gone = _first_hit(graph, eye, way.normalized(), way.length, people)
+            if gone is not None:
+                depth = min(depth, depth * gone / way.length * 0.97)
     return max(depth, cam.data.clip_start * 1.5)
 
 
@@ -393,21 +543,92 @@ def _hang(visual, box, cam, f0, a, b, start, depth, people):
         root.location, root.scale = (x, y, -depth), [pop(age)] * 3
         root.keyframe_insert("location", frame=fr)
         root.keyframe_insert("scale", frame=fr)
-        for o in root.children:
-            if "grows" in o:
-                o.scale.x = o["grows"] * max(0.01, B.smooth(age / GROW))
-                o.keyframe_insert("scale", index=0, frame=fr)
-            if "step" in o:
-                hide = o["step"] != step_at(age, root["steps"])
-                if hide != o.hide_render or fr == f0 + a:
-                    o.hide_render = hide
-                    o.keyframe_insert("hide_render", frame=fr)
+        _move(root, age, fr, fr == f0 + a)
+    return root.name
+
+
+def _move(root, age, fr, first):
+    """Keys what moves in a group: bars grow, a number counts."""
+    for o in root.children:
+        if "grows" in o:
+            o.scale.x = o["grows"] * max(0.01, B.smooth(age / GROW))
+            o.keyframe_insert("scale", index=0, frame=fr)
+        if "step" in o:
+            hide = o["step"] != step_at(age, root["steps"])
+            if hide != o.hide_render or first:
+                o.hide_render = hide
+                o.keyframe_insert("hide_render", frame=fr)
+
+
+def _on_board(visual, surface):
+    """The group on a board or a screen, and its (width, height)."""
+    import bpy
+    w, h, style, drawn = surface["w"], surface["h"], surface["style"], visual["kind"] in DRAWN
+    fill, stuck = False, False
+    if drawn:
+        img = bpy.data.images.load(str(PROJECT / visual["file"]), check_existing=True)
+        loose, shape = visual["kind"] == "icon" and img.pixels[3] < 0.5, img.size[0] / img.size[1]       # cut out: see-through corner
+        fill = not loose and abs(shape / (w / h) - 1) < 0.15 and (style != "marker" or visual["kind"] == "icon")
+        stuck = not loose and not fill and style != "screen"
+    k = 1 if fill or drawn and style == "screen" and not loose else 0.9
+    iw, ih = (w * k, h * k) if not drawn or fill else (min(w * k, h * k * shape), min(h * k, w * k / shape))
+    root = group(visual, iw, ih, style)
+    z = 0.002 * max(w, h)
+    if style == "screen" and not fill:
+        _plate(root, surface["under"][0], 0, -z, surface["under"][1] - surface["under"][0], h, _mat(SLIDE))
+    if stuck:
+        edge = 0.03 * ih
+        _plate(root, -iw / 2 - edge, 0, -z, iw + 2 * edge, ih + 2 * edge, _mat(PAPER))
+        for s in (-1, 1):
+            tape = _plate(root, s * iw / 2 - 0.1 * ih, ih / 2, 6 * z, 0.2 * ih, 0.07 * ih, _mat(TAPE))
+            tape.rotation_euler.z = -0.6 * s
+    root.location = B.Vector(surface["pos"]) + B.Vector((*(v - p for v, p in zip(out_of(surface, 0, 2 * z), surface["pos"])), 0))
+    root.rotation_euler = (math.pi / 2, 0, surface["rot"])
+    return root, iw, ih
+
+
+def _show(visual, shots, cams, start):
+    """One sentence's picture on the place's board or screen, keyed over the shots it's seen in; what can be seen of it goes into
+    their timing."""
+    import bpy
+    from bpy_extras.object_utils import world_to_camera_view
+    root, w, h = _on_board(visual, visual["surface"])
+    seen = {fr for _, _, info, a, b, _ in shots for fr in range(info["f0"] + a, info["f0"] + b + 1)}
+    for fr in sorted({1, *(f + s for f in seen for s in (-1, 1))} - seen):
+        if fr > 0:
+            root.scale = (0, 0, 0)
+            root.keyframe_insert("scale", frame=fr)
+    for fr in sorted(seen):
+        root.scale = [min(1, pop((fr - start + 1) / B.FPS))] * 3       # (no overshoot: it would stick out over the board's edge)
+        root.keyframe_insert("scale", frame=fr)
+        _move(root, (fr - start + 1) / B.FPS, fr, fr == min(seen))
+    mine = {o.name for o in (root, *root.children)}
+    for k, on, info, a, b, _ in shots:
+        cam, clear, box = cams[info["f0"]], [], None
+        for fr in sorted({info["f0"] + (a + b) // 2, info["f0"] + b}):
+            B.scene.frame_set(fr)
+            root.scale = (1, 1, 1)                       # (it may still be popping in)
+            bpy.context.view_layer.update()
+            graph, eye = bpy.context.evaluated_depsgraph_get(), cam.matrix_world.translation.copy()
+            for i in range(35):
+                p = root.matrix_world @ B.Vector(((i % 7 / 6 - 0.5) * w * 0.94, (i // 7 / 4 - 0.5) * h * 0.94, 0.0))
+                v = world_to_camera_view(B.scene, cam, p)
+                clear.append(v.z > 0 and 0 <= v.x <= 1 and 0 <= v.y <= 1
+                             and _first_hit(graph, eye, (p - eye).normalized(), (p - eye).length - 0.06, mine) is None)
+            vs = [world_to_camera_view(B.scene, cam, root.matrix_world @ B.Vector((x * w / 2, y * h / 2, 0))) for x in (-1, 1) for y in (-1, 1)]
+            if min(v.z for v in vs) > 0:
+                box = [max(0, min(v.x for v in vs)), max(0, 1 - max(v.y for v in vs)), min(1, max(v.x for v in vs)), min(1, 1 - min(v.y for v in vs))]
+        step = max(1, round(B.FPS / 12))
+        info["visual"] = {"boxes": [[fr, *(round(v, 4) for v in box)] for fr in sorted({*range(a, b + 1, step), b})]
+                          if box and box[0] < box[2] and box[1] < box[3] else [], "shown": round(sum(clear) / len(clear), 2)}
+        print(f"[visuals] shot {k + 1}: {visual['kind']} on the {visual['surface']['style']} surface, {info['visual']['shown']:.0%} of it seen")
     return root.name
 
 
 def build(helpers, shot_cams, timing, depths):
-    """Hangs every floating visual of the episode (helpers.EP) beside her and writes into timing (blender_build's shot_info)
-    where: "visual": {"boxes": [[frame in the shot, left, top, right, bottom], ...], "shown": 1 or 0 = it didn't fit, "side"}.
+    """Hangs every visual of the episode (helpers.EP) beside her or on the place's board and writes into timing (blender_build's
+    shot_info) where: "visual": {"boxes": [[frame in the shot, left, top, right, bottom], ...], "shown": 1 or 0 = it didn't fit
+    (on a board: the share of it seen), "side"}.
     depths: what blender_faces.measure gave."""
     import bpy
     global B
@@ -418,7 +639,7 @@ def build(helpers, shot_cams, timing, depths):
         people |= {root.name for root in B.blender_cast.FACES.values()}
     for k, (s, info) in enumerate(zip(B.EP["shots"], timing)):
         on = s.get("visual_on")
-        if not on or on.get("place") != "float" or B._is_cutaway(s):
+        if not on or B._is_cutaway(s):
             continue
         info["visual"] = {"boxes": [], "shown": 0}
         a, b = frames(on, info["n"], B.FPS)
@@ -435,6 +656,9 @@ def build(helpers, shot_cams, timing, depths):
     for start, shots in sentences:
         try:
             visual, kinds = shots[0][1], []
+            if visual["place"] == "surface":
+                done.add(_show(visual, shots, cams, start))
+                continue
             if visual["kind"] in DRAWN:
                 kinds = [(DRAWN[visual["kind"]], SMALL, 1)]
             else:

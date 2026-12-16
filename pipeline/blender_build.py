@@ -1379,7 +1379,8 @@ def a_point(p, t, T, seg):
         rel = (math.atan2(d.x, -d.y) - p["yaw"] + math.pi) % (2 * math.pi) - math.pi   # > 0: on her left
         # her body turns a third of the way (a side target: ~30 degrees; behind her: ~55), so she stays open to the
         # camera; with a bigger turn plus the head turn she ended up side-on
-        body = max(-0.95, min(0.95, rel * 0.32)) * rise
+        most = 0.4 if seg.get("_board") else 0.95
+        body = max(-most, min(most, rel * 0.32)) * rise
         p["yaw"] += body
         phi = abs(rel) - abs(body)                        # what the arm still has to cover, 0 = straight ahead
         k = clamp(phi / (math.pi / 2))
@@ -1394,7 +1395,8 @@ def a_point(p, t, T, seg):
         p["nod"] += 0.35 * dip * rise
         p["elbow" + sd] = lerp(0.12, (0.22 + 0.04 * hold) * (1 - 2 * max(0.0, dip)), rise)    # (straighter down: it bends up)
         p["rot" + sd] = lerp(0.0, 0.25, rise)
-        p["turn"] += sg * min(0.35, phi * 0.3) * rise
+        # (a board behind her: a look at it as the picture comes, then back to whoever she's telling)
+        p["turn"] += sg * min(0.35, phi * 0.3) * rise * ((1 - smooth((t - 1.0) / 0.5)) if seg.get("_board") else 1)
         p["twist"] += sg * 0.12 * rise
         p["lean"] += 0.05 * rise
         p["shift"] -= sg * 0.025 * rise
@@ -4299,7 +4301,7 @@ def resolve_pos(v, cur):
     if isinstance(v, str):
         if v not in MARKS:
             raise SystemExit(f"Unknown mark '{v}'. Marks in this set: {', '.join(MARKS)}")
-        return Vector((*_clear_of(MARKS[v]), 0))
+        return Vector((*(MARKS[v] if v == "visual" else _clear_of(MARKS[v])), 0))      # (visuals.stand_by looked at the real footprints)
     return Vector((v[0], v[1], 0))
 
 
@@ -4619,7 +4621,9 @@ def build_track(who, start_pos):
                     or ANIM_EXPR.get(anim, "neutral"))
             at_xy = point_target(a.get("at"), p1) if anim == "point" and speaks else None
             at_z = None
-            if at_xy is not None and isinstance(a["at"], (list, tuple)) and EP.get("cast"):
+            if at_xy is not None and isinstance(a["at"], (list, tuple)) and len(a["at"]) > 2:
+                at_z = a["at"][2]                # a place's board or screen (visuals.film)
+            elif at_xy is not None and isinstance(a["at"], (list, tuple)) and EP.get("cast"):
                 import blender_cast
                 at_z = blender_cast.mid_height(SHOTS, EP["cast"], si, a["at"])
             on = None
@@ -4668,7 +4672,8 @@ def build_track(who, start_pos):
             turned = turned or "_yaw" in a
             for pn, q0, q1, w0, w1 in _pieces(anim, n, p0, p1, yaw, y1):
                 segs.append(dict(f0=frame, n=pn, anim=anim, a=a, p0=q0, p1=q1, y0=w0, y1=w1, shot=si, alt0=a0,
-                                 alt1=alt, expr=expr, listener=not speaks, _at_xy=at_xy, _at_z=at_z, _on=on))
+                                 alt1=alt, expr=expr, listener=not speaks, _at_xy=at_xy, _at_z=at_z, _on=on,
+                                 _board=at_xy is not None and isinstance(a["at"], (list, tuple)) and len(a["at"]) > 2))
                 frame += pn
             pos, yaw = p1, y1
         if turned:
@@ -5265,12 +5270,17 @@ POV_TURN = 0.35                      # seconds your head takes to turn to whoeve
 pov_aim, POV_PAIR = None, {}         # what the last POV shot looked at; speaker -> the middle between them and her
 pov_last = None                      # the last POV shot: her height only carries over from the shot right before
 SHOT_CAMS = []
+# the place's board or screen with a picture on it (visuals.py): the camera "screen" films it and whoever speaks
+BOARD = next((s["visual_on"]["surface"] for s in SHOTS if (s.get("visual_on") or {}).get("surface")), None)
 CAM_POS = {}         # frame -> camera position (particles fill the space the camera sees)
 for si, shot in enumerate(SHOTS):
     name = shot.get("camera", "medium")
-    if name not in CAMS:
+    board = BOARD if name == "screen" and not _is_cutaway(shot) else None
+    if name == "screen" and not board:
+        name = "waist"
+    if name not in CAMS and not board:
         raise SystemExit(f"Unknown camera '{name}'. Available: {', '.join(CAMS)}")
-    off, aim, lens = CAMS[name]
+    off, aim, lens = CAMS["waist" if board else name]
     SP = TRACKS.get(speaker_of(shot)) or CAST_TRACKS.get(speaker_of(shot)) or TRACKS[PRIMARY]   # whoever speaks
     srig = SP["rig"]
     if name == "pov":                        # your eyes stay in front of her and turn to whoever speaks (if they're here)
@@ -5468,7 +5478,27 @@ for si, shot in enumerate(SHOTS):
         here = space[0 if off.x > 0 else 1]
         if here < 2.5 and max(space) > here:
             off = Vector((-off.x, off.y, off.z))
-    if not cut and OBST:
+    if board:
+        import blender_visuals
+        fm, far = (f0 + f1) // 2, 11.0
+        scene.frame_set(fm)
+        top = srig.aim_head.matrix_world.translation.z + 0.3 * SP["cam_scale"]
+        her = (*blender_visuals.local(board, *loc_of[fm][:2]), top, 0.45 * top)
+        heads = [(*blender_visuals.local(board, q.x, q.y), q.z + blender_visuals.HEAD) for t_ in [*TRACKS.values(), *CAST_TRACKS.values()]
+                 if t_ is not SP for q in (t_["loc"].get(fr) for fr in (f0, fm, f1)) if q is not None and q.z > -10]
+        size = [board["w"], *(board["pos"][2] + sg * board["h"] / 2 for sg in (-1, 1))]
+        while True:
+            v_ = blender_visuals.view(*size, her, heads, blender_visuals.things(EP["set_recipe"], board), far)
+            center, off = Vector((*blender_visuals.out_of(board, v_["u"], v_["n"]), 0.0)), Vector((0.0, 0.0, v_["z"]))
+            way = center + off - Vector(board["pos"])
+            hit = MAP_BVH.ray_cast(Vector(board["pos"]) + way.normalized() * 0.1, way.normalized(), way.length) if MAP_BVH else (None,)
+            if hit[0] is None or far < 11:       # (once: a wall only ever shortens it)
+                break
+            far = max(1.0, hit[3] - WALL_PAD)
+        lens = v_["lens"]
+        aim_obj = empty(f"board{si}", None, (*blender_visuals.out_of(board, v_["u"], her[1]), v_["z"]))
+        print(f"[cam] shot {si + 1}: the {board['style']} surface and whoever speaks, {v_['n']:.1f} m off, {lens:.0f} mm")
+    if not cut and not board and OBST:
         # furniture between the camera and the speaker (the post office counter filled half a side shot): swing the
         # camera round her to the nearest clear angle
         fm = (f0 + f1) // 2
@@ -5482,7 +5512,7 @@ for si, shot in enumerate(SHOTS):
         IN_SHOT[:] = [Vector((m_.x, m_.y, 0.0)) for m_ in mids] if both else []
         off = _clear_view(views, off, Vector((math.sin(fy), -math.cos(fy), 0.0)), seat_front)
         IN_SHOT[:] = []
-    if MAP_BVH is not None and not cut:
+    if MAP_BVH is not None and not cut and not board:
         fm = (f0 + f1) // 2
         move_ = shot.get("move", "static")
         if move_ == "follow":
@@ -5495,14 +5525,14 @@ for si, shot in enumerate(SHOTS):
         if (off - before).length > 0.05:
             print(f"[cam] shot {si + 1} ({name}): a wall in the way - camera "
                   f"{Vector((before.x, before.y, 0)).length:.1f} m -> {Vector((off.x, off.y, 0)).length:.1f} m from her")
-    if ROOM_HW and not cut and abs(center.x + off.x) > ROOM_HW - SIDE_PAD:
+    if ROOM_HW and not cut and not board and abs(center.x + off.x) > ROOM_HW - SIDE_PAD:
         # inside a room the camera keeps clear of the side walls: 0.5 m from one it looked along the wall, a flat
         # slab over a third of the frame (every indoor production video, 2026-12-07)
         lim = max(0.0, ROOM_HW - SIDE_PAD)
         x = max(-lim, min(lim, center.x + off.x))
         print(f"[cam] shot {si + 1} ({name}): too near a side wall - camera moved {abs(center.x + off.x - x):.1f} m in")
         off = Vector((x - center.x, off.y, off.z))
-    if fell is not None and not cut and _behind_seat(off, seat_front):
+    if fell is not None and not cut and not board and _behind_seat(off, seat_front):
         head = seat_front[-1]                # the head end, or as near to it as her seat allows
         off = next((o for da in (0.0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.5, -1.5) for o in [Vector((
             (head.x * math.cos(da) - head.y * math.sin(da)) * 2.4, (head.x * math.sin(da) + head.y * math.cos(da)) * 2.4,
@@ -5511,9 +5541,11 @@ for si, shot in enumerate(SHOTS):
     cd = bpy.data.cameras.new(f"cam{si}")
     cd.lens = lens
     if not cut:
-        cd.shift_y = HEADROOM.get(name, 0.0)
+        cd.shift_y = v_["shift"] if board else HEADROOM.get(name, 0.0)
+        if board:
+            cd.shift_x = -v_["side"] * 9 / 16        # (both in shares of the longer side)
     cd.clip_start, cd.clip_end = 0.05, 300
-    if DOF:
+    if DOF and not board:
         try:
             cd.dof.use_dof = True
             cd.dof.focus_object = aim_obj
@@ -5536,9 +5568,9 @@ for si, shot in enumerate(SHOTS):
         con = cam.constraints.new("TRACK_TO")
         con.target = aim_obj
         con.track_axis, con.up_axis = "TRACK_NEGATIVE_Z", "UP_Y"
-    move = shot.get("move", "static")
+    move = "static" if board else shot.get("move", "static")
     glide_k = 1.0
-    if move == "static" and GLIDE and not cut and name != "pov":
+    if move == "static" and GLIDE and not cut and not board and name != "pov":
         move = "glide"
         # the slide's two ends checked like the still spot (a prop, a tree, a cast member, a map wall): a shorter slide,
         # else none (2026-12-05: a glide could pass right by a prop)

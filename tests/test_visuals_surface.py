@@ -1,0 +1,263 @@
+"""Pictures on cue on a place's own board or screen.  python -m unittest discover tests"""
+import contextlib
+import copy
+import io
+import json
+import math
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
+import blender_visuals as BV  # noqa: E402
+import catalog  # noqa: E402
+import review  # noqa: E402
+import run_episode as R  # noqa: E402
+import set_bases as SB  # noqa: E402
+import visuals  # noqa: E402
+
+PLACES = {"r_classroom": "chalk", "r_office": "marker", "r_lab": "marker", "r_cinema": "screen"}
+END = {"kind": "words", "text": "the end", "word": "end", "where": "auto"}
+
+
+def place(sid, variant=0):
+    ep = {"set": sid, "title": "", "set_variant": variant}
+    with contextlib.redirect_stdout(io.StringIO()):
+        R.embed_set(ep)
+    return ep.get("set_recipe")
+
+
+def say(*cameras, n=1, visual=None, **more):
+    """One sentence in beats, a camera each; the visual sits on the first."""
+    out = [{"line": "this is the end" if k == len(cameras) - 1 else "well now", "camera": c, "beat_group": n, "action": "idle",
+            "lead": 0.0, "talk": 1.2, "duration": 1.5, **more} for k, c in enumerate(cameras)]
+    if visual:
+        out[0]["visual"] = dict(visual)
+    return out
+
+
+def made(*shots, **more):
+    """The resolved episode after make_visuals."""
+    ep = {"title": "", "set": "r_classroom", "set_variant": 0, "start": "center", "shots": copy.deepcopy(sum(shots, [])), **more}
+    with contextlib.redirect_stdout(io.StringIO()):
+        R.embed_set(ep)
+        R.make_visuals(ep, log=lambda m: None)
+    return ep
+
+
+class Surface(unittest.TestCase):
+    def test_every_place_and_variant(self):
+        for sid, style in PLACES.items():
+            for n in range(4):
+                with self.subTest(sid, variant=n):
+                    rec = place(sid, n)
+                    s = visuals.surface_of(rec)
+                    kind, parts = s["hide"]
+                    pr = next(p for p in rec["props"] if p["kind"] == kind)
+                    self.assertEqual((s["style"], s["rot"]), (style, pr["rot"]))
+                    self.assertEqual(s["pos"][0], pr["pos"][0])
+                    self.assertLess(s["pos"][1], pr["pos"][1])                             # in front of it
+                    self.assertEqual(len(parts), 0 if style == "screen" else 3)
+                    size = [round(v, 2) for v in (s["w"], s["h"], s["pos"][2])]
+                    self.assertEqual(size, [2.6, 3.02, 1.64] if style == "screen" else [2.2, 1.1, 2.9])
+                    json.dumps(s)
+
+    def test_none(self):
+        for rec in (None, {}, place("cafe"), place("park"), place("r_bakery"), place("r_living_room")):
+            self.assertIsNone(visuals.surface_of(rec))
+        rec = place("r_living_room")
+        rec["surround"]["props"].append({"kind": "st_whiteboard_stand", "pos": [0, 3], "rot": 0, "z": 0, "scale": 1})
+        self.assertIsNone(visuals.surface_of(rec))                                         # never the other walls' things
+
+    def test_a_menu_board_is_no_blackboard(self):
+        for base, style in (("shop", None), ("classroom", "chalk")):
+            rec = SB.create("", base_id=base, seed=1, log=lambda m: None)
+            rec["props"] = [p for p in rec["props"] if not p["kind"].startswith("base_")]
+            parts, h = SB.w_board({}, None)
+            SB._piece(rec, "base_board_l", parts, (-1.4, 3.94), h)
+            self.assertEqual((visuals.surface_of(rec) or {}).get("style"), style)
+
+    def test_a_stand_turned_to_the_wall_isnt_used(self):
+        import stock_props as SP
+        rec = {"props": [{"kind": "st_whiteboard_stand", "pos": [1, 2], "rot": 0.5, "z": 0, "scale": 2}],
+               "custom_props": {"st_whiteboard_stand": SP.stock_def("whiteboard_stand", "whiteboard_stand", "")}}
+        s = visuals.surface_of(rec)
+        self.assertEqual((s["style"], s["hide"][1], round(s["w"], 2)), ("marker", [2, 3, 4], 3.44))       # (the tray stays)
+        rec["props"][0]["rot"] = 1.6
+        self.assertIsNone(visuals.surface_of(rec))
+
+
+class Where(unittest.TestCase):
+    def put(self, sid="r_classroom", where="auto", cameras=("waist",), **more):
+        return made(say(*cameras, visual={**END, "where": where}, **more), set=sid)["shots"]
+
+    def test_auto_surface_float(self):
+        for sid, where, want in (("r_classroom", "auto", "surface"), ("r_classroom", "surface", "surface"), ("r_classroom", "float", "float"),
+                                 ("r_kitchen", "auto", "float"), ("r_kitchen", "surface", "float"), ("park", "surface", "float")):
+            with self.subTest(sid=sid, where=where):
+                s = self.put(sid, where)[0]
+                self.assertEqual(s["visual_on"]["place"], want)
+                self.assertEqual("surface" in s["visual_on"], want == "surface")
+                self.assertEqual((s["camera"], s["action"]), ("screen", "point") if want == "surface" else ("waist", "idle"))
+
+    def test_nobody_would_see_the_board(self):
+        for more in ({"cameras": ("side",)}, {"cameras": ("pov",)}, {"both": True}, {"action": "walk_to", "to": "left"}, {"seat": "chair"},
+                     {"stroll": True}, {"action": "trip"}, {"actions": [{"anim": "sit"}]}, {"hug": "Tom"}):
+            with self.subTest(more):
+                s = self.put(**more)[0]
+                self.assertEqual((s["visual_on"]["place"], s["camera"]), ("float", more.get("cameras", ("waist",))[0]))
+
+    def test_cameras_and_pointing(self):
+        shots = self.put(cameras=("waist", "low", "closeup", "medium"))
+        self.assertEqual([s["camera"] for s in shots], ["screen", "low", "screen", "screen"])
+        self.assertEqual([s["action"] for s in shots], ["idle", "idle", "idle", "point"])       # where the word is
+        s = shots[-1]
+        self.assertEqual(s["at"], s["visual_on"]["surface"]["pos"])
+        self.assertEqual(s["move"], "static")
+        self.assertEqual(self.put(action="wave")[0]["action"], "wave")
+        self.assertNotIn("screen", catalog.CAMERAS)
+
+    def test_a_guests_line_doesnt_make_her_point(self):
+        s = self.put(speaker="Tom")[0]
+        self.assertEqual((s["camera"], s["action"]), ("screen", "idle"))
+
+    def test_a_close_up_after_two(self):
+        cams = lambda *lines: [s["camera"] for s in made(*lines)["shots"]]                  # noqa: E731
+        on, off = lambda n, c="waist": say(c, n=n, visual=END), lambda n, c="medium": say(c, n=n)
+        self.assertEqual(cams(on(1), on(2), off(3), off(4)), ["screen", "screen", "closeup", "medium"])
+        self.assertEqual(cams(on(1), off(2), on(3), off(4)), ["screen", "medium", "screen", "medium"])
+        self.assertEqual(cams(on(1), on(2), on(3), off(4)), ["screen"] * 3 + ["closeup"])
+        self.assertEqual(cams(on(1), on(2), off(3, "low")), ["screen", "screen", "low"])
+        self.assertEqual(cams(on(1), on(2), say("waist", n=3, action="wave")), ["screen", "screen", "waist"])
+
+    def test_drawn_in_the_shape_and_style_of_the_place(self):
+        pic = {"kind": "picture", "subject": "an end", "word": "end", "where": "auto"}
+        for sid, style in {**PLACES, "r_kitchen": "float"}.items():
+            with mock.patch.object(visuals, "draw", return_value="assets/visuals/x.png") as draw:
+                on = made(say("waist", visual=pic), set=sid)["shots"][0]["visual_on"]
+            shape, got = draw.call_args[0][2:4]
+            self.assertEqual(got, style)
+            if style != "float":
+                self.assertEqual(shape, (on["surface"]["w"], on["surface"]["h"]))
+
+    def test_a_place_that_cant_be_looked_at_floats(self):
+        with mock.patch.object(visuals, "surface_of", side_effect=KeyError("props")):
+            self.assertEqual(self.put()[0]["visual_on"]["place"], "float")
+
+
+class Stand(unittest.TestCase):
+    def test_one_place(self):
+        for sid, style in PLACES.items():
+            for n in range(4):
+                with self.subTest(sid, variant=n):
+                    ep = made(say("waist", visual=END), set=sid, set_variant=n)
+                    self.assertEqual(ep["start"], "visual")
+                    s = ep["shots"][0]["visual_on"]["surface"]
+                    x, y = ep["set_recipe"]["marks"]["visual"]
+                    side = abs(x - s["pos"][0])
+                    if style == "screen":                                                    # beside a low one, seen from the camera
+                        u, d = x - s["pos"][0], s["pos"][1] - y
+                        v = BV.view(s["w"], s["pos"][2] - s["h"] / 2, s["pos"][2] + s["h"] / 2, (u, d, 1.9, 0.85),
+                                    blocks=BV.things(ep["set_recipe"], s))
+                        self.assertGreater(abs(v["u"] + (u - v["u"]) * v["n"] / (v["n"] - d)), s["w"] / 2)
+                    else:
+                        self.assertTrue(0.1 < side <= s["w"] / 2, side)                      # under a high one, beside its middle
+                    for u0, u1, n0, n1, z0, z1 in BV.things(ep["set_recipe"], s):
+                        if z0 < 1.5 and z1 > 0.08:
+                            u, d = x - s["pos"][0], s["pos"][1] - y                          # (all four hang straight)
+                            self.assertGreater(math.hypot(max(u0 - u, u - u1, 0), max(n0 - d, d - n1, 0)), 0.25)
+                    kind, drawn = s["hide"]
+                    self.assertEqual(len(ep["set_recipe"]["custom_props"][kind]["parts"]), 2 if drawn else 3)     # wiped
+
+    def test_keeps_her_start(self):
+        for more, line in (({"start": "left"}, {}), ({}, {"action": "walk_to", "to": "left"}), ({}, {"actions": [{"anim": "run_to", "to": "left"}]}),
+                           ({}, {"stroll": True})):
+            ep = made(say("waist", visual=END), say("waist", n=2, **line), **more)
+            self.assertEqual((ep["start"], "visual" in ep["set_recipe"]["marks"]), (more.get("start", "center"), False))
+        with mock.patch.object(BV, "things", return_value=[(-9, 9, 0, 9, 0, 1)]):            # furniture everywhere
+            self.assertEqual(made(say("waist", visual=END))["start"], "center")
+
+    def test_without_a_visual_nothing_changes(self):
+        for visual in (None, {**END, "where": "float"}):
+            ep = made(say("waist", visual=visual))
+            self.assertEqual((ep["start"], ep["set_recipe"]), ("center", place("r_classroom")))
+
+    def subs(self, ep):
+        segs = R.segments(ep)
+        with contextlib.redirect_stdout(io.StringIO()):
+            return [R.segment_episode(ep, sid, idxs, n == 0) for n, (sid, idxs) in enumerate(segs)]
+
+    def test_several_places(self):
+        lines = [say("waist", n=1), say("waist", n=2, visual=END, set="r_classroom"), say("waist", n=3, set="r_office", visual=END),
+                 say("waist", n=4, set="r_classroom"), say("waist", n=5, set="r_lab", start="left", visual=END)]
+        ep = made(*lines, set="park")
+        park, room, office, again, lab = self.subs(ep)
+        self.assertEqual([x["start"] for x in (park, room, office, again, lab)], ["center", "visual", "visual", "center", "left"])
+        self.assertIn("visual", office["set_recipe"]["marks"])
+        for x in (room, again):                                       # wiped in every scene of that place
+            self.assertEqual(len(x["set_recipe"]["custom_props"]["base_board_r4"]["parts"]), 2)
+        for x in (room, office, lab):
+            s = next(sh["visual_on"]["surface"] for sh in x["shots"] if sh.get("visual_on"))
+            self.assertEqual(s["pos"][0], visuals.surface_of(x["set_recipe"])["pos"][0])
+
+    def test_the_first_place_with_a_bookend(self):
+        ep = made([{"line": "", "set": "home", "bookend": True, "start": "center", "camera": "wide", "duration": 1.3}],
+                  say("waist", visual=END, set="r_classroom", start=None))
+        home, room = self.subs(ep)
+        self.assertEqual((home["start"], room["start"]), ("center", "visual"))
+
+    def test_the_place_is_the_renders_own(self):
+        """A translated title picks another variant - for several scenes, not for the one set that's embedded already."""
+        for shots, multi in ((say("waist", visual=END), False), (say("waist", n=1, set="park") + say("waist", n=2, visual=END), True)):
+            title = next(t for t in "abcdefgh" if R.slug(t) and __import__("ready_sets").variant_of(t, "r_classroom") in (1, 3))
+            other = next(t for t in "abcdefgh" if __import__("ready_sets").variant_of(t, "r_classroom") in (0, 2))
+            ep = {"title": title, "set": "r_classroom", "start": "center", "shots": copy.deepcopy(shots)}
+            with contextlib.redirect_stdout(io.StringIO()):
+                R.embed_set(ep)
+                ep["title"] = other
+                R.make_visuals(ep, log=lambda m: None)
+            x = ep["shots"][-1]["visual_on"]["surface"]["pos"][0]
+            self.assertEqual(x, 0.4 if multi else -0.4)
+
+
+class View(unittest.TestCase):
+    def check(self, w, low, high, her, heads=(), blocks=()):
+        v = BV.view(w, low, high, her, heads, blocks)
+        at = lambda u, n, z: (0.5 + v["side"] + (u - v["u"]) / ((v["n"] - n) * 36 / v["lens"] * 9 / 16),                # noqa: E731
+                              0.5 + v["shift"] - (z - v["z"]) / ((v["n"] - n) * 36 / v["lens"]))
+        u, n, top, hip = her
+        for p in (at(-w / 2, 0, high), at(w / 2, 0, low), at(u, n, top), at(u, n, hip)):
+            self.assertTrue(0.02 <= p[0] <= 0.98 and 0.03 <= p[1] <= 0.97, p)
+        return v, at
+
+    def test_all_of_it_and_her(self):
+        for w, low, high, u, n in ((2.2, 2.35, 3.45, 0.4, 2.0), (2.2, 2.35, 3.45, -0.4, 4.0), (2.2, 2.35, 3.45, 2.6, 4.4),
+                                   (2.6, 0.97, 3.18, -1.6, 1.5), (2.6, 0.97, 3.18, 0.0, 3.7), (3.7, 1.5, 4.0, 0.6, 1.5)):
+            with self.subTest(w=w, u=u, n=n):
+                v, at = self.check(w, low, high, (u, n, 1.9, 0.85))
+                self.assertGreater(v["n"], n + 1)
+                if not (low < 1 and u == 0):                                                 # her head off the picture
+                    (hx, top), right = at(u, n, 1.9), at(w / 2, 0, low)
+                    self.assertTrue(top > right[1] - 0.01 or abs(u) > w / 2, (top, right))
+
+    def test_furniture_in_between(self):
+        free = self.check(2.2, 2.35, 3.45, (0.4, 2.0, 1.9, 0.85))[0]
+        box = (free["u"] - 0.3, free["u"] + 0.3, free["n"] - 0.8, free["n"] - 0.5, 0, 2.5)
+        v = self.check(2.2, 2.35, 3.45, (0.4, 2.0, 1.9, 0.85), blocks=[box])[0]
+        self.assertNotEqual(v, free)
+
+    def test_walls_only_shorten_it(self):
+        far = BV.view(2.2, 2.35, 3.45, (0.4, 2.0, 1.9, 0.85))
+        self.assertLessEqual(BV.view(2.2, 2.35, 3.45, (0.4, 2.0, 1.9, 0.85), far=far["n"] - 0.5)["n"], far["n"] - 0.5)
+
+
+class After(unittest.TestCase):
+    def test_never_redone_with_another_camera(self):
+        ep = {"shots": [{"camera": "screen"}, {"camera": "waist"}]}
+        for kind in ("hidden", "empty"):
+            self.assertEqual(list(review.fix_plan(ep, [{"kind": kind, "shots": [1, 2]}])), [1])
+
+
+if __name__ == "__main__":
+    unittest.main()
