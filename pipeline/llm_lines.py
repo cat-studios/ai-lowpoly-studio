@@ -550,6 +550,7 @@ def _cast_slug(name, cast):
 
 ARRIVE_WORDS = {"enter", "appear", "ghost", "shadow", "from_left", "from_right", "walk_in", "run_in"}
 STARTS_HERS = re.compile(r"(?i)(and|then|now|suddenly|meanwhile|but|so|here|enter|look)\b")     # "And now the laptop..." = she tells it
+TELLING = re.compile(r"(?i)(a|an|the|my|oh,? no|somebody|someone)\b")          # "The front door burst open." too, unless it's quoted
 QUOTED = r"""(?i)^["\u201c'\u2018](.+)["\u201d'\u2019]\s*,?\s*(%s)\s+([a-z]+)\b(.*)$"""      # "Blast!" Uncle yells
 TELLS = r"""(?i)^(%s)\s+([a-z]+)\s*[,:]?\s*["\u201c]([^"\u201d]+)["\u201d]?(.*)$"""             # Aunt says "Toast only!" ...
 
@@ -582,6 +583,7 @@ def own_words(lines, her="", people=()):
         todo += [(head, parts[0])] + [("", p) for p in parts[1:]]
     out, stage = [], []
     for i, (head, said) in enumerate(todo):
+        after = ""
         # a name nobody knows ("+remy") is a person when the whole line is a quote or calls her by name
         talks = re.match(r"""["\u201c][^"\u201c\u201d]*["\u201d]$""", said) or her and re.search(rf"(?i)\b{re.escape(her)}\b", said)
         came = [w for w, v in arrivals(head) if (w in persons or talks and w not in PLACEHOLDERS | {slug(her)})
@@ -602,17 +604,26 @@ def own_words(lines, her="", people=()):
             elif t and t.group(2).lower() in LABEL_VERBS and not re.search(r"\b(I|my|me)\b", t.group(4)):
                 name, words = t.group(1), t.group(3)
             elif i and len(came) == 1 and not re.search(r"\b(cutaway|cut|show)\s*:", head):
+                # "Lost it, fam!" - a bus ticket, just like that. = their words, then her reaction to them
+                both = re.match(r"""(["\u201c][^"\u201c\u201d]+["\u201d])\s*(?:[-\u2013\u2014]\s*(?=\w)|(?=[A-Z]))(.+)$""", said)
+                said, after = both.groups() if both else (said, "")
+                quoted = re.match(r"""["\u201c].*["\u201d]$""", said)
                 about = "|".join(re.escape(w) for w in came[0].split("_"))
                 hers = re.search(rf"(?i)\b(?:(?:{about})(?:ie|s)?|he|she|him|his)\b", said) or STARTS_HERS.match(said)
                 to_her = her and re.search(rf"(?i)\b{re.escape(her)}\b", said)
                 spoken = ":" in said and SPOKEN_LABEL.match(said.split(":")[0])
+                hers = hers or not quoted and not to_her and TELLING.match(said)
                 if not hers and not spoken and (to_her or not re.search(r"(?i)\bnya", said)):
                     name, words = title(came[0]), re.sub(r"""^["\u201c](.*)["\u201d]$""", r"\1", said)
+                elif both:
+                    said, after = both.string, ""
             if name:
                 name = title(came[0]) if name.lower() in ("he", "she") else name.title()
                 print(f"  [writer] {name} says it, not her: {words[:60]}")
                 said = f"{name}: {words.strip().rstrip(',')}"
         out.append(f"{head} {said}".strip() if head else said)
+        if after:
+            out.append(after[0].upper() + after[1:])
     return out
 
 

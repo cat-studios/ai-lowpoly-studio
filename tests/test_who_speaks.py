@@ -65,6 +65,28 @@ class GuestsSayTheirOwnLines(unittest.TestCase):
             self.assertEqual(self.speakers("It began small, nya!", line), ["", ""], line)
         self.assertEqual(self.speakers("[+mom enter] Guess who found my server?", "It was loud, nya.")[0], "")
 
+    def test_a_quote_is_theirs_and_her_reaction_is_hers(self):
+        for who, line, words, hers in (
+                ("merlin", '[+merlin appear] "Five, you say?" A wizard? Seriously?', "Five, you say?", "A wizard? Seriously?"),
+                ("jasper", '[+jasper enter] "Lost it, fam!" \u2013 a bus ticket, just like that.', "Lost it, fam!",
+                 "A bus ticket, just like that."),
+                ("uncle", '[+uncle enter] "Just go with it, Lavender." Seriously?', "Just go with it, Lavender.", "Seriously?")):
+            got = draft("Odd day, nya!\n" + line)
+            self.assertEqual([says(x) for x in got], ["", who, ""], line)
+            self.assertTrue(got[1].startswith("[+" + who) and words in got[1] and hers not in got[1], got)
+            self.assertEqual(got[2], hers)
+
+    def test_her_telling_who_came_is_hers(self):
+        for line in ("[+friend enter] The front door burst open.", "[+mark enter] A stranger walked into my kitchen.",
+                     "[+mom enter] Oh no, I forgot to hide the vodka!", "[+grandma enter] My whole family showed up.",
+                     "[+robot enter] My stomach is screaming at \u2026 you, Robo-Bowl!"):
+            self.assertEqual(self.speakers("Odd day, nya!", line), ["", ""], line)
+        self.assertEqual(self.speakers("Odd day, nya!", '[+mom enter] "The soup is cold!"'), ["", "mom"])
+
+    def test_no_kind_shows_a_name_label_to_copy(self):
+        import templates
+        self.assertNotIn("Name:", str(templates.TEMPLATES))
+
     def test_a_stage_note_is_nobodys_line(self):
         self.assertNotIn("second appearance", " ".join(draft("Hi, nya!\n[+mom enter] Mom: Dinner!\nName: (second appearance)")))
 
@@ -79,11 +101,10 @@ class GuestsSayTheirOwnLines(unittest.TestCase):
 
 
 class CoStarsTalk(unittest.TestCase):
-    CAKE = "Fans mailed a cake, nya!\nIt started as bread with sugar added, arf!\nThe word comes from Viking times, woof!"
-
-    def test_their_sound_makes_it_their_line(self):
-        self.assertEqual([says(x) for x in draft(self.CAKE, [ROSIE])], ["", "rosie", "rosie"])
-        self.assertEqual([says(x) for x in draft(self.CAKE)], ["", "", ""])               # (she isn't in this one)
+    def test_only_the_sound_itself_is_their_line(self):
+        lines = "Fans mailed a cake, nya!\nArf! Woof!\nShe stared at me. Arf!\nIt started as bread, arf!"
+        self.assertEqual([says(x) for x in draft(lines, [ROSIE])], ["", "rosie", "", ""])
+        self.assertEqual([says(x) for x in draft(lines)], ["", "", "", ""])               # (she isn't in this one)
 
     def story(self, answers, edit):
         best = mock.Mock(side_effect=lambda u, m, t, outs, *a: outs[0])
@@ -105,6 +126,7 @@ class CoStarsTalk(unittest.TestCase):
 
 class SeenTalking(unittest.TestCase):
     def test_names_say_man_or_woman(self):
+        self.assertFalse((actors.FEMALE_NAMES | actors.MALE_NAMES) & set("alex sam chris charlie kris max kim".split()))
         for who, sex in (("mark", "male"), ("noelle", "female"), ("brenda", "female"), ("jasper", "male")):
             self.assertEqual(actors.person_gender(who), sex, who)
         self.assertEqual(actors.person_gender("zorp", "a mark on the chin"), actors.person_gender("zorp"))
