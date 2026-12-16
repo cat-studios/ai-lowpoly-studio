@@ -487,6 +487,19 @@ def first_word(who, f):
     return min((x for x in starts if x >= f), default=None)
 
 
+def talk_share(at, others):
+    """How much of the way to her a guest turns while they talk: as much as still leaves a camera that sees their mouth.
+    Someone at the front right of them, between them and that camera, sent it round to the back of their cheek (28 of 50
+    guest shots of 2026-12-16 over 60 degrees from the lens: they didn't seem to say a word)."""
+    for share in (B.TALK_TURN, 0.45, 0.25, 0.05, -0.15):
+        yaw = B.lerp_angle(0.0, yaw_to(at, others[0]), share)
+        for da in (0.0, 0.5, -0.5):                          # blender_build's cameras: 4 m away is "medium"
+            cam = Vector((4.0 * math.sin(yaw + da), -4.0 * math.cos(yaw + da), 0.0))
+            if not any(B.in_way(-cam, q - at - cam, 0.36) for q in others):
+                return share
+    return B.TALK_TURN
+
+
 def animate_person(who, info, side):
     look = dict(info.get("look") or {})
     if info.get("actor_model"):                      # a rigged actor: their own .blend, animated like a character
@@ -609,8 +622,14 @@ def animate_person(who, info, side):
     front = B.FRONT if isinstance(R, B.VRoidRig) else B.FRONT_BODY
     track = {}                                    # frame -> where they stand (the camera follows a speaking actor)
     yaws = {}                                     # frame -> which way they face (so the camera films their face)
+    cuts = {i["f0"] for i in B.shot_info}
     for s in segs:
         T = s["n"] / B.FPS
+        share = B.TALK_TURN
+        if "shot" in s:
+            mid = s["f0"] + s["n"] // 2
+            share = talk_share(s["p0"], [her(mid)] + [Vector((t_["loc"][mid].x, t_["loc"][mid].y, 0.0))
+                               for w, t_ in B.TRACKS.items() if w != B.PRIMARY and mid in t_.get("loc", {})])
         for k in range(s["n"]):
             fr = s["f0"] + k
             if fr > B.TOTAL:
@@ -620,11 +639,13 @@ def animate_person(who, info, side):
             p["loc"] = s["p0"].copy()
             # turned only part of the way to her, like a co-star (B.TALK_TURN): facing her fully, their own camera had
             # her in its sight line and swung round to their back / a wall (production 2026-12-10)
-            face = s["hug_yaw"] if "hug_yaw" in s else B.lerp_angle(0.0, yaw_to(s["p0"], her(fr), s["y0"]), B.TALK_TURN)
+            face = s["hug_yaw"] if "hug_yaw" in s else B.lerp_angle(0.0, yaw_to(s["p0"], her(fr), s["y0"]), share)
             shot = next((x for x, i in zip(B.SHOTS, B.shot_info) if i["f0"] <= fr < i["f0"] + i["n"]), {})
             if B.speaker_of(shot) == who and shot.get("camera") == "pov" and "hug_yaw" not in s:
                 face = yaw_to(s["p0"], B.pov_eyes(her(fr)), s["y0"])       # a POV video: they talk to you
-            p["yaw"] = s["y0"] if s["anim"] in B.MOVE_ANIMS else B.lerp_angle(s["y0"], face, B.smooth(min(1.0, t / 0.4)))
+            # from where they faced last, already turned at a cut (every beat began with their back half to the lens)
+            p["yaw"] = s["y0"] if s["anim"] in B.MOVE_ANIMS else B.lerp_angle(
+                yaws.get(s["f0"] - 1, s["y0"]), face, 1.0 if s["f0"] in cuts else B.smooth(min(1.0, t / 0.4)))
             B.ANIMS[s["anim"]](p, t + s.get("_t0", 0.0), s.get("_T", T), s)
             B.windup(p, t, s)
             if s.get("fling"):                    # a high arc, spinning and rolling, flailing (a_fall's arms)
@@ -640,7 +661,8 @@ def animate_person(who, info, side):
             mine = ln is not None and B.speaker_of(ln) == who
             # their mouth follows the real words too (it flapped on a steady rhythm), and while someone else talks
             # they look at them and nod now and then
-            B.secondary(p, (fr - 1) / B.FPS + 1.7, ts if mine else None, spans_of(ln) if mine else None)
+            B.secondary(p, (fr - 1) / B.FPS + 1.7, ts if mine else None, spans_of(ln) if mine else None,
+                        ln.get("mouth") if mine else None)
             B.glances(p, (fr - 1) / B.FPS, who, mine)
             if ln is not None and not mine:
                 sp = B.TRACKS.get(B.speaker_of(ln), {}).get("loc", {}).get(fr)

@@ -173,6 +173,11 @@ an explainer (claim, what we know, catch, verdict), a list, or a conversation. T
 The best fit wins unless the last video used it; then the second best, if it fits at all. A video with two characters is
 always Together.
 
+**A real mix** (the user, 2026-12-16): auto-made videos are spread evenly over the kinds and stagings, old ones and new ones.
+Explainers keep using the 3D models (the explainer object that opens and moves, the props) as well as pictures: neither
+replaces the other, and an explainer whose subject has a good 3D model uses that. Big sentence text with its sounds is part of
+the mix, not on every video and not on none.
+
 **What makes them look different:**
 1. Each staging has its own cameras. Straight-on views are the exception, except in Face to face.
 2. **A slow, always-moving camera:** one drift through the whole sentence, then a transition. No cuts inside a sentence.
