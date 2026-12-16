@@ -1,10 +1,13 @@
 """Texts that get posted never tell the ending (2026-12-17). python -m unittest discover tests"""
+import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
+import batch  # noqa: E402
 import llm  # noqa: E402
 import llm_writer as W  # noqa: E402
 import postiz as P  # noqa: E402
@@ -68,6 +71,21 @@ class Check(unittest.TestCase):
             self.assertEqual(W.no_spoilers(told, secret), "", told)
         self.assertEqual(W.no_spoilers("You'll never guess what happens next!", secret), "You'll never guess what happens next!")
 
+    def test_a_compound_is_not_its_first_word(self):
+        secret = W.split_ending("", ["I'm full of water, and hackers love me.", "Guess!", "It's a watermelon! Who hacked it?"])[1]
+        self.assertIn("watermelon", secret)
+        self.assertNotIn("hack", secret)
+        self.assertEqual(W.no_spoilers("It's a watermelon!", secret), "")
+        self.assertTrue(W.spoiler_tag("#watermelon", secret))
+
+    def test_short_answers(self):
+        secret = W.split_ending("", ["Who wrote this?", "Guess!", "It was AI! And UCC paid."])[1]
+        self.assertEqual(W.no_spoilers("It was AI all along", secret), "")
+        for tag in ("#ai", "#AI", "#ucccoffee"):
+            self.assertTrue(W.spoiler_tag(tag, secret), tag)
+        self.assertFalse(W.spoiler_tag("#coffee", secret))
+        self.assertEqual(W._telling_words("It hasn't, you could've. OK, NO!"), set())
+
     def test_what_the_title_or_the_opening_says_stays(self):
         out, _ = copy(caption="The most hated brand is in your kitchen 👀")
         self.assertEqual(out["caption"], "The most hated brand is in your kitchen 👀")
@@ -103,6 +121,54 @@ class Titles(unittest.TestCase):
         with mock.patch.object(llm, "chat", return_value="What if everybody is wrong?\nWhich brand hides in your kitchen?"), \
                 mock.patch.object(W, "rank_titles", side_effect=lambda u, mo, t: t):
             self.assertEqual(W.title_from_script("u", "m", {}, "\n".join(LINES)), "Which brand hides in your kitchen?")
+
+
+NACHO = ("[happy] There's a new waiter at the taco bar.\nMom: He never says his name?\nI asked for cheese and he ran to me.\n"
+         "I asked for dip and he ran again.\nIt turns out his name is Nacho!\nComment NACHO and I'll send you a little secret!")
+
+
+class AutoTitles(unittest.TestCase):
+    """batch.py: a title picked before the script that says what only the ending says isn't kept."""
+
+    def make(self, title, ai, script=NACHO, **spec):
+        eps = []
+
+        def call(base, method, path, body=None, **k):
+            if path == "/api/ai/script":
+                return {"script": script, "set": "cafe", "cta": {"word": "NACHO", "gift": "text", "message": ""}}
+            if path == "/api/autodirect":
+                self.directed = body["script"]
+                return {"set": "cafe", "start": "front", "shots": [{"line": "Hi."}]}
+            if path.startswith("/api/episodes/"):
+                eps.append(body)
+            return {"id": "job1"}
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "spec.json"
+            p.write_text(json.dumps({"base": "http://x", "ideas": [{"id": "a", "topic": "waiter", "template": "mini_story",
+                                                                    "titles": [title]}], **spec}), encoding="utf-8")
+            with mock.patch.object(batch, "call", call), mock.patch.object(batch, "report", lambda *a: None), \
+                    mock.patch.object(llm, "chat", return_value=ai), mock.patch.object(W, "rank_titles", side_effect=lambda u, m, t: t):
+                batch.main(p)
+        return eps[0]
+
+    def test_an_auto_title_that_tells_gets_a_new_one(self):
+        ep = self.make("Was Nacho the waiter's name?", "Who is Nacho the waiter?\nWhy does the new waiter run?")
+        self.assertEqual(ep["title"], "Why does the new waiter run?")
+        self.assertEqual(ep["cta"]["word"], "NEW")                        # the keyword came from the old title
+        self.assertIn("Comment NEW and", self.directed)
+
+    def test_nothing_better_is_a_plain_line_of_the_opening(self):
+        self.assertEqual(self.make("Was Nacho the waiter's name?", "Who is Nacho?")["title"], "He never says his name?")
+
+    def test_a_title_that_tells_nothing_or_a_part_2_stays(self):
+        self.assertEqual(self.make("Who is the new waiter at the taco bar?", "Is it new?")["title"], "Who is the new waiter at the taco bar?")
+        self.assertEqual(self.make("Was Nacho the waiter, part 2?", "Is it new?", variation_of={"id": "e", "title": "t", "mode": "part2"})["title"],
+                         "Was Nacho the waiter, part 2?")
+
+    def test_the_question_asked_again_is_no_answer(self):
+        script = "I smell something.\nIt's burnt.\nSo what does a toaster dream of?\nOf bread!\nNothing else."
+        self.assertFalse(W.title_tells("What does a toaster dream of?", script))
+        self.assertTrue(W.title_tells("Does a toaster dream of bread?", script))
 
 
 if __name__ == "__main__":

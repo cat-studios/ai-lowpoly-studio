@@ -1179,7 +1179,7 @@ point reason idea fact facts truth story video videos reel short shorts episode 
 life world people person friend friends guy guys hey hello wow whoa omg god oh ah um ok please thanks thank welcome nya
 nyaa meow cat cats catgirl girl lavender animation lowpoly lowkey gonna gotta wanna bet top side team favorite favourite
 opinion thoughts below number truly simply surprisingly wonderful ultimate main total
-fast slow quick quickly plain forever buy pay night morning extra add stuck happy sad brain head room home house energy
+hasnt havent hadnt couldve wouldve shouldve mustve win wins winner matter matters fast slow quick quickly plain forever buy pay night morning extra add stuck happy sad brain head room home house energy
 character""".split())
 NUMBERS = {w: str(i) for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve".split())}
 BIG = {"hundred": 100, "grand": 1000, "k": 1000, "thousand": 1000, "million": 10 ** 6, "billion": 10 ** 9}
@@ -1202,7 +1202,8 @@ def _telling_words(text):
     """The words of a text that can give something away: numbers, names, things - not ORDINARY ones."""
     t = re.sub(rf"\b(\d+|{'|'.join(NUMBERS)}) ?({'|'.join(BIG)})\b",
                lambda m: str(int(NUMBERS.get(m[1], m[1])) * BIG[m[2]]), _fold(text))
-    return {_word_key(w) for w in re.findall(r"\d+|[^\W\d_]{3,}", t) if w not in ORDINARY and w != "1"}
+    short = {w.lower() for w in re.findall(r"\b[A-Z]{2}\b", str(text or ""))}              # AI, TV
+    return {_word_key(w) for w in short.union(re.findall(r"\d+|[^\W\d_]{3,}", t)) if w not in ORDINARY and w != "1"}
 
 
 def split_ending(title, lines):
@@ -1211,8 +1212,8 @@ def split_ending(title, lines):
     lines = [ln for ln in lines if str(ln).strip() and not CLOSER.search(str(ln))]
     cut = max(1, int(len(lines) * OPENING))
     known = _telling_words("\n".join([title or "", *lines[:cut]]))
-    return lines[:cut], {w for w in _telling_words("\n".join(lines[cut:])) - known             # hack ~ hackers
-                         if not any(min(len(w), len(k)) > 3 and (w.startswith(k) or k.startswith(w)) for k in known)}
+    return lines[:cut], {w for w in _telling_words("\n".join(lines[cut:])) - known      # hack ~ hackers, not water ~ watermelon
+                         if not any(min(len(w), len(k)) > 3 and abs(len(w) - len(k)) < 3 and (w.startswith(k) or k.startswith(w)) for k in known)}
 
 
 def no_spoilers(text, secret):
@@ -1226,7 +1227,29 @@ def spoiler_tag(tag, secret):
     """Does a hashtag say a word of the ending, also glued to another one (#nestlecoffee)?"""
     t = _fold(tag).strip("# ")
     words = {w for w in secret if len(w) > 3 and not w.isdigit()} | {n for n, d in NUMBERS.items() if d in secret and len(n) > 3}
-    return bool(_telling_words(re.sub(r"(\d+)", r" \1 ", t)) & secret) or any(w in t for w in words)
+    return (bool(_telling_words(re.sub(r"(\d+)", r" \1 ", t)) & secret) or any(w in t for w in words) or t in secret
+            or t.startswith(short := tuple(w for w in secret if len(w) == 3 and w.isalpha())) or t.endswith(short))
+
+
+def spoken_lines(script):
+    """A script's lines without the [directions] and the name of who speaks."""
+    lines = (re.sub(r"^[\w' .-]{1,30}:\s", "", re.sub(r"\[[^\]]*\]", " ", ln).strip()).strip() for ln in str(script or "").splitlines())
+    return [ln for ln in lines if ln]
+
+
+def title_tells(title, script):
+    """Does a title picked before the script say a word that only the ending says ("Was Nacho the waiter's name?")? The
+    title's own question asked again later on isn't an answer."""
+    lines, mine = spoken_lines(script), _telling_words(title)
+    start = split_ending("", lines)[0]
+    again = lambda ln: ln.endswith("?") and len(_telling_words(ln) & mine) * 5 >= len(mine) * 3  # noqa: E731
+    return bool(mine & split_ending("", [ln if ln in start or not again(ln) else "-" for ln in lines])[1])
+
+
+def plain_titles(script):
+    """Titles without the AI, from the opening's own sentences: its questions first."""
+    got = [clean_title(x) for ln in split_ending("", spoken_lines(script))[0] for x in re.split(r"(?<=[.!?\u2026])\s+", ln)]
+    return sorted((t for t in got if 8 < len(t) < 90 and len(t.split()) > 2), key=lambda t: not t.endswith("?"))
 
 
 def title_from_script(url, model, character, script, old_title="", starts=None, hint=""):
@@ -1235,7 +1258,7 @@ def title_from_script(url, model, character, script, old_title="", starts=None, 
     script about a jar of pickled gnomes (the user, 2026-12-15: "the title doesn't make sense to the script, but I do
     like the scripts"). -> the best new title that shares a real word with the script, else "" (keep the old one)."""
     import re as _re
-    lines = [_re.sub(r"\[[^\]]*\]|^\s*[\w' .-]{1,30}:\s", " ", ln).strip() for ln in str(script or "").splitlines()]
+    lines = spoken_lines(script)
     if len(" ".join(lines).split()) < 8:
         return ""
     opening, secret = split_ending(old_title, lines)
