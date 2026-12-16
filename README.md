@@ -1107,6 +1107,8 @@ python pipeline/sfx.py
 }
 ```
 
+`idle` is a small dance from foot to foot (on her happy lines a playful sway); she and her guests just stand on sad, scared or
+angry lines, in close-ups and in serious videos.
 A shot can run several actions in a row: `"actions": [{ "anim": "jump", "duration": 1 }, { "anim": "dance" }]`.
 Also: `"light": "night"` (day / sunset / night / dawn - the lighting changes from that shot on), `"both": true`
 (everyone in the frame), `"listen": "wave"` (what the other main characters do), `"particles"`,

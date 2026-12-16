@@ -486,9 +486,6 @@ def unique_voice(cid, voice):
     return voice
 
 
-IDLE_TRIAL = ("idle_bounce", "idle_bop", "idle_sway")      # blender_build's dancing idles: playable, not in the catalog
-
-
 def resolve_character(ep, cfg):
     """
     Episode "character" can be an id ("puppygirl"), a dict of overrides ({"tail": true}), a dict with an
@@ -1808,7 +1805,7 @@ def resolve_animations(ep, log=print):
             s["action"] = "idle"
         elif s.get("action"):    # a made animation a built-in covers now ("cheer", "shrug"): the built-in one
             s["action"] = catalog.prefer_builtin(s["action"])
-            if s["action"] not in catalog.ANIMS and s["action"] not in known and s["action"] not in IDLE_TRIAL:
+            if s["action"] not in catalog.ANIMS and s["action"] not in known:
                 # gone (the made ones went to the trash): made again on demand below, idle until then (Blender
                 # stops on an animation it doesn't know)
                 s.setdefault("want", s["action"])

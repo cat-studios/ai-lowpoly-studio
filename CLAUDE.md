@@ -339,8 +339,11 @@ python -m unittest discover tests                 # before every push
   `idle` first: a run starts from the T-pose). Motion towards the lens doesn't show; two hands at chest / face read as crossed.
 - Pose channels: arms (`arm raise rot elbow`), `nod turn twist`, `roll lift pitch`, `knees_in legs_side`, `wristL/R`; fingers by
   `HAND_SHAPES` (her rig HAS finger bones; older notes saying no are wrong). The elbow only bends forward.
-- Life: `Smoother` springs (`ease_arms`: arms crossfade into the next action), `windup`, `glances`, `stress_beats`, uneven blinks, lip sync: how far from the voice's loudness (`run_episode.mouth_track` -> shot `mouth`, 30 a second), shape and m / b / p from the word times (`mouth_at`, `talk_mouth`), hair / skirt /
-  bust springs (`blender_springs`), listeners look at the speaker.
+- `idle` = `a_stand`: everyone bounces, she sways on her happy lines; one answer a line (`_dance`). Plain `a_idle`: seated, off the
+  ground, sad / scared / angry, close cameras, calm / deadpan kinds, `SERIOUS` titles, big events.
+- Life: `Smoother` springs (`ease_arms`: arms crossfade), `windup`, `glances`, `stress_beats`, blinks, lip sync: size from loudness
+  (`mouth_track` -> shot `mouth`), shape from word times (`mouth_at`, `talk_mouth`), hair / skirt / bust (`blender_springs`),
+  listeners look at the speaker.
 - `blender_physics`: flung / tipped THINGS run in Blender's rigid bodies; people keep arcs. The blast is a pixel
   sheet in `assets/fx_sprites`.
 - Made on demand: `animgen` (Ollama writes, vision scores, `PASS` 5). `animlib.NOT_ACTIONS` are never made.

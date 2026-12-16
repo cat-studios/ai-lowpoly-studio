@@ -4589,3 +4589,21 @@ and it looks cheap".
   head's hull for 1-6 frames in seven acts (boxing 5 cm on the Spacesuit, brush_teeth, stinky 9, scratch_head 7 on one man). Tried: following
   with a 0.35 slerp (it lags: 10-12 cm for up to 26 frames by the same measure), an average only, one round instead of three.
 - `nom` is `pat_belly` on all of them (`SWAP_ALL`): the bites went through the chin, or beside the head.
+
+## Nobody stands still: a small dance as the standing pose (2026-12-17, the user: "try an idle animation like a cute little dance so people are not standing still")
+- Three were shown as GIFs beside the old breathing: A a bounce from foot to foot, B a bop with loose hands in front, C a sway with the hands
+  beside the skirt, up on her toes. The user: **"A, with C when happy"**. B is gone: its raised hands competed with the gestures (they
+  reached her mouth when she talked; on Harry they read as folded arms; fists read as finger guns).
+- `idle` is now `blender_build.a_stand`: `a_idle_bounce` for her, co-stars, guests and listeners; `a_idle_sway` on HER lines whose first beat is
+  happy. `_dance` gives one answer for all beats of a line, looked up by frame (a guest's wait runs on over several lines).
+- Plain standing (`a_idle`): seated, off the ground or an air set, a beat that is sad / scared / angry (the expression or the action's own), a
+  closeup / macro / dramatic / selfie / pov beat, the deadpan look, a big event, a kind whose tone says calm or deadpan (today Deep theory and
+  Fake lore), a title `autopick.SERIOUS` knows (war, illness...). One close beat keeps the whole line still.
+- C's arms are wide: with someone or something nearer than about 0.55 m plus their own size (`_in_the_way`), or something in her hand, she bounces.
+- Gestures stand calm underneath (they were checked for clipping that way) and the dance comes back as they settle (`rest`); a nod goes on top.
+- Nobody in step: tempo, start and drift come from where they stand, size from the line. The clock runs on through cuts.
+- Feet: new channels `toesL` / `toesR` (heel up, by the foot bones) and `flat_feet` (bent knees tipped the shoes 2.5 cm into the floor). The
+  lifted foot's heel went from 0.2 to 0.07: nothing sinks. Studio bodies have no knees: they lean. Imported people don't go on tiptoe.
+- Measured: walking, sitting, lying, kneeling, hugging, POV, close and sad shots are the same to the last digit as before. clipcheck clean; with
+  talking hands the bounce has 3 frames of a hand 3 cm in the skirt (before: 2 frames, 2.9 cm). Big sentence text keeps one place a line.
+- **Old videos get the dance too when they are rendered again** (`blender_*.py` is part of the picture's key). No setting.
