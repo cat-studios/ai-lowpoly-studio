@@ -725,10 +725,13 @@ def picture_key(ep):
     return h.hexdigest()[:20]
 
 
-def flash_times(shots, tshots, fps):
+def flash_times(shots, tshots, fps, template=""):
     """The quick dark flash between lines (look "line_flash", from the reference Reels): the cut where a new script
-    line starts - not the cuts between beats of one line, not the first shot, not a cut that already has a wipe."""
+    line starts - not the cuts between beats of one line, not the first shot, not a cut that already has a wipe.
+    Never in a POV video: the camera doesn't change there, so it read as a glitch."""
     out = []
+    if template == "pov":
+        return out
     for k in range(1, min(len(shots), len(tshots))):
         s, prev, tm = shots[k], shots[k - 1], tshots[k]
         if not tm or s.get("wipe") or s.get("flash") is False:
@@ -1188,6 +1191,16 @@ def episode_sounds(ep, shots, timing, res, cap, brand, sx):
     return out
 
 
+def end_card_y(text, boxes, size, start, total):
+    """Where the end card's middle goes (share of the height): the middle of the frame, else the nearest place above or
+    below every face on screen then (it lay across hers, 2026-12-16). size: the font's (shares of the height)."""
+    rows = sum(math.ceil(max(1, len(r)) * 0.68 * size * 16 / 9 / 0.92) for r in text.split("\n"))
+    half = rows * size * 0.65
+    busy = [(ears - half, chin + half) for a, b, _l, ears, _top, _r, chin in boxes if b > start and a < total]
+    spots = sorted((y / 100 for y in range(15, 86)), key=lambda y: abs(y - 0.5))
+    return next((y for y in spots if not any(a < y < b for a, b in busy)), 0.5)
+
+
 def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
     """stickers: [(WORD, seconds)] comic sound words (overlays.sound_stickers); the shots' "hud" overlays too."""
     cap = caption_look(cap)
@@ -1426,7 +1439,9 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
                 lines.append(f"Dialogue: 2,{ass_time(a)},{ass_time(b)},Mark,,0,0,0,,{tag}{ass_text(brand['watermark'])}")
     if brand.get("end_text"):
         s = max(0.0, total - float(brand.get("end_seconds", 2.0)))
-        lines.append(f"Dialogue: 3,{ass_time(s)},{ass_time(total)},End,,0,0,0,,{fx}{ass_text(up(brand['end_text']))}")
+        y = end_card_y(brand["end_text"], text_boxes(ep, shots, timing), cap["size"], s, total)
+        lines.append(f"Dialogue: 3,{ass_time(s)},{ass_time(total)},End,,0,0,0,,"
+                     f"{{\\an5\\pos({res[0] // 2},{round(res[1] * y)})}}{fx}{ass_text(up(brand['end_text']))}")
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
@@ -2705,6 +2720,7 @@ def home_bookends(ep, cfg):
     mode = ep.get("home_bookend", (cfg.get("home") or {}).get("bookend", "")) or ""
     shots = ep.get("shots") or []
     if mode not in ("start", "end", "both") or not shots or ep.get("set") == "home" or ep.get("desktop") \
+            or ep.get("template") == "pov" \
             or any(s.get("bookend") for s in shots) or any(s.get("phone") for s in shots):
         return 0
     import catalog
@@ -3537,7 +3553,7 @@ def main():
             fc.append(f"{last}[bw{k}]overlay=x='W-(t-{T:.3f})*(W+w)/{D}':y=0:"
                       f"enable='between(t,{T:.3f},{T + D:.3f})'[wp{k}]")
             last = f"[wp{k}]"
-    tail = (flash_filters(flash_times(ep["shots"], timing["shots"], fps), fps)
+    tail = (flash_filters(flash_times(ep["shots"], timing["shots"], fps, ep.get("template")), fps)
             if look.get("line_flash") and not sentences else [])
     if look["grain"]:
         tail.append(f"noise=alls={look['grain']}:allf=t")

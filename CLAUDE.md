@@ -227,7 +227,7 @@ python -m unittest discover tests                 # before every push
 - Line -> beats of ~4 words -> passes in a fixed order. `simple` (Story mode) sets `auto_fx` off: no automatic weather, vices,
   magnifiers, holds, signs, face close-ups, frames, `show_topic`, `gestures`, `reactions`, `emotes`, headers, recap cutaways,
   `teaser`, `deadpan`; also no AI scene / cast steps, sound cues or cat shots. What the script's brackets ask always runs, as do
-  `steady_cameras`, `eye_contact`, `gadgets`, `big_events`, `grow_shrink`, `trips` (last: a fall is filmed whole).
+  `steady_cameras`, `eye_contact`, `gadgets`, `big_events`, `grow_shrink`, `trips` (a fall filmed whole), POV lock.
 - Things: `limit_things` (`MAX_VIDEO_THINGS` 3, `MAX_CUTAWAYS` 5, named in its line: `named_in`; exceptions `KEEP_THINGS`),
   `place_objects` beside her, `settle_things` (stay 2 lines), `no_close_holds`, `limit_meters`. `visual_plan.is_junk`,
   `wrong_sense` (a Linux shell isn't a sea shell), `is_metaphor`, `FURNITURE` (the set has its own).

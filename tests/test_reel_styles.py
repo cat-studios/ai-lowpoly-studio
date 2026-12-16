@@ -79,11 +79,51 @@ class Kinds(unittest.TestCase):
         r = AD.direct("[pov: you are tired / after a long day, battery: you 12] Long day, huh?\n"
                       "[do:pat] Come here, you did so well today.\nSee? Back to full.", "cafe", title="POV: a long day",
                       **T.pacing("pov"))
-        cams = [s["camera"] for s in r["shots"]]        # POV every other line, other cameras between (2026-12-11)
-        self.assertEqual((cams[0], cams[-1]), ("pov", "pov"))
-        self.assertNotIn("pov", cams[1:-1])
+        self.assertEqual({s["camera"] for s in r["shots"]}, {"pov"})
         pats = [s for s in r["shots"] if s.get("line") and s.get("beat_group") == r["shots"][1].get("beat_group")]
         self.assertTrue(pats and all(s["action"] == "pat" for s in pats))     # the pat lasts the whole line
+
+    def test_pov_never_leaves_your_eyes(self):
+        """The user (2026-12-16): "should be in pov style but has the camera changing"."""
+        script = ("[sad] You look so drained, nya.\n[wide] I'll shrink the pile down, just a bit.\n"
+                  "[hold: mug] Here is a mug of cocoa, look at this mug.\n[trip] Whoops, I tripped over my own two feet!\n"
+                  "[+mom enter] Look who came to see you.\n[jump] Yay, you smiled!\n"
+                  "Boom, the whole oven exploded in the kitchen!\n[closeup, emote: heart] All better now, right?")
+        for simple in (True, False):
+            for shots in (AD.direct(script + extra, "home", title="POV: you had a long day", simple=simple,
+                                    **T.pacing("pov"))["shots"] for extra in ("", "\n[cutaway: a pizza] I got a pizza.")):
+                own = [s for s in shots if not s.get("cutaway")]
+                self.assertEqual({s["camera"] for s in own}, {"pov"})
+                self.assertFalse({"jump", *catalog.MOVE_ANIMS} & {s["action"] for s in own})
+                self.assertTrue({s["move"] for s in own} <= {"static", "shake"})     # (the blast shakes)
+                self.assertTrue(any(e["do"] == "hold" for s in own for e in s.get("events", [])))
+                self.assertEqual(len(shots) - len(own) > 0, "pizza" in str(shots))   # only the cutaway it asks for
+
+    def test_pov_at_the_render(self):
+        import pet
+        import review
+        shots = [{"camera": "pov", "line": t, "action": "idle", "beat_group": i} for i, t in enumerate(
+            ["Hi you.", "My cat missed you.", "Let me pick up my cat.", "Rest now."]) for _ in (0, 1)]
+        ep = {"template": "pov", "set": "home", "shots": shots, "cast": {}}
+        pet.add_to_episode(ep, {"pet": {"on": True, "name": "Mochi", "chatty": "lots"}}, log=lambda *a: None)
+        self.assertEqual({(s["camera"], s.get("cutaway")) for s in shots}, {("pov", None)})
+        self.assertEqual(review.fix_plan(ep, [{"kind": "empty", "shots": [1]}, {"kind": "hidden", "shots": [2]}]), {})
+        self.assertEqual(R.home_bookends(dict(ep, set="cafe", home_bookend="both"), {}), 0)
+
+    def test_a_mood_in_brackets_is_also_her_face(self):
+        shots = AD.direct("[sad] You look so drained, nya.\nHi.\n[scared, happy] So cute!", "cafe", beat_words=0)["shots"]
+        self.assertEqual([(s["action"], s["expression"]) for s in (shots[0], shots[2])],
+                         [("sad", "sad"), ("scared", "happy")])      # a face the script names wins
+
+    def test_the_end_card_keeps_off_her_face(self):
+        face = lambda ears, chin: [(0.0, 9.0, 0.3, ears, ears + 0.02, 0.7, chin)]      # noqa: E731
+        self.assertEqual(R.end_card_y("Follow me", [], 0.06, 7, 9), 0.5)
+        self.assertEqual(R.end_card_y("Follow me", face(0.1, 0.3), 0.06, 7, 9), 0.5)
+        for ears, chin in ((0.42, 0.56), (0.3, 0.53), (0.5, 0.75)):
+            for text in ("Follow me", "Follow me\nCOMMENT LAVA"):
+                y, half = R.end_card_y(text, face(ears, chin), 0.06, 7, 9), 0.03 * (1 + text.count("\n"))
+                self.assertTrue(y + half <= ears or y - half >= chin, (ears, chin, y))
+        self.assertEqual(R.end_card_y("Follow me", face(0.0, 1.0), 0.06, 7, 9), 0.5)      # an eye close-up: no room
 
     def test_talk_show(self):
         r = AD.direct("Hello guests!\nWhat do you call a fake noodle?\nAn impasta!\nNobody leave.", "cafe",

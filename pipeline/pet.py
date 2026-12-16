@@ -176,7 +176,8 @@ def add_to_episode(ep, cfg, log=print):
                     shots[i].pop("at", None)
             cast.pop(k)
             log(f"  her cat: plays '{k}' too")
-    own_shots = 0 if ep.get("simple") else CHATTY.get(c.get("chatty"), 1)   # Story mode: no shots of its own
+    pov = ep.get("template") == "pov"         # the viewer's eyes: no full-screen cat shots the script didn't ask for
+    own_shots = 0 if ep.get("simple") or pov else CHATTY.get(c.get("chatty"), 1)   # Story mode: no shots of its own
     reacts, holding, cut_lines, busy = 0, False, set(), set()
     groups, order = {}, []
     for k, s in enumerate(shots):
@@ -206,7 +207,7 @@ def add_to_episode(ep, cfg, log=print):
             evs(first).append({"who": who, "do": "hold"})
             _sfx(shots[first])
             for s in ss:
-                if s.get("camera") in ("closeup", "dramatic", "macro", "selfie", "pov", "fisheye"):
+                if s.get("camera") in ("closeup", "dramatic", "macro", "selfie", "fisheye"):
                     s["camera"] = "waist"
                 if s.get("action") in ("point", "wave", "clap", "celebrate", "show_big", "count_off"):
                     s["action"] = "idle"           # "pick up" read as pointing; her hands are full
@@ -219,7 +220,7 @@ def add_to_episode(ep, cfg, log=print):
             _sfx(shots[idx[-1]])
             busy.add(g)
             continue
-        if hers and named and len(idx) >= 1 and g not in cut_lines:
+        if hers and named and not pov and len(idx) >= 1 and g not in cut_lines:
             k = idx[-1] if len(idx) > 1 else idx[0]
             shots[k]["cutaway"] = who.replace("_", " ")
             _sfx(shots[k])

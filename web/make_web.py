@@ -165,8 +165,10 @@ def handle(h, method, parts):
             for sh in res["shots"]:
                 if sh.get("events"):
                     sh["events"] = [e for e in sh["events"] if e.get("who") != who]
-        if pace.get("simple"):          # Story mode: no AI scene / cast guesses on top of the script (2026-12-13: a
-            b = {**b, "scene_ai": False, "cast_ai": False}   # "tv flies by" and a move to Cloud Road in a batch video)
+        if pace.get("simple") or pace.get("camera") == "pov":
+            # Story mode: no AI scene / cast guesses on top of the script (2026-12-13: a "tv flies by" and a move to
+            # Cloud Road in a batch video). POV videos: they'd take you out of your own eyes
+            b = {**b, "scene_ai": False, "cast_ai": False}
         if b.get("scene_ai") and res["shots"]:      # let Ollama spot scene changes + weather/effects
             try:
                 o = S.load_settings()["ollama"]
