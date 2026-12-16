@@ -217,8 +217,9 @@ def _bars(visual, line):
     return {"bars": [{"label": " ".join(b["label"].split()), "value": v} for b, v in zip(bars, values)], **out}
 
 
-# words and numbers are drawn by our code, never by the image model
-LETTERING = re.compile(r"\b(\d[\d.,]*(?=\W*$)|says?|saying|words?|text|lettering|written|spell(?:s|ed|ing|t)? out|spelling|numbers?(?! of)|digits?|"
+# words and numbers are drawn by our code, never by the image model; a number may only count things ("2 small pills")
+LETTERING = re.compile(r"\b(\d++(?:[.,]\d+)*+(?!\s+(?:(?!(?:on|in|at|for|with|and)\b)\w+\s+)?\w+[^\Ws]s\b)|says?|saying|words?|text|lettering|written|spell(?:s|ed|ing|t)? out|spelling|"
+                       r"(?:that|which) spells?|numbers?(?! of)|digits?|"
                        r"letters? [\"'“‘]?\w)\b(?![\"'’”]?\w)", re.I)
 
 

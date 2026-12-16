@@ -2816,31 +2816,44 @@ def hold_falls(shots):
             s["duration"] = round(dur + TRIP_S - run, 3)
 
 
+def measured(tm):
+    """What Blender measured in a shot (relative frames: no offset), for the timing.json of several scenes."""
+    return {h: tm[h] for h in ("head", "face", "land", "visual") if h in tm}
+
+
 def make_visuals(ep, ep_path=None, log=print):
     """Pictures on cue (visuals.py): drawn or found again, and when each is seen. A found file goes back into the episode at
     ep_path (None = don't), with the kind it turned out to be, so the next render and the editor have it."""
     shots = ep["shots"]
-    had = [(s, dict(s["visual"])) for s in shots if s.get("visual") and isinstance(s["visual"], dict)]
     for s in shots:
-        if "visual" in s and not isinstance(s["visual"], dict):
+        s.pop("visual_on", None)
+        if "visual" in s and not (isinstance(s["visual"], dict) and isinstance(s["visual"].get("kind"), str)):
             del s["visual"]
+    had = [(s, dict(s["visual"])) for s in shots if "visual" in s]
     if not had:
         return
     import visuals
     report(0.29, "Getting the pictures ready")
-    visuals.prepare(ep, log)
-    visuals.set_times(shots)
+    try:
+        visuals.prepare(ep, log)
+        visuals.set_times(shots)
+    except Exception as exc:                           # never ends a render
+        log(f"  (no pictures: {exc.__class__.__name__}: {str(exc)[:120]})")
+        for s in shots:
+            s.pop("visual_on", None)
+    if not ep_path:
+        return
     # by what it shows, never by index (her room's shot moves them all, the user may be editing); the one sentence a picture
     # was refused for must not get it from another: then neither is written, the list of pictures still knows it
     what = lambda v: json.dumps([v.get(k) for k in ("kind", "subject", "word", "file")])      # noqa: E731
     found = {}
-    for s, was in had:
-        now = s.get("visual") or {}
-        found.setdefault(what(was), set()).add((now.get("kind"), now.get("file")))
-    new = {k: next(iter(v)) for k, v in found.items() if len(v) == 1 and next(iter(v))[1] not in (None, json.loads(k)[3])}
-    if not ep_path or not new:
-        return
     try:
+        for s, was in had:
+            now = s.get("visual") or {}
+            found.setdefault(what(was), []).append((now.get("kind"), now.get("file")))
+        new = {k: v[0] for k, v in found.items() if all(x == v[0] for x in v) and v[0][1] not in (None, json.loads(k)[3])}
+        if not new:
+            return
         disk, wrote = json.loads(Path(ep_path).read_text(encoding="utf-8-sig")), False
         for s in disk["shots"]:
             v = s.get("visual")
@@ -3466,7 +3479,7 @@ def main():
                 tm = json.loads((seg_dir / "timing.json").read_text(encoding="utf-8-sig"))   # finished before the stop
                 for k, i in enumerate(idxs):
                     merged["shots"][i] = {"f0": tm["shots"][k]["f0"] + offset, "n": tm["shots"][k]["n"], "set": sid}
-                    merged["shots"][i].update({h: tm["shots"][k][h] for h in ("head", "face", "land", "visual") if h in tm["shots"][k]})
+                    merged["shots"][i].update(measured(tm["shots"][k]))
                 merged["fps"] = tm["fps"]
                 offset += tm["total_frames"]
                 print(f"  scene {gi + 1}/{len(segs)}: {sid} - already rendered before the stop")
@@ -3509,8 +3522,7 @@ def main():
             for k, i in enumerate(idxs):
                 merged["shots"][i] = {"f0": tm["shots"][k]["f0"] + offset, "n": tm["shots"][k]["n"], "set": sid,
                                       "scene": gi, "lf0": tm["shots"][k]["f0"]}   # where it is in scene<gi>/scene.blend
-                # where heads and faces are on screen, landings (relative frames: no offset)
-                merged["shots"][i].update({h: tm["shots"][k][h] for h in ("head", "face", "land", "visual") if h in tm["shots"][k]})
+                merged["shots"][i].update(measured(tm["shots"][k]))
             merged["fps"] = tm["fps"]
             offset += tm["total_frames"]
             print(f"  scene {gi + 1}/{len(segs)}: {sid} ({tm['total_frames']} frames)")
