@@ -4415,3 +4415,19 @@ production render)
   shot (captions and `speech_spans`); a last big word takes the word before it along; word times that aren't numbers = by length.
   A line mixing macro and close-up needed nothing any more: words are placed by the measured faces.
 - `comfy._too_slow`: within one set a dead picture check already stopped the rest; now a timeout also counts for the job's next set.
+
+## The POV and pigeon test videos (2026-12-16, `tests/test_pigeon_1216.py`; stills looked at in dev, no production render)
+- **Captions over each other** ("See?" under "Already better."): Whisper never heard "See?" and gave "already" its time (0.0), so
+  both groups started together and the 0.12 s floor drew them over each other. `run_episode.chunk_starts` (every style but `build`):
+  a group with no time of its own gets its share by word length, one said faster than 0.12 s holds the next one back, one after the
+  shot's end comes earlier; other starts are untouched. Compared on 1,697 production videos in every style: overlaps only where the
+  clock rounds (0.01 s), `build` byte for byte the same; the starts that moved, moved by 0.02 s (median).
+- **Taking off**: a `fly_by` always crossed from off stage. On stage it now rises from its spot (`blender_cast.take_off`), on its own
+  side of her, round people and the lens; the flying copy starts at the standing one's place, turn and size (`takes_off`,
+  `STOOD`). With nothing standing the keys are the same as before. The cameras stop framing the empty spot after it.
+- The stiff bird in production was the standing one: `flying pigeon` is in the library, but the standing pigeon is made of shapes,
+  and `flying_def` never mixes a shape bird with a made one (the made one is golden, the other grey). Left as it is.
+- **Size**: demo things are doubled (0.42-0.9 m), so a 0.3 m pigeon stood 0.6 m tall. Real animals: x1.1, 0.3-0.9 m
+  (pigeon 0.33). Not for rubber ducks, hot dogs, "box with cat" or stock props.
+- **Pointing**: `mid_height` gives the middle of the thing at the spot she points at; `a_point` lowers or lifts the arm to it. Shoulder
+  to fingertip is 6-9 degrees off a pigeon; clipcheck clean on both sides, in front, with a tall and a far thing.

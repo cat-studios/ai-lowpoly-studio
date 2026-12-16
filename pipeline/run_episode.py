@@ -926,6 +926,31 @@ def fit_chunks(words, chunks, room):
     return out
 
 
+MIN_SHOWN = 0.12       # seconds a caption group is on screen at least
+SAY_CHAR = 0.06        # seconds one letter takes to say, about: how long a group stays whose own time is missing
+
+
+def chunk_starts(starts, weights, end):
+    """When each caption group of a line comes on, so that no two are ever drawn over each other: one said faster than
+    MIN_SHOWN keeps the next one waiting that long, one without a time of its own (Whisper missed "See?" and gave
+    "Already" its start) gets its share by word length, and none comes on too late to be seen before the shot's `end`.
+    Every other start is left alone."""
+    n = len(starts)
+    said = [min(s, max(0.0, end - MIN_SHOWN * (n - k))) for k, s in enumerate(starts)]
+    t, i = list(said), 0
+    while i < n:
+        j = i + 1                                      # i .. j - 1 share the time up to the next good start
+        while j < n and t[j] - t[i] < MIN_SHOWN * (j - i) - 1e-6:
+            j += 1
+        for k in range(i, j - 1):
+            rem, left = (t[j] if j < n else end) - t[k], j - k
+            low = min(MIN_SHOWN, rem / left)
+            share = min(weights[k] * SAY_CHAR, rem * weights[k] / sum(weights[k:j])) if said[k + 1] - said[k] < 0.04 else 0.0
+            t[k + 1] = t[k] + min(max(low, share, said[k + 1] - t[k]), rem - low * (left - 1))
+        i = j
+    return t
+
+
 def key_word(words, chunk):
     """The word of a caption group shown yellow in the highlight style: like the hook word (the longest word that
     says something), None when the group is only small words."""
@@ -1336,14 +1361,15 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
             keys.discard(None)
         else:
             keys = set()
-        for chunk in chunks:
-            g0 = chunk[0]
+        if wt:
+            on = chunk_starts([wt[c[0]] for c in chunks], [sum(weights[k] for k in c) for c in chunks],
+                              min(shot_end - start, shot["talk"] + 0.35))
+        for ci, chunk in enumerate(chunks):
             dur = shot["talk"] * sum(weights[k] for k in chunk) / total_w
             last = chunk[-1] == len(words) - 1
             if wt:                     # shown as the first word is said, until the next group's first word
-                t = start + wt[g0]
-                dur = (wt[chunk[-1] + 1] if not last else shot["talk"]) - wt[g0]
-                dur = max(0.12, dur)
+                t = start + on[ci]
+                dur = on[ci + 1] - on[ci] if not last else max(MIN_SHOWN, shot["talk"] - on[ci])
             end = min(shot_end, t + dur + (0.35 if last else 0))
             parts = []
             big = hook and hook[0] == si and hook[1] in chunk
@@ -2200,7 +2226,8 @@ def plain_show(ep, who, info, log=print):
 def flying_copy(ep, who, info, fly):
     """A pigeon that stands, flies by and lands: the fly_bys go to a cast member of their own with the flying model
     (one model for all of it beat its wings on the ground); the standing one is gone from where it takes off,
-    and only there once it has come on (blender_cast shows a thing from frame 1 unless its first event brings it on)."""
+    and only there once it has come on (blender_cast shows a thing from frame 1 unless its first event brings it on).
+    `takes_off`: the flying one starts where that one stands (blender_cast)."""
     name, there, flew = f"{who}_flying", bool(info.get("start")), False
     ep["cast"][name] = {**{k: v for k, v in info.items() if k not in ("start", "demo")}, "def": fly}
     for s in ep["shots"]:
@@ -2212,7 +2239,7 @@ def flying_copy(ep, who, info, fly):
             elif do == "fly_by":
                 if there:
                     out.append({"who": who, "do": "vanish", "at": e.get("at", 0.1), "duration": 0.01})
-                out.append(dict(e, who=name))
+                out.append(dict(e, who=name, **({"takes_off": who} if there else {})))
                 there, flew = False, True
             elif there or not flew or do not in ("vanish", "exit"):       # (what flew off can't leave again)
                 if flew and not there and do not in ("appear", "enter", "crash_in", "fall"):

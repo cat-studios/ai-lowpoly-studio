@@ -289,6 +289,20 @@ THING_WORDS = set("""bed feeder food bowl cage house toy statue plush plushie po
 bath kennel hutch nest coop mask costume pillow figurine bone collar leash""".split())
 
 
+NOT_REAL = set("""with teddy hot corn rocking computer ergonomic wireless gaming cardboard stuffed inflatable balloon lego
+animatronic robot mechanical figurines mascot cartoon lucky piggy stone bronze ice snow""".split())
+
+
+def real_animal(d):
+    """Is this definition a living animal (its name AND what it's shown as), not a rubber duck, a hot dog, an ant farm or
+    a "box with cat"? (No stock prop is one.)"""
+    import model3d
+    ws = set(re.findall(r"[a-z]+", f"{d.get('kind')} {d.get('name')}".lower()))
+    return bool(d.get("by") != "stock" and d.get("source") != "stock" and animal_family(d.get("kind") or "")
+                and animal_family(re.sub(r"[^a-z]+$", "", str(d.get("name") or "").lower()))
+                and not ws & (NOT_REAL | THING_WORDS | MADE_THINGS | model3d.NOT_ALIVE))
+
+
 def _shade(hexcol, f):
     c = hexcol.lstrip("#")
     r, g, b = (int(c[i:i + 2], 16) for i in (0, 2, 4))

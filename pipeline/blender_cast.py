@@ -35,6 +35,10 @@ def ease_out(u):
     return 1 - (1 - u) ** 2
 
 
+def lerp(a, b, u):
+    return a + (b - a) * u
+
+
 def ease_in(u):
     return u * u
 
@@ -109,6 +113,9 @@ DEMO_H = 0.9    # a demo model's height beside her at most (she is ~1.66 m)
 DEMO_MIN = 0.42  # ...and at least (a bee, a coin)
 DEMO_GROW = 2.0  # a small thing is shown this much bigger than it is, between the two (2026-12-05: a tiny can was a
                  # 0.9 m barrel - production "What if clouds could be milked?")
+ANIMAL_MIN, ANIMAL_GROW = 0.3, 1.1    # a real animal is shown about life-size (a 0.3 m pigeon came up over her knee,
+                 # 2026-12-16), a tiny one as big as still reads on a phone
+STOOD = {}      # who -> (position per frame, yaw per frame, size): where a thing's flying copy takes off from
 FOCUS = {}      # shot index -> where something arrives in that shot (cameras frame her and it together)
 DEMO_ON = {}    # shot index -> the frame the demo thing framed in it arrived (demo_focus: the newest one wins)
 LIVE = []       # demo things beside her: (position, radius, first frame, last frame) while they're on stage
@@ -856,6 +863,68 @@ def measured(root):
     return hi[2] - max(0.0, lo[2]), max(0.05, max(abs(lo[0]), abs(hi[0]), abs(lo[1]), abs(hi[1])))
 
 
+def thing_size(who, info, height, radius, held, log=print):
+    """How much bigger or smaller than its own `height` x `radius` (m) a thing is shown."""
+    d = info.get("def")
+    size = float(info.get("scale", 0) or 0) or min(1.0, 2.2 / max(radius, 0.01), 3.5 / max(height, 0.01))
+    if not info.get("scale") and height * size < 0.55:     # tiny things (a pizza, a phone) are shown bigger
+        size = 0.55 / max(height, 0.01)
+    strings = "balloon" in f"{who} {info.get('prop', '')}"      # balloons float above her hand on strings: full size
+    if held and not info.get("scale") and not strings:
+        # in her hand ("look at this cup"): hand-sized - the "show tiny things bigger" rule made it 5.5x. Measured on
+        # its BIGGEST side (a wide globe, a long sign), and never the demo size: production 2026-12-07 had her hold a
+        # 0.9 m "school building model" (held AND brought on beside her: the demo size won). The user: "catgirl
+        # should not hold large objects ever"
+        big = max(height, 2 * radius, 0.01)
+        cap = HOLD_MAX_WRITING if (d or {}).get("sign") or info.get("magnifier") else HOLD_MAX
+        size = min(cap, max(HOLD_MIN, big)) / big
+        log(f"[cast] {who}: held - {big:.2f} m on its biggest side, shown at {big * size:.2f} m")
+    if info.get("demo") and not info.get("scale") and not held:
+        # a model of the thing she's talking about, beside her (a planet, a volcano, a bee): DEMO_H tall, whatever
+        # its real size - a 1:1 Mars would fill the set, a 1:1 bee would be a speck
+        import propgen
+        least, grow = (ANIMAL_MIN, ANIMAL_GROW) if propgen.real_animal(d or {}) else (DEMO_MIN, DEMO_GROW)
+        want = max(least, min(DEMO_H, height * grow))
+        # (the floor was 0.2: a 15 m apartment block, the writer's "tiny apartment", stood 3 m tall in a hospital, 2026-12-08)
+        size = max(0.03, min(6.0, want / max(height, 0.01), 0.6 / max(radius, 0.01) if height * 1.5 < radius else 99))
+    if d and d.get("explainer") and not info.get("scale"):
+        # an explainer object is a demonstration model beside her: about her height, whatever its real size
+        size = max(0.25, min(4.0, 1.5 / max(height, 0.01), 1.3 / max(radius, 0.01)))
+    return size
+
+
+def mid_height(shots, cast, si, at):
+    """How high the middle of the thing standing at the spot `at` ([x, y]) is in shot si (she points at it), or None:
+    no thing there, a person, or no known size."""
+    who = None
+    for k, s in enumerate(shots[:si + 1]):
+        for e in s.get("events") or []:
+            if e.get("to") == at and e.get("do") in ("appear", "enter", "crash_in", "fall"):
+                who = e.get("who")
+            elif e.get("who") == who and k < si and (e.get("to") or e.get("do") in (
+                    "vanish", "exit", "fly_by", "fling", "hold")):
+                who = None
+    info = cast.get(who) or {}
+    d = info.get("def") or {}
+    if info.get("type") == "person" or info.get("actor") or d.get("person") or d.get("nothing") or not d.get("height"):
+        return None
+    held = info.get("held") or any(e.get("who") == who and e.get("do") == "hold" for s in shots for e in s.get("events") or [])
+    h = float(d["height"])
+    up = HOVER if d.get("motion") == "flyer" else 0.0
+    return up + h / 2 * thing_size(who, info, h, float(d.get("radius", 0.8)), held, log=lambda *_: None)
+
+
+def take_off(p0, f, n, r, cam):
+    """Where a thing that stands at p0 flies off to: up and out of the picture on its own side of her, clear of everyone
+    and of the camera."""
+    sgn = 1 if p0.x >= her(f).x else -1
+    ways = [p0 + Vector((sgn * x, y, 3.0)) for x, y in ((OFF + 3, 1.5), (OFF, OFF), (1.5, OFF + 3), (OFF + 3, -1.5))]
+    busy = _people(f, min(B.TOTAL, f + n))
+    if cam in B.LENS_LOOK:                       # (the other cameras stand straight in front of her)
+        busy.append(her(f) + Vector((*B.LENS_LOOK[cam][0], 0.0)) * B.TRACKS[B.PRIMARY]["cam_scale"])
+    return next((p for p in ways if all(_seg_dist(q, p0, p) > r + PERSON_R for q in busy)), ways[0])
+
+
 def animate_thing(who, info, side):
     d = info.get("def")
     if d and d.get("nothing"):
@@ -875,34 +944,15 @@ def animate_thing(who, info, side):
         got = None
     if got and got[0] > 0.01:
         height, radius = got
-    size = float(info.get("scale", 0) or 0) or min(1.0, 2.2 / max(radius, 0.01), 3.5 / max(height, 0.01))
-    if not info.get("scale") and height * size < 0.55:     # tiny things (a pizza, a phone) are shown bigger
-        size = 0.55 / max(height, 0.01)
     held_ever = info.get("held") or any(e.get("do") == "hold" for _f, e in event_frames(who))
     strings = "balloon" in f"{who} {info.get('prop', '')}"      # balloons float above her hand on strings: full size
-    if held_ever and not info.get("scale") and not strings:
-        # in her hand ("look at this cup"): hand-sized - the "show tiny things bigger" rule made it 5.5x. Measured on
-        # its BIGGEST side (a wide globe, a long sign), and never the demo size: production 2026-12-07 had her hold a
-        # 0.9 m "school building model" (held AND brought on beside her: the demo size won). The user: "catgirl
-        # should not hold large objects ever"
-        big = max(height, 2 * radius, 0.01)
-        cap = HOLD_MAX_WRITING if (d or {}).get("sign") or info.get("magnifier") else HOLD_MAX
-        size = min(cap, max(HOLD_MIN, big)) / big
-        print(f"[cast] {who}: held - {big:.2f} m on its biggest side, shown at {big * size:.2f} m")
     if (d or {}).get("person"):
         FACES[who] = root
     if (d or {}).get("person") or info.get("actor"):
         info.pop("demo", None)              # a person played by a model is never a demo thing: a speaking business
         #                                     man came out 0.9 m tall in the background (production, 2026-12-07)
-    if info.get("demo") and not info.get("scale") and not held_ever:
-        # a model of the thing she's talking about, beside her (a planet, a volcano, a bee): DEMO_H tall, whatever
-        # its real size - a 1:1 Mars would fill the set, a 1:1 bee would be a speck
-        want = max(DEMO_MIN, min(DEMO_H, height * DEMO_GROW))
-        # (the floor was 0.2: a 15 m apartment block, the writer's "tiny apartment", stood 3 m tall in a hospital, 2026-12-08)
-        size = max(0.03, min(6.0, want / max(height, 0.01), 0.6 / max(radius, 0.01) if height * 1.5 < radius else 99))
-    if d and d.get("explainer") and not info.get("scale"):
-        # an explainer object is a demonstration model beside her: about her height, whatever its real size
-        size = max(0.25, min(4.0, 1.5 / max(height, 0.01), 1.3 / max(radius, 0.01)))
+    off = next((e["takes_off"] for _f, e in event_frames(who) if e.get("takes_off") in STOOD), None)
+    size = STOOD[off][2] if off else thing_size(who, info, height, radius, held_ever)     # (no jump in size as it takes off)
     r = radius * size
     shadow = B.make_shadow(max(0.2, r * 0.8), f"shadow_{who}")
     colors = [p.get("color", "#888888") for p in (d or {}).get("parts", [])][:4] or ["#888888"]
@@ -915,7 +965,7 @@ def animate_thing(who, info, side):
     yaw = 0.0
     # build a per-frame track: (loc, yaw, tilt, scale)
     cur = 1
-    plan, cut_plan, holds, drops = [], [], [], set()
+    plan, cut_plan, holds, drops, took = [], [], [], set(), {}       # took: the frames it takes off at -> its yaw then
     for f, e in evs:
         verb = e.get("do", "enter")
         f = max(f, cur)
@@ -927,7 +977,13 @@ def animate_thing(who, info, side):
             tgt = demo_spot(who, e, f, f_end, r)
         else:
             tgt = spot(e, f, side, r) if (verb in ("enter", "crash_in", "fall", "appear") or e.get("to"))                 else pos.copy()
-        if verb == "fling":                     # thrown from beside her across the room (Party chaos); physics
+        at, yaw0, _s = STOOD.get(e.get("takes_off")) or ({}, {}, 0)
+        at = at.get(max(1, f - 1)) or (pos if present and not (plan and plan[-1][2] == "hold") else None)
+        if verb == "fly_by" and at and at.z > -10 and not e.get("cutaway"):     # (AWAY is far below the floor)
+            # it stands on stage: it flies up from there (it vanished, and half a second later crossed from the other side)
+            p0, took[f] = at.copy(), yaw0.get(max(1, f - 1))
+            p1 = take_off(p0, f, dur_frames(e, verb), r, B.SHOTS[e["_si"]].get("camera"))
+        elif verb == "fling":                     # thrown from beside her across the room (Party chaos); physics
             frm = e.get("from") or ("left" if side > 0 else "right")      # (blender_physics) takes it from there
             sgn = -1 if frm == "left" else 1
             p0 = her(f) + Vector((sgn * 0.9, 0.3, 1.1))
@@ -977,7 +1033,8 @@ def animate_thing(who, info, side):
     down = 0.0                            # tipped over (tip_over): it stays lying on its side
     seen_at, seen_yaw = {}, {}            # where it is each frame (a speaking imported person needs a camera track)
     # (a cutaway's camera frames the spot itself: no hovering out of it)
-    move = body_motion(root, d, height * size, 0.0 if any(c[1] != "fly_by" for c in cut_plan) else HOVER,
+    move = body_motion(root, d, height * size, 0.0 if any(c[1] != "fly_by" for c in cut_plan) or any(
+                           e.get("takes_off") for _f, e in evs) else HOVER,
                        who)
     for fr in range(1, B.TOTAL + 1):
         while pi < len(plan) and fr >= plan[pi][0] + plan[pi][1] + (round(0.6 * B.FPS) if plan[pi][2] == "crash_in" else 0):
@@ -1019,6 +1076,11 @@ def animate_thing(who, info, side):
                 tilt = math.tau * 2.0 * u
             elif verb == "tip_over":        # falls onto its side, bounces once, stays down
                 roll = TIP_DOWN * (ease_in(min(1.0, u / 0.75)) if u < 0.75 else 1 - 0.12 * math.sin((u - 0.75) / 0.25 * math.pi))
+            elif verb == "fly_by" and f in took:       # up first, then away faster and faster, turning as it goes
+                a, go = yaw if took[f] is None else took[f], ease_in(u)
+                loc = Vector((lerp(p0.x, p1.x, go), lerp(p0.y, p1.y, go), lerp(p0.z, p1.z, ease_out(u))))
+                ry = a + ((travel - a + math.pi) % math.tau - math.pi) * B.smooth(min(1.0, u / 0.25))
+                tilt = -0.25 * math.sin(u * math.pi)
             elif verb == "fly_by":
                 loc, ry = p0.lerp(p1, u), travel
                 loc.z += 0.3 * math.sin(u * math.pi * 4)
@@ -1050,6 +1112,7 @@ def animate_thing(who, info, side):
             root.keyframe_insert(path, frame=fr)
         shadow["r"] = max(0.2, r * 0.8) * max(sc, 1e-4)
         B.write_shadow(shadow, loc if vis else AWAY, fr, base_z=0.0 if vis else AWAY.z)
+    STOOD[who] = (seen_at, seen_yaw, size)
     # what it really looks like on screen: a sprite's drawn height and width, else the shape's size
     if d and d.get("sprite") and (not d.get("parts") or d.get("complex")):     # shown as its 2D sprite
         asp = float(d.get("sprite_aspect", 1.0))
@@ -1390,7 +1453,7 @@ def demo_focus(plan):
     """A demo model beside her (autodirect.show_topic, the viewer's "demonstrate it with objects", 2026-12-03): every
     shot it stands in frames her and it together, not just the shot it appears in."""
     stay = [(f, p1) for f, n, verb, p0, p1 in plan if verb == "appear"]
-    gone = [f for f, n, verb, p0, p1 in plan if verb in ("vanish", "exit")]
+    gone = [f for f, n, verb, p0, p1 in plan if verb in ("vanish", "exit", "fly_by")]
     reading = written_in_hand()
     for t_on, where in stay:
         t_off = min([f for f in gone if f > t_on] + [B.TOTAL + 1])

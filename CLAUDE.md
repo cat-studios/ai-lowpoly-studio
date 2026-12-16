@@ -275,7 +275,8 @@ python -m unittest discover tests                 # before every push
   (`autopick.GUEST_TOPICS`).
 - Placement (`blender_cast`): `spot` / `demo_spot` beside her, free of people (`PERSON_R`, `room_for`), props and others, never behind
   someone; big things not behind her; walks go round people (`detour`); arrivals before their line (`first_word`).
-- Sizes: held things 0.12-0.3 m on the biggest side (0.42 with writing), demo things 0.42-0.9 m, others real size.
+- Sizes: held things 0.12-0.3 m on the biggest side (0.42 with writing), demo things 0.42-0.9 m (a real animal
+  about life-size, 0.3-0.9: `propgen.real_animal`), others real size.
 - Seats: `seat_top`, `seat_edge`, `seat_place` (measured per prop); a seat facing away swivels (`swivel_seats`).
 - Her cat: `pet.py`. Her room: `home.py` (souvenirs, seasons, labels, optional bookend shot).
 - History: Generic people; Recurring cast; Props, hugs and guests; Hair, skirt and chest bounce (seats part).
@@ -298,7 +299,8 @@ python -m unittest discover tests                 # before every push
   `model3d.make` returns `{motion, checked}`: made blocky (`blocky_model.py`, 500 faces, 8 colours), then judged blind; a name
   refused twice waits in `assets/imported/refused.json` until the user retries it (Assets -> Props). `propgen._make_model` never
   raises and stops for the render after 2 refusals, 10 wasted minutes or a timeout (`MAKING`): keep both.
-  Flyers have their own record `flying_<kind>`; a thing that also stands gets a `<who>_flying` cast member (`flying_copy`).
+  Flyers have their own record `flying_<kind>`; a thing that also stands gets a `<who>_flying` cast member (`flying_copy`),
+  only when both are made models. `fly_by` of a thing that stands on stage takes off from there (`take_off`).
   A made prop's cutaway is dropped only under `SPRITE_BELOW` 3 (the user's choice).
 - **Explainers** (`[show:]`, `design_explainer`): hollow sections + moving parts; quality limit of small models, so a failed one shows
   nothing (`show_def`).
@@ -500,8 +502,7 @@ videos, posting), a `<page>_web.py` for each other page, `cloud_web.py` (OpenRou
 - **No live / real run on record**: Instagram token renewal, Instagram music, the Discord webhook, YouTube Analytics numbers,
   ElevenLabs, MDL converters on real game files, a real `.bsp` map, the weekly plan firing by itself, starter sets and the regenerate
   popup from the browser, resuming after a real reboot. (A keyword DM worked live.)
-- **Built, no production render on record**: Big sentence text, the Void's five moves, wall picture checks, gadgets, the toaster
-  matching, Kokoro voices in a video, guests no longer hidden on their own lines, ideas from a statement.
+- **Built, no production render on record**: wall picture checks, gadgets, Kokoro voices in a video, guests no longer hidden on their own lines, ideas from a statement.
 - **Next** (the one-method plan): pictures on cue, facts and sources, the method, desk, Case File, props that act. The writer isn't
   told about `[status:]` yet (part 4).
 - Rigged (VRoid) actors have no height control; deleting one leaves its `assets/actors/rigs/<id>.*` files.
