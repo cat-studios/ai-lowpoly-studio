@@ -100,12 +100,12 @@ def _growing(sizes):
 
 
 def measure(B, shot_cams, shot_info, models):
-    """models: {who: root} - people played by an imported model."""
+    """models: {who: root} - people played by an imported model. Gives {shot's first frame: {who: farthest from the lens}}."""
     from bpy_extras.object_utils import world_to_camera_view
     people = {w: _points(t["rig"], B) for w, t in [*B.TRACKS.items(), *B.CAST_TRACKS.items()]
               if w not in models and hasattr(t.get("rig"), "root")}
     people.update({w: _imported(root, B) for w, root in models.items()})
-    step = max(1, round(B.FPS / 12))
+    step, depths = max(1, round(B.FPS / 12)), {}
     for cam, f0, f1 in shot_cams:
         info = next((s for s in shot_info if s["f0"] == f0), None)
         if info is None:
@@ -124,6 +124,8 @@ def measure(B, shot_cams, shot_info, models):
                 top, chin = 1 - max(p.y for p in f), 1 - min(p.y for p in f)
                 if chin - top < 0.008 or r < 0 or l > 1 or chin < 0 or top > 1:       # hidden (shrunk to nothing), off screen
                     continue
+                far = depths.setdefault(f0, {})
+                far[who] = max(far.get(who, 0), *(p.z for p in f))
                 hair_top = min(top, 1 - max(p.y for p in see(hair)))
                 found.setdefault(who, []).append([fr - f0, *(round(v, 4) for v in (l, hair_top, top, r, chin))])
         info["face"] = {}
@@ -131,3 +133,4 @@ def measure(B, shot_cams, shot_info, models):
             ready = sizes[who][_growing([s for _, s in sizes[who]])][0]
             info["face"].update({who: [g for g in got if g[0] >= ready]})
     B.scene.frame_set(1)
+    return depths
