@@ -11,6 +11,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "pipeline"), str(ROOT / "web")]
 import feature_tests  # noqa: E402
+import llm_writer as LW  # noqa: E402
 import server as SV  # noqa: E402
 import studiotrace  # noqa: E402
 import videos_web  # noqa: E402
@@ -76,6 +77,28 @@ class Prune(unittest.TestCase):
                 self.assertEqual(studiotrace.prune(), 3)
             self.assertEqual({f: int((Path(tmp) / f).exists()) for f in files}, files)
             self.assertTrue((d / "jobs" / "new.jsonl").exists())
+
+
+class SheIsSomeoneElse(unittest.TestCase):
+    def same(self, *lines):
+        self.assertEqual(LW.first_person(list(lines), "Lavender"), list(lines))
+
+    def test_someone_else_stays_she(self):
+        self.same("She texted me.", "So she calls me back.")
+        self.same("She is my boss, and she texted me.")
+        self.same("My boss is a vampire.", "So she sleeps all day.", "Then she yells.")     # this line or the last, and on
+        self.same("Anna texted.", "She was mad.")
+        self.same("I met Anna today.", "Then she left.")
+        self.same("Mom: You forgot lunch.", "So she drove back.")
+        self.same("[do:taps] [+pip enter] Pip: Because she is a mess of fur!")               # two brackets before a name
+        self.assertEqual(LW.third_person_lines(["She texted me."]), [])                       # costs a draft nothing
+
+    def test_she_herself_still_becomes_i(self):
+        self.assertEqual(LW.first_person(["But the goo dragged on, so she invented a sled for her paws!", "I love it.",
+                                          "She's been ready since noon.", "She hasn't moved.",
+                                          "Lavender is tired, and she sleeps."], "Lavender"),
+                         ["But the goo dragged on, so I invented a sled for my paws!", "I love it.",
+                          "I've been ready since noon.", "I haven't moved.", "Lavender is tired, and I sleep."])
 
 
 if __name__ == "__main__":
