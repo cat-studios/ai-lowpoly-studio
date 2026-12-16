@@ -339,7 +339,7 @@ def cast_kind(name):
 ROLE_PEOPLE = set("""worker builder teacher farmer pilot captain sailor pirate knight wizard witch vampire chef baker
 waiter waitress cashier clerk nurse doctor dentist firefighter fireman policeman policewoman officer guard soldier
 mailman postman plumber mechanic artist singer dancer coach referee scientist astronaut neighbour neighbor
-grandma grandpa auntie uncle cousin""".split())
+grandma grandpa auntie uncle cousin dr mr mrs ms prof""".split())
 
 
 def _known_word(t, marks):

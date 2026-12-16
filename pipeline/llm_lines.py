@@ -60,8 +60,15 @@ def _clean_lines(text, keep=(), main=(), people=True):
     keep = {k.lower() for k in keep}
     # "+ espresso_machine enter" (a space after the +) is still a +name
     text = re.sub(r"(^|[\[,]\s*)\+\s+(?=[A-Za-z])", r"\1+", text, flags=re.M)
+    # "Dr. Anya: ..." - the dot hid the name and she read it all out (24 lines of 2026-12-16)
+    text = re.sub(r"\+((?i:Dr|Mrs?|Ms|Prof))\.?[ _]+([A-Z]\w+)", r"+\1_\2", text)
+    text = re.sub(r"^(\W*(?:\[[^\]]*\]\s*)*)(Dr|Mrs?|Ms|Prof)\.(?=\s+\w+\W{0,3}:)", r"\1\2", text, flags=re.M | re.I)
+    for t, n in re.findall(r"(?im)^\W*(?:\[[^\]]*\]\s*)*(Dr|Mrs?|Ms|Prof)\s+(\w+)\W{0,3}:", text)[:1]:
+        text = re.sub(rf"(?i)\+{t}\b(?!_)", f"+{t}_{n}", text)          # "[+dr enter] Dr. Anya: ..." is one person
     keep |= {w.replace("_", " ") for w in re.findall(r"\+([a-z0-9_]+)", text.lower())} | \
         set(re.findall(r"\+([a-z0-9_]+)", text.lower()))
+    text = re.sub(r"^(\W*(?:\[[^\]]*\]\s*)*)\+(\w+)(?=:\s)",                # "[+id enter] +mom: See?"
+                  lambda m: m.group(1) + m.group(2).replace("_", " ").title(), text, flags=re.M)
     main = {m.lower() for m in main} | NOT_SPEAKERS
     brought = set()                     # +names seen so far
     lines = []
@@ -112,7 +119,7 @@ def _clean_lines(text, keep=(), main=(), people=True):
                 # someone else speaks: they say it themselves with their own voice (she used to read it out,
                 # label stripped) - bring them in on their first line if the script didn't
                 keep.add(name)
-            if name in keep:
+            if name in keep and name not in PLACEHOLDERS:
                 slug = re.sub(r"[^a-z0-9]+", "_", name).strip("_")[:24]
                 if slug and slug not in brought and f"+{slug}" not in s.lower():
                     head = m.group(1) or ""
@@ -127,6 +134,7 @@ def _clean_lines(text, keep=(), main=(), people=True):
     return lines
 
 
+PLACEHOLDERS = {"name", "character", "speaker", "id"}      # the instructions' own "Name: ..." copied word for word
 # list labels the formats (Top 5, Myth or fact, Guess what) start lines with: part of what she says, not a person
 LABEL_WORDS = r"(number|no|clue|round|reason|step|tip|question|myth|fact|truth|bonus|option|choice|claim|belief)"
 # one word may come before the label: "Second claim", "Speed round", "Taste round" (four "+x_round" props, 2026-12-03)
@@ -378,8 +386,8 @@ def writer_system(title, tone="funny", extra="", scenes="auto", explain=False, o
             "in when the story needs them.")
     else:
         parts.append("Usually she is alone. Only if the story truly needs someone or something to show up, start "
-                     "that line with [+name enter] (one lowercase word); a person then says their own line as "
-                     "Name: words.")
+                     "that line with a + and who it is ([+mom enter], one lowercase word); every line a person says starts "
+                     "with who they are (Mom: You forgot your lunch!).")
     if _about(TIME_WORDS_W, t):
         parts.append("The light can change on a line with day, sunset, night or dawn in its brackets - only when "
                      "time really passes in the story.")
@@ -540,13 +548,93 @@ def _cast_slug(name, cast):
     return s if s in cast else ""
 
 
-def tidy_glitches(lines, her=""):
+ARRIVE_WORDS = {"enter", "appear", "ghost", "shadow", "from_left", "from_right", "walk_in", "run_in"}
+STARTS_HERS = re.compile(r"(?i)(and|then|now|suddenly|meanwhile|but|so|here|enter|look)\b")     # "And now the laptop..." = she tells it
+TELLING = re.compile(r"(?i)(a|an|the|my|oh,? no|somebody|someone)\b")          # "The front door burst open." too, unless it's quoted
+QUOTED = r"""(?i)^["\u201c'\u2018](.+)["\u201d'\u2019]\s*,?\s*(%s)\s+([a-z]+)\b(.*)$"""      # "Blast!" Uncle yells
+TELLS = r"""(?i)^(%s)\s+([a-z]+)\s*[,:]?\s*["\u201c]([^"\u201d]+)["\u201d]?(.*)$"""             # Aunt says "Toast only!" ...
+
+
+def own_words(lines, her="", people=()):
+    """What someone on stage says gets their name in front: a line without one is hers, so she took their lines (2026-12-16:
+    "[+friend enter] Seriously? Fighting over Cheese Puffs?", every "Name: ..." copied from the instructions was
+    dropped). people: the co-stars' names. A quote of somebody who isn't on stage stays hers."""
+    from actors import FEMALE_NAMES, MALE_NAMES
+    from direct_lines import cast_kind
+
+    def slug(w):
+        return re.sub(r"[^a-z0-9]+", "_", w.lower()).strip("_")
+
+    def title(who):
+        return who.replace("_", " ").title()
+
+    def arrivals(head):
+        return [(m.group(1).lower(), m.group(2).split()) for m in re.finditer(r"\+([a-z][\w-]*)([^,\]]*)", head, re.I)]
+
+    labels = {slug(m.group(1)) for ln in lines for m in [re.match(r"([A-Za-z][\w' ]{0,30}):\s", _BRACKETS.match(ln).group(2))] if m}
+    cast = {w for ln in lines for w, _ in arrivals(_BRACKETS.match(ln).group(1))}
+    persons = ({slug(p) for p in people} | (labels & cast) | {
+        w for w in cast if w in FEMALE_NAMES | MALE_NAMES or cast_kind(w) == "person"}) - PLACEHOLDERS - {slug(her)}
+    called = "|".join(sorted((re.escape(title(w)) for w in persons | {"name"}), key=len, reverse=True))
+    todo = []
+    for ln in lines:                     # "Grandma! No glitter. Grandma: It's festive!" - two people in one line
+        head, said = _BRACKETS.match(ln).groups()
+        parts = re.split(rf"""(?<=[.!?\u2026"\u201d])\s+(?=(?:{called}):\s)""", said)
+        todo += [(head, parts[0])] + [("", p) for p in parts[1:]]
+    out, stage = [], []
+    for i, (head, said) in enumerate(todo):
+        after = ""
+        # a name nobody knows ("+remy") is a person when the whole line is a quote or calls her by name
+        talks = re.match(r"""["\u201c][^"\u201c\u201d]*["\u201d]$""", said) or her and re.search(rf"(?i)\b{re.escape(her)}\b", said)
+        came = [w for w, v in arrivals(head) if (w in persons or talks and w not in PLACEHOLDERS | {slug(her)})
+                and not set(v) - ARRIVE_WORDS]
+        stage += [w for w in came if w not in stage]
+        stage = [w for w in stage if (w, "exit") not in [(a, (v or [""])[0]) for a, v in arrivals(head)]]
+        m = re.match(r"([A-Za-z][\w' ]{0,30}):\s+(.*)$", said)
+        if m and m.group(1).lower() in PLACEHOLDERS and (came or stage) and not re.search(r"\+name\b", head, re.I):
+            said = f"{title((came or stage)[-1])}: " + re.sub(r"^\([^()]*\)\s*", "", m.group(2))
+        elif m:
+            stage += [w for w in [slug(m.group(1))] if w in persons and w not in stage]
+        elif said and stage and said[0] != "(":          # (a stage note)
+            who = "|".join([re.escape(title(w)) for w in stage] + (["he", "she"] if len(came) == 1 else []))
+            q, t = re.match(QUOTED % who, said), re.match(TELLS % who, said)
+            name, words = "", said
+            if q and q.group(3).lower() in LABEL_VERBS:
+                name, words = q.group(2), q.group(1)
+            elif t and t.group(2).lower() in LABEL_VERBS and not re.search(r"\b(I|my|me)\b", t.group(4)):
+                name, words = t.group(1), t.group(3)
+            elif i and len(came) == 1 and not re.search(r"\b(cutaway|cut|show)\s*:", head):
+                # "Lost it, fam!" - a bus ticket, just like that. = their words, then her reaction to them
+                both = re.match(r"""(["\u201c][^"\u201c\u201d]+["\u201d])\s*(?:[-\u2013\u2014]\s*(?=\w)|(?=[A-Z]))(.+)$""", said)
+                said, after = both.groups() if both else (said, "")
+                quoted = re.match(r"""["\u201c].*["\u201d]$""", said)
+                about = "|".join(re.escape(w) for w in came[0].split("_"))
+                hers = re.search(rf"(?i)\b(?:(?:{about})(?:ie|s)?|he|she|him|his)\b", said) or STARTS_HERS.match(said)
+                to_her = her and re.search(rf"(?i)\b{re.escape(her)}\b", said)
+                spoken = ":" in said and SPOKEN_LABEL.match(said.split(":")[0])
+                hers = hers or not quoted and not to_her and TELLING.match(said)
+                if not hers and not spoken and (to_her or not re.search(r"(?i)\bnya", said)):
+                    name, words = title(came[0]), re.sub(r"""^["\u201c](.*)["\u201d]$""", r"\1", said)
+                elif both:
+                    said, after = both.string, ""
+            if name:
+                name = title(came[0]) if name.lower() in ("he", "she") else name.title()
+                print(f"  [writer] {name} says it, not her: {words[:60]}")
+                said = f"{name}: {words.strip().rstrip(',')}"
+        out.append(f"{head} {said}".strip() if head else said)
+        if after:
+            out.append(after[0].upper() + after[1:])
+    return out
+
+
+def tidy_glitches(lines, her="", people=()):
     """Slips seen in the overnight scripts (2026-12-15), fixed before the rest of the cleanup:
     - a chat-style "> " before the words ("[+pip enter] > Pip gasped: ...")
     - a stage note in round brackets as the whole line ("[+barnaby enter] (that dumb dog)") or at its start
     - "Name:" / "+name" left in from the writer's instructions ("[+name enter] Name: Director! ...") -> the line goes
     - "nya" glued to a word ("cold doornya!") -> "door, nya"
     - someone brought on, then "Barnaby bark One, two!" (their name, a verb, their words) -> "Barnaby: One, two!"."""
+    lines = own_words(lines, her, people)
     cast = set()
     for ln in lines:
         cast |= {m.lower() for m in re.findall(r"\+([a-z][\w-]*)", ln, re.I)}
@@ -604,7 +692,7 @@ def tidy_glitches(lines, her=""):
     return out
 
 
-def tidy_writer_lines(lines, character=None):
+def tidy_writer_lines(lines, character=None, people=()):
     """The AI writer's lines, tidied: only known words in the brackets (typos of camera names mapped), directions
     taken out of the spoken words (+name verb into the brackets), stray quotes, "the X says" tails, empty lines and
     lines that narrate her in the third person dropped. Returns (lines, how many lines needed fixing or went)."""
@@ -622,7 +710,7 @@ def tidy_writer_lines(lines, character=None):
     third = re.compile(rf"^(?:{re.escape(name)}\s+(?!is\b|was\b|and\b|or\b)[a-z]+(?:s|ed)?|(?:the catgirl|our catgirl|she)"
                        rf"\s+[a-z]+s)\b", re.I) if name else re.compile(r"^(?:the catgirl|our catgirl)\s+[a-z]+s\b", re.I)
     out, bad, carry = [], 0, []
-    lines = tidy_glitches(lines, name)
+    lines = tidy_glitches(lines, name, people)
     for raw in lines:
         if is_hate(raw) or is_explicit(raw):              # never said, whatever the joke around it
             print(f"  [writer] dropped a line with {'a hate slogan' if is_hate(raw) else 'explicit content'}: {raw[:60]}")
