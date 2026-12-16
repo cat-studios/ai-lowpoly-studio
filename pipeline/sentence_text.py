@@ -313,8 +313,9 @@ def plan(shots, timing, res, font, small, lead_default, boxes=(), clean=lambda w
         if not items:
             continue
         is_turn = n == turn
+        pictured = any(s.get("visual_on") for s in shots[ln["shots"][0]:ln["shots"][1] + 1])      # a picture is its big thing
         rs = roles([w["text"] for w in items], small, turn=is_turn,
-                   allow_big=is_turn or not (last_big and len(items) < 6))
+                   allow_big=not pictured and (is_turn or not (last_big and len(items) < 6)))
         last_big = any(r in ("big", "stamp") for r in rs)
         for w, r in zip(items, rs):
             w["role"] = r

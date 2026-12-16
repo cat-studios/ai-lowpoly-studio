@@ -1129,9 +1129,16 @@ def _bulge(x, y):
     return (x * f + 1) / 2, (y * f + 1) / 2
 
 
+def _steps(boxes, fps):
+    """(the moments boxes were measured at, seconds a box counts either way: it moves on between two)."""
+    steps = sorted({b[0] for b in boxes})
+    return steps, max([y - x for x, y in zip(steps, steps[1:])], default=0) + 1 / fps
+
+
 def text_boxes(ep, shots, timing):
     """What the "build" words keep clear of: [(from, to, left, ear top, forehead top, right, chin)] in seconds and shares
-    of the frame. Every face Blender measured; the shots of an older render go by their camera (FACE_AT)."""
+    of the frame. Every face Blender measured; the shots of an older render go by their camera (FACE_AT). A picture on
+    cue too (its ear top = its top, so it never counts as a head)."""
     import desktop
     import phone
     fps, out, low = timing["fps"], [], low_text_shots(ep, shots, timing)
@@ -1158,20 +1165,21 @@ def text_boxes(ep, shots, timing):
         cut = bool(s.get("cutaway") or any(e.get("cutaway") for e in s.get("events") or []))
         if "face" in tm:
             faces = [(fr / fps, *box) for pts in tm["face"].values() for fr, *box in pts]
-            steps = sorted({f[0] for f in faces})
-            near = max([y - x for x, y in zip(steps, steps[1:])], default=0) + 1 / fps      # a head moves on between two
+            steps, near = _steps(faces, fps)
         else:
             ears, top, chin = FACE_AT.get(s.get("camera"), FACE_AT["closeup"])
             down = 0.27 if s.get("action") in SITS or s.get("seat") else 0
             faces, steps, near = [] if cut else [(0.0, 0.0, ears, top, 1.0, chin + down)], [0.0], b - a
         if cut and not faces:
             full(SUBJECT_AT[1], SUBJECT_AT[4])
-        for t, l, ears, top, r, chin in faces:
+        pics = [(fr / fps, l, top, top, r, end) for fr, l, top, r, end in (tm.get("visual") or {}).get("boxes") or []]
+        seen = [(f, steps, near, True) for f in faces] + [(p, *_steps(pics, fps), False) for p in pics]
+        for (t, l, ears, top, r, chin), steps, near, head in seen:
             if s.get("camera") == "fisheye":
                 pts = [_bulge(x, y) for x in (l, (l + r) / 2, r) for y in (top, (top + chin) / 2, chin)]
                 l, r = min(p[0] for p in pts), max(p[0] for p in pts)
                 top, chin = min(p[1] for p in pts), max(p[1] for p in pts)
-                ears = min(top, *(_bulge(x, ears)[1] for x in (l, 0.5, r)))
+                ears = min(top, *(_bulge(x, ears)[1] for x in (l, 0.5, r))) if head else top
             if window:                                  # the picture is shrunk into the window, which may be dragged
                 l, r = (desktop.WIN_X + desktop.WIN_W * v for v in (l, r))
                 ears, top, chin = (desktop.WIN_Y + desktop.WIN_H * v for v in (ears, top, chin))
@@ -1179,8 +1187,8 @@ def text_boxes(ep, shots, timing):
                     r, chin = r + desktop.DRAG[0], chin + desktop.DRAG[1]
             dx, dy = FACE_GAP
             end = b if t == steps[-1] else min(b, a + t + near)      # (a held last frame: the copy without the keyword)
-            out.append((max(a, a + t - near), end, l - dx, min(ears, top) - 1.5 * dy - (0.1 if heads else 0),
-                        top - dy, r + dx, chin + dy))
+            out.append((max(a, a + t - near), end, l - dx,
+                        min(ears, top) - 1.5 * dy - (0.1 if heads else 0) if head else top - dy, top - dy, r + dx, chin + dy))
     return out
 
 
@@ -2673,7 +2681,10 @@ def write_storyboard(ep, timing, frames_dir, out_dir):
     for i, (shot, tm) in enumerate(zip(ep["shots"], timing["shots"])):
         if not tm:
             continue
-        f = tm["f0"] + max(0, tm["n"] // 2)
+        k, on = tm["n"] // 2, shot.get("visual_on") or {}
+        if on.get("pop"):                                  # its picture is up by then, popped in
+            k = min(max(k, math.ceil((on["t0"] + 0.25) * timing["fps"])), tm["n"] - 1)
+        f = tm["f0"] + max(0, k)
         src = frames_dir / f"f_{f:04d}.png"
         if not src.exists():
             have = sorted(frames_dir.glob("f_*.png"))
@@ -2803,6 +2814,43 @@ def hold_falls(shots):
         last = line is None or i + 1 == len(shots) or shots[i + 1].get("beat_group") != line
         if last and 0 < run < TRIP_S:
             s["duration"] = round(dur + TRIP_S - run, 3)
+
+
+def make_visuals(ep, ep_path=None, log=print):
+    """Pictures on cue (visuals.py): drawn or found again, and when each is seen. A found file goes back into the episode at
+    ep_path (None = don't), with the kind it turned out to be, so the next render and the editor have it."""
+    shots = ep["shots"]
+    had = [(s, dict(s["visual"])) for s in shots if s.get("visual") and isinstance(s["visual"], dict)]
+    for s in shots:
+        if "visual" in s and not isinstance(s["visual"], dict):
+            del s["visual"]
+    if not had:
+        return
+    import visuals
+    report(0.29, "Getting the pictures ready")
+    visuals.prepare(ep, log)
+    visuals.set_times(shots)
+    # by what it shows, never by index (her room's shot moves them all, the user may be editing); the one sentence a picture
+    # was refused for must not get it from another: then neither is written, the list of pictures still knows it
+    what = lambda v: json.dumps([v.get(k) for k in ("kind", "subject", "word", "file")])      # noqa: E731
+    found = {}
+    for s, was in had:
+        now = s.get("visual") or {}
+        found.setdefault(what(was), set()).add((now.get("kind"), now.get("file")))
+    new = {k: next(iter(v)) for k, v in found.items() if len(v) == 1 and next(iter(v))[1] not in (None, json.loads(k)[3])}
+    if not ep_path or not new:
+        return
+    try:
+        disk, wrote = json.loads(Path(ep_path).read_text(encoding="utf-8-sig")), False
+        for s in disk["shots"]:
+            v = s.get("visual")
+            if isinstance(v, dict) and what(v) in new:
+                v["kind"], v["file"] = new[what(v)]
+                wrote = True
+        if wrote:
+            S.write_json(ep_path, disk)
+    except Exception as exc:
+        log(f"  (couldn't save the pictures into the episode: {exc})")
 
 
 def segments(ep):
@@ -3351,6 +3399,7 @@ def main():
         shot["duration"] = max(float(shot.get("duration", 2.0)), AUDIO_LEAD + talk + TAIL_PAD) + intro + outro + extra
     share_mouth(ep["shots"], wavs, groups)
     hold_falls(ep["shots"])
+    make_visuals(ep, None if args.preview or args.no_keyword or args.no_render or args.redo_shots else args.episode)
     ep["audio_lead"] = AUDIO_LEAD
     wavs += [(f"r{i}", w) for i, (w, _) in sorted(react.items())]       # her reactions go into the voice mix
     resolved = build / "resolved.json"
@@ -3417,7 +3466,7 @@ def main():
                 tm = json.loads((seg_dir / "timing.json").read_text(encoding="utf-8-sig"))   # finished before the stop
                 for k, i in enumerate(idxs):
                     merged["shots"][i] = {"f0": tm["shots"][k]["f0"] + offset, "n": tm["shots"][k]["n"], "set": sid}
-                    merged["shots"][i].update({h: tm["shots"][k][h] for h in ("head", "face", "land") if h in tm["shots"][k]})
+                    merged["shots"][i].update({h: tm["shots"][k][h] for h in ("head", "face", "land", "visual") if h in tm["shots"][k]})
                 merged["fps"] = tm["fps"]
                 offset += tm["total_frames"]
                 print(f"  scene {gi + 1}/{len(segs)}: {sid} - already rendered before the stop")
@@ -3461,7 +3510,7 @@ def main():
                 merged["shots"][i] = {"f0": tm["shots"][k]["f0"] + offset, "n": tm["shots"][k]["n"], "set": sid,
                                       "scene": gi, "lf0": tm["shots"][k]["f0"]}   # where it is in scene<gi>/scene.blend
                 # where heads and faces are on screen, landings (relative frames: no offset)
-                merged["shots"][i].update({h: tm["shots"][k][h] for h in ("head", "face", "land") if h in tm["shots"][k]})
+                merged["shots"][i].update({h: tm["shots"][k][h] for h in ("head", "face", "land", "visual") if h in tm["shots"][k]})
             merged["fps"] = tm["fps"]
             offset += tm["total_frames"]
             print(f"  scene {gi + 1}/{len(segs)}: {sid} ({tm['total_frames']} frames)")
