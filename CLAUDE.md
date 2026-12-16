@@ -339,8 +339,8 @@ python -m unittest discover tests                 # before every push
   `idle` first: a run starts from the T-pose). Motion towards the lens doesn't show; two hands at chest / face read as crossed.
 - Pose channels: arms (`arm raise rot elbow`), `nod turn twist`, `roll lift pitch`, `knees_in legs_side`, `wristL/R`; fingers by
   `HAND_SHAPES` (her rig HAS finger bones; older notes saying no are wrong). The elbow only bends forward.
-- `idle` = `a_stand`: everyone bounces, she sways on her happy lines; one answer a line (`_dance`). Plain `a_idle`: seated, off the
-  ground, sad / scared / angry, close cameras, calm / deadpan kinds, `SERIOUS` titles, big events.
+- `idle` = `a_stand`: everyone bounces, she sways on her happy lines; one answer a line (`_dance`), smaller in close-ups and calm
+  kinds (`_dance_size`). Plain `a_idle`: seated, in the air, sad / scared / angry, macro / selfie, `SERIOUS`, big events.
 - Life: `Smoother` springs (`ease_arms`: arms crossfade), `windup`, `glances`, `stress_beats`, blinks, lip sync: size from loudness
   (`mouth_track` -> shot `mouth`), shape from word times (`mouth_at`, `talk_mouth`), hair / skirt / bust (`blender_springs`),
   listeners look at the speaker.

@@ -17,9 +17,10 @@ import autopick  # noqa: E402
 import templates  # noqa: E402
 
 FPS = 30
+TREE = ast.parse((ROOT / "pipeline" / "blender_build.py").read_text(encoding="utf-8"))
 WANT = {"clamp", "smooth", "lerp", "default_pose", "wob", "vary", "bend", "arm", "put", "a_idle", "leg_ik", "_idle_beat", "rest",
         "a_idle_bounce", "a_idle_sway", "SKIRT_HANDS", "speaker_of", "PRIMARY", "ANIM_EXPR", "STILL_CAMS", "STILL_FACES",
-        "_still_video", "_dance", "a_stand"}
+        "CLOSE_CAMS", "CLOSE_SIZE", "CALM_SIZE", "SIZE_EASE", "_video_size", "_dance", "_dance_size", "a_stand"}
 
 
 def build(shots, ep=None, near=(), held=()):
@@ -27,24 +28,27 @@ def build(shots, ep=None, near=(), held=()):
     def name(n):
         return n.name if isinstance(n, ast.FunctionDef) else n.targets[0].id if isinstance(n, ast.Assign) \
             and isinstance(n.targets[0], ast.Name) else ""
-    tree = ast.parse((ROOT / "pipeline" / "blender_build.py").read_text(encoding="utf-8"))
     ns = {"bisect": bisect, "math": math, "re": re, "random": random, "animlib": animlib, "FPS": FPS, "Vector": tuple, "EP": ep or {}, "SHOTS": shots,
           "shot_info": [{"f0": 1 + 60 * i, "n": 60} for i in range(len(shots))], "HELD": set(held), "_DANCE": {},
           "_in_the_way": lambda who: lambda s: list(near) if s["shot"] == len(shots) - 1 else [],
           "TRACKS": {"main": {"segs": [{"shot": i, "p0": spot(0.0)} for i in range(len(shots))]}}}
-    exec(compile(ast.Module([n for n in tree.body if name(n) in WANT], []), "blender_build", "exec"), ns)
+    exec(compile(ast.Module([n for n in TREE.body if name(n) in WANT], []), "blender_build", "exec"), ns)
     return ns
 
 
-def dance(shots, si=0, who="main", ep=None, near=(), held=(), **seg):
-    """Which dance `who` does in shot si: "bounce", "sway" or "" (plain standing)."""
+def dance_at(shots, si=0, who="main", ep=None, near=(), held=(), t=1.0, **seg):
+    """(dance, size) `who` does in shot si: "bounce", "sway" or "" (plain standing)."""
     ns, did = build(shots, ep, near, held), []
-    ns["a_idle_bounce"] = lambda *a: did.append("bounce")
-    ns["a_idle_sway"] = lambda *a: did.append("sway")
-    ns["a_idle"] = lambda *a: did.append("")
+    ns["a_idle_bounce"] = lambda p, t, T, seg, size=1.0: did.append(("bounce", round(size, 3)))
+    ns["a_idle_sway"] = lambda p, t, T, seg, size=1.0: did.append(("sway", round(size, 3)))
+    ns["a_idle"] = lambda *a: did.append(("", 0.0))
     seg = {"f0": 1 + 60 * si, "p0": spot(0.0), "shot": si, "who": who, "a": {}, **seg}
-    ns["a_stand"]({}, 0.5, 2.0, seg)
+    ns["a_stand"]({}, t, 2.0, seg)
     return did[0]
+
+
+def dance(*a, **kw):
+    return dance_at(*a, **kw)[0]
 
 
 def spot(x):
@@ -69,34 +73,60 @@ class Chooser(unittest.TestCase):
             self.assertEqual(dance([shot(expression=e)]), "", e)
             self.assertEqual(dance([shot(expression=e)], who=None), "", e)
         self.assertEqual(dance([shot(action="sad")]), "")
-        for c in ("closeup", "macro", "dramatic", "selfie", "pov"):
-            self.assertEqual(dance([shot(camera=c, expression="happy")]), "", c)
-        self.assertEqual(dance([shot(deadpan=True)]), "")
         self.assertEqual(dance([shot(big="meteor")]), "")
         self.assertEqual(dance([shot()], a={"_seat": 0.5}), "")
         self.assertEqual(dance([shot()], alt0=2.0, alt1=2.0), "")
         self.assertEqual(dance([shot()], alt0=0.0, alt1=2.0), "")
         self.assertEqual(dance([shot()], ep={"set_recipe": {"air": True}}), "")
 
-    def test_serious_videos(self):
+    def test_close_cameras_dance_small(self):
+        for c in ("closeup", "dramatic", "pov"):
+            self.assertEqual(dance_at([shot(camera=c, expression="happy")]), ("sway", NS["CLOSE_SIZE"]), c)
+        for c in ("macro", "selfie"):
+            self.assertEqual(dance([shot(camera=c)]), "", c)
+        self.assertEqual(dance_at([shot(camera="closeup", deadpan=True)]), ("bounce", NS["CLOSE_SIZE"]))
+        self.assertEqual(dance_at([shot(camera="closeup", expression="sad")])[0], "")
+
+    def test_calm_kinds_bounce_at_half_size(self):
         for kind in templates.TEMPLATES:
-            want = "" if kind in ("deep_theory", "fake_lore") else "bounce"
-            self.assertEqual(dance([shot()], ep={"template": kind}), want, kind)
-        self.assertEqual(dance([shot()], ep={"title": "Why did the plague spread?"}), "")
+            calm = kind in ("deep_theory", "fake_lore")
+            for e in ("neutral", "happy"):
+                want = ("bounce", NS["CALM_SIZE"]) if calm else ("sway" if e == "happy" else "bounce", 1.0)
+                self.assertEqual(dance_at([shot(expression=e)], ep={"template": kind}), want, kind)
+        self.assertEqual(dance_at([shot(camera="closeup")], ep={"template": "fake_lore"}), ("bounce", NS["CLOSE_SIZE"]))
+
+    def test_serious_titles_stand_still_unless_the_kind_jokes(self):
+        for title in ("Why did the plague spread?", "How Heavy Does a Nuclear Burger Actually Taste?"):
+            self.assertEqual(dance([shot()], ep={"title": title}), "")
+            self.assertEqual(dance([shot()], ep={"title": title, "template": "how_it_works"}), "")
+            for kind in (*templates.MADE_UP, "cosy_explainer"):
+                self.assertEqual(dance([shot()], ep={"title": title, "template": kind}), "bounce", kind)
         self.assertEqual(dance([shot()], ep={"title": "Why do cats purr?"}), "bounce")
 
     def test_one_dance_a_line(self):
         close = [shot(), shot(camera="closeup"), shot()]
-        self.assertEqual([dance(close, i) for i in range(3)], ["", "", ""])
+        self.assertEqual([dance_at(close, i) for i in range(3)], [("bounce", 1.0), ("bounce", NS["CLOSE_SIZE"]), ("bounce", 1.0)])
+        sad = [shot(), shot(expression="sad"), shot()]
+        self.assertEqual([dance(sad, i) for i in range(3)], [""] * 3)
         mixed = [shot(expression="happy"), shot(expression="wink"), shot(beat_group=2)]
         self.assertEqual([dance(mixed, i) for i in range(3)], ["sway", "sway", "bounce"])
-        alone = [shot(beat_group=None, camera="closeup"), shot(beat_group=None)]
+        alone = [shot(beat_group=None, expression="sad"), shot(beat_group=None)]
         self.assertEqual([dance(alone, i) for i in range(2)], ["", "bounce"])
+
+    def test_the_size_eases_inside_a_line(self):
+        for cam in ("closeup", *NS["STILL_CAMS"]):
+            line = [shot(), shot(camera=cam), shot()]
+            sizes = [dance_at(line, i, t=k / FPS)[1] for i in range(3) for k in range(60)]
+            self.assertEqual(sizes[59], 1.0)
+            self.assertLess(sizes[119], 0.34)
+            self.assertLess(max(abs(a - b) for a, b in zip(sizes, sizes[1:])), 0.13, cam)
+        cut = [shot(), shot(camera="closeup", beat_group=2)]
+        self.assertEqual(dance_at(cut, 1, t=0.0)[1], NS["CLOSE_SIZE"])           # a new line starts at its own size
 
     def test_a_guests_long_wait_follows_the_lines(self):
         shots = [shot(), shot(beat_group=2, expression="sad"), shot(beat_group=3)]
         ns, did = build(shots), []
-        ns["a_idle_bounce"], ns["a_idle"] = (lambda *a: did.append("bounce")), (lambda *a: did.append(""))
+        ns["a_idle_bounce"], ns["a_idle"] = (lambda *a, **k: did.append("bounce")), (lambda *a: did.append(""))
         for t in (1.0, 3.0, 5.0):
             ns["a_stand"]({}, t, 6.0, {"f0": 1, "p0": spot(0.0), "a": {}})
         self.assertEqual(did, ["bounce", "", "bounce"])
@@ -108,18 +138,32 @@ class Chooser(unittest.TestCase):
         self.assertEqual(dance(happy, held=[0]), "bounce")
         self.assertEqual([dance(happy * 2, i, near=[(0.72, 0.0, 0.3)]) for i in (0, 1)], ["bounce"] * 2)     # comes mid-line
 
+    def test_someone_she_hugged_is_near_until_they_move_or_leave(self):
+        def near(*later):
+            shots = [shot(events=[{"who": "harry", "do": "hug"}]), *[shot(events=e) for e in later]]
+            fn = [n for n in TREE.body if isinstance(n, ast.FunctionDef) and n.name == "_in_the_way"]
+            ns = {"OBST": [], "SHOTS": shots, "PRIMARY": "main", "hug_spot": lambda q: spot(q.x + 0.3),
+                  "_primary_pos_at": lambda si: spot(0.5), "TRACKS": {}}
+            exec(compile(ast.Module(fn, []), "blender_build", "exec"), ns)
+            return ns["_in_the_way"]("main")({"shot": len(shots) - 1})
+        self.assertEqual(near(), [(0.8, 0.0, 0.45)])
+        self.assertEqual(near([], [{"who": "harry", "do": "shake"}]), [(0.8, 0.0, 0.45)])
+        for do in ("exit", "vanish", "walk_to", "run_to", "sneak_to"):
+            self.assertEqual(near([{"who": "harry", "do": do}]), [], do)
+        self.assertEqual(near([{"who": "harry", "do": "walk_to", "to": [2, 1]}]), [(2.0, 1.0, 0.45)])
+
 
 NS = build([shot(), shot(), shot(beat_group=2)])
 CHANNELS = [c for c, v in NS["default_pose"]().items() if isinstance(v, float)]
 DANCES = ("idle_bounce", "idle_sway")
 
 
-def poses(name, seconds=20, x=0.0, f0=1, si=0):
-    seg = {"f0": f0, "p0": spot(x), "shot": si}
+def poses(name, seconds=20, x=0.0, f0=1, si=0, who="main", size=1.0):
+    seg = {"f0": f0, "p0": spot(x), "shot": si, "who": who}
     out = []
     for k in range(int(seconds * FPS)):
         p = NS["default_pose"]()
-        NS["a_" + name](p, k / FPS, seconds, seg)
+        NS["a_" + name](p, k / FPS, seconds, seg, size)
         out.append(p)
     return out
 
@@ -148,10 +192,26 @@ class Dances(unittest.TestCase):
                 other = [p["sway"] + p["twist"] for p in poses(n, x=x)]
                 self.assertGreater(max(abs(a - b) for a, b in zip(me, other)), 0.06, f"{n} {x}")
 
+    def test_two_people_drift_apart(self):
+        """No mirror: their beats drift by half a beat or more within ten seconds, whoever stands where."""
+        def beat(who, x, t):
+            return NS["_idle_beat"](t, {"f0": 1, "p0": spot(x), "shot": 0, "who": who}, 2.1)[1]
+        for x in (0.3, 0.8, 1.3, -1.3, 2.0, -2.0):
+            gap = [beat("main", 0.0, t) - beat("mom", x, t) for t in (0.0, 10.0)]
+            self.assertGreater(abs(gap[1] - gap[0]), math.pi, x)
+
+    def test_small_is_the_same_dance_smaller(self):
+        for n in DANCES:
+            whole, small = poses(n), poses(n, size=0.33)
+            for c in ("shift", "sway", "twist", "tilt"):
+                span = [max(p[c] for p in ps) - min(p[c] for p in ps) for ps in (whole, small)]
+                self.assertLessEqual(span[1], span[0], f"{n} {c}")
+            self.assertLess(max(abs(p["twist"]) for p in small), 0.4 * max(abs(p["twist"]) for p in whole), n)
+
     def test_feet_stay_on_the_floor(self):
         thigh, shin, ball = 0.4, 0.38, 0.13
-        for n in DANCES:
-            for p in poses(n):
+        for n, size in ((n, size) for n in DANCES for size in (1.0, 0.5, 0.33)):
+            for p in poses(n, size=size):
                 NS["leg_ik"](p, thigh, shin)
                 both, low = min(p["toesL"], p["toesR"]), []
                 for s in "LR":
@@ -167,7 +227,7 @@ class Dances(unittest.TestCase):
             NS["rest"](p, 1.0, 4.0, {"f0": 1, "p0": spot(0.0), "shot": 0, "a": {}}, k)
             return p
         calm, half, free = at(1.0), at(0.5), at(0.0)
-        plain, whole = NS["default_pose"](), poses("idle_bounce", 2)[30]
+        plain, whole = NS["default_pose"](), poses("idle_bounce", 2, who=None)[30]
         NS["a_idle"](plain, 1.0, 4.0, {"f0": 1, "p0": spot(0.0), "shot": 0})
         for c in CHANNELS:
             self.assertAlmostEqual(calm[c], plain[c], msg=c)

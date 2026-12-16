@@ -1263,20 +1263,25 @@ def a_idle(p, t, T, seg):
 
 
 def _idle_beat(t, seg, per):
-    """(video clock, phase, size) of a dancing idle. The clock and the phase run on through every cut; the tempo, the
-    start and a slow drift come from where they stand (nobody in lockstep), the size from the line."""
+    """(video clock, phase, size) of a dancing idle. The clock and the phase run on through every cut; the
+    start and a slow drift come from where they stand, the size from the line. Everyone else is clearly slower or
+    faster than she is: at nearly her tempo, she and a co-star swayed like a mirror image for a whole line."""
     t = (seg["f0"] - 1) / FPS + t - seg.get("_t0", 0.0)
     r = random.Random(f"{seg['p0'].x:.1f}|{seg['p0'].y:.1f}")
-    ph = math.tau * (r.random() + t / per * (0.94 + 0.12 * r.random()))
+    start, pace = r.random(), 0.97 + 0.06 * r.random()
+    if seg.get("who") != PRIMARY:
+        pace *= r.choice((0.82, 1.18))
+    ph = math.tau * (start + t / per * pace)
     return t, ph + 0.4 * wob(t, 0.5, ph=math.tau * r.random()), 0.85 + 0.3 * vary(seg)[3]
 
 
 # "A cute little dance so people are not standing still" (the user, 2026-12-16; picked from three on 2026-12-17).
-def a_idle_bounce(p, t, T, seg):
+def a_idle_bounce(p, t, T, seg, size=1.0):
     """Weight from foot to foot with a soft dip in between, shoulders against the hips, loose arms swinging late."""
     a_idle(p, t, T, seg)
     p["flat_feet"] = 1.0
     _, ph, k = _idle_beat(t, seg, 2.1)
+    k *= size
     s = math.sin(ph) * (1.3 - 0.3 * math.sin(ph) ** 2) * k        # stays a moment on each foot
     p["shift"] += 0.045 * s
     p["bob"] -= 0.02 * math.cos(ph) ** 2 * k
@@ -1294,11 +1299,12 @@ def a_idle_bounce(p, t, T, seg):
     p["raiseR"] += 0.04 - 0.04 * swing
 
 
-def a_idle_sway(p, t, T, seg):
+def a_idle_sway(p, t, T, seg, size=1.0):
     """Little penguin hands beside the skirt, turning slowly left and right, up on the toes at each end."""
     a_idle(p, t, T, seg)
     p["flat_feet"] = 1.0
     _, ph, k = _idle_beat(t, seg, 2.3)
+    k *= size
     s = math.sin(ph) * (1.3 - 0.3 * math.sin(ph) ** 2) * k
     put(p, {**arm("R", SKIRT_HANDS), **arm("L", SKIRT_HANDS), "wristL": 0.7, "wristR": 0.7}, 1.0)
     p["armL"] += 0.1 * math.sin(ph - 0.8) * k                     # the arms trail the turn
@@ -1307,39 +1313,58 @@ def a_idle_sway(p, t, T, seg):
     p["turn"] -= 0.18 * s                                         # the face stays with you
     p["tilt"] += 0.08 * s
     p["shift"] += 0.015 * s
-    p["toesL"] = p["toesR"] = 0.3 * smooth((abs(math.sin(ph)) - 0.55) / 0.45)
+    p["toesL"] = p["toesR"] = 0.3 * size * smooth((abs(math.sin(ph)) - 0.55) / 0.45)
 
 
 SKIRT_HANDS = (0.04, 0.36, 0.0, 0.0)
-STILL_CAMS = {"closeup", "macro", "dramatic", "selfie", "pov"}       # so close that the head would drift about the frame
+CLOSE_CAMS = {"closeup", "dramatic", "pov"}
+CLOSE_SIZE = 0.33         # the share of the dance these cameras get: at full size the head drifts about the frame
+STILL_CAMS = {"macro", "selfie"}      # ... but here even that rocks the room behind her eyes, or her phone hand in the frame
+CALM_SIZE = 0.5           # calm and deadpan kinds: alive, but not cheerful (the user's ruling, 2026-12-17: never standing still)
+SIZE_EASE = 0.5           # seconds from one size to the next inside a line (the camera may glide there, not cut)
 STILL_FACES = {"sad", "scared", "angry"}
 
 
-def _still_video():
-    """Nobody dances in a set without ground, in a calm or deadpan kind of video, or about a war or an illness."""
+def _video_size():
+    """The whole video's share of the dance: none in a set without ground or about a war or an illness - unless the
+    kind jokes ("How heavy does a nuclear burger taste?") - and CALM_SIZE for a calm or deadpan kind."""
     import autopick
     import templates
-    tone = (templates.TEMPLATES.get(EP.get("template") or "") or {}).get("tone", "")
-    return bool((EP.get("set_recipe") or {}).get("air") or re.search(r"\b(calm|deadpan)\b", tone)
-                or autopick.SERIOUS.search(EP.get("title") or ""))
+    kind = EP.get("template") or ""
+    tone = (templates.TEMPLATES.get(kind) or {}).get("tone", "")
+    jokes = kind in templates.MADE_UP or "cosy" in tone
+    if (EP.get("set_recipe") or {}).get("air") or not jokes and autopick.SERIOUS.search(EP.get("title") or ""):
+        return 0.0
+    return CALM_SIZE if re.search(r"\b(calm|deadpan)\b", tone) else 1.0
 
 
 def _dance(si):
     """One answer for all beats of shot si's script line: "" (plain standing), "sway" (her happy line) or "bounce"."""
     if "video" not in _DANCE:
-        _DANCE["video"] = _still_video()
+        _DANCE["video"] = _video_size()
     group = SHOTS[si].get("beat_group")
     line = [k for k, s in enumerate(SHOTS) if k == si or group is not None and s.get("beat_group") == group]
     if line[0] not in _DANCE:
         shots, first = [SHOTS[k] for k in line], SHOTS[line[0]]
-        still = _DANCE["video"] or any(
-            s.get("camera") in STILL_CAMS or s.get("deadpan") or s.get("big")
-            or {s.get("expression"), ANIM_EXPR.get(s.get("action"))} & STILL_FACES for s in shots)
-        happy = first.get("expression") == "happy" and speaker_of(first) == PRIMARY and not HELD & set(line) \
+        still = not _DANCE["video"] or any(
+            s.get("big") or {s.get("expression"), ANIM_EXPR.get(s.get("action"))} & STILL_FACES for s in shots)
+        happy = _DANCE["video"] == 1.0 and first.get("expression") == "happy" and speaker_of(first) == PRIMARY \
+            and not HELD & set(line) \
             and not any(math.hypot(x - g["p0"].x, y - g["p0"].y) < r + 0.55          # her arms are wide
                         for g in TRACKS[PRIMARY]["segs"] if g["shot"] in line for x, y, r in _in_the_way(PRIMARY)(g))
         _DANCE[line[0]] = "" if still else "sway" if happy else "bounce"
     return _DANCE[line[0]]
+
+
+def _dance_size(si, fr):
+    """How big shot si's dance is at frame fr: by its camera and the kind of video, eased from the line's shot before."""
+    def own(k):
+        cam = SHOTS[k].get("camera")
+        return 0.0 if cam in STILL_CAMS else min(_DANCE["video"], CLOSE_SIZE if cam in CLOSE_CAMS else 1.0)
+    group, i = SHOTS[si].get("beat_group"), shot_info[si]
+    if not si or group is None or SHOTS[si - 1].get("beat_group") != group:
+        return own(si)
+    return lerp(own(si - 1), own(si), smooth((fr - i["f0"]) / min(i["n"], SIZE_EASE * FPS)))
 
 
 _DANCE = {}
@@ -1353,12 +1378,13 @@ def a_stand(p, t, T, seg):
         how = ""
     else:
         how = _dance(si)
-    if not how:
+    size = _dance_size(si, fr) if how else 0.0
+    if not size:
         a_idle(p, t, T, seg)
     elif how == "sway" and seg.get("who") == PRIMARY:
-        a_idle_sway(p, t, T, seg)
+        a_idle_sway(p, t, T, seg, size)
     else:
-        a_idle_bounce(p, t, T, seg)
+        a_idle_bounce(p, t, T, seg, size)
 
 
 def _trap(u, r=0.22):
@@ -5131,10 +5157,15 @@ def _in_the_way(who):
             if w != who:
                 out += [(q.x, q.y, 0.3) for g in tr["segs"] if g["shot"] == s["shot"] for q in (g["p0"], g["p1"])]
         there = {}
-        for sh in SHOTS[:s["shot"] + 1]:
+        for si, sh in enumerate(SHOTS[:s["shot"] + 1]):
             for e in sh.get("events") or []:
                 if e.get("do") in ("vanish", "exit", "hold"):
                     there.pop(e.get("who"), None)
+                elif e.get("do") == "hug":               # a guest stays within her reach after it (blender_cast)
+                    q = hug_spot(_primary_pos_at(si))
+                    there[e.get("who")] = (q.x, q.y, 0.45)
+                elif e.get("do") in ("walk_to", "run_to", "sneak_to") and not isinstance(e.get("to"), (list, tuple)):
+                    there.pop(e.get("who"), None)        # on to a mark or a spot clear of her
                 elif isinstance(e.get("to"), (list, tuple)) and len(e["to"]) >= 2:
                     there[e.get("who")] = (float(e["to"][0]), float(e["to"][1]), 0.45)
         return out + list(there.values())
