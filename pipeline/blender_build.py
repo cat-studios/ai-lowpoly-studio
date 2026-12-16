@@ -5032,6 +5032,13 @@ if AIR:
 
 
 # --------------------------------------------------------------------------- the rest of the cast
+def in_way(to_sp, to_other, gap):
+    """Seen from the camera (vectors to the speaker and to someone else), the other one covers the speaker."""
+    if to_other.length < 0.05 or to_sp.length < 0.05:
+        return True
+    return to_other.length < to_sp.length * 0.97 and to_sp.angle(to_other) <= gap
+
+
 CAST_TRACKS = {}                           # cast people who speak: where they stand, frame by frame (for the camera)
 if EP.get("cast"):
     import types
@@ -5235,13 +5242,6 @@ FSTOPS = {"closeup": 1.2, "macro": 1.0, "dramatic": 1.2, "fisheye": 2.0, "selfie
           "medium": 1.8, "waist": 1.6, "side": 1.8, "low": 1.8, "high": 2.2, "lead": 1.8, "back": 1.8, "face_off": 1.6,
           "wide": 4.0, "tiny": 8.0, "silhouette": 4.0, "dutch": 1.4, "worm": 1.4, "top": 2.0}
 GLIDE_SHARE = 0.14             # how far it slides: this share of the camera's distance, each way
-def in_way(to_sp, to_other, gap):
-    """Seen from the camera (vectors to the speaker and to someone else), the other one covers the speaker."""
-    if to_other.length < 0.05 or to_sp.length < 0.05:
-        return True
-    return to_other.length < to_sp.length * 0.97 and to_sp.angle(to_other) <= gap
-
-
 # POV: the camera is your head. She leans in over you while she pats you, and part of the way on sad / loving lines;
 # between that it only breathes. The motion runs on over the cuts, so a POV video is one long look.
 POV_NEAR, POV_SOFT = 0.55, 0.15      # how much nearer she gets, as a share of the camera's distance
