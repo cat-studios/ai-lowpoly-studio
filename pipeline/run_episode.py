@@ -8,6 +8,7 @@ ElevenLabs / Windows, cached) -> shot timing -> Blender render (headless, one pa
 -> N64 post filter + captions + audio mix (ffmpeg) -> output/<name>.mp4 + <name>_shots.png
 """
 import argparse
+import array
 import hashlib
 import json
 import math
@@ -352,6 +353,31 @@ def tts(text, out_wav, voice, ffmpeg, cache_dir):
 
 def _norm_word(w):
     return re.sub(r"[^a-z0-9]+", "", w.lower())
+
+
+def mouth_track(wav):
+    """How far her mouth is open (0-100) at every 1/30 s of a take, from its loudness: full on a syllable's peak, a
+    tenth in the dips between syllables, shut where it's silent. [] = not a 16-bit wav (she flaps steadily)."""
+    try:
+        with wave.open(str(wav), "rb") as w:
+            if w.getsampwidth() != 2:
+                return []
+            step = w.getframerate() * w.getnchannels() / 30
+            a = array.array("h", w.readframes(w.getnframes()))
+    except (wave.Error, EOFError, OSError):
+        return []
+    parts = [a[int(k * step):int((k + 1) * step):3] for k in range(int(len(a) / step))]
+    rms = [math.sqrt(sum(x * x for x in p) / len(p)) for p in parts]
+    if not rms or max(rms) < 1:
+        return [0] * len(rms)
+    top = max(sorted(rms)[int(0.95 * len(rms))], 0.3 * max(rms))
+    out = []
+    for k, x in enumerate(rms):
+        near = rms[max(0, k - 4):k + 5]                 # a syllable either side
+        lo, hi = min(near), max(near)
+        sound = min(1.0, max(0.0, (x / top - 0.04) / 0.16))
+        out.append(round(100 * sound * (0.1 + 0.9 * ((x - lo) / (hi - lo) if hi > lo else 1.0) ** 0.45)))
+    return out
 
 
 def word_starts(text, wav, total):
@@ -3311,6 +3337,14 @@ def main():
         shot["talk"] = round(talk, 3)
         shot["lead"] = round(AUDIO_LEAD + intro + extra, 3)
         shot["duration"] = max(float(shot.get("duration", 2.0)), AUDIO_LEAD + talk + TAIL_PAD) + intro + outro + extra
+    for shot in ep["shots"]:
+        shot.pop("mouth", None)
+    for i, wav in wavs:                               # the mouth opens with the sound of the take
+        track, at = mouth_track(wav), 0.0
+        for j in groups[ep["shots"][i]["beat_group"]] if i in grouped else [i]:
+            talk = ep["shots"][j]["talk"]
+            ep["shots"][j]["mouth"] = track[round(at * 30):round((at + talk) * 30) + 1]
+            at += talk
     hold_falls(ep["shots"])
     ep["audio_lead"] = AUDIO_LEAD
     wavs += [(f"r{i}", w) for i, (w, _) in sorted(react.items())]       # her reactions go into the voice mix
@@ -3390,7 +3424,7 @@ def main():
             log = seg_dir / "blender.log"
             label = f"Rendering scene {gi + 1}/{len(segs)}" if multi else "Rendering frames"
             _trace("plan", f"Shots sent to Blender{f' (scene {gi + 1}: {sid})' if multi else ''}",
-                   set=sid, shots=[{k: v for k, v in s.items() if k not in ("word_t",)} for s in sub["shots"]],
+                   set=sid, shots=[{k: v for k, v in s.items() if k not in ("word_t", "mouth")} for s in sub["shots"]],
                    cast=sub.get("cast"), render=f"{sub.get('render_res') or ''} @ {sub.get('fps') or ''} fps")
             bt0 = time.time()
             with log.open("w", encoding="utf-8", errors="replace") as fh, \

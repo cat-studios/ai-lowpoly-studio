@@ -15,6 +15,7 @@ import random
 import re
 import sys
 import types
+import unicodedata
 from pathlib import Path
 from mathutils import Euler, Matrix, Quaternion, Vector
 
@@ -531,6 +532,26 @@ FACE = {
     "eyeroll":   {"Fcl_EYE_Fun": 0.45, "Fcl_BRW_Angry": 0.3, "Fcl_MTH_Down": 0.4},
     "kiss":      {"Fcl_EYE_Close": 1.0, "Fcl_BRW_Joy": 0.5, "Fcl_MTH_Small": 0.7},     # (+ the blush discs)
 }
+OPEN_SMILES = ("Fcl_MTH_Joy", "Fcl_MTH_Sorrow", "Fcl_MTH_Surprised")     # these part her lips by themselves
+# vowel -> mouth shapes: I and E alone hardly part the lips (1 and 6 mm, A 18): the jaw (A) goes down with them
+VOWEL_KEYS = {"A": {"A": 1.0, "O": 0.15}, "E": {"E": 0.4, "A": 0.95}, "I": {"I": 0.35, "A": 0.9}, "O": {"O": 0.95},
+              "U": {"U": 0.5, "A": 0.65}}
+
+
+def talk_mouth(vals, p, tg):
+    """The speaking mouth on top of the face's shape keys `vals`."""
+    vis, amt = p.get("viseme"), p.get("talk_amt") or 0.0
+    if p.get("talking"):
+        for k in OPEN_SMILES:                        # a smile opens and shuts with the words: the lips have to meet
+            if k in vals:
+                vals[k] *= 0.1 + 0.6 * amt
+    for v, w in VOWEL_KEYS[vis or "A"].items():
+        if "Fcl_MTH_" + v in vals:
+            vals["Fcl_MTH_" + v] = w * amt
+    if not vis and "Fcl_MTH_O" in vals:
+        vals["Fcl_MTH_O"] = 0.3 * amt * (1 + math.sin(tg * 5)) / 2
+
+
 EYES_CLOSED_EXPR = {"happy", "wink", "kiss"}   # don't blink over closed "^^" eyes (or the wink's shut eye)
 
 
@@ -747,16 +768,11 @@ class VRoidRig:
             vals["Fcl_EYE_Close"] = 1.0
         if p.get("brow_lift") and "Fcl_BRW_Surprised" in vals:     # a stressed word lifts the brows a little
             vals["Fcl_BRW_Surprised"] = max(vals["Fcl_BRW_Surprised"], p["brow_lift"])
-        vis = p.get("viseme")
-        if vis and "Fcl_MTH_" + vis in vals:                 # the word's own vowel shape (lip sync)
-            vals["Fcl_MTH_" + vis] = max(vals["Fcl_MTH_" + vis], 0.85 * p["talk_amt"])
-        elif p.get("talk_amt") and "Fcl_MTH_A" in vals:
-            vals["Fcl_MTH_A"] = max(vals["Fcl_MTH_A"], 0.9 * p["talk_amt"])
-            if "Fcl_MTH_O" in vals:
-                vals["Fcl_MTH_O"] = 0.3 * p["talk_amt"] * (1 + math.sin(tg * 5)) / 2
+        talk_mouth(vals, p, tg)
         for k, v in vals.items():       # ease between expressions instead of popping (blinks stay quick)
             prev = self.face_now.get(k, v)
-            rate = 0.75 if k == "Fcl_EYE_Close" or k.startswith("Fcl_MTH_") and k[-1] in "AIUEO" else 0.3
+            rate = 0.75 if (k == "Fcl_EYE_Close" or k.startswith("Fcl_MTH_") and k[-1] in "AIUEO"
+                            or k in OPEN_SMILES and p.get("talking")) else 0.3
             v = prev + (v - prev) * rate
             self.face_now[k] = v
             kb = self.keys[k]
@@ -3919,22 +3935,21 @@ VOWEL_SHAPE = {"a": "A", "e": "E", "i": "I", "y": "I", "o": "O", "u": "U", "w": 
 CLOSED = set("mbp")                       # lips together
 
 
-def mouth_at(words, talk_t):
-    """(open 0-1, vowel shape) for the word being said: `words` = [(start, end, word)] from the shot's word times.
-    Each vowel group of the word opens the mouth in its own shape; m / b / p close it; between words it rests."""
-    for s0, s1, w in words:
-        if s0 <= talk_t < s1:
-            letters = [c for c in w.lower() if c.isalpha()] or ["a"]
-            c = letters[min(len(letters) - 1, int((talk_t - s0) / (s1 - s0) * len(letters)))]
-            if c in CLOSED:
-                return 0.08, None
-            shape = VOWEL_SHAPE.get(c)
-            if shape is None:                                  # a consonant: half open, the next vowel's shape
-                i = letters.index(c)
-                shape = next((VOWEL_SHAPE[x] for x in letters[i:] if x in VOWEL_SHAPE), "E")
-                return 0.4, shape
-            return 0.95, shape
-    return 0.0, None
+def mouth_at(words, talk_t, loud=None):
+    """(open 0-1, vowel shape): how far is the voice's own loudness (`loud`, the shot's "mouth", see
+    run_episode.mouth_track; without it a steady flap), the shape and m / b / p come from the word being said
+    (`words`, word_spans). The word times alone are too rough: her mouth stayed shut through half of the speech."""
+    amt = loud[min(round(talk_t * 30), len(loud) - 1)] / 100 if loud else abs(math.sin(talk_t * 13))
+    said = [w for w in words or () if w[0] <= talk_t]
+    if not said:
+        return amt, None
+    s0, s1, w = said[-1]
+    letters = [c for c in unicodedata.normalize("NFKD", w.lower()) if c.isalpha()] or ["a"]
+    i = min(len(letters) - 1, int((talk_t - s0) / max(s1 - s0, 1e-3) * len(letters)))
+    if letters[i] in CLOSED and talk_t < s1:
+        return 0.0, None
+    near = letters[i:] + letters[:i][::-1]             # a consonant: the next vowel's shape, else the last one's
+    return amt, next((VOWEL_SHAPE[c] for c in near if c in VOWEL_SHAPE), None)
 
 
 def word_spans(shot):
@@ -4065,9 +4080,10 @@ def windup(p, t, s):
         p[c] -= k * v
 
 
-def secondary(p, tg, talk_t, words=None):
+def secondary(p, tg, talk_t, words=None, loud=None):
     """Always-on life: breathing, ear flicks, blinking, lip flap - and small hand/head gestures on the
-    rhythm of speech when she's standing calmly. `words` (word_spans) = the mouth follows the real words."""
+    rhythm of speech when she's standing calmly. `words` (word_spans), `loud` (the shot's "mouth") = the
+    mouth follows the real words and their sound."""
     br = math.sin(tg * 2.3)
     p["bob"] += 0.004 * br
     p["lean"] -= 0.012 * br                     # chest rises as she breathes in
@@ -4079,16 +4095,15 @@ def secondary(p, tg, talk_t, words=None):
     p["talking"] = talk_t is not None
     if talk_t is not None:
         ph = p.get("gesture_ph", 0.0)                           # per line: the hands never repeat the last line
+        p["talk_amt"], p["viseme"] = mouth_at(words, talk_t, loud)
         if words:
-            p["talk_amt"], p["viseme"] = mouth_at(words, talk_t)
             beat = beat_at(stress_beats(words), talk_t)         # on the words she leans on
             p["brow_lift"] = 0.55 * beat
             p["nod"] += 0.02 * math.sin(talk_t * 7) + 0.09 * beat
         else:
-            p["talk_amt"] = abs(math.sin(talk_t * 13))
             beat = max(0.0, wob(talk_t, 3.1, 0.4 + ph)) ** 1.5  # no word times: a steady emphasis rhythm
             p["nod"] += 0.03 * math.sin(talk_t * 7) + 0.06 * beat
-        p["mouth"][1] *= 1.0 + 2.2 * p["talk_amt"]
+        p["mouth"][1] = min(p["mouth"][1], 1.2) * (1.0 + 2.2 * p["talk_amt"])     # (the plain body's mouth)
         p["tilt"] += 0.04 * wob(talk_t, 1.7, 2.0)
         if p.get("calm"):
             s = p.get("gesture_side", "R")
@@ -4970,7 +4985,7 @@ for who, tr in TRACKS.items():
             if shot.get("_spans") is None:
                 shot["_spans"] = word_spans(shot) or False
             secondary(p, (fr - 1) / FPS, ts if speaks and 0 <= ts < talk_len else None,   # only the speaker talks
-                      shot["_spans"] or None)
+                      shot["_spans"] or None, shot.get("mouth"))
             if p.get("expr") != "eyeroll":
                 glances(p, (fr - 1) / FPS, who, speaks)
             if speaks and not shot.get("talk_to") and s["anim"] not in MOVE_ANIMS:
