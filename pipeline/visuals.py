@@ -218,7 +218,7 @@ def _bars(visual, line):
 
 
 # words and numbers are drawn by our code, never by the image model
-LETTERING = re.compile(r"\b(\d[\d.,]*|says?|saying|words?|text|lettering|written|spell\w*|numbers?(?! of)|digits?|"
+LETTERING = re.compile(r"\b(\d[\d.,]*(?=\W*$)|says?|saying|words?|text|lettering|written|spell(?:s|ed|ing|t)? out|spelling|numbers?(?! of)|digits?|"
                        r"letters? [\"'“‘]?\w)\b(?![\"'’”]?\w)", re.I)
 
 
@@ -395,24 +395,26 @@ STRAY, CLASH = "something in it belongs somewhere else", "it doesn't suit the se
 # as wall_pictures.FIXES: what the second drawing is asked for, never the flaw itself
 FIXES = {**WP.FIXES, EXTRA: "a simple natural body seen from the side", TINY: "one big bold shape, strong contrast",
          PHOTO: "a simple flat cartoon drawing", STRAY: "only {x} on an empty background",
-         RUDE: "the same {x} seen from above at an angle"}
+         RUDE: "seen from above at an angle"}
 BODY = re.compile(r"\b(nose|nostril|tongue|finger|thumb|toe|ear|mouth|lip|chin|throat|neck|elbow|knee|arm|hand|leg|foot|"
                   r"body)(s|es)?\b", re.I)
 ON_A_FACE = "big on a smiling face seen from the side"   # for a body part that looks rude on its own
-CROWD = re.compile(WP.SEVERAL.pattern + r"|\b(crowd|people|audience|team|family|army|herd|flock|\w+[^\Wsui]s)\b", re.I)      # (bus, cactus)
+CROWD = re.compile(WP.SEVERAL.pattern + r"|\b(crowd|people|audience|team|family|army|herd|flock|\w+[^\Wsui]s|"
+                                        r"skis|taxis|kiwis|bikinis|menus|emus|tutus|gurus)\b", re.I)      # (not bus, cactus, iris)
 # how a model says there is nothing: at least one of NONE, else only FILLER. "NO" in capitals or quotes is what it read
 NONE = {"none", "no", "not", "nothing", "empty", "blank", "isn't", "aren't"}
 FILLER = {"a", "an", "the", "any", "there", "is", "are", "in", "it", "this", "picture", "image", "drawing", "visible", "seen",
-          "found", "present", "else", "text", "writing", "words", "word", "letters", "letter"}
+          "found", "present", "else", "text", "writing", "words", "word", "letters", "letter", "stray", "elements", "things", "unrelated", "of"}
 NO_READ = re.compile(r"""^\W*NO\W*$|[a-z].*\bNO\b|\bNO\b.*[a-z]|["'“‘][Nn][Oo]["'”’]""")
 
 
-def _nothing(answer):
-    """Does the model's answer say there is none? None (null) is an answer too, any other type is half of one."""
+def _nothing(answer, read=False):
+    """Does the model's answer say there is none? None (null) is an answer too, any other type is half of one.
+    read = the answer is what it read in the picture: a NO may stand there."""
     if answer is not None and not isinstance(answer, str):
         raise ValueError("half an answer")
     words = set(_parts(re.sub(r"\bn\s*/\s*a\b", "none", answer or "", flags=re.I)))
-    return not words or bool(words & NONE) and words <= NONE | FILLER and not NO_READ.search(answer)
+    return not words or bool(words & NONE) and words <= NONE | FILLER and not (read and NO_READ.search(answer))
 
 # model3d._same asks about a model of one thing and lets a close relative pass: a gem for a pill, a cat sitting for one asleep
 SAME = """A drawing was ordered. Someone who wasn't told what was ordered said what they see in it. Is it a drawing of what was
@@ -457,7 +459,7 @@ def _check(pic, subject, line, ollama):
                 raise ValueError("half an answer")
             if copies > 1 and not CROWD.search(subject):
                 return WP.TWICE, f"{shows} (x{copies})"
-            if not _nothing(seen["writing"]):
+            if not _nothing(seen["writing"], read=True):
                 return WP.LETTERS, f"{shows} with the words '{str(seen['writing'])[:40]}'"
             if seen["rude"]:
                 return RUDE, shows
@@ -471,8 +473,8 @@ def _check(pic, subject, line, ollama):
             if not isinstance(small.get("readable"), bool) or not isinstance(small.get("photo"), bool) \
                     or small.get("sentence") not in ("fits", "clashes"):
                 raise ValueError("half an answer")
-            stray = not _nothing(small["stray"]) and not set(_parts(small["stray"])) <= {
-                "a", "an", "the"}.union(*map(_forms, _parts(subject)))
+            stray = not _nothing(small["stray"]) and not all(
+                _forms(w) & {"a", "an", "the"}.union(*map(_forms, _parts(subject))) for w in _parts(small["stray"]))
             problem = (TINY if not small["readable"] else PHOTO if small["photo"] else STRAY if stray
                        else CLASH if small["sentence"] != "fits" else "")
             if problem:

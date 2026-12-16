@@ -149,7 +149,8 @@ class Draw(Studio):
         answers = [[{**BLIND, "writing": w}, SMALL, SAME] for w in (
             "N/A", "n/a", "none visible", "no letters", "No.", "no", "None", "There is no text in the picture", None, "NO TEXT")]
         answers += [[BLIND, {**SMALL, "stray": s}, SAME] for s in (
-            "N/A", "there is nothing", "none visible", "the volcano", "Volcano", None, "nothing else")]
+            "N/A", "there is nothing", "none visible", "the volcano", "Volcano", None, "nothing else",
+            "no stray elements", "nothing stray", "nothing unrelated", "None of it", "NO", "volcanoes")]
         for a in answers + [[BLIND, SMALL, {"verdict": " Same"}]]:
             with self.subTest(a):
                 self.assertTrue(self.draw(answers=a, again=True))
@@ -195,17 +196,18 @@ class Draw(Studio):
         self.assertEqual((icon["kind"], visuals.MAKING["off"]), ("picture", ""))
 
     def test_repeated_singular_things(self):
-        for subject in ("a bus", "a cactus", "a virus", "an octopus", "a glass", "an iris"):
+        for subject in ("a bus", "a cactus", "a virus", "an octopus", "a glass", "an iris", "a tennis racket"):
             self.assertFalse(visuals.CROWD.search(subject), subject)
-        for subject in ("cats", "a bowl of cherries", "two dice", "buses"):
+        for subject in ("cats", "a bowl of cherries", "two dice", "buses", "skis", "yellow taxis", "menus"):
             self.assertTrue(visuals.CROWD.search(subject), subject)
 
     def test_words_and_numbers_are_never_drawn(self):
         for subject in ("a sign that says open", "the number 42", "the number seven", "the word love", "a page of text",
-                        "the letter q", "42"):
+                        "the letter q", "42", "a door with 42", "candles spelling love", "stones that spell out help"):
             with self.subTest(subject):
                 self.assertIsNone(self.draw({**pic(), "subject": subject}))
-        for subject in ("a love letter", "a number of birds", "a 3d printer", "a stop sign", "a man reading a book"):
+        for subject in ("a love letter", "a number of birds", "a 3d printer", "a stop sign", "a man reading a book",
+                        "a witch casting a spell", "a magic spell book", "2 pills"):
             self.assertTrue(visuals._subject_ok(subject, LINE), subject)
         self.draws.assert_not_called()
 
@@ -239,7 +241,7 @@ class Draw(Studio):
         self.assertTrue(self.draw(rocket, [{**BLIND, "rude": True}] + GOOD, (1, 1)))
         self.assertEqual(rocket["kind"], "icon")
         self.assertNotIn("face", self.draws.call_args.args[1])
-        self.assertIn("from above", self.draws.call_args.args[1])
+        self.assertIn("a rocket, seen from above", self.draws.call_args.args[1])
         self.draw(icon, [{**BLIND, "rude": True}] + GOOD, (1, 1), again=True)
         self.assertNotIn("magenta", self.draws.call_args.args[1])
 
