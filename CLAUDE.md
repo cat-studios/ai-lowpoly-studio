@@ -166,7 +166,7 @@ python -m unittest discover tests                 # before every push
   `actions[]`, `expression`, `duration`, `beat_group`, `sfx` (missing = auto, `""` = none), `particles`, `set`, `light`, `events`
   `[{who, do, from?, to?, at?, duration?, sfx?}]`, `cutaway`, `show`, `both` (two-shot), `listen`, `talk_to`, `wipe`, `hud`,
   `texts`, `phone`, `desk`, `seat`, `touch`, `kiss`, `hug`, `hat`, `emote`, `fire`, `big`, `puff`, `react`, `want` (an animation
-  to make), `voice`. `lead`, `talk`, `word_t`, `line_src` are written by the render.
+  to make), `voice`. `lead`, `talk`, `word_t`, `mouth`, `line_src` are written by the render.
 - **Cast** `{name: {type: person|thing, looks, actor?, model_id?, def?, form?, generated?, style?, demo?, held?, label?}}`.
 - **Set recipe** `sets/<id>.json`: `indoor`, `light`, `palette`, `floor`, `fog`, `room`, `props[]` (`kind pos rot z scale`),
   `custom_props`, `marks`, `ambience`, `particles`, `textures`, `air` / `motion`, `map`, `pattern`, `ready`, `lights`, `materials`.
@@ -335,7 +335,7 @@ python -m unittest discover tests                 # before every push
   `idle` first: a run starts from the T-pose). Motion towards the lens doesn't show; two hands at chest / face read as crossed.
 - Pose channels: arms (`arm raise rot elbow`), `nod turn twist`, `roll lift pitch`, `knees_in legs_side`, `wristL/R`; fingers by
   `HAND_SHAPES` (her rig HAS finger bones; older notes saying no are wrong). The elbow only bends forward.
-- Life: `Smoother` springs (`ease_arms`: arms crossfade into the next action), `windup`, `glances`, `stress_beats`, uneven blinks, lip sync from word times (`mouth_at`), hair / skirt /
+- Life: `Smoother` springs (`ease_arms`: arms crossfade into the next action), `windup`, `glances`, `stress_beats`, uneven blinks, lip sync: how far from the voice's loudness (`run_episode.mouth_track` -> shot `mouth`, 30 a second), shape and m / b / p from the word times (`mouth_at`, `talk_mouth`), hair / skirt /
   bust springs (`blender_springs`), listeners look at the speaker.
 - `blender_physics`: flung / tipped THINGS run in Blender's rigid bodies; people keep arcs. The blast is a pixel
   sheet in `assets/fx_sprites`.
