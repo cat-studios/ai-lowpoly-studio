@@ -120,7 +120,7 @@ Python on this network: Windows Security → Firewall → *Allow an app through 
 **Updating:** Settings → 🛠 Maintenance → *⬇ Update and restart* gets the newest version from GitHub and restarts the
 app (anything still running stops). After a `git pull` by hand, use *Restart the app* there.
 
-The progress bar at the top right shows every running job; click it for the live log. A failed job has a
+The progress bar at the top right shows every running job, named after its video's title; click it for the live log. A failed job has a
 ↻ **Retry** button there. Videos render one at a time, scenes build one at a time (even while a video renders),
 and everything else runs in its own lane.
 - **⏸ Pause / ▶ Resume** a running job: everything it runs (Blender, ffmpeg, the voice) freezes where it is and
@@ -1244,11 +1244,12 @@ it renders, and spoken by a voice of that language.
 
 ## Logs
 Every request (with IP and browser) goes to the terminal and to `logs/server-YYYY-MM-DD.log`; each job's output is
-in `logs/jobs/`.
+in `logs/jobs/`. What the 🔎 Logs page shows is kept for 30 days and cleaned up when the studio starts.
 
 ## Not tested yet
 To try the newer features in one go, run this in the studio folder while the studio is running - it queues one short
-test video per feature (`zz_test_<name>` on the Videos page; `list` shows what each one should show):
+test video per feature (`zz_test_<name>` on the Videos page, `_2`, `_3`... when there is one already: yours is never
+overwritten; `list` shows what each one should show):
 ```powershell
 python pipeline/feature_tests.py
 ```

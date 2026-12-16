@@ -5009,7 +5009,7 @@ if AIR:
     _motion = EP["set_recipe"].get("motion", "float")
     _speed = 9.0 if _motion == "fall" else 0.0
     for _o in [o for o in scene.objects if o.get("drift")]:
-        _z0, _ph = _o.location.z, (hash(_o.name) % 100) * 0.13
+        _z0, _ph = _o.location.z, random.Random(_o.name).random() * 13      # (hash() differs from run to run: redone shots must match)
         for fr in range(1, TOTAL + 1):
             t = (fr - 1) / FPS
             z = _z0 + _speed * t + 0.25 * math.sin(t * 0.6 + _ph)
@@ -5111,7 +5111,7 @@ def _clear_view(views, off, front=Vector((0.0, -1.0, 0.0)), seat_front=None):
     """views: [(camera centre, her position, frame)] over the shot (a tracking camera moves with her): the first
     camera offset - as given, then swung round her - from which nothing blocks any of them. front = the way the one
     filmed faces (a guest turned to her: "the camera's side" is theirs, not the world's -y - a guest's side shot
-    swung round to their back, 2026-12-10). seat_front = the way a seat faces: never a camera behind it (a side
+    swung round to their back, 2026-12-10). seat_front = the ways a seat faces ([] for none): never a camera behind it (a side
     shot of two on a couch swung round behind the backrest and filmed their backs, 2026-12-15)."""
     def clear(o):
         return not any(_view_blocked(c + o, t, fr) for c, t, fr in views) and not _behind_seat(o, seat_front)
@@ -5180,8 +5180,9 @@ def _wall_k(views, o):
     return k
 
 
-def _behind_seat(o, seat_front):
-    return seat_front is not None and o.x * seat_front.x + o.y * seat_front.y < -0.3
+def _behind_seat(o, fronts):
+    """fronts: the ways a camera may not be behind (the seat's, a fall's), [] for none."""
+    return any(o.x * f.x + o.y * f.y < -0.3 for f in fronts or ())
 
 
 def _wall_clear(views, off, reach=1.0, spins=(0.0,), seat_front=None):
@@ -5266,10 +5267,10 @@ for si, shot in enumerate(SHOTS):
     f0, n = shot_info[si]["f0"], shot_info[si]["n"]
     f1 = f0 + n - 1
     seat_ = SEATS.get(si)
-    seat_front = Vector((math.sin(seat_[1]), -math.cos(seat_[1]), 0.0)) if seat_ else None
+    seat_front = [Vector((math.sin(seat_[1]), -math.cos(seat_[1]), 0.0))] if seat_ else []
     fell = next((t_["fall"][f1] for t_ in [SP] + list(CAST_TRACKS.values()) if f1 in t_.get("fall", {})), None)
     if fell is not None:                     # someone lies on the floor: never filmed from the feet end
-        seat_front = Vector((math.sin(fell), -math.cos(fell), 0.0))
+        seat_front.append(Vector((math.sin(fell), -math.cos(fell), 0.0)))      # (nor from behind the seat she sits on)
     if SP is not TRACKS[PRIMARY] and SP.get("yaw"):
         # she talks to the camera, so her cameras sit on the camera side (-y). Someone else who speaks faces the
         # person they talk to: turn the camera offset with them, or it films the back of their head - and swing it
@@ -5301,9 +5302,9 @@ for si, shot in enumerate(SHOTS):
         # on a sofa that faces another way than the usual camera side: the cameras turn with it
         a0 = seat_[1]
         off = Vector((off.x * math.cos(a0) - off.y * math.sin(a0), off.x * math.sin(a0) + off.y * math.cos(a0), off.z))
-    if (seat_ or shot.get("action") == "sit") and off.z < SEAT_CAM_Z * SP["cam_scale"]:
-        # she sits: a camera down at seat height looks up her skirt - never below SEAT_CAM_Z (low / pov go up)
-        off = Vector((off.x, off.y, SEAT_CAM_Z * SP["cam_scale"]))
+    # she sits: a camera down at seat height looks up her skirt - never below SEAT_CAM_Z (low / pov go up), moves included
+    seat_z = SEAT_CAM_Z * SP["cam_scale"] if seat_ or shot.get("action") == "sit" else -math.inf
+    off = Vector((off.x, off.y, max(off.z, seat_z)))
     if OFF_GROUND & {shot.get("action"), *(a.get("anim") for a in shot.get("actions") or [] if isinstance(a, dict))} \
             and name != "pov" and math.hypot(off.x, off.y) < 3.6 and off.z < JUMP_CAM_Z * SP["cam_scale"]:
         off = Vector((off.x, off.y, JUMP_CAM_Z * SP["cam_scale"]))
@@ -5476,7 +5477,10 @@ for si, shot in enumerate(SHOTS):
         print(f"[cam] shot {si + 1} ({name}): too near a side wall - camera moved {abs(center.x + off.x - x):.1f} m in")
         off = Vector((x - center.x, off.y, off.z))
     if fell is not None and not cut and _behind_seat(off, seat_front):
-        off = Vector((seat_front.x * 2.4, seat_front.y * 2.4, 1.8))
+        head = seat_front[-1]                # the head end, or as near to it as her seat allows
+        off = next((o for da in (0.0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.5, -1.5) for o in [Vector((
+            (head.x * math.cos(da) - head.y * math.sin(da)) * 2.4, (head.x * math.sin(da) + head.y * math.cos(da)) * 2.4,
+            1.8))] if not _behind_seat(o, seat_front)), Vector((head.x * 2.4, head.y * 2.4, 1.8)))
         print(f"[cam] shot {si + 1} ({name}): moved round to the head end of the fall")
     cd = bpy.data.cameras.new(f"cam{si}")
     cd.lens = lens
@@ -5530,6 +5534,26 @@ for si, shot in enumerate(SHOTS):
                 print(f"[cam] shot {si + 1} ({name}): the glide is {'shorter' if glide_k else 'off'} - something in the way")
             if not glide_k:
                 move = "static"
+    orbit_a = 0.6
+    if move == "orbit" and not cut and name != "pov":
+        # the set's own things along the way round (a book cart, a desk, barrels came into the lens): a shorter orbit,
+        # else a push-in when its far start is clear, else the still camera
+        def way_clear(o, fr):
+            t = center if both else loc_of[fr]
+            return not _view_blocked(center + o, t, fr) and not _behind_seat(o, seat_front)
+        IN_SHOT[:] = [Vector((m_.x, m_.y, 0.0)) for m_ in mids] if both else []
+        for orbit_a in (0.6, 0.4, 0.2, 0.0):
+            if orbit_a and all(way_clear(Vector((off.x * math.cos(a) - off.y * math.sin(a),
+                                                 off.x * math.sin(a) + off.y * math.cos(a), off.z)), round(lerp(f0, f1, u)))
+                               for u in (k / 12 for k in range(13)) for a in [lerp(-orbit_a, orbit_a, u)]):
+                break
+        if not orbit_a:
+            far = off * 1.3
+            move = "push_in" if way_clear(far, f0) and (MAP_BVH is None or (_wall_clear(
+                [(center, loc_of[f0], f0)], far) - far).length < 0.05) else "static"
+        IN_SHOT[:] = []
+        if orbit_a < 0.6:
+            print(f"[cam] shot {si + 1} ({name}): the orbit is " + ("shorter" if orbit_a else f"a {move}") + " - something in the way")
     if name == "pov" and move in ("static", "shake") and not cut:
         pat = SP.get("pat", {})
         want = POV_NEAR if f1 in pat else POV_SOFT if shot.get("expression") in ("sad", "blush") \
@@ -5576,7 +5600,7 @@ for si, shot in enumerate(SHOTS):
             elif move == "pull_out":
                 o *= lerp(0.8, 1.3, smooth(u))
             elif move == "orbit":
-                a = lerp(-0.6, 0.6, u)
+                a = lerp(-orbit_a, orbit_a, u)
                 o = Vector((o.x * math.cos(a) - o.y * math.sin(a), o.x * math.sin(a) + o.y * math.cos(a), o.z))
             elif move == "follow":
                 base = loc_of[fr].copy()
@@ -5588,6 +5612,7 @@ for si, shot in enumerate(SHOTS):
                     o = o + side.normalized() * lerp(-span, span, smooth(u))
             elif move == "shake":
                 o += Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1))) * 0.06
+            o.z = max(o.z, seat_z)               # (push_in ends nearer, pull_out starts nearer: lower too)
             cam.location = base + o
             cam.keyframe_insert("location", frame=fr)
             CAM_POS[fr] = (base + o).copy()

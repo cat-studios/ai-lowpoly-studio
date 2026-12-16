@@ -287,6 +287,9 @@ SURFACE_DEFAULTS = {
 }
 
 
+_too_slow = False        # the vision model ran into its time limit: not asked again by this job (a video can make several places)
+
+
 def texture_set(recipe, cfg, ollama, ffmpeg="ffmpeg", log=print, mode="auto"):
     """mode 'auto' (only when needed): just the picture props in the set (posters, signs, windows).
     mode 'required': always - picture props plus the floor, walls (inside) or a sky backdrop (outside);
@@ -294,6 +297,7 @@ def texture_set(recipe, cfg, ollama, ffmpeg="ffmpeg", log=print, mode="auto"):
     Picture props are looked at first (wall_pictures.check, with the models in `ollama`): a bad one is drawn once more,
     then left out - the panel shows its flat art. Failed pictures stay next to the others as <slot>_failed<n>.png.
     A neon sign needs a place it belongs in (wall_pictures.neon_fits), whatever the models say."""
+    global _too_slow
     prompts = dict(recipe.get("texture_prompts") or {})
     wanted = {k: v for k, v in prompts.items() if any(p["kind"] == k for p in recipe.get("props", []))}
     if mode == "required" or "floor" in wanted:
@@ -326,7 +330,7 @@ def texture_set(recipe, cfg, ollama, ffmpeg="ffmpeg", log=print, mode="auto"):
     made = []
     place = f"{recipe.get('name', '')}: {recipe.get('description', '')}"
     neon = recipe.get("neon") or wall_pictures.neon_fits(place, recipe.get("light") == "night")
-    nobody = False               # no vision model answers: no picture could be used, so none is drawn
+    nobody = _too_slow               # no vision model answers: no picture could be used, so none is drawn
     for slot, prompt in wanted.items():
         checked = slot in wall_pictures.PANELS
         if checked and nobody:
@@ -351,6 +355,7 @@ def texture_set(recipe, cfg, ollama, ffmpeg="ffmpeg", log=print, mode="auto"):
                 problem, saw = wall_pictures.check(raw, slot, prompt, place, ollama)
             except OSError as exc:
                 problem, saw, nobody = None, f"nothing ({exc.__class__.__name__})", True
+                _too_slow = _too_slow or isinstance(exc, TimeoutError) or "timed out" in str(exc)
             verdict = "used" if problem == "" else f"not used, {problem or 'it could not be checked'}"
             log(f"[comfy] '{slot}' try {attempt}: the picture model sees {saw} - {verdict}")
             if not problem:              # fine, or not checked (a second drawing wouldn't help)

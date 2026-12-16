@@ -1704,7 +1704,7 @@ def couch_date(shots, mains=()):
     shots[:] = out
     for s in shots:
         if s.get("seat") and "sfx" not in s:
-            s["sfx"] = sfxlib.trigger(s.get("line") or "") or ""     # no action sounds on every touch
+            s["sfx"], s["sfx_auto"] = sfxlib.trigger(s.get("line") or "") or "", True     # no action sounds on every touch
 
 
 def vibe(shots, mains=()):
@@ -1717,7 +1717,7 @@ def vibe(shots, mains=()):
     duo = len(set(mains) - {"main"}) > 0
     for s in shots:
         if "sfx" not in s:
-            s["sfx"] = sfxlib.trigger(s.get("line") or "") or ""
+            s["sfx"], s["sfx_auto"] = sfxlib.trigger(s.get("line") or "") or "", True
         if s.get("cutaway") or s.get("show"):
             continue
         if s.get("action") in (None, "idle", "nod", "look_around") and "want" not in s:
@@ -1770,6 +1770,7 @@ def montage_end(shots, words=1):
             p.pop("both")                        # a two-shot only where everyone fits
         if n:
             p["flash"] = True                    # a quick dip between the pieces (look.line_flash)
+            p["sfx_auto"] = "sfx" not in p or bool(p.get("sfx_auto"))
             p["sfx"] = ""                        # no action sound on every word
     shots[idx[0]:idx[-1] + 1] = pieces
 
@@ -2057,6 +2058,27 @@ def place_objects(shots, cast):
             e["to"] = [round(me[0] + side * 1.15, 2), round(me[1] + 0.3, 2)]
             if s.get("action") == "point" and not s.get("at"):
                 s["at"] = e["to"]
+
+
+def point_at_things(shots, cast):
+    """"[point]" on a later line about a thing that stands on stage aims at it (it pointed out front, past the thing)."""
+    there, where = {}, None                        # who -> where it stands, the latest one last
+    for s in shots:
+        if s.get("set") and s["set"] != where:
+            there, where = {}, s["set"]
+        for e in s.get("events") or []:
+            there.pop(e.get("who"), None)          # gone, moving, in her hand - or somewhere new
+            if e.get("do") == "appear" and e.get("to") and not e.get("cutaway") and (cast.get(e.get("who")) or {}).get("type") != "person":
+                there[e["who"]] = e["to"]
+        if s.get("action") != "point" or s.get("at") or not there:
+            continue
+        said = " ".join(x.get("line") or "" for x in shots if x is s or s.get("beat_group") is not None
+                        and x.get("beat_group") == s["beat_group"])
+        at = next((to for who, to in reversed(there.items()) if named_in(who, said)), None)
+        if at is None and re.search(r"\b(it|it's|its|this|that|that's|these|those|here|there)\b", said, re.I):
+            at = list(there.values())[-1]
+        if at is not None:
+            s["at"] = at
 
 
 # One steady camera per script line (production 2026-12-07, "Why does her sauce taste better than mine?": brain rot

@@ -200,4 +200,4 @@ def improve(url, model, title, lines, note, character, others=None, tone="", log
             if not set(other) - PRAISE or out == lines:
                 raise ValueError("The AI didn't add any [directions] - your script is unchanged. Try again, or type them "
                                  "yourself at the start of a line, like [happy]")
-    return [_swap(ln, back) for ln in LL.fix_self_names(LW.first_person(out), character)] + keyword
+    return [_swap(ln, back) for ln in LL.fix_self_names(LW.first_person(out, name), character)] + keyword

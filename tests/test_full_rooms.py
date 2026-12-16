@@ -133,7 +133,8 @@ class Round2(unittest.TestCase):
     def test_a_set_named_after_a_place_gets_its_list(self):
         for base, name, kind in (("bedroom", "Holiday Dining Room", "living"),
                                  ("living_room", "Apartment Hallway", "hallway"), ("classroom", "Antique Study", "study"),
-                                 ("kitchen", "Kitchen", "kitchen"),
+                                 ("kitchen", "Kitchen", "kitchen"), ("scifi", "Memory Bank", ""),
+                                 ("shop", "Old Bank", "bank"), ("bedroom", "Grimy Bathroom", "bathroom"),
                                  ("scifi", "Synapse Hallway", ""), ("bedroom", "Dining Room Of The Sea", "")):
             self.assertEqual(F.kind_of({"theme": "base:" + base, "name": name, "description": "A place."}), kind, name)
 
