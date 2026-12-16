@@ -564,12 +564,12 @@ def settle_things(shots, cast):
 
 # Selfie shots: her right hand holds the phone at the lens, so anything "in her hand" sat in front of the lens and
 # filled the screen (production "Do you know where earthquakes start?", 2026-12-05: a held "model" was a giant orange
-# figure over the first two shots). POV / fisheye are just as close.
-NO_HOLD_CAMS = {"selfie", "pov", "fisheye"}
+# figure over the first two shots). The fisheye is just as close; from the POV camera a mug or her cat reads well.
+NO_HOLD_CAMS = {"selfie", "fisheye"}
 
 
 def no_close_holds(shots, cast):
-    """No held things on selfie / POV / fisheye shots: those holds (and their put-aways) go, and a cast thing left
+    """No held things on selfie / fisheye shots: those holds (and their put-aways) go, and a cast thing left
     with nothing to do goes too."""
     dropped = set()
     for s in shots:

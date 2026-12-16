@@ -95,6 +95,7 @@ LANDING = re.compile(r"\b(land(?:s|ed|ing)?|back down|com(?:e|ing) down|came dow
                      r"pop(?:s|ped)?|fell down|crash(?:ed)? down|back on the ground)\b", re.I)
 BALLOONS = re.compile(r"\bballoons?\b", re.I)
 GROUND_ONLY = {"walk_to", "run_to", "sneak_to", "sit", "jump", "stretch", "lie_down", "kneel", "kneel_place", "trip"}
+JUMPS = {"jump", "bunny_hop", "jumping_jacks", "jump_rope", "kick"}
 FLOAT_LINES = 2       # script lines she floats with nothing holding her up (the lift-off line + one), then lands
 FIRE_OFF = {"off", "out", "none", "stop", "gone"}
 LINE_LONG = ("pat", "hug", "sit", "trip")    # actions that carry on over every beat of their line ("I sit down on | my chair": she stood up mid-line)
@@ -621,13 +622,7 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
     if montage_end:                        # the last line as a burst of quick cuts
         direct_story.montage_end(shots)
     if camera in catalog.CAMERAS:          # a template that films the whole video one way ("Talk to you": selfie)
-        line_no = {}                       # - also over the writer's own camera words ([wide] broke the phone call)
-        for k, s in enumerate(shots):
-            line_no.setdefault(s.get("beat_group", ("_", k)), len(line_no))
-        for k, s in enumerate(shots):
-            # POV only every other line: 40 s of one locked camera was the dullest video of a review (2026-12-11)
-            if camera == "pov" and line_no[s.get("beat_group", ("_", k))] % 2:
-                continue
+        for s in shots:                    # - also over the writer's own camera words ([wide] broke the phone call)
             if not s.get("cutaway") and not s.get("show"):
                 s["camera"], s["move"] = camera, "static"
                 if s.get("action") in catalog.MOVE_ANIMS:
@@ -637,7 +632,7 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
     direct_story.gadgets(shots, cast)      # invented machines: on stage beside her, also from their name sign alone
     direct_story.limit_things(shots, cast, title)   # 4 things a video at most, none named "tiny" / "melts"
     direct_story.place_objects(shots, cast)   # "+x appear object" (the visual plan): beside her, demo-sized
-    direct_story.no_close_holds(shots, cast)  # nothing in her hand on selfie / POV shots (it filled the lens)
+    direct_story.no_close_holds(shots, cast)  # nothing in her hand on selfie shots (it filled the lens)
     direct_story.settle_things(shots, cast)   # things stay 2 lines at least, no same-shot flashes
     direct_story.limit_meters(shots)          # a meter changes 3 times a video at most
     direct_story.grow_shrink(shots, cast)     # "the shadow grows": it really grows
@@ -648,14 +643,23 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
                             or h.get("kind") not in templates.HUD_EXTRAS]
                 if not s["hud"]:
                     s.pop("hud")
-    if auto_fx:                                 # a recap line cuts back to each thing it names
+    if auto_fx and camera != "pov":             # a recap line cuts back to each thing it names
         direct_story.recap_cutaways(shots, cast)
-    if (camera not in catalog.CAMERAS or camera == "pov") and not vibe and not montage_end and not cams:
+    if camera not in catalog.CAMERAS and not vibe and not montage_end and not cams:
         direct_story.steady_cameras(shots)     # one camera a line: beats punch in / out, no angle every 2 words
         direct_story.frame_holds(shots, cast)  # a close-up while she holds something cut the thing out of frame
     if story_fx:                           # "a giant wave engulfed the city": it happens (after the cameras: a quake shakes)
         direct_story.big_events(shots, cast)
     direct_story.trips(shots)              # last: whatever chose the camera, a fall is filmed whole
+    if camera == "pov":                    # POV videos: you look through your own eyes to the end, whatever happens
+        for s in shots:
+            if s.get("cutaway") or s.get("show"):
+                continue
+            s["camera"], s["move"] = "pov", "shake" if s.get("big") else "static"
+            for k in ("both", "pair", "stroll", "talk_to"):     # (a two-shot is filmed from 4 m, talk_to = her profile)
+                s.pop(k, None)
+            if s.get("action") in JUMPS:   # (from this low a jump shows up her skirt: Blender lifts the camera)
+                s["action"] = "celebrate"
     for s in shots:
         s.pop("_set_expr", None)
         s.pop("_set_cam", None)

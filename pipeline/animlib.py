@@ -67,6 +67,8 @@ ARM = {
     "finger_up":       (-0.8, 0.5, 0.9, 1.7),
     "pat_up":          (-0.95, 0.25, -0.5, 0.45),   # reaching down to you, palm down (patting: with pat_down) -
     "pat_down":        (-0.8, 0.25, -0.5, 0.3),
+    "pov_pat_up":      (-1.75, 0.3, -0.85, 0.55),  # the same seen through your eyes: her palm comes down over the lens
+    "pov_pat_down":    (-1.15, 0.3, -1.0, 0.45),    # (from any other camera this arm crosses her face)
     "hug_arms":        (-0.7, 1.1, 0.5, 1.2),      # both: arms round someone close in front (hands behind their back)
     "hug_open":        (-1.2, 0.85, 0.0, 0.45),    # both: arms held open to the lens ("come here", a hug for you)
     "hug_air":         (-1.25, 0.45, -0.85, 1.25),   # both: arms closed round nobody in front (hugging the viewer)
@@ -137,6 +139,13 @@ BUILTIN = {
                      {"t": 0.3, "R": "pat_down", "head": "head_tilt", "body": "lean_forward"},
                      {"t": 0.6, "R": "pat_up", "head": "head_tilt", "body": "lean_forward"}]},
 }
+# "pat" on a POV shot (blender_build plays it instead)
+POV_PAT = {"length": 1.0, "loop": True,
+           "keys": [{"t": 0.0, "R": "pov_pat_up", "head": "nod_small", "body": "lean_forward"},
+                    {"t": 0.15, "R": "pov_pat_up", "head": "nod_small", "body": "lean_forward"},
+                    {"t": 0.5, "R": "pov_pat_down", "head": "nod_small", "body": "lean_forward"},
+                    {"t": 0.6, "R": "pov_pat_down", "head": "nod_small", "body": "lean_forward"},
+                    {"t": 1.0, "R": "pov_pat_up", "head": "nod_small", "body": "lean_forward"}]}
 
 
 # ---------------------------------------------------------------------------- library
