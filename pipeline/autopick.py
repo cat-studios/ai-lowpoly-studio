@@ -132,19 +132,6 @@ def next_kind(kinds, recent, rng=random):
     return rng.choice([k for k in kinds if recent.count(k) == low])
 
 
-def ranked_kinds(kinds, recent, rng=random):
-    """Kinds for the ideas of a batch made without you: the least used lately first (variety), or - when your numbers
-    say so (learn.py, all but `explore` % of the time) - the best doing first, least used breaking ties."""
-    order = kind_order(kinds, recent)
-    try:
-        import learn
-        if learn.model()[2] and rng.random() * 100 >= learn.cfg()["explore"]:
-            return learn.rank("kind", order)
-    except Exception:
-        pass
-    return order
-
-
 def pick_kind(kinds, recent, rng=random):
     """A random video's kind: one the numbers favour (learn.choose), else / while exploring the least used lately."""
     try:
@@ -164,13 +151,13 @@ REAL_FITS = {"what_if", "quick_facts", "myth_or_fact", "guess_what", "conversati
 MADE_UP_FITS = {"what_if", "mini_story", "conversation", "pov"}
 SERIOUS = re.compile(
     r"\b(wars?|battles?|army|soldiers?|troops|invasions?|revolutions?|crucifi\w*|expulsions?|jewish|nazis?|holocaust|"
-    r"traged\w*|disasters?|accidents?|nuclear|chernobyl|fukushima|meltdown|radiat\w*|bomb\w*|explosions?|"
+    r"traged\w*|disasters?|accidents?|nuclear|chernobyl|fukushima|meltdown|radi(at|oact)\w*|bomb\w*|explosions?|"
     r"earthquakes?|tsunamis?|floods?|hurricanes?|wildfires?|famine|death|deaths|dead|deadly|died|dies|dying|kill\w*|"
     r"murder\w*|crimes?|criminals?|prisons?|executions?|kidnap\w*|impost[eo]rs?|abuse\w*|suicid\w*|shootings?|terror\w*|"
     r"massacre|genocide|slave\w*|refugees?|skeletal|remains|disease\w*|illness\w*|cancer|seizures?|epilepsy|"
     r"disabilit\w*|healthcare|hospitals?|covid|pandemic|epidemic|plague|despair|crisis|protests?|politic\w*|president)\b", re.I)
 SERIOUS_FITS = {"quick_facts", "how_it_works", "deep_theory"}       # nothing funny or made up about those
-_FOOD = (r"foods?|snacks?|coffee|chocolates?|pizza|paninis?|sandwich(es)?|cakes?|cookies?|rice|tofu|cheese|noodles?|"
+_FOOD = (r"foods?|snacks?|coffee|pizza|paninis?|sandwich(es)?|cakes?|cookies?|rice|tofu|cheese|noodles?|"
          r"soup|bread|candy|ice cream|breakfast|dinners?|")
 _WEAR = r"clothes|clothing|fashion|socks?|shoes?|skirts?|dress(es)?|hats?|makeup|hair|skincare|nicknames?|"
 _PETS = r"pets?|pupp(y|ies)|puppyhood|kittens?|cats?|dogs?|bunn(y|ies)|hamsters?|"
@@ -191,7 +178,7 @@ KIND_WORDS = {kind: re.compile(rf"\b({words})\b", re.I) for kind, words in {
     "fake_lore": _FOOD + _WEAR + r"memes?|toys?|plush\w*|chairs?|lore",
     "gadget_story": _FOOD + _PETS + r"homes?|kitchens?|sleep|clean\w*|chores|frustration|umbrellas?|lazy",
     "talk_show": _FOOD + _WEAR + _PETS + _PLAY + r"roommates?|sleep|holidays?|christmas|halloween|jokes?|silly|awkward\w*",
-    "duo_vibe": r"friends|friendship|best friends?|besties?|roommates?|danc(e|es|ing)|nightlife|crush(es)?",
+    "duo_vibe": r"friends|friendship|best friends?|besties?|roommates?|dancing|nightlife|crush(es)?",
     "couch_date": r"love|romances?|romantic|dating|date night|kiss(es|ing)?|couples?|girlfriends?|boyfriends?|husbands?|"
                   r"wife|crush(es)?|cuddl\w*|relationships?|roommates?|flirt\w*|couch|sofa",
 }.items()}
@@ -212,8 +199,8 @@ def fitting_kinds(item):
     topic = str(item.get("topic") or "")
     real = own in REAL_KINDS
     fits = set(REAL_FITS if real else MADE_UP_FITS)
-    # the ideas AI stamps these two on anything (a giant robot film as Cosy explainer)
-    if own not in ("cosy_explainer", "talk_to_you") or KIND_WORDS[own].search(f"{topic}. {item.get('angle') or ''}"):
+    # the ideas AI stamps the picky kinds on anything (instant tea as a Couch date); they have topics of their own for that
+    if own not in KIND_WORDS or own == "top_five" or KIND_WORDS[own].search(f"{topic}. {item.get('angle') or ''}"):
         fits.add(own)
     fits |= {k for k, rx in KIND_WORDS.items() if rx.search(topic) and (real or k not in REAL_KINDS)}
     if SERIOUS.search(f"{topic}. {item.get('angle') or ''}"):
@@ -221,16 +208,6 @@ def fitting_kinds(item):
     if not item.get("co_stars"):            # a chat can also be with a regular; a pair needs a main character
         fits -= randomvid.NEEDS_CO_STAR - ({"conversation"} if item.get("regulars") else set())
     return [k for k in templates.TEMPLATES if k in fits] or ["quick_facts"]
-
-
-def spread_kinds(items, recent, rng=random):
-    """Each item's kind (in place): of the ones that fit its topic, the one used least lately - the items before it
-    count too, so a batch is spread within itself."""
-    recent = list(recent)
-    for it in items:
-        it["template"] = pick_kind(fitting_kinds(it), recent, rng)
-        recent.insert(0, it["template"])
-    return items
 
 
 def new_set_roll(chance, rng=random):
@@ -267,12 +244,13 @@ def plan_items(items, regulars, guest_chance, new_set_chance, rng=random, co_sta
     """Guest and set choices written onto batch items (in place): "regulars": [id] when a regular comes in (a random
     video's own guest card is dropped then), "new_set": False = reuse a set that fits even loosely, "co_stars": [id]
     when another main character is in it (co_stars = the ids to pick from, None = co_star_ids())."""
+    import randomvid
     pool = None
     for it in items:
         if co_star_chance:
             if pool is None:
                 pool = co_star_ids() if co_stars is None else list(co_stars)
-            c = pick_co_star(co_star_chance, pool, rng)
+            c = pick_co_star(100 if it.get("template") in randomvid.NEEDS_CO_STAR else co_star_chance, pool, rng)
             if c:
                 it["co_stars"] = [c]
         rnd = it.get("random") or {}

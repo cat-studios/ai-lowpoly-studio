@@ -47,48 +47,38 @@ def due(plan, st, now=None):
 PREFER_SOURCES = ("reddit",)      # idea sources used before the others (pick, ideas.fresh)
 
 
-def kind_rank():
-    """Kinds of video, best first by average views on the Stats page (kinds with 2+ numbers only)."""
-    try:
-        import learn
-        import templates
-        if learn.model()[2]:                 # enough numbers: every kind, best lift first (learn.py)
-            return learn.rank("kind", list(templates.TEMPLATES))
-        import stats
-        return [e["value"] for e in stats.summary()["by"].get("kind", []) if e["videos"] >= 2]
-    except Exception:              # no numbers (or Stats broken): the plan keeps its plain order
-        return []
-
-
-def pick(db, n, rank=(), fits=None):
-    """n ideas: never used or hidden, starred first, then Reddit's, then the rest, newest first - mixed kinds of video (one of each before
-    a second of any). rank = kinds best first: they're taken first, so with more kinds than slots the weakest drop out.
-    fits(idea) -> the kinds it could be (default: only the one it came with): each kind in turn gets the newest idea
-    that suits it, so a kind few topics suit isn't left waiting for one to come by."""
+def pick(db, n, recent=(), kinds=None, rng=random):
+    """n batch items: your own and starred ideas first (your kind stays; an idea's own only when it fits best), then the
+    kind made least lately (recent: kinds, newest first) and an unused idea that suits THAT kind - Reddit's before the rest
+    (far more unique ideas, the user, 2026-12-07), newest first - or, when none does, a topic of the kind's own. Topic first
+    left the light kinds out: the news is rarely about a sofa (2026-12-16)."""
+    import autopick
+    import randomvid
+    import templates
     try:
         from ideas import name_problem
     except Exception:
-        name_problem = lambda *a: ""         # noqa: E731
+        name_problem = lambda *a, **k: ""         # noqa: E731
     # never a brand, franchise or a trending person's name (older ideas came before the ideas filter learned that)
     pool = [it for it in db.get("ideas", []) if not it.get("hidden") and not it.get("used")
             and not name_problem(f"{it.get('topic', '')}. {it.get('angle', '')}", it.get("trend") or "",
                                      subject=it.get("topic", ""))]
-    pool.sort(key=lambda it: -float(it.get("added") or it.get("time") or 0))
-    # tiers, each used up before the next: starred, then Reddit (far more unique ideas than the news / trends
-    # sources - the user, 2026-12-07), then the rest; inside a tier, mixed kinds (one of each before a second)
-    tiers = [[it for it in pool if it.get("starred")],
-             [it for it in pool if not it.get("starred") and it.get("source") in PREFER_SOURCES],
-             [it for it in pool if not it.get("starred") and it.get("source") not in PREFER_SOURCES]]
-    out = []
-    for tier in tiers:
-        left = [(it, fits(it) if fits else [it.get("template") or "what_if"]) for it in tier]
-        order = list(dict.fromkeys(k for _, kinds in left for k in kinds))
-        order.sort(key=lambda k: rank.index(k) if k in rank else len(rank))     # unranked kinds keep their order
-        while len(out) < n and left:
-            for k in order:
-                at = next((i for i, (_, kinds) in enumerate(left) if k in kinds), None)
-                if at is not None and len(out) < n:
-                    out.append(left.pop(at)[0])
+    pool.sort(key=lambda it: (it.get("source") not in PREFER_SOURCES, -float(it.get("added") or it.get("time") or 0)))
+    kinds, recent, out = list(kinds or templates.TEMPLATES), list(recent), []
+    # (company comes with the kind: plan_items)
+    left = [(it, autopick.fitting_kinds({**it, "co_stars": ["any"]})) for it in pool]
+    left.sort(key=lambda x: (not x[0].get("starred"), not autopick.by_hand(x[0])))
+    while len(out) < n:
+        it, fits = left[0] if left else ({}, [])
+        if it.get("starred") or autopick.by_hand(it):
+            left.pop(0)
+            kind = autopick.pick_kind([k for k in fits if k in kinds] or fits, recent, rng)
+        else:
+            kind = autopick.pick_kind(kinds, recent, rng)
+            at = next((i for i, (_, f) in enumerate(left) if kind in f), None)
+            it = {"topic": randomvid.topic_for(kind, rng)} if at is None else left.pop(at)[0]
+        out.append({**{k: it.get(k) for k in ("id", "topic", "angle", "titles", "trend", "starred", "source")}, "template": kind})
+        recent.insert(0, kind)
     return out
 
 
@@ -123,18 +113,20 @@ def calendar_for(plan):
     return ",".join(dict.fromkeys(plats)) or None
 
 
-def spec_for(plan, db, base, postiz_on, rank=None):
-    """The batch spec: ideas (rank = kinds to take first, default = best by Stats; every kind an idea fits counts), brain rot by chance, a regular
-    guest by chance (`guest_chance`, the one who fits the topic) and a reused set most of the time (`new_set_chance`)."""
+def spec_for(plan, db, base, postiz_on, recent=()):
+    """The batch spec: pick()'s items (recent = the kinds made lately), brain rot by chance, a regular guest by chance
+    (`guest_chance`, the one who fits the topic) and a reused set most of the time (`new_set_chance`). A kind that needs
+    company is only made when there is some and its switch (`co_star_chance`, `guest_chance`) isn't 0."""
     import autopick
+    import randomvid
     import story_editor
+    import templates
     count = max(1, min(10, int(plan.get("count", 5))))
-    ideas = pick(db, min(10, count * story_editor.CANDIDATES), kind_rank() if rank is None else rank,
-                 autopick.fitting_kinds)
-    items = [{k: it.get(k) for k in ("id", "topic", "angle", "template", "titles", "trend", "starred", "source")}
-             for it in ideas]
-    autopick.plan_items(items, regulars(), plan.get("guest_chance", 40), plan.get("new_set_chance", 30),
-                        co_star_chance=plan.get("co_star_chance", 25))
+    regs, guests, co = regulars(), plan.get("guest_chance", 40), plan.get("co_star_chance", 25)
+    ids = autopick.co_star_ids() if co else []
+    alone = set() if ids else randomvid.NEEDS_CO_STAR - ({"conversation"} if regs and guests else set())
+    items = pick(db, min(10, count * story_editor.CANDIDATES), recent, [k for k in templates.TEMPLATES if k not in alone])
+    autopick.plan_items(items, regs, guests, plan.get("new_set_chance", 30), co_star_chance=co, co_stars=ids)
     return {"ideas": roll_brainrot(items, plan.get("brainrot_chance", 0)),
             "best": count,                                # batch.py writes them all and renders the best `count`
             "length": str(plan.get("length") or "medium"), "note": "", "model": "", "regulars": [],

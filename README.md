@@ -540,10 +540,11 @@ side so you see the arm and the thing.
     (Business Man for money, Beach Dude for the ocean, the construction worker for buildings, the dragon for myths...),
     and ONLY when one fits - otherwise nobody. Your models play only people their role is about ("+builder" is your
     construction worker; a plain "man" or "worker" never is); everyone else is a generic actor;
-  - pick, of the kinds that fit the topic, the one used least lately (videos still waiting to render count too), and of
+  - take the kind of video made least lately (videos still waiting to render count too), then an unused idea that suits
+    that kind, or, when none does, one of the kind's own topics (about one video in four); and of
     the three scripts render the best story (between two equally good ones, the kind that came up least). Ideas you wrote
-    yourself, or had titles made for, keep their kind. Serious topics never get a funny or made-up kind. Couch date,
-    Duo vibe, Talk to you and Party chaos stay rarer: few topics fit them;
+    yourself, or had titles made for, keep their kind. Serious topics never get a funny or made-up kind.
+    Duo vibe and Couch date need *Another main character joins, in %* above 0 (a Conversation can also be with a regular);
   - use **Big sentence text** for nearly every second video (not in brain rot mode, and not for kinds built on their own
     on-screen text: POV, Talk show, Talk to you, Party chaos, Gadget story);
   - use a set you already have that fits the place most of the time (*New set, in %*).

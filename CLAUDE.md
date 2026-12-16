@@ -304,7 +304,7 @@ python -m unittest discover tests                 # before every push
   only when both are made models. `fly_by` of a thing that stands on stage takes off from there (`take_off`).
   A made prop's cutaway is dropped only under `SPRITE_BELOW` 3 (the user's choice).
 - **Explainers** (`[show:]`, `design_explainer`): hollow sections + moving parts; quality limit of small models, so a failed one becomes
-  a whole Made 3D model or nothing. A model beside her must really be it (`propgen._really`); exact stock names skip the junk check.
+  a whole Made 3D model or nothing. A model beside her must really be it (`propgen._really`); exact stock names skip the junk check, a lone unknown word (cog) is asked of the AI (`is_real`).
 - History: Stock props; 1,000 stock props; Model categories by hand; A toaster; Explainer objects; Invented gadgets.
 
 ## Sets and lights
@@ -383,8 +383,8 @@ python -m unittest discover tests                 # before every push
   NSFW Reddit posts are kept (the user's choice; `BLOCK` words still apply, minus `ADULT_OK`). Their Redlib address never goes into
   the repo (empty default). Reddit first (`weekly.PREFER_SOURCES`). Own statement -> outlines (`from_statement`), `invent`.
 - `server.idle_loop` (🌙) and `plan_loop` (weekly) -> `batch.py` through the studio's own API; `autopick`, `randomvid`, `learn` choose kind,
-  guest, co-star, place. Kind = the least used lately of those that fit the topic (`fitting_kinds`, word rules on the TOPIC only: a new kind
-  needs its entry; `SERIOUS` = no comedy; `by_hand` ideas keep theirs). About half get `build` captions (`wants_sentences`, never `NO_SENTENCES`). `PUT /api/idle` changes only `idle.on`. Finished ones
+  guest, co-star, place. `weekly.pick`: the kind made least lately FIRST, then an unused idea that suits it (`fitting_kinds`, word rules on the
+  TOPIC; `SERIOUS` = no comedy; `by_hand` ideas keep theirs), else `randomvid.KIND_TOPICS`: a new picky kind needs both. About half get `build` captions (`wants_sentences`, never `NO_SENTENCES`). `PUT /api/idle` changes only `idle.on`. Finished ones
   can go on the calendar (`to_calendar`).
 
 ## Web app, jobs, logs

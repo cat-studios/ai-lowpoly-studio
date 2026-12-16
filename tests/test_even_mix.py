@@ -20,10 +20,12 @@ import batch  # noqa: E402
 import learn  # noqa: E402
 import overlays  # noqa: E402
 import propgen  # noqa: E402
+import randomvid  # noqa: E402
 import sentence_text  # noqa: E402
 import server  # noqa: E402
 import settings as S  # noqa: E402
 import templates  # noqa: E402
+import weekly  # noqa: E402
 
 OFF = ({}, 0, False)            # learning has no say
 
@@ -85,18 +87,40 @@ class Fits(unittest.TestCase):
 
     def test_your_own_kind_stays(self):
         for mine in ({"source": "mine"}, {"titles": ["Why cats rule"]}):
-            it = item("cats", template="deep_theory", **mine)
-            autopick.spread_kinds([it], ["deep_theory"] * 9)
-            self.assertEqual(it["template"], "deep_theory")
+            it = item("cats", template="deep_theory", id="my", **mine)
+            got = weekly.pick({"ideas": [it]}, 3, ["deep_theory"] * 9)
+            self.assertEqual((got[0]["id"], got[0]["template"]), ("my", "deep_theory"))
 
 
 class Spread(unittest.TestCase):
-    def test_a_batch_is_spread_within_itself(self):
-        items = [item(f"space rock {i}") for i in range(6)]
+    def test_the_kind_comes_first_then_a_topic_that_suits_it(self):
+        ideas = [{"id": "sofa", **item("Cuddling couples", template="mini_story")}, {"id": "rock", **item("space rock")},
+                 {"id": "war", **item("War story", template="mini_story")}]
+        made = [k for k in templates.TEMPLATES if k not in ("couch_date", "duo_vibe", "how_it_works", "quick_facts")] * 2
         with mock.patch.object(learn, "model", return_value=OFF):
-            autopick.spread_kinds(items, ["talk_show"], random.Random(1))
-        kinds = [i["template"] for i in items]
-        self.assertEqual(sorted(Counter(kinds).values()), [1, 1, 2, 2])        # the four kinds that suit any real topic
+            got = {i["template"]: i for i in weekly.pick({"ideas": ideas}, 4, made, rng=random.Random(1))}
+        self.assertEqual(set(got), {"couch_date", "duo_vibe", "how_it_works", "quick_facts"})     # the four never made
+        self.assertEqual(got["couch_date"]["id"], "sofa")
+        self.assertIn(got["duo_vibe"]["topic"], randomvid.KIND_TOPICS["duo_vibe"])                # no idea suits it: its own
+        self.assertIn(got["quick_facts"]["id"], ("rock", "war"))                                  # nothing funny about a war
+
+    def test_the_kinds_own_topics(self):
+        for kind, topics in randomvid.KIND_TOPICS.items():
+            self.assertIn(kind, templates.TEMPLATES)
+            self.assertFalse([t for t in topics if autopick.SERIOUS.search(t)])
+        self.assertFalse(set(autopick.KIND_WORDS) - set(randomvid.KIND_TOPICS) - {"top_five"})    # picky = has its own
+
+    def test_company_needs_its_switch(self):
+        def kinds(ids, **plan):
+            with mock.patch.object(autopick, "co_star_ids", return_value=ids), mock.patch.object(weekly, "regulars", return_value=[]), \
+                    mock.patch.object(learn, "model", return_value=OFF):
+                made = [k for k in templates.TEMPLATES if k not in randomvid.NEEDS_CO_STAR]
+                return weekly.spec_for({"count": 1, **plan}, {"ideas": []}, "b", False, recent=made)["ideas"]
+        got = kinds(["rat"])
+        self.assertEqual({i["template"] for i in got}, randomvid.NEEDS_CO_STAR)
+        self.assertEqual([i["co_stars"] for i in got], [["rat"]] * 3)
+        for alone in (kinds([]), kinds(["rat"], co_star_chance=0)):
+            self.assertFalse({i["template"] for i in alone} & randomvid.NEEDS_CO_STAR)
 
     def test_the_idle_round_and_the_weekly_plan_use_it(self):
         ideas = [{"id": f"i{n}", "topic": f"space rock {n}", "angle": "", "template": "quick_facts", "source": "reddit",
@@ -117,7 +141,8 @@ class Spread(unittest.TestCase):
             kinds = [i["template"] for i in spec["ideas"]]
             self.assertEqual(kinds[0], "couch_date")                # your own idea: your kind
             self.assertNotIn("random", spec["ideas"][0])
-            self.assertLessEqual(max(Counter(kinds[1:6]).values()), 2)
+            self.assertEqual(len(set(kinds)), len(kinds))           # a batch is spread within itself
+            self.assertFalse(set(kinds[1:]) & randomvid.NEEDS_CO_STAR)
             self.assertNotIn("quick_facts", kinds[1:6])
 
     def chosen(self, judge, read=True):
@@ -235,6 +260,18 @@ class Explainers(unittest.TestCase):
             self.assertEqual(self.show(kind)[0].get("stock"), kind)
         self.assertTrue(self.show("finger")[0].get("nothing"))
 
+    def test_a_real_thing_the_script_asks_for_is_tried(self):
+        """cog, prism, lockpick: words the studio has no model for were refused as junk; words that are no thing still are."""
+        real = lambda kind, *a: kind not in ("ideal", "promise")      # noqa: E731
+        for kind, want in (("cog", True), ("prism", True), ("lockpick", True), ("promise", False), ("next", False)):
+            with mock.patch.object(propgen, "library", return_value={}), mock.patch.object(propgen, "imported_def", return_value=None), \
+                    mock.patch.object(propgen, "design_explainer", return_value={"checked": False}), \
+                    mock.patch.object(propgen, "is_real", real), mock.patch.object(propgen, "_make_3d_on", return_value=True), \
+                    mock.patch("imported.packs", return_value=[]), mock.patch.object(propgen, "_make_model", return_value=None) as make:
+                propgen.show_def(kind, title="Can light be frozen?", ollama={"url": "u", "model": "m"}, comfy_cfg={"url": "c"},
+                                 log=lambda *a: None)
+            self.assertEqual(make.called, want, kind)
+
     def test_a_wrong_model_is_worse_than_none(self):
         for kind, near in (("graphics_card", None), ("ice_cream_machine", None), ("chip", {"name": "Chips"}),
                            ("processor", {"name": "Food processor"})):
@@ -245,18 +282,16 @@ class Explainers(unittest.TestCase):
 
 class Simulation(unittest.TestCase):
     def test_forty_videos(self):
-        topics = [("Black hole pair orbit", "How do black holes orbit?", "how_it_works"), ("Cute bunny", "Why bunnies are adorable", "quick_facts"),
-                  ("Christmas traditions", "Unusual customs", "top_five"), ("Gaming frustration loops", "Recurring problems in games", "mini_story"),
-                  ("Millionaire roommate", "What if a gamer got a benefactor?", "what_if"), ("Vitamin supplements", "Debunk common myths", "myth_or_fact"),
-                  ("Solar Energy", "How solar energy works", "how_it_works"), ("Guilty dog's reaction", "The psychology of canine guilt", "quick_facts")]
+        """Every kind comes up, none more than twice, with a handful of news topics that suit few of them."""
+        topics = [("Black hole pair orbit", "how_it_works"), ("Cute bunny", "quick_facts"), ("Christmas traditions", "top_five"),
+                  ("Gaming frustration loops", "mini_story"), ("Solar Energy", "how_it_works"), ("Romanian Revolution", "quick_facts")]
+        db = {"ideas": [{"id": n, "added": n, **item(*topics[n % 6][:1], template=topics[n % 6][1])} for n in range(60)]}
         rng, kinds = random.Random(4), []
         with mock.patch.object(learn, "model", return_value=OFF):
-            for n in range(40):
-                three = [item(*rng.choice(topics)) for _ in range(3)]
-                autopick.spread_kinds(three, kinds, rng)
-                kinds.insert(0, min((i["template"] for i in three), key=kinds.count))
-        self.assertGreaterEqual(len(set(kinds)), 14)
-        self.assertLessEqual(max(Counter(kinds).values()), 5)
+            while len(kinds) < 40:
+                kinds.insert(0, rng.choice(weekly.pick(db, 3, kinds, rng=rng))["template"])      # one of three is rendered
+        self.assertGreaterEqual(len(set(kinds)), 20)
+        self.assertLessEqual(max(Counter(kinds).values()), 3)
 
 
 if __name__ == "__main__":

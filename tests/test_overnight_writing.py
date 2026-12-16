@@ -1,6 +1,5 @@
 """Fixes from the overnight auto-made videos (2026-12-11): ideas keep their kind, her lines in the first person, the
 fix chain only for story kinds, no copied placeholders.  python -m unittest discover tests"""
-import random
 import sys
 import unittest
 from pathlib import Path
@@ -8,17 +7,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
 import llm_lines  # noqa: E402
 import llm_writer  # noqa: E402
-import randomvid  # noqa: E402
 import templates  # noqa: E402
 
 
 class OvernightWriting(unittest.TestCase):
-    def test_an_idea_keeps_its_kind(self):
-        it = randomvid.item(random.Random(1), ["what_if"], {"topic": "countries", "template": "top_five"})
-        self.assertEqual(it["template"], "top_five")
-        it = randomvid.item(random.Random(1), ["what_if"], {"topic": "x", "template": "conversation"})
-        self.assertEqual(it["template"], "what_if")             # no co-star in a random video
-
     def test_her_third_person_lines_are_found_and_cost_points(self):
         lines = ["[wide] So she invented a sled!", "Mom: She is fine.", "I love it.", "[do:x] the catgirl balanced"]
         self.assertEqual(llm_writer.third_person_lines(lines), [0, 3])

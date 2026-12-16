@@ -851,12 +851,12 @@ def _make_model(kind, looks, comfy_cfg, log=print, flying=False, keep_unchecked=
     return rec
 
 
-def _modelable(kind, log=print):
+def _modelable(kind, log=print, asked=False):
     """Vague words ("bundle", "recap", "the real answer") came out as rainbow blobs (production 2026-12-06), a flock of
-    birds as one: only things the studio can name are modelled."""
+    birds as one: only things the studio can name are modelled. asked: show_def let a word it doesn't know through."""
     import visual_plan
     import propwords
-    if visual_plan.is_junk(kind) or propwords.not_a_thing(kind.replace("_", " ")):
+    if visual_plan.is_junk(kind, kind if asked else "") or propwords.not_a_thing(kind.replace("_", " ")):
         log(f"[3d] '{kind}' isn't a thing a model can show - no 3D model made")
         return False
     return True
@@ -909,14 +909,14 @@ def _make_3d_on(comfy_cfg):
         return False
 
 
-def made_3d(kind, looks, comfy_cfg, log=print):
+def made_3d(kind, looks, comfy_cfg, log=print, asked=False):
     """Settings -> AI tools -> "Make real 3D models on this PC" (model3d.py: Z-Image draws it, TRELLIS 2 makes it 3D):
     a new prop becomes a low-poly GLB in the "Made 3D" pack and is used like an imported model - this time and every
     later time (imported models come first). None = off, ComfyUI / TRELLIS 2 missing, it failed, or the picture model
     didn't recognise it: shapes instead."""
     if not _make_3d_on(comfy_cfg):
         return None
-    if not _modelable(kind, log):
+    if not _modelable(kind, log, asked):
         return None
     import imported
 
@@ -1693,7 +1693,11 @@ def show_def(kind, looks="", lines=(), ollama=None, log=print, comfy_cfg=None, t
         named = _named_prop(kind, looks, log)
         if named:
             return named
-        if visual_plan.is_junk(kind, title) or visual_plan._is_body(kind.replace("_", " ")):
+        junk = visual_plan.is_junk(kind, title)
+        # a lone word the studio has no model for (cog, prism, lockpick): the script asked for it, so the AI says if it's a thing
+        if junk and ollama and not visual_plan.is_junk(kind, f"{title} {kind}"):
+            junk = not is_real(kind, looks, ollama, log)
+        if junk or visual_plan._is_body(kind.replace("_", " ")):
             log(f"[props] '{kind}' isn't a thing to show")
             return nothing_def(kind, looks)
         plain = imported_def(kind, looks, "", log)
@@ -1702,7 +1706,7 @@ def show_def(kind, looks="", lines=(), ollama=None, log=print, comfy_cfg=None, t
             return plain
     d = design_explainer(kind, looks, lines, ollama, log, comfy_cfg=comfy_cfg)
     if d.get("checked") is False:
-        return made_3d(kind, looks, comfy_cfg, log) or nothing_def(kind, looks)
+        return made_3d(kind, looks, comfy_cfg, log, asked=True) or nothing_def(kind, looks)
     return d
 
 

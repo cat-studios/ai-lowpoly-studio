@@ -28,7 +28,7 @@ class Plan(unittest.TestCase):
             {"id": "c", "template": "what_if", "added": 1},
             {"id": "d", "template": "what_if", "added": 5, "used": ["ep1"]},
             {"id": "e", "template": "top_five", "added": 4, "hidden": True}]}
-        self.assertEqual([i["id"] for i in weekly.pick(db, 3)], ["b", "a", "c"])   # starred, then mixed kinds
+        self.assertEqual([i["id"] for i in weekly.pick(db, 4, kinds=["what_if"])], ["b", "a", "c", None])   # starred, newest; then a topic card
 
 
 class Drafts(unittest.TestCase):
