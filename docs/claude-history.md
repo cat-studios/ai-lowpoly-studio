@@ -4607,3 +4607,12 @@ and it looks cheap".
 - Measured: walking, sitting, lying, kneeling, hugging, POV, close and sad shots are the same to the last digit as before. clipcheck clean; with
   talking hands the bounce has 3 frames of a hand 3 cm in the skirt (before: 2 frames, 2.9 cm). Big sentence text keeps one place a line.
 - **Old videos get the dance too when they are rendered again** (`blender_*.py` is part of the picture's key). No setting.
+- **Second round, same day**: over 59 real episodes people still stood still for 50 % of their standing time (one close beat stilled its whole
+  line 30 %, calm kinds 15 %). Now 6.6 %: full dance 58 %, half 14 %, small 22 %. What stays still: macro / selfie 2.6 %, sad / scared / angry 3.3 %, rest
+  (an action with such a face, a big event) 0.7 %. This replaces the close camera, deadpan and calm kind rules above.
+  - `_dance_size`: `CLOSE_SIZE` 0.33 for closeup / dramatic / pov, `CALM_SIZE` 0.5 for calm and deadpan kinds (the bounce only, never the sway); a
+    new size eases in over `SIZE_EASE` inside a line. Macro and selfie stay still: at a third the room behind her eyes moved 14 % of the
+    frame (9 % standing, twice the speed), and her phone hand drifted 10-14 % (4-5 % standing).
+  - A `SERIOUS` title doesn't still a kind that jokes (`templates.MADE_UP`, the cosy explainer): "How heavy does a nuclear burger taste?".
+  - After a hug the guest stays within her reach: `_in_the_way` knows them until they walk on or leave, so she bounces (her arm went into Harry).
+  - Everyone but her has a tempo 18 % slower or faster: at nearly the same one she and a co-star swayed like a mirror image.
