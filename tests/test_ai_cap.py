@@ -2,6 +2,7 @@
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
 import llm  # noqa: E402
@@ -25,6 +26,20 @@ class Cap(unittest.TestCase):
     def test_titles_are_capped_short(self):
         llm.generate_titles("u", "m", {}, count=8)
         self.assertTrue(all(p["options"]["num_predict"] <= 1000 for p in self.sent))
+
+    def test_only_this_pc_is_told_how_much_to_keep_in_mind(self):
+        sent = []
+        with mock.patch.object(llm, "_chat", self.old), mock.patch.object(llm, "ai_cfg", lambda: ({}, {})), \
+                mock.patch.object(llm, "_chat_once", lambda url, p, timeout=300: sent.append((url, p["options"])) or {"message": {"content": "{}"}}):
+            for big in (None, ("http://10.0.0.9:11435", "big")):
+                with mock.patch.object(llm, "_remote_for", lambda *a: big):
+                    llm.chat("http://127.0.0.1:11434", "m", "s", "x")
+            with mock.patch.object(llm, "_remote_for", lambda *a: None):
+                llm.chat_json("http://localhost:11434", "m", "s", "x", images=["iVBO"], max_tokens=9)
+                llm.chat_json("http://10.0.0.9:11435", "m", "s", "x")            # 3D design asks the big server itself
+        self.assertEqual([(u, o.get("num_ctx")) for u, o in sent], [("http://127.0.0.1:11434", llm.NUM_CTX), ("http://10.0.0.9:11435", None),
+                         ("http://localhost:11434", llm.NUM_CTX), ("http://10.0.0.9:11435", None)])
+        self.assertNotIn("num_ctx", str(llm.openrouter_payload({"messages": [], "options": sent[0][1]}, "x")))
 
     def test_cloud_gets_max_tokens(self):
         p = {"messages": [], "options": {"temperature": 0.5, "num_predict": 123}}
