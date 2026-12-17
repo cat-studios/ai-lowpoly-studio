@@ -623,10 +623,22 @@ def _nothing(answer, read=False):
 
 # model3d._same asks about a model of one thing and lets a close relative pass: a gem for a pill, a cat sitting for one asleep
 SAME = """A drawing was ordered. Someone who wasn't told what was ordered said what they see in it. Is it a drawing of what was
-ordered? Style, colours, loose lines and the scenery around it never matter. "same": the same thing, another word for it, a
-broader or narrower word. "different": another thing, even one of a similar shape (a ball for an apple, a hill for a pyramid),
-only a bare shape, or something the order asks for is missing (what it does, a part it has). Reply with JSON only, in this order:
-{"ordered": "the thing ordered and what it must do or have", "seen": "the main thing seen", "verdict": "same" or "different"}"""
+ordered? The order is only the words in it: a plain cartoon of the thing is fine, never ask for more than the words say. Style,
+colours, a face on it, loose lines, small things added to it and the scenery around it never matter. "same": the same thing,
+another word for it, a broader or narrower word. "different": another thing, even one of a similar shape (a ball for an apple, a
+hill for a pyramid), only a bare shape (a sphere, a circle), or something the order's own words ask for is missing (what it does, a part it has). Reply
+with JSON only, in this order: {"ordered": "the order, copied", "seen": "the main thing seen", "missing": "which of the order's own
+words isn't seen (empty if none)", "verdict": "same" or "different"}"""
+
+# words of the order a cartoon may leave out (SAME says so too, the model refuses over them all the same)
+MINOR = {"old", "ancient", "new", "big", "large", "huge", "giant", "small", "little", "tiny", "long", "tall", "round", "snowy",
+         "dusty", "sandy"}
+
+def _only_looks(missing, subject, seen):
+    """Is a MINOR word all that's missing, and everything else that was ordered in what was seen?"""
+    missing, order = set(_parts(missing)) - FILLER, set(_parts(subject)) - FILLER
+    return bool(missing) and all(any(w in (m, m + "y") for w in MINOR & order) for m in missing) \
+        and _said(" ".join(order - MINOR), seen)
 
 
 WHOSE = """Someone orders a drawing. Does the order name a real person (dead or alive), a company or its product, or a character from a
@@ -660,7 +672,10 @@ def _check(pic, subject, line, ollama):
             ollama["url"], ollama.get("vision_model") or ollama["model"], system, ask, 0.1, images=[_png(pic, px)])
 
         def whose(what):
-            got = str(llm.chat_json(ollama["url"], ollama["model"], WHOSE, f"Ordered: {what}", 0.1).get("what")).strip().lower()
+            said = llm.chat_json(ollama["url"], ollama["model"], WHOSE, f"Ordered: {what}", 0.1)
+            got = str(said.get("what") or "").strip().lower()
+            if got and got not in ("person", "brand", "character") and said.get("names") == "":
+                return "none"                             # ("animal" for an elephant, "planet" for the moon)
             if got not in ("person", "brand", "character", "none"):
                 raise ValueError("half an answer")
             return got
@@ -669,8 +684,9 @@ def _check(pic, subject, line, ollama):
             seen = look('Describe one drawing from a cartoon game. Reply with JSON only: {"shows": "what it shows, 3-12 '
                         'words", "copies": how many times the same thing is repeated in it (1 = it is there once), '
                         '"writing": "the letters or words in it, copied exactly (empty if none)", "known": "the name of the real '
-                        'person, the company or the character from a film, game or comic it clearly shows (empty if it is only a '
-                        'thing, an animal, a flag or nobody special)", "extra": true only if a '
+                        'person, the company or the character from a film, game or comic it shows, only if you know it by a face, '
+                        'a costume or a logo in the picture (empty if it is only a thing, a vehicle, an animal, a flag or nobody '
+                        'special)", "extra": true only if a '
                         'person or animal in it clearly has too many arms, legs or heads, "broken": true only if the shapes '
                         'are melted or garbled so you can\'t tell what they are, "rude": true if its outline could be taken '
                         'for genitals, so that people would laugh}', "What is in this picture?")
@@ -698,17 +714,23 @@ def _check(pic, subject, line, ollama):
                 raise ValueError("half an answer")
             stray = not _nothing(small["stray"]) and not all(
                 _forms(w) & {"a", "an", "the"}.union(*map(_forms, _parts(subject))) for w in _parts(small["stray"]))
-            problem = (TINY if not small["readable"] else PHOTO if small["photo"] else STRAY if stray
-                       else CLASH if small["sentence"] != "fits" else "")
+            problem = (PHOTO if small["photo"] else STRAY if stray else CLASH if small["sentence"] != "fits" else "")
             if problem:
                 return problem, shows
+            # more words: the first look left "snowy" out of a snowy mountain (asked in there, it counted parts as copies)
+            more = ('Reply with JSON only: {"shows": "what the drawing shows, its parts, what it is doing and what it looks like, '
+                    '10-25 words"}', "What is in this picture?")
+            names = [("it shows something else", f"{shows}. {look(*more)['shows']}")]
+            if not small["readable"]:        # it says that of clear drawings too: what does it take the small one for?
+                names.append((TINY, str(look(*more, SMALL_PX)["shows"])))
             # last: loading the text model takes longest
-            same = llm.chat_json(ollama["url"], ollama["model"], SAME, f"Ordered: {subject}\nSeen: {shows}", 0.1)
-            verdict = str(same.get("verdict")).strip().lower()
-            if verdict not in ("same", "different"):
-                raise ValueError("half an answer")
-            if verdict != "same":
-                return "it shows something else", shows
+            for problem, name in names:
+                same = llm.chat_json(ollama["url"], ollama["model"], SAME, f"Ordered: {subject}\nSeen: {name}", 0.1)
+                verdict = str(same.get("verdict")).strip().lower()
+                if verdict not in ("same", "different"):
+                    raise ValueError("half an answer")
+                if verdict != "same" and not _only_looks(same.get("missing"), subject, name):
+                    return problem, shows
             if whose(subject) != "none":
                 return NAMED, shows
         except OSError:

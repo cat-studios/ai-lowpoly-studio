@@ -4731,3 +4731,21 @@ and it looks cheap".
 - Feature tests: "a footprint in grey moon dust" was drawn as a foot, "a green plant with leaves" as a starburst and a clover. Four real drawings:
   a plant in a flower pot passes (3 of 3 checks of one drawing, 1 of 3 of the other, with the new sentence), an astronaut can't be read small (0 of 12).
   Now the pot, and a full moon, checked only on a moon cut out of one of those drawings (3 of 3).
+
+## Pictures on cue: good drawings were refused (2026-12-17, `tests/test_visuals_draw.py`)
+
+- Measured with gemma3:12b + qwen3.5:4b: 36 ordinary subjects, each drawing checked three times, 40 pairs that must be refused (wrong thing, lettering,
+  rude noses, Einstein, Lincoln, a cartoon mouse, an apple logo). Pictures within two tries: 27.3 of 36 before, 30.6 after (8 subjects never tuned on:
+  6.3 and 6.3). Wrongly accepted: 0 of 120 both times.
+- Nearly all wrong refusals came from the text model's comparison (`SAME`): it made up conditions ("a human heart, anatomically correct"). Now it copies
+  the order and says which word is missing. It still refused over "old", "round" and "snowy": `_only_looks` lets a missing `MINOR` word pass when
+  everything else ordered was seen (else a mountain passed as a snowy forest). Leaving that to the prompt let a blue cube be a melting ice cube.
+- "Can't be read small" was said of a clear man asleep at his desk: now it must say what the small one shows, and that is compared too.
+- A second, longer description is a look of its own: asked inside the first one, it counted parts as copies (a train x4).
+- "known" counts only by a face, a costume or a logo. A fist stopped being "rude" with that wording.
+- The names question (240413b) wasn't the cause with gemma3:12b: 27.0 of 36 without it. With dev's own text model (the deepseek one) it was for some: "what:
+  animal / plant / planet" with no name counted as half an answer, so an elephant, a whale and a plant never got a picture. Now that means nobody
+  known. With that model 28.3 -> 29.7 of 36, and wrongly accepted 11 -> 0 of 120 (a ball as a pill, an octopus as a jellyfish).
+- "a footprint in grey moon dust" is refused rightly: Z-Image draws a golden foot, then rubble.
+- Left: a steam train is "Thomas the Tank Engine", a penguin "Tux" or "Pingu", a bare foot "rude", "a dark forest at night" lacks its night.
+  Not loosened: the same answers keep real ones out.
