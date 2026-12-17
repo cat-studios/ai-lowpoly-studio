@@ -339,8 +339,11 @@ python -m unittest discover tests                 # before every push
   `idle` first: a run starts from the T-pose). Motion towards the lens doesn't show; two hands at chest / face read as crossed.
 - Pose channels: arms (`arm raise rot elbow`), `nod turn twist`, `roll lift pitch`, `knees_in legs_side`, `wristL/R`; fingers by
   `HAND_SHAPES` (her rig HAS finger bones; older notes saying no are wrong). The elbow only bends forward.
-- Life: `Smoother` springs (`ease_arms`: arms crossfade into the next action), `windup`, `glances`, `stress_beats`, uneven blinks, lip sync: how far from the voice's loudness (`run_episode.mouth_track` -> shot `mouth`, 30 a second), shape and m / b / p from the word times (`mouth_at`, `talk_mouth`), hair / skirt /
-  bust springs (`blender_springs`), listeners look at the speaker.
+- `idle` = `a_stand`: everyone bounces, she sways on her happy lines; one answer a line (`_dance`), smaller in close-ups and calm
+  kinds (`_dance_size`). Plain `a_idle`: seated, in the air, sad / scared / angry, macro / selfie, `SERIOUS`, big events.
+- Life: `Smoother` springs (`ease_arms`: arms crossfade), `windup`, `glances`, `stress_beats`, blinks, lip sync: size from loudness
+  (`mouth_track` -> shot `mouth`), shape from word times (`mouth_at`, `talk_mouth`), hair / skirt / bust (`blender_springs`),
+  listeners look at the speaker.
 - `blender_physics`: flung / tipped THINGS run in Blender's rigid bodies; people keep arcs. The blast is a pixel
   sheet in `assets/fx_sprites`.
 - Made on demand: `animgen` (Ollama writes, vision scores, `PASS` 5). `animlib.NOT_ACTIONS` are never made.
@@ -375,11 +378,11 @@ python -m unittest discover tests                 # before every push
   `forget` on request. The public privacy page (outside this repo) promises that: keep it true. `docs/meta-app-review.md`.
 - `igreply.file_for` gives `<name>_nokw` (`keyword_copy`) to every platform but Instagram.
 - Stats (`stats.py`): Instagram, YouTube, Facebook, Postiz, typed views; `learn.py` nudges auto-made choices, never hand-made ones.
-- TikTok: uploads <= 64 MB are ONE chunk of the file's size, drafts take no caption (copied by hand), 5 pending a day, sandbox users
-  only until TikTok approves the app. YouTube: upload quota per Pacific day (`quota`), a cover needs a verified channel.
-- Postiz (`postiz.draft`): Discord drafts get a Zipline link (`discord_link`). Wikipedia and Meta limit bursts:
-  keep the gaps (`WIKI_GAP`, `GAP`, `PZ_MAX_CALLS`).
-- History: Instagram keyword auto-reply; Post calendar; Facebook Page posting; YouTube uploads; TikTok drafts; Songs; Token.
+- TikTok: uploads <= 64 MB are ONE chunk of the file's size, drafts take no caption (copied by hand), 5 pending a day, sandbox
+  only until approved. YouTube: upload quota per Pacific day (`quota`), a cover needs a verified channel.
+- Postiz (`postiz.draft`): Discord drafts get a Zipline link (`discord_link`). Wikipedia and Meta limit bursts: keep the gaps (`GAP`).
+- **No spoilers** in titles and post texts: the AI sees only the opening (`split_ending`; titles: the rest as SECRET), `no_spoilers` drops what tells it.
+- History: Instagram keyword auto-reply; Post calendar; Songs; Token.
 
 ## Ideas and auto-make
 - `ideas.py`: free sources (Trends, News, Wikipedia, NASA, holidays, Bluesky, Hacker News, YouTube with a key, Reddit via the user's
@@ -409,7 +412,6 @@ python -m unittest discover tests                 # before every push
   editor can ✂ split, 🔗 merge, trim, add, undo, preview, and says "Quick" or "Full re-render".
 - 🔎 Logs: `studiotrace.event` -> `logs/trace/` (older than 30 days: cleaned when the server starts), daily `logs/server-*.log`, `logs/jobs/`.
 - Update button (`update_web.py`): only `git fetch` + `pull --ff-only`; never add a reset, stash, clean or checkout there.
-- History: Create = the editor; Videos page; The web app's look; Settings page redesign; Job controls; Update and restart button.
 
 ## File map
 
@@ -508,7 +510,7 @@ videos, posting), a `<page>_web.py` for each other page, `cloud_web.py` (OpenRou
 - **No live / real run on record**: Instagram token renewal, Instagram music, the Discord webhook, YouTube Analytics numbers,
   ElevenLabs, MDL converters on real game files, a real `.bsp` map, the weekly plan firing by itself, starter sets and the regenerate
   popup from the browser, resuming after a real reboot. (A keyword DM worked live.)
-- **Built, no production render on record**: wall picture checks, gadgets, Kokoro voices in a video, guests no longer hidden on their own lines, ideas from a statement.
+- **Built, no production render on record**: wall picture checks, gadgets, Kokoro voices in a video, ideas from a statement.
 - **Next** (the one-method plan): pictures on cue, facts and sources, the method, desk, Case File, props that act. The writer isn't
   told about `[status:]` yet (part 4).
 - Rigged (VRoid) actors have no height control; deleting one leaves its `assets/actors/rigs/<id>.*` files.
