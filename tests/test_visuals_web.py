@@ -8,6 +8,7 @@ import sys
 import tempfile
 import threading
 import unittest
+import zlib
 from pathlib import Path
 from unittest import mock
 
@@ -24,6 +25,13 @@ PIC = {"kind": "picture", "subject": "a volcano", "word": "volcano"}
 def made(source, ext, *more):
     return subprocess.run([server.FFMPEG, "-nostdin", "-loglevel", "error", "-f", "lavfi", "-i", source, "-frames:v", "1", *more,
                            "-f", "image2pipe", "-c:v", {"png": "png", "jpg": "mjpeg"}[ext], "-"], capture_output=True, check=True).stdout
+
+
+def blank(w, h):
+    """A whole, valid black-and-white PNG (1 bit a pixel), small however big it is."""
+    chunk = lambda t, d: len(d).to_bytes(4) + t + d + zlib.crc32(t + d).to_bytes(4)      # noqa: E731
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", w.to_bytes(4) + h.to_bytes(4) + bytes([1, 0, 0, 0, 0])) \
+        + chunk(b"IDAT", zlib.compress(bytes((1 + (w + 7) // 8) * h), 1)) + chunk(b"IEND", b"")
 
 
 def rgba(path):
@@ -78,10 +86,30 @@ class Web(unittest.TestCase):
             code, got = self.ask("/api/visuals/choose", {"shots": [{"line": "Hi."}, {"line": "It is 46% fake."}]})
         self.assertEqual((code, got["visuals"]["1"]["value"]), (200, 46))
         self.assertIn("didn't answer", got["note"])
+        with mock.patch.object(visuals.llm, "chat_json", side_effect=OSError("off")):
+            got = self.ask("/api/visuals/choose", {"shots": [{"line": "Hi."}, {"line": "Hello."}]})[1]
+        self.assertEqual(got["visuals"], {})
+        self.assertIn("didn't answer", got["note"])
+        self.assertNotIn("0 usable", got["note"])                       # it can't have answered too
+
+    def test_a_sentence_has_a_limit(self):
+        """The whole sentence counts, not one beat, and nothing slow runs first."""
+        half = "never " * 100
+        with mock.patch.object(visuals.llm, "chat_json", return_value={}) as ai:
+            code, got = self.ask("/api/visuals/choose", {"shots": [{"line": half, "beat_group": 1}, {"line": half, "beat_group": 1}]})
+            self.assertEqual((code, "1000 characters" in got["error"]), (400, True))
+            ai.assert_not_called()
+            self.assertEqual(self.ask("/api/visuals/choose", {"shots": [{"line": half}, {"line": half}]})[0], 200)
+        with mock.patch.object(visuals, "clean") as clean:
+            code, got = self.ask("/api/visuals/draw", {"visual": PIC, "line": "The volcano " + half * 2})
+            self.assertEqual((code, "1000 characters" in got["error"]), (400, True))
+            clean.assert_not_called()
 
     def test_choose_odd_bodies(self):
         for body in ([], {}, {"shots": "x"}, {"shots": [1]}):
             self.assertEqual(self.ask("/api/visuals/choose", body)[0], 400, body)
+        with mock.patch.object(visuals.llm, "chat_json", return_value={}):
+            self.assertEqual(self.ask("/api/visuals/choose", {"shots": [{"line": "Hi.", "events": 5}] * 2})[0], 200)
 
     # draw
     def draw(self, **more):
@@ -106,6 +134,14 @@ class Web(unittest.TestCase):
         for more in ({"visual": {**PIC, "where": "float"}, "set": "r_classroom"}, {"set": "cafe"}, {"set": "new:bakery"},
                      {"set": "gone"}, {"set": "../../config/settings"}, {"set": ["x"]}):
             self.assertNotIn("style", self.draw(**more)[2], more)
+
+    def test_draw_looks_at_the_place_as_this_video_has_it(self):
+        import run_episode
+        for more, want in (({"title": "T", "set_variant": 2}, {"title": "T", "set_variant": 2}), ({"title": "T"}, {"title": "T"}),
+                           ({"set_variant": "2"}, {"title": ""})):
+            with mock.patch.object(run_episode, "embed_set") as embed:
+                self.draw(set="r_classroom", **more)
+            self.assertEqual(embed.call_args.args[0], {"set": "r_classroom", **want})
 
     def test_draw_refuses(self):
         for visual in (None, {**PIC, "kind": "words", "text": "never"}, {**PIC, "word": "pill"}, {**PIC, "subject": "Pikachu"},
@@ -136,16 +172,26 @@ class Web(unittest.TestCase):
         raw = made("testsrc2=s=40x30,format=rgba", "png")
         self.assertEqual(rgba(self.root / self.ask("/api/visuals/upload", raw)[1]["file"])[:2], (40, 30))
 
-    def test_upload_without_ffmpeg_keeps_it_and_says_so(self):
-        raw = made("testsrc2=s=40x30", "png")
-        with mock.patch.object(server, "FFMPEG", "no_such_program"):
-            code, got = self.ask("/api/visuals/upload", raw)
-        self.assertEqual((code, (self.root / got["file"]).read_bytes()), (200, raw))
-        self.assertIn("couldn't be trimmed", got["note"])
+    def test_upload_nobody_could_check_is_refused(self):
+        raw, real = made("testsrc2=s=40x30", "png"), W._ffmpeg
+
+        def slow(raw, ext, chain, *out):
+            """The second pass times out, half its file written."""
+            if out[-1] == "-":
+                return real(raw, ext, chain, *out)
+            Path(out[-1]).write_bytes(b"half")
+            raise subprocess.TimeoutExpired("ffmpeg", 60)
+        for target, name, value in ((server, "FFMPEG", "no_such_program"), (W, "_ffmpeg", slow)):
+            with mock.patch.object(target, name, value):
+                code, got = self.ask("/api/visuals/upload", raw)
+            self.assertEqual((code, "couldn't be checked" in got.get("error", "")), (400, True), name)
+            self.assertEqual(self.kept(), [], name)
 
     def test_upload_refuses(self):
         png, jpg = made("testsrc2=s=640x480", "png"), made("testsrc2=s=640x480", "jpg")
-        bomb = png[:16] + (60000).to_bytes(4) * 2 + png[24:]
+        bomb = blank(8100, 8000)                                                 # nothing wrong with it but its size
+        self.assertEqual(self.ask("/api/visuals/upload", blank(810, 800))[0], 200)
+        self.kept()[0].unlink()
         for raw, why in ((b"GIF89a" + bytes(50), "PNG or JPG"), (b"<svg/>", "PNG or JPG"), (png[:len(png) // 2], "opened"),
                          (jpg[:len(jpg) // 2], "opened"), (bomb, "opened"), (b"", "at most 20 MB"),
                          (made("color=black@0:s=40x30,format=rgba", "png"), "see-through")):

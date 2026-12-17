@@ -2,7 +2,7 @@
 
     POST /api/visuals/choose  {title, shots, captions} -> {visuals: {first shot's index: visual}, note}
     POST /api/visuals/draw    {visual, line, set, title, set_variant} -> a job, its result {line, visual} (visual: null until done)
-    POST /api/visuals/upload  raw PNG / JPEG -> {file, note}; its name (X-Filename) isn't used, shown at /visualimg/<name>
+    POST /api/visuals/upload  raw PNG / JPEG -> {file, note: ""}; its name (X-Filename) isn't used, shown at /visualimg/<name>
 """
 import json
 import re
@@ -17,6 +17,7 @@ import visuals
 import server as SV
 
 MAX_BYTES, MAX_PIXELS, LONGEST = 20 * 2 ** 20, 64_000_000, 1024
+MAX_LINE = 1000              # characters in a sentence: looking for numbers in a very long one took 39 s
 TYPES = {b"\x89PNG\r\n\x1a\n": "png", b"\xff\xd8\xff": "jpg"}
 
 
@@ -35,8 +36,7 @@ def keep(raw):
         raise ValueError("use a PNG or JPG picture")
     folder = SV.ROOT / "assets" / "visuals"
     folder.mkdir(parents=True, exist_ok=True)
-    name = uuid.uuid4().hex[:12]
-    dest, crop, pad = folder / f"{name}.png", "", ""
+    dest, crop, pad = folder / f"{uuid.uuid4().hex[:12]}.png", "", ""
     broken = ValueError("that picture can't be opened: it is damaged, incomplete or far too big")
     try:
         if ext == "png":
@@ -51,11 +51,9 @@ def keep(raw):
                 crop, pad = f"crop={box[3].decode()}:exact=1,", ",pad=iw+2:ih+2:1:1:black@0"
         made = _ffmpeg(raw, ext, f"{'format=rgba,' if ext == 'png' else ''}{crop}scale='min({LONGEST},iw)':'min({LONGEST},ih)'"
                                  f":force_original_aspect_ratio=decrease{pad}", str(dest))
-    except (OSError, subprocess.TimeoutExpired) as exc:
-        dest = folder / f"{name}.{ext}"
-        dest.write_bytes(raw)
-        return {"file": f"assets/visuals/{dest.name}",
-                "note": f"Kept as it is: see-through margins couldn't be trimmed ({exc.__class__.__name__})."}
+    except (OSError, subprocess.TimeoutExpired):          # nobody looked at it, and half a file may be there
+        dest.unlink(missing_ok=True)
+        raise ValueError("that picture couldn't be checked, try again")
     if made.returncode or not dest.is_file():
         dest.unlink(missing_ok=True)
         raise broken
@@ -80,6 +78,11 @@ def place_of(b):
     return {"shape": [surface["w"], surface["h"]], "style": surface["style"]} if surface else {}
 
 
+def short(line):
+    if len(line) > MAX_LINE:
+        raise ValueError(f"a sentence can be at most {MAX_LINE} characters")
+
+
 def handle(h, method, parts):
     what = parts[1] if method == "POST" and len(parts) == 2 else None
     if what == "upload":
@@ -102,12 +105,15 @@ def handle(h, method, parts):
         shots, captions, said = b.get("shots"), b.get("captions"), []
         if not isinstance(shots, list) or not all(isinstance(s, dict) for s in shots):
             raise ValueError("shots must be a list of shots")
+        for _, _, line in visuals.lines(shots):
+            short(line)
         got = visuals.choose(shots, str(b.get("title") or "")[:200], log=said.append,
                              captions=captions if isinstance(captions, dict) else None)
         return h.send_json({"visuals": got, "note": " ".join(said).replace("[pictures]", "").strip()})
     line = " ".join(str(b.get("line") or "").split())
+    short(line)
     visual = visuals.clean(b.get("visual"), line)
-    if not visual or visual["kind"] not in visuals.SHAPES or len(line) > 1000 or len(visual["subject"]) > 200:
+    if not visual or visual["kind"] not in visuals.SHAPES or len(visual["subject"]) > 200:
         raise ValueError("that can't be drawn: the word must be one of the sentence, and what it shows a plain thing without "
                          "names, brands or writing")
     visual.pop("file", None)

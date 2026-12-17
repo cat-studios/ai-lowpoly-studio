@@ -294,8 +294,9 @@ All of them need nothing = {{}}."""
 
 
 def _busy(shot):
-    return any(shot.get(f) for f in BUSY) or any(
-        isinstance(e, dict) and e.get("do") == "hold" for e in shot.get("events") or [])
+    events = shot.get("events")
+    return any(shot.get(f) for f in BUSY) or isinstance(events, list) and any(
+        isinstance(e, dict) and e.get("do") == "hold" for e in events)
 
 
 SHARE = re.compile(r"\s*(?:%|per\s?cent\b)\s*of\s+(?:(?:the|all|your|our|my)\s+)?([a-z]{3,})")      # "46% of men": men
@@ -325,12 +326,13 @@ def choose(shots, title="", ollama=None, log=print, captions=None):
     said = lines(shots)
     if not said:
         return {}
+    off = ""
     try:
         o = ollama or S.load_settings()["ollama"]
         got = llm.chat_json(o["url"], o["model"], SYSTEM, f"Video title: {title}\n\n"
                             + "\n".join(f"{n}. {text}" for n, (_, _, text) in enumerate(said, 1)), 0.4)
     except Exception as exc:
-        log(f"  [pictures] the AI didn't answer ({exc.__class__.__name__}): only numbers, bars and strong words were looked for")
+        off = exc.__class__.__name__
         got = {str(n): _by_code(text) for n, (_, _, text) in enumerate(said, 1)}
     tidy = lambda d: {str(k).strip(" ."): v for k, v in d.items()} if isinstance(d, dict) else {}      # noqa: E731
     got, out, screen = tidy(got), {}, phone.screen_of(shots)
@@ -346,7 +348,10 @@ def choose(shots, title="", ollama=None, log=print, captions=None):
             visual.pop("file", None)                  # never a path the model made up
             out[a] = visual
             have.add(n)
-    if not out:
+    if off:
+        log(f"  [pictures] the AI didn't answer ({off}): " + ("only numbers, bars and strong words were looked for" if out
+                                                             else "no number, bars or strong word found to show either"))
+    elif not out:
         log("  [pictures] answered, 0 usable: no sentence got a new picture")
     return out
 
