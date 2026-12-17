@@ -10,8 +10,8 @@ twice. The token is the same one Stats uses (Settings -> 📸 Instagram): a Meta
 enough for your own account. An Instagram-login token (starts with "IG") talks to graph.instagram.com, a Facebook
 page token to graph.facebook.com.
 
-Gifts (what the DM gives): "text" (your message only), "facts" (the video's checked facts with the links
-they were checked against), "wallpaper" (the cover picture, as a Zipline link), "gif" (the video as a GIF, a Zipline link).
+Gifts (what the DM gives): "text" (your message only), "facts" (the video's checked facts and where
+they were checked), "wallpaper" (the cover picture, as a Zipline link), "gif" (the video as a GIF, a Zipline link).
 CLI: python pipeline/igreply.py [run | check | words | forget <username>]
 Records are forgotten after KEEP_DAYS (90) - docs/privacy.html promises that.
 """
@@ -311,7 +311,7 @@ def gift_text(key, ep, cta, log=print):
     g = cta["gift"]
     try:
         if g == "facts":
-            parts.append(facts_text(key))
+            parts.append(facts_text(key, ep))
         elif g == "wallpaper":
             pic = ROOT / "output" / f"{key}_cover.jpg"
             if not pic.exists():
@@ -326,21 +326,24 @@ def gift_text(key, ep, cta, log=print):
 
 
 def _where(c):
-    """The page a claim was checked against, as a stranger may see it: a link you pasted can hold private codes
-    ("?token=..."), so then only its site is named."""
+    """The page a claim was checked against, as a stranger may see it: Wikipedia's is a link, any other is only named by
+    its site (a link you pasted can hold private codes)."""
     url = c.get("source") or ""
-    if c.get("from") != "yours" or re.fullmatch(r"https?://[^/?#@\s]+(?:/[^?#\s]*)?", url, re.I):
+    if not url or re.fullmatch(r"https?://(?:[a-z-]+\.)*wikipedia\.org/\S*", url, re.I):
         return url
     import source
-    return source.name({"url": url}) if url else ""
+    return source.name({"url": url})
 
 
-def facts_text(key):
+def facts_text(key, ep):
+    import factcheck
     f = ROOT / "build" / key / "facts.json"
     try:
         res = json.loads(f.read_text(encoding="utf-8"))
     except Exception:
         raise IgError("the video's facts weren't checked")
+    if res.get("key") and res["key"] != factcheck.script_key(factcheck.spoken_lines(ep), factcheck.given(ep)):
+        raise IgError("the script or its source changed after the check")
     good = [c for c in res.get("claims") or [] if c.get("verdict") == "supported"]
     if not good:
         raise IgError("no checked facts")
