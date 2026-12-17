@@ -1413,6 +1413,8 @@ def _locomote(p, t, T, seg, stride, amp, bob, lean, crouch=0.0, arms=0.7):
     d = p1 - p0
     dist = d.length
     tin, tout = (0.0, 0.0) if seg.get("aside") else (min(0.25, T * 0.2), min(0.3, T * 0.2))     # (aside: no turn to walk)
+    if (seg.get("a") or {}).get("_in"):
+        tin = 0.0                                        # (walks in from outside the frame: already on their way)
     if dist < 1e-3:
         u, move_yaw = 0.0, seg["y0"]
     else:
@@ -4827,7 +4829,7 @@ def seat_act(who, si, shot, speaks, acts, pos):
     c, yaw0, h, half = SEATS[si][:4]
     side_v = Vector((math.cos(yaw0), math.sin(yaw0), 0.0))      # her left when she faces out from the seat
     front_v = Vector((math.sin(yaw0), -math.cos(yaw0), 0.0))
-    order = [w for w in SEAT_ORDER if entrance(shot, w) != "away"]
+    order = [w for w in SEAT_ORDER if entrance(shot, w) != "away" and not stands_in(si, w)]
     n, i = len(order), order.index(who)
     kiss = shot.get("kiss")
     touch = shot.get("touch") or {}
@@ -4873,42 +4875,150 @@ def seat_act(who, si, shot, speaks, acts, pos):
     return a, spot
 
 
+CAMS = {
+    #            offset from character       aim     lens
+    "wide":     ((0.0, -6.0, 2.3),           "body", 28),
+    "medium":   ((0.0, -4.0, 1.8),           "body", 30),
+    "closeup":  ((0.0, -2.0, 1.55),          "head", 40),
+    # waist up, her face in the top third: the talking shot of the reference Reels (the user's pick, 2026-12-07)
+    "waist":    ((0.0, -2.15, 1.5),          "chest", 35),
+    "side":     ((5.0, -1.5, 1.6),           "body", 30),
+    "low":      ((0.8, -2.8, 0.35),          "head", 22),
+    "high":     ((0.0, -2.3, 4.3),           "body", 28),     # was 6.7 m away: two specks in the snow (2026-12-05)
+    "dramatic": ((1.2, -1.6, 1.45),          "head", 50),
+    "back":     ((-1.2, 3.5, 2.0),           "head", 30),
+    "macro":    ((0.05, -0.8, 1.6),          "head", 85),     # eye close-up (the reference's eye shots)
+    "tiny":     ((0.0, -11.0, 1.6),          "body", 35),     # a small figure in a big scene
+    "silhouette": ((0.6, 3.0, 1.1),          "head", 35),     # low, from behind: she reads as a dark shape
+    "lead":     ((0.5, 3.0, 1.55),           "head", 30),     # ahead of her walk, looking back (turned below)
+    "selfie":   ((0.15, -0.95, 1.42),        "head", 24),     # her own phone: close, just below, her arm to the lens
+    "pov":      ((0.0, -1.45, 1.25),         "head", 26),     # the viewer's eyes (a pet, a friend on the sofa)
+    # from a cinematic duo Reel (2026-12-03): a wide lens right at her face (run_episode bends it into a fisheye),
+    # and the two in profile face to face (with someone else; alone = her profile)
+    "fisheye":  ((0.05, -0.7, 1.78),         "head", 14),     # a little above her eyes: the reference's wink angle
+    "face_off": ((3.0, -0.4, 1.45),          "head", 35),
+    # from a cosy life-sim Reel (2026-12-05): tilted, from the floor, and close from right above her
+    "dutch":    ((0.9, -2.4, 1.3),           "head", 32),     # tilted (CAM_ROLL), off to her side
+    "worm":     ((0.35, -3.2, 0.4),          "head", 26),     # from near the floor, wide lens looking up - far enough
+    #                                                                (3.2 m) that it never looks up her skirt: from
+    #                                                                1.6 m / 12 cm it did (dev storyboard, 2026-12-05)
+    "top":      ((0.0, -0.55, 3.2),          "body", 24),     # close, looking straight down on her
+}
+
+
 # A co-star who comes on later (shot "entrance", run_episode.resolve_entrances): off stage until then, where guests wait too
-# (blender_cast), then in from outside the frame on their own side of her.
+# (blender_cast), then in from just outside the frame on their own side of her.
 AWAY = Vector((0.0, -300.0, -60.0))
 ENTER_SPOT = {}                                   # (co-star, shot index) -> where their walk in ends
-ENTER_WALK, ENTER_MIN = 1.6, 0.6                  # m/s; shorter than this (s) no walk is seen: there from the cut
+STANDS = {}                                       # (co-star, shot index) -> stands_in's answer
+ENTER_WALK, ENTER_TURN, ENTER_MIN = 1.4, 0.3, 0.6     # m/s; s to turn at the end; shorter than this no walk is seen: there from the cut
+ENTER_CAMS = ("wide", "medium", "high", "low")    # (as direct_lines.ARRIVAL_CAMS)
 
 
 def entrance(shot, who):
     return (shot.get("entrance") or {}).get(who)
 
 
-def enter_way(spot, her_at, out):
-    """The shortest way in to `spot`, [(x, y), ...] from outside the frame (`out` m further), round the furniture and
-    never through her; None = no room for one."""
+def walk_time(si, who):
+    """Seconds a co-star has to walk in: there before their own first word, or before the shot ends."""
+    shot = SHOTS[si]
+    return float(shot.get("lead") or 0.0) if speaker_of(shot) == who else float(shot.get("duration", 2.0)) - 0.2
+
+
+def stands_in(si, who):
+    """Who comes on in a couch shot walks in and stands beside the seat until the next cut - unless they touch or kiss in
+    it, or the room is too full for a way in: then they sit there from the cut."""
+    shot, touch = SHOTS[si], SHOTS[si].get("touch") or {}
+    if entrance(shot, who) != "in" or who in (shot.get("kiss"), touch.get("by"), touch.get("to")):
+        return False
+    if (who, si) not in STANDS:
+        c, a = SEATS[si][:2]
+        her_at = c + turn_z((0.0, -seat_fwd(SEATS[si]), 0.0), a)
+        STANDS[who, si] = walk_time(si, who) >= ENTER_MIN and bool(enter_way(enter_spot(her_at, her_at, 1, 1.3, 0.4, si, who), her_at, si, who))
+    return STANDS[who, si]
+
+
+def turn_z(v, a):
+    return Vector((v[0] * math.cos(a) - v[1] * math.sin(a), v[0] * math.sin(a) + v[1] * math.cos(a), v[2]))
+
+
+def frame_all(off, lens, pts):
+    """(middle, offset): the camera pulled back until everyone at `pts` is inside the 9:16 frame with a body's width to spare
+    (whoever is nearer the camera takes up more of it - a fixed push-back left the arrival at the frame's edge)."""
+    mid = pts[0].lerp(pts[1], 0.5) if len(pts) == 2 else sum(pts, Vector()) / len(pts)
+    half = math.atan(10.125 / lens) * 0.82              # horizontal half-angle of a 36 mm-tall 9:16 frame
+    grow = 1.0
+    while grow < 2.6:
+        o = Vector((off.x * grow, off.y * grow, 0.0))
+        cam_at, look = mid + o, (-o).normalized()
+        fits = True
+        for q in pts:
+            v = q - cam_at
+            side_off = abs(v.x * look.y - v.y * look.x) + 0.45         # + half a body
+            fits = fits and math.atan2(side_off, max(0.3, v.dot(look))) <= half
+        if fits:
+            break
+        grow += 0.1
+    return mid, Vector((off.x * grow, off.y * grow, off.z * (1.0 + (grow - 1.0) * 0.3)))
+
+
+def arrival_view(si, pts):
+    """(middle, offset, lens) of the camera of a shot someone walks in on: from the camera's side (the seat's, on a couch),
+    whoever speaks."""
+    off, _, lens = CAMS[SHOTS[si]["camera"] if SHOTS[si].get("camera") in ENTER_CAMS else "medium"]
+    off = Vector(off) * float(SHOTS[si].get("zoom", 1.0)) * CAM_SCALE
+    return (*frame_all(turn_z(off, SEATS[si][1] if si in SEATS else 0.0), lens, pts), lens)
+
+
+def in_frame(q, mid, off, lens):
+    """Is any of someone at q seen from mid + off, the frame's width only?"""
+    back = Vector((-off.x, -off.y, 0.0)).normalized()
+    v = q - mid - Vector((off.x, off.y, 0.0))
+    return abs(v.dot(Vector((back.y, -back.x, 0.0)))) - 0.4 < max(0.0, v.dot(back)) * 10.125 / lens
+
+
+def enter_way(spot, her_at, si, who):
+    """The best way in to `spot`, [(x, y), ...] from just outside the frame, round the furniture and never through her;
+    None = no room for one."""
+    shot = SHOTS[si]
+    pts = [Vector((her_at.x, her_at.y, 0.0)), Vector((spot.x, spot.y, 0.0))]
+    others = [w for w, how in shot["entrance"].items() if how == "in" and w != who]
+    if others or shot.get("show") or shot.get("events") or speaker_of(shot) not in (PRIMARY, who):
+        pts.append(pts[0] * 2 - pts[1])           # more to frame, on her other side perhaps: a wider picture
+    mid, off, lens = arrival_view(si, pts)
+    back = Vector((-off.x, -off.y, 0.0)).normalized()
+    right = Vector((back.y, -back.x, 0.0))
+    side = 1 if (spot - her_at).dot(right) >= 0 else -1
     room = EP.get("set_recipe") or {}
-    wall = float((room.get("room") or [14.0])[0]) / 2 - 0.3 if room.get("indoor") else 1e9
-    side, best = 1 if spot.x >= her_at.x else -1, None
-    for dx, dy in ((out, 0.0), (out, 0.8), (out - 0.1, -0.9), (1.0, -2.4)):      # the last ones beside the camera
-        q = (spot.x + side * dx, spot.y + dy)
-        if abs(q[0]) > wall or math.dist(_clear_of(q), q) > 1e-3:
+    walls = [float(x) / 2 - 0.3 for x in room.get("room") or (14.0, 12.0)] if room.get("indoor") else (1e9, 1e9)
+    best = None
+    for a in (0.0, -0.35, 0.35, -0.7, 0.7, -1.1):              # straight from the side, then nearer the camera or the back
+        way = (right * side * math.cos(a) + back * math.sin(a)) * 0.1
+        q = next((pts[1] + way * k for k in range(3, 41) if not in_frame(pts[1] + way * k, mid, off, lens)), None)
+        if q is None or abs(q.x) > walls[0] or q.y > walls[1] or math.dist(_clear_of((q.x, q.y), 0.3), (q.x, q.y)) > 1e-3:
             continue
-        way = _route(q, (spot.x, spot.y))
-        if way_len(way) > out + 2.0 or any(math.dist(way_at(way, u / 20), (her_at.x, her_at.y)) < 0.7 for u in range(20)):
+        path = _route((q.x, q.y), (spot.x, spot.y))
+        if way_len(path) > 4 or any(math.dist(way_at(path, u / 20), (her_at.x, her_at.y)) < 0.7 for u in range(20)):
             continue
-        if best is None or way_len(way) < way_len(best) - 0.3:
-            best = way
-    return best
+        cost = way_len(path) + 0.4 * abs(a) + 0.5 * (len(path) - 2)         # (they slow down at every corner)
+        if best is None or cost < best[0]:
+            best = (cost, path)
+    return best and best[1]
 
 
-def enter_spot(spot, her_at, side, gap, back):
+def enter_spot(spot, her_at, side, gap, back, si, who):
     """Where a co-star who walks in stops: `spot`, or the next place beside her with a way in when furniture pushed it onto
     her (a full living room, 2026-12-17)."""
-    room = [spot] + [Vector((*_clear_of((her_at.x + s * x, her_at.y + y)), 0.0)) for x, y in
-                     ((gap, back), (gap, -0.1), (gap + 0.3, 0.9), (1.0, 0.0)) for s in (side, -side)]
-    room = [q for q in room if 0.8 < (q - her_at).length < 2.2] or [spot]
-    return next((q for q in room if enter_way(q, her_at, 1.7)), room[0])
+    a, wide = 0.0, 2.2
+    if si in SEATS and SHOTS[si].get("seat"):      # beside the couch, at the end they'll sit on
+        a, half = SEATS[si][1], SEATS[si][3]
+        side, gap, back, wide = 1, max(gap, half + 0.5), -0.2, half + 2.0
+        spot = her_at + turn_z((gap, back, 0.0), a)
+    room = [spot] + [her_at + turn_z((s * x, y, 0.0), a) for x, y in ((gap, back), (gap, -0.1), (gap + 0.3, 0.9), (1.0, 0.0))
+                     for s in (side, -side)]
+    room = [Vector((*_clear_of((q.x, q.y)), 0.0)) for q in room]
+    room = [q for q in room if 0.8 < math.dist(q[:2], her_at[:2]) < wide] or [spot]
+    return next((q for q in room if enter_way(q, her_at, si, who)), room[0])
 
 
 def way_len(way):
@@ -4961,7 +5071,8 @@ def build_track(who, start_pos):
                     acts = [{"anim": "walk_to", "to": [pos.x, pos.y - STROLL_SPEED * want], "face": "camera"}]
         hug_with = shot.get("hug")
         yaw_start = yaw                          # a seat / hug / lie-down turn lasts its shot only (restored below)
-        sat = seat_act(who, si, shot, speaks, acts, pos) if shot.get("seat") and not shot.get("cutaway") else None
+        sat = seat_act(who, si, shot, speaks, acts, pos) if shot.get("seat") and not shot.get("cutaway") \
+            and not (si in SEATS and stands_in(si, who)) else None
         if sat:
             acts, pos, yaw = [sat[0]], sat[1], sat[0]["_yaw"]
             hug_with = None
@@ -4977,13 +5088,13 @@ def build_track(who, start_pos):
                     if dist > 0.25 else []) + [{"anim": "kiss" if shot.get("kiss") else "hug", "_yaw": -HUG_YAW,
                                                 "_side": -1, **({"expression": "kiss"} if shot.get("kiss") else {})}]
         if here == "in" and not sat and hug_with != who and not (shot.get("stroll") and not shot.get("cutaway")):
-            way = enter_way(pos, _primary_end_at(si), 2.2 if shot.get("camera") == "wide" else 1.7)
-            room = float(shot.get("lead") or 0.0) if speaks else want - 0.2     # there before their own first word
+            way = enter_way(pos, _primary_end_at(si), si, who)
+            room = walk_time(si, who)
             if way and room >= ENTER_MIN:
-                took = min(room, way_len(way) / ENTER_WALK)
+                took = min(room, ENTER_TURN + way_len(way) / ENTER_WALK)
                 ENTER_SPOT[who, si] = pos.copy()
-                acts = [{"anim": "run_to" if way_len(way) / took > 2.0 else "walk_to", "to": [pos.x, pos.y],
-                         "duration": took}] + acts
+                acts = [{"anim": "run_to" if way_len(way) / (took - ENTER_TURN) > 2.2 else "walk_to", "to": [pos.x, pos.y],
+                         "duration": took, "_in": True}] + acts
                 pos = Vector((*way[0], 0.0))
         fixed = sum(a.get("duration", 0) for a in acts)
         free = [a for a in acts if "duration" not in a]
@@ -5169,11 +5280,14 @@ def fix_faces(segs, who=None):
         if snap and s["anim"] not in MOVE_ANIMS:
             s["y0"] = s["y1"]                    # already turned back at the cut, not turning round on screen
         prev = s["y1"]
+    for s, after in zip(segs, segs[1:]):         # a walk in ends turned the way they go on standing
+        if s["a"].get("_in") and not after["a"].get("_in"):
+            s["y1"] = after["y0"] = after["y1"]
 
 
+CAM_SCALE = float((EP.get("character") or {}).get("camera_scale", 1.0)) if isinstance(RIG, VRoidRig) else 1.0
 TRACKS = {PRIMARY: {"segs": build_track(PRIMARY, resolve_pos(EP.get("start", "center"), Vector())),
-                    "rig": RIG, "cam_scale": float((EP.get("character") or {}).get("camera_scale", 1.0))
-                    if isinstance(RIG, VRoidRig) else 1.0}}
+                    "rig": RIG, "cam_scale": CAM_SCALE}}
 def _primary_pos_at(si):
     """Where she stands when shot si starts."""
     return next((s["p0"].copy() for s in TRACKS[PRIMARY]["segs"] if s["shot"] == si), Vector())
@@ -5198,12 +5312,13 @@ for k, co in enumerate(CO_STARS):
         # once she walked off), on the side towards the middle of the set, clear of furniture
         first = next((si for si, sh in enumerate(SHOTS) if speaker_of(sh) == co["id"]), 0)
         her_at = _primary_pos_at(first)
-        her_at = next((_primary_end_at(si) for si, sh in enumerate(SHOTS) if entrance(sh, co["id"]) == "in"), her_at)
+        come = next((si for si, sh in enumerate(SHOTS) if entrance(sh, co["id"]) == "in"), None)
+        her_at = her_at if come is None else _primary_end_at(come)
         side = (-1 if her_at.x > 0.5 else 1) * (1 if k % 2 == 0 else -1)
         gap, back = (PAIR_GAP, 0.1) if CLOSE_PAIR else (1.3, 0.4)
         spot = Vector((*_clear_of((her_at.x + gap * side, her_at.y + back)), 0.0))
-        if any(entrance(sh, co["id"]) == "in" for sh in SHOTS):
-            spot = enter_spot(spot, her_at, side, gap, back)
+        if come is not None:
+            spot = enter_spot(spot, her_at, side, gap, back, come, co["id"])
     home = STROLL_HOME.get(PRIMARY)
     STROLL_SIDE[co["id"]] = ((-1 if home.x > 0.5 else 1) if home is not None else 1) * (1 if k % 2 == 0 else -1)
     segs = build_track(co["id"], spot)
@@ -5488,35 +5603,6 @@ if EP.get("cast"):
 
 
 # --------------------------------------------------------------------------- cameras
-CAMS = {
-    #            offset from character       aim     lens
-    "wide":     ((0.0, -6.0, 2.3),           "body", 28),
-    "medium":   ((0.0, -4.0, 1.8),           "body", 30),
-    "closeup":  ((0.0, -2.0, 1.55),          "head", 40),
-    # waist up, her face in the top third: the talking shot of the reference Reels (the user's pick, 2026-12-07)
-    "waist":    ((0.0, -2.15, 1.5),          "chest", 35),
-    "side":     ((5.0, -1.5, 1.6),           "body", 30),
-    "low":      ((0.8, -2.8, 0.35),          "head", 22),
-    "high":     ((0.0, -2.3, 4.3),           "body", 28),     # was 6.7 m away: two specks in the snow (2026-12-05)
-    "dramatic": ((1.2, -1.6, 1.45),          "head", 50),
-    "back":     ((-1.2, 3.5, 2.0),           "head", 30),
-    "macro":    ((0.05, -0.8, 1.6),          "head", 85),     # eye close-up (the reference's eye shots)
-    "tiny":     ((0.0, -11.0, 1.6),          "body", 35),     # a small figure in a big scene
-    "silhouette": ((0.6, 3.0, 1.1),          "head", 35),     # low, from behind: she reads as a dark shape
-    "lead":     ((0.5, 3.0, 1.55),           "head", 30),     # ahead of her walk, looking back (turned below)
-    "selfie":   ((0.15, -0.95, 1.42),        "head", 24),     # her own phone: close, just below, her arm to the lens
-    "pov":      ((0.0, -1.45, 1.25),         "head", 26),     # the viewer's eyes (a pet, a friend on the sofa)
-    # from a cinematic duo Reel (2026-12-03): a wide lens right at her face (run_episode bends it into a fisheye),
-    # and the two in profile face to face (with someone else; alone = her profile)
-    "fisheye":  ((0.05, -0.7, 1.78),         "head", 14),     # a little above her eyes: the reference's wink angle
-    "face_off": ((3.0, -0.4, 1.45),          "head", 35),
-    # from a cosy life-sim Reel (2026-12-05): tilted, from the floor, and close from right above her
-    "dutch":    ((0.9, -2.4, 1.3),           "head", 32),     # tilted (CAM_ROLL), off to her side
-    "worm":     ((0.35, -3.2, 0.4),          "head", 26),     # from near the floor, wide lens looking up - far enough
-    #                                                                (3.2 m) that it never looks up her skirt: from
-    #                                                                1.6 m / 12 cm it did (dev storyboard, 2026-12-05)
-    "top":      ((0.0, -0.55, 3.2),          "body", 24),     # close, looking straight down on her
-}
 CAM_ROLL = {"dutch": 0.3}      # radians the picture is tilted (the sign changes shot by shot)
 def _blockers(fr):
     """(x, y, radius, is_cast) of what can stand in a camera's way at frame fr: floor props and the cast."""
@@ -5793,7 +5879,9 @@ for si, shot in enumerate(SHOTS):
     aim_obj = (srig.aim_head if aim == "head" else
                getattr(srig, "aim_chest", None) or srig.aim_head if aim == "chest" else srig.aim_body)
     on_stage = [t_ for t_ in TRACKS.values() if t_["loc"][f0].z > -10]      # (a co-star who comes on later isn't)
-    both = (bool(shot.get("both")) or name == "face_off") and len(on_stage) > 1
+    came = [p for (w, k), p in ENTER_SPOT.items() if k == si]
+    arrives = bool(came) and name in ENTER_CAMS
+    both = (bool(shot.get("both")) or name == "face_off") and len(on_stage) > 1 and not arrives
     if shot.get("stroll") and len(on_stage) > 1 and not both and name not in ("closeup", "macro", "dramatic"):
         # walking side by side: frame the pair (aimed at her, the one beside her was cut off by the frame's edge)
         loc_of = {fr: sum((t_["loc"][fr] for t_ in on_stage), Vector()) / len(on_stage)
@@ -5808,7 +5896,6 @@ for si, shot in enumerate(SHOTS):
         for fr in range(f0, f1 + 1):
             aim_obj.location = loc_of[fr] + Vector((0, 0, 1.3 if aim == "head" else 0.95))
             aim_obj.keyframe_insert("location", frame=fr)
-    came = next((p for (w, k), p in ENTER_SPOT.items() if k == si), None)
     if both:                                  # "both": the speaker and everyone else in one frame
         mid_f = f1 if came else (f0 + f1) // 2
         mids = [t_["loc"][mid_f].copy() for t_ in on_stage]
@@ -5858,30 +5945,20 @@ for si, shot in enumerate(SHOTS):
             lens = 35
             aim_obj = empty(f"both{si}", None, (center.x, center.y, 1.32 - low))
     focus = blender_cast.FOCUS.get(si) if EP.get("cast") else None
-    if focus is None and came:
-        focus, at_ = came, TRACKS[PRIMARY]["loc"][f1]         # (their own line: the middle is halfway along their walk)
-        center = Vector((at_.x, at_.y, center.z))
-    if focus is not None and not both and name in ("wide", "medium", "high", "low") and shot.get("move") != "follow":
-        her_p, new_p = Vector((center.x, center.y, 0.0)), Vector((focus.x, focus.y, 0.0))
-        mid = her_p.lerp(new_p, 0.5)                                # frame her and whoever just arrived
-        # pull back until both sit inside the 9:16 frame with a body's width to spare (whoever is nearer the
-        # camera takes up more of it - a fixed push-back left the arrival at the frame's edge)
-        half = math.atan(10.125 / lens) * 0.82              # horizontal half-angle of a 36 mm-tall 9:16 frame
-        grow = 1.0
-        while grow < 2.6:
-            o = Vector((off.x * grow, off.y * grow, 0.0))
-            cam_at, look = mid + o, (-o).normalized()
-            fits = True
-            for q in (her_p, new_p):
-                v = q - cam_at
-                side_off = abs(v.x * look.y - v.y * look.x) + 0.45         # + half a body
-                fits = fits and math.atan2(side_off, max(0.3, v.dot(look))) <= half
-            if fits:
-                break
-            grow += 0.1
-        off = Vector((off.x * grow, off.y * grow, off.z * (1.0 + (grow - 1.0) * 0.3)))
-        center = mid
-        aim_obj = empty(f"focus{si}", None, (mid.x, mid.y, 0.95))
+    flat = lambda q: Vector((q.x, q.y, 0.0))  # noqa: E731
+    if arrives:                               # her, whoever walks in, and who speaks or what is shown meanwhile
+        pts = [flat(TRACKS[PRIMARY]["loc"][f1]), *map(flat, came)] + ([flat(focus)] if focus is not None else [])
+        pts += [q for q in [flat(SP["loc"][f1])] if SP["loc"][f1].z > -10 and all((q - p).length > 0.1 for p in pts)]
+        center, off, lens = arrival_view(si, pts)
+        off.z = max(off.z, seat_z)
+        way_off = off
+        aim_obj = empty(f"focus{si}", None, (center.x, center.y, 0.95))
+    elif came and not both and SP is not TRACKS[PRIMARY]:
+        center = Vector((*SP["loc"][f1][:2], center.z))       # (their own close-up: not from halfway along the walk)
+    elif focus is not None and not both and name in ("wide", "medium", "high", "low") and shot.get("move") != "follow":
+        # frame her and whoever just arrived
+        center, off = frame_all(off, lens, [flat(center), flat(focus)])
+        aim_obj = empty(f"focus{si}", None, (center.x, center.y, 0.95))
     cut = blender_cast.CUT.get(si) if EP.get("cast") else None
     if cut:                    # cutaway: frame the subject, three-quarter and a little low; follow it if it moves
         # a 9:16 frame at ~32 mm sees about 0.63 x distance across and 1.12 x distance up
@@ -5931,20 +6008,30 @@ for si, shot in enumerate(SHOTS):
         # furniture between the camera and the speaker (the post office counter filled half a side shot): swing the
         # camera round her to the nearest clear angle
         fm = (f0 + f1) // 2
-        if both and shot.get("move") != "follow":        # a two-shot: the pair's middle (a park tree filled one, 2026-12-03)
+        if arrives:
+            views = [(center, q, f1) for q in pts]
+        elif both and shot.get("move") != "follow":        # a two-shot: the pair's middle (a park tree filled one, 2026-12-03)
             views = [(center, center, fr) for fr in (f0, fm, f1)]
         elif shot.get("move") == "follow":               # the camera travels with her: check along the way
             views = [(loc_of[fr], loc_of[fr], fr) for fr in (f0, fm, f1)]
         else:
             views = [(center, loc_of[fr], fr) for fr in (f0, fm, f1)]
-        fy = SP["yaw"].get(f1, 0.0) if SP is not TRACKS[PRIMARY] and SP.get("yaw") and not both else 0.0
-        IN_SHOT[:] = [Vector((m_.x, m_.y, 0.0)) for m_ in mids] if both else []
+        fy = SP["yaw"].get(f1, 0.0) if SP is not TRACKS[PRIMARY] and SP.get("yaw") and not both and not arrives else 0.0
+        IN_SHOT[:] = pts if arrives else [Vector((m_.x, m_.y, 0.0)) for m_ in mids] if both else []
         off = _clear_view(views, off, Vector((math.sin(fy), -math.cos(fy), 0.0)), seat_front)
+        if arrives:                          # swung round, the camera may see where their walk starts: another clear angle
+            starts = [TRACKS[w]["loc"][f0] for w, k in ENTER_SPOT if k == si]
+            off = next((o for k in (1.0, 0.8) for da in (0.0, 0.25, -0.25, 0.5, -0.5, 0.8, -0.8)
+                        for o in [turn_z((way_off.x * k, way_off.y * k, way_off.z), da)]
+                        if not any(in_frame(q, center, o, lens) for q in starts) and not _behind_seat(o, seat_front)
+                        and not any(_view_blocked(center + o, q, f1) for q in pts)), off)
         IN_SHOT[:] = []
     if MAP_BVH is not None and not cut and not board:
         fm = (f0 + f1) // 2
         move_ = shot.get("move", "static")
-        if move_ == "follow":
+        if arrives:
+            views = [(center, q, f1) for q in pts]
+        elif move_ == "follow":
             views = [(loc_of[fr], loc_of[fr], fr) for fr in (f0, fm, f1)]
         else:
             views = [(center, loc_of[fr], fr) for fr in (f0, fm, f1)]
@@ -5997,9 +6084,9 @@ for si, shot in enumerate(SHOTS):
         con = cam.constraints.new("TRACK_TO")
         con.target = aim_obj
         con.track_axis, con.up_axis = "TRACK_NEGATIVE_Z", "UP_Y"
-    move = "static" if board else shot.get("move", "static")
+    move = "static" if board or arrives else shot.get("move", "static")
     glide_k = 1.0
-    if move == "static" and GLIDE and not cut and not board and name != "pov":
+    if move == "static" and GLIDE and not cut and not board and not arrives and name != "pov":
         move = "glide"
         # the slide's two ends checked like the still spot (a prop, a tree, a cast member, a map wall): a shorter slide,
         # else none (2026-12-05: a glide could pass right by a prop)
