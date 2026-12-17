@@ -9,6 +9,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
 import run_episode as R  # noqa: E402
@@ -53,6 +54,38 @@ class PictureKey(unittest.TestCase):
             model.write_bytes(b"version 2")
             os.utime(model, (time.time() + 5, time.time() + 5))
             self.assertNotEqual(R.picture_key(ep), k)
+
+    def test_every_place_it_goes_to_counts(self):
+        """Only the video's own place is in the resolved episode: a change to the second one was never seen."""
+        ep = {**copy.deepcopy(EP), "set": "a"}
+        ep["shots"][1]["set"] = "b"
+        rooms = {"a": {"light": "day"}, "b": {"light": "day"}}
+        with mock.patch.object(R, "embed_set", lambda e: e.update(set_recipe=rooms[e["set"]])):
+            k = R.picture_key(ep)
+            self.assertEqual(R.picture_key(ep), k)
+            rooms["b"] = {"light": "night"}
+            self.assertNotEqual(R.picture_key(ep), k)
+
+    def test_only_animations_it_can_play_count(self):
+        ep = copy.deepcopy(EP)
+        ep["shots"][0]["action"] = "zorbles"
+        ep["cast"] = {"man": {"type": "person"}}
+        ep["shots"][1]["events"] = [{"who": "man", "do": "wibbles"}]
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(R, "ROOT", Path(tmp)):
+            lib = Path(tmp) / "assets" / "anims"
+            lib.mkdir(parents=True)
+            (Path(tmp) / "pipeline").mkdir()
+            (Path(tmp) / "pipeline" / "blender_x.py").write_text("fallback = 'flumps'")
+            k = R.picture_key(ep)
+            (lib / ".not_actions.json").write_text('["messy"]')
+            (lib / "other.json").write_text('{"name": "other"}')             # made for another video
+            self.assertEqual(R.picture_key(ep), k)
+            for f, text in (("zorbles", '{"name": "zorbles"}'), ("wibbles", "{}"), ("flumps", '{"name": "flumps"}'),
+                            ("old_file", '{"name": "zorbles"}'), ("broken", "{")):
+                (lib / f"{f}.json").write_text(text)
+                now = R.picture_key(ep)
+                self.assertNotEqual(now, k, f)
+                k = now
 
     def test_frames_must_all_be_there(self):
         with tempfile.TemporaryDirectory() as tmp:
