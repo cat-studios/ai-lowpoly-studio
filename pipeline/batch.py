@@ -17,6 +17,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import autopick  # noqa: E402
 import factcheck as FC  # noqa: E402
+import grounded  # noqa: E402
 import llm  # noqa: E402
 import randomvid  # noqa: E402
 import settings as S  # noqa: E402
@@ -25,6 +26,7 @@ import templates  # noqa: E402
 from progress import report  # noqa: E402
 
 MAX_IDEAS = 10
+IDEA_PAGES = ("nasa", "hackernews", "wikipedia")    # ideas whose link is a page with facts (= ideaPage in web/js/create.js)
 ROOT = Path(__file__).resolve().parent.parent
 LENGTHS = {"short": (4, 5), "long": (10, 13)}       # "medium" = the template's own
 
@@ -56,17 +58,36 @@ def wait_job(base, jid, limit=40 * 60):
     raise RuntimeError("the scene took too long")
 
 
-def title_ok(title, idea, log=print):
+def page_of(idea, base):
+    """What the script is written from: the source a part 2 was handed, or the idea's own page, or None."""
+    if idea.get("given"):
+        return idea["given"]
+    if idea.get("source") not in IDEA_PAGES or not idea.get("url"):
+        return None
+    try:
+        got = call(base, "POST", "/api/ai/source", {"given": idea["url"]}, timeout=60)
+        if not got.get("error"):
+            return {**{k: got[k] for k in ("url", "title", "text")}, "how": "found"}
+        why = got["error"]
+    except Exception as exc:
+        why = exc.__class__.__name__
+    print(f"  (the idea's own page couldn't be read, so it isn't used: {why})")
+    return None
+
+
+def title_ok(title, idea, src=None, log=print):
     """A title fit for a video made without you: no company brand or model number, not about the catgirl
-    herself, not "a magnet or a magnet" (all in auto-made videos, 2026-12-03)."""
+    herself, not "a magnet or a magnet" (all in auto-made videos, 2026-12-03), no number its source doesn't have
+    (a script may say its title's numbers)."""
     import ideas as IDB
-    why = IDB.name_problem(title, idea.get("trend") or "") or ("both sides are the same" if IDB.same_sides(title) else "")
+    why = IDB.name_problem(title, idea.get("trend") or "") or ("both sides are the same" if IDB.same_sides(title) else "") \
+        or ("not in its source" if src and grounded.problems([title], src["text"]) else "")
     if why:
         log(f"  (title skipped: {title} - {why})")
     return not why
 
 
-def title_for(idea, o, model, char):
+def title_for(idea, o, model, char, src=None):
     """The idea's first fitting title if it has some, else the best new one for its kind of video."""
     for t in idea.get("titles") or []:
         if title_ok(t, idea):
@@ -74,7 +95,7 @@ def title_for(idea, o, model, char):
     tpl = templates.get(idea.get("template"))
     theme = idea["topic"] + (f" - {idea['angle']}" if idea.get("angle") else "")
     got = [t for t in llm.generate_titles(o["url"], model, char, theme, 4, starts=tpl["title_starts"],
-                                          hint=tpl["title_hint"]) or [] if title_ok(t, idea)]
+                                          hint=tpl["title_hint"]) or [] if title_ok(t, idea, src)]
     # a title must keep the idea's subject: "Exoplanet Atmosphere - a giant hydrogen bubble" became "What happens
     # when your fur gets wet?" (2026-11-28) - the first title sharing a word with the idea, else the idea itself
     for t in got or []:
@@ -88,7 +109,7 @@ def title_for(idea, o, model, char):
                                     starts=tpl["title_starts"], hint=tpl["title_hint"])
     except Exception:
         again = []
-    again = [t for t in again or [] if title_ok(t, idea)]
+    again = [t for t in again or [] if title_ok(t, idea, src)]
     for t in again:
         if on_topic(t, theme):
             return t
@@ -178,7 +199,8 @@ def main(spec_path):
         tpl_id = idea.get("template") if idea.get("template") in templates.TEMPLATES else templates.DEFAULT
         tpl = templates.get(tpl_id)
         step(0.02, "picking the title")
-        title = title_for(idea, o, model, char)
+        given = page_of(idea, base)
+        title = title_for(idea, o, model, char, given)
         lo, hi = LENGTHS.get(spec.get("length"), tpl["lines"])
         rnd = idea.get("random")                     # a random video: its place, vibe and length (randomvid.py)
         if rnd:
@@ -233,18 +255,23 @@ def main(spec_path):
             "character": spec.get("character") or "",
             "model": model, "lines": random.randint(lo, hi), "tone": rnd["tone"] if rnd else "", "co_stars": co,
             "template": tpl_id, "regulars": regs, "extra": extra.strip(),
+            "source": given,
             "brainrot": br_on,                       # the server picks the words from the bank
             "cta": "auto"})                          # a comment keyword when Settings -> 📸 Instagram says so
+        src = r.get("source")                        # what it was really written from; another one than given = found by the writer
+        if src:
+            same = given and (given.get("url") or "") == src["url"]
+            src = r["source"] = {**(given if same else {"how": "found"}), **src}
         # the title is picked from the idea before the script; the script often goes its own (good) way - a
         # title that fits what's actually said (the user, 2026-12-15). The old one stays when nothing fits.
         # One that gives the ending away always goes (a part 2 keeps its video's title, which may be typed by hand).
         tells = not spec.get("variation_of") and llm.title_tells(title, r["script"])
         better = "" if title_fits(title, r["script"]) and not tells else llm.title_from_script(
             o["url"], model, char, r["script"], "" if tells else title, starts=tpl.get("title_starts"), hint=tpl.get("title_hint", ""))
-        if better and not title_ok(better, idea):
+        if better and not title_ok(better, idea, src):
             better = ""
         if tells and not better:                      # a plain title beats one that tells the ending
-            better = next((t for t in llm.plain_titles(r["script"]) if title_ok(t, idea)), "What happens next?")
+            better = next((t for t in llm.plain_titles(r["script"]) if title_ok(t, idea, src)), "What happens next?")
         if better and better != title:
             print(f"  title from the script: {better} (was: {title})")
             title = better
@@ -252,6 +279,8 @@ def main(spec_path):
                 import igreply
                 old, new = igreply.cta_line(r["cta"]), {**r["cta"], "word": igreply.pick_word(title)}
                 r = {**r, "cta": new, "script": r["script"].replace(old, igreply.cta_line(new))}
+            if src:                                   # a number only the old title had is in neither now
+                r["script"] = "\n".join(grounded.fix(o["url"], model, r["script"].split("\n"), src["text"], title=title)[0])
         print(f"\n== {i}. {title}  [{tpl['name']}, set {r.get('set')}"
               + (f", guest {', '.join(regs)}" if regs else "") + (f", with {', '.join(co)}" if co else "") + f"]\n{r['script']}")
         return {"i": i, "idea": idea, "title": title, "tpl_id": tpl_id, "rnd": rnd, "regs": regs, "co": co, "br_on": br_on,
@@ -281,11 +310,12 @@ def main(spec_path):
         script = r["script"]
         eid = f"{slug(title)[:40]}_{stamp}{i}"
         facts_cfg = S.load_settings()
-        if spec.get("render", True) and FC.applies({"template": tpl_id}, facts_cfg):
+        src = r.get("source")
+        if spec.get("render", True) and FC.applies({"template": tpl_id, "source": src}, facts_cfg):
             # nobody reads the check before a video made without you renders: wrong facts are fixed first
             step(0.6, "checking the facts")
-            res = FC.check_episode({"shots": d["shots"]}, FC.build_dir(ROOT / "episodes" / f"{eid}.json"))
-            script2, n_fixed = FC.fix_lines(script, res, o, model)
+            res = FC.check_episode({"shots": d["shots"], "source": src}, FC.build_dir(ROOT / "episodes" / f"{eid}.json"))
+            script2, n_fixed = FC.fix_lines(script, res, o, model, ep={"title": title, "source": src})
             if n_fixed:
                 script = script2
                 d = call(base, "POST", "/api/autodirect", {**direct_req, "script": script})
@@ -294,6 +324,8 @@ def main(spec_path):
               "set_style": rnd["style"] if rnd else (spec.get("set_style") or "base"),
               "batch": {"id": stamp, "part": v.get("part", i), "of": best or len(ideas), "topic": idea.get("topic"),
                         **({"auto": True} if best else {})}}      # the Videos page's 🎬 Batch pill
+        if src:
+            ep["source"] = src
         co = d.get("co_stars") or co             # + your characters the script names ("Rosie: ...")
         if co:
             ep["co_stars"] = co                    # run_episode loads their profiles (resolve_co_stars)

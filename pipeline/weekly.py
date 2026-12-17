@@ -77,7 +77,7 @@ def pick(db, n, recent=(), kinds=None, used=(), rng=random):
             kind = autopick.pick_kind(kinds, recent, rng)
             at = next((i for i, (_, f) in enumerate(left) if kind in f), None)
             it = {"topic": randomvid.topic_for(kind, [t for k, t in used if k == kind], rng)} if at is None else left.pop(at)[0]
-        out.append({**{k: it.get(k) for k in ("id", "topic", "angle", "titles", "trend", "starred", "source")}, "template": kind})
+        out.append({**{k: it.get(k) for k in ("id", "topic", "angle", "titles", "trend", "starred", "source", "url")}, "template": kind})
         recent.insert(0, kind)
     return out
 
