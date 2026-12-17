@@ -217,7 +217,7 @@ const S_TABS = {
     ]],
   ]],
   auto: ["🌙 Auto-make", [
-    ["🌙 Idle auto-make (the studio makes videos while nobody uses it)", [
+    ["🌙 Auto-make (the studio keeps making videos while it is on)", [
       ["idle.live", "", "idlelive"],
       ["idle.on", "Auto-make videos", "switch", {}, "On: it makes videos from fresh ideas one round after another, for as long as it's on (each round waits for whatever is already rendering). Off: it makes nothing. The switch works at once (no Save needed); while it's on, a 🌙 shows in the top bar. It pauses when the disk has under 15 GB free. Never reaches Postiz - these stay on your Videos page."],
       ["idle.count", "Videos each time", "range", { min: 1, max: 3, step: 1 }, "It writes three scripts for each of these and renders only the best."],
