@@ -12,6 +12,15 @@ AI = {"url": "http://x", "model": "m"}
 BIG = {"style": "build"}
 NOSE = "Forty six percent of men have a bigger nose."
 
+ORDINARY = """a turkey|an apple|a jaguar|a shell|a blue whale|a robin|a white pill|a paper envelope|an erupting volcano|a red heart|a sleeping cat|
+a puma in the grass|a mustang horse|a penguin with a pebble|a sea shell on sand|a bar of soap|a big nose|an old king with a crown|a pirate|
+a wizard with a beard|a vampire|a knight on a horse|an astronaut on the moon|a scientist with wild hair|a fox|a mouse eating cheese|
+a black bat|a spider in its web|a hedgehog|a gorilla|a red sports car|a smartphone|a cola bottle|a burger and fries|a hot chocolate|
+a target with an arrow|a subway train|a window with rain|the planet mars|the planet saturn|the eiffel tower|a pyramid in the desert|
+a roman emperor|a viking ship|a greek god with lightning|santa claus|a mermaid|a dragon|a snowman|a clown|a nurse|a chef with a pan|
+a witch on a broom|a teddy bear|a rubber duck|a swift flying|a crow stealing a coin|a jar of peanut butter|a man sleeping on a sofa|
+a woman drinking wine|a crowd of people|a statue of a lion|the ocean at night|a caesar salad|an iron pan beside a man"""
+
 
 def beat(line, group=1, talk=1.0, lead=0.0, duration=None, **more):
     return {"line": line, "beat_group": group, "talk": talk, "lead": lead, "duration": duration or lead + talk, **more}
@@ -148,6 +157,15 @@ class Clean(unittest.TestCase):
             self.assertTrue(ok(subject), subject)
         for subject in ("elon with a hat", "two pokemon", "a tesla car", "a nude photo", "", None, ["nose"]):
             self.assertFalse(ok(subject), subject)
+
+    def test_nobody_real_no_brand_no_character(self):
+        ok = lambda subject, line=NOSE, word="nose": bool(clean({"kind": "icon", "subject": subject, "word": word}, line))  # noqa: E731
+        self.assertFalse(ok("einstein asleep in a bed", "Einstein slept ten hours a night.", "slept"))
+        for subject in ("elon musk with a rocket", "coca-cola", "a can of Coca Cola", "spider-man", "two spider-men", "hello kitty", "Hello  Kitty's bow",
+                        "a pair of nikes", "julius caesar", "iron man flying", "harry potter's wand"):
+            self.assertFalse(ok(subject), subject)
+        for subject in " ".join(ORDINARY.split()).split("|"):
+            self.assertTrue(ok(subject.strip(), f"{subject.strip().split()[1].capitalize()} facts for your nose."), subject)
 
     def test_only_known_fields_and_values(self):
         got = clean({"kind": "icon", "subject": "a nose", "word": "nose", "where": "sky", "side": "left", "cross": True,

@@ -259,7 +259,7 @@ python -m unittest discover tests                 # before every push
 - Overlays: `overlays.parse` -> shot `hud` -> `events` (ASS at render size). Shown when `captions.hud`, `hud_kinds` and the kind's
   `EXTRAS` allow (`templates` `hud_always` overrides). Switched-off ones are also kept out of scripts (`off_overlays`).
 - **Pictures on cue** (`visuals.py`; 3D, so not in `SHOT_SKIP`): chosen in the editor; no switch or bracket, none in auto-made videos yet.
-  At most 8, only words and numbers she says (`clean`), no names or brands. Z-Image draws, `_check` looks blind, two tries, 600 s a
+  The studio picks at most 8, only words and numbers she says (`clean`); by hand anything. No known names drawn. Z-Image draws, `_check` looks blind, two tries, 600 s a
   render; unchecked = never shown. From its word to the sentence's end, at least 1.2 s, never over a face or cutaway, no big word or
   card beside it. Board (`surface_of`: classroom blackboard, whiteboard, projector, stage screen): camera `screen`, she points; one
   beat with a side / low camera, walk or seat = it floats. `blender_visuals` never imports `visuals`: `resolved.json` has it all.

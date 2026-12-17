@@ -2,7 +2,7 @@
 /* Pictures on cue in the editor: the picture, words, number or bars of a sentence = shot.visual on its first beat
    (pipeline/visuals.py, web/visuals_web.py). First the plain functions on shots (tests/test_visuals_js.py runs them in Node),
    then visualPanel: the block in every clip's panel and the Choose pictures button.
-   `_job` (being drawn) and `_fail` (why it wasn't) are the page's own, vzBare takes them off before a save. */
+   `_job` (being drawn), `_prev` (the one with a file it replaces) and `_fail` (why it wasn't drawn) are the page's own: vzSaved. */
 
 const vzParts = (t) => String(t || "").toLowerCase().replace(/’/g, "'").match(/[\p{L}\p{N}]+(?:'[\p{L}\p{N}]+)*/gu) || [];
 const vzForms = (w) => { w = w.replace(/'s$/, ""); return w.length > 3 ? [w, w.replace(/s$/, ""), w.replace(/es$/, "")] : [w]; };
@@ -11,7 +11,11 @@ const vzSays = (text, word) => {       // as visuals._said: one or many of it
   return p.length > 0 && p.every((w) => vzForms(w).some((f) => have.has(f)));
 };
 const vzText = (beats) => beats.map((s) => s.line_src || s.line || "").join(" ").split(/\s+/).filter(Boolean).join(" ");
-const vzBare = ({ _job, _fail, ...v }) => v;
+const vzBare = ({ _job, _prev, _fail, ...v }) => v;
+// an older picture back in v's place: the word and the place may have been changed while v was drawn
+const vzBack = ({ side, ...old }, v) => ({ ...old, word: v.word, where: v.where, ...(v.side ? { side: v.side } : {}) });
+// what a save writes: until the new drawing is there the old picture, it may fail
+const vzSaved = (v) => (v._job && v._prev ? vzBack(v._prev, v) : vzBare(v));
 
 // the sentences: [first shot, end shot] of shots side by side that share a beat_group
 function vzRuns(shots) {
@@ -37,17 +41,21 @@ const vzWord = (text) => {             // the one a new picture starts on: the l
 };
 
 // op() cuts, moves or joins shots: each picture then goes to the first beat of the sentence with its word, or else of the first
-// one left of its own. op returns [gone, into] when it joined two shots. Two in one sentence: the first stays.
+// one left of its own. op returns [gone, into] when it joined two shots. Two in one sentence: the first stays. -> how many were
+// taken off for that.
 function vzKeep(shots, op) {
   const held = vzRuns(shots).filter(([a]) => shots[a].visual).map(([a, b]) => ({ v: shots[a].visual, beats: shots.slice(a, b) }));
   const joined = op(), home = new Map();
+  let lost = 0;
   for (const { v, beats } of held) {
     const own = beats.map((s) => (joined && s === joined[0] ? joined[1] : s));
     const left = vzRuns(shots).map(([a, b]) => shots.slice(a, b)).filter((r) => r.some((s) => own.includes(s)));
     const run = left.find((r) => vzSays(vzText(r), v.word)) || left[0];
-    if (run && !home.has(run[0])) home.set(run[0], v);
+    if (run && home.has(run[0])) lost++;
+    else if (run) home.set(run[0], v);
   }
   for (const s of shots) { if (home.has(s)) s.visual = home.get(s); else delete s.visual; }
+  return lost;
 }
 
 // the pictures of `from` given to the sentences of `to` with the same text that have none; how many found a place
@@ -68,10 +76,9 @@ function vzSettle(shots, done) {
   for (const s of shots) {
     while (s.visual && done[s.visual._job]) {
       const d = done[s.visual._job], v = vzBare(s.visual);
-      if (d.job) { s.visual = { ...v, _job: d.job }; continue; }
-      const { side, ...old } = d.prev || v;           // the word and the place may have been changed while it was drawn
+      if (d.job) { s.visual = { ...s.visual, _job: d.job }; continue; }
       s.visual = d.visual ? { ...v, kind: d.visual.kind, file: d.visual.file }
-        : { ...old, word: v.word, where: v.where, ...(v.side ? { side: v.side } : {}), _fail: d.why };
+        : { ...vzBack(d.prev || v, v), _fail: d.why };
     }
   }
 }
@@ -130,7 +137,8 @@ const VZ_WHY = { "it can't be read small": "it was too hard to recognise at that
 function vzWhy(j) {
   if (j.stopped) return "it was stopped";
   const said = (j.log || []).map((x) => /^\s*\[pictures\] (?:no picture of '.*?': |'.* - not used, )(.+)$/.exec(x)).filter(Boolean).pop();
-  return said ? VZ_WHY[said[1]] || said[1] : "something went wrong. Try again";
+  if (said && said[1].startsWith("ComfyUI: ")) return "ComfyUI didn't answer. Try again";
+  return said ? VZ_WHY[said[1]] || said[1].replace(/ \(\w+\)$/, "") : "something went wrong. Try again";
 }
 
 /* o = {ep, root, redraw(), undoPoint(), cost()} */
@@ -269,7 +277,8 @@ function visualPanel(o) {
             ...(ep.set_variant === undefined ? {} : { set_variant: ep.set_variant }) });
           const s = still(first, text), prev = s.visual;
           follow(job, prev);
-          put(s, { ...ask, _job: job.id });
+          const had = prev?.file ? vzBare(prev) : prev?._prev;
+          put(s, { ...ask, _job: job.id, ...(had ? { _prev: had } : {}) });
         } }],
       onOpen: (m) => {
         const draw = () => {

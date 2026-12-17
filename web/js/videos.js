@@ -35,7 +35,7 @@ function openRemix(episode, title) {
         .filter((v) => v.set || v.look_preset || v.language);
       if (!variants.length) { toast("Change something in at least one row", true); return false; }
       const r = await api("POST", "/api/remix", { episode, variants });
-      toast(`${r.jobs.length} remix${r.jobs.length > 1 ? "es" : ""} rendering - ⚖️ Compare when they're done`);
+      toast(`${r.jobs.length} remix${r.jobs.length > 1 ? "es" : ""} rendering - ⚖️ Compare when they're done${r.pictures_lost ? `. ${r.pictures_lost} picture${r.pictures_lost === 1 ? "" : "s"} left out: the line changed` : ""}`);
     } }],
   });
 }
@@ -991,7 +991,7 @@ async function editorPage(id, root, preset) {
 
   const save = async () => {                // `_tl` = the timeline's timing, never saved
     VZ.settle();
-    const clean = { ...ep, shots: ep.shots.map(({ _tl, ...s }) => (s.visual ? { ...s, visual: vzBare(s.visual) } : s)) };
+    const clean = { ...ep, shots: ep.shots.map(({ _tl, ...s }) => (s.visual ? { ...s, visual: vzSaved(s.visual) } : s)) };
     if (!id) {                              // a new video: its own file from now on (title + a short stamp)
       id = episodeId(ep.title);
       await api("PUT", `/api/episodes/${id}`, clean);
@@ -1001,6 +1001,7 @@ async function editorPage(id, root, preset) {
     }
     return api("POST", `/api/episodes/${id}/apply`, { episode: clean, cast_models: { ...castChoice } });
   };
+  const savedOld = () => (ep.shots.some((s) => s.visual?._job && s.visual._prev) ? "Saved with the old picture. Save again when the new one is ready." : "");
   const generateScene = async (m, idx, idea) => {
     const job = await api("POST", "/api/sets/generate", { idea });
     watchJob(job, $("#ve-job", m), async (j) => {
@@ -1054,13 +1055,14 @@ async function editorPage(id, root, preset) {
   $("#ve-save", m).onclick = guard(async () => {
     const r = await save();
     state();
-    toast(r.moved_marks?.length ? `Saved - shot ${r.moved_marks.join(", ")} moved to the scene's first place` : "Saved");
+    toast(savedOld() || (r.moved_marks?.length ? `Saved - shot ${r.moved_marks.join(", ")} moved to the scene's first place` : "Saved"));
   });
   $("#ve-render", m).onclick = guard(async () => {
     if (!ep.shots.length) { VT.panel("script"); return toast("Write a script and direct it first (✍ Script)", true); }
     const r = await save();
     state();
-    if (r.moved_marks?.length) toast(`Shot ${r.moved_marks.join(", ")} moved to the scene's first place`);
+    if (savedOld()) toast(savedOld());
+    else if (r.moved_marks?.length) toast(`Shot ${r.moved_marks.join(", ")} moved to the scene's first place`);
     const job = await api("POST", "/api/render", { id, fresh_voice: false });
     watchJob(job, $("#ve-job", m), async (j) => {
       toast(j.status === "done" ? "Video ready ✓" : "Render failed - Details shows why", j.status !== "done");

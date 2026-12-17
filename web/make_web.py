@@ -261,7 +261,7 @@ def handle(h, method, parts):
         if not src.get("remix"):                   # the original joins the group, so Compare shows it too
             src["remix"] = {"group": group, "of": p.stem, "what": "original"}
             p.write_text(json.dumps(src, indent=2), encoding="utf-8")
-        jobs = []
+        jobs, lost = [], 0
         for n, v in enumerate(variants, 1):
             ep = json.loads(json.dumps(src))
             what = []
@@ -280,6 +280,7 @@ def handle(h, method, parts):
                     kept = had.get(" ".join(text.split()))
                     if kept and (visual := kept.pop(0)):
                         res["shots"][a]["visual"] = dict(visual)
+                lost += sum(map(bool, sum(had.values(), [])))        # the script says these lines differently
                 ep.update(set=v["set"], start=res["start"], shots=res["shots"])
                 ep["cast"] = {**(ep.get("cast") or {}), **(res.get("cast") or {})}
                 what.append(catalog.all_sets()[v["set"]].get("name", v["set"]))
@@ -296,7 +297,7 @@ def handle(h, method, parts):
             q = SV.EPISODES / f"{p.stem[:50]}_rmx{n}_{SV.stamp()[-6:]}.json"
             q.write_text(json.dumps(ep, indent=2), encoding="utf-8")
             jobs.append(SV.queue_render(q).to_dict())
-        return h.send_json({"jobs": jobs, "group": group})
+        return h.send_json({"jobs": jobs, "group": group, "pictures_lost": lost})
 
     if head == "factcheck" and method == "POST":  # Create page: 🔎 Check facts before the render (factcheck.py)
         b = h.body_json()

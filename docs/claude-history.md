@@ -4702,3 +4702,12 @@ and it looks cheap".
 - A guest's hug ended with the first beat of her line while her arms stayed round them: now it lasts as long as hers.
 - Nine guests (generic, rigged, imported): heads apart after 0.2 s, arms after 0.4 s, then 0.1-0.5 m between them; at most 6.4 cm a frame.
 - Left: co-stars stay at 0.31 m too, but only arms and hair touch there. She keeps standing still beside them (`PRESSED`, her side of the dance isn't told).
+
+## Pictures on cue: nobody known, and the old picture kept (2026-12-17)
+
+- `clean` let "einstein asleep", "coca-cola" and "spider-man" through. Now three nets: the names in `propwords.KNOWN` (only ones that
+  mean nothing else), the blind look names who or what it sees, and the text model says whether that name, or the order itself, is a
+  person, brand or character (`WHOSE`). Measured with gemma3:12b: 0 of 65 ordinary subjects refused (turkey, apple, jaguar, shell,
+  robin...), 16 of 18 known ones caught by the AI alone ("a minion" and "a tarantino film set" got through it). The vision model
+  alone named 6 of 60 ordinary prop pictures (two flags, a turtle): that's why the text model decides.
+- Save and Render during "Draw it now" write the old picture (`_prev`, `vzSaved`): a failed drawing used to lose an upload.

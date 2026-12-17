@@ -144,10 +144,10 @@ class Web(unittest.TestCase):
             self.assertEqual(embed.call_args.args[0], {"set": "r_classroom", **want})
 
     def test_draw_refuses(self):
-        for visual in (None, {**PIC, "kind": "words", "text": "never"}, {**PIC, "word": "pill"}, {**PIC, "subject": "Pikachu"},
-                       {**PIC, "subject": "a big volcano " * 30}):
+        for visual, why in ((None, "can't be drawn"), ({**PIC, "kind": "words", "text": "never"}, "can't be drawn"), ({**PIC, "word": "pill"}, "Pick a word"),
+                            ({**PIC, "subject": "Pikachu"}, "can't be drawn"), ({**PIC, "subject": "a big volcano " * 30}, "too long")):
             code, got = self.ask("/api/visuals/draw", {"visual": visual, "line": LINE})
-            self.assertEqual((code, "can't be drawn" in got["error"]), (400, True), visual)
+            self.assertEqual((code, why in got["error"]), (400, True), (visual, got))
         self.assertEqual(self.jobs, [])
 
     # upload
@@ -226,10 +226,15 @@ class Web(unittest.TestCase):
         with mock.patch.object(server, "EPISODES", episodes), \
                 mock.patch.object(server, "queue_render", lambda p: made.append(p) or server.Job("render", "x", [])):
             code, got = self.ask("/api/remix", {"episode": "fire", "variants": [{"set": "park"}]})
-        self.assertEqual(code, 200, got)
+        self.assertEqual((code, got["pictures_lost"]), (200, 0), got)
         shots = json.loads(made[0].read_text(encoding="utf-8"))["shots"]
         self.assertEqual([(text, shots[a].get("visual", {}).get("word")) for a, _, text in visuals.lines(shots)],
                          [("Look at this.", None), ("No.", None), ("The volcano never sleeps at all tonight.", "volcano"), ("No.", "No")])
+        (episodes / "fire.json").write_text(json.dumps({**src, "script": "Look at this.\nNo.\nThe volcano sleeps.\nNo."}))
+        with mock.patch.object(server, "EPISODES", episodes), \
+                mock.patch.object(server, "queue_render", lambda p: server.Job("render", "x", [])):
+            code, got = self.ask("/api/remix", {"episode": "fire", "variants": [{"set": "park"}, {"look_preset": "x"}]})
+        self.assertEqual((code, got["pictures_lost"]), (200, 1), got)
 
     def test_not_found(self):
         folder = self.root / "assets/visuals"

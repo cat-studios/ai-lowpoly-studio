@@ -139,7 +139,7 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 **Pictures on cue**
 
 - A drawing that wasn't checked, or failed the check twice, is never shown: its cue word is (4 letters or more), else nothing [visuals.py:draw,prepare].
-- Words and numbers shown are ones the sentence says; names, brands and lettering are never drawn [visuals.py:clean].
+- Words and numbers the studio picks are ones the sentence says; what the user types in the editor is shown as typed. Real people, brands, known characters and lettering are never drawn; uploads aren't checked [visuals.py:clean,_check].
 - Seen from its word to the end of the sentence, at least 1.2 s (`MIN_SHOWN`), never over a face or a cutaway [visuals.py:set_times, blender_visuals.py:float_box].
 - A file made by the render is written back into the episode; nothing in `assets/visuals` is overwritten or deleted [run_episode.py:make_visuals].
 
