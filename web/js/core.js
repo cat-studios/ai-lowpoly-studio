@@ -98,7 +98,7 @@ const LIGHT_ICON = { day: "☀", sunset: "🌅", night: "🌙" };
 const COMFY_MODES = { required: "Required (always)", auto: "Only when needed", off: "Off" };
 
 /* ------------------------------------------------------------------ jobs */
-function watchJob(job, box, onDone) {
+function watchJob(job, box, onDone, onGone) {          // onGone: the server doesn't know it any more (a restart)
   // one status line where the job was started; its log lives in the job panel (the user, 2026-12-08: no little
   // terminal under every button - the panel already shows it)
   box = box || document.createElement("div");      // its page was left: keep following the job, show it nowhere
@@ -109,7 +109,7 @@ function watchJob(job, box, onDone) {
   let from = 0;
   const tick = async () => {
     let j;
-    try { j = await api("GET", `/api/jobs/${job.id}?from=${from}`); } catch { return setTimeout(tick, 2000); }
+    try { j = await api("GET", `/api/jobs/${job.id}?from=${from}`); } catch (e) { return onGone && e.status === 404 ? onGone() : setTimeout(tick, 2000); }
     from = j.log_len;
     st.textContent = j.status; st.className = `status ${j.status}`;
     line.textContent = "· " + jobLine(j);
