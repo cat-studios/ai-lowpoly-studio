@@ -73,6 +73,51 @@ def check_folder(p, data):
         shutil.rmtree(p.parent, ignore_errors=True)
 
 
+def direct_script(b, policy, simple):
+    """/api/autodirect's directing, also for a remix (code check 2026-12-17: a remix lost its co-stars and Story
+    mode's pacing): the co-stars and the names they speak by, the kind's pacing, Story mode (simple), brain rot's
+    cutting. b = the page's request or an episode. -> (result, pacing, co-star ids)"""
+    co = [str(c) for c in (b.get("co_stars") or []) if str(c)]
+    co += autodirect.characters_named(b.get("script", ""), b.get("character") or S.load_settings()["active_character"],
+                                      co)
+    speakers = {}
+    for cid in co:                              # the names a line can start with: "Ethan: ..."
+        try:
+            for nm in S.speaker_names(S.load_character(cid)) + [cid]:
+                speakers.setdefault(nm.lower(), cid)
+        except Exception:
+            pass
+    pace = templates.pacing(b.get("template"), beats_on=bool(int(b.get("beat_words", 4) or 0)))
+    if simple:                                  # Story mode: only what the script asks
+        pace.update(simple=True, teaser=False, deadpan=False, move_every=0)
+    if b.get("brainrot") and pace.get("beat_words"):    # 🧠 brain rot mode: its own (faster) cutting
+        br = S.load_settings().get("brainrot") or {}
+        pace["beat_words"] = max(1, int(br.get("beat_words", 2)))
+        pace["move_every"] = min(pace.get("move_every") or 2, 2)
+
+    def run_direct():
+        return autodirect.direct(b.get("script", ""), b.get("set", "cafe"), b.get("start"), b.get("cast"),
+                                 policy, speakers=speakers, title=b.get("title") or "",
+                                 beat_sets=[x for x in (b.get("beat_sets") or [])
+                                            if x in catalog.all_sets() or str(x).startswith("new:")] or None,
+                                 **pace)
+    res = run_direct()
+    # brain rot's 2-word cutting made 82 shots of a 50 s video, 71 of them her standing idle (2026-12-03):
+    # longer beats until it's at most MAX_BRAINROT_SHOTS
+    while b.get("brainrot") and len(res["shots"]) > MAX_BRAINROT_SHOTS and 0 < pace.get("beat_words", 0) < 4:
+        pace["beat_words"] += 1
+        res = run_direct()
+    res["set"] = b.get("set", "cafe")
+    res["co_stars"] = co
+    mains = {re.sub(r"[^a-z0-9]+", "_", n).strip("_") for n in speakers}
+    for who in [w for w in res.get("cast") or {} if w in mains]:
+        res["cast"].pop(who)                     # a co-star is no thing to design (direct: "arrive")
+        for sh in res["shots"]:
+            if sh.get("events"):
+                sh["events"] = [e for e in sh["events"] if e.get("who") != who]
+    return res, pace, co
+
+
 def handle(h, method, parts):
     head = parts[0]
     arg = parts[1] if len(parts) > 1 else None
@@ -188,43 +233,7 @@ def handle(h, method, parts):
         policy = "new" if b.get("scene_policy") == "new" else "reuse"
         if b.get("set") == "auto":                 # pick where it starts from the title
             b["set"], _place = autodirect.auto_set(b.get("title"), policy, template=b.get("template"))
-        co = [str(c) for c in (b.get("co_stars") or []) if str(c)]
-        co += autodirect.characters_named(b.get("script", ""), b.get("character") or S.load_settings()["active_character"],
-                                          co)
-        speakers = {}
-        for cid in co:                              # the names a line can start with: "Ethan: ..."
-            try:
-                for nm in S.speaker_names(S.load_character(cid)) + [cid]:
-                    speakers.setdefault(nm.lower(), cid)
-            except Exception:
-                pass
-        pace = templates.pacing(b.get("template"), beats_on=bool(int(b.get("beat_words", 4) or 0)))
-        if (S.load_settings().get("story") or {}).get("simple", True):   # Story mode: only what the script asks
-            pace.update(simple=True, teaser=False, deadpan=False, move_every=0)
-        if b.get("brainrot") and pace.get("beat_words"):    # 🧠 brain rot mode: its own (faster) cutting
-            br = S.load_settings().get("brainrot") or {}
-            pace["beat_words"] = max(1, int(br.get("beat_words", 2)))
-            pace["move_every"] = min(pace.get("move_every") or 2, 2)
-        def run_direct():
-            return autodirect.direct(b.get("script", ""), b.get("set", "cafe"), b.get("start"), b.get("cast"),
-                                     policy, speakers=speakers, title=b.get("title") or "",
-                                     beat_sets=[x for x in (b.get("beat_sets") or [])
-                                                if x in catalog.all_sets() or str(x).startswith("new:")] or None,
-                                     **pace)
-        res = run_direct()
-        # brain rot's 2-word cutting made 82 shots of a 50 s video, 71 of them her standing idle (2026-12-03):
-        # longer beats until it's at most MAX_BRAINROT_SHOTS
-        while b.get("brainrot") and len(res["shots"]) > MAX_BRAINROT_SHOTS and 0 < pace.get("beat_words", 0) < 4:
-            pace["beat_words"] += 1
-            res = run_direct()
-        res["set"] = b.get("set", "cafe")
-        res["co_stars"] = co
-        mains = {re.sub(r"[^a-z0-9]+", "_", n).strip("_") for n in speakers}
-        for who in [w for w in res.get("cast") or {} if w in mains]:
-            res["cast"].pop(who)                     # a co-star is no thing to design (direct: "arrive")
-            for sh in res["shots"]:
-                if sh.get("events"):
-                    sh["events"] = [e for e in sh["events"] if e.get("who") != who]
+        res, pace, co = direct_script(b, policy, (S.load_settings().get("story") or {}).get("simple", True))
         if pace.get("simple") or pace.get("camera") == "pov":
             # Story mode: no AI scene / cast guesses on top of the script (2026-12-13: a "tv flies by" and a move to
             # Cloud Road in a batch video). POV videos: they'd take you out of your own eyes
@@ -329,10 +338,9 @@ def handle(h, method, parts):
                 if v["set"] not in catalog.all_sets():
                     raise ValueError(f"no such set: {v['set']}")
                 # walks and pointing use the new set's places: direct the same script again there
-                res = autodirect.direct(ep.get("script") or "\n".join(s.get("line", "") for s in ep["shots"]),
-                                        v["set"], None, ep.get("cast"), title=ep.get("title") or "",
-                                        **templates.pacing(ep.get("template")),
-                                        simple=bool(ep.get("simple", (S.load_settings().get("story") or {}).get("simple", True))))
+                res = direct_script({**ep, "set": v["set"], "start": None, "beat_sets": None,
+                                     "script": ep.get("script") or "\n".join(s.get("line", "") for s in ep["shots"])},
+                                    "reuse", ep.get("simple", (S.load_settings().get("story") or {}).get("simple", True)))[0]
                 had = {}                              # the pictures stay with their sentences (as vzCarry in web/js/visuals.js)
                 for a, _, text in visuals.lines(src["shots"]):
                     had.setdefault(" ".join(text.split()), []).append(src["shots"][a].get("visual"))
@@ -341,7 +349,7 @@ def handle(h, method, parts):
                     if kept and (visual := kept.pop(0)):
                         res["shots"][a]["visual"] = dict(visual)
                 lost += sum(map(bool, sum(had.values(), [])))        # the script says these lines differently
-                ep.update(set=v["set"], start=res["start"], shots=res["shots"])
+                ep.update(set=v["set"], start=res["start"], shots=res["shots"], co_stars=res["co_stars"])
                 ep["cast"] = {**(ep.get("cast") or {}), **(res.get("cast") or {})}
                 what.append(catalog.all_sets()[v["set"]].get("name", v["set"]))
             if v.get("look_preset"):
