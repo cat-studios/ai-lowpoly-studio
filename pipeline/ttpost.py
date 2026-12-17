@@ -34,6 +34,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import igpost  # noqa: E402
+import igreply  # noqa: E402
 import settings as S  # noqa: E402
 from progress import report  # noqa: E402
 
@@ -55,7 +56,7 @@ PENDING_MAX = 5                     # drafts waiting in the inbox per 24 h
 
 
 class TtError(Exception):
-    pass
+    lost = False                                     # as igreply.IgError
 
 
 def cfg():
@@ -220,10 +221,10 @@ def _api(method, path, token, body=None, timeout=60, **params):
         try:
             out = json.loads(exc.read().decode("utf-8", "replace"))
         except Exception:
-            raise TtError(f"TikTok said no ({exc.code})") from None
-        raise TtError(why(out.get("error") or {}, exc.code)) from None
-    except urllib.error.URLError as exc:
-        raise TtError(f"couldn't reach TikTok ({exc.reason})") from None
+            raise igreply.said(TtError, f"TikTok said no ({exc.code})", exc) from None
+        raise igreply.said(TtError, why(out.get("error") or {}, exc.code), exc) from None
+    except igreply.NET as exc:
+        raise igreply.no_answer(TtError, "TikTok", exc) from None
     err = out.get("error") or {}
     if err.get("code") not in (None, "", "ok"):
         raise TtError(why(err))
@@ -300,9 +301,7 @@ def load():
 
 
 def remember(key, rec):
-    db = load()
-    db.setdefault(key, []).append(rec)
-    S.write_json(STORE, db)
+    igpost.keep(STORE, key, rec)
 
 
 def posted(key):
@@ -344,16 +343,23 @@ def upload(path, url, log=print):
                     r.read()
             except urllib.error.HTTPError as exc:
                 if exc.code not in (201, 206):
-                    raise TtError(f"the upload (part {i + 1} of {len(parts)}): TikTok said {exc.code} "
-                                  f"{exc.read().decode('utf-8', 'replace')[:200]}") from None
+                    raise igreply.said(TtError, f"the upload (part {i + 1} of {len(parts)}): TikTok said {exc.code} "
+                                       f"{exc.read().decode('utf-8', 'replace')[:200]}", exc) from None
+            except igreply.NET as exc:
+                raise igreply.no_answer(TtError, "TikTok", exc) from None
             report(0.25 + 0.5 * (i + 1) / len(parts), "Uploading to TikTok")
 
 
 def wait_inbox(token, publish_id, log=print, wait=WAIT_S, poll=POLL):
+    """The video is there already: only TikTok's own FAILED means there's no draft."""
     end = time.time() + wait
     last = ""
     while True:
-        d = _api("POST", "post/publish/status/fetch/", token, body={"publish_id": publish_id})
+        try:
+            d = _api("POST", "post/publish/status/fetch/", token, body={"publish_id": publish_id})
+        except TtError as exc:
+            exc.lost = True
+            raise
         st = d.get("status") or ""
         if st != last:
             log(f"[tiktok] {st.lower().replace('_', ' ')}")
@@ -363,7 +369,8 @@ def wait_inbox(token, publish_id, log=print, wait=WAIT_S, poll=POLL):
         if st == "FAILED":
             raise TtError(f"TikTok couldn't take the video: {d.get('fail_reason') or 'no reason given'}")
         if time.time() > end:
-            raise TtError("TikTok is still working on it - check your TikTok inbox in a few minutes")
+            raise igreply.said(TtError, "TikTok is still working on it - check your TikTok inbox in a few minutes",
+                               TimeoutError())
         time.sleep(poll)
 
 
@@ -372,7 +379,6 @@ def post(key, spec, log=print):
     c = cfg()
     if not configured(c):
         raise TtError("Connect TikTok first (Settings -> 🎵 TikTok -> 🔑 Connect TikTok)")
-    import igreply
     mp4 = igreply.file_for(key, "tiktok", OUT)         # without the comment keyword when there's such a copy
     if not mp4.exists():
         raise TtError(f"no video {key}")
@@ -394,12 +400,14 @@ def post(key, spec, log=print):
     pid, url = d.get("publish_id"), d.get("upload_url")
     if not pid or not url:
         raise TtError(f"TikTok gave no upload address: {str(d)[:200]}")
-    upload(mp4, url, log)
-    report(0.8, "TikTok is processing it")
-    st = wait_inbox(token, pid, log)
-    rec = {"publish_id": pid, "status": st, "caption": str(spec.get("caption") or ""), "at": time.time(),
+    rec = {"publish_id": pid, "status": "", "caption": str(spec.get("caption") or ""), "at": time.time(),
            "account": c.get("connected_as") or ""}
-    remember(key, rec)
+
+    def send():
+        upload(mp4, url, log)
+        report(0.8, "TikTok is processing it")
+        rec["status"] = wait_inbox(token, pid, log)
+    igpost.publish(STORE, key, rec, send, log)
     report(1.0, "In your TikTok inbox")
     log("[tiktok] sent to your TikTok inbox as a draft - open TikTok, tap the notification, add the caption and post")
     return rec

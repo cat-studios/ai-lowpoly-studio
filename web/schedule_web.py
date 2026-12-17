@@ -159,11 +159,15 @@ def post_all_plan(key, platforms=POST_ALL):
         why = _not_ready(p)
         if not why and posting:
             why = "being posted right now"
-        elif not why and _posted(key, p):
-            why = "already posted"
+        elif not why and (rec := _posted(key, p)):
+            why = schedule.maybe(p) if rec.get("maybe") else "already posted"
         out[p] = {"go": not why, "why": why,
                   "item": waiting[0]["id"] if waiting and not posting else None}
     return out
+
+
+PREPARING = set()               # videos whose captions are being written: a second press would post them twice
+_PREP_LOCK = threading.Lock()
 
 
 def post_all(key, at=None, trial=False, platforms=None, log=print):
@@ -171,7 +175,29 @@ def post_all(key, at=None, trial=False, platforms=None, log=print):
     post already waiting on the calendar moves to it with its own caption, else a new calendar entry with the AI's
     caption and your defaults (as the auto-made ones). Runs in a thread (each caption is an AI call); posting now
     starts the jobs at once after that, a later time is the calendar's clock's job. A new Instagram post is a trial
-    reel only when `trial` is ticked (unticked by default - the user, 2026-12-08), whatever Settings say."""
+    reel only when `trial` is ticked (unticked by default - the user, 2026-12-08), whatever Settings say. A second
+    press for the same video is refused until the first one is on the calendar."""
+    with _PREP_LOCK:
+        if key in PREPARING:
+            raise ValueError("this video is already being prepared for posting - give it a minute")
+        PREPARING.add(key)
+    try:
+        plan, run = _post_all(key, at, trial, platforms)
+
+        def work():
+            try:
+                run()
+            finally:
+                PREPARING.discard(key)
+        threading.Thread(target=work, daemon=True).start()
+    except BaseException:
+        PREPARING.discard(key)
+        raise
+    return plan
+
+
+def _post_all(key, at, trial, platforms):
+    """-> (the plan, what the thread does)"""
     if not (SV.OUTPUT / f"{key}.mp4").exists() or "/" in key or "\\" in key:
         raise ValueError("no such video")
     at = float(at) if at else None
@@ -199,8 +225,7 @@ def post_all(key, at=None, trial=False, platforms=None, log=print):
                 logs.event(f"POST EVERYWHERE {key}: {p} not posted ({exc.__class__.__name__}: {str(exc)[:160]})")
         if at is None:
             schedule.tick(_start, _state)
-    threading.Thread(target=run, daemon=True).start()
-    return plan
+    return plan, run
 
 
 def loop():

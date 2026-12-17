@@ -43,7 +43,7 @@ GRADUATION = ("MANUAL", "SS_PERFORMANCE")
 
 
 class PostError(Exception):
-    pass
+    lost = False                                     # as igreply.IgError
 
 
 def ffmpeg():
@@ -114,10 +114,33 @@ def load():
     return S.read_json(STORE, {}, must=True)
 
 
+def keep(store, key, rec, gone=False):
+    """Writes one post into a platform's list (the same `at` = the same post: replaced), or takes it out (`gone`)."""
+    db = S.read_json(store, {}, must=True)
+    db[key] = [r for r in db.get(key) or [] if r.get("at") != rec["at"]] + ([] if gone else [rec])
+    if not db[key]:
+        del db[key]
+    S.write_json(store, db)
+
+
+def publish(store, key, rec, send, log=print):
+    """Runs `send` (the calls that make the post public; it fills in `rec`). "Maybe posted" is written down first, so a
+    lost answer, a crash or a stopped job is never posted a second time by itself; only a clear no takes it out again."""
+    keep(store, key, {**rec, "maybe": True})
+    try:
+        send()
+    except Exception as exc:
+        if getattr(exc, "lost", True):
+            log("[post] No clear answer: it may already be there. Look before you post it again - the studio won't do "
+                "that by itself.")
+        else:
+            keep(store, key, rec, gone=True)
+        raise
+    keep(store, key, rec)
+
+
 def remember(key, rec):
-    db = load()
-    db.setdefault(key, []).append(rec)
-    S.write_json(STORE, db)
+    keep(STORE, key, rec)
 
 
 def posted(key):
@@ -321,19 +344,23 @@ def post(key, spec, log=print, sleep=time.sleep):
             report(0.4, "Uploading to Zipline")
             video_url, linked = zipline.upload(reel, log=log), True
     report(0.85, "Publishing")
-    media = igreply._json_call(f"{uid}/media_publish", token, {"creation_id": cid}).get("id")
-    if not media:
-        raise PostError("Instagram didn't publish it (no media id)")
-    link = ""
-    try:
-        link = igreply._call("GET", media, token, fields="permalink").get("permalink") or ""
-    except Exception:
-        pass
-    rec = {"media_id": media, "permalink": link, "trial": bool(spec.get("trial")),
+    rec = {"media_id": "", "permalink": "", "trial": bool(spec.get("trial")),
            "graduation": container_body(spec).get("trial_params", {}).get("graduation_strategy"),
            "caption": spec.get("caption") or "", "cover": which, "at": time.time()}
     if spec.get("song"):                             # (gone when Instagram refused it)
         rec["song"] = {k: spec["song"][k] for k in ("id", "title", "artist")}
+
+    def send():
+        rec["media_id"] = igreply._json_call(f"{uid}/media_publish", token, {"creation_id": cid}).get("id")
+        if not rec["media_id"]:
+            raise igreply.said(PostError, "Instagram's answer had no media id", ValueError())
+    publish(STORE, key, rec, send, log)
+    media, link = rec["media_id"], ""
+    try:
+        link = igreply._call("GET", media, token, fields="permalink").get("permalink") or ""
+    except Exception:
+        pass
+    rec["permalink"] = link
     if spec.get("comment"):
         try:
             igreply._call("POST", f"{media}/comments", token, message=str(spec["comment"])[:2200])
