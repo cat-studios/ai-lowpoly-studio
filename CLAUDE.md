@@ -488,11 +488,11 @@ videos, posting), a `<page>_web.py` for each other page, `cloud_web.py` (OpenRou
 - **No live / real run on record**: Instagram token renewal, Instagram music, the Discord webhook, YouTube Analytics numbers,
   ElevenLabs, MDL converters on real game files, a real `.bsp` map, the weekly plan firing by itself, starter sets and the regenerate
   popup from the browser, resuming after a real reboot.
-- **Built, no production render on record**: pictures on cue (`feature_tests.py pictures board stage`), wall picture
-  checks, gadgets, Kokoro voices in a video, ideas from a statement, facts and sources (trial on this PC only).
+- **Built, no production render on record**: wall picture checks, gadgets, Kokoro voices in a video, ideas from a statement.
 - **Next** (the one-method plan): the method, desk, Case File, props that act. The writer isn't told about `[status:]` yet (part 4).
 - Rigged (VRoid) actors have no height control; deleting one leaves its `assets/actors/rigs/<id>.*` files.
-- The local model still writes odd jokes and wrong facts (15 of 164 fact verdicts wrong); Lithuanian needs a human check. The picture check sometimes fails with an
-  Ollama HTTP error (cause unknown).
+- The local model still writes odd jokes and wrong facts (15 of 164 fact verdicts wrong); Lithuanian needs a human check. The picture check sometimes fails: the
+  model repeats itself ("token repeat limit").
+- A co-star stands there from the start: `[+name enter]` is mostly dropped for them.
 - The big animation list has light clipping left (hands touching in a few gestures, skirt in cushions): accepted.
 - Scene jobs can run while a video renders: they share the GPU, and regenerating a set changes it under a running render.

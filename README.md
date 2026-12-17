@@ -1327,9 +1327,7 @@ python pipeline/feature_tests.py
   Instagram (📊 Stats) haven't been run for real yet.
 - The ElevenLabs voice, MDL converters with real game files, and the app on a real phone (only checked at phone
   size in a browser).
-- Pictures on cue in a real video (`feature_tests.py pictures board stage` makes three).
-- Facts and sources: tried with the real writer on this PC (20 topics, no renders, no browser). Not tried: a video made from
-  start to end with a source, the big server or the cloud with a long source.
+- Facts and sources with the big server or the cloud and a long source.
 - Starter sets and the regenerate popup from the browser; Postiz drafts of earlier versions; the 3D viewer beyond
   one scene.
 - Walking round furniture in a generated set and the job lanes under heavy load haven't been seen in a render yet.
