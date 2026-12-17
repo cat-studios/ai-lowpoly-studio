@@ -59,13 +59,14 @@ def pick(text, title):
     """LIMIT characters of the source: the paragraphs about the title, then the rest of the page from its start till it's
     full. All in the page's order."""
     paras, best = text.split("\n"), factcheck.relevant(text, title, LIMIT).split("\n\n")
+    best = list(dict.fromkeys(p for p in best if p in paras)) or best           # (each once, and not the one cut at the end)
 
-    def at(x):                                        # (the last one may be cut)
+    def at(x):
         return next((i for i, p in enumerate(paras) if p.startswith(x)), -1)
     if at(best[0]) >= 0:                              # (else the page is only short lines, and those are it)
         size = len("\n\n".join(best))
         for p in paras:
-            if p not in best and size + 2 + len(p) <= LIMIT:
+            if p not in best and not p.startswith("==") and size + 2 + len(p) <= LIMIT:
                 best.append(p)
                 size += 2 + len(p)
     return Picked("\n\n".join(sorted(best, key=at)))
@@ -95,7 +96,7 @@ def _numbers(text):
 
 def _stated(text):
     """The numbers a line claims: not its place in a list, nor "one" or "zero" as a word."""
-    return {n for n in _numbers(POSITION.sub(";", text)) if n not in (0, 1) or re.search(rf"(?<![\d.,]){n:g}(?!,?\d)", text)}
+    return {n for n in _numbers(POSITION.sub(";", text)) if n not in (0, 1) or re.search(rf"(?<![\d.,]){n:g}(?![.,]?\d)", text)}
 
 
 def _split(line):
@@ -111,9 +112,11 @@ def problems(lines, text, title=""):
     numbers are the premise. With no text at all only the studies: a story has numbers of its own."""
     joined = re.sub(r"(?<=\d) (?=\d{3}\b)", "", text)                    # "1 200" is 1200 in many countries
     have = _numbers(title) | _numbers(text) | _numbers(joined)
+    decades = {full[2:]: full for full in re.findall(r"(?<!\d)(\d{3}0)['\u2019]?s\b", f"{title}\n{text}")}         # "the 90s" is 1990s
     out = []
     for i, line in enumerate(lines):
         said = re.sub(r"\[[^\]]*\]", " ", _split(line)[1])
+        said = re.sub(r"(?<![\w.,])\d0(?=['\u2019]?s\b)", lambda m: decades.get(m[0], m[0]), said)
         if KEYWORD.search(said):
             continue
         wrong = sorted(_stated(said) - have) if text else []

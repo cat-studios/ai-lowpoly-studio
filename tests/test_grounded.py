@@ -46,7 +46,8 @@ def write(story, kind="mini_story", title="Why do cats purr?", answer=None, draf
 class MadeUpKinds(unittest.TestCase):
     def test_without_a_source_of_yours_nothing_in_them_has_to_be_true(self):
         def wiki(params):                              # (an article on the one the title names)
-            return {"query": {"pages": [{"title": "John Lennon", "extract": "John Lennon was an English songwriter, born in Liverpool."}]}}
+            return {"query": {"pages": [{"title": "John Lennon", "extract": "John Lennon was an English songwriter, born in Liverpool.\n"
+                                         + "\n".join(f"John Lennon never wrote the song with the number {i}." for i in range(99))}]}}
         for story in (True, False):
             for title in ("What if John Lennon never existed?", "Why do cats purr?"):
                 report = {}
@@ -56,6 +57,9 @@ class MadeUpKinds(unittest.TestCase):
                                     if "know Wikipedia" in system else None, report=report)
                 self.assertEqual("born in Liverpool" in str(sent), "Lennon" in title)
                 self.assertNotIn("<<<SOURCE", str(sent))
+                if not story and "Lennon" in title:             # as much of it as they always got, not a source's 3,500
+                    got = next(m[1] for _, u in sent if (m := re.search(r"(?s)true, from Wikipedia\):\n(.*)\n$", u)))
+                    self.assertTrue(1400 < len(got) <= 1500, len(got))
                 self.assertNotIn(grounded.NO_FACTS, str(sent))
                 fix.assert_not_called()
                 self.assertIsNone(report["source"])
@@ -76,17 +80,18 @@ class Problems(unittest.TestCase):
                            ("1200 cats", "1 200 cats"), ("Forty below zero", "-40 degrees, zero wind"),
                            ("5 billion dollars", "a $5bn plan"), ("5 million dollars", "a $5M deal"), ("5 million pounds", "\u00a35m"),
                            ("Ten thousand users", "10k users"), ("Back in 1990", "the 1990s"), ("The 18th century", "18th-century cats"),
-                           ("10K cats", "10,000 cats"), ("3.5k cats", "3,500"), ("5 meters", "5 m, or 5m"), ("A 10 k run", "ten k")):
+                           ("10K cats", "10,000 cats"), ("3.5k cats", "3,500"), ("Music of the 90s", "the 1990s"), ("The '90s", "the 1990\u2019s"), ("5 meters", "5 m, or 5m"), ("A 10 k run", "ten k")):
             self.assertEqual(bad(line, text), [], (line, text))
             self.assertEqual(bad(line), [0], line)
 
     def test_a_rounded_or_other_number_is_a_problem(self):
         for line, text in (("About 13 hours", "12.9 hours"), ("65 percent", "60-70 percent"), ("It weighs 80kg", "70 kg"),
-                           ("In 1969: men landed", "It was 1968."), ("In the 1980s", "the 1990s"), ("18th century", "the 17th"),
+                           ("In 1969: men landed", "It was 1968."), ("In the 1980s", "the 1990s"), ("18th century", "the 17th"), ("In the 90s", "in 1990"), ("In the 80s", "the 1990s"), ("90 cats", "the 1990s"),
                            ("10k cats", "10 cats"), ("It cost $5", "a $5M deal"), ("5 million", "5 m long"), ("5 million", "5m long"),
                            ("10,000 people", "a 10 k run"), ("0 cats, zero effort", "8 cats"), ("It's 0.5 percent", "5 percent"), ("[sad] Pip: It has 9 lives", "8 lives")):
             self.assertEqual(bad(line, text), [0], line)
         self.assertEqual(bad("One in 1,000 cats", "1,000 cats"), [])
+        self.assertEqual(bad("One cat weighs 1.5 kilos", "1.5 kilos"), [])
         self.assertEqual(bad(["Cats purr.", "Rosie: 99 of them!", "Bye."]), [1])                  # a co-star's too
 
     def test_not_a_claim(self):
@@ -230,6 +235,11 @@ class Writer(unittest.TestCase):
             self.assertTrue(3400 < len("\n\n".join(got)) <= 3500)
         self.assertEqual(grounded.pick("Cats nap.\nDogs don't.", "Birds"), "Cats nap.\nDogs don't.")       # only short lines
         self.assertEqual(len(grounded.pick("x" * 9000, "Birds")), 3500)
+        page = [paras[0], "== Life ==", paras[80], paras[1], paras[80], "== Death ==", paras[2]]
+        self.assertEqual(grounded.pick("\n".join(page), "A Tuesday in Riga").split("\n\n"), [paras[0], paras[80], *paras[1:3]])
+        paras = [f"On Tuesday number {i} the vet of Riga saw another cat." for i in range(90)]        # more than fits
+        got = grounded.pick("\n".join(paras), "A Tuesday in Riga").split("\n\n")
+        self.assertEqual(got, paras[:len(got)])
 
     def test_the_number_in_the_title_may_be_said(self):
         for story in (True, False):
