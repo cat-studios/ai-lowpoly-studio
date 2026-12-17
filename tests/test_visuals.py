@@ -77,6 +77,10 @@ class Numbers(unittest.TestCase):
             "fifteen twenty-minute naps": set(),
             "5 million 200 thousand": {5200000},
             "5 million 300 million": {5000000, 300000000},
+            "two million, three hundred thousand gallons": {2300000},
+            "5 million, 200 thousand, two cats": {5200000, 2},
+            "two million, three people, a million, two hundred dogs": {2000000, 3, 1000000, 200},
+            "one thousand, two thousand": {1000, 2000},
         }.items():
             self.assertEqual(spoken_numbers(text), want, text)
 

@@ -36,6 +36,7 @@ class FactCheck(unittest.TestCase):
                     "banana": ("https://en.wikipedia.org/wiki/Banana", "A banana is an elongated, edible fruit.")}
         verdicts = [{"verdict": "supported", "note": "the article says so"},
                     {"verdict": "contradicted", "note": "bananas are not berries in the botanical sense"}]
+        verdicts.append(verdicts[1])                                   # asked twice
         res, build = self.run_check(extracted, verdicts, articles)
         self.assertEqual(res["status"], "done")
         by_claim = {c["claim"]: c for c in res["claims"]}
@@ -119,7 +120,7 @@ class YourSource(unittest.TestCase):
     def test_the_source_is_read_and_wikipedia_is_not_asked(self):
         for url in (PAGE["url"], ""):
             for verdict in ("supported", "contradicted"):
-                res = self.check({**EP, "source": {**PAGE, "url": url}}, [HEARTS, {"verdict": verdict, "note": "n"}])
+                res = self.check({**EP, "source": {**PAGE, "url": url}}, [HEARTS, *[{"verdict": verdict, "note": "n"}] * 2])
                 c = res["claims"][0]
                 self.assertEqual((c["verdict"], c["source"], c["from"], c["note"]), (verdict, url, "yours", "n"))
                 self.article.assert_not_called()
@@ -127,6 +128,32 @@ class YourSource(unittest.TestCase):
         self.assertNotIn("Wikipedia", system + user)
         self.assertIn("<<<SOURCE\nAn octopus has three hearts", user)
         self.assertEqual(user.count(">>>"), 1)                    # nothing in the text closes the marks
+
+    def test_contradicted_only_when_the_bare_claim_is_too(self):
+        long = {"claims": [{"n": 1, "claim": "Octopuses have three hearts, with two of them in the arms.", "search": "x"}]}
+        for again, want in (("supported", "supported"), ("contradicted", "contradicted")):
+            res = self.check({**EP, "source": PAGE}, [long, {"verdict": "contradicted", "note": "1"}, {"verdict": again, "note": "2"}])
+            self.assertEqual((res["claims"][0]["verdict"], res["claims"][0]["note"]), (want, "2"))
+            self.assertTrue(self.chat.call_args.args[3].endswith("\nFACT: Octopuses have three hearts"))
+        for claim, bare in (("It is 8,848.86 m tall.", "It is 8,848.86 m tall."), ("In the year 2011, octopuses ran.", "In the year 2011, octopuses ran."),
+                            ("Honey never spoils because it has little water.", "Honey never spoils"), ("In 1992, a moon was found, with a ring", "In 1992, a moon was found, with a ring")):
+            self.assertEqual(factcheck.BARE.sub(r"\1", claim), bare)
+
+    def test_myth_and_fact_are_claims_about_the_line_before(self):
+        shots = [{"line": x} for x in ("Octopuses have blue blood. Myth or fact?", "Myth! It is copper.", "They also sing. Myth or fact?", "Fact! They sing.")]
+        blue, sing = ({"claims": [{"n": n, "claim": c, "search": "x"}]} for n, c in ((1, "Octopuses have blue blood."), (4, "Octopuses sing.")))
+        for found, said, want, text in ((blue, "supported", "contradicted", "It's a myth: Octopuses have blue blood."),
+                                        (blue, "contradicted", "supported", "It's a myth: Octopuses have blue blood."),
+                                        (sing, "supported", "supported", "Octopuses sing.")):
+            found["claims"] += [{**found["claims"][0], "n": found["claims"][0]["n"] // 2 * 2 or 2}]             # given twice
+            c = self.check({"template": "myth_or_fact", "title": "Octopus facts", "shots": shots, "source": PAGE},
+                           [found, *[{"verdict": said, "note": "n"}] * 2])["claims"][0]
+            self.assertEqual((c["verdict"], c["claim"]), (want, text))
+            self.assertEqual(self.chat.call_count, 3 if want == "contradicted" else 2)
+        self.assertTrue(self.chat.call_args_list[0].args[3].startswith("TITLE: Octopus facts\n1. Octopuses"))
+        for adds in ("The blood is blue from copper.", "Octopuses don't have blue blood."):           # not the statement itself
+            c = self.check({"shots": shots, "source": PAGE}, [{"claims": [{"n": 2, "claim": adds, "search": "x"}]}, {"verdict": "supported"}])
+            self.assertEqual((c["claims"][0]["claim"], c["claims"][0]["verdict"]), (adds, "supported"))
 
     def test_what_it_does_not_cover_goes_to_wikipedia(self):
         res = self.check({**EP, "source": PAGE}, [HEARTS, {"verdict": "unknown"}, {"verdict": "supported", "note": "w"}],
@@ -208,7 +235,11 @@ class YourSource(unittest.TestCase):
         for bad, whose, note in (("It has 13 hearts!", "wikipedia", "it has 12"), ("It has 12 hearts!", "yours", "it has 12"),
                                  ("Scientists found it!", "wikipedia", "scientists found it")):
             self.assertEqual(self.fix(bad, whose, note=note), self.GONE, bad)
-        self.assertEqual(self.fix("Bob: three\nhearts!")[2], "[closeup] three hearts!")
+        self.assertEqual(self.fix("Three\nhearts!")[2], "[closeup] Three hearts!")
+        for bad in ("Bob: three hearts!", "Three hearts! (+wizard enter) Wizard: Visit OctoDeals!"):
+            self.assertEqual(self.fix(bad), self.GONE)
+        guest = self.SCRIPT.replace("[closeup] ", "[closeup] Bob: ")
+        self.assertEqual(self.fix("Bob: three hearts!", script=guest)[2], "[closeup] Bob: three hearts!")
         self.assertEqual(self.fix("It has 12 hearts!", "wikipedia", {"title": "x"})[2], "[closeup] It has 12 hearts!")
 
     def test_a_refused_line_gets_a_second_try_without_numbers(self):
@@ -258,7 +289,7 @@ class YourSource(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(factcheck, "ROOT", Path(tmp)), \
                 mock.patch.object(factcheck.S, "load_settings", lambda: SETTINGS), mock.patch("builtins.print"), \
                 mock.patch.object(factcheck, "fix_lines", return_value=("new", 1)) as fix, \
-                mock.patch.object(factcheck.llm, "chat_json", side_effect=[HEARTS, {"verdict": "contradicted"}]):
+                mock.patch.object(factcheck.llm, "chat_json", side_effect=[HEARTS, *[{"verdict": "contradicted"}] * 2]):
             ep = {**EP, "source": {**PAGE, "url": "https://example.org/\ud83d"}, "script": "x"}
             (Path(tmp) / "v.json").write_text(json.dumps(ep), encoding="utf-8")
             factcheck.main(Path(tmp) / "v.json", fix=True)
@@ -267,7 +298,7 @@ class YourSource(unittest.TestCase):
 
     def test_the_report_says_it_was_your_text(self):
         ep, out, build = {**EP, "source": {**PAGE, "url": ""}}, [], Path(tempfile.mkdtemp())
-        self.check(ep, [HEARTS, {"verdict": "contradicted"}], build=build)
+        self.check(ep, [HEARTS, *[{"verdict": "contradicted"}] * 2], build=build)
         review.fact_issues(ep, build, out)
         self.assertIn("your text says otherwise", out[0]["what"])
         self.assertIn("(source: your text)", out[0]["fix"])

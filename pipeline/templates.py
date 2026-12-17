@@ -30,7 +30,7 @@ TEMPLATES = {
                    "between two words). Start with [show: <that object's name>], then [show: <the same name> open] when "
                    "you talk about the inside, and [show: <the same name> <a part's name>] for close-ups of the parts "
                    "that matter. Say what each part DOES in plain "
-                   "words, in the order it happens (\"the chain lifts the flap\", \"the water drains\"). Keep the facts "
+                   "words, in the order it happens. Keep the facts "
                    "true and simple, add a joke or two, and end with a short fun wrap-up after [show: off]."),
         "tone": "excited",
         "lines": (6, 9),
@@ -44,8 +44,8 @@ TEMPLATES = {
         "title_hint": "a topic with surprising true facts",
         "script": ("Give 3 to 5 surprising TRUE facts about the topic, one fact per line, building up to the most "
                    "amazing one last. Show each fact with a cutaway at the start of its line - the cutaway shows "
-                   "the very thing that line names, about the video's topic, never a comparison or a joke picture "
-                   "(a line about the brain shows a brain, not a whale). Short, punchy lines; a one-line hook "
+                   "the very thing that line names, about the video's topic, never a comparison or a joke picture. "
+                   "Short, punchy lines; a one-line hook "
                    "first."),
         "tone": "excited",
         "lines": (5, 7),

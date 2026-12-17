@@ -5,6 +5,7 @@ sentence's first beat.
     python pipeline/visuals.py draw <json file>      {"visual", "line", "shape"?, "style"?} -> VISUAL=<json>
 """
 import base64
+import itertools
 import json
 import math
 import os
@@ -104,6 +105,11 @@ def _numbers(text):
             last = SCALES[w]
             total, cur, digits = round(total + (1 if cur is None else cur) * last, 6), None, False
             continue
+        if w == "," and last and cur is None:         # "two million, three hundred thousand" is one, "a million, two cats" isn't
+            goes = [x for x in itertools.takewhile(lambda x: x in SMALL or x in SCALES or x in ("hundred", "and") or x[:1].isdigit(), words[i + 1:])]
+            sizes = [SCALES.get(x, 100) for x in goes if x in SCALES or x == "hundred"]
+            if sizes and max(sizes) < last <= max(sizes) * 1000 and goes[0] not in SCALES and goes[0] not in ("hundred", "and"):
+                continue
         if cur is not None or last:
             if w == "and" and after == ["a", "half"]:
                 total, cur, skip = (total + last / 2, None, i + 3) if cur is None else (total, cur + 0.5, i + 3)
