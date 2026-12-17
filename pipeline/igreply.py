@@ -325,6 +325,16 @@ def gift_text(key, ep, cta, log=print):
     return text or f"Thanks for watching \"{ep.get('title') or key}\"! 🐾"
 
 
+def _where(c):
+    """The page a claim was checked against, as a stranger may see it: a link you pasted can hold private codes
+    ("?token=..."), so then only its site is named."""
+    url = c.get("source") or ""
+    if c.get("from") != "yours" or re.fullmatch(r"https?://[^/?#@\s]+(?:/[^?#\s]*)?", url, re.I):
+        return url
+    import source
+    return source.name({"url": url}) if url else ""
+
+
 def facts_text(key):
     f = ROOT / "build" / key / "facts.json"
     try:
@@ -335,7 +345,7 @@ def facts_text(key):
     if not good:
         raise IgError("no checked facts")
     return "The facts from the video:\n" + "\n".join(
-        f"• {c['claim']}" + (f" ({c['source']})" if c.get("source") else "") for c in good[:8])
+        f"• {c['claim']}" + (f" ({at})" if (at := _where(c)) else "") for c in good[:8])
 
 
 def _link(path, log):

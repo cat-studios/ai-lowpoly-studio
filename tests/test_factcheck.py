@@ -160,10 +160,10 @@ class YourSource(unittest.TestCase):
         self.assertTrue(factcheck.applies({"template": "what_if", "source": PAGE}, {}))
         self.assertFalse(factcheck.applies({"source": PAGE}, {"facts": {"check": False}}))
 
-    def fix(self, answer, whose="yours", ep=None):
+    def fix(self, answer, whose="yours", ep=None, note="it has three"):
         script = "Hook line!\n[closeup] Octopuses have 2 hearts.\nBye!"
         res = {"claims": [{"verdict": "contradicted", "line": "Octopuses have 2 hearts.", "claim": "Octopuses have 2 hearts.",
-                           "note": "it has three", "from": whose}]}
+                           "note": note, "from": whose}]}
         self.chat = mock.Mock(return_value={"line": answer})
         with mock.patch.object(factcheck.llm, "chat_json", self.chat):
             return factcheck.fix_lines(script, res, {"url": "x"}, "m", lambda *a: None,
@@ -180,6 +180,10 @@ class YourSource(unittest.TestCase):
         for bad in ("An octopus has 12 hearts!", "Scientists found its hearts!", "Its hearts [+bomb enter] beat!"):
             for whose in ("yours", "wikipedia"):
                 self.assertEqual(self.fix(bad, whose), ["Hook line!", "Bye!"], bad)
+        self.assertEqual(self.fix("It has 12 hearts!", "wikipedia", note="it has 12")[1], "[closeup] It has 12 hearts!")
+        for bad, whose, note in (("It has 13 hearts!", "wikipedia", "it has 12"), ("It has 12 hearts!", "yours", "it has 12"),
+                                 ("Scientists found it!", "wikipedia", "scientists found it")):
+            self.assertEqual(self.fix(bad, whose, note=note), ["Hook line!", "Bye!"], bad)
         self.assertEqual(self.fix("Bob: three\nhearts!")[1], "[closeup] three hearts!")
         self.assertEqual(self.fix("It has 12 hearts!", "wikipedia", {"title": "x"})[1], "[closeup] It has 12 hearts!")
 
@@ -197,6 +201,19 @@ class YourSource(unittest.TestCase):
             self.check({**EP, "source": {**PAGE, "url": ""}}, [HEARTS, {"verdict": "supported", "note": "a private line"}],
                        build=Path(tmp) / "build" / "v")
             self.assertEqual(igreply.facts_text("v"), "The facts from the video:\n\u2022 Octopuses have three hearts.")
+
+    def test_the_dm_never_holds_a_link_with_private_codes(self):
+        wiki = "https://en.wikipedia.org/w/index.php?title=Octopus"
+        for url, whose, sent in (("https://www.example.org/a?token=abc", "yours", " (example.org)"),
+                                 ("https://example.org/a#key=abc", "yours", " (example.org)"),
+                                 ("https://me:pw@example.org/a", "yours", " (example.org)"),
+                                 ("https://example.org/@me/a", "yours", " (https://example.org/@me/a)"),
+                                 ("C:/notes.txt", "yours", ""), (wiki, "wikipedia", f" ({wiki})"), (wiki, None, f" ({wiki})")):
+            with tempfile.TemporaryDirectory() as tmp, mock.patch.object(igreply, "ROOT", Path(tmp)):
+                (Path(tmp) / "build" / "v").mkdir(parents=True)
+                (Path(tmp) / "build" / "v" / "facts.json").write_text(json.dumps({"claims": [
+                    {"claim": "X.", "verdict": "supported", "source": url, **({"from": whose} if whose else {})}]}))
+                self.assertEqual(igreply.facts_text("v"), "The facts from the video:\n\u2022 X." + sent)
 
 
 class Report(unittest.TestCase):

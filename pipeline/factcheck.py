@@ -41,8 +41,9 @@ FIX = (
 
 def fix_lines(script, res, ollama, model, log=print, ep=None):
     """A script with every line the check found CONTRADICTED rewritten once from what Wikipedia or the source of `ep` says
-    (never with a number or a study that source doesn't have), or left out when it can't be made true (never the first
-    line). For videos made without you - nobody reads the check before they're rendered. Returns (script, how many lines changed)."""
+    (with a source: only with the numbers and studies in it, or the numbers Wikipedia corrected it with), or left
+    out when it can't be made true (never the first line). For videos made without you - nobody reads the check before
+    they're rendered. Returns (script, how many lines changed)."""
     wrong = [c for c in (res or {}).get("claims") or [] if c.get("verdict") == "contradicted" and c.get("line")]
     if not wrong:
         return script, 0
@@ -75,9 +76,10 @@ def fix_lines(script, res, ollama, model, log=print, ep=None):
             continue
         new = re.sub(r"^\s*(?:\[[^\]]*\]\s*)+", "", new)
         if src:
+            numbers = title if c.get("from") == "yours" else f"{title} {c.get('note', '')}"      # Wikipedia's are fine too
             new = grounded._split(" ".join(new.split()))[1]
             if re.search(r"[\[\]]", new) or grounded.is_hate(new) or grounded.is_explicit(new) \
-                    or grounded.problems([new], src["text"], title):
+                    or grounded.problems([new], src["text"], numbers):
                 new = ""
         if new and len(new.split()) <= 24:
             log(f"  fact fixed: '{body}' -> '{new}'")
