@@ -12,8 +12,8 @@
   "snowy": false,
   "palette": {
     "floor": [
-      "#8a5a3a",
-      "#7c5034"
+      "#b07a4e",
+      "#a06c44"
     ],
     "wall": "#4a1c2a",
     "trim": "#6e4a2e",
@@ -120,7 +120,7 @@
       "kind": "st_theatre_seat__red",
       "pos": [
         -1.08,
-        -1.4
+        -3.3
       ],
       "rot": 3.1416,
       "z": 0.0,
@@ -130,7 +130,7 @@
       "kind": "st_theatre_seat__red",
       "pos": [
         1.08,
-        -1.4
+        -3.3
       ],
       "rot": 3.1416,
       "z": 0.0,
@@ -140,7 +140,7 @@
       "kind": "st_theatre_seat__red",
       "pos": [
         -1.63,
-        -1.4
+        -3.3
       ],
       "rot": 3.1416,
       "z": 0.0,
@@ -150,7 +150,7 @@
       "kind": "st_theatre_seat__red",
       "pos": [
         1.63,
-        -1.4
+        -3.3
       ],
       "rot": 3.1416,
       "z": 0.0,
@@ -160,7 +160,7 @@
       "kind": "st_theatre_seat__red",
       "pos": [
         -2.18,
-        -1.4
+        -3.3
       ],
       "rot": 3.1416,
       "z": 0.0,
@@ -170,7 +170,7 @@
       "kind": "st_theatre_seat__red",
       "pos": [
         2.18,
-        -1.4
+        -3.3
       ],
       "rot": 3.1416,
       "z": 0.0,
@@ -180,7 +180,7 @@
       "kind": "st_theatre_seat__red",
       "pos": [
         -2.73,
-        -1.4
+        -3.3
       ],
       "rot": 3.1416,
       "z": 0.0,
@@ -190,7 +190,7 @@
       "kind": "st_theatre_seat__red",
       "pos": [
         2.73,
-        -1.4
+        -3.3
       ],
       "rot": 3.1416,
       "z": 0.0,
@@ -200,7 +200,7 @@
       "kind": "st_theatre_seat__red",
       "pos": [
         -3.28,
-        -1.4
+        -3.3
       ],
       "rot": 3.1416,
       "z": 0.0,
@@ -210,107 +210,7 @@
       "kind": "st_theatre_seat__red",
       "pos": [
         3.28,
-        -1.4
-      ],
-      "rot": 3.1416,
-      "z": 0.0,
-      "scale": 1.0
-    },
-    {
-      "kind": "st_theatre_seat__red",
-      "pos": [
-        -1.08,
-        -2.4
-      ],
-      "rot": 3.1416,
-      "z": 0.0,
-      "scale": 1.0
-    },
-    {
-      "kind": "st_theatre_seat__red",
-      "pos": [
-        1.08,
-        -2.4
-      ],
-      "rot": 3.1416,
-      "z": 0.0,
-      "scale": 1.0
-    },
-    {
-      "kind": "st_theatre_seat__red",
-      "pos": [
-        -1.63,
-        -2.4
-      ],
-      "rot": 3.1416,
-      "z": 0.0,
-      "scale": 1.0
-    },
-    {
-      "kind": "st_theatre_seat__red",
-      "pos": [
-        1.63,
-        -2.4
-      ],
-      "rot": 3.1416,
-      "z": 0.0,
-      "scale": 1.0
-    },
-    {
-      "kind": "st_theatre_seat__red",
-      "pos": [
-        -2.18,
-        -2.4
-      ],
-      "rot": 3.1416,
-      "z": 0.0,
-      "scale": 1.0
-    },
-    {
-      "kind": "st_theatre_seat__red",
-      "pos": [
-        2.18,
-        -2.4
-      ],
-      "rot": 3.1416,
-      "z": 0.0,
-      "scale": 1.0
-    },
-    {
-      "kind": "st_theatre_seat__red",
-      "pos": [
-        -2.73,
-        -2.4
-      ],
-      "rot": 3.1416,
-      "z": 0.0,
-      "scale": 1.0
-    },
-    {
-      "kind": "st_theatre_seat__red",
-      "pos": [
-        2.73,
-        -2.4
-      ],
-      "rot": 3.1416,
-      "z": 0.0,
-      "scale": 1.0
-    },
-    {
-      "kind": "st_theatre_seat__red",
-      "pos": [
-        -3.28,
-        -2.4
-      ],
-      "rot": 3.1416,
-      "z": 0.0,
-      "scale": 1.0
-    },
-    {
-      "kind": "st_theatre_seat__red",
-      "pos": [
-        3.28,
-        -2.4
+        -3.3
       ],
       "rot": 3.1416,
       "z": 0.0,
@@ -320,7 +220,7 @@
       "kind": "st_aisle_light",
       "pos": [
         -0.74,
-        -1.4
+        -3.3
       ],
       "rot": 1.5708,
       "z": 0.0,
@@ -330,27 +230,7 @@
       "kind": "st_aisle_light",
       "pos": [
         0.74,
-        -1.4
-      ],
-      "rot": -1.5708,
-      "z": 0.0,
-      "scale": 1.0
-    },
-    {
-      "kind": "st_aisle_light",
-      "pos": [
-        -0.74,
-        -2.4
-      ],
-      "rot": 1.5708,
-      "z": 0.0,
-      "scale": 1.0
-    },
-    {
-      "kind": "st_aisle_light",
-      "pos": [
-        0.74,
-        -2.4
+        -3.3
       ],
       "rot": -1.5708,
       "z": 0.0,
@@ -1158,7 +1038,33 @@
       "#ffe9a8",
       1500.0
     ],
-    "footlights": 1.0
+    "stage": [
+      [
+        "SPOT",
+        "#e6e8ff",
+        500.0,
+        [
+          0.4,
+          -2.4,
+          5.0
+        ],
+        34,
+        0.5
+      ],
+      [
+        "SPOT",
+        "#dfe4ff",
+        160.0,
+        [
+          -0.3,
+          -4.0,
+          1.9
+        ],
+        64,
+        0
+      ]
+    ],
+    "footlights": 0.4
   },
   "contact_shadows": true,
   "fixed_colours": true,

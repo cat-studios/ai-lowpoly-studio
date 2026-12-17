@@ -4658,5 +4658,9 @@ and it looks cheap".
 - Stage light alone left a black room: place `footlights` keeps its lamps (the aisle lights, at most 8) on in that light. Talk show is unchanged.
 - Seats: an obstacle's radius ignores its scale and a row is one circle 1.75 m wide, so cameras swung round to her side. Hence single seats, and
   `blender_build.AUDIENCE`: a camera above 1.3 m looks over them. Low cameras and walkers still go round.
+- Light: the shared stage spot (warm, 1600 W, hard) over warm footlights turned her hair pink and her skin yellow, and laid the fringe's jagged
+  shadow over her eyes. Place `stage_lights` -> recipe `lights.stage` -> `blender_lights.practicals`: a cool 500 W key with a soft shadow and 160 W
+  from the front without one, footlights at 0.4, floor lighter so the pool still shows. A neutral key wasn't enough (the skin stayed orange).
+- One row of seats at y -3.3 (were two from y -1.4, where one hid a guest's legs): they cover nobody now, and hardly show, even in wide shots.
 - "theatre" or "stage" alone fits this place as well as Backstage, Cinema and Talk Show (its name), so those take turns; no other word is shared.
 - A guest who speaks on a `screen` shot turns only half as far to her: in the classroom and lab they were filmed in profile or from behind.

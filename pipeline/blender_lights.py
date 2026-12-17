@@ -16,6 +16,15 @@ PRACTICALS = {
                   ("POINT", "#7a2fff", 25.0, (-1.5, 1.2, 2.0), 0)],               # purple from the wings
     "rays": [("SPOT", "#ffe2b0", 900.0, (-1.6, 2.0, 6.0), 30)],                   # the sun through the roof, on her
 }
+
+
+def practicals(recipe):
+    """PRACTICALS, with a place's own in their stead (recipe "lights": {"stage": [...]}). A sixth number there = how soft the
+    light's shadow is (the lamp's size in metres), 0 = it casts none."""
+    own = (recipe or {}).get("lights") or {}
+    return {k: own.get(k, v) for k, v in PRACTICALS.items()}
+
+
 # sun shafts ("rays"): (x, y) where each reaches the floor relative to her, its width
 SHAFTS = [(-1.3, 1.7, 0.55), (0.35, 2.5, 0.8), (1.5, 1.2, 0.4), (-0.4, 3.4, 0.5)]
 SHAFT_TILT = -0.42             # leaning: the light comes from high up on the left
@@ -63,17 +72,20 @@ def build(B):
     bpy, Vector = B.bpy, B.Vector
     shots, info = B.SHOTS, B.shot_info
     cur = current_lights(shots, B.LIGHT_KEYS)
-    used = [k for k in PRACTICALS if k in cur]
+    lights = practicals(B.EP.get("set_recipe"))
+    used = [k for k in lights if k in cur]
     if not used:
         return
     track = sorted(B.char_loc.items())
     objs = []                                           # (object, light data or None, key, offset)
     for key in used:
-        for n, (kind, col, energy, off, cone) in enumerate(PRACTICALS[key]):
+        for n, (kind, col, energy, off, cone, *soft) in enumerate(lights[key]):
             ld = bpy.data.lights.new(f"{key}_light{n}", kind)
             ld.energy, ld.color = 0.0, B.hexcol(col)
             if kind == "SPOT":
                 ld.spot_size, ld.spot_blend = math.radians(cone), 0.35
+            if soft:
+                ld.shadow_soft_size, ld.use_shadow = soft[0], bool(soft[0])
             o = bpy.data.objects.new(f"{key}_light{n}", ld)
             B.scene.collection.objects.link(o)
             aim = getattr(B.RIG, "aim_body", None) or getattr(B.RIG, "root", None)

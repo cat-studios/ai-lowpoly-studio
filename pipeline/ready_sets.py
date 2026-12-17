@@ -43,6 +43,10 @@ def on(kind, base, x, y, v=None, s=1.0, rot=0, dz=0.0):
     return T(kind, x, y, rot, v, s, z=round(SP.STOCK[base]["height"] + dz, 3))
 
 
+# Theatre Stage: the usual stage light was made for a black room. Over footlights it turned her hair pink, her skin yellow and
+# laid the fringe's hard shadow over her eyes: a cooler, weaker, softer key and some light from the front
+STAGE_LIGHTS = [("SPOT", "#e6e8ff", 500.0, (0.4, -2.4, 5.0), 34, 0.5), ("SPOT", "#dfe4ff", 160.0, (-0.3, -4.0, 1.9), 64, 0)]
+
 # --------------------------------------------------------------------------- the places
 # palette: floor [two colours], wall, trim, accent, fog (+ light = the lamps' colour, water, buildings...)
 PLACES = {
@@ -790,9 +794,9 @@ PLACES.update({
     # the script's pictures come on its screen (visuals.surface_of); she stands on the stage, the aisle is the lens's
     "r_theatre_stage": dict(
         name="Theatre Stage", indoor=True, floor="planks", light="stage", ambience="amb_room", lamps="", fixed_colours=True,
-        footlights=1.0, words="auditorium keynote presentation speech slideshow conference recital",
+        footlights=0.4, stage_lights=STAGE_LIGHTS, words="auditorium keynote presentation speech slideshow conference recital",
         description="A keynote in an old auditorium: one huge display over the boards, velvet drapes and footlights.",
-        palette=dict(floor=["#8a5a3a", "#7c5034"], wall="#4a1c2a", trim="#6e4a2e", accent="#c8303a",
+        palette=dict(floor=["#b07a4e", "#a06c44"], wall="#4a1c2a", trim="#6e4a2e", accent="#c8303a",
                      fog="#1c1018", light="#ffe9a8"),
         walls=[],
         marks={"center": [0.0, 1.2], "front": [0.0, 0.4], "left": [-1.9, 0.6], "right": [1.9, 0.6]},
@@ -800,9 +804,9 @@ PLACES.update({
                 T("velvet_curtain", 3.45, 3.6, v="red", s=1.35), T("speaker_stack", -4.2, 2.7, rot=25),
                 T("speaker_stack", 4.2, 2.7, rot=-25)]
         + [T("aisle_light", x, y, rot=r) for x, y, r in ((-2.7, 2.9, 180), (2.7, 2.9, 180), (-1.6, -0.9, 0), (1.6, -0.9, 0))]
-        + [T("theatre_seat", x * k, y, rot=180, v="red") for y in (-1.4, -2.4) for k in (1.08, 1.63, 2.18, 2.73, 3.28)
+        + [T("theatre_seat", x * k, -3.3, rot=180, v="red") for k in (1.08, 1.63, 2.18, 2.73, 3.28)
            for x in (-1, 1)]
-        + [T("aisle_light", x, y, rot=r) for y in (-1.4, -2.4) for x, r in ((-0.74, 90), (0.74, -90))],
+        + [T("aisle_light", x, -3.3, rot=r) for x, r in ((-0.74, 90), (0.74, -90))],
     ),
     "r_bowling_alley": dict(
         name="Bowling Alley", indoor=True, floor="planks", light="night", ambience="amb_arcade", lamps="bar",
@@ -1809,6 +1813,8 @@ def recipe(pid):
     fill, rim_col, rim_w = RIG_LIGHT.get(light, RIG_LIGHT["day"])
     rec["lights"] = {"fill": list(p.get("fill") or fill),
                      "rim": list(p.get("rim") or [pal["light"] if indoor else rim_col, rim_w])}
+    if p.get("stage_lights"):  # blender_lights.practicals
+        rec["lights"]["stage"] = [list(v) for v in p["stage_lights"]]
     if p.get("footlights"):    # its lamps stay on in the stage light (0-1), or only she is seen
         rec["lights"]["footlights"] = p["footlights"]
     rec["contact_shadows"] = True
