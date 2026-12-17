@@ -23,8 +23,8 @@ TIMEOUT = 20               # seconds for the whole read, redirects included
 UA = {"User-Agent": "LowPolyStudio/1.0"}
 LONG = 800                 # a longer paragraph is broken at the next sentence end (factcheck.relevant takes whole ones)
 LINK = r"[a-z][a-z0-9+.-]*://\S+"
-# "[3]", "[1, 4-6]", "[a]", "[note 2]": taken for a number the page states. Not "[2019]", "[sic]" or "[T]he"
-FOOTNOTE = re.compile(r"[ \t\xa0]?\[(?:\d{1,3}(?:\s?[,\u2013-]\s?\d{1,3})*|(?:note|nb) \d+|citation needed)\]"
+# "[3]", "[1, 4-6]", "[a]", "[note 2]": taken for a number the page states. Not "[2019]", "[1,200]", "[sic]" or "[T]he"
+FOOTNOTE = re.compile(r"[ \t\xa0]?(?!\[\d{1,3}(?:,\d{3})+\])\[(?:\d{1,3}(?:\s?[,\u2013-]\s?\d{1,3})*|(?:note|nb) \d+|citation needed)\]"
                       r"|(?<=\S)\[[a-z]\](?!\w)")
 # not after "Dr.", "U.S.", "Mrs." or "e.g.", nor before a number or a small letter
 SENTENCE = re.compile(r"(?:(?<=[.!?])(?<!\b[A-Z]\.)(?<!\b[A-Z][a-z]\.)(?<!\bMrs\.)(?<!\.[a-z]\.)|(?<=[.!?][\"')\u201d\u2019]))"
@@ -53,6 +53,8 @@ def read(given):
             got.append(_page(given, socks, deadline))
         except Unreadable as exc:
             got.append(exc)
+        except TimeoutError:
+            pass                                      # read() says so
         except Exception:
             got.append(Unreadable("That page couldn't be opened. Paste the text instead."))
     # in a thread: a socket's own timeout starts again with every byte, and a name lookup has none
@@ -107,15 +109,16 @@ def _unwrap(text):
     """Text copied from a PDF or an e-mail has a line per printed line: those are joined into paragraphs again. Lists,
     poems and headings keep their lines: they aren't about as wide as the block, or don't go on in small letters."""
     out = []
-    for block in re.split(r"\n\s*\n", "\n".join(FOOTNOTE.sub("", text).splitlines())):
+    lines = FOOTNOTE.sub("", text[:MAX_TEXT * 5]).splitlines()              # (2 MB took seconds, 20,000 are kept)
+    for block in re.split(r"\n\s*\n", "\n".join(re.sub(r"^\s*(?:>\s?)+", "", ln) for ln in lines)):     # "> " = a quoted mail
         lines = [" ".join(ln.split()) for ln in block.split("\n") if ln.strip()]
         if not lines:
             continue
         width = max(map(len, lines))
         items = sum(bool(LIST_ITEM.match(ln)) for ln in lines) > 1      # one alone is "equal to\n3. They..."
         goes_on = [b[0].islower() for a, b in zip(lines, lines[1:]) if not LINE_END.search(a)]
-        printed = width >= 45 and sum(goes_on) * 2 >= len(goes_on) \
-            and (not lines[0][0].islower() or re.search(r"[.!?] ", block))
+        printed = sum(goes_on) * 2 >= len(goes_on) and (        # a narrow block could be a list: only with sentences
+            width >= 45 and not lines[0][0].islower() or width >= 30 and re.search(r"[.!?]\s", block))
         out.append(lines[0])
         for a, b in zip(lines, lines[1:]):
             full = len(a) + 1 + len(b.split()[0]) > 0.8 * width         # the next word didn't fit any more
@@ -198,10 +201,10 @@ def _page(url, socks, deadline):
         if kind == "text/plain":
             return _result(url, "", _unwrap(text))
         p = _Reader()
-        for i in range(0, len(text), 20000):          # in pieces: a page can be made to take minutes
+        for i in range(0, len(text), 5000):          # in pieces: a page can be made to take minutes
             if time.monotonic() > deadline:
                 raise TimeoutError
-            p.feed(text[i:i + 20000])
+            p.feed(text[i:i + 5000])
         p.close()
         return _result(url, p.title, "\n".join(p.article()))
     raise Unreadable("That link only leads on to other links. Paste the text instead.")
@@ -263,7 +266,7 @@ class _Reader(HTMLParser):
         if tag == "main" and self.start is None:
             self.start = len(self.paras)
             self.skip.clear()                         # never part of a menu; some sites put the whole page in a <form>
-        elif tag in self.SKIP:
+        elif tag in self.SKIP and len(self.skip) < 1000:        # (a page made to be slow opens 200,000)
             self.skip.append((tag, len(self.paras)))
         elif tag == "br":
             self.buf += "\n"                          # two in a row = a new paragraph
@@ -290,7 +293,7 @@ class _Reader(HTMLParser):
         self.flush()
         if tag == "main" and self.start is not None:
             self.end = len(self.paras)
-        for i in range(len(self.skip) - 1, -1, -1):
+        for i in range(len(self.skip) - 1, -1, -1) if tag in self.SKIP else ():
             if self.skip[i][0] == tag:
                 del self.paras[self.skip[i][1]:], self.skip[i:]
                 break
