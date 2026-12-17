@@ -106,6 +106,7 @@ class TheatreStage(unittest.TestCase):
         with mock.patch.object(direct_places, "recent_sets", return_value=[]):
             for place in ("theatre stage", "auditorium", "keynote presentation"):
                 self.assertEqual(direct_places.match_set(place, sets), "r_theatre_stage", place)
+            self.assertNotEqual(direct_places.match_set("conference room", sets), "r_theatre_stage")
         others = ("r_cinema", "r_talk_show", "r_backstage")
         with mock.patch.object(direct_places, "recent_sets", return_value=list(others) * 9):       # however often they were used
             for sid in others:

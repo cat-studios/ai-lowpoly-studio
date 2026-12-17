@@ -57,6 +57,21 @@ class Turning(unittest.TestCase):
         y = play(P.Turn(FPS), [(-66, 20, False), (30, 5, True)])
         self.assertAlmostEqual(math.degrees(y[20]), 30, 6)
 
+    def test_a_hug_inside_one_line_is_eased(self):
+        code = re.search(r'^ +hugged = .*?(?=^ +if )', (Path(P.__file__).parent / "blender_cast.py").read_text(encoding="utf-8"), re.S | re.M).group(0)
+        info = [{"f0": 1, "n": 20}, {"f0": 21, "n": 30}]
+        hug = {"f0": 5, "n": 16, "anim": "hug", "hug_yaw": D(-66), "present": True}
+
+        def after(a, b, **seg):
+            shots = [{"beat_group": a}, {"beat_group": b}]
+            ns = {"s": {**hug, **seg}, "blender_people": P, "B": mock.Mock(SHOTS=shots, shot_info=info)}
+            exec(textwrap.dedent(code), ns)
+            return biggest_step(play(P.Turn(FPS), [(-66, 20, False), (-17, 30, ns["turned"])]))
+        self.assertLess(after(3, 3), 10)                            # beats of one line, no cut (49 degrees in one frame before)
+        for a, b in ((3, 4), (None, None), (3, None)):
+            self.assertAlmostEqual(after(a, b), 49, 3)              # a real cut: they simply stand there
+        self.assertAlmostEqual(after(3, 3, gone_after=True), 49, 3)
+
     def test_a_storyboard_at_two_frames_a_second(self):
         y = play(P.Turn(2), [(0, 2, False), (60, 1, False)])
         self.assertAlmostEqual(math.degrees(y[-1]), 60, 3)

@@ -648,7 +648,8 @@ def animate_person(who, info, side, model=None):
             s["anim"] = swap.get(s["anim"], s["anim"])
         T = s["n"] / B.FPS
         settled = turned or not s["present"]
-        turned = "hug_yaw" in s or s["anim"] == "trip" or not s["present"] or s.get("gone_after")
+        hugged = "hug_yaw" in s and not blender_people.one_line(B.SHOTS, B.shot_info, s["f0"] + s["n"])
+        turned = hugged or s["anim"] == "trip" or not s["present"] or s.get("gone_after")
         if s["anim"] in B.MOVE_ANIMS:
             s["y0"] = s["y1"]                     # (the walk's own turn took 0.25 s, half a circle too: Turn does it)
         share = B.TALK_TURN

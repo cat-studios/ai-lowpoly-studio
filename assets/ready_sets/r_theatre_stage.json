@@ -2,7 +2,7 @@
   "id": "r_theatre_stage",
   "name": "Theatre Stage",
   "description": "A keynote in an old auditorium: one huge display over the boards, velvet drapes and footlights.",
-  "words": "auditorium keynote presentation speech slideshow conference recital",
+  "words": "auditorium keynote presentation speech slideshow recital",
   "theme": "ready:r_theatre_stage",
   "style": "ready",
   "ready": true,

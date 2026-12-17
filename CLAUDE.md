@@ -275,7 +275,7 @@ python -m unittest discover tests                 # before every push
   `blender_build.ModelRig`: every animation, look, walk; hands stop at the measured head (`_hands_off`, smoothed by `ease_hands`; `SWAP`), feet on the floor. No
   skeleton (43): the whole body moves (`whole_body`). Other skeletons play their own clips (`play_clips`). Models `FROZEN` in a pose are
   never picked unless named; an actor whose model isn't `LIVING` (a wall) keeps `still`.
-- Guests never snap round: `blender_people.Turn` eases (0.4-0.9 s, the short way), except as they come on or after a hug / fall.
+- Guests never snap round: `blender_people.Turn` eases (0.4-0.9 s, the short way), except as they come on, after a fall or when a hug's line ends.
 - Regulars: personality, catchphrase, gag, history (`writer_note`); auto-made videos get one only when the topic fits
   (`autopick.GUEST_TOPICS`).
 - Placement (`blender_cast`): `spot` / `demo_spot` beside her, free of people (`PERSON_R`, `room_for`), props and others, never behind
