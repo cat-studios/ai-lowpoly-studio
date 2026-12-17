@@ -1,15 +1,22 @@
 """
 Saving edits made in the video editor (Videos page -> ✏️ Edit & re-render).
 
-    POST /api/episodes/<id>/apply   body = {episode: {...full episode...}, cast_models: {name: "imp:<model id>" | "generate"}}
+    POST /api/episodes/<id>/apply   body = {episode: {...full episode...}, cast_models: {name: "imp:<model id>" | "generate"},
+                                            base: {...the episode as that page knew it...}, force: true = save over the other version}
 
 Saves the episode file, so a render started afterwards uses it. Cast members can be given a model picked from the
 imported library ("imp:<id>"), or told to generate their own ("generate"); anything else keeps what they had.
-Shot camera marks that the new scene doesn't have are moved to the scene's first mark.
+Walks to a mark that the new scene doesn't have go to the scene's first mark.
+
+`base` is compared with the file: something else in it = it was changed on another page or device, so nothing is saved
+(Changed -> 409) until the page asks. What a render writes back into the file (`catch_up`) is no such change: it's kept.
 """
+import copy
 import json
 import re
 import sys
+import threading
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -17,14 +24,64 @@ PIPE = ROOT / "pipeline"
 if str(PIPE) not in sys.path:
     sys.path.insert(0, str(PIPE))
 
+LOCK = threading.Lock()
+
+
+class Changed(Exception):
+    pass
+
 
 def _kind(name):
     return re.sub(r"[^a-z0-9]+", "_", str(name or "").lower()).strip("_")[:28] or "prop"
 
 
+def catch_up(base, disk, ep, sets):
+    """Puts what a render wrote into the file (`disk`) since the page read it (`base`) into both `base` and the page's `ep`:
+    the places it made, the look it was first rendered with (server.remember_look), the pictures it drew; and a remix's group.
+    True = nothing else in the file changed."""
+    import settings as S
+
+    if len(base["shots"]) != len(disk["shots"]):
+        return False
+    places = {}
+    for b, d in zip([base, *base["shots"]], [disk, *disk["shots"]]):
+        old, new = b.get("set"), d.get("set")
+        if old != new and old and new in sets and old not in sets:      # "auto", "new:a bakery"
+            places[old] = b["set"] = new
+    what = lambda v: json.dumps([v.get(k) for k in ("kind", "subject", "word", "where", "side")])      # noqa: E731
+    drawn = {}
+    for b, d in zip(base["shots"], disk["shots"]):
+        old, new = b.get("visual"), d.get("visual")
+        if isinstance(old, dict) and isinstance(new, dict) and new.get("file") and not old.get("file"):
+            drawn[what(old)] = got = {"kind": new.get("kind"), "file": new["file"]}
+            old.update(got)
+    for x in (ep, *ep["shots"]):
+        if x.get("set") in places:
+            x["set"] = places[x["set"]]
+        v = x.get("visual")
+        if isinstance(v, dict) and not v.get("file") and what(v) in drawn:
+            v.update(drawn[what(v)])
+    if "look" not in base and "look_preset" not in base:
+        new = {k: disk[k] for k in ("look", "look_preset") if k in disk}
+        if disk.get("look_preset") in S.load_settings()["looks_random"] or set(disk.get("look") or ()) >= set(S.DEFAULTS["look"]):
+            base.update(new)
+            if "look" not in ep and "look_preset" not in ep:
+                ep.update(new)
+    for k in ("captions", "branding"):
+        if k not in base and set(disk.get(k) or ()) >= set(S.DEFAULTS[k]):
+            base[k] = disk[k]
+            ep.setdefault(k, disk[k])
+    for x in (base, ep):
+        x.pop("remix", None)
+        if "remix" in disk:
+            x["remix"] = disk["remix"]
+    return base == disk
+
+
 def apply(path, body):
     import catalog
     import imported
+    import settings as S
 
     ep = body.get("episode")
     if not isinstance(ep, dict) or not isinstance(ep.get("shots"), list):
@@ -50,11 +107,28 @@ def apply(path, body):
     moved = []
     for i, s in enumerate(ep["shots"]):
         scene = s.get("set") or ep.get("set") or "cafe"
-        marks = (sets.get(scene) or {}).get("marks") or []
-        if s.get("to") and marks and s["to"] not in marks:
-            s["to"] = marks[0]
-            moved.append(i + 1)
+        marks = list((sets.get(scene) or {}).get("marks") or [])
+        for a in (s, *(s.get("actions") or [])):
+            if isinstance(a.get("to"), str) and marks and a["to"] not in marks:      # ([x, y] is a spot, not a mark)
+                a["to"] = marks[0]
+                moved.append(i + 1)
 
     ep.pop("set_recipe", None)                  # rebuilt from the chosen scene when it renders
-    path.write_text(json.dumps(ep, indent=2), encoding="utf-8")
-    return {"ok": True, "moved_marks": moved}
+    known = copy.deepcopy(ep)                   # what that page knows of the file from now on
+    base = body.get("base")
+    with LOCK:
+        if isinstance(base, dict) and isinstance(base.get("shots"), list) and path.exists():
+            raw = path.read_bytes()
+            try:
+                same = catch_up(base, json.loads(raw.decode("utf-8-sig")), ep, sets)
+            except (ValueError, KeyError, TypeError, AttributeError):       # a broken file: ask too
+                same = False
+            if not same:
+                if not body.get("force"):
+                    raise Changed("This video was changed somewhere else since you opened it")
+                trash = path.parent / ".trash"          # the version that loses is kept
+                trash.mkdir(exist_ok=True)
+                (trash / f"{path.stem}-{time.strftime('%Y%m%d-%H%M%S')}.json").write_bytes(raw)
+                ep = copy.deepcopy(known)
+        S.write_json(path, ep)
+    return {"ok": True, "moved_marks": sorted(set(moved)), "base": known}
