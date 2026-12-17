@@ -814,7 +814,7 @@ def tidy_writer_lines(lines, character=None, people=()):
         if re.search(r"\b(?:with|and|the|a|an|to|of|in|into|while|but|or|for|at|on|from|by|his|her|my|its)$",
                      text2.strip(), re.I):
             text2 = ""
-        tm = third.match(text2)
+        tm = None if label else third.match(text2)        # ("Rosie: She sleeps all day!": a guest may talk about her)
         if tm:
             # "Lavender spins I'd pick the calm one!": narration, then what she says - keep what she says
             rest = text2[tm.end():].strip(" ,;:-")
@@ -823,7 +823,7 @@ def tidy_writer_lines(lines, character=None, people=()):
             else:
                 bad += 1
                 continue
-        if name:     # "...'You're the best girl I know.' Lavender turns red, tears in her eyes." - narration mid-line
+        if name and not label:     # "...'You're the best girl I know.' Lavender turns red, tears in her eyes." - narration mid-line
             parts = re.split(r"(?<=[.!?'\"])\s+(?=[A-Z])", text2)
             kept_parts = [p for p in parts if not third.match(p)]
             if kept_parts and len(kept_parts) < len(parts):

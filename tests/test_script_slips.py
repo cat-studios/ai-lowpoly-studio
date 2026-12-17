@@ -16,7 +16,7 @@ class TidyLine(unittest.TestCase):
         self.assertEqual(A.tidy_line("[mid, sneeze, facepalm) Ahhh! Just another egg day"),
                          "[mid, sneeze, facepalm] Ahhh! Just another egg day")
         self.assertEqual(A.tidy_line("(facepalm] Ahhh!"), "[facepalm] Ahhh!")
-        self.assertEqual(A.tidy_line("(sighs) okay then"), "(sighs) okay then")      # plain parentheses stay
+        self.assertEqual(A.tidy_line("(sighs) okay then"), "okay then")      # a note: not said, no direction
 
     def test_spoken_entrance_and_doubled_label(self):
         self.assertEqual(A.tidy_line("[sunset, dramatic] Enter +wizard, smug He just dropped a terabyte on me!"),
