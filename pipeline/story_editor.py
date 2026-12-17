@@ -64,7 +64,8 @@ def plan(url, model, title, extra="", facts="", with_object=True, log=print):
     import grounded
     user = f"Title: {title}\n" + (f"About the video: {extra[:900]}\n" if extra else "") + grounded.note(facts, "True facts", 700)
     try:
-        r = llm.chat_json(url, model, PLAN, user, 0.6, max_tokens=400)
+        rule = PLAN.replace(" (for a real question: the true answer)", "") if grounded.GUESS in extra else PLAN
+        r = llm.chat_json(url, model, rule, user, 0.6, max_tokens=400)
     except Exception as exc:
         log(f"  [writer] no story plan ({exc.__class__.__name__})")
         return None

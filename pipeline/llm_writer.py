@@ -55,7 +55,8 @@ def research(title, log=print, url=None, model=None, used=None, brief=False):
     words = [w for w in re.findall(r"[A-Za-z][A-Za-z'-]+", str(title or "")) if w.lower() not in Q_STOP]
     if not words:
         return None, ""
-    key = hashlib.sha1(("v4 " + " ".join(words)).lower().encode("utf-8")).hexdigest()[:14]   # v4: the whole article (2026-12-17)
+    # v4: the whole article (2026-12-17), v5: the model says if it fits the title (made-up kinds keep the old rule)
+    key = hashlib.sha1((("v4 " if brief else "v5 ") + " ".join(words)).lower().encode("utf-8")).hexdigest()[:14]
     cache = RESEARCH_DIR / f"{key}.json"
 
     def answer(src):
@@ -78,21 +79,24 @@ def research(title, log=print, url=None, model=None, used=None, brief=False):
                               "the real-world science or facts behind a video title - the subject itself, never a "
                               "film, book, song or company. Reply with JSON only: {\"articles\": [\"best\", \"second\"]}",
                               f"Title: {title}", 0.2)
-                names = [str(x).strip() for x in (r.get("articles") or [])[:2] if str(x).strip()] \
+                names = [str(x).strip() for x in (r.get("articles") or [])[:2 if brief else 4] if str(x).strip()] \
                     if isinstance(r, dict) else []
+                if not brief:                             # "Exoplanet#Exomoon": the part is the better name
+                    names = list(dict.fromkeys(p.strip() for x in names for p in reversed(x.split("#")) if p.strip()))
             except Exception:
                 names = []
         url_, text, most = None, "", 1500
         for name in names:
             u, t = _article_text(name)
             first = t.split("\n", 1)[0][:300]
-            # the article's name shares a word with the title, or its intro two: "Airport Mystery - A surreal
+            # its name is in the title, or the model says it fits, or (no answer) its intro shares two words: "Airport Mystery - A surreal
             # encounter with a man" got Trompe-l'oeil through "surreal" alone (2026-12-13), and its facts took over
             if u and (named_in_title(name, title) or not factcheck.NOT_A_SUBJECT_PAGE.search(first)) \
-                    and (about_title(name, title) or len(_stems4(title) & _stems4(first)) >= 2) \
                     and not is_explicit(f"{name} {first}"):
-                url_, text = u, t
-                break
+                fits = about_title(name, title) or (None if brief else _explains(url, model, title, name, t))
+                if fits or fits is None and len(_stems4(title) & _stems4(first)) >= 2:
+                    url_, text = u, t
+                    break
         if not url_:
             u, t = factcheck.article(" ".join(words), str(title), whole=True)
             page = re.sub(r"[_()]", " ", str(u).rsplit("/", 1)[-1])
@@ -116,6 +120,19 @@ def research(title, log=print, url=None, model=None, used=None, brief=False):
     if url:
         log(f"  [writer] facts from {url}")
     return answer(src)
+
+
+def _explains(url, model, title, name, text):
+    """Is this article about what the title asks? True / False from the model, None when it doesn't say. Only asked when the
+    name isn't in the title: it says no to Honey for "Why does honey never spoil?". On 51 pairs (2026-12-17) the two
+    rules together were right 35 times, with two shared words instead 27: that one said no to Anechoic chamber for a silent room."""
+    try:
+        got = llm.chat_json(url, model, "Is this Wikipedia article about the very thing the video title asks about? Not when it's about "
+                            "something more general, about one part of it, or about another thing that shares words with it. Reply with JSON only: {\"explains\": true or false}",
+                            f"Title: {title}\nArticle: {name}\nIts first words: {text[:500]}", 0.1, max_tokens=40).get("explains")
+    except Exception:
+        return None
+    return got if isinstance(got, bool) else None
 
 
 def about_title(name, title):
@@ -814,6 +831,8 @@ def story_script(url, model, title, character, set_info, lines, tone, extra, oth
     rules = STORY_RULES if not tools else STORY_RULES.replace(
         "Nothing else in brackets - no meters, signs, labels, cutaways, effects or emojis.",
         f"This kind of video also uses {tools} as 'The kind of video' explains - nothing else in brackets.")
+    if grounded.GUESS in extra:
+        rules = rules.replace("A real question in the title gets a true answer inside the story. ", "")
     system = (f"You write short scripts for vertical animated Reels starring {character.get('name') or 'the main character'}"
               f", a low-poly 3D character who talks to the camera. " + rules + AUDIENCE_RULE + "\n"
               + hook_rule(hook_style) + "\n" + name_rule(character) + "\nAnswer with the script only, one line per line.")
@@ -901,6 +920,7 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
     if off:
         extra = (extra + " Never write these on-screen extras (they're switched off): "
                  + ", ".join(f"[{k}:]" for k in sorted(off)) + ".").strip()
+    import factcheck
     import grounded
     facts, check, src = "", None, dict(source or {})        # check: what the finished lines are held against
     if not src and (story or steps):
@@ -909,8 +929,12 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
         elif names_someone(title):         # a made-up kind knows who it is about, nothing in it has to be true
             facts = research(title, log, url, model, brief=True)[1]
     if src:
-        facts, check = grounded.pick(src["text"], str(title)), src["text"]
+        facts = check = grounded.Picked(src["text"])
     elif facts_first and (story or steps):
+        guess = kind in factcheck.TEMPLATES                   # its own rules want true explanations: it made them up (2026-12-17)
+        if guess:
+            import templates
+            extra, kind, game, explain = extra.replace(templates.get(kind)["script"], grounded.GUESS), "mini_story", "chain", False
         check, extra = "", (grounded.NO_FACTS + " " + extra).strip()        # in front: the plans read 900 characters of it
     if report is not None:
         report["source"] = src or None
