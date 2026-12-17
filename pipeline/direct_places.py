@@ -389,7 +389,7 @@ _FALLS = (r"(?:fall(?:s|ing)?|fell|fl(?:y|ies|ew|ying)|float(?:s|ed|ing)?|drift(
 # effect -> a line that says it's happening right now. Story mode's only weather without a bracket (the user, 2026-12-17:
 # "keep only the clear ones, like snow when she says it's snowing"; "right off the bat" let bats fly)
 WEATHER_SAID = {fx: re.compile(rx, re.I) for fx, rx in {
-    "rain": _IT.format("(?:rain|pour)") + rf"|\brain\s+{_NOW}{_FALLS}|"
+    "rain": _IT.format("(?:rain|pour)") + rf"|\brain\s+{_NOW}(?:{_FALLS}|(?:starts|started|begins|began|gets worse|got worse|comes down)\b)|"
             r"\b(?:standing|stand|walk|walking|sitting|sit|dancing|dance|running|run|out|here|soaked|wet) (?:out )?in the (?:pouring )?rain\b",
     "snow": _IT.format("snow") + rf"|\bsnow(?:flakes)?\s+{_NOW}(?:{_FALLS}|piles up\b)|\bfalling snow\b|"
             r"\b(?:standing|stand|walk|walking|sitting|sit|dancing|dance|running|run|out|here) (?:out )?in the (?:falling )?snow\b",
@@ -400,14 +400,23 @@ WEATHER_SAID = {fx: re.compile(rx, re.I) for fx, rx in {
     **{fx: rf"\b(?:{word})\s+{_NOW}{_FALLS}" for fx, word in {
         "confetti": "confetti", "petals": "petals|blossoms", "sparkles": "sparkles|glitter", "embers": "embers", "bubbles": "bubbles",
         "fireflies": "fireflies", "hearts": "hearts", "bats": "bats"}.items()}}.items()}
-NOT_NOW = re.compile(r"\b(?:if|when|whenever|why|how|every time|each time|once|until|till|never|not|no|\w+n't|could|would|might|may|can|"
-                     r"will|about|going|like|as|imagine|pretend|unless|before|after)\b[^.!?;]*$", re.I)
+NOT_NOW = re.compile(r"(?:(?:^|[.!?;:]\s*)(?:\w+,\s*)?(?:when|whenever)|\b(?:if|fact|why|how|every time|each time|once|until|till|never|not|no|\w+n't|could|would|might|may|can|"
+                     r"will|about|going|like|as|imagine|pretend|unless|before|after))\b[^.!?;]*$", re.I)
+
+
+ELSEWHERE = re.compile(r"^(?:\s+\w+){0,2}\s+(?:on|in|over) [A-Z]")     # "it rains diamonds on Neptune" (names: case matters)
 
 
 def weather_said(line):
-    """The effects a whole script line says are happening ("it's snowing", "confetti flies everywhere")."""
+    """The effects a whole script line says are happening ("it's snowing", "confetti flies everywhere"); not in a
+    question ("do you think it's snowing in Paris?", but "why is it raining in here?" is) nor somewhere else."""
     line = str(line or "").replace("\u2019", "'")
-    return [fx for fx, rx in WEATHER_SAID.items() if any(not NOT_NOW.search(line[:m.start()]) for m in rx.finditer(line))]
+
+    def now(m):
+        sentence = re.match(r"[^.!?]*[.!?]?", line[m.end():]).group(0)
+        return not (NOT_NOW.search(line[:m.start()]) or ELSEWHERE.match(line[m.end():])
+                    or sentence.endswith("?") and not m.group(0).lower().startswith("why"))
+    return [fx for fx, rx in WEATHER_SAID.items() if any(now(m) for m in rx.finditer(line))]
 
 
 MOVE_VERBS = re.compile(r"\b(fell|fall(?:ing)?|landed|land(?:ing)?|dove|dived|diving|jumped|jump(?:ing)? into|flew|"

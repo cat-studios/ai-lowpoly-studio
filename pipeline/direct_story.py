@@ -95,7 +95,8 @@ FIRE_PHRASE = re.compile(r"\b(?:(on fire|in flames|ablaze|caught fire|catch(?:es
 FIRE_NOT = {"it", "this", "that", "everything", "something", "world", "heart", "soul", "i", "we", "you", "she", "he",
             "they", "mouth", "tongue", "desire", "passion", "question", "here", "there", "calories", "fat", "sensation",
             "feeling", "smell", "hatred", "rage", "need", "issue", "ambition", "curiosity", "sun", "heat", "man"}
-FIRE_HERE = re.compile(r"(?:(?:^|[.!?\u2026])\W*fire!|\b(?:on fire|in flames|ablaze|burst into flames))", re.I)   # "Fire!", not "a fire!"
+FIRE_HERE = re.compile(r"(?:(?:^|[.!?\u2026])\W*fire!|\bthere(?:'s| is) a (?:\w+ )?fire\b|\b(?:on fire|in flames|ablaze|burst into flames))",
+                       re.I)      # "Fire!", "there's a fire", not "a stove, and a fire!"
 
 # Figures of speech are nothing to show (code check 2026-12-17: "my brain is literally on fire" burned for 42 shots,
 # "oxytocin floods in" was a tsunami). Unsure = nothing.
@@ -106,7 +107,7 @@ foot hands fingers metabolism career love life relationship inbox phone dms noti
 twitter tiktok sales popularity song beat track game outfit fit vibe mood party crowd team show emotions feelings memories
 anxiety panic oxytocin dopamine serotonin cortisol adrenaline hormones video post""".split())
 HELPERS = set("""is are was were am be been being has have had just so still now all already also too even then suddenly
-finally kind sort of like start starts started begin begins began""".split())
+finally kind sort of like start starts started begin begins began to come comes came coming up straight right""".split())
 BESIDE = set("under behind around near beside above below over inside with".split())    # "the ground under me": the ground
 PRONOUNS = set("me you him her us them it".split())
 NOT_REALLY = re.compile(r"\b(?:(?:feel|feels|felt|feeling|sound|sounds|sounded|as) (?:like|if|though)\b[^.!?]*|(?:almost|nearly|basically|"
@@ -120,7 +121,7 @@ NOT_REALLY = re.compile(r"\b(?:(?:feel|feels|felt|feeling|sound|sounds|sounded|a
 def _figure(before, after=""):
     """Is what comes between these words only a figure of speech ("you're a human-shaped meteor"), or part of a name
     ("Quake-Damp-O-Matic", "earthquake-proof")?"""
-    return bool(NOT_REALLY.search(before) or before.endswith("-") or re.match(r"-\w", after))
+    return bool(NOT_REALLY.search(before) or before.endswith("-") or re.match(r"-\w|\s+of\b", after))   # "a tsunami of spam"
 
 
 def _subject(before):
@@ -2333,6 +2334,7 @@ FLOODABLE = re.compile(r"\b(?:streets?|city|cities|towns?|villages?|houses?|home
 THE_FLOOD = re.compile(r"\b(?:an?|the|this|that|another)\s+(?:(?:great|flash|big|huge|massive|biblical|sudden|whole|first)\s+)?$", re.I)
 BLEW_UP_NOT = re.compile(r"^\s*(?:in popularity|on (?:the internet|tiktok|twitter|youtube|instagram|social)|online|at (?:me|him|her|us)\b|"
                          r"(?:my|your|his|her) (?:mind|phone|inbox)|with (?:joy|laughter|anger|rage|messages|notifications))", re.I)
+COPULA = re.compile(r"\s*(?:\b(?:is|are|was|were)|'s|'re)\s+(?:(?:an?|the)\s+)?(?:(?:total|complete|real|absolute|whole)\s+)?$", re.I)
 INTO_HER = re.compile(r"^\s*(?:(?:in|into|back|through|over)\b\s*)?(?:(?:my|your|her|his|the|our)\s+)?([a-z]+)", re.I)
 
 
@@ -2342,6 +2344,9 @@ def _happens(kind, word, before, after):
     before, word = before.replace("\u2019", "'"), word.lower()
     if NOT_YET.search(before) or _figure(before, after):
         return False
+    cop = COPULA.search(before)
+    if cop and _subject(before[:cop.start()]) in FIGURE_SUBJECTS:
+        return False                      # "my social life is a total blackout"
     if kind == "blast":
         return not (_subject(before) in FIGURE_SUBJECTS or NOT_HAPPENING.search(before) or BLEW_UP_NOT.match(after))
     if kind == "blackout":
@@ -2349,12 +2354,12 @@ def _happens(kind, word, before, after):
     if word.startswith(("flood", "engulf")):
         if word in ("flood", "floods") and THE_FLOOD.search(before):
             return True
-        into = INTO_HER.match(after)
-        if into and into.group(1).lower() in FIGURE_SUBJECTS:
-            return False                  # "floods your brain"
-        line = f"{before} {after}"
-        return bool(LIQUID.search(line) or (word.startswith("flood") and FLOODABLE.search(line)
-                                            and not re.match(r"\s*with\b", after, re.I)))
+        # the water floods, or the street is flooded ("memories come flooding back", "oxytocin floods your brain": no)
+        into, who = INTO_HER.match(after), _subject(before)
+        what = into.group(1).lower() if into else ""
+        if word.startswith("engulf"):
+            return bool(LIQUID.fullmatch(who))
+        return bool(LIQUID.fullmatch(who) or FLOODABLE.fullmatch(who) or FLOODABLE.fullmatch(what) or LIQUID.fullmatch(what))
     return True
 
 
