@@ -30,7 +30,7 @@ class PictureKey(unittest.TestCase):
 
     def test_the_editor_skips_the_same_things(self):
         js = (R.ROOT / "web" / "js" / "vtimeline.js").read_text(encoding="utf-8")
-        for name, skip in (("VT_SKIP_TOP", R.PICTURE_SKIP), ("VT_SKIP_SHOT", R.SHOT_SKIP | {"_tl"})):
+        for name, skip in (("VT_SKIP_TOP", R.PICTURE_SKIP), ("VT_SKIP_SHOT", R.SHOT_SKIP | {"_tl", "_k"})):
             self.assertEqual(set(json.loads(re.search(rf"const {name} = (\[.*?\]);", js, re.S).group(1))), skip)
 
     def test_picture_changes_need_a_new_render(self):

@@ -87,6 +87,7 @@ async function pageGif() {
     });
     watchJob(job, $("#gf-job"), async (j) => {
       if (j.status !== "done") return toast("GIF failed - see the log", true);
+      if (!$("#gf-job")) return toast("GIF ready ✓");         // the page was left
       const url = j.result.gif;
       $("#gf-job").innerHTML = `<div class="panel" style="margin-top:10px"><h4 style="margin:0 0 8px">🎞 Done <span class="muted small">${esc(j.result.name)}</span></h4>
         <img src="${esc(url)}?v=${Date.now()}" alt="" style="width:100%;max-width:320px;border-radius:8px;background:#000">

@@ -97,6 +97,27 @@ const LIGHT = { "": "🎲 Any time", day: "Day", sunset: "Sunset", night: "Night
 const LIGHT_ICON = { day: "☀", sunset: "🌅", night: "🌙" };
 const COMFY_MODES = { required: "Required (always)", auto: "Only when needed", off: "Off" };
 
+/* ------------------------------------------------------------------ leaving a page */
+// a job can end long after its page was left: a page is only drawn again while it's the open one
+const pageOpen = (name) => (location.hash || "#create").slice(1).split("/")[0] === name;
+const redrawOpen = (name) => (pageOpen(name) ? PAGES[name]() : undefined);
+
+// the open page's own check, true = something in it isn't saved (the editor, Settings); boot.js asks before another page opens
+let UNSAVED = null;
+const unsaved = () => !!(UNSAVED && UNSAVED());
+window.addEventListener("beforeunload", (e) => { if (unsaved()) e.preventDefault(); });
+
+// what differs between two versions of the settings: groups key by key, lists as a whole, null = the key is gone (settings.merge_patch)
+function changesOf(old, now) {
+  const out = {}, group = (x) => !!x && typeof x === "object" && !Array.isArray(x);
+  for (const k of new Set([...Object.keys(old), ...Object.keys(now)])) {
+    if (now[k] === undefined) { if (old[k] !== undefined) out[k] = null; }
+    else if (group(old[k]) && group(now[k])) { const c = changesOf(old[k], now[k]); if (Object.keys(c).length) out[k] = c; }
+    else if (JSON.stringify(old[k]) !== JSON.stringify(now[k])) out[k] = now[k];
+  }
+  return out;
+}
+
 /* ------------------------------------------------------------------ jobs */
 function watchJob(job, box, onDone, onGone) {          // onGone: the server doesn't know it any more (a restart)
   // one status line where the job was started; its log lives in the job panel (the user, 2026-12-08: no little

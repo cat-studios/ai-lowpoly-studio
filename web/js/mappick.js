@@ -122,7 +122,7 @@ async function openMapRegion(data) {
       box.appendChild(one);
       watchJob(job, one, (j) => {
         if (j.status !== "done") toast(`“${bodyJ.name}” failed - see the log`, true);
-        if (--left === 0) { toast("Map sets ready ✓"); refreshMeta().then(() => pageSets()); }
+        if (--left === 0) { toast("Map sets ready ✓"); refreshMeta().then(() => redrawOpen("sets")); }
       });
     }
     st.stop3d?.();

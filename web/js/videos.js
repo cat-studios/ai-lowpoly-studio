@@ -267,7 +267,7 @@ function bindVideoActs(root) {
       return `<div class="post-row ${x.go ? "" : "off"}">
         <label class="check"><input type="checkbox" data-pp="${p}" ${x.go && p !== "tiktok" ? "checked" : ""} ${x.go ? "" : "disabled"}> ${names[p] || esc(p)}</label>
         <span class="muted small">${x.go ? (x.item ? "waiting on the calendar - moves to this time" : p === "tiktok" ? "a draft in your TikTok inbox" : "ready") : esc(x.why)}</span>
-        ${x.go || x.why === "already posted" ? `<button data-${own[p]}="${esc(video)}" title="Write the caption yourself and see every option">✏️ Caption &amp; options</button>` : ""}</div>`;
+        ${x.go || /^(already|maybe) posted/.test(x.why) ? `<button data-${own[p]}="${esc(video)}" title="Write the caption yourself and see every option">✏️ Caption &amp; options</button>` : ""}</div>`;
     }).join("");
     const extra = [META.settings.postiz?.url ? `<button data-pz="${esc(video)}">📤 Postiz drafts</button>` : "",
       META.settings.zipline?.url ? `<button data-zip="${esc(video)}">🔗 Copy a Zipline link</button>` : ""].join("");
@@ -382,7 +382,7 @@ function bindVideoActs(root) {
       const job = await api("POST", "/api/instagram/post", { video, ...igSpec() });
       $("[data-iggo]", box).disabled = true;
       watchJob(job, $("[data-igjob]", box), (j) => {
-        if (j.status === "done") { toast("Posted to Instagram ✓"); api("GET", "/api/videos").then((v) => { VID_ALL = v; drawVideos(); }); }
+        if (j.status === "done") { toast("Posted to Instagram ✓"); videosChanged(); }
         else toast("Posting to Instagram failed - see the log", true);
       });
     });
@@ -439,7 +439,7 @@ function bindVideoActs(root) {
       const job = await api("POST", "/api/facebook/post", { video, ...fbSpec() });
       $("[data-fbgo]", box).disabled = true;
       watchJob(job, $("[data-fbjob]", box), (j) => {
-        if (j.status === "done") { toast("Posted to Facebook ✓"); api("GET", "/api/videos").then((v) => { VID_ALL = v; drawVideos(); }); }
+        if (j.status === "done") { toast("Posted to Facebook ✓"); videosChanged(); }
         else toast("Posting to Facebook failed - see the log", true);
       });
     });
@@ -499,7 +499,7 @@ function bindVideoActs(root) {
       const job = await api("POST", "/api/youtube/post", { video, ...ytSpec() });
       $("[data-ytgo]", box).disabled = true;
       watchJob(job, $("[data-ytjob]", box), (j) => {
-        if (j.status === "done") { toast("Uploaded to YouTube ✓"); api("GET", "/api/videos").then((v) => { VID_ALL = v; drawVideos(); }); }
+        if (j.status === "done") { toast("Uploaded to YouTube ✓"); videosChanged(); }
         else toast("Uploading to YouTube failed - see the log", true);
       });
     });
@@ -543,7 +543,7 @@ function bindVideoActs(root) {
       const job = await api("POST", "/api/tiktok/post", { video, caption: $("[data-ttcap]", box).value });
       $("[data-ttgo]", box).disabled = true;
       watchJob(job, $("[data-ttjob]", box), (j) => {
-        if (j.status === "done") { toast("In your TikTok inbox ✓ - open TikTok to post it"); api("GET", "/api/videos").then((v) => { VID_ALL = v; drawVideos(); }); }
+        if (j.status === "done") { toast("In your TikTok inbox ✓ - open TikTok to post it"); videosChanged(); }
         else toast("Sending to TikTok failed - see the log", true);
       });
     });
@@ -589,6 +589,8 @@ function bindVideoActs(root) {
     });
   })));
 }
+
+const videosChanged = () => api("GET", "/api/videos").then((v) => { VID_ALL = v; if (pageOpen("videos")) drawVideos(); });
 
 // A platform's posting box (📸 / 📘 / ▶ / 🎵 / 📤 Postiz) in its own popup: the handlers fill `box` as before, and
 // emptying it (Cancel, or done) closes the popup
@@ -657,6 +659,7 @@ async function editorPage(id, root, preset) {
     soft(api("GET", "/api/music"), []), soft(api("GET", "/api/fonts"), []),
     id ? soft(api("GET", `/api/episodes/${id}/timeline`), {}) : Promise.resolve({})]);
   const isNew = !id;
+  let known = id ? JSON.parse(JSON.stringify(ep)) : null;     // the file as this page knows it: a save says so when it was changed elsewhere
   const D = META.defaults;
   const setsNow = () => META.catalog.sets;
   const sfxKind = (kind) => Object.keys(META.sfx).filter((k) => META.sfx[k].kind === kind);
@@ -704,6 +707,11 @@ async function editorPage(id, root, preset) {
     return `<label style="display:flex;flex-direction:column;gap:4px"><span><input type="checkbox" data-act="ovr" data-obj="${obj}" data-k="${k}" ${has ? "checked" : ""}> ${esc(titleCase(k))}</span>${ctl}</label>`;
   }).join("");
   const setObj = (obj, k, v) => { ep[obj] = ep[obj] || {}; ep[obj][k] = v; };
+  // a walk goes to a mark of its place: another one when the new place doesn't have it ([x, y] is a spot, it stays)
+  const walkFix = (s) => {
+    const marks = setsNow()[sceneOf(s)]?.marks;
+    for (const a of [s, ...(Array.isArray(s.actions) ? s.actions : [])]) if (typeof a.to === "string" && marks?.length && !marks.includes(a.to)) a.to = marks[0];
+  };
   const toggleOvr = (obj, k, on) => {
     if (on) return setObj(obj, k, JSON.parse(JSON.stringify(D[obj][k])));
     if (ep[obj]) { delete ep[obj][k]; if (!Object.keys(ep[obj]).length) delete ep[obj]; }
@@ -899,7 +907,7 @@ async function editorPage(id, root, preset) {
     else if (v === "") delete s[k];
     else s[k] = v;
     if (k === "action") { if (cat().anims[v]?.moves) s.to = s.to || marksOf(sceneOf(s))[0]; else delete s.to; }
-    if (k === "set" && s.to && !marksOf(sceneOf(s)).includes(s.to)) s.to = marksOf(sceneOf(s))[0];
+    if (k === "set") walkFix(s);
   };
 
   // ▶ Timeline (web/js/vtimeline.js): player, tracks, inspector. The check's findings sit on their shots.
@@ -969,7 +977,7 @@ async function editorPage(id, root, preset) {
       : "🎬 <b>Full re-render</b>: the shots changed, so every frame is drawn again (as long as the first render). The video being replaced is kept in output/previous/.";
   };
   let VT = null;
-  const VZ = visualPanel({ ep, root, redraw: () => draw(root), undoPoint: () => VT.push(), cost: () => showCost(root) });
+  const VZ = visualPanel({ ep, root, same: (fn) => same(fn), redraw: () => draw(root), undoPoint: () => VT.push(), cost: () => showCost(root) });
   const SP = scriptPanel({ ep, root, isNew, topic, link, save: () => save(), id: () => id, redraw: () => draw(root), undoPoint: (withScript) => VT && VT.push(withScript),
     directed: () => {                     // new shots: the old render's times no longer belong to them
       for (const k of Object.keys(TL)) delete TL[k];
@@ -989,28 +997,54 @@ async function editorPage(id, root, preset) {
     showCost(m);
   };
 
-  const save = async () => {                // `_tl` = the timeline's timing, never saved
+  // what a save writes: without the timeline's own notes (vtimeline.js)
+  const cleanEp = () => ({ ...ep, shots: ep.shots.map(({ _tl, _k, ...s }) => (s.visual ? { ...s, visual: vzSaved(s.visual) } : s)) });
+  // everything you can change here, as text; an idea's own page is read by itself, so it doesn't count
+  const stateNow = () => JSON.stringify([{ ...cleanEp(), script: ep.script || undefined, source: ep.source?.idea ? undefined : ep.source }, castChoice, SP.typed()]);
+  let saved = stateNow();
+  const same = (fn) => { const clean = stateNow() === saved; fn(); if (clean) saved = stateNow(); };      // the studio's own change
+  const askChanged = () => openModal({ title: "This video was changed somewhere else",
+    body: `<p class="modal-msg">It was saved in another window or on another device after you opened it here. Which one do you want to keep?</p>
+      <p class="muted small">Keep mine: your version is saved, the other one goes to episodes/.trash.<br>Open the other one: your changes here are gone.</p>`,
+    buttons: [{ label: "Cancel", value: null }, { label: "Open the other one", danger: true, value: "other" }, { label: "Keep mine", primary: true, value: "mine" }] });
+  const write = async () => {
     await SP.settled();                     // a link still being read belongs to the video too
     VZ.settle();
-    const clean = { ...ep, shots: ep.shots.map(({ _tl, ...s }) => (s.visual ? { ...s, visual: vzSaved(s.visual) } : s)) };
+    const clean = cleanEp(), state = stateNow();
     if (!id) {                              // a new video: its own file from now on (title + a short stamp)
       id = episodeId(ep.title);
       await api("PUT", `/api/episodes/${id}`, clean);
+      known = JSON.parse(JSON.stringify(clean)); saved = state;
       if (document.body.contains(root)) {     // (a slow link: another page may be open by now)
         history.replaceState(null, "", "#create/" + encodeURIComponent(id));
         localStorage.setItem("lp_edit", id);
       }
       return { ok: true };
     }
-    return api("POST", `/api/episodes/${id}/apply`, { episode: clean, cast_models: { ...castChoice } });
+    const models = { ...castChoice };
+    const send = (force) => api("POST", `/api/episodes/${id}/apply`, { episode: clean, cast_models: models, base: known, ...(force ? { force } : {}) });
+    const r = await send().catch(async (e) => {
+      if (e.status !== 409) throw e;
+      const pick = await askChanged();
+      if (pick === "mine") return send(true);
+      if (pick !== "other") throw new Error("Not saved");
+      UNSAVED = null;
+      if (root.isConnected) await pageCreate(); else openVideoEditor(id);
+      throw new Error("This is the other version now. Yours wasn't saved");
+    });
+    known = r.base; saved = state;
+    return r;
   };
+  let saving = Promise.resolve();
+  const save = () => (saving = saving.catch(() => {}).then(write));        // one after the other: the second knows what the first wrote
   const savedOld = () => (ep.shots.some((s) => s.visual?._job && s.visual._prev) ? "Saved with the old picture. Save again when the new one is ready." : "");
   const generateScene = async (m, idx, idea) => {
+    const own = new Set(idx.map((i) => vtKey(ep.shots[i])));       // (they may be moved or cut while it's made)
     const job = await api("POST", "/api/sets/generate", { idea });
     watchJob(job, $("#ve-job", m), async (j) => {
       if (j.status !== "done" || !j.result?.set) return toast("The new place wasn't made - see the log", true);
-      for (const i of idx) ep.shots[i].set = j.result.set;
       await refreshMeta();                                   // the new place is now in the scene lists
+      for (const s of ep.shots) if (own.has(s._k)) { s.set = j.result.set; walkFix(s); }
       toast("New place ready ✓");
       draw(m);
     });
@@ -1068,12 +1102,12 @@ async function editorPage(id, root, preset) {
     state();
     if (savedOld()) toast(savedOld());
     else if (r.moved_marks?.length) toast(`Shot ${r.moved_marks.join(", ")} moved to the scene's first place`);
-    const job = await api("POST", "/api/render", { id, fresh_voice: false });
+    const order = VT.order(), job = await api("POST", "/api/render", { id, fresh_voice: false });
     watchJob(job, $("#ve-job", m), async (j) => {
       toast(j.status === "done" ? "Video ready ✓" : "Render failed - Details shows why", j.status !== "done");
       if (j.status === "done" && document.body.contains(m) && location.hash.endsWith(encodeURIComponent(id))) {
         await VZ.fromDisk(id);
-        await VT.reload("");                // the new render in the player
+        await VT.reload("", order);         // the new render in the player
         state();
       }
     });
@@ -1105,7 +1139,7 @@ async function editorPage(id, root, preset) {
     if (act === "shot") { shotChange(el); return draw(m); }
     if (act === "run-scene") {
       const r = runs()[+el.dataset.run];
-      for (const i of r.idx) { if (el.value === ep.set) delete ep.shots[i].set; else ep.shots[i].set = el.value; }
+      for (const i of r.idx) { if (el.value === ep.set) delete ep.shots[i].set; else ep.shots[i].set = el.value; walkFix(ep.shots[i]); }
       return draw(m);
     }
     if (act === "ovr") { toggleOvr(el.dataset.obj, el.dataset.k, el.checked); return draw(m); }
@@ -1158,4 +1192,5 @@ async function editorPage(id, root, preset) {
     if (el.dataset.act === "val" && el.type === "text" && !el.disabled) setObj(el.dataset.obj, el.dataset.k, el.value);
   });
   draw(m);
+  if (root.isConnected) UNSAVED = () => root.isConnected && stateNow() !== saved;
 }
