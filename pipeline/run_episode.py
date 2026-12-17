@@ -1215,28 +1215,54 @@ def sentence_cuts(ep, shots, timing, cap):
     return transitions.cuts(shots, timing["shots"], timing["fps"], AUDIO_LEAD, ep.get("set", "cafe"))
 
 
+def picture_pops(ep, shots, timing):
+    """(pops, heads) for sentence_text.picture_sparkles: where and when each picture on cue pops in and the half second its
+    squares fly (cut off with its shot; one that can't be seen has none), and the faces they keep off."""
+    if not any((s.get("visual_on") or {}).get("pop") for s in shots):
+        return [], []
+    fps, pops, pictures = timing["fps"], [], []
+    heads = [(a, b, l, min(ears, top), r, chin) for a, b, l, ears, top, r, chin in text_boxes(ep, shots, timing, pictures) if ears != top]
+    for s, tm in zip(shots, timing["shots"]):
+        on, end = s.get("visual_on") or {}, (tm["f0"] - 1 + tm["n"]) / fps
+        if not on.get("pop") or (tm.get("visual") or {}).get("shown", 1) < 0.5:
+            continue
+        at = (tm["f0"] - 1 + min(round(on["t0"] * fps), tm["n"] - 1)) / fps
+        dx, dy = FACE_GAP                                    # (text_boxes keeps a gap round it)
+        pops += [(at, min(end, at + 0.5), l + dx, top + dy, r - dx, bottom - dy)
+                 for a, b, l, top, r, bottom, _ in pictures if a < end and b > at][:1]
+    return pops, heads
+
+
 def episode_sounds(ep, shots, timing, res, cap, brand, sx):
-    """sfx_events, and with the "build" style one sparkle a script line - but no whoosh cue there: its transitions are
-    silent. A trigger word's own sparkle ("shiny") is its line's one, no louder than the others."""
-    if not sentence_text.is_on(cap):
-        return sfx_events(ep, timing, sx)
-    sounds = sfx_events(ep, timing, S.deep_merge(sx, {"cues": {"place": False}}))
+    """sfx_events, a sparkle as each picture on cue pops in, and with the "build" style one a script line - but no whoosh cue
+    there: its transitions are silent. A trigger word's own sparkle ("shiny") is its line's one, no louder than the others.
+    A picture's takes its line's place, but is never on another sound."""
+    build = sentence_text.is_on(cap)
+    sounds = sfx_events(ep, timing, S.deep_merge(sx, {"cues": {"place": False}}) if build else sx)
     if not sfxlib.path_for("sparkle"):
         return sounds
+    gap, pops = sentence_text.SPARKLE_GAP, []
+    for at, *_ in picture_pops(ep, shots, timing)[0] if sx.get("sparkle", "all") != "off" else ():
+        if all(abs(at - t) >= gap for t in pops) and all(
+                abs(at - t) >= (0.35 if slot != "sparkle" else 0 if build else gap) for slot, t, _ in sounds):
+            pops.append(at)
+    mine = [("sparkle", at, sentence_text.SPARKLE_BIG * float(sx.get("volume", 0.55)) / 0.55) for at in pops]
+    if not build:
+        return sounds + mine
     starts = [(timing["shots"][sp["k0"]]["f0"] - 1) / timing["fps"] for sp in speech_spans(ep, timing)]
     line_at = lambda t: sum(a <= t for a in starts)
     scale = float(sx.get("volume", 0.55)) / 0.55
-    out, said = [], {}                                       # said: script line -> when its sparkle plays
+    out, said = list(mine), {line_at(at): at for at in pops}  # said: script line -> when its sparkle plays
     for slot, at, vol in sounds:
         if slot == "sparkle":
-            if line_at(at) in said:
+            if line_at(at) in said or any(abs(at - t) < gap for t in pops):
                 continue
             said[line_at(at)] = at
             vol = min(vol, sentence_text.SPARKLE_BIG * scale)
         out.append((slot, at, vol))
     for at, vol in sentence_text.sparkles(sentence_words(ep, shots, timing, res, cap, brand), sx.get("sparkle", "all"),
                                           [o[1] for o in out]):
-        if line_at(at) not in said and all(abs(at - t) >= sentence_text.SPARKLE_GAP for t in said.values()):
+        if line_at(at) not in said and all(abs(at - t) >= gap for t in [*said.values(), *pops]):
             out.append(("sparkle", at, vol * scale))
     return out
 
@@ -1371,6 +1397,7 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
     seed = sum(map(ord, str(ep.get("title") or "")))
     placed = sentence_words(ep, shots, timing, res, cap, brand)
     lines += sentence_text.ass_lines(placed, res, font, seed)
+    lines += sentence_text.picture_sparkles(*picture_pops(ep, shots, timing), res, seed)
     text_low = [(w["t"], w["low"]) for p, w in zip([None, *placed], placed) if not p or p["block"] != w["block"]]
     lines += transitions.block_lines(sentence_cuts(ep, shots, timing, cap), res, fps, seed)
     for si, (shot, tm) in enumerate(zip(shots, timing["shots"])):

@@ -362,6 +362,32 @@ def sparkles(words, mode="all", taken=()):
     return sorted(out)
 
 
+def picture_sparkles(pops, heads, res, seed=0):
+    """Dialogue lines: squares fly out around each picture on cue as it pops in, like the big word's. pops: [(from, to, left,
+    top, right, bottom)], heads: [(from, to, left, top, right, bottom)] in seconds and shares of the frame: none crosses one."""
+    W, H = res
+    out = []
+    for n, (a, b, l, top, r, bottom) in enumerate(pops):
+        rnd = random.Random(seed * 1000 + n)                         # the same video draws the same squares
+        cx, cy, reach = (l + r) / 2 * W, (top + bottom) / 2 * H, 0.1 * W
+        near = [(x0 * W, y0 * H, x1 * W, y1 * H) for t0, t1, x0, y0, x1, y1 in heads if t0 < b and t1 > a]
+        spots = []
+        for k in range(48):                                          # (a blocked one tries again elsewhere)
+            way = (k + rnd.uniform(-0.4, 0.4)) * math.tau / 8
+            dx, dy, far = math.cos(way), math.sin(way), rnd.uniform(0.6, 1.3) * reach
+            w, h = (r - l) * W / 2, (bottom - top) * H / 2
+            path = [(cx + dx * (w * s + far * e), cy + dy * (h * s + far * e)) for s, e in ((0.7, 0), (0.85, 0.5), (1, 1))]
+            if not any(x0 < x < x1 and y0 < y < y1 for x, y in path for x0, y0, x1, y1 in near):
+                spots.append((path[0], path[-1]))
+            if len(spots) == 8:
+                break
+        for k, ((x0, y0), (x1, y1)) in enumerate(spots):
+            px = round((5 if k < 6 else 4) * W / 216)         # (a dark edge: on a pale wall they were gone)
+            out.append(rf"Dialogue: 23,{_t(a)},{_t(b)},Mark,,0,0,0,,{{\an5\move({x0:.1f},{y0:.1f},{x1:.1f},{y1:.1f},0,500)"
+                       rf"\bord{round(W / 216)}\shad0\1a&H00&\3a&H00&\3c{_c('#101018')}&\c{_c(COLORS[k % len(COLORS)])}&\fad(0,250)\p1}}{_rect(px, px)}")
+    return out
+
+
 def styles(font):
     """The ASS style. Not bold: the words are placed by the regular face's widths."""
     return [f"Style: Build,{font},20,&H00FFFFFF,&H00FFFFFF,{_c('#101018')},{_c('#101018')},"
