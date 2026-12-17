@@ -2,7 +2,9 @@
 rotating kept snapping back", "models like construction workers harry have only 1 animation").
 python -m unittest discover tests"""
 import math
+import re
 import sys
+import textwrap
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -58,6 +60,30 @@ class Turning(unittest.TestCase):
     def test_a_storyboard_at_two_frames_a_second(self):
         y = play(P.Turn(2), [(0, 2, False), (60, 1, False)])
         self.assertAlmostEqual(math.degrees(y[-1]), 60, 3)
+
+
+class OnABoardLine(unittest.TestCase):
+    """Who speaks beside a board or screen was filmed from behind or in profile."""
+    code = textwrap.dedent(re.search(r'^ +face = s\["hug_yaw"\].*?(?=^ +p\["yaw"\] =)', (Path(P.__file__).parent / "blender_cast.py")
+                                     .read_text(encoding="utf-8"), re.S | re.M).group(0))
+
+    def face(self, camera, speaker="Tom", frame=0, **seg):
+        shots = [{"camera": "waist", "speaker": "Tom"}, {"camera": camera, "speaker": speaker}]
+        ns = {"s": {"p0": (0, 0), "y0": 0.0, **seg}, "fr": frame, "who": "Tom", "share": 0.6, "yaw_to": lambda *a: 9.0, "her": lambda fr: None,
+              "facing": lambda at, fr, share: share * D(90), "B": mock.Mock(
+                  SHOTS=shots, shot_info=[{"f0": 0, "n": 10}, {"f0": 10, "n": 40}], speaker_of=lambda s: s.get("speaker"))}
+        exec(self.code, ns)
+        return math.degrees(ns["face"])
+
+    def test_half_as_far_turned(self):
+        self.assertAlmostEqual(self.face("screen", frame=12), 27)
+        self.assertAlmostEqual(self.face("waist", frame=12), 54)
+        self.assertAlmostEqual(self.face("screen", speaker="main", frame=12), 54)              # listening: to her, as before
+        self.assertAlmostEqual(self.face("screen", frame=12, hug_yaw=D(-66)), -66)
+
+    def test_eases_into_it(self):
+        t = P.Turn(FPS)
+        self.assertLess(biggest_step([t.step(D(self.face("screen", frame=f)), f in (0, 10)) for f in range(50)]), 10)
 
 
 SIDES = [b + s for s in ("L", "R") for b in ("UpperArm.", "LowerArm.", "UpperLeg.", "LowerLeg.", "Foot.", "Shoulder.")]

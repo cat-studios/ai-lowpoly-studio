@@ -669,6 +669,8 @@ def animate_person(who, info, side, model=None):
             shot = next((x for x, i in zip(B.SHOTS, B.shot_info) if i["f0"] <= fr < i["f0"] + i["n"]), {})
             if B.speaker_of(shot) == who and shot.get("camera") == "pov" and "hug_yaw" not in s:
                 face = yaw_to(s["p0"], B.pov_eyes(her(fr)), s["y0"])       # a POV video: they talk to you
+            elif B.speaker_of(shot) == who and shot.get("camera") == "screen" and "hug_yaw" not in s:
+                face = facing(s["p0"], fr, share / 2)      # the board's camera stays where it is: their face to it
             p["yaw"] = s["y0"] if s["anim"] in B.MOVE_ANIMS else face
             B.ANIMS[s["anim"]](p, t + s.get("_t0", 0.0), s.get("_T", T), s)
             B.windup(p, t, s)
