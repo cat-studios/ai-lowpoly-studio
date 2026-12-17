@@ -6,11 +6,13 @@ problems():  the lines with a number or a study the source doesn't have.
 fix():       those lines written once more from the source; one that stays wrong goes.
 """
 import re
+import unicodedata
 
+import catalog
 import factcheck
 import llm
 import visuals
-from llm_lines import NOT_SPEAKERS, SPOKEN_LABEL, fix_label, is_explicit, is_hate
+from llm_lines import KEYED, NOT_SPEAKERS, SPOKEN_LABEL, fix_label, is_explicit, is_hate
 
 LIMIT = 3500                  # characters of the source the judge and the line fixer read; the writer reads all of it
 # nothing was found
@@ -58,8 +60,9 @@ FAMILY = re.compile(r"\b(?:stud(?:y|ies|ied)|research\w*|scientists?|scientific\
 
 
 # words no page may put in a line: "(+wizard enter)", "(@ the moon)", "www.shop.com"
-DIRECTION = re.compile(r"\(\s*(?:[+@]|[a-z]+:)[^)]*\)?")
-WEB = re.compile(r"\bhttps?:|\bwww\.|\b[\w-]+\.(?:com|org|net|io|co|gg|tv|me|app|dev|shop|store|info|biz|xyz|online|site|link)\b", re.I)
+DIRECTION = re.compile(rf"[\[\]{{}}\u3010\u3011]|\(\s*(?:[+@]\s*[a-z]|(?:{'|'.join(sorted(KEYED))}):|\w+ (?:enter|exit|appear|vanish)s?\b)", re.I)
+WEB = re.compile(r"\bhttps?:|\bwww\.|\b[\w-]+\.(?:com|org|net|io|co|gg|tv|me|app|dev|shop|store|info|biz|xyz|online|site|link|ai|lt)\b|"
+                 r"\b\w+ dot (?:com|org|net)\b(?! (?:bubble|boom|crash|era)\b)", re.I)
 
 
 class Picked(str):
@@ -71,7 +74,7 @@ def pick(text, claim):
     full. All in the page's order. A page that shares no word with it (another language) is read whole. Measured on 67 claims with
     gemma3:12b, 2026-12-17: the whole page every time gave no better verdicts, in 213 s instead of 78."""
     paras, best = text.split("\n"), factcheck.relevant(text, claim, LIMIT).split("\n\n")
-    if len(best) == 1 and best[0] in paras:
+    if len(best) == 1 and best[0] in paras and not factcheck._keywords(claim) & factcheck._keywords(text):
         return Picked(text)
     best = list(dict.fromkeys(p for p in best if p in paras)) or best           # (each once, and not the one cut at the end)
 
@@ -113,12 +116,24 @@ def _numbers(text):
     return {abs(n) for n in visuals.spoken_numbers(_plain(text))}       # "-40" / "40 below"
 
 
+HEDGE = re.compile(r"\b(?:(over|more than|above|at least|in excess of|upwards of|exceed(?:s|ed|ing)?|no less than)|"
+                   r"(almost|nearly|under|less than|below|at most|up to|no more than)|"
+                   r"(about|around|roughly|approximately|close to|some))\s+[$\u20ac\u00a3]?$")
+
+
 def _hedges(text):
-    """{number: {"over" / "under" / None}}: how a text gives each number ("more than 40" / "almost 40" / "40")."""
+    """{number: {"over" / "under" / None}}: how a text gives each number ("more than 40" / "almost 40" / "40"). "about 40" is
+    both, "over 40 years" and "over 2 fences" none."""
     text, out = _plain(text), {}
-    for n, a, _ in visuals._numbers(text):
-        m = re.search(r"\b(?:(over|more than|above)|almost|nearly|under|less than|below)\s+[$\u20ac\u00a3]?$", text[max(0, a - 20):a])
-        out.setdefault(abs(n), set()).add(m and ("over" if m[1] else "under"))
+    for n, a, b in visuals._numbers(text):
+        m = HEDGE.search(text[:a][-40:])
+        over, under, both = m.groups() if m else (None,) * 3
+        if over == "over" and (re.search(r"\b(?:jump|leap|leapt|climb|fly|flew|step|fall|fell|hop|run|ran|tripp?)(?:p?ed|s|ing)?\s+over\s+$", text[:a])
+                               or re.match(r"\s*(?:second|minute|hour|day|night|week|month|year|decade|centur)", text[b:])):
+            over = None
+        if re.match(r"\s*(?:\+|(?:or|and) (?:more|above|up)\b)", text[b:]):
+            over = "over"
+        out.setdefault(abs(n), set()).update({"over", "under"} if both else {over and "over" or under and "under"})
     return out
 
 
@@ -168,10 +183,11 @@ def problems(lines, text, title=""):
 
 def speaker(text):
     """Who a sentence in `text` says is talking ("Hi. Wizard: Come in!" -> Wizard), else "". Not "Number 3:", "In 1969:",
-    "Fun fact:" or "The truth:"."""
+    "Fun fact:", "Breaking news:" or "The truth:": a name is in capitals or has a person word ("Old man:")."""
     for part in re.split(r"(?<=[.!?)\"\u201d])\s+", text):
-        m = re.match(r"([A-Za-z][\w']*(?: [\w']+){0,2}):\s", part)
-        if m and m[1].lower() not in NOT_SPEAKERS and not SPOKEN_LABEL.match(m[1]) and fix_label(part) == part \
+        m = re.match(r"([^\W\d_][\w']*(?: [\w']+){0,2}) ?:\s", part)
+        if m and (all(w[0].isupper() for w in m[1].split()) or set(m[1].lower().split()) & catalog.PERSON_WORDS) \
+                and m[1].lower() not in NOT_SPEAKERS | {"why", "how", "what", "who", "when", "where"} and not SPOKEN_LABEL.match(m[1]) and fix_label(part) == part \
                 and not _stated(m[1]) and not (" " in m[1] and STUDY.search(m[1])):
             return m[1]
     return ""
@@ -186,18 +202,19 @@ def rewrite(url, model, rule, user, allowed, title="", head=""):
     can't be in it. head: the brackets and the name the line keeps."""
     got = llm.chat_json(url, model, rule, user, 0.3, max_tokens=200)
     new = got.get("line") if isinstance(got, dict) else ""
-    new = " ".join(new.split()).strip('"') if isinstance(new, str) else ""
+    new = " ".join(unicodedata.normalize("NFKC", new).split()).strip('"') if isinstance(new, str) else ""
     label, new = _split(new)
     who = re.sub(r"\[[^\]]*\]", "", label).strip()
     who = speaker(f"{who} x") if who and who not in head else ""
-    return "" if who or speaker(new) or not re.search(r"\w", new) or re.search(r"[\[\]]", new) or DIRECTION.search(new) \
+    return "" if who or speaker(new) or not re.search(r"\w", new) or DIRECTION.search(new) \
         or _web(new, title) or len(new.split()) > 20 or is_hate(new) or is_explicit(new) or problems([new], allowed, title) else new
 
 
-def copied(line, text, title=""):
+def copied(line, text, title="", people=""):
     """A line that brings something from the page that isn't the video's: a web address, or somebody the page has talking."""
     who = speaker(re.sub(r"\[[^\]]*\]", " ", line).strip())
-    return _web(line, title) or bool(who) and re.search(rf"(?<!\w){re.escape(who)}:\s", text) is not None
+    return _web(line, title) or bool(who) and re.search(rf"(?<!\w){re.escape(who)} ?:\s", text) is not None \
+        and not re.search(rf"\b{re.escape(who)}\b", people, re.I)
 
 
 def stays(line, lines):
@@ -205,15 +222,19 @@ def stays(line, lines):
     return any(re.search(r"[+@]", b) for b in re.findall(r"\[[^\]]*\]", line)) or sum(map(bool, lines)) <= 4
 
 
-def fix(url, model, lines, text, log=print, title=""):
-    """text: "" = a story, numbers of its own are fine; " " = a guess, only the title's are.
+def fix(url, model, lines, text, log=print, title="", people=""):
+    """people: a text with the names of who may talk in the video. They stay when the page has the same name with a colon, and so
+    does somebody the script brings on ([+mom enter]), unless the page has that direction too ("(+wizard enter)").
+    text: "" = a story, numbers of its own are fine; " " = a guess, only the title's are.
     (the lines, how many changed): each line of problems() is written once more from the source, then without any number
     or study. Still wrong = it goes, but one that brings someone or a place ("+", "@") and the last 4 stay as they were.
     Brackets and names stay. When the model fails, a line stays as it was."""
-    own = [ln for ln in lines if not (text and copied(ln, text, title))]
-    for ln in lines if len(own) < len(lines) else ():
-        if ln not in own:
+    on = [w for w in re.findall(r"\[[^\]]*?\+\s*(\w+)", " ".join(lines)) if not re.search(rf"\(\s*\+\s*{w}\b", text, re.I)]
+    people, own = f"{people} {' '.join(on)}".replace("_", " "), list(lines)
+    for ln in lines if text else ():
+        if len(own) > 4 and copied(ln, text, title, people):
             log(f"  [source] left out, it comes from the page: '{ln}'")
+            own.remove(ln)
     lines = own
     out, changed = list(lines), 0
     for i, why in problems(lines, text, title):

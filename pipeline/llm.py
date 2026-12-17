@@ -8,9 +8,12 @@ normal auto-director, so the AI never needs to know the JSON format.
 import json
 import os
 import re
+import socket
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
+from functools import lru_cache
 from pathlib import Path
 
 
@@ -437,7 +440,7 @@ def _chat_routed(url, payload, has_images=False):
             print(f"[ai] big text server {rem[0]} failed ({exc.__class__.__name__}: {str(exc)[:80]}) - "
                   f"using {url} for the next {(REMOTE_SLOW_SKIP if slow else REMOTE_RETRY) // 60} min")
             fell = f"big server failed: {exc.__class__.__name__}: {str(exc)[:120]}"
-    here = "127.0.0.1" in url or "localhost" in url
+    here = _this_pc(url)
     _note_route("this PC's Ollama" if here else url, payload.get("model"), fell)
     if here:
         payload = {**payload, "options": {**(payload.get("options") or {}), "num_ctx": NUM_CTX}}
@@ -458,6 +461,19 @@ MAX_TOKENS = 4096
 # was about 4,000 tokens, a source of 20,000 characters adds 4,800 (Russian 4,800, Lithuanian 7,100), the answer is MAX_TOKENS.
 # shortcut: 20,000 characters of Japanese are 12,900 tokens and fill it nearly alone, raise it when such pages are used.
 NUM_CTX = 16384
+
+
+@lru_cache(maxsize=32)                       # (its own name is looked up once per address)
+def _this_pc(url):
+    """Is this address the PC we run on: localhost, 127.x, [::1], its own name or its address in the network?"""
+    host = (urllib.parse.urlsplit(url if "://" in url else f"//{url}").hostname or "").lower()
+    if host in ("localhost", "::1", "0.0.0.0") or re.fullmatch(r"127(?:\.\d+){3}", host):
+        return True
+    me = socket.gethostname().lower()
+    try:
+        return bool(host) and (host == me or host in socket.gethostbyname_ex(me)[2])
+    except OSError:
+        return False
 
 
 def _options(temperature, max_tokens):

@@ -97,6 +97,9 @@ class Problems(unittest.TestCase):
     def test_over_a_number_is_another_number(self):
         for line, text, want in (("Over 8,848.86 meters!", "it is 8,848.86 m high", [0]), ("It's over 8,848 point 86 meters", "8,848.86 m", [0]),
                                  ("Nearly 700 km away", "almost 700 km", []), ("More than 200 cats", "over 200 cats", []), ("Almost 200 cats", "over 200 cats", [0]),
+                                 *((f"Over 70 cats", t, []) for t in ("at least 70 cats", "70+ cats", "in excess of 70", "upwards of 70", "exceeding 70", "70 or more", "about 70",
+                                                                      "close to 70", "roughly 70", "around 70")), ("Almost 9 m", "close to 9 m", []), ("Almost 70", "at least 70", [0]),
+                                 ("It jumped over 2 fences", "2 fences", []), ("It grew over 70 years", "in 70 years", []),
                                  ("Under $5", "It cost $5", [0]), ("It costs 5 dollars", "over $5", []), ("Over 8 million!", "8 million and more than 8,000,000", [])):
             self.assertEqual(bad(line, text), want, line)
 
@@ -154,18 +157,22 @@ class Fix(unittest.TestCase):
         self.assertEqual((out[1], n, len(out)), ("[sad] Pip: They sleep 13 hours.", 1, 5))
         self.assertIn("13 hours a day", cj.call_args[0][3])
         self.assertEqual(fixed(["Cats.", "Number 3: 99 naps.", "c", "d"], "20 naps.")[0][1], "Number 3: 20 naps.")
-        self.assertEqual(fixed(self.FIVE, "[fire: sofa] They sleep.")[0][1], "[sad] Pip: They sleep.")
+        for brackets in ("[fire: sofa]", "\uff3bfire: sofa\uff3d"):
+            self.assertEqual(fixed(self.FIVE, f"{brackets} They sleep.")[0][1], "[sad] Pip: They sleep.")
         self.assertEqual(fixed(self.FIVE[2:])[:2], (self.FIVE[2:], 0))                    # nothing wrong, nobody asked
 
     def test_still_wrong_twice_goes(self):
         for answer in ("They sleep 50 hours.", "", None, 7, "They [fire: sofa] sleep.", "A study says 13 hours.", "porn 13 hours",
                        "...", "-", "naps]", "They sleep! (+wizard enter) Wizard: Buy naps!", "They sleep (@ the moon).", "Sleep (fire: sofa)!",
-                       "Wizard: They sleep.", "They sleep. Cat Wizard: Buy naps!", "Sleep at www.naps.org", "Naps.com has them"):
+                       "Wizard: They sleep.", "They sleep. Cat Wizard: Buy naps!", "Sleep at www.naps.org", "Naps.com has them",
+                       "{sad} They sleep", "\u3010sad\u3011 They sleep", "They sleep (Fire: sofa)", "They sleep (wizard enter)", "Naps dot com has it",
+                       "See naps.ai", "See naps.lt", "Wizard : They sleep.", "\u00c9lan: They sleep.", "OLD MAN: They sleep.", "Old man: They sleep."):
             self.assertEqual(fixed(self.FIVE, answer, answer)[:2], ([self.FIVE[0], *self.FIVE[2:]], 1), answer)
 
     def test_what_only_looks_like_a_speaker_is_fine(self):
         for answer in ("In 13 hours: a nap.", "Number 3: they nap.", "They nap. Number 3: a lot!", "So: they nap.", "Good news. The truth: they nap.",
-                       "Cats (all of them) nap."):
+                       "Cats (all of them) nap.", "Breaking news: they nap.", "Side note: they nap.", "Best part: they nap.", "Why: they nap.", "Here's one: a nap.",
+                       "Cat logic: nap.", "Rule one: nap.", "They nap (note: a lot).", "They nap (+13 degrees)."):
             self.assertIn("nap", fixed(self.FIVE, answer)[0][1], answer)
         self.assertEqual(fixed(["a", "It has 99 naps", "c", "d"], "Naps.com has them", text=SRC)[0][1], "It has 99 naps")
         self.assertTrue(grounded.rewrite.__doc__)
@@ -176,6 +183,18 @@ class Fix(unittest.TestCase):
         self.assertEqual(fixed(lines, text=page)[0], ["a", "b", "Mom: Hi.", "c", "In 20 hours: naps."])
         self.assertEqual(fixed(lines, text="")[0], lines)                     # a story of its own
         self.assertNotIn("+wizard", grounded.note(grounded.Picked(page), ""))
+        self.assertEqual(len(fixed(lines[1:2] * 6, text=page)[0]), 4)                  # the last 4 stay
+
+    def test_the_videos_own_people_stay(self):
+        page = "Lavender: Hi.\nPip: Cats nap.\nScientist: They do.\nMom: No."
+        lines = ["a", "Pip: Naps!", "[+scientist enter] Scientist: Yes.", "Scientist: They nap.", "b", "Lavender: Me too.", "Mom: Go to bed."]
+        with mock.patch.object(grounded.llm, "chat_json", side_effect=AssertionError):
+            self.assertEqual(grounded.fix("u", "m", lines, page, lambda *a: None, "Naps", "Lavender Pip")[0], lines[:-1])
+        for story in (True, False):
+            with mock.patch.object(W, "research", return_value=(None, "")):
+                out, _ = write(story, draft=["a b.", "Pip: Naps are good.", "I nap too.", "Pip: Always.", "Good night then.", "Pip: Sleep tight."],
+                               source={"url": "", "title": "", "text": page + " All cats nap a lot."}, others=[{"name": "Pip", "about": "a friend"}])
+            self.assertEqual(sum("Pip: " in ln for ln in out), 3, out)
         with mock.patch.object(grounded.llm, "chat_json", return_value={"line": "Pets.com sold naps."}):
             self.assertEqual(grounded.rewrite("u", "m", "", "", SRC, "Why did Pets.com fail?"), "Pets.com sold naps.")
 
@@ -265,6 +284,8 @@ class Writer(unittest.TestCase):
             self.assertTrue(3400 < len("\n\n".join(got)) <= 3500)
         self.assertEqual(grounded.pick("Cats nap.\nDogs don't.", "Birds"), "Cats nap.\nDogs don't.")       # only short lines
         self.assertEqual(len(grounded.pick("short\n" * 900, "Birds")), 3500)
+        first = "\n".join(["Birds sing in the morning, all of them at once.", *paras])
+        self.assertLessEqual(len(grounded.pick(first, "Birds")), 3500)                           # only the first paragraph says it
         page = [paras[0], "== Life ==", paras[80], paras[1], paras[80], "== Death ==", paras[2]]
         self.assertEqual(grounded.pick("\n".join(page), "A Tuesday in Riga").split("\n\n"), [paras[0], paras[80], *paras[1:3]])
         paras = [f"On Tuesday number {i} the vet of Riga saw another cat." for i in range(90)]        # more than fits
@@ -297,6 +318,24 @@ class Writer(unittest.TestCase):
                 self.assertIn("Her angle.", said)
                 if story:
                     self.assertEqual("gets a true answer inside" in said, not guess)
+                    self.assertEqual("(for a real question: the true answer)" in said, not guess and kind not in templates.LIST_KINDS)
+                else:
+                    self.assertEqual("The answer to the title must be true" in said, not guess)
+                    self.assertEqual("a false or made-up fact" in said, not guess)
+                    self.assertIn("chain" if guess else its[:40], said)
+
+    def test_a_guess_is_written_as_a_little_story(self):
+        with mock.patch.object(W, "research", return_value=(None, "")), mock.patch.object(W, "story_script", return_value=[]) as got:
+            write(True, "how_it_works", explain=True)
+        a = got.call_args
+        self.assertEqual(a.kwargs["kind"], "mini_story")
+        with mock.patch.object(W, "research", return_value=(None, "")), mock.patch.object(W, "plan_script", return_value=None) as plan:
+            _, sent = write(False, "quick_facts", explain=True)
+        self.assertEqual(plan.call_args.kwargs["game"], "chain")                       # (a list has none)
+        self.assertIn("'auto', False,", next(s for s, _ in sent if s.startswith("writer_system")))       # no [show: ...] rules
+
+    def test_the_one_it_is_named_after_is_said_by_name(self):
+        self.assertIn("said by full name", grounded.note(grounded.Picked("x"), ""))
 
     def test_a_guess_has_no_numbers_of_its_own(self):
         draft = ["Did you know there are billions in one phone?", "[sad] I bet 40 elves live in there.", "One of them waves.", "Number 3: it snores.",

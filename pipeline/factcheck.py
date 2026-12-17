@@ -85,7 +85,7 @@ def fix_lines(script, res, ollama, model, log=print, ep=None):
                     or grounded.rewrite(ollama["url"], model, plain, user, " ", title, head)
             else:
                 got = llm.chat_json(ollama["url"], model, rule, user, temperature=0.3) or {}
-                new = str(got.get("line") or "").strip().strip('"') if isinstance(got, dict) else ""
+                new = grounded._split(str(got.get("line") or "").strip().strip('"'))[1] if isinstance(got, dict) else ""
         except Exception as exc:
             log(f"  (couldn't fix a wrong fact: {exc.__class__.__name__})")
             continue
@@ -115,7 +115,7 @@ EXTRACT = (
     "When a line says only 'it', 'they' or 'the first ones', the claim names what that is in this video - look at the title and the "
     "lines before. A line that starts with \"Myth!\" or \"Fact!\" answers the statement before it: give that statement, word for "
     "word as it was said, as a claim of this line, also when you think it's wrong, and after it what else the line says. If a "
-    "line calls something a myth in another way, the claim is the TRUE fact that replaces it, not the myth. NOT facts: what the speaker says, does, feels or asks, what people think or believe, jokes, greetings, "
+    "line calls something a myth in another way, the claim is the TRUE fact that replaces it, not the myth. NOT facts: what the speaker says, does, feels or asks, her guesses ('I bet', 'maybe'), what people think or believe, jokes, greetings, "
     'opinions, questions, the story. Most funny scripts have none: then return {"claims": []}.'
 )
 JUDGE = (
@@ -261,13 +261,33 @@ def _words(text):
 
 
 def _checked(o, rule, claim, prompt, myth):
-    """(verdict, note) of a claim the line states, or calls a myth. "contradicted" only when the bare claim is too: the
-    judge is often wrong about a long one."""
+    """(verdict, note) of a claim the line states, or calls a myth (turned round, when those are the words it was said in:
+    "Bats can see" may be her own answer). "contradicted" only when the bare claim is too, the judge is often wrong about a
+    long one; a claim that is right only in part is "unknown"."""
     def ask(fact):
         verdict, note = _judge(o, rule, prompt(fact))
-        return {"supported": "contradicted", "contradicted": "supported"}.get(verdict, verdict) if myth else verdict, note
+        turned = {"supported": "contradicted", "contradicted": "supported"} if myth == "word for word" else \
+            {"supported": "unknown", "contradicted": "unknown"} if myth else {}
+        return turned.get(verdict, verdict), note
     got = ask(claim)
-    return ask(BARE.sub(r"\1", claim)) if got[0] == "contradicted" else got
+    if got[0] != "contradicted":
+        return got
+    again = ask(BARE.sub(r"\1", claim))
+    return ("unknown", got[1]) if again[0] == "supported" else again
+
+
+# openly her own guess. Not "I bet you didn't know ..."
+GUESSING = re.compile(r"\b(?:I(?:'ll| would)? bet(?! you\b)|my (?:bet|guess)|I(?:'d)? guess|I[\u2019']m guessing|I wonder|maybe|perhaps)\b", re.I)
+
+
+def _guessed(claim, n, lines):
+    """Is the sentence of line n that states this claim a guess? A sentence may go on in the next shot."""
+    text, at = dict(lines), n
+    while at - 1 in text and not re.search(r"[.!?][\"')\]]*\s*$", text[at - 1]):
+        at -= 1
+    said = re.split(r"(?<=[.!?])\s+", re.sub(r"\[[^\]]*\]", " ", " ".join(text.get(k, "") for k in range(at, n + 1))))
+    score = [len(_words(claim) & _words(s)) for s in said]
+    return all(GUESSING.search(s) for s, k in zip(said, score) if k == max(score))
 
 
 def _save(build, res, indent, log=print):
@@ -314,7 +334,8 @@ def check_episode(ep, build, log=print):
             answer = ANSWERS.match(shot_of.get(n, ""))
             before = " ".join(t for k, t in lines if n - 4 < k < n) if answer else ""        # (a line may be cut into shots)
             if answer and answer[1].lower() == "myth":           # the claim is the statement before it, or what the line adds?
-                myth = not (_words(claim) - _words(before)) & _words(shot_of[n]) and (not NO.search(claim) or bool(NO.search(before)))
+                myth = "word for word" if set(_said(claim).split()) <= set(_said(before).split()) else \
+                    not (_words(claim) - _words(before)) & _words(shot_of[n]) and (not NO.search(claim) or bool(NO.search(before)))
             if shot_of.get(n) and not want & _keywords(f"{before} {shot_of[n]}"):
                 continue        # nothing in its line says so: the model made it up ("Just between us" -> "It is a secret")
             first = (re.findall(r"[a-z']+", claim.lower()) or [""])[0]
@@ -322,6 +343,8 @@ def check_episode(ep, build, log=print):
                 continue        # about the speaker or the story ("She asks seriously..."), not a fact to look up
             if any(x["shot"] == n and claim in x["claim"] for x in res["claims"]):
                 continue        # given with the question and with its answer
+            if n in shot_of and _guessed(claim, n, lines):
+                continue        # "I bet tiny hamsters run it": nothing to correct
             whose, verdict, src = "yours", "unknown", ""
             try:
                 if yours:
