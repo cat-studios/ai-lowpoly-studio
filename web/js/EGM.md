@@ -53,8 +53,8 @@ Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.h
   - `/api/autodirect`, `/api/factcheck`, `/api/preview` and `/api/castcards`.
 - **Custom Video helpers:** `cwFromEpisode(ep, id)`, `cwKey`, `cwCards`, `ctaWord`, `ctaDefault` and `showResult(video, sheet)`. [custom.js:openCustomWizard,cwFromEpisode,showResult]
 
-- **The source:** `ep.source` = `{url, title, text, how}`, the box "What is this based on?". `how`: `new` (not written from yet), `old` (the script is from an earlier one; empty `text` = that one was removed), `found` (the writer's own Wikipedia article, looked up again on the next write), none = yours and used. `null` = written without one. Only the page reads `how`. [create.js:scriptPanel]
-- Directing a video with a source or of a fact kind sends its shots to `POST /api/factcheck {episode}`; nothing is saved. [create.js:autoCheck]
+- **The source:** `ep.source` = `{url, title, text, how}`, the box "What is this based on?". `how`: `new` (not written from yet), `old` (the script is from an earlier one; empty `text` = that one was removed), `found` (the writer's own Wikipedia article, looked up again on the next write), none = yours and used; `idea: true` = the idea's own page. `null` = written without one. Only the page reads `how`. [create.js:scriptPanel]
+- Directing a video with a source or of a fact kind sends its shots to `POST /api/factcheck {episode}`; nothing is saved. A result only counts for the script it started with (`S.checked`). [create.js:autoCheck]
 
 ### Shot and cast editors (`editors.js`)
 
