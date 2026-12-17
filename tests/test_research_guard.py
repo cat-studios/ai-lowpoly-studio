@@ -19,6 +19,7 @@ class Guard(unittest.TestCase):
                 mock.patch.object(W, "RESEARCH_DIR", Path(tmp)), \
                 mock.patch.object(W.llm, "chat_json", return_value={"articles": [name]}), \
                 mock.patch.object(W, "_article_text", return_value=(f"https://en.wikipedia.org/wiki/{name}", intro)), \
+                mock.patch.object(factcheck, "_wiki", return_value={"query": {"pages": [{"title": name, "extract": intro}]}}), \
                 mock.patch.object(factcheck, "article", return_value=(None, "")):
             return W.research(title, log=lambda *a: None, url="u", model="m")[0]
 
@@ -34,36 +35,55 @@ class Guard(unittest.TestCase):
                                                "Rayleigh scattering makes the daytime sky look blue."))
 
     def look(self, title, articles, says, names, **kw):
-        """What research() took and which articles it read: articles {name: text}, says(name) = the model's answer."""
-        read = []
+        """(the article research() took, the ones it read whole, the list the model chose from): articles {name: text},
+        says = the model's answer, or a function that makes it."""
+        read, asked = [], []
 
         def chat(url, model, system, user, *a, **k):
-            return {"articles": names} if "know Wikipedia" in system else says(user.split("Article: ")[1].split("\n")[0])
+            if "know Wikipedia" in system:
+                return {"articles": names}
+            asked.append(user)
+            return says() if callable(says) else says
 
         def text(name):
             read.append(name)
             return (f"https://en.wikipedia.org/wiki/{name}", articles[name]) if name in articles else (None, "")
-        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(W, "RESEARCH_DIR", Path(tmp)), mock.patch.object(W.llm, "chat_json", chat), \
-                mock.patch.object(W, "_article_text", text), mock.patch.object(factcheck, "article", return_value=(None, "")):
-            url = W.research(title, lambda *a: None, "u", "m", **kw)[0]
-        return url and url.rpartition("/")[2], read
 
-    def test_the_model_says_which_article_fits(self):
-        title, pages = "How does a phone's chip work?", {
+        def wiki(params, tries=3):                         # the intros of them all, in one call; "Chips" is moved to "Chip"
+            got = params["titles"].split("|")
+            return {"query": {"redirects": [{"from": "Chips", "to": "Chip"}], "pages": [
+                {"title": n, "extract": articles[n]} if n in articles else {"title": n, "missing": True}
+                for n in reversed(dict.fromkeys(n.replace("Chips", "Chip") for n in got))]}}
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(W, "RESEARCH_DIR", Path(tmp)), mock.patch.object(W.llm, "chat_json", chat), \
+                mock.patch.object(W, "_article_text", text), mock.patch.object(factcheck, "_wiki", wiki), \
+                mock.patch.object(factcheck, "article", return_value=(None, "")):
+            url = W.research(title, lambda *a: None, "u", "m", **kw)[0]
+        return url and url.rpartition("/")[2], read, asked
+
+    def test_the_model_picks_one_article_of_the_list(self):
+        title, pages = "How does a phone chip work like a laptop's?", {
             "Laptop": "A laptop is a computer. It works like a phone with a chip.", "Chip": "The Chip is a 2001 film.",
             "Microprocessor": "A microprocessor is a processor.", "Transistor": "A transistor is a switch."}
-        yes = lambda name: {"explains": name in ("Microprocessor", "Chip")}  # noqa: E731
-        self.assertEqual(self.look(title, pages, yes, ["Laptop", "Chip", "Nope#Microprocessor", "Transistor"]),
-                         ("Microprocessor", ["Laptop", "Chip", "Microprocessor"]))          # four names, the part after # first, no film
-        self.assertEqual(self.look(title, pages, yes, ["Transistor", "a", "b", "c", "Microprocessor"])[0], None)         # (not the fifth)
-        self.assertEqual(self.look("Why does honey never spoil?", {"Honey": "Honey is food."}, lambda name: self.fail("asked"), ["Honey"])[0], "Honey")
-        for dead in (lambda name: {}, lambda name: {"explains": "maybe"}, lambda name: 1 / 0):
-            self.assertEqual(self.look(title, pages, dead, ["Microprocessor", "Laptop"])[0], "Laptop")                 # the old rule
+        names = ["Laptop", "Chips", "Nope#Microprocessor", "Transistor", "Fifth"]
+        got = self.look(title, pages, {"asks": "x", "number": 2}, names)
+        self.assertEqual(got[:2], ("Microprocessor", ["Microprocessor"]))                  # it beats the name in the title
+        self.assertIn("1. Laptop: A laptop is a computer. It works like a phone with a chip.\n2. Microprocessor: A microprocessor is a processor.\n3. Transistor:", got[2][0])
+        self.assertNotIn("film", got[2][0])
+        self.assertEqual(len(got[2]), 1)
+        self.assertEqual(self.look(title, pages, {"number": 0}, names)[0], "Laptop")        # none: the one named in the title
+        self.assertEqual(self.look(title, pages, {"number": 0}, ["Microprocessor"])[0], None)
+
+    def test_no_answer_is_the_old_rule(self):
+        title, pages = "Why is the sky blue?", {"Color": "Color is seen.", "Rayleigh scattering": "Rayleigh scattering makes the sky look blue."}
+        for dead in ({}, {"number": 9}, {"number": "none"}, {"number": True}, [], lambda: 1 / 0):
+            self.assertEqual(self.look(title, pages, dead, list(pages))[0], "Rayleigh scattering", dead)
+        self.assertEqual(self.look(title, pages, {"number": 0}, list(pages))[0], None)
+        self.assertEqual(self.look(title, {}, {"number": 1}, ["Nope"])[2], [])                # nothing to choose from
 
     def test_a_made_up_kind_looks_up_as_before(self):
         pages = {"Beatle": "John Lennon was one, and existed.", "B": "x"}
-        got = self.look("What if John Lennon never existed?", pages, lambda name: self.fail("asked"), ["x#y", "Beatle", "B"], brief=True)
-        self.assertEqual(got, ("Beatle", ["x#y", "Beatle"]))
+        got = self.look("What if John Lennon never existed?", pages, {"number": 2}, ["x#y", "Beatle", "B"], brief=True)
+        self.assertEqual(got, ("Beatle", ["x#y", "Beatle"], []))
 
     def test_the_whole_article_is_kept_for_the_check_and_the_writer_gets_the_paragraphs_about_the_title(self):
         purr = "Cats purr for many reasons, and nobody knows all of them yet. " * 12
@@ -71,6 +91,7 @@ class Guard(unittest.TestCase):
                           *[f"Paragraph {i} is on something else altogether, a farm of {i} cows." for i in range(400)], *[purr] * 9])
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(W, "RESEARCH_DIR", Path(tmp)), \
                 mock.patch.object(W.llm, "chat_json", return_value={"articles": ["Purring"]}) as cj, \
+                mock.patch.object(factcheck, "_wiki", return_value={"query": {"pages": [{"title": "Purring", "extract": text}]}}), \
                 mock.patch.object(W, "_article_text", return_value=("https://en.wikipedia.org/wiki/Cat_purring", text)):
             for _ in range(2):                                   # looked up, then out of the cache
                 used = {}
@@ -82,7 +103,7 @@ class Guard(unittest.TestCase):
                 self.assertIn("a farm of 7 cows", used["text"])
                 self.assertIn("Cats purr for many", used["text"])          # it stood after the first 20,000 characters
                 self.assertLessEqual(len(used["text"]), source.MAX_TEXT)
-            self.assertEqual(cj.call_count, 1)                   # its name is in the title: nothing to ask
+            self.assertEqual(cj.call_count, 2)                   # the names, and which one
 
 
 if __name__ == "__main__":

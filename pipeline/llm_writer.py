@@ -55,8 +55,8 @@ def research(title, log=print, url=None, model=None, used=None, brief=False):
     words = [w for w in re.findall(r"[A-Za-z][A-Za-z'-]+", str(title or "")) if w.lower() not in Q_STOP]
     if not words:
         return None, ""
-    # v4: the whole article (2026-12-17), v5: the model says if it fits the title (made-up kinds keep the old rule)
-    key = hashlib.sha1((("v4 " if brief else "v5 ") + " ".join(words)).lower().encode("utf-8")).hexdigest()[:14]
+    # v4: the whole article (2026-12-17), v6: the model picks from a list (made-up kinds keep the old rule)
+    key = hashlib.sha1((("v4 " if brief else "v6 ") + " ".join(words)).lower().encode("utf-8")).hexdigest()[:14]
     cache = RESEARCH_DIR / f"{key}.json"
 
     def answer(src):
@@ -86,17 +86,15 @@ def research(title, log=print, url=None, model=None, used=None, brief=False):
             except Exception:
                 names = []
         url_, text, most = None, "", 1500
-        for name in names:
+        # made-up kinds: its name is in the title, or its intro shares two words: "Airport Mystery - A surreal encounter with
+        # a man" got Trompe-l'oeil through "surreal" alone (2026-12-13), and its facts took over
+        for name in names if brief else _best_article(url, model, title, names):
             u, t = _article_text(name)
             first = t.split("\n", 1)[0][:300]
-            # its name is in the title, or the model says it fits, or (no answer) its intro shares two words: "Airport Mystery - A surreal
-            # encounter with a man" got Trompe-l'oeil through "surreal" alone (2026-12-13), and its facts took over
-            if u and (named_in_title(name, title) or not factcheck.NOT_A_SUBJECT_PAGE.search(first)) \
-                    and not is_explicit(f"{name} {first}"):
-                fits = about_title(name, title) or (None if brief else _explains(url, model, title, name, t))
-                if fits or fits is None and len(_stems4(title) & _stems4(first)) >= 2:
-                    url_, text = u, t
-                    break
+            if u and (not brief or _a_subject(name, title, first)
+                      and (about_title(name, title) or len(_stems4(title) & _stems4(first)) >= 2)):
+                url_, text = u, t
+                break
         if not url_:
             u, t = factcheck.article(" ".join(words), str(title), whole=True)
             page = re.sub(r"[_()]", " ", str(u).rsplit("/", 1)[-1])
@@ -122,17 +120,46 @@ def research(title, log=print, url=None, model=None, used=None, brief=False):
     return answer(src)
 
 
-def _explains(url, model, title, name, text):
-    """Is this article about what the title asks? True / False from the model, None when it doesn't say. Only asked when the
-    name isn't in the title: it says no to Honey for "Why does honey never spoil?". On 51 pairs (2026-12-17) the two
-    rules together were right 35 times, with two shared words instead 27: that one said no to Anechoic chamber for a silent room."""
+def _best_article(url, model, title, names):
+    """[the one of these Wikipedia articles the title is about], or []. The model gets all their first sentences in one
+    question: asked about one article at a time it took Steam locomotive for the first underground train. Measured with
+    gemma3:12b, 2026-12-17: 61 of 72 lists right instead of 41; on 20 ordinary titles 17, as before."""
+    import factcheck
+    if not names:
+        return []
+    q = factcheck._wiki({"prop": "extracts", "explaintext": 1, "exintro": 1, "exlimit": "max", "redirects": 1,
+                         "titles": "|".join(n.replace("|", " ") for n in names)}).get("query", {})
+    moved = {x["from"]: x["to"] for k in ("normalized", "redirects") for x in q.get(k) or []}
+    intro, found = {p["title"]: p["extract"].split("\n", 1)[0] for p in q.get("pages") or [] if p.get("extract")}, {}
+    for n in names:
+        n = moved.get(n, n)
+        n = moved.get(n, n)                        # "sun" -> "Sun" -> where that leads
+        if n in intro and _a_subject(n, title, intro[n][:300]):
+            found[n] = intro[n]
+    if not found:
+        return []
+    listed = list(found)
     try:
-        got = llm.chat_json(url, model, "Is this Wikipedia article about the very thing the video title asks about? Not when it's about "
-                            "something more general, about one part of it, or about another thing that shares words with it. Reply with JSON only: {\"explains\": true or false}",
-                            f"Title: {title}\nArticle: {name}\nIts first words: {text[:500]}", 0.1, max_tokens=40).get("explains")
+        got = llm.chat_json(url, model, "You get a video title and a numbered list of Wikipedia articles. Which ONE is about the thing "
+                            "the title asks about - the thing itself, not a wider idea behind it, nor a thing the title only compares "
+                            "with or mentions on the way? 0 when none is. Reply with JSON only: {\"asks\": \"<what the title really "
+                            "asks about, a few words>\", \"number\": 2}",
+                            f"Title: {title}\nArticles:\n" + "\n".join(
+                                f"{i}. {n}: " + (re.match(r".{40,260}?[.!?](?=\s|$)", t) or re.match(r".{0,260}", t))[0]
+                                for i, (n, t) in enumerate(found.items(), 1)), 0.1, max_tokens=120).get("number")
+        pick = int(got) if re.fullmatch(r"\d+", str(got)) and int(got) <= len(listed) else None
     except Exception:
-        return None
-    return got if isinstance(got, bool) else None
+        pick = None
+    if pick:
+        return [listed[pick - 1]]
+    return [n for n in listed if about_title(n, title)
+            or pick is None and len(_stems4(title) & _stems4(found[n][:300])) >= 2][:1]         # no answer: the old rule
+
+
+def _a_subject(name, title, first):
+    """Not a page about a film, a company and the like, unless the title names it, nor an explicit one."""
+    import factcheck
+    return (named_in_title(name, title) or not factcheck.NOT_A_SUBJECT_PAGE.search(first)) and not is_explicit(f"{name} {first}")
 
 
 def about_title(name, title):
@@ -436,6 +463,7 @@ amazon monday tuesday wednesday thursday friday saturday sunday january february
 november december christmas halloween easter paris london rome berlin tokyo london english french german japanese spanish
 catgirl""".split())
 HERSELF = r"(?:^|[.!?]\s+|\b(?:so|then|but|and|now|except|until|because)\s+)(?:the catgirl%s)\b(?=\s|'s\s)"     # as the subject
+HER_OBJECT = re.compile(r"\bher(?=\s*(?:$|[,.;:!?\u2014])|\s+(?:and|or|but|so|because|when|while|until|to|with|in|on|at|from|by|for|an?|the)\b)")
 CLAUSE = re.compile(r"[,;:.!?\u2014]+| - |\b(?:and|but|so|then|because|while|until|when)\b(?=\s+(?:i|it|he|she|they|we|you|the|my|a)\b)", re.I)
 
 
@@ -488,6 +516,8 @@ def _whose(lines, name=""):
                 who = 0
             if any(re.search(r"(?i)\bshe\b", c) and ME.search(c) for c in CLAUSE.split(text)):
                 who = 2
+            if HER_OBJECT.search(before[me.end():] if me else before):     # "named after her because she helped": the same she
+                who = 2
         out.append((bool(she) and not who, bool(catgirl.search(text))))
         other = who if she or me else someone(text)
     return out
@@ -532,7 +562,7 @@ def first_person(lines, name=""):
             head = re.match(r"^(\s*(?:\[[^\]]*\]\s*)*)", ln).group(1)      # the brackets stay as they are
             ln = head + SHE_SUBJECT.sub(rep, ln[len(head):])
             if not SHE.search(re.sub(r"\[[^\]]*\]", "", ln)):
-                ln = re.sub(r"\bherself\b", "myself", re.sub(r"\bher\b", "my", ln))
+                ln = re.sub(r"\bherself\b", "myself", re.sub(r"\bher\b", "my", HER_OBJECT.sub("me", ln)))
         out.append(ln)
     return out
 
@@ -935,7 +965,7 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
         if guess:
             import templates
             extra, kind, game, explain = extra.replace(templates.get(kind)["script"], grounded.GUESS), "mini_story", "chain", False
-        check, extra = "", (grounded.NO_FACTS + " " + extra).strip()        # in front: the plans read 900 characters of it
+        check, extra = " " if guess else "", (grounded.NO_FACTS + " " + extra).strip()        # in front: the plans read 900 characters of it
     if report is not None:
         report["source"] = src or None
     if story:                              # Story mode: one call, the script's own words only

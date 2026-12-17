@@ -112,6 +112,13 @@ class SheIsSomeoneElse(unittest.TestCase):
         self.same("[do:taps] [+pip enter] Pip: Because she is a mess of fur!")               # two brackets before a name
         self.assertEqual(LW.third_person_lines(["She texted me."]), [])                       # costs a draft nothing
 
+    def test_a_her_before_she_is_someone_else(self):
+        self.same("It's named after her because she helped build it.")                       # became "after my because I helped" (2026-12-17)
+        self.same("They asked her, so she came.")
+        for line, want in (("So she saw a light above her.", "So I saw a light above me."), ("Then she let it chase her and fell.", "Then I let it chase me and fell."),
+                           ("Her tail broke, so she cried.", "Her tail broke, so I cried.")):
+            self.assertEqual(LW.first_person([line], "Lavender"), [want])
+
     def test_she_herself_still_becomes_i(self):
         self.assertEqual(LW.first_person(["But the goo dragged on, so she invented a sled for her paws!", "I love it.",
                                           "She's been ready since noon.", "She hasn't moved.",

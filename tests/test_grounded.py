@@ -298,14 +298,36 @@ class Writer(unittest.TestCase):
                 if story:
                     self.assertEqual("gets a true answer inside" in said, not guess)
 
+    def test_a_guess_has_no_numbers_of_its_own(self):
+        draft = ["Did you know there are billions in one phone?", "[sad] I bet 40 elves live in there.", "One of them waves.", "Number 3: it snores.",
+                 "I poke it.", "It's quiet now."]
+        for kind, n in (("how_it_works", 2), ("mini_story", 0)):
+            asked = []
+
+            def answer(system, user):
+                if "rewrite ONE spoken line" not in system:
+                    return None
+                asked.append((system, user))
+                return {"line": "I bet 40 elves!" if len(asked) == 1 else "I bet it's full of elves!"}
+            with mock.patch.object(W, "research", return_value=(None, "")):
+                out, _ = write(True, kind, title="How does a phone work?", draft=draft, answer=answer)
+            self.assertEqual("billions" in str(out), not n, kind)
+            self.assertEqual("40" in str(out), not n, kind)
+            self.assertIn("Number 3: it snores.", str(out))
+            self.assertEqual(bool(asked), bool(n))
+            for system, user in asked:
+                self.assertNotIn("THE SOURCE", user)
+                self.assertIn("Use NO number", system)
+            self.assertEqual("guess of her own" in str(asked[:1]), bool(n))
+
     def test_nothing_found_is_told_as_a_guess(self):
         for story in (True, False):
             report = {}
             with mock.patch.object(W, "research", return_value=(None, "")):
                 out, sent = write(story, "quick_facts", report=report, draft=DRAFT[:4] + ["A study counted 12 lamps.", "I have 40 lamps."],
-                                  answer=lambda s, u: {"line": "I bet it was 12 lamps."} if "WHAT IS WRONG" in u else None)
+                                  answer=lambda s, u: {"line": "I bet it was the lamps."} if "WHAT IS WRONG" in u else None)
             self.assertIsNone(report["source"])
-            self.assertEqual(out[4:], ["I bet it was 12 lamps.", "I have 40 lamps."])
+            self.assertEqual(out[4:], ["I bet it was the lamps."])
             self.assertTrue(any(grounded.NO_FACTS in u for _, u in sent))
 
     def test_the_note_turns_no_tool_of_the_writer_on(self):
