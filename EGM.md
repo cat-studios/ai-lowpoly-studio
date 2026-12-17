@@ -70,7 +70,7 @@ Folders not documented here:
   - JSON that both the app and the user edit is written atomically [pipeline/settings.py:write_json].
   - Uploads are size-capped [web/server.py].
 - **Old videos keep their look.** A video's first render saves its look into the episode file, so later changes to the global settings don't alter it [web/server.py:remember_look].
-- **AI and ComfyUI are optional.** Without them, the helpers fall back to plain defaults. The exception is ComfyUI's `required` texture mode, which fails loudly [pipeline/llm.py:chat, pipeline/comfy.py:texture_set].
+- **AI and ComfyUI are optional.** Without them, the helpers fall back to plain defaults (a picture on cue becomes its word). The exception is ComfyUI's `required` texture mode, which fails loudly [pipeline/llm.py:chat, pipeline/comfy.py:texture_set].
 
 ## Global Side Effects
 

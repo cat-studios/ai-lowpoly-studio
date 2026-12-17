@@ -26,9 +26,10 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 |---|---|
 | `run_episode.py` | CLI `run_episode.py [episode] [--no-tts] [--no-render] [--full-render] [--fresh-voice] [--say TEXT] [--character ID] [--out] [--no-keyword] [--preview storyboard\|rough]` [run_episode.py:main]. Steps: voice and timing → `resolved.json` → Blender per scene → captions and ffmpeg → shot sheet → cover → check → copy without the keyword. Also importable:<br>• `resolve_character`, `resolve_co_stars`, `resolve_cast`, `resolve_scenes`, `resolve_cutaways`, `resolve_animations`<br>• `tts`, `prefetch_local`, `word_starts`, `write_captions` (`CAPTION_STYLES`)<br>• `picture_key`, `frames_complete`, `render_mix`, `keyword_copy`, `embed_set`<br>[run_episode.py:resolve_cast,tts,write_captions,picture_key,render_mix] |
 | `blender_build.py` | `blender -b --factory-startup --python blender_build.py -- resolved.json frames_dir [scene.blend]` [blender_build.py]. Holds `ANIMS`, `CAMS`, `LIGHT_KEYS`, `OBST`, `TRACKS`, `CAST_TRACKS`, `VRoidRig`, `build_track`, `fix_faces` and `seat_place`. It passes its globals to the other Blender modules as one namespace. Per-episode flags: `_no_render`, `_still`, `_export_glb`, `_resume_frames`, `_head_track`, `samples`. |
-| Blender helpers | One module per job:<br>• `blender_sets.build(recipe, helpers)` and `make_thing`: sets and props<br>• `blender_cast.build`: the cast; `spot`, `demo_spot`, `offstage`, `detour`<br>• `blender_fx.build`: particles; `FX`, `effective`<br>• `blender_fire.build`, `blender_puff.build`<br>• `blender_hats.build`/`write`<br>• `blender_lights.build`/`place_rig`<br>• `blender_opart.build`/`animate`<br>• `blender_detail.apply`: material detail<br>• `blender_models.load_model`: obj/fbx/blend/glb<br>[blender_sets.py:build, blender_cast.py:build, blender_fx.py:build, blender_models.py:load_model] |
+| Blender helpers | One module per job:<br>• `blender_sets.build(recipe, helpers)` and `make_thing`: sets and props<br>• `blender_cast.build`: the cast; `spot`, `demo_spot`, `offstage`, `detour`<br>• `blender_fx.build`: particles; `FX`, `effective`<br>• `blender_fire.build`, `blender_puff.build`<br>• `blender_hats.build`/`write`<br>• `blender_lights.build`/`place_rig`<br>• `blender_opart.build`/`animate`<br>• `blender_detail.apply`: material detail<br>• `blender_models.load_model`: obj/fbx/blend/glb<br>• `blender_visuals.build`: pictures on cue, from the shots' `visual_on` only<br>[blender_sets.py:build, blender_cast.py:build, blender_fx.py:build, blender_models.py:load_model] |
 | `progress.py` | `report(frac, stage)` prints `PROGRESS <0-1> <stage>`. Also `quiet()` and `FrameWatcher` [progress.py:report] |
 | `studiotrace.py` | `event(kind, title, job=None, **data)`, `source(name)`, `step`, `save_image`, `read`, `prune(days=30)` [studiotrace.py:event,source,read,prune] |
+| `visuals.py` | Pictures on cue (`shot["visual"]`). CLI `visuals.py draw <json>` prints `VISUAL=`. Importable: `choose`, `clean`, `draw`, `prepare`, `surfaces`, `set_times`, `film`, `stand_by`; `KINDS`, `MAX_PICTURES` 8 [visuals.py:choose,clean,draw,prepare,set_times] |
 | `overlays.py`, `desktop.py`, `phone.py` | Screen overlays (HUD, desktop, phone). `parse`/`events` make the HUD's ASS subtitle lines. `filters`/`ass_lines` make the desktop and phone modes [overlays.py:parse,events, desktop.py:filters, phone.py:filters] |
 | `cover.py` | CLI `cover.py <episode> [--shot N]`. Importable: `make`, `candidates`, `pick` [cover.py:make] |
 | `review.py` | CLI `review.py <episode.json>`. Importable: `check(...)` returns the list of issues; also `pace`, `real_cuts` [review.py:check] |
@@ -46,7 +47,7 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 | `direct_lines.py` | One line at a time: `parse_directions(line, marks)`, `mood_of`, `action_of`, `cast_kind`, `cast_style`, `tidy_line`, `label_speaker`, `bring_labelled`, `expand_beats_grouped` [direct_lines.py:parse_directions] |
 | `direct_places.py` | `match_set(place, sets, policy)` returns a set id or `new:<place>`. Also `auto_set`, `plan_scenes`, `add_scene_plan`, `add_cast_plan`, `tidy_events`, `is_abstract` [direct_places.py:match_set] |
 | `direct_story.py` | Passes over the finished shots. Among them:<br>• `story_weather`, `held_things`, `show_topic`, `place_signs`, `framed_pictures`<br>• `limit_things`, `settle_things`, `no_close_holds`<br>• `gestures`, `eye_contact`, `face_closeups`, `hugs`, `couch_date`<br>• `walk_and_talk`, `vibe`, `emotes`, `reactions`, `conversations`<br>• `auto_header`, `place_objects`, `steady_cameras`<br>[direct_story.py:show_topic,steady_cameras] |
-| `templates.py` | `TEMPLATES`: 22 kinds of video. Also `DEFAULT` `what_if`, `get`, `as_list`, `pacing(tid, beats_on)`, `wants_game`, `wants_facts`, `MOOD_KEYS` [templates.py:TEMPLATES,pacing] |
+| `templates.py` | `TEMPLATES`: 21 kinds of video. Also `DEFAULT` `what_if`, `get`, `as_list`, `pacing(tid, beats_on)`, `wants_game`, `wants_facts`, `MOOD_KEYS` [templates.py:TEMPLATES,pacing] |
 | `visual_plan.py` | `apply(lines, beats, visuals, log, title)`. Also `thing_name`, `key_of`, `is_junk`, `is_vague`, `is_metaphor`, `is_furniture` [visual_plan.py:apply] |
 | `catalog.py` | The shared vocabulary:<br>• `ANIMS`, `EXPRESSIONS`, `CAMERAS`, `MOVES`, `LIGHTS`, `CAST_VERBS`, `PARTICLES`<br>• built-in `SETS`, `SET_STYLES`<br>• `all_sets()`, `set_kind(r)` (ready, map, pattern or made), `as_dict()`<br>[catalog.py:all_sets] |
 | `animlib.py` / `animgen.py` | Animations stored as data: `library`, `validate`, `aliases`. `animgen.ensure(word, line)` and `make`. CLI `animgen.py make <name> [desc] \| gifs [--redo]` [animlib.py:library, animgen.py:ensure] |
@@ -131,9 +132,16 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
   - A resumed render needs `partial.key` to equal the picture key [run_episode.py:picture_key,frames_complete].
 - `--no-render` and `--no-keyword` exit when `timing.json` is missing or has a different shot count [run_episode.py:main].
 - Voice cache files are written to `.part.wav` and then renamed. The cache key is `sha1(text+voice)[:16]`. A `local` voice falls back to Edge, and Edge falls back to Windows [run_episode.py:tts].
-- These steps never fail a render: the cover, the check (`review.check`), the fact check and the souvenir [review.py:check, factcheck.py:main, cover.py:make].
+- These steps never fail a render: pictures on cue, the cover, the check (`review.check`), the fact check and the souvenir [run_episode.py:make_visuals, review.py:check, factcheck.py:main, cover.py:make].
 - Blender stops with `SystemExit` on an unknown set, animation, mark or camera. The springs take at least `ceil(96/FPS)` substeps a frame [blender_build.py:Smoother].
 - **Holding things.** A held thing is 0.12–0.3 m on its biggest side, or 0.42 m when it has writing. Demo things are 0.42–0.9 m. An arrival path stays 0.9 m (`CROSS_GAP`) away from her [blender_cast.py:build,offstage].
+
+**Pictures on cue**
+
+- A drawing that wasn't checked, or failed the check twice, is never shown: its cue word is (4 letters or more), else nothing [visuals.py:draw,prepare].
+- Words and numbers shown are ones the sentence says; names, brands and lettering are never drawn [visuals.py:clean].
+- Seen from its word to the end of the sentence, at least 1.2 s (`MIN_SHOWN`), never over a face or a cutaway [visuals.py:set_times, blender_visuals.py:float_box].
+- A file made by the render is written back into the episode; nothing in `assets/visuals` is overwritten or deleted [run_episode.py:make_visuals].
 
 **Director**
 
@@ -220,7 +228,7 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 |---|---|
 | `build/` | Renders: `build/<name>[__preview]/` (frames, audio, `resolved.json`, `timing.json`, `captions.ass`, `facts.json`, `cover.json`), `tts_cache/`, `translations.json`.<br>AI and tools: `research/`, `remote_down.json`, `cloud_spend.json`, `missed_places.json`.<br>Posting: `youtube_quota.json`, `tiktok_token.json`, `postiz_slots.json`, `weekly_plan.json`, `igpost/`, `schedule/`. |
 | `output/` | Video files: `<name>.mp4`, `_shots.png`, `_cover.jpg`/`_cover_b.jpg`, `_check.json`, `_nokw.mp4`, `previews/`, `gifs/`.<br>Post records: `instagram.json`, `facebook.json`, `youtube.json`, `tiktok.json`, `schedule.json`, `zipline.json`. |
-| `assets/` | `props/`, `anims/`, `actors/`, `imported/` (`index.json`, backups, snapshots, previews), `ideas/ideas.json`, `stats/` (`stats.json`, `replies.json`, `token.json`), `sfx/`, `music/`, `frames/`, `fx_previews/`, `characters/`.<br>Repo-tracked, rebuilt only by their CLIs: `stock/` (previews, art) and `ready_sets/`. |
+| `assets/` | `props/`, `anims/`, `actors/`, `imported/` (`index.json`, backups, snapshots, previews), `visuals/` (drawn and uploaded pictures, `index.json`), `ideas/ideas.json`, `stats/` (`stats.json`, `replies.json`, `token.json`), `sfx/`, `music/`, `frames/`, `fx_previews/`, `characters/`.<br>Repo-tracked, rebuilt only by their CLIs: `stock/` (previews, art) and `ready_sets/`. |
 | `sets/` | `<id>.json`, `.png`, `.glb`, texture folders, `themes/`, `.hidden.json`, `home.json`, `.trash/`. |
 | `config/settings.json` | Settings saves. The posting modules write only their own tokens there [ytpost.py:_store, ttpost.py:_store, igreply.py:_store_token]. |
 | `logs/trace/` | Trace events and their pictures, pruned after 30 days by `prune` [studiotrace.py:event,prune]. |

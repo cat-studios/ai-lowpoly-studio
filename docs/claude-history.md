@@ -4664,3 +4664,31 @@ and it looks cheap".
 - One row of seats at y -3.3 (were two from y -1.4, where one hid a guest's legs): they cover nobody now, and hardly show, even in wide shots.
 - "theatre" or "stage" alone fits this place as well as Backstage, Cinema and Talk Show (its name), so those take turns; no other word is shared.
 - A guest who speaks on a `screen` shot turns only half as far to her: in the classroom and lab they were filmed in profile or from behind.
+
+## Pictures on cue (2026-12-16 / 17, part 2 of `docs/superpowers/specs/2026-12-15-one-method-design.md`; `tests/test_visuals*.py`, `tests/test_feature_visuals.py`; stills and `_no_render` builds in dev, no production render)
+- A sentence can have one icon, picture, number, bars or words that comes on exactly with a word: `visual` on its first beat. `visuals.py` chooses,
+  checks, draws and times; `blender_visuals.py` builds it, floating or on the place's board or screen; `web/visuals_web.py` + `web/js/visuals.js` edit it.
+- **In the 3D scene, not as text on top**: only so it can be behind her, and one thing serves every place. Cost: another picture = all frames again.
+- **The number reader** (`_numbers`): a wrong figure is worse than none, so a number glued to letters, in a pair (24/7) or a fraction isn't one.
+  Left: "five to ten million" gives 5, "nineteen oh five" gives 19 and 5.
+- **21 real drawings** (Z-Image, qwen3.5:4b, gemma3:12b): a lone nose looked rude and passed, hence the `rude` question and "on a face". In the
+  faceted look small things became a gem or a traffic cone, so icons are flat cartoon. `model3d._same` was wrong on 8 of 22 name pairs (gem = pill),
+  the own prompt `SAME` on 2 of 30. One picture takes 60-190 s, so 600 s a render is 5-8 new ones. The vision model isn't steady (one
+  volcano passed, later refused), so a refusal counts for its own sentence only.
+- `comfy.txt2img` waits 30 s for an answer: while ComfyUI loads its model it answers nobody, and a good drawing was lost.
+- **Floating**: letters at least 0.042 of the height (capitals 0.03); with capitals of 0.042 bars never fitted at waist. Still nothing at waist: four
+  bars with long labels, very long units. The red X lies under letters and thin over drawings, inside the box: reaching 0.47 it ran over a face
+  in 3 of 12 shots. Dropped: the font's own outline (spikes at sharp corners), 24 counting steps (now 12). `macro` has no room.
+- Measured on every frame of 28 floats: none over a face, none seen by another shot's camera.
+- **Boards**: a blackboard counts only in a classroom (made shops use theirs as a menu). `view` searches the `screen` camera with lens shift, so nothing
+  leans; `stand` finds her spot. Every chin stays over 0.62-0.66 of the height (captions at 0.67-0.72). Every second board sentence in a row is filmed
+  from further aside. A guest who speaks faces the lens. TVs and monitors wait for part 5.
+- A board sentence needs a talking camera (waist, medium, closeup, wide) from the word on: the director's every-third-line angle (side, low) makes it float,
+  and a last beat on `dramatic` turns away from the board. The feature tests write `[waist]` for that.
+- Found on the way: the sad bow hid her eyes in close-ups, now small in every video (the user: "Yes, in all videos").
+- **Editor**: a picture goes with its word through split, merge, move and undo (`vzKeep`), with its line through "Direct it" (`vzCarry`); a finished
+  drawing only lands on the visual that still waits for it (`_job`). An upload that can't be checked is refused.
+- **Feature tests** `pictures`, `board`, `stage` (22-29 s each): built with `_no_render`, all 14 pictures in the place they're for, each on its word. With
+  ComfyUI off the drawings became WHALE, SEAHORSES and PLANTS.
+- Not tried: a real phone, a cut-out from a real drawing in dev (no voice-venv), a real `--redo-shots`, a ComfyUI drawing in chalk on a board.
+- Left for later: pictures chosen for auto-made videos (part 4), a script bracket.

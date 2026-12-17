@@ -318,6 +318,23 @@ Every render has three buttons - **✏️ Edit**, **📤 Post** and **More** - a
   changed - the 3D frames are reused) or **full** (every frame again). On a phone the panel buttons are a row under
   the video, an open panel sits under the tracks, the tracks scroll sideways and a tapped shot opens in a popup (move
   it earlier / later there).
+- 🖼 **Pictures on cue** (in the editor) - a picture, a number, bars or a few words pop up exactly as she says the word. In a place
+  with a blackboard, whiteboard or screen (classroom, office, lab, cinema, **Theatre Stage**) they go on it and she points;
+  anywhere else they float beside her, never over a face.
+  - **🖼 Choose pictures** (toolbar) lets the AI pick for the sentences that gain from one, at most 8 a video. Sentences that
+    already have one are left alone. Videos made without you don't get any yet.
+  - Click a clip to see its picture: **➕ Add a picture**, **✏ Change** (one thing cut out, a whole picture, words, a number or
+    bars, and a red X over it if you like), **⬆ Upload my own** (PNG or JPG, at most 20 MB), **🗑 Remove**. One picture goes with one sentence.
+  - **Appears on the word** = when it comes. **Where** = let the studio pick, left or right of her, or the board or screen if
+    there is one. When a shot is filmed from the side or from below, or she walks or sits, it floats instead.
+  - Drawings are made by ComfyUI, when you press **🎨 Draw it now** or else at the render, and the picture model looks at each one before it's
+    used (words and numbers are always written by the studio). A bad one is drawn once more. Some minutes each, so one
+    render draws about 5-8 new ones; drawn pictures are kept and used again.
+  - **ComfyUI or the picture model off?** The video still renders: the word itself is shown instead of the drawing (a very
+    short word = nothing). **The AI off?** Choose pictures only looks for numbers, bars and strong words, and says so.
+    Your own uploads always work.
+  - A picture stays with its word when you split, merge, move or direct again (as long as the line stays the same). Changing one is a
+    **full** re-render.
 - 📤 **Post** - tick where it goes (📸 Instagram, 📘 Facebook, ▶ YouTube, 🎵 TikTok - TikTok as a draft, so it starts
   unticked), then 📤 Post now or 📅 Schedule at one time for all of them; "✏️ Caption & options" opens one platform's
   own box (your own caption, trial reel, cover, privacy...). Postiz drafts and a Zipline link are in the same popup.
@@ -1268,6 +1285,7 @@ python pipeline/feature_tests.py
   Instagram (📊 Stats) haven't been run for real yet.
 - The ElevenLabs voice, MDL converters with real game files, and the app on a real phone (only checked at phone
   size in a browser).
+- Pictures on cue in a real video (`feature_tests.py pictures board stage` makes three).
 - Starter sets and the regenerate popup from the browser; Postiz drafts of earlier versions; the 3D viewer beyond
   one scene.
 - Walking round furniture in a generated set and the job lanes under heavy load haven't been seen in a render yet.

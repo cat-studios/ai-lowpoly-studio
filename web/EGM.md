@@ -115,7 +115,7 @@ Files are served with byte ranges (206/416). [server.py:Handler.send_file]
   - Episode ids match `[a-z0-9][a-z0-9_-]{0,60}`. [server.py:episode_path,ID_RE]
   - Set ids match `[a-z0-9_]{1,80}`. [sets_web.py:handle]
   - Video keys match `[\w.-]+` (an optional `previous/` prefix is allowed). [videos_web.py:video_file]
-- **Uploads:** uploads must be 1 byte to 300 MB. Sets take `.png/.jpg/.jpeg/.webp` or `.bsp`, characters `.vrm`, and imported packs `.zip`. [server.py:MAX_UPLOAD; sets_web.py; characters_web.py; imported_web.py]
+- **Uploads:** uploads must be 1 byte to 300 MB. Sets take `.png/.jpg/.jpeg/.webp` or `.bsp`, characters `.vrm`, and imported packs `.zip`. A picture on cue is a PNG or JPG of at most 20 MB, made into a PNG by ffmpeg; one that can't be checked is refused. [server.py:MAX_UPLOAD; sets_web.py; characters_web.py; imported_web.py; visuals_web.py]
 - **PIN:**
   - The `lp_auth` cookie is `sha256('lowpoly:'+pin)[:32]`.
   - The PIN is skipped when none is set or the client is localhost.
