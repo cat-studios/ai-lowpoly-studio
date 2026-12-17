@@ -144,7 +144,8 @@ that idea, or about what you typed), what state it's in, **＋ New**, **📂 Ope
   idea the video comes from (💡 - the writer follows it; ✕ drops it), who stars, who else is in it (they talk too), ⭐ regulars, length,
   places (one place / a little journey / let the AI decide), vibe, a note, 🧠 brain rot mode. **✨ Write the script**
   - or write it yourself - then **🎬 Direct it** makes the shots (↩ Undo brings the old ones back). Fact kinds get
-  **🔎 Check facts** (Wikipedia; ✏ Use the fixed lines).
+  **🔎 Check facts** (your source first, then Wikipedia; ✏ Use the fixed lines). Above the note box is
+  **What is this based on?** - a link or text the script is written from (see *What is this based on?* below).
   Not happy with the script? Say what's wrong under it ("the ending doesn't land, less dragon") and **🪄 Make it
   better** rewrites it and makes the shots again (no note = the AI finds what doesn't follow); ↩ Undo brings both back.
 - Then 👀 **Storyboard** / 🎞 **Rough preview** from the toolbar for a quick look, change any shot, and 🎬 **Render**.
@@ -452,6 +453,38 @@ drafts, a **cold read** looks at the lines like a viewer who knows only the titl
 joke, and points out lines that were confusing, stiff or off the joke. The checking pass then fixes only those lines.
 The render log shows "the game:" and "cold read:".
 
+### What is this based on? (facts and sources)
+
+A video about real facts can be written from a page you choose. Then the numbers in it are on that page.
+- **The box** is in Create → ✍ Script, above "Anything the AI should know?". Paste a **link** (on its own, with https://) or the
+  **text** itself (an article, notes). A link is read when you leave the box or press ✨ Write the script, which waits for it.
+  "✓ Read: "Title" (site)" shows what it got. **See the text** shows it, ✕ removes it. Pasted text stays in the box.
+  Leave it empty and the writer looks for a Wikipedia article by itself.
+- **What works**: normal public web pages with text, English Wikipedia articles, plain text pages. Not the link to a page that
+  needs a login, a PDF, a video (YouTube), a page that only shows after JavaScript, or a Google News link (its page has no
+  text). A link to your router or another PC at home is refused. Then it says so in one sentence: **paste the text instead**.
+- **Only the first 20,000 characters** are used. When pasted text is longer, it says so.
+- **Under the script** it says what it's based on: your page, "Wikipedia: Octopus ↗" (found by the writer), or
+  **"No source: told as a story"**. That one means nothing was found, so there are no facts: the video is told as a story or as
+  her own guess, with no made-up numbers, dates or studies. Paste a link and write it again if you want facts.
+- **Change or remove the source** after writing, and it tells you the script was written from the old one. Write it again.
+- **Made-up kinds** (Mini story, POV, Talk show, Fake lore, Couch date and the like) only use a source you gave. An idea's page
+  is left out there, because it would "correct" the jokes.
+- **The writer** reads the whole source and says it in its own words. A number or a "a study found / scientists say" that is
+  not in the source (or the title) is written again from the source, or the line is left out. This is checked by code, not by
+  the AI. "1,200", "1200" and "twelve hundred" count as the same number.
+- **The fact check** starts by itself after 🎬 Direct it, for the fact kinds and for every video with a source. It checks
+  each fact the video states against your source first, then Wikipedia. The result shows in the panel, with ✏ Use the fixed
+  lines. Your own script is never changed without you. Rendering doesn't wait for it, and checks again before it starts.
+  **Switch it off**: Settings → 💡 Ideas & fact check → 🔎 Fact check. The 🔎 Check facts button still works.
+- **Honest limits**: the fact check makes mistakes. In the last test 8 of 44 verdicts were wrong, mostly units (35 km/h for
+  35 mph), and it sometimes "fixes" a right line. **Read important facts yourself.** A page made to trick the AI can't bring in
+  directions, speakers or web addresses, but a plain advertising sentence can still get into the script.
+- **Privacy**: your source goes to the AI that writes your scripts: Ollama on this PC, and also the cloud (☁️ Cloud AI) or the
+  big model server when you've switched those on for writing. On the big server a very long source may be cut short.
+  Wikipedia only gets the claim and a few search words, never your page or text. In the Instagram "facts" message (the DM for a
+  comment keyword) Wikipedia is a link; any other page is only named (example.org), never linked.
+
 ### Story sound cues and the pace check
 
 Settings → Sound & timing → **Story sound cues** adds the same few sounds to every video, timed by the video's
@@ -569,8 +602,11 @@ side so you see the arm and the thing.
   - use **Big sentence text** for nearly every second video (not in brain rot mode, and not for kinds built on their own
     on-screen text: POV, Talk show, Talk to you, Party chaos, Gadget story);
   - use a set you already have that fits the place most of the time (*New set, in %*).
-  - Before rendering, a quick-facts / how-it-works / myth / deep-theory video has its facts checked on Wikipedia,
-    and a wrong line is rewritten (or left out).
+  - Before rendering, a quick-facts / how-it-works / myth / deep-theory video, and any video with a source, has its facts
+    checked (the source first, then Wikipedia), and a wrong line is rewritten (or left out).
+  - Ideas from NASA, Hacker News and English Wikipedia bring their own page as the source, if it can be read. Other ideas
+    look for a Wikipedia article, and with none the video is told as a story. Part 2s and remixes keep their video's source.
+    An auto-made title never has a number that isn't on the page.
   - Titles naming a brand, a game, a show or a person from the news, or about the catgirl herself, are skipped.
 - **A/B covers**: every render makes two covers - the picture model's favourite (A) and its runner-up (B). 🖼 Cover
   shows both; tap "📤 I posted A/B" so 📊 Stats can tell you which kind of cover does better.
@@ -1289,6 +1325,8 @@ python pipeline/feature_tests.py
 - The ElevenLabs voice, MDL converters with real game files, and the app on a real phone (only checked at phone
   size in a browser).
 - Pictures on cue in a real video (`feature_tests.py pictures board stage` makes three).
+- Facts and sources: tried with the real writer on this PC (13 topics, no renders, no browser). Not tried: a video made from
+  start to end with a source, the big server or the cloud with a long source.
 - Starter sets and the regenerate popup from the browser; Postiz drafts of earlier versions; the 3D viewer beyond
   one scene.
 - Walking round furniture in a generated set and the job lanes under heavy load haven't been seen in a render yet.

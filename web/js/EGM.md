@@ -53,7 +53,8 @@ Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.h
   - `/api/autodirect`, `/api/factcheck`, `/api/preview` and `/api/castcards`.
 - **Custom Video helpers:** `cwFromEpisode(ep, id)`, `cwKey`, `cwCards`, `ctaWord`, `ctaDefault` and `showResult(video, sheet)`. [custom.js:openCustomWizard,cwFromEpisode,showResult]
 
-- **The source:** `ep.source` = `{url, title, text, how}`, the box "What is this based on?". `how`: `new` (not written from yet), `old` (the script is from an earlier one; empty `text` = that one was removed), `found` (the writer's own Wikipedia article, looked up again on the next write), none = yours and used; `idea: true` = the idea's own page. `null` = written without one. Only the page reads `how`. [create.js:scriptPanel]
+- **The source:** `ep.source` = `{url, title, text, how}`, the box "What is this based on?". `how`: `new` (not written from yet), `old` (the script is from an earlier one; empty `text` = that one was removed), `found` (the writer's own Wikipedia article, looked up again on the next write), none = yours and used; `idea: true` = the idea's own page (`ideaPage`: NASA, Hacker News or English Wikipedia ideas only, the same list as `batch.IDEA_PAGES`). `null` = written without one ("No source: told as a story"). Only the page reads `how`. [create.js:scriptPanel,ideaPage]
+- The box reads on change (`readSource`) and ✨ Write waits for it. Pasted text longer than 20,000 characters says it is cut (`S.cut`, never saved). A made-up kind sets the idea's page aside (`S.kept`) and puts it back when the kind changes. [create.js:readSource]
 - Directing a video with a source or of a fact kind sends its shots to `POST /api/factcheck {episode}`; nothing is saved. A result only counts for the script it started with (`S.checked`). [create.js:autoCheck]
 
 ### Shot and cast editors (`editors.js`)
@@ -93,6 +94,7 @@ Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.h
   - `watchJob` stops polling only on status `done` or `failed`. [core.js:watchJob]
 - **Create:**
   - `saveEpisode` refuses an episode with no shots. [create.js:saveEpisode]
+  - A link the user typed that can't be read stops ✨ Write with the server's sentence and writes nothing; an idea's own page that can't be read never stops it. A changed or removed source never keeps the old name or the old fact check on screen. [create.js:readSource,sourceHtml]
   - A random video always starts a new episode (`CS.id = ''`). [create.js:pageCreate]
 - **Settings:**
   - 💾 Save never changes `idle.on`: it writes back the server's current value. [settings.js:saveSettings]
