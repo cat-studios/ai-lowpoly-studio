@@ -91,8 +91,14 @@ class Sentences(unittest.TestCase):
         build = lambda old, kind, **f: js("try { return vzBuild($v.o, $v.k, $v.f, 'men') } catch (e) { return e.message }", o=old, k=kind, f=f)      # noqa: E731
         pic = {**V, "side": "left", "file": "assets/visuals/a.png"}
         self.assertEqual(build(pic, "icon", subject=" a  white pill", cross=True), {**pic, "cross": True})
-        self.assertNotIn("file", build(pic, "icon", subject="a red pill"))
+        self.assertEqual(build(pic, "icon", subject="a red pill")["file"], pic["file"])            # an upload is never lost by Save
+        self.assertEqual(build(pic, "picture", subject="a red pill"), {**pic, "kind": "picture", "subject": "a red pill"})
+        self.assertNotIn("file", build(pic, "words", text="men"))
         self.assertEqual(build({}, "number", value="1,200", unit="$"), {"kind": "number", "word": "men", "where": "auto", "value": 1200, "unit": "$"})
+        for typed, value in (("3,5", 3.5), ("1,234,567", 1234567), ("1,234.5", 1234.5), ("46,25%", 46.25), ("0,375", .375), ("-2,5", -2.5),
+                             ("12,34,567", None), ("1.234,5", None), ("1234,567", 1234.567), ("7", 7)):
+            got = build({}, "number", value=typed)
+            self.assertEqual(None if isinstance(got, str) else got["value"], value, typed)
         self.assertEqual(build({}, "bars", label0="men", value0="46%", label1="women", value1="44")["bars"],
                          [{"label": "men", "value": 46}, {"label": "women", "value": 44}])
         more = {"kind": "bars", "word": "men", "where": "auto", "relation": "more", "bars": [{"label": "men", "value": 1}, {"label": "women", "value": .6}]}
@@ -102,13 +108,38 @@ class Sentences(unittest.TestCase):
                         ("bars", {"label0": "a", "value0": "0", "label1": "b", "value1": "0"})):
             self.assertIsInstance(build({}, kind, **f), str, (kind, f))
 
+    def test_the_word_it_starts_on(self):
+        word = lambda line, kind, old={}, **f: js("return vzBuild($v.o, $v.k, $v.f, $v.t).word", o=old, k=kind, f=f, t=line)      # noqa: E731
+        line = "Unfortunately 1,200 men had a heart attack, about 46% of three."
+        self.assertEqual(word(line, "words", text="Heart attack"), "attack")
+        self.assertEqual(word(line, "words", text="so sad"), "Unfortunately")
+        self.assertEqual(word(line, "number", value="1200"), "1,200")
+        self.assertEqual(word(line, "number", value="46", unit="%"), "46")
+        self.assertEqual(word(line, "number", value="3"), "three")
+        self.assertEqual(word("Maybe twenty-five people.", "number", value="25"), "twenty-five")
+        self.assertEqual(word(line, "number", value="9"), "Unfortunately")
+        self.assertEqual(word(line, "number", old={**V, "word": "men"}, value="46"), "46")                 # a new number
+        self.assertEqual(word(line, "number", old={"kind": "number", "word": "men"}, value="46"), "men")   # the word she picked stays
+        self.assertEqual(word(line, "picture", old={**V, "word": "men"}, subject="x"), "men")
+
+    def test_a_restart_gives_the_drawing_a_new_job(self):
+        got = js("vzSettle($v.s, $v.d); return $v.s[0].visual", s=[{"visual": {**V, "_job": "old"}}], d={"old": {"job": "new"}})
+        self.assertEqual(got, {**V, "_job": "new"})
+        done = {"old": {"job": "new"}, "new": {"visual": {**V, "file": "assets/visuals/a.png"}}}             # and an undo after it
+        self.assertEqual(js("vzSettle($v.s, $v.d); return $v.s[0].visual", s=[{"visual": {**V, "_job": "old"}}], d=done)["file"],
+                         "assets/visuals/a.png")
+
     def test_why_it_failed(self):
         why = lambda *log, **j: js("return vzWhy($v.j)", j={"log": log, **j})         # noqa: E731
         self.assertEqual(why("[pictures] 'a pill' try 1: the picture model sees a gem - not used, it shows something else", "No picture: see the lines above."),
                          "it shows something else")
         self.assertEqual(why("[pictures] no picture of 'a pill': ComfyUI is switched off"), "ComfyUI is switched off")
         self.assertIn("stopped", why(stopped=True))
-        self.assertIn("Details", why("Traceback"))
+        self.assertEqual(why("Traceback"), "something went wrong. Try again")
+        self.assertEqual(why("[pictures] 'a pill' try 2: the picture model sees a dot - not used, it can't be read small"),
+                         "it was too hard to recognise at that size. Try something simpler")
+        self.assertEqual(why("[pictures] 'a pill' try 2: the picture model sees a dog - not used, it doesn't suit the sentence"),
+                         "it didn't match what she says")
 
     def test_the_cost_hint_sees_a_changed_picture(self):
         same = "const a = vtPicture({shots: $v.a}), b = vtPicture({shots: $v.b}); return a === b"
