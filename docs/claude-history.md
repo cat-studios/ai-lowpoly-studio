@@ -4819,3 +4819,7 @@ and it looks cheap".
   Also: "over two million" is fine for 2.3 million (within a quarter, on the right side; so is "almost three million"), numbers in names (J1119−1137, COVID-19) don't count, a pure question is never
   rewritten, "... Myth! ..." inside one line turns the claim before it round, and `[hold: small object]` is dropped. Its example in `STORY_RULES` is now `<that object's name>`: the only
   change in the prompts of kinds without a facts page (102 cases, 807 prompts; 255 have that sentence, the rest is the same). Five linked scripts once more: none broke, 25 claims, none contradicted, no line changed.
+- **In production** (f099a1e, 2026-12-17, five test videos): `pictures`, `board`, `stage` show everything at its word, counting included, no face covered, all four drawings right the first time
+  (488 / 286 / 248 s); one shot redone with `--redo-shots` kept its picture; a video written from the Wikipedia page Flamingo (script 44 s beside a render, 4 claims, none contradicted); post
+  texts fit and tell no ending. Sound -14.3 to -14.9 LUFS. Seen, not changed: `[+name enter]` of a CO-STAR is dropped in 199 of the 240 real videos that ask for it (she stands there from the
+  start); the check's "HTTPError" is "prediction aborted, token repeat limit reached" where Ollama gave a reason (16 times).
