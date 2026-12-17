@@ -142,6 +142,22 @@ class Redo(unittest.TestCase):
         self.run_it()                                          # two kinds of frames: never taken for this picture
         self.assertEqual(self.frames(), [{"medium run 3"}, {"wide run 3"}, {"waist run 3"}])
 
+    def test_a_stopped_render_in_her_room_starts_again_when_her_shelf_changed(self):
+        """Carrying on after another video added a souvenir would show her shelf two ways in one video. A finished
+        render is reused all the same (a caption fix)."""
+        room = {"home": True, "props": [{"kind": "bed"}, {"kind": "souv_cup", "souvenir": True}]}
+        with mock.patch.object(R, "embed_set", lambda e: e.update(set_recipe=json.loads(json.dumps(room)))):
+            self.stop_after = 5
+            self.run_it()
+            self.stop_after = None
+            room["props"].append({"kind": "souv_crown", "souvenir": True})
+            self.run_it()
+            self.assertEqual(self.frames(), [{"medium run 2"}, {"wide run 2"}, {"waist run 2"}])
+            room["props"].append({"kind": "souv_hat", "souvenir": True})
+            self.ep["captions"] = {"group": 1}
+            self.run_it()
+            self.assertEqual(self.runs, 2)
+
     def test_a_stopped_render_still_carries_on(self):
         self.stop_after = 5
         self.assertIs(self.run_it(), KeyboardInterrupt)

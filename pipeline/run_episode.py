@@ -149,13 +149,37 @@ def _drop_take(take):
         f.unlink(missing_ok=True)
 
 
+def _move(src, dst):
+    """src -> dst. Windows refuses while another process has dst open: tried again for a second; when that other
+    process had already put a whole file there, that one is used."""
+    for k in range(20):
+        try:
+            return src.replace(dst)
+        except PermissionError:
+            if k < 19:
+                time.sleep(0.05)
+            elif dst.exists() and dst.stat().st_size:
+                return _unlink(src)
+            else:
+                raise
+
+
+def _unlink(p):
+    """Delete p; one another process keeps open stays (only takes already in the cache are deleted this way)."""
+    for k in range(20):
+        try:
+            return p.unlink(missing_ok=True)
+        except PermissionError:
+            time.sleep(0.05)
+
+
 def _keep_take(take, raw):
     """A finished take gets its name in the cache, its word times first: a raw that's there is a whole one."""
     if not take.exists() or not take.stat().st_size:
         raise RuntimeError("the voice engine gave no sound")
     if _words_of(take).exists():
-        _words_of(take).replace(_words_of(raw))
-    take.replace(raw)
+        _move(_words_of(take), _words_of(raw))
+    _move(take, raw)
 
 
 def _has_raw(raw, engine):
@@ -375,7 +399,7 @@ def tts(text, out_wav, voice, ffmpeg, cache_dir):
                         "-af", af + ",silenceremove=start_periods=1:start_threshold=-50dB,"
                         "loudnorm=I=-14:TP=-1.5,aresample=44100",
                         "-ac", "1", str(part)], check=True)
-        part.replace(cached)
+        _move(part, cached)
         words_raw = Path(str(raw) + ".words.json")
         words_out = cached.with_suffix(".words.json")
         words_out.unlink(missing_ok=True)
@@ -387,8 +411,8 @@ def tts(text, out_wav, voice, ffmpeg, cache_dir):
                                                  for w in ws]), encoding="utf-8")
             except Exception:
                 pass
-            words_raw.unlink(missing_ok=True)
-        raw.unlink(missing_ok=True)
+            _unlink(words_raw)
+        _unlink(raw)
     shutil.copyfile(cached, out_wav)
     out_words = Path(out_wav).with_suffix(".words.json")
     if cached.with_suffix(".words.json").exists():
@@ -828,10 +852,10 @@ def _anim_files(data, code):
     return out
 
 
-def _steady(rec):
+def _steady(rec, on=True):
     """A place without what her room adds by itself (home.py: a souvenir after every video, the season's things): a
     caption fix on a video set there still reuses its frames. What's left - her furniture - counts."""
-    if not isinstance(rec, dict) or not rec.get("home"):
+    if not on or not isinstance(rec, dict) or not rec.get("home"):
         return rec
     rec = {k: v for k, v in rec.items() if k not in ("souvenirs", "season")}
     rec["props"] = [p for p in rec.get("props") or [] if not (p.get("souvenir") or p.get("season"))]
@@ -840,14 +864,14 @@ def _steady(rec):
     return rec
 
 
-def picture_key(ep):
-    """The fingerprint of the 3D render: the resolved episode minus sound/text-only fields, the places it goes to, the
+def picture_key(ep, steady=True):
+    """steady=False: her room exactly as it is now (to carry on a stopped render: never two shelves in one video). The fingerprint of the 3D render: the resolved episode minus sound/text-only fields, the places it goes to, the
     Blender code, its made animations + effect overrides, and every file the episode points to (path, date, size)."""
     data = picture_data(ep)
     if several(ep):                                   # ep has only its own place in it, not the others
         with contextlib.redirect_stdout(io.StringIO()):
-            data["_places"] = {sid: _steady(place_recipe(ep, sid)) for sid in {sid for sid, _ in segments(ep)}}
-    data["set_recipe"] = _steady(data.get("set_recipe"))
+            data["_places"] = {sid: _steady(place_recipe(ep, sid), steady) for sid in {sid for sid, _ in segments(ep)}}
+    data["set_recipe"] = _steady(data.get("set_recipe"), steady)
     # (when a prop was made isn't in the picture: propgen.fix_def stamps a new "created" at every render)
     text = re.sub(r'"created": [0-9.e+-]+(, )?', "", json.dumps(data, sort_keys=True, default=str))
     h = hashlib.sha1(text.encode("utf-8"))
@@ -3749,9 +3773,9 @@ def main():
         key_file.unlink(missing_ok=True)          # a render that fails half-way never leaves a matching key
         # 🔁 an interrupted render of this same picture (a reboot, a stop): its frames are kept and Blender renders
         # only the missing ones (partial.key = the picture being rendered; a scene that finished has done.key)
-        part_file = build / "partial.key"
+        part_file, wkey = build / "partial.key", picture_key(ep, steady=False)    # (her shelf as it is right now)
         resume = (not args.full_render and not redo and not ep.get("_no_render") and part_file.exists()
-                  and part_file.read_text(encoding="utf-8").strip() == pkey)
+                  and part_file.read_text(encoding="utf-8").strip() == wkey)
         if not kept:
             redo_file.unlink(missing_ok=True)
         if patch:                                     # only these shots' frames are gone: Blender draws what's missing
@@ -3767,7 +3791,7 @@ def main():
                 old.unlink(missing_ok=True)
             if not ep.get("_no_render"):
                 build.mkdir(parents=True, exist_ok=True)
-                part_file.write_text(pkey, encoding="utf-8")
+                part_file.write_text(wkey, encoding="utf-8")
         ep["_resume_frames"] = resume
         multi = several(ep)
         print("Rendering in Blender..." + (f" ({len(segs)} scenes: {' -> '.join(s for s, _ in segs)})" if multi else ""))
@@ -3780,7 +3804,7 @@ def main():
             seg_json.write_text(json.dumps(sub, indent=2), encoding="utf-8")
             seg_frames = seg_dir / "frames" if len(segs) > 1 else frames_dir      # (one place: nothing to join)
             done_file = seg_dir / "done.key"
-            if multi and resume and done_file.exists() and done_file.read_text(encoding="utf-8").strip() == pkey \
+            if multi and resume and done_file.exists() and done_file.read_text(encoding="utf-8").strip() == wkey \
                     and (seg_dir / "timing.json").exists():
                 tm = json.loads((seg_dir / "timing.json").read_text(encoding="utf-8-sig"))   # finished before the stop
                 for k, i in enumerate(idxs):
@@ -3824,7 +3848,7 @@ def main():
             for f in sorted(seg_frames.glob("f_*.png")) if seg_frames != frames_dir else ():    # renumber into one continuous sequence
                 n = int(f.stem[2:])
                 f.replace(frames_dir / f"f_{offset + n:04d}.png")
-            done_file.write_text(pkey, encoding="utf-8")         # 🔁 this scene is finished (kept on a resume)
+            done_file.write_text(wkey, encoding="utf-8")         # 🔁 this scene is finished (kept on a resume)
             for k, i in enumerate(idxs):
                 merged["shots"][i] = {"f0": tm["shots"][k]["f0"] + offset, "n": tm["shots"][k]["n"], "set": sid,
                                       "scene": gi, "lf0": tm["shots"][k]["f0"]}   # where it is in scene<gi>/scene.blend

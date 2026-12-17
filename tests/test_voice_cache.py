@@ -95,6 +95,37 @@ class VoiceCache(unittest.TestCase):
             self.assertEqual(len(got), 1)
 
 
+class FileInUse(unittest.TestCase):
+    """Windows won't replace or delete a file another process has open (a render reading a take while a voice test
+    makes the same line)."""
+    def test_busy_for_a_moment(self):
+        with tempfile.TemporaryDirectory() as d:
+            src, dst = Path(d) / "a", Path(d) / "b"
+            src.write_text("new")
+            real, busy = Path.replace, [PermissionError(), PermissionError()]
+            def replace(self, target):
+                if busy:
+                    raise busy.pop()
+                return real(self, target)
+            with mock.patch.object(Path, "replace", replace), mock.patch.object(R.time, "sleep"):
+                R._move(src, dst)
+            self.assertEqual((dst.read_text(), src.exists()), ("new", False))
+
+    def test_another_process_made_it_already(self):
+        with tempfile.TemporaryDirectory() as d:
+            src, dst = Path(d) / "a", Path(d) / "b"
+            src.write_text("mine")
+            dst.write_text("theirs")
+            with mock.patch.object(Path, "replace", side_effect=PermissionError), \
+                    mock.patch.object(Path, "unlink", side_effect=PermissionError), mock.patch.object(R.time, "sleep"):
+                R._move(src, dst)                                  # no error: theirs is a whole take
+                R._unlink(dst)                                     # a leftover is harmless
+            self.assertEqual(dst.read_text(), "theirs")
+            dst.unlink()
+            with mock.patch.object(Path, "replace", side_effect=PermissionError), mock.patch.object(R.time, "sleep"):
+                self.assertRaises(PermissionError, R._move, src, dst)    # nothing there: it is an error
+
+
 class TwoAtOnce(unittest.TestCase):
     def batch(self, folder, text, meanwhile=None):
         """One local batch; its engine "speaks" what its job file says, after `meanwhile` ran."""
