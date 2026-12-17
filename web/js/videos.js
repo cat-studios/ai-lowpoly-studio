@@ -911,6 +911,7 @@ async function editorPage(id, root, preset) {
   const fixBody = (i) => {
     const s = ep.shots[i], bad = tlIssues(i), on = (s.events || []).map((e, k) => [e, k]);
     return `${bad.length ? `<div class="check-list" style="margin-bottom:8px">${bad.map((x) => `<div class="check-item ${x.level}">${x.level === "warn" ? "⚠️" : "ℹ️"} ${esc(x.what)}${x.fix ? `<div class="muted small">→ ${esc(x.fix)}</div>` : ""}</div>`).join("")}</div>` : ""}
+        ${VZ.html(i)}
         ${shotRow(s, i)}
         <div class="row" data-i="${i}">
           <label>Face<select data-act="shot" data-k="expression">${options(keysOf(cat().expressions), s.expression || "neutral")}</select></label>
@@ -924,9 +925,15 @@ async function editorPage(id, root, preset) {
   };
   const bindFix = (root, i, after) => {
     const s = ep.shots[i];
-    root.onchange = (e) => { e.stopPropagation(); if (e.target.dataset.act === "shot") { shotChange(e.target); if (after) after(); } };
+    root.onchange = (e) => {
+      e.stopPropagation();
+      if (e.target.dataset.vz) return VZ.pick(i, e.target);
+      if (e.target.dataset.act === "shot") { shotChange(e.target); if (after) after(); else VZ.paint(); }
+    };
     root.oninput = (e) => { e.stopPropagation(); if (e.target.dataset.act === "shot" && e.target.dataset.k === "line") shotChange(e.target); };
     root.onclick = (e) => {
+      const z = e.target.closest("button[data-vz]");
+      if (z) return VZ.click(i, z);
       const b = e.target.closest("[data-ev]");
       if (!b) return;
       s.events.splice(+b.dataset.ev, 1);
@@ -936,6 +943,7 @@ async function editorPage(id, root, preset) {
       $$("[data-ev]", root).forEach((x) => { if (+x.dataset.ev > +b.dataset.ev) x.dataset.ev = +x.dataset.ev - 1; });
       b.removeAttribute("data-ev");
     };
+    VZ.paint();
   };
   const openShotFix = (i, m) => {
     const s = ep.shots[i];
@@ -944,7 +952,8 @@ async function editorPage(id, root, preset) {
       title: `Shot ${i + 1}`, wide: true, body: fixBody(i),
       buttons: [{ label: "🗑 Delete this shot", left: true, danger: true, onClick: async () => {
           if (!(await uiConfirm(`Delete shot ${i + 1}${s.line ? ` (“${s.line.slice(0, 50)}”)` : ""}?`, { title: "Delete shot", ok: "🗑 Delete", danger: true }))) return false;
-          ep.shots.splice(ep.shots.indexOf(s), 1);
+          VT.push();
+          vzKeep(ep.shots, () => { ep.shots.splice(ep.shots.indexOf(s), 1); });
         } },
         { label: "Done", primary: true }],
       onOpen: (pm) => bindFix($(".modal-body", pm), i),
@@ -960,6 +969,7 @@ async function editorPage(id, root, preset) {
       : "🎬 <b>Full re-render</b>: the shots changed, so every frame is drawn again (as long as the first render). The video being replaced is kept in output/previous/.";
   };
   let VT = null;
+  const VZ = visualPanel({ ep, root, redraw: () => draw(root), undoPoint: () => VT.push(), cost: () => showCost(root) });
   const SP = scriptPanel({ ep, root, isNew, topic, save: () => save(), id: () => id, redraw: () => draw(root), undoPoint: (withScript) => VT && VT.push(withScript),
     directed: () => {                     // new shots: the old render's times no longer belong to them
       for (const k of Object.keys(TL)) delete TL[k];
@@ -972,14 +982,16 @@ async function editorPage(id, root, preset) {
     else {
       VT = veTimeline({ ep, TL, tile, fixBody, bindFix, issues: tlIssues, main: mainId(ep), runs, openShotFix, get id() { return id; },
         panels: VE_PANELS, panel: ep.shots.length ? "clip" : "script", panelHtml: (k) => DRAW[k](),
-        panelBind: (k, box) => { if (k === "script") SP.bind(box); }, save: () => save(), changed: () => showCost(m) });
+        panelBind: (k, box) => { if (k === "script") SP.bind(box); }, save: () => save(), changed: () => showCost(m),
+        pictures: VZ.choose });
       VT.mount(m, $("#ve-body", m));
     }
     showCost(m);
   };
 
   const save = async () => {                // `_tl` = the timeline's timing, never saved
-    const clean = { ...ep, shots: ep.shots.map(({ _tl, ...s }) => s) };
+    VZ.settle();
+    const clean = { ...ep, shots: ep.shots.map(({ _tl, ...s }) => (s.visual ? { ...s, visual: vzBare(s.visual) } : s)) };
     if (!id) {                              // a new video: its own file from now on (title + a short stamp)
       id = episodeId(ep.title);
       await api("PUT", `/api/episodes/${id}`, clean);
@@ -1053,6 +1065,7 @@ async function editorPage(id, root, preset) {
     watchJob(job, $("#ve-job", m), async (j) => {
       toast(j.status === "done" ? "Video ready ✓" : "Render failed - Details shows why", j.status !== "done");
       if (j.status === "done" && document.body.contains(m) && location.hash.endsWith(encodeURIComponent(id))) {
+        await VZ.fromDisk(id);
         await VT.reload("");                // the new render in the player
         state();
       }

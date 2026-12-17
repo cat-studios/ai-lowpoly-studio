@@ -15,6 +15,7 @@ import catalog
 import llm
 import settings as S
 import templates
+import visuals
 
 import server as SV
 
@@ -272,6 +273,13 @@ def handle(h, method, parts):
                                         v["set"], None, ep.get("cast"), title=ep.get("title") or "",
                                         **templates.pacing(ep.get("template")),
                                         simple=bool(ep.get("simple", (S.load_settings().get("story") or {}).get("simple", True))))
+                had = {}                              # the pictures stay with their sentences (as vzCarry in web/js/visuals.js)
+                for a, _, text in visuals.lines(src["shots"]):
+                    had.setdefault(" ".join(text.split()), []).append(src["shots"][a].get("visual"))
+                for a, _, text in visuals.lines(res["shots"]):
+                    kept = had.get(" ".join(text.split()))
+                    if kept and (visual := kept.pop(0)):
+                        res["shots"][a]["visual"] = dict(visual)
                 ep.update(set=v["set"], start=res["start"], shots=res["shots"])
                 ep["cast"] = {**(ep.get("cast") or {}), **(res.get("cast") or {})}
                 what.append(catalog.all_sets()[v["set"]].get("name", v["set"]))

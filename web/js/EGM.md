@@ -60,6 +60,12 @@ Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.h
 - `pickActor`, `pickImportedModel` (both read `GET /api/actors`).
 - `speakersOf`, `mainId`, `langName`. [editors.js]
 
+### Pictures on cue (`visuals.js`)
+
+- **Plain functions on shots** (run in Node by `tests/test_visuals_js.py`): `vzRuns` (the sentences), `vzKeep(shots, op)` (cut, move, join: each picture goes with its word), `vzCarry(from, to)` (by the line's text), `vzSettle(shots, done)` (finished drawings), `vzBuild` (the Change popup), `vzBare` (what is saved). [visuals.js]
+- `visualPanel(o)` is the block in every clip's panel (`html`, `paint`, `click`, `pick`) and the Choose pictures button (`choose`). Routes: `POST /api/visuals/choose|draw|upload`, `/visualimg/`. [visuals.js:visualPanel]
+- `shot.visual` sits on the first beat of its sentence. `visual._job` marks the one that waits for a drawing, so a result never lands on another or a newer picture. `_job` and `_fail` are never saved. [visuals.js:vzSettle,vzBare]
+
 ### Pages
 
 | Page | Functions | Main routes |
@@ -120,4 +126,4 @@ Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.h
 python -m unittest discover tests
 ```
 
-There is no JS test runner. Check pages in the dev preview servers (`studio-dev` on :8766 in `.claude/launch.json`).
+There is no JS test runner; `tests/test_visuals_js.py` runs the plain functions of `visuals.js` in Node when it is there. Check pages in the dev preview servers (`studio-dev` on :8766 in `.claude/launch.json`).
