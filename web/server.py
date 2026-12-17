@@ -1150,6 +1150,7 @@ def main():
             time.sleep(1)
     import studiotrace
     studiotrace.prune()                              # the 🔎 Logs page's own files, older than 30 days
+    logs.prune()                                     # server-*.log, older than 90 days
     import update_web
     update_web.remember(ROOT)                        # ⬇ Update: tells new files from the version that's running
     logs.event(f"server started on {host}:{args.port} (logs in {logs.LOGS})")

@@ -15,11 +15,13 @@ they were checked), "wallpaper" (the cover picture, as a Zipline link), "gif" (t
 CLI: python pipeline/igreply.py [run | check | words | forget <username>]
 Records are forgotten after KEEP_DAYS (90) - docs/privacy.html promises that.
 """
+import hashlib
 import http.client
 import json
 import random
 import re
 import sys
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -93,14 +95,16 @@ def retry_failed(now=None):
     """🔁 Retry failed DMs: keyword comments whose DM failed (not the too-old ones) get their tries back, so the next
     check sends them again (their public reply isn't repeated). -> how many."""
     now = time.time() if now is None else now
-    db = load()
     n = 0
-    for r in (db.get("replied") or {}).values():
-        if not r.get("ok") and r.get("why") != "older than 7 days" and now - (r.get("at") or 0) < DM_DAYS * 86400:
-            r["tries"] = 0
-            n += 1
-    if n:
-        save(db, now=now)
+    with _LOCK:
+        db = load()
+        for r in (db.get("replied") or {}).values():
+            if not r.get("ok") and r.get("why") != "older than 7 days" and now - (r.get("at") or 0) < DM_DAYS * 86400:
+                r["tries"] = 0
+                r.pop("maybe", None)
+                n += 1
+        if n:
+            save(db, now=now)
     return n
 
 
@@ -265,6 +269,9 @@ def says_word(text, word):
 
 
 # ----------------------------------------------------------------------------- the store
+_LOCK = threading.RLock()    # read + change + save in one go (a run, `forget` and "retry" come from different threads)
+
+
 def load():
     return S.read_json(STORE, {"replied": {}, "runs": []}, must=True)     # never "empty": everyone would be answered again
 
@@ -278,20 +285,46 @@ def save(db, now=None):
     db["runs"] = db.get("runs", [])[-50:]
     db["replied"] = {cid: r for cid, r in (db.get("replied") or {}).items()
                      if now - float(r.get("at") or now) <= KEEP_DAYS * 86400}
+    if db.get("done"):
+        db["done"] = {h: at for h, at in db["done"].items() if now - at <= KEEP_DAYS * 86400}
     S.write_json(STORE, db)
 
 
+def _mark(cid):
+    """What stays of a forgotten person's comment: this one-way mark of its number, so it isn't answered again."""
+    return hashlib.sha256(str(cid).encode()).hexdigest()[:24]
+
+
+def _note(cid, rec, new=False):
+    """Writes one comment's record at once, on top of what's on disk now. One that went meanwhile (`forget` during the
+    run) stays away."""
+    with _LOCK:
+        db = load()
+        if new or cid in db.setdefault("replied", {}):
+            db["replied"][cid] = rec
+            save(db)
+
+
+def _run_done(summary):
+    with _LOCK:
+        db = load()
+        db.setdefault("runs", []).append(summary)
+        save(db)
+
+
 def forget(username):
-    """A person asked to be deleted (privacy policy): every record with their username goes. -> how many."""
+    """A person asked to be deleted (privacy policy): every record with their username goes, also during a run. Only a
+    mark without a name stays (_mark), KEEP_DAYS at most. -> how many."""
     who = str(username or "").strip().lstrip("@").lower()
     if not who:
         return 0
-    db = load()
-    keep = {cid: r for cid, r in (db.get("replied") or {}).items() if str(r.get("user") or "").lower() != who}
-    gone = len(db.get("replied") or {}) - len(keep)
-    db["replied"] = keep
-    save(db)
-    return gone
+    with _LOCK:
+        db = load()
+        gone = [cid for cid, r in (db.get("replied") or {}).items() if str(r.get("user") or "").lower() == who]
+        for cid in gone:
+            db.setdefault("done", {})[_mark(cid)] = float(db["replied"].pop(cid).get("at") or time.time())
+        save(db)
+    return len(gone)
 
 
 # ----------------------------------------------------------------------------- videos with keywords
@@ -432,7 +465,9 @@ def _ts(s):
 
 
 def run_once(log=print, dry=False, now=None):
-    """Read the comments of recent posts and answer the keyword ones. Returns a summary dict (also stored)."""
+    """Read the comments of recent posts and answer the keyword ones. Returns a summary dict (also stored). Every DM and
+    every public reply is written down BEFORE it's sent: a lost answer or a killed run counts as "maybe sent" and is
+    never sent again by itself (🔁 Retry failed DMs does, without a second public reply). No names in logs or errors."""
     c = cfg()
     token, uid = creds(c)
     summary = {"at": time.time(), "posts": 0, "comments": 0, "replied": 0, "errors": [], "unseen": 0}
@@ -441,12 +476,10 @@ def run_once(log=print, dry=False, now=None):
         return summary
     now = now or time.time()
     vids = videos_with_cta()
-    db = load()
-    replied = db.setdefault("replied", {})
+    load()                                       # a damaged list stops the run here, before anything is sent
     if not vids:
         summary["note"] = "no rendered video asks for a keyword yet"
-        db.setdefault("runs", []).append(summary)
-        save(db)
+        _run_done(summary)
         return summary
     import stats
     linked = {v.get("ig_id"): k for k, v in stats.load().get("videos", {}).items() if v.get("ig_id")}
@@ -459,8 +492,7 @@ def run_once(log=print, dry=False, now=None):
         posts = posts.get("data") or []
     except IgError as exc:
         summary["errors"].append(str(exc))
-        db.setdefault("runs", []).append(summary)
-        save(db)
+        _run_done(summary)
         return summary
     for post in posts:
         if now - _ts(post.get("timestamp")) > POST_DAYS * 86400:
@@ -488,12 +520,15 @@ def run_once(log=print, dry=False, now=None):
             who = str(cm.get("username") or (cm.get("from") or {}).get("username") or "").lower()
             if not cid or (me and who == me) or not says_word(cm.get("text"), cta["word"]):
                 continue
-            before = replied.get(cid)
-            if before and (before.get("ok") or before.get("why") == "older than 7 days"
-                           or before.get("tries", 1) >= DM_TRIES):
-                continue                                    # answered (or given up): never twice
+            db = load()
+            before = (db.get("replied") or {}).get(cid)
+            if _mark(cid) in (db.get("done") or {}) or before and (
+                    before.get("ok") or before.get("maybe") or before.get("why") == "older than 7 days"
+                    or before.get("tries", 1) >= DM_TRIES):
+                continue                                    # answered (or given up, or forgotten): never twice
             if now - _ts(cm.get("timestamp")) > DM_DAYS * 86400:
-                replied[cid] = {"at": now, "video": key, "user": who, "ok": False, "why": "older than 7 days"}
+                if not dry:
+                    _note(cid, {"at": now, "video": key, "user": who, "ok": False, "why": "older than 7 days"}, new=True)
                 continue
             if sent >= MAX_PER_RUN:
                 break
@@ -503,33 +538,35 @@ def run_once(log=print, dry=False, now=None):
             if before and before.get("public"):
                 rec["public"] = True                        # a retried DM: the public reply is already there
             if dry:
-                log(f"[reply] would answer @{who} on {key}: {msg[:80]!r}")
+                log(f"[reply] would answer a comment on {key}: {msg[:80]!r}")
                 continue
+            rec.update(ok=False, dm=False, maybe=True, why="no clear answer - it may have been sent")
+            _note(cid, rec, new=True)
             try:
                 _json_call(f"{dm_path(token, uid)}/messages", token,
                            {"recipient": {"comment_id": cid}, "message": {"text": msg[:1000]}})
-                rec["dm"] = True
+                rec.update(ok=True, dm=True, maybe=False, why="")
             except IgError as exc:
-                rec["dm"], rec["why"] = False, str(exc)
-                summary["errors"].append(f"DM to @{who}: {exc}")
+                rec.update(maybe=exc.lost, why=str(exc))
+                summary["errors"].append(f"a DM for {key}: {exc}")
             if public_on and not rec.get("public"):
+                rec["public"] = True                        # (written down first, as the DM)
+                _note(cid, rec)
                 try:
                     _call("POST", f"{cid}/replies", token, message=random.choice(PUBLIC))
-                    rec["public"] = True
                 except IgError as exc:
-                    rec["public"] = False
-                    summary["errors"].append(f"reply to @{who}: {exc}")
-            rec["ok"] = bool(rec.get("dm"))
-            replied[cid] = rec
+                    rec["public"] = exc.lost
+                    summary["errors"].append(f"a public reply on {key}: {exc}")
+            _note(cid, rec)
             sent += 1
             summary["replied"] += 1
-            log(f"[reply] @{who} said {cta['word']} on {key}: " + ("DM sent" if rec["dm"] else "DM failed")
+            log(f"[reply] a comment on {key} said {cta['word']}: "
+                + ("DM sent" if rec["dm"] else "DM maybe sent" if rec["maybe"] else "DM failed")
                 + (", public reply" if rec.get("public") else ""))
             time.sleep(GAP)
     summary["errors"] = summary["errors"][:10]
     if not dry:
-        db.setdefault("runs", []).append(summary)
-        save(db)
+        _run_done(summary)
     return summary
 
 
