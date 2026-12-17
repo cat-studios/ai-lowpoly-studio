@@ -381,6 +381,35 @@ def particles_for(text):
     return [fx for fx, words in catalog.PARTICLE_WORDS.items() if any(re.search(rf"\b{re.escape(w)}\b", t) for w in words)]
 
 
+_NOW = r"(?:(?:is|are|was|were|just|suddenly|still|already|really|literally|even|actually|all|now)\s+)*"
+_IT = (r"\bit(?:'s|\s+is|\s+was)\s+" + _NOW + r"{0}ing\b|\bit\s+" + _NOW + r"(?:{0}s|(?:keeps?|starts?|started|begins?|began)\s+(?:{0}ing|to {0}))\b|"
+       r"\bwhy(?:'s| is) it " + _NOW + r"{0}ing\b")
+_FALLS = (r"(?:fall(?:s|ing)?|fell|fl(?:y|ies|ew|ying)|float(?:s|ed|ing)?|drift(?:s|ed|ing)?|swirl(?:s|ed|ing)?|rain(?:s|ed|ing)? down|"
+          r"pour(?:s|ed|ing)?|explod(?:es?|ed|ing)|burst(?:s|ing)?|everywhere|all (?:over|around))\b")
+# effect -> a line that says it's happening right now. Story mode's only weather without a bracket (the user, 2026-12-17:
+# "keep only the clear ones, like snow when she says it's snowing"; "right off the bat" let bats fly)
+WEATHER_SAID = {fx: re.compile(rx, re.I) for fx, rx in {
+    "rain": _IT.format("(?:rain|pour)") + rf"|\brain\s+{_NOW}{_FALLS}|"
+            r"\b(?:standing|stand|walk|walking|sitting|sit|dancing|dance|running|run|out|here|soaked|wet) (?:out )?in the (?:pouring )?rain\b",
+    "snow": _IT.format("snow") + rf"|\bsnow(?:flakes)?\s+{_NOW}(?:{_FALLS}|piles up\b)|\bfalling snow\b|"
+            r"\b(?:standing|stand|walk|walking|sitting|sit|dancing|dance|running|run|out|here) (?:out )?in the (?:falling )?snow\b",
+    "bolts": rf"\blightning\s+{_NOW}(?:strikes?|struck|striking|flash(?:es|ed|ing)?|hits?)\b|"
+             rf"\bthunder\s+{_NOW}(?:rumbl|roar|crack|clap|boom)\w*",
+    "leaves": rf"(?<!\bthat )(?<!\bit )(?<!\bthis )(?<!\bwhich )\bleaves\s+{_NOW}{_FALLS}|\bfalling leaves\b",
+    "stars": rf"\bstars\s+{_NOW}(?:come out|coming out|came out|out tonight|twinkl\w+)\b",
+    **{fx: rf"\b(?:{word})\s+{_NOW}{_FALLS}" for fx, word in {
+        "confetti": "confetti", "petals": "petals|blossoms", "sparkles": "sparkles|glitter", "embers": "embers", "bubbles": "bubbles",
+        "fireflies": "fireflies", "hearts": "hearts", "bats": "bats"}.items()}}.items()}
+NOT_NOW = re.compile(r"\b(?:if|when|whenever|why|how|every time|each time|once|until|till|never|not|no|\w+n't|could|would|might|may|can|"
+                     r"will|about|going|like|as|imagine|pretend|unless|before|after)\b[^.!?;]*$", re.I)
+
+
+def weather_said(line):
+    """The effects a whole script line says are happening ("it's snowing", "confetti flies everywhere")."""
+    line = str(line or "").replace("\u2019", "'")
+    return [fx for fx, rx in WEATHER_SAID.items() if any(not NOT_NOW.search(line[:m.start()]) for m in rx.finditer(line))]
+
+
 MOVE_VERBS = re.compile(r"\b(fell|fall(?:ing)?|landed|land(?:ing)?|dove|dived|diving|jumped|jump(?:ing)? into|flew|"
                         r"sank|sink(?:ing)?|teleported|crashed|ended up|arrived|"
                         r"woke up|went|go(?:ing)? to|now i'?m (?:in|on|at))\b", re.I)
