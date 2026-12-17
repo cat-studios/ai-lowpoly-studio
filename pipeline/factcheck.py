@@ -169,8 +169,8 @@ NOT_A_SUBJECT_PAGE = re.compile(r"\b(?:is|was) an? (?:\d{4} )?(?:[\w-]+ ){0,7}(?
                                 r"book|comic|manga|anime|rapper|singer|actor|actress|company|brand)\b", re.I)
 
 
-def article(search, claim=""):
-    """(url, text) of the Wikipedia article about the claim's subject - the parts about the claim -, or (None, "").
+def article(search, claim="", whole=False):
+    """(url, text) of the Wikipedia article about the claim's subject - the parts about the claim, or all of it -, or (None, "").
     The first of the top hits whose TITLE shares a word with the claim (the model's search words first, then the
     claim itself): "honey shelf life" once led to an actress who starred in a film called Honey."""
     want = _keywords(claim or search)
@@ -183,7 +183,7 @@ def article(search, claim=""):
                 continue                          # a TV show / film / album named like the subject
             text = relevant(full, claim or search)
             if want & _keywords(text):            # an article about something else is no source at all
-                return "https://en.wikipedia.org/wiki/" + urllib.parse.quote(title.replace(" ", "_")), text
+                return "https://en.wikipedia.org/wiki/" + urllib.parse.quote(title.replace(" ", "_")), full if whole else text
     return None, ""
 
 
