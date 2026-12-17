@@ -4698,7 +4698,12 @@ and it looks cheap".
 ## After a hug they step back (2026-12-17, `tests/test_after_hug.py`; built scenes and stills, no production render)
 - A hug walked the guest in to 0.31 m and nothing walked them out: a generic guest's big head stood in her face until they left.
 - `blender_cast.off_her`: in the first half second after the hug one step back, facing her, to 0.75 m (x their size when bigger than 1), towards
-  where they stood before if that's on the same side. Not when the video ends, their next event starts right then, or the spot is taken.
+  where they stood before if that's on the same side. Not when the video ends, their next event starts right then, or every way is blocked.
+- It tried two directions only, so a desk or a picture's board kept the head in her face. Now it turns further (up to 1.3 rad) from the way
+  they came; in front of a picture or hidden behind her only when
+  nothing else is free (two production videos still do: a thing stands on their side of her), never right in front of her. Built in 14 ready places, 4 marks each:
+  stayed close in 4 of 56, and in 7 of 16 with a picture on the board (classroom, office, lab, stage); now never. From mark `left` they do
+  stand under the board: its picture and her face are both still seen.
 - A guest's hug ended with the first beat of her line while her arms stayed round them: now it lasts as long as hers.
 - Nine guests (generic, rigged, imported): heads apart after 0.2 s, arms after 0.4 s, then 0.1-0.5 m between them; at most 6.4 cm a frame.
 - Left: co-stars stay at 0.31 m too, but only arms and hair touch there. She keeps standing still beside them (`PRESSED`, her side of the dance isn't told).
