@@ -1,6 +1,8 @@
 """A co-star the script brings on ("[+rosie enter]") is away until then and walks in (2026-12-17): the step was dropped, so
 they stood beside her from the first frame.
 python -m unittest discover tests"""
+import ast
+import math
 import sys
 import unittest
 from pathlib import Path
@@ -8,6 +10,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 for p in (ROOT / "pipeline", ROOT / "web"):
     sys.path.insert(0, str(p))
+sys.path.insert(0, str(ROOT / "tests"))
+from test_after_hug import Vec as V3  # noqa: E402
 import autodirect  # noqa: E402
 import direct_places as DP  # noqa: E402
 import run_episode as R  # noqa: E402
@@ -63,6 +67,20 @@ class Directed(unittest.TestCase):
         self.assertNotIn("talk_to", sh[0])
         self.assertNotIn("both", sh[0])
 
+    def test_a_model_beside_her_hides_nobody(self):              # (how_it_works: eight talk_to lost for no walk)
+        sh = [{"line": "a", "show": {"who": "brain"}, "arrive": ["x"]}, {"line": "b", "speaker": "x", "show": {"who": "brain"}},
+              {"line": "c", "talk_to": "x", "show": {"who": "brain"}}, {"line": "d"}]
+        DP.settle_arrivals(sh)
+        self.assertEqual([s.get("arrive") for s in sh], [["x"], None, None, None])
+        self.assertEqual(sh[2]["talk_to"], "x")
+
+    def test_no_arrival_takes_nothing_away(self):                # they speak over the cutaway they would have come in after
+        sh = [{"line": "a", "talk_to": "x", "both": True}, {"line": "b", "cutaway": "duck", "arrive": ["x"]},
+              {"line": "c", "cutaway": "duck", "speaker": "x"}, {"line": "d"}]
+        DP.settle_arrivals(sh)
+        self.assertFalse([s for s in sh if "arrive" in s])
+        self.assertEqual((sh[0]["talk_to"], sh[0]["both"]), ("x", True))
+
     def test_two_shot_of_others_already_here_stays(self):
         sh = [{"line": "a", "speaker": "y"}, {"line": "b", "talk_to": "y", "both": True}, {"line": "c", "arrive": ["x"]}]
         DP.settle_arrivals(sh)
@@ -93,6 +111,48 @@ class Resolved(unittest.TestCase):
 
     def test_it_changes_the_picture(self):
         self.assertNotIn("arrive", R.SHOT_SKIP)
+
+
+class Vec(V3):
+    __radd__ = lambda s, o: s                     # sum([...], Vector())
+    dot = lambda a, b: sum(p * q for p, q in zip(a, b))
+
+
+def blender(shot, seats=None, obst=()):
+    """blender_build's way in, without Blender: an empty place (or with these round props) and one shot."""
+    src = (ROOT / "pipeline" / "blender_build.py").read_text(encoding="utf-8")
+    names = {"CAMS", "ENTER_CAMS", "ENTER_WALK, ENTER_TURN, ENTER_MIN", "_clear_of", "_blocked", "_route", "lerp", "entrance", "turn_z",
+             "walk_time", "stands_in", "frame_all", "arrival_view", "in_frame", "enter_way", "enter_spot", "way_len", "way_at"}
+    ns = {"math": math, "Vector": lambda v=(0, 0, 0): Vec(v), "EP": {}, "WALK_MARGIN": 0.55, "SHOTS": [shot], "SEATS": seats or {},
+          "STANDS": {}, "CAM_SCALE": 1.0, "PRIMARY": "main", "OBST": list(obst), "speaker_of": lambda s: s.get("speaker") or "main",
+          "seat_fwd": lambda st: 0.2}
+    for n in ast.parse(src).body:
+        name = n.name if isinstance(n, ast.FunctionDef) else ast.unparse(n.targets[0]).strip("()") if isinstance(n, ast.Assign) else ""
+        if name in names:
+            exec(ast.get_source_segment(src, n), ns)
+    return ns
+
+
+class WayIn(unittest.TestCase):
+    HER, SPOT = Vec((0, 0, 0)), Vec((1.3, 0.4, 0))
+
+    def test_from_just_outside_the_frame_at_a_walk(self):
+        for cam in autodirect.ARRIVAL_CAMS:
+            b = blender({"camera": cam, "entrance": {"x": "in"}, "duration": R.ARRIVE_S})
+            way = b["enter_way"](self.SPOT, self.HER, 0, "x")
+            view = b["arrival_view"](0, [self.HER, self.SPOT])
+            self.assertFalse(b["in_frame"](Vec((*way[0], 0)), *view), cam)
+            self.assertTrue(b["in_frame"](self.SPOT, *view), cam)
+            secs = min(b["walk_time"](0, "x"), b["ENTER_TURN"] + b["way_len"](way) / b["ENTER_WALK"])
+            self.assertLess(b["way_len"](way) / (secs - b["ENTER_TURN"]), 1.7, cam)
+
+    def test_beside_the_couch_or_seated_when_there_is_no_way(self):
+        shot = {"camera": "medium", "entrance": {"x": "in"}, "duration": R.ARRIVE_S, "seat": "sofa"}
+        couch = {0: (Vec((0, 0, 0)), 0.0, 0.45, 0.9)}
+        self.assertTrue(blender(shot, couch)["stands_in"](0, "x"))
+        self.assertFalse(blender({**shot, "kiss": "x"}, couch)["stands_in"](0, "x"))
+        crowd = [(s * x * 0.5, y * 0.5, 0.4) for s in (1, -1) for x in range(3, 12) for y in range(-8, 6)]
+        self.assertFalse(blender(shot, couch, crowd)["stands_in"](0, "x"))
 
 
 if __name__ == "__main__":

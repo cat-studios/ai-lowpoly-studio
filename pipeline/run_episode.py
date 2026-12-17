@@ -2853,7 +2853,7 @@ def home_bookends(ep, cfg):
 TRIP_S = 1.6           # seconds a fall needs: she hits the floor at 0.95, bounces, lies there
 
 
-ARRIVE_S = 1.4         # seconds a co-star needs to walk in: before their own line, or in the shot they come on in
+ARRIVE_S = 1.7         # seconds a co-star needs to walk in: before their own line, or in the shot they come on in
 
 
 def resolve_entrances(ep):

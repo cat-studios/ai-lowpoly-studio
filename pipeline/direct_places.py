@@ -146,8 +146,8 @@ def in_use(shot, who):
     return who in (shot.get("speaker"), shot.get("hug"), shot.get("kiss"), touch.get("by"), touch.get("to"))
 
 
-def hides_them(shot):
-    return bool(shot.get("cutaway") or shot.get("show") or any(e.get("cutaway") for e in shot.get("events") or []))
+def hides_them(shot):                 # (a "show" model stands beside them: everyone stays in the picture)
+    return bool(shot.get("cutaway") or any(e.get("cutaway") for e in shot.get("events") or []))
 
 
 def entrances(shots):
@@ -160,7 +160,7 @@ def entrances(shots):
                 continue
             seen.add(who)
             at = next((j for j in range(k, len(shots)) if not hides_them(shots[j])), None)
-            if at is not None and not any(in_use(x, who) for x in shots[:k]):
+            if at is not None and not any(in_use(x, who) for x in shots[:at]):
                 out[who] = at
     return out
 
