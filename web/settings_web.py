@@ -54,7 +54,9 @@ def handle(h, method, parts):
     if head == "settings":
         if method == "GET":
             return h.send_json(S.public_settings())
-        if method == "PUT":
-            S.save_settings(h.body_json())
+        if method == "PUT":                  # only what changed, or all of it
+            S.patch_settings(h.body_json())
             return h.send_json(S.public_settings())
+        if method == "POST" and arg == "reset":
+            return h.send_json({"backup": S.reset_settings(), "settings": S.public_settings()})
     return h.fail("unknown API call", 404)

@@ -454,5 +454,7 @@ function scriptPanel(o) {
     $$("button", box).forEach((b) => b.onclick = () => { if (b.classList.contains("chip-btn")) setTitle(b.textContent); box.hidden = true; });
   });
   if (o.link) useIdeaPage(o.link);
-  return { html, bind, useIdea, suggest, settled };
+  // typed here, but not (yet) in the video itself
+  const typed = () => [S.note, S.fix, S.given.trim() === S.ideaUrl ? "" : S.given];
+  return { html, bind, useIdea, suggest, settled, typed };
 }

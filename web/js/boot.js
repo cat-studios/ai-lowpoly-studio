@@ -8,7 +8,21 @@ async function route() {
   $$("nav a").forEach((a) => a.classList.toggle("on", a.dataset.page === (page === "audio" ? "assets" : page)));
   try { await (PAGES[page] || pageCreate)(); } catch (e) { app.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
 }
-window.addEventListener("hashchange", route);
+let ASKING = false;
+window.addEventListener("hashchange", async (e) => {
+  if (!ASKING && !unsaved()) return route();
+  const to = location.hash;
+  // shortcut: the address is put back by overwriting the step just taken, so after Cancel on the browser's back button that step is gone from its history
+  history.replaceState(null, "", e.oldURL);
+  if (ASKING || (to === "#create" && pageOpen("create"))) return;         // (Create in the menu: it's open already)
+  ASKING = true;
+  const go = await uiConfirm("You have changes that aren't saved. If you leave now, they're gone.", { title: "Leave without saving?", ok: "Leave anyway", danger: true });
+  ASKING = false;
+  if (!go) return;
+  UNSAVED = null;
+  history.replaceState(null, "", to);
+  route();
+});
 (async () => {
   try { await refreshMeta(); } catch (e) { app.innerHTML = `<p class="err">Can't reach the server: ${esc(e.message)}</p>`; return; }
   route();

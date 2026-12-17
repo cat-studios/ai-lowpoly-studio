@@ -9,7 +9,9 @@
 // what the 3D frames depend on = run_episode.picture_key minus PICTURE_SKIP / SHOT_SKIP (keep these in step)
 const VT_SKIP_TOP = ["captions", "branding", "look", "look_preset", "music", "ambience", "translations", "hook_style",
   "brainrot", "idea", "series", "batch", "remix", "variation_of", "script", "source"];
-const VT_SKIP_SHOT = ["sfx", "sfx_auto", "sfx_at", "sfx_volume", "hud", "phone", "texts", "_tl"];
+const VT_SKIP_SHOT = ["sfx", "sfx_auto", "sfx_at", "sfx_volume", "hud", "phone", "texts", "_tl", "_k"];
+let VT_N = 0;
+const vtKey = (s) => (s._k ||= ++VT_N);      // a shot's own number while the page is open: it stays with it through moves, cuts and undo
 function vtPicture(ep) {
   const top = Object.fromEntries(Object.entries(ep).filter(([k]) => !VT_SKIP_TOP.includes(k) && k !== "shots"));
   top.shots = (ep.shots || []).map((s) => Object.fromEntries(Object.entries(s).filter(([k]) => !VT_SKIP_SHOT.includes(k))));
@@ -25,9 +27,17 @@ function veTimeline(c) {
   const { ep } = c;
   const T = { z: 0, sel: null, t: 0, undo: [], playing: false, raf: 0, m: null, panel: c.panel || "clip" };
   const narrow = () => matchMedia("(max-width: 760px)").matches;
+  // the times of a render belong to the shots as they were sent to it (T.sent): each finds its own, wherever it is now
+  const says = (s) => JSON.stringify([s.line || "", s.speaker || "", s.beat_group ?? null]);
+  const order = () => ep.shots.map((s) => ({ k: vtKey(s), says: says(s), duration: s.duration }));
+  T.sent = { render: order(), preview: order() };
   const tag = () => {
     ep.shots.forEach((s) => delete s._tl);
-    for (const r of c.TL.shots || []) if (r.shot !== null && r.shot !== undefined && ep.shots[r.shot]) ep.shots[r.shot]._tl = { ...r };
+    const sent = T.sent[c.TL.src === "render" ? "render" : "preview"], now = new Map(ep.shots.map((s) => [vtKey(s), s]));
+    for (const r of c.TL.shots || []) {
+      const was = sent[r.shot], s = was && now.get(was.k);
+      if (s) s._tl = { ...r, ...(says(s) !== was.says ? { edited: true } : {}), ...(s.duration !== was.duration ? { trimmed: true } : {}) };
+    }
   };
   tag();
 
@@ -64,6 +74,7 @@ function veTimeline(c) {
       ep.script = v.script;
       if (JSON.stringify(ep.source) !== JSON.stringify(v.source)) { if ("source" in v) ep.source = v.source; else delete ep.source; }
     }
+    if (c.TL.shots?.length) tag();           // a preview may have come in since that step
     T.sel = T.sel !== null && T.sel < ep.shots.length ? T.sel : null;
     refresh();
   };
@@ -92,7 +103,7 @@ function veTimeline(c) {
     </div>
     <div class="vt-tracks"></div>
     <p class="muted small vt-tip">Click a clip to edit it, drag a shot to move it, drag its right edge to make it longer or shorter.
-      Space plays, S splits at the playhead, Ctrl+Z undoes.</p>
+      Space plays, S splits at the playhead, Ctrl+Z undoes, Ctrl+S saves.</p>
   </div>`;
 
   // ---- tracks ----
@@ -280,7 +291,7 @@ function veTimeline(c) {
     if (off < 0.2 || off > len - 0.2) return toast("Put the playhead inside a shot, away from its ends", true);
     const w = words(s);
     const b = JSON.parse(JSON.stringify(s));
-    for (const k of ["events", "arrive", "sfx", "sfx_auto", "sfx_at", "cutaway", "hud", "show", "to", "visual"]) delete b[k];
+    for (const k of ["events", "arrive", "sfx", "sfx_auto", "sfx_at", "cutaway", "hud", "show", "to", "visual", "_k"]) delete b[k];
     if (w.length > 1) {          // cut the line at the word being said (word times from the render, else by position)
       const wt = fresh(s) ? s._tl.word_t || [] : [];
       let k = wt.length === w.length ? wt.filter((x) => s._tl.lead + x < off).length : Math.round(w.length * off / len);
@@ -334,10 +345,10 @@ function veTimeline(c) {
   const preview = async (kind) => {
     play(false);
     await c.save(T.m);
-    const job = await api("POST", "/api/preview", { id: c.id, kind });
+    const sent = order(), job = await api("POST", "/api/preview", { id: c.id, kind });
     watchJob(job, $("#ve-job", T.m), async (j) => {
       if (j.status !== "done") return toast("The preview didn't finish - Details shows why", true);
-      await reload("preview");
+      await reload("preview", sent);
       toast(kind === "rough" ? "Rough preview ready" : "Storyboard ready");
     });
   };
@@ -348,18 +359,19 @@ function veTimeline(c) {
     watchJob(job, $("#ve-job", T.m), (j) => j.status === "done"
       ? toast(`Shot ${i + 1} is open in Blender`) : toast("It didn't open - Details shows why (is Blender open with Start MCP Server?)", true));
   };
-  const reload = async (src) => {          // show another source (a preview, or the render again)
+  const reload = async (src, sent) => {    // show another source (a preview, or the render again); sent = the order() it was made from
     const nt = await api("GET", `/api/episodes/${c.id}/timeline${src ? "?src=" + src : ""}`);
     for (const k of Object.keys(c.TL)) delete c.TL[k];
     Object.assign(c.TL, nt);
+    if (sent) T.sent[src ? "preview" : "render"] = sent;
     tag();
-    T.undo = [];
     mount(T.m, $(".vt", T.m).parentElement);
   };
 
   // ---- drawing + events ----
   const refresh = () => {
     if (!T.m) return;
+    ep.shots.forEach(vtKey);
     const sc = $(".vt-scroll", T.m), x = sc ? sc.scrollLeft : 0;
     $(".vt-tracks", T.m).innerHTML = tracksHtml();
     $(".vt-scroll", T.m).scrollLeft = x;
@@ -464,12 +476,22 @@ function veTimeline(c) {
   };
   const key = (e) => {
     if (!T.m || !document.body.contains(T.m) || !$(".vt", T.m)) return document.removeEventListener("keydown", key);
+    const ctrl = e.ctrlKey || e.metaKey;
+    if (ctrl && !e.altKey && e.key.toLowerCase() === "s") {         // also while typing; never the browser's own Save page
+      e.preventDefault();
+      if (document.querySelector(".modal")) return;
+      const at = document.activeElement;
+      at.blur();                                                    // a field tells its new value as it's left
+      if (at.isConnected) at.focus({ preventScroll: true });
+      return $("#ve-save", T.m).click();
+    }
     if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || document.querySelector(".modal")) return;   // typing, or a popup is open
     if (e.key === " ") { e.preventDefault(); play(!T.playing); }
-    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); undo(); }
+    else if (ctrl && e.key.toLowerCase() === "z") { e.preventDefault(); undo(); }
+    else if (ctrl || e.altKey) return;
     else if (e.key === "s" || e.key === "S") split();
     else if (e.key === "Delete") del();
   };
   document.addEventListener("keydown", key);
-  return { mount, refresh, push, reload, panel, stop: () => play(false) };
+  return { mount, refresh, push, reload, order, panel, stop: () => play(false) };
 }

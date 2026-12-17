@@ -282,7 +282,10 @@ def handle(h, method, parts):
         p = SV.episode_path(arg)
         if method == "POST" and sub == "apply":      # the video editor's save (web/episode_edit.py)
             import episode_edit
-            return h.send_json(episode_edit.apply(p, h.body_json()))
+            try:
+                return h.send_json(episode_edit.apply(p, h.body_json()))
+            except episode_edit.Changed as exc:
+                return h.fail(str(exc), 409)
         if method == "GET" and sub == "timeline":   # the video editor's ▶ Timeline tab (?src=preview)
             from urllib.parse import parse_qs, urlparse
             return h.send_json(timeline(p, (parse_qs(urlparse(h.path).query).get("src") or [""])[0]))
