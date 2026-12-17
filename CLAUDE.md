@@ -287,7 +287,7 @@ python -m unittest discover tests                 # before every push
 - History: Generic people; Recurring cast; Props, hugs and guests; Hair, skirt and chest bounce (seats part).
 
 ## Props and models
-- **Stock props**: 1,007 built in code (`stock_props.STOCK` + thirteen `stock_*.py` files, each registered in `_merge_more`), one
+- **Stock props**: 1,010 built in code (`stock_props.STOCK` + thirteen `stock_*.py` files, each registered in `_merge_more`), one
   palette `PAL`, variants, words; rebuilt from today's code at render (`fix_def`). Never AI-checked or redesigned.
 - **Imported** (`imported.py`, index `assets/imported/index.json`): categories = the fixed `CATEGORIES`; new models
   are **Unknown** and, like Building parts, never picked (`NOT_PICKED`) until sorted. `match`: the main noun decides
@@ -312,9 +312,9 @@ python -m unittest discover tests                 # before every push
 - History: Stock props; 1,000 stock props; Model categories by hand; A toaster; Explainer objects; Invented gadgets.
 
 ## Sets and lights
-- **Ready places**: 114 (`ready_sets.PLACES`, checked in at `assets/ready_sets/`), hand-placed with stock props, mirrored / recoloured per
+- **Ready places**: 115 (`ready_sets.PLACES`, checked in at `assets/ready_sets/`), hand-placed with stock props, mirrored / recoloured per
   video (`vary`, not when `fixed_colours`). An edit saves your copy in `sets/`; delete only hides. `missed_places` counts what videos
-  asked for. `cafe` / `park` are code (`set_cafe`, `set_park`); ids stay for old videos.
+  asked for. `marks` / `footlights` per place (Theatre Stage). `cafe` / `park` are code (`set_cafe`, `set_park`); ids stay for old videos.
 - **Made sets** (`make_set.create_set`): style `base` (hand-built `set_bases`, default), palette, judged, classic. AI layout -> coherent
   (`llm.make_coherent`) -> new props (max 4) -> view filled (`fill_view`) -> judged blind (`judge_picture`, `SET_PASS`) -> textures ->
   preview. A new set never overwrites another id; `--replace` backs up to `sets/.trash`.

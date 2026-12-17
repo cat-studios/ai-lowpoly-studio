@@ -269,15 +269,16 @@ def lamp_spots(objects, near=(0.0, 0.0)):
     return pts[:MAX_LAMPS]
 
 
-def lamp_levels(shots, keys, base):
-    """How bright the lamps are in each shot (0 = off): the light in force, else the set's own light."""
-    return [LAMP_LEVEL.get(c or base, 0.0) for c in current_lights(shots, keys)]
+def lamp_levels(shots, keys, base, stage=0.0):
+    """How bright the lamps are in each shot (0 = off): the light in force, else the set's own light. stage = in the stage
+    light (a theatre's footlights)."""
+    return [{**LAMP_LEVEL, "stage": stage}.get(c or base, 0.0) for c in current_lights(shots, keys)]
 
 
 def night_lamps(B):
     rec = B.EP.get("set_recipe") or {}
     base = "night" if rec.get("night") else rec.get("light")
-    levels = lamp_levels(B.SHOTS, B.LIGHT_KEYS, base)
+    levels = lamp_levels(B.SHOTS, B.LIGHT_KEYS, base, (rec.get("lights") or {}).get("footlights", 0.0))
     if not any(levels):
         return
     start = next(iter(sorted(B.char_loc.items())), (0, None))[1]

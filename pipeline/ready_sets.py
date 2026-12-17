@@ -787,6 +787,23 @@ PLACES.update({
                 T("film_reel", 3.8, 3.1, rot=-20), T("popcorn", 1.4, -0.8), T("rope_barrier", 3.6, -0.6),
                 T("candy_jar", -3.4, 2.4), W("string_lights", 0.0, 4.2, v="warm")],
     ),
+    # the script's pictures come on its screen (visuals.surface_of); she stands on the stage, the aisle is the lens's
+    "r_theatre_stage": dict(
+        name="Theatre Stage", indoor=True, floor="planks", light="stage", ambience="amb_room", lamps="", fixed_colours=True,
+        footlights=1.0, words="auditorium keynote presentation speech slideshow conference recital",
+        description="A keynote in an old auditorium: one huge display over the boards, velvet drapes and footlights.",
+        palette=dict(floor=["#8a5a3a", "#7c5034"], wall="#4a1c2a", trim="#6e4a2e", accent="#c8303a",
+                     fog="#1c1018", light="#ffe9a8"),
+        walls=[],
+        marks={"center": [0.0, 1.2], "front": [0.0, 0.4], "left": [-1.9, 0.6], "right": [1.9, 0.6]},
+        things=[W("stage_screen", 0.0, 1.95), T("velvet_curtain", -3.45, 3.6, v="red", s=1.35),
+                T("velvet_curtain", 3.45, 3.6, v="red", s=1.35), T("speaker_stack", -4.2, 2.7, rot=25),
+                T("speaker_stack", 4.2, 2.7, rot=-25)]
+        + [T("aisle_light", x, y, rot=r) for x, y, r in ((-2.7, 2.9, 180), (2.7, 2.9, 180), (-1.6, -0.9, 0), (1.6, -0.9, 0))]
+        + [T("theatre_seat", x * k, y, rot=180, v="red") for y in (-1.4, -2.4) for k in (1.08, 1.63, 2.18, 2.73, 3.28)
+           for x in (-1, 1)]
+        + [T("aisle_light", x, y, rot=r) for y in (-1.4, -2.4) for x, r in ((-0.74, 90), (0.74, -90))],
+    ),
     "r_bowling_alley": dict(
         name="Bowling Alley", indoor=True, floor="planks", light="night", ambience="amb_arcade", lamps="bar",
         words="bowling bowling alley strike spare pins lane bowl league ten pin gutter",
@@ -1792,6 +1809,8 @@ def recipe(pid):
     fill, rim_col, rim_w = RIG_LIGHT.get(light, RIG_LIGHT["day"])
     rec["lights"] = {"fill": list(p.get("fill") or fill),
                      "rim": list(p.get("rim") or [pal["light"] if indoor else rim_col, rim_w])}
+    if p.get("footlights"):    # its lamps stay on in the stage light (0-1), or only she is seen
+        rec["lights"]["footlights"] = p["footlights"]
     rec["contact_shadows"] = True
     if p.get("fixed_colours"):  # the colours are the place (Pink Suburb): variants mirror it but never recolour
         rec["fixed_colours"] = True
@@ -1833,6 +1852,7 @@ def recipe(pid):
             parts += [SB.box((x, 0, 0.045), (0.04, 16.0, 0.01), SB._shade(c, 0.75)) for x in (-3, -1.5, 0, 1.5, 3)]
             SB._piece(rec, "base_deck", parts, (0.0, 2.0), 0.05, 0.0)
             rec["custom_props"]["base_deck"]["place"] = "floor"
+    marks.update({k: list(v) for k, v in (p.get("marks") or {}).items()})
     place_things(rec, p["things"], marks)
     rec["marks"] = marks
     return rec

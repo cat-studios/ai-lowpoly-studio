@@ -168,11 +168,11 @@ you don't repeat yourself. Trending ideas also show up in Create's ✍ Script pa
 
 ### Sets
 Four tabs, each with previews and walkable places:
-- **🏛 Ready places** - 114 places built by hand for the vertical wide shot (no AI, the same every time): her room,
+- **🏛 Ready places** - 115 places built by hand for the vertical wide shot (no AI, the same every time): her room,
   Cafe, Park, homes (bedroom, kitchen, living room, bathroom, dining room, attic, hotel room), shops and food (bakery,
   supermarket, pizzeria, sushi bar, pub, ice cream parlour, toy, flower, pet and book shops, boutique, salon), work and
   town (office, classroom, hospital, vet, police station, bank, courtroom, post office, airport, news studio...), fun
-  (arcade, cinema, bowling, nightclub, gym, amusement park, circus...), fantasy and history (castle, wizard's tower,
+  (arcade, cinema, theatre stage, bowling, nightclub, gym, amusement park, circus...), fantasy and history (castle, wizard's tower,
   dungeon, witch's cottage, pharaoh's tomb, haunted house, spaceship, alien planet...) and outside (beach, jungle,
   volcano, mountain top, zen garden, graveyard, harbour, tropical island, night market, parade ground...), suburbs (a
   suburban street, a cul-de-sac at sunset, a suburb at night) and ten dreamcore places (endless hills with a monolith,
@@ -241,7 +241,7 @@ pictures) and fails if ComfyUI is off · **Only when needed** only draws picture
 never.
 
 ### Assets
-- **🧱 Stock props** - 1,007 low-poly things (alarm clock, mug, trophy, rocket, treasure chest, paintings, sofas, shop shelves...)
+- **🧱 Stock props** - 1,010 low-poly things (alarm clock, mug, trophy, rocket, treasure chest, paintings, sofas, shop shelves...)
   built by hand in code for this studio, in one palette and style. They come with the studio, and the AI and
   ComfyUI never change them. Many have variants: paintings have eight designs, and a mug or a flag comes in several
   colours. The video's words choose a variant ("a sunset painting"); otherwise the same name always gets the same one. A colour

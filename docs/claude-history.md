@@ -4589,3 +4589,13 @@ and it looks cheap".
   head's hull for 1-6 frames in seven acts (boxing 5 cm on the Spacesuit, brush_teeth, stinky 9, scratch_head 7 on one man). Tried: following
   with a 0.35 slerp (it lags: 10-12 cm for up to 26 frames by the same measure), an average only, one round instead of three.
 - `nom` is `pat_belly` on all of them (`SWAP_ALL`): the bites went through the chin, or beside the head.
+
+## Theatre Stage: a place for pictures on cue (2026-12-17, `tests/test_visuals_surface.py`, `tests/test_places_1208.py`; stills at 540x960, no production render)
+- `r_theatre_stage`: `stage_screen` 3.7 x 2.4 m, lower edge 2.0 m, so `visuals` puts her under it: camera 5.1 m off, 24 mm, the screen over 85 % of
+  the width. With nothing to show there's a paw on it. Colours fixed. Three new stock props: `stage_screen`, `theatre_seat`, `aisle_light`.
+- Place `marks`: "front" was y -2.5, down between the seats; here everything she walks to is on the stage.
+- Stage light alone left a black room: place `footlights` keeps its lamps (the aisle lights, at most 8) on in that light. Talk show is unchanged.
+- Seats: an obstacle's radius ignores its scale and a row is one circle 1.75 m wide, so cameras swung round to her side. Hence single seats, and
+  `blender_build.AUDIENCE`: a camera above 1.3 m looks over them. Low cameras and walkers still go round.
+- "theatre" or "stage" alone fits this place as well as Backstage, Cinema and Talk Show (its name), so those take turns; no other word is shared.
+- A guest who speaks on a `screen` shot turns only half as far to her: in the classroom and lab they were filmed in profile or from behind.
