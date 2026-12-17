@@ -32,11 +32,12 @@ class Figures(unittest.TestCase):                                      # 19
     def test_fire(self):
         for line in ("My brain is literally on fire?", "my head is so on fire", "I'm on fire today", "We're on fire!",
                      "Her career is totally in flames", "A burning sensation", "This song is fire!", "My DMs caught fire",
-                     "The house is not on fire", "It feels like the room is on fire", "Two tents, a stove, and a fire!"):
+                     "The house is not on fire", "It feels like the room is on fire", "Two tents, a stove, and a fire!",
+                     "That outfit is straight up on fire"):
             self.assertIsNone(A.fire_of(line), line)
         for line, what in (("The kitchen is on fire!", "kitchen"), ("The kitchen is literally on fire!", "kitchen"),
                            ("Wait... the windows are on fire!", "window"), ("Dad set the couch on fire", "couch"),
-                           ("my toast caught fire", "toast"), ("Help! Fire!", "here"), ("The house has been ablaze", "house"),
+                           ("my toast caught fire", "toast"), ("Help! Fire!", "here"), ("There's a fire!", "here"), ("Help, there's a fire in the kitchen!", "here"), ("The house has been ablaze", "house"),
                            ("My brain is on fire, and the car is on fire too", "car")):
             self.assertEqual(A.fire_of(line), what, line)
 
@@ -50,7 +51,9 @@ class Figures(unittest.TestCase):                                      # 19
                      "It releases oxytocin like a chemical flood.", "The size of a thimble, the drama of a flood.",
                      "Woah, looks like a sock explosion!", "I built the Quake-Damp-O-Matic.", "Anxiety engulfs me.",
                      "Can you handle a total social blackout?", "He is a real tsunami.", "The song blew up on TikTok.",
-                     "I have to go before I explode!", "The stove is about to explode.", "Flames engulfed the house."):
+                     "I have to go before I explode!", "The stove is about to explode.", "Flames engulfed the house.",
+                     "My social life is a total blackout.", "An earthquake of applause.", "A tsunami of spam.",
+                     "Memories come flooding back."):
             self.assertIsNone(big(line), line)
 
     def test_real_ones_stay(self):
@@ -68,14 +71,16 @@ class Weather(unittest.TestCase):                                      # 20
         for line, fx in (("Wait, it's snowing!", "snow"), ("It rains on my head.", "rain"), ("Soft snow falls on the street.", "snow"),
                          ("Confetti flies everywhere!", "confetti"), ("The leaves are falling.", "leaves"),
                          ("We stand here in the rain.", "rain"), ("It suddenly starts to rain again.", "rain"), ("I opened the window, and it's already snowing.", "snow"),
-                         ("Wait, why is it raining inside?", "rain")):
+                         ("Wait, why is it raining inside?", "rain"),
+                         ("I'm stuck in here when the rain starts really hard!", "rain")):
             self.assertEqual(effects(line), [fx], line)
 
     def test_not_said(self):
         for line in ("Right off the bat, I lost.", "That leaves blue light bouncing.", "It isn't trying to crush you.",
                      "Party chaos in my brain.", "It's my birthday.", "The star of the show.", "When it rains, worms come out.",
                      "It never snows here.", "I love you.", "The first coin falls down.", "Is it magic?", "I slept on a cloud.",
-                     "A storm of feelings.", "Snow is frozen water.", "Fast as lightning strikes.", "Volcanoes help make it rain.", "Why does it rain so much?"):
+                     "A storm of feelings.", "Snow is frozen water.", "Fast as lightning strikes.", "Volcanoes help make it rain.", "Why does it rain so much?",
+                     "Do you think it's snowing in Paris?", "Fun fact: it rains diamonds on Neptune."):
             self.assertEqual(effects(line), [], line)
 
     def test_off_and_brackets_as_before(self):
@@ -96,10 +101,15 @@ class Notes(unittest.TestCase):                                        # 22
         for line in ("Rusty: Rusty rustles the doorknob", "Lavender zooms over the couch.", "She sneaks to the fridge."):
             self.assertEqual(self.tidy(line), [], line)
         self.assertEqual(self.tidy("I win! Lavender turns red."), ["I win!"])
+        self.assertEqual(self.tidy("Rosie: Lavender grabs the mic and runs"), [])
 
     def test_round_brackets_are_never_said(self):
         said = " ".join(s["line"] for s in direct("Okay.\nBees buzz all day long (on screen: a tiny buzzing lawnmower with a hat) and night.\n(sighs)\nBye."))
         self.assertEqual(said, "Okay. Bees buzz all day long and night. Bye.")
+        s = direct("Okay.\nFinn ( adventure man ) : Mathematical!", cast={"finn": {"type": "person", "looks": "man"}})
+        self.assertEqual((s[1]["line"], s[1].get("speaker")), ("Mathematical!", "finn"))
+        said = " ".join(s["line"] for s in direct("Okay.\nThat's my cat. (It's actually just the lamp.)"))
+        self.assertIn("actually just the lamp", said)                       # an aside is said, as before
 
     def test_square_brackets_keep_their_round_ones(self):
         self.assertEqual(direct("[texts: hi (lol) / ok] Look.")[0]["texts"], direct("[texts: hi (lol) / ok] Look at it.")[0]["texts"])
@@ -119,8 +129,7 @@ class Notes(unittest.TestCase):                                        # 22
 
     def test_her_gesture_is_not_the_guests(self):
         s = direct("Okay.\n[jump, night]\nMom: It is night.", cast={"mom": {"type": "person", "looks": "mom"}})
-        self.assertEqual((len(s), s[1].get("light")), (2, "night"))
-        self.assertNotEqual(s[1]["action"], "jump")
+        self.assertEqual((len(s), s[1]["action"], s[2].get("speaker")), (3, "jump", "mom"))      # her own shot, as before
 
 
 class Remix(unittest.TestCase):                                        # 18

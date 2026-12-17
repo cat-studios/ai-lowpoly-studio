@@ -590,13 +590,13 @@ ENTER_WORDS = re.compile(r"^(?:enter|enters|entering|in comes|here comes|cue)\s+
 
 
 ROUND_NOTE = re.compile(r"(\[[^\]]*\])|\([^()]*\)")     # (a "[texts: hi (lol)]" keeps its own)
+ASIDE = re.compile(r"\((?![^():]*:)\s*\S+(?:\s+\S+){2,}[.!?]\s*\)")   # "(It's actually just the lamp.)": said, as before
 _KEY = re.compile(r"\s*([a-z_]+)\s*:", re.I)
-HERS_ONLY = {"hold", "holding", "holds", "show_off", "hat", "cap", "wearing", "emote", "do", "face", "magnify"}
 
 
 def carry_directions(lines):
     """A line of directions only ("[night, +lamp appear]") was a silent shot: they go to the next line, whose own words
-    win. It stays a shot of its own at the end, before another place, or with texts to read."""
+    win. It stays a shot of its own at the end, before another place or someone else's line, or with texts to read."""
     out, carry = [], ""
     for i, raw in enumerate(lines):
         b = re.match(r"^\s*\[([^\]]*)\]\s*(.*)$", raw, re.S)
@@ -606,16 +606,11 @@ def carry_directions(lines):
             own = [p.strip().lower() for p in mine.split(",")]
             parts = [p.strip() for p in carry.split(",") if p.strip() and p.strip().lower() not in own
                      and not ((m := _KEY.match(p)) and m.group(1).lower() in keys)]
-            if SPEAKER.match(text):        # someone else's line: her own gestures and things aren't theirs
-                parts = [p for p in parts if p[0] in "+@" or p.split()[0].lower() in ("hug", "kiss")
-                         or ((m := _KEY.match(p)) and m.group(1).lower() not in HERS_ONLY)
-                         or p.lower() in catalog.CAMERAS or p.lower() in catalog.MOVES or p.lower() in catalog.LIGHTS
-                         or p.lower() in catalog.PARTICLES]
             mine = ", ".join([*parts, *([mine] if mine.strip() else [])])
             raw = f"[{mine}] {text}" if mine else text
             carry = ""
         if mine and not text.strip() and i + 1 < len(lines) and not re.search(r"\b(?:texts?|texting|messages?|dms?)\s*:", mine, re.I) \
-                and "@" not in re.match(r"^\s*(?:\[[^\]]*\])?", lines[i + 1]).group(0):
+                and not re.match(r"^\s*(?:\[[^\]]*@[^\]]*\]|(?:\[[^\]]*\]\s*)?[A-Za-z][A-Za-z '-]{0,30}?\s*:\s)", lines[i + 1]):
             carry = mine
             continue
         out.append(raw)
@@ -640,9 +635,10 @@ def tidy_line(raw):
     dirs, text = m.group(1), m.group(2)
     text = re.sub(r"^\+?([A-Za-z][\w '-]{0,30}?)\s*:\s*\+?\1\s*:\s*", r"\1: ", text, flags=re.I)
     said = text                    # "(on screen: a tiny lawnmower)" is a note, never said: out before beats cut it in two
-    while (cut := ROUND_NOTE.sub(r"\1", said)) != said:
+    while (cut := ROUND_NOTE.sub(lambda m: m.group(0) if m.group(1) or ASIDE.fullmatch(m.group(0)) else "", said)) != said:
         said = cut
     if said != text:
+        said = re.sub(r"^([A-Za-z][\w'-]*(?: [A-Za-z][\w'-]*){0,2})\s+:\s*", r"\1: ", said)   # "Finn ( adventure man ) : ..."
         text = re.sub(r"\s{2,}", " ", said).strip()
         if re.fullmatch(r"[A-Za-z][\w '-]{0,30}:|\W*", text):
             text = ""                                  # only "Pip:" or a full stop was left
