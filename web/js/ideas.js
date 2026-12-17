@@ -13,7 +13,7 @@ const ideaSrc = (it) => (it.source === "calendar" ? "holidays" : it.source);    
 const tplOf = (id) => (META.catalog.templates || []).find((t) => t.id === id) || {};
 // a new video in the editor (Create page) from an idea (and maybe one of its titles)
 function customFromIdea(it, title) {
-  CS.preset = { title: title || "", template: it.template || "what_if", topic: it.topic + (it.angle ? ` - ${it.angle}` : ""), idea: it.id };
+  CS.preset = { title: title || "", template: it.template || "what_if", topic: it.topic + (it.angle ? ` - ${it.angle}` : ""), idea: it.id, link: ideaPage(it) };
   if (location.hash === "#create/new") pageCreate(); else location.hash = "#create/new";
 }
 

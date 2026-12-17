@@ -648,7 +648,7 @@ function openVideoEditor(id) { location.hash = "#create/" + encodeURIComponent(i
 
 // the editor drawn into `root` (the Create page); id "" = a new video, saved under a new id the first time
 async function editorPage(id, root, preset) {
-  const { topic = "", ...presetEp } = preset || {};           // the Ideas page's topic is for the Script panel, not the file
+  const { topic = "", link = "", ...presetEp } = preset || {};           // the Ideas page's topic and page are for the Script panel, not the file
   // the episode is needed; the lists fall back to empty so one failing request can't stop the editor opening
   const soft = (p, fallback) => p.catch(() => fallback);
   const [ep, models, music, fonts, TL] = await Promise.all([
@@ -970,7 +970,7 @@ async function editorPage(id, root, preset) {
   };
   let VT = null;
   const VZ = visualPanel({ ep, root, redraw: () => draw(root), undoPoint: () => VT.push(), cost: () => showCost(root) });
-  const SP = scriptPanel({ ep, root, isNew, topic, save: () => save(), id: () => id, redraw: () => draw(root), undoPoint: (withScript) => VT && VT.push(withScript),
+  const SP = scriptPanel({ ep, root, isNew, topic, link, save: () => save(), id: () => id, redraw: () => draw(root), undoPoint: (withScript) => VT && VT.push(withScript),
     directed: () => {                     // new shots: the old render's times no longer belong to them
       for (const k of Object.keys(TL)) delete TL[k];
       VT.mount(root, $("#ve-body", root)); VT.panel("clip"); showCost(root);
@@ -990,6 +990,7 @@ async function editorPage(id, root, preset) {
   };
 
   const save = async () => {                // `_tl` = the timeline's timing, never saved
+    await SP.settled();                     // a link still being read belongs to the video too
     VZ.settle();
     const clean = { ...ep, shots: ep.shots.map(({ _tl, ...s }) => (s.visual ? { ...s, visual: vzSaved(s.visual) } : s)) };
     if (!id) {                              // a new video: its own file from now on (title + a short stamp)
