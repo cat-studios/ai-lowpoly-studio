@@ -54,6 +54,12 @@ def finger_of(name):
     return ({"Pinky": "Little", "Fingers": "Middle"}.get(m[1], m[1]), m[2]) if m else None
 
 
+def one_line(shots, info, f):
+    """Frames f - 1 and f are in beats of the same script line: mostly one camera, so no cut between them."""
+    a, b = (next((s.get("beat_group") for s, i in zip(shots, info) if i["f0"] <= x < i["f0"] + i["n"]), None) for x in (f - 1, f))
+    return a is not None and a == b
+
+
 class Turn:
     """Which way a guest faces, frame by frame. What they should face jumps where a beat, a shot or an action starts
     (`fresh`): they turn there from where they were, the short way round."""
@@ -63,7 +69,7 @@ class Turn:
         self.n = self.frames
 
     def step(self, want, fresh=False, settled=False):
-        """settled: nobody saw them turn (they come on, a hug or a fall ended with its shot) - they stand there already."""
+        """settled: nobody saw them turn (they come on, a hug ended with its line, a fall with its shot) - they stand there already."""
         if self.yaw is None or settled:
             self.off = 0.0
         elif fresh:
