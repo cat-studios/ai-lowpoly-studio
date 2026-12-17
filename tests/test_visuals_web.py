@@ -168,6 +168,23 @@ class Web(unittest.TestCase):
         self.assertIn("cut short", self.raw_upload(500_000, made("testsrc2=s=64x48", "png")))
         self.assertEqual(self.kept(), [])
 
+    # remix
+    def test_a_remix_in_another_place_keeps_the_pictures(self):
+        episodes = self.root / "episodes"
+        episodes.mkdir()
+        src = {"title": "Fire", "set": "cafe", "script": "Look at this.\nNo.\nThe volcano never sleeps at all tonight.\nNo.",
+               "shots": [{"line": "Look at this."}, {"line": "No."}, {"line": "The volcano never sleeps", "beat_group": 3, "visual": PIC},
+                         {"line": "at all tonight.", "beat_group": 3}, {"line": "No.", "visual": {**PIC, "word": "No"}}]}
+        (episodes / "fire.json").write_text(json.dumps(src))
+        made = []
+        with mock.patch.object(server, "EPISODES", episodes), \
+                mock.patch.object(server, "queue_render", lambda p: made.append(p) or server.Job("render", "x", [])):
+            code, got = self.ask("/api/remix", {"episode": "fire", "variants": [{"set": "park"}]})
+        self.assertEqual(code, 200, got)
+        shots = json.loads(made[0].read_text(encoding="utf-8"))["shots"]
+        self.assertEqual([(text, shots[a].get("visual", {}).get("word")) for a, _, text in visuals.lines(shots)],
+                         [("Look at this.", None), ("No.", None), ("The volcano never sleeps at all tonight.", "volcano"), ("No.", "No")])
+
     def test_not_found(self):
         folder = self.root / "assets/visuals"
         folder.mkdir(parents=True)

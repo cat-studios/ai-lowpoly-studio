@@ -977,6 +977,11 @@ button.vt-name { cursor: pointer; } button.vt-name:hover { color: var(--text); b
 .vt-tip { margin: 6px 0 0; }
 .tl-ev { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 0; border-top: 1px solid var(--line); }
 .warn-text { color: var(--accent2); }
+/* the clip panel's picture on cue (web/js/visuals.js) */
+.vz { padding-bottom: 12px; } .vz p { margin: 6px 0; } .vz .btns { margin-top: 8px; } .vz:empty { display: none; } .vz .job-line { margin: 0 0 8px; }
+.vz-now { display: flex; align-items: center; gap: 10px; margin: 8px 0; min-width: 0; }
+.vz-pic { width: 88px; height: 66px; object-fit: contain; background: var(--deep); border: 1px solid var(--line); border-radius: 8px; }
+.vz-chip { padding: 8px 12px; background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; overflow-wrap: anywhere; }
 @media (max-width: 760px) {
   /* phone: player, panel buttons, toolbar, tracks, then the open panel (a picked clip opens in a popup instead) */
   .vt { display: flex; flex-direction: column; }

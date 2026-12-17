@@ -13,12 +13,13 @@ const VT_SKIP_SHOT = ["sfx", "sfx_auto", "sfx_at", "sfx_volume", "hud", "phone",
 function vtPicture(ep) {
   const top = Object.fromEntries(Object.entries(ep).filter(([k]) => !VT_SKIP_TOP.includes(k) && k !== "shots"));
   top.shots = (ep.shots || []).map((s) => Object.fromEntries(Object.entries(s).filter(([k]) => !VT_SKIP_SHOT.includes(k))));
-  return JSON.stringify(top);
+  return JSON.stringify(top, (k, v) => (k === "_job" || k === "_fail" ? undefined : v));      // (visuals.js's own notes)
 }
 const vtClock = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`;
 
 // c = { ep, TL (mutable), tile(t), fixBody(i), bindFix(root, i, after), issues(i), main, runs(), openShotFix(i, m), save(m), id,
-//       panels: [[key, icon, label]], panel (the one open at first), panelHtml(key), panelBind(key, box), changed() }
+//       panels: [[key, icon, label]], panel (the one open at first), panelHtml(key), panelBind(key, box), changed(),
+//       pictures(button) = Choose pictures }
 // The editor lives on the Create page (#create/<id>); `c.id` is read each time (a new video gets its id on its first save).
 function veTimeline(c) {
   const { ep } = c;
@@ -48,7 +49,11 @@ function veTimeline(c) {
 
   // undo: snapshots of the shots and cast before each change
   // (withScript: 🪄 Make it better changes the script too; other edits leave it out, so undoing a trim keeps typed text)
-  const push = (withScript) => { T.undo.push(JSON.stringify({ shots: ep.shots, cast: ep.cast, ...(withScript === true ? { script: ep.script || "" } : {}) })); if (T.undo.length > 60) T.undo.shift(); };
+  const push = (withScript) => {
+    const now = JSON.stringify({ shots: ep.shots, cast: ep.cast, ...(withScript === true ? { script: ep.script || "" } : {}) });
+    if (T.undo[T.undo.length - 1] !== now) T.undo.push(now);         // (the inspector's own undo point may be there already)
+    if (T.undo.length > 60) T.undo.shift();
+  };
   const undo = () => {
     const u = T.undo.pop();
     if (!u) return toast("Nothing to undo");
@@ -78,6 +83,7 @@ function veTimeline(c) {
       <button data-vt="del" title="Delete the picked shot (Delete)">🗑</button>
       <button data-vt="undo" title="Undo (Ctrl+Z)">↩ Undo</button>
       <span class="vt-zoom"><button data-vt="zout" title="Zoom out">−</button><button data-vt="zin" title="Zoom in">+</button></span>
+      <button data-vt="pictures" title="Pictures, numbers and words that pop up as she says them, for sentences without one">🖼 Choose pictures</button>
       <button data-vt="storyboard" title="Quick pictures of every shot as it is now (no voice)">👀 Storyboard</button>
       <button data-vt="rough" title="A quick low-quality video of the shots as they are now">🎞 Rough preview</button>
     </div>
@@ -101,7 +107,7 @@ function veTimeline(c) {
       return `<div class="vt-clip vt-shot ${fresh(s) ? "" : "est"} ${T.sel === i ? "on" : ""} ${bad.some((x) => x.level === "warn") ? "warn" : ""}"
         data-i="${i}" style="left:${px(L.st[i])}px;width:${px(lenOf(s, i))}px" title="${esc(bad.map((x) => x.what).join("\n") || s.line || "")}">
         ${pic(s)}<span class="vt-lab"><b class="mono">${i + 1}</b> ${esc(s.camera || "medium")}${s.light ? ` · ${esc(s.light)}` : ""}${bad.length ? " ⚠" : ""}
-          ${s.cutaway ? `<br>📷 ${esc(s.cutaway)}` : ""}</span>
+          ${s.cutaway ? `<br>📷 ${esc(s.cutaway)}` : ""}${s.visual ? `<br>🖼 ${esc(s.visual.word)}` : ""}</span>
         <span class="vt-trim" data-trim="${i}" title="Drag to make it longer or shorter"></span></div>`;
     }).join("");
     // one voice clip per script line (shots of one beat group are voiced as one take)
@@ -247,17 +253,19 @@ function veTimeline(c) {
   const move = (from, to) => {
     if (to === from || to < 0 || to >= ep.shots.length) return;
     push();
-    const [s] = ep.shots.splice(from, 1);
-    ep.shots.splice(to, 0, s);
-    unpair(to);
-    if (ep.shots[from]) unpair(Math.min(from, ep.shots.length - 1));
+    vzKeep(ep.shots, () => {
+      const [s] = ep.shots.splice(from, 1);
+      ep.shots.splice(to, 0, s);
+      unpair(to);
+      if (ep.shots[from]) unpair(Math.min(from, ep.shots.length - 1));
+    });
     T.sel = to;
     refresh();
   };
   const add = () => {            // a new standing shot after the one under the playhead, in its place
     const i = ep.shots.length ? shotAt(T.t, lay()) : -1, prev = ep.shots[i] || {};
     push();
-    ep.shots.splice(i + 1, 0, { action: "idle", camera: "medium", move: "static", expression: "neutral", line: "", ...(prev.set ? { set: prev.set } : {}) });
+    vzKeep(ep.shots, () => { ep.shots.splice(i + 1, 0, { action: "idle", camera: "medium", move: "static", expression: "neutral", line: "", ...(prev.set ? { set: prev.set } : {}) }); });
     T.sel = i + 1;
     T.panel = "clip";
     refresh();
@@ -269,7 +277,7 @@ function veTimeline(c) {
     if (off < 0.2 || off > len - 0.2) return toast("Put the playhead inside a shot, away from its ends", true);
     const w = words(s);
     const b = JSON.parse(JSON.stringify(s));
-    for (const k of ["events", "sfx", "sfx_auto", "sfx_at", "cutaway", "hud", "show", "to"]) delete b[k];
+    for (const k of ["events", "sfx", "sfx_auto", "sfx_at", "cutaway", "hud", "show", "to", "visual"]) delete b[k];
     if (w.length > 1) {          // cut the line at the word being said (word times from the render, else by position)
       const wt = fresh(s) ? s._tl.word_t || [] : [];
       let k = wt.length === w.length ? wt.filter((x) => s._tl.lead + x < off).length : Math.round(w.length * off / len);
@@ -296,14 +304,17 @@ function veTimeline(c) {
     if (!n) return toast("That's the last shot - nothing to join it with", true);
     if (s.line && n.line && spk(s) !== spk(n)) return toast("They're said by different people - can't join them", true);
     push();
-    if (n.line) s.line = s.line ? `${s.line} ${n.line}` : n.line;
-    if (n.speaker && !s.speaker) s.speaker = n.speaker;
-    for (const k of ["events", "hud"]) if (n[k]?.length) s[k] = (s[k] || []).concat(n[k]);
-    if (!("sfx" in s) && "sfx" in n) { s.sfx = n.sfx; s.sfx_auto = n.sfx_auto; }
-    if (!s.cutaway && n.cutaway) s.cutaway = n.cutaway;
-    if (s.duration || n.duration) s.duration = Math.round((lenOf(s, i) + lenOf(n, i + 1)) * 10) / 10;
-    edited(s);
-    ep.shots.splice(i + 1, 1);
+    vzKeep(ep.shots, () => {
+      if (n.line) s.line = s.line ? `${s.line} ${n.line}` : n.line;
+      if (n.speaker && !s.speaker) s.speaker = n.speaker;
+      for (const k of ["events", "hud"]) if (n[k]?.length) s[k] = (s[k] || []).concat(n[k]);
+      if (!("sfx" in s) && "sfx" in n) { s.sfx = n.sfx; s.sfx_auto = n.sfx_auto; }
+      if (!s.cutaway && n.cutaway) s.cutaway = n.cutaway;
+      if (s.duration || n.duration) s.duration = Math.round((lenOf(s, i) + lenOf(n, i + 1)) * 10) / 10;
+      edited(s);
+      ep.shots.splice(i + 1, 1);
+      return [n, s];
+    });
     refresh();
     toast(`Shots ${i + 1} and ${i + 2} joined`);
   };
@@ -312,7 +323,7 @@ function veTimeline(c) {
     if (ep.shots[i] === undefined) return toast("Pick a shot first", true);
     if (ep.shots.length < 2) return toast("A video needs at least one shot", true);
     push();
-    ep.shots.splice(i, 1);
+    vzKeep(ep.shots, () => { ep.shots.splice(i, 1); });
     T.sel = Math.min(i, ep.shots.length - 1);
     refresh();
     toast(`Shot ${i + 1} deleted - ↩ Undo brings it back`);
@@ -432,6 +443,7 @@ function veTimeline(c) {
       if (a === "merge") merge();
       if (a === "del") del();
       if (a === "undo") undo();
+      if (a === "pictures") c.pictures(b);
       if (a === "zin" || a === "zout") { T.z = Math.max(12, Math.min(240, T.z * (a === "zin" ? 1.5 : 1 / 1.5))); refresh(); }
       if (a === "storyboard" || a === "rough") preview(a).catch((err) => toast(err.message, true));
       if (a === "render") { e.preventDefault(); reload("").catch((err) => toast(err.message, true)); }

@@ -160,7 +160,9 @@ function scriptPanel(o) {
       co_stars: ep.co_stars || [], beat_words: 4, brainrot: brainrotOn(), beat_sets: [], cast_ai: true, character: ep.character || "",
       scene_ai: true, title: ep.title, scene_policy: "reuse", template: ep.template || "" });
     if (point) o.undoPoint();
+    const old = ep.shots, had = vzRuns(old).filter(([a]) => old[a].visual).length;
     ep.shots = r.shots; ep.start = r.start;
+    const lost = had - vzCarry(old, ep.shots);                         // pictures stay with the lines that stayed the same
     if (r.set) ep.set = r.set;
     if (r.co_stars && r.co_stars.length) ep.co_stars = r.co_stars;      // your characters the script names
     const cast = r.cast || {};
@@ -168,7 +170,7 @@ function scriptPanel(o) {
     if (Object.keys(cast).length) ep.cast = cast; else delete ep.cast;
     if (brainrotOn()) ep.brainrot = true; else delete ep.brainrot;
     o.directed();
-    toast(`${ep.shots.length} shots - 👀 Storyboard for a quick look, 🎬 Render when it's right`);
+    toast(`${ep.shots.length} shots - 👀 Storyboard for a quick look, 🎬 Render when it's right${lost ? `. ${lost} picture${lost === 1 ? "" : "s"} left out: the line changed` : ""}`);
   };
   const act = {
     noidea: async () => { S.topic = ""; delete ep.idea; o.redraw(); },
