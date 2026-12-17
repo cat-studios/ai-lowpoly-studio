@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
+import factcheck  # noqa: E402
 import llm_writer  # noqa: E402
 import source  # noqa: E402
 
@@ -87,8 +88,10 @@ class Text(Base):
         self.assertEqual((got["url"], self.dialled), ("", []))
 
     def test_nothing_or_half_a_link_is_no_source(self):
-        for given in ("", None, "  ", "www.example.com/cats"):
+        for given in ("", None, "  ", "www.example.com/cats", "https://example.com/a b", "https://example.com/My cat page.html",
+                      "https://example.com/a https://example.com/b", "https://example.com/a\nwww.example.com/b\n"):
             self.refused(given)
+            self.assertEqual(self.dialled, [])
 
     def test_long_text_is_cut_on_a_paragraph(self):
         para = "word " * 59 + "stop."
@@ -100,6 +103,53 @@ class Text(Base):
         text = source.read("Cats\n" + "word " * 9000)["text"]
         self.assertTrue(source.MAX_TEXT - 10 < len(text) <= source.MAX_TEXT)
         self.assertTrue(text.endswith("word"))
+
+    def test_footnote_marks_go_and_other_brackets_stay(self):
+        for given, want in (("It has 3 hearts.[4][12] Yes", "It has 3 hearts. Yes"), ("Blue blood [1, 2\u20134], too", "Blue blood, too"),
+                            ("So they say[citation needed] here[a] now[note 2].", "So they say here now."),
+                            ("In [2019] they [sic] left", "In (2019) they (sic) left"), ("[T]he end, and [a] cat", "(T)he end, and (a) cat"),
+                            ("Three hearts.\n[1] Smith", "Three hearts.\nSmith")):
+            self.assertEqual(source.read(given)["text"], want)
+
+    def test_printed_lines_become_paragraphs_again(self):
+        self.assertEqual(source.read("""Octopus hearts
+An octopus is a soft animal with a total number of hearts equal
+to 3, which pump blue blood around its body. It lives in the
+Pacific Ocean, where the water is cold, and it has eight-
+limbed friends. A big one weighs 3.5 kg, others weigh up to
+50 kg.
+Second paragraph of the same text, which starts with a capital
+letter and goes on.""")["text"].split("\n"), [
+            "Octopus hearts",
+            "An octopus is a soft animal with a total number of hearts equal to 3, which pump blue blood around its body. It "
+            "lives in the Pacific Ocean, where the water is cold, and it has eight-limbed friends. A big one weighs 3.5 kg, "
+            "others weigh up to 50 kg.",
+            "Second paragraph of the same text, which starts with a capital letter and goes on."])
+
+    def test_lists_poems_and_headings_keep_their_lines(self):
+        for text in ("milk\neggs\nbread and butter", "Facts about the octopus and its many hearts:\nthree hearts\nnine brains",
+                     "- Octopuses have three hearts and nine brains inside\n- octopuses have blue blood and eight arms in all\n- x",
+                     "1. Octopuses have three hearts and nine brains\n2. octopuses have blue blood and eight arms\n3. They hide",
+                     "Octopuses have three hearts and nine brains inside\nCuttlefish have green blood and eight arms in all\n"
+                     "Nautiluses have a shell and up to ninety arms",
+                     "octopuses have three hearts and nine brains inside\ncuttlefish have green blood and eight arms in all\n"
+                     "nautiluses have a shell and up to ninety arms",
+                     "the cat sat down,\nthe moon came up,\nand nobody said a word\nuntil the milk was gone",
+                     "THE OCTOPUS\nHearts\nAn octopus has three hearts and all of them pump blue blood, even at night."):
+            self.assertEqual(source.read(text)["text"], text)
+
+    def test_a_fact_late_in_one_long_paragraph_is_found(self):
+        story = "Dr. Smith of the U.S. went by boat, e.g. at night, and paid 3.5 million for it. " * 60
+        text = source.read(story + "An octopus has 9 brains.")["text"]
+        paras = text.split("\n")
+        self.assertEqual(" ".join(paras), story + "An octopus has 9 brains.")
+        self.assertTrue(all(p.startswith("Dr. Smith of the U.S. went") and 40 < len(p) < 1000 for p in paras), paras)
+        self.assertIn("9 brains", factcheck.relevant(text, "octopus brains"))
+
+    def test_a_number_on_the_next_printed_line_is_found(self):
+        line = "The boat went out again and the sea was cold and dark that\nnight, so nobody slept at all. "
+        text = source.read(line.replace(". ", ".\n") * 60 + "An octopus has a total number of hearts that is equal\nto 3.")["text"]
+        self.assertIn("equal to 3.", factcheck.relevant(text, "octopus hearts"))
 
     def test_the_name_says_what_was_read(self):
         self.assertEqual(source.name({"url": "", "title": "", "text": "x"}), "your text")
@@ -117,7 +167,7 @@ class Page(Base):
             <table><tr><th>Weight</th><td>4 kg</td></tr></table><form>no6</form><aside><p>no7</p></aside>
             <svg><title>no8</title></svg><footer>no9</footer></body></html>""")
         self.assertEqual(got, {"url": "http://example.com/cats", "title": "Cats & (sleep)", "text": "\n".join(
-            ["Why cats sleep", (CATS * 3).strip(), "Lions \u2014 20 hours", "H2O (1)", "Weight 4 kg"])})
+            ["Why cats sleep", (CATS * 3).strip(), "Lions \u2014 20 hours", "H2O", "Weight 4 kg"])})
 
     def test_unclosed_paragraphs_and_stray_end_tags(self):
         got = self.page(f"</div></nav><p>One.<p>Two.</aside><ul><li>Three<li>Four</ul></section>{ARTICLE}</p></p>")
@@ -148,6 +198,16 @@ class Page(Base):
         got = self.page(f"<div>{CATS}<br>{CATS}<br> <br>Second <b>part</b>.<div>Third.</div>{CATS}</div>")
         self.assertEqual(got["text"].split("\n"), [(CATS * 2).strip(), "Second part.", "Third.", CATS.strip()])
 
+    def test_raised_numbers_and_footnotes(self):
+        for body, want in (("In 2019<sup>3</sup> 10<sup>6</sup> cells, 10<sup>\u221212</sup> m", "In 2019^3 10^6 cells, 10^\u221212 m"),
+                           ("In 2019<sup><a href=#1>3</a></sup> it", "In 2019 it"), ("In 2019<a href=#1><sup>3,4</sup></a> it", "In 2019 it"),
+                           ("<a>5 km<sup>2</sup></a> big", "5 km^2 big"), ("the 21<sup>st</sup> day", "the 21st day"),
+                           ("for years<sup>11,12</sup> now", "for years^11,12 now"), ("left open<sup>2<p>New 3", "left open2\nNew 3")):
+            self.assertEqual(self.page(f"<p>{body}</p>{ARTICLE}")["text"], f"{want}\n{(CATS * 3).strip()}")
+
+    def test_a_long_paragraph_on_a_page_is_broken_too(self):
+        self.assertTrue(all(len(p) < 1000 for p in self.page(f"<p>{CATS * 50}</p>")["text"].split("\n")))
+
     def test_the_character_set_comes_from_the_header_then_the_page_then_utf8(self):
         word = "caf\u00e9 \u2019 "
         for kind, meta, code in (("text/html; charset=windows-1252", '<meta charset="utf-8">', "cp1252"),
@@ -158,7 +218,8 @@ class Page(Base):
         self.assertIn("caf\ufffd", self.page(b"<p>caf\xe9</p>" + ARTICLE.encode(), kind="text/html")["text"])
 
     def test_a_plain_text_page(self):
-        self.assertEqual(self.page("a <b> c\n" + CATS * 3, kind="text/plain")["text"], "a <b> c\n" + (CATS * 3).strip())
+        self.assertEqual(self.page("a <b> c\n" + CATS.replace("and ", "and\n") * 3, kind="text/plain")["text"],
+                         "a <b> c\n" + (CATS * 3).strip())
 
     def test_only_the_generic_name_is_sent(self):
         sock = FakeSocket(PUBLIC, answer(ARTICLE))
@@ -191,7 +252,7 @@ class Refused(Base):
 
     def test_private_addresses_get_no_request(self):
         for peer in ("127.0.0.1", "10.1.2.3", "192.168.1.1", "172.16.0.1", "169.254.1.1", "100.64.0.1", "0.0.0.0",
-                     "::1", "fe80::1%4", "fd00::1", "::ffff:10.0.0.1", "64:ff9b::a00:1", "224.0.0.1"):
+                     "::1", "fec0::1", "fe80::1%4", "fd00::1", "::ffff:10.0.0.1", "64:ff9b::a00:1", "224.0.0.1"):
             sock = FakeSocket(peer, answer(ARTICLE))
             self.refused("http://example.com/", sock)
             self.assertEqual(sock.sent, b"", peer)
@@ -232,7 +293,9 @@ class Refused(Base):
         hops = [FakeSocket(PUBLIC, moved(f"/{n}")) for n in range(5)]
         got = self.open("http://example.com/", *hops, FakeSocket(PUBLIC, answer(ARTICLE)))
         self.assertEqual(got["url"], "http://example.com/4")
-        self.refused("http://example.com/", *[FakeSocket(PUBLIC, moved(f"/{n}")) for n in range(6)])
+        msg = self.refused("http://example.com/", *[FakeSocket(PUBLIC, moved(f"/{n}")) for n in range(50)])
+        self.assertEqual(len(self.dialled), 6)
+        self.assertIn("other links", msg)
 
     def test_pages_without_a_text_to_read(self):
         menu = "".join(f"<div>Menu item {n}</div>" for n in range(90))
@@ -306,6 +369,9 @@ class RealSockets(unittest.TestCase):
 
     def test_headers_that_trickle_stop_on_time(self):
         self.trickle(lambda h: self.drip(h, b"HTTP/1.1 200 OK\r\nX-Slow: ", b"x"))
+
+    def test_a_page_that_is_slow_to_take_apart_stops_too(self):
+        self.trickle(lambda h: h.wfile.write(answer("<nav>" * 50000 + "</p>" * 50000)))
 
     def test_slow_redirects_count_together(self):
         def hop(h):

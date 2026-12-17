@@ -21,6 +21,16 @@ MAX_BYTES = 2_000_000
 MAX_REDIRECTS = 5
 TIMEOUT = 20               # seconds for the whole read, redirects included
 UA = {"User-Agent": "LowPolyStudio/1.0"}
+LONG = 800                 # a longer paragraph is broken at the next sentence end (factcheck.relevant takes whole ones)
+LINK = r"[a-z][a-z0-9+.-]*://\S+"
+# "[3]", "[1, 4-6]", "[a]", "[note 2]": taken for a number the page states. Not "[2019]", "[sic]" or "[T]he"
+FOOTNOTE = re.compile(r"[ \t\xa0]?\[(?:\d{1,3}(?:\s?[,\u2013-]\s?\d{1,3})*|(?:note|nb) \d+|citation needed)\]"
+                      r"|(?<=\S)\[[a-z]\](?!\w)")
+# not after "Dr.", "U.S.", "Mrs." or "e.g.", nor before a number or a small letter
+SENTENCE = re.compile(r"(?:(?<=[.!?])(?<!\b[A-Z]\.)(?<!\b[A-Z][a-z]\.)(?<!\bMrs\.)(?<!\.[a-z]\.)|(?<=[.!?][\"')\u201d\u2019]))"
+                      r"\s+(?=\W?[^\W\d_a-z])")
+LINE_END = re.compile(r"[.!?:][\"')\u201d\u2019]*$")
+LIST_ITEM = re.compile(r"(?:[-*\u2022\u00b7\u2013]|\d{1,2}[.)])\s")
 
 
 class Unreadable(ValueError):
@@ -30,10 +40,12 @@ class Unreadable(ValueError):
 def read(given):
     """{"url", "title", "text"} of a link (the whole message is one address) or of pasted text. Raises Unreadable."""
     given = str(given or "").strip()
-    if not re.fullmatch(r"[a-z][a-z0-9+.-]*://\S+", given, re.I):
-        if len(given.split()) < 2:                    # nothing, or "www.page.com": never taken for a text about it
-            raise Unreadable("That isn't a whole link: copy it with https:// in front, or paste the text.")
-        return {"url": "", "title": "", "text": _tidy(given)}
+    if not re.fullmatch(LINK, given, re.I):
+        words = given.split()
+        rest = [w for w in words if not re.match(LINK + r"|www\.", w, re.I)]
+        if len(rest) < (2 if rest == words else 5):   # nothing, "www.page.com", two links, a link with a space in it
+            raise Unreadable("That isn't one whole link: copy it with https:// in front, or paste the text.")
+        return {"url": "", "title": "", "text": _tidy(_unwrap(given))}
     got, socks, deadline = [], [], time.monotonic() + TIMEOUT
 
     def work():
@@ -69,8 +81,8 @@ def name(src):
 
 def _tidy(text):
     """One paragraph per line. Square brackets are directions in a script, so a source never brings any."""
-    paras = (" ".join(p.split()) for p in text.replace("[", "(").replace("]", ")").splitlines())
-    text = "\n".join(p for p in paras if p)
+    text = FOOTNOTE.sub("", text).replace("[", "(").replace("]", ")")
+    text = "\n".join(q for p in text.splitlines() for q in _pieces(" ".join(p.split())) if q)
     if len(text) <= MAX_TEXT:
         return text
     cut = text.rfind("\n", 0, MAX_TEXT + 1)
@@ -79,10 +91,47 @@ def _tidy(text):
     return text[:cut if cut > 0 else MAX_TEXT]
 
 
+def _pieces(para):
+    out = [""]
+    for s in SENTENCE.split(para):
+        if len(out[-1]) >= LONG:
+            out.append(s)
+        else:
+            out[-1] = f"{out[-1]} {s}".strip()
+    if len(out) > 1 and len(out[-1]) <= 40:           # too short to be read on its own
+        out[-2:] = [" ".join(out[-2:])]
+    return out
+
+
+def _unwrap(text):
+    """Text copied from a PDF or an e-mail has a line per printed line: those are joined into paragraphs again. Lists,
+    poems and headings keep their lines: they aren't about as wide as the block, or don't go on in small letters."""
+    out = []
+    for block in re.split(r"\n\s*\n", "\n".join(FOOTNOTE.sub("", text).splitlines())):
+        lines = [" ".join(ln.split()) for ln in block.split("\n") if ln.strip()]
+        if not lines:
+            continue
+        width = max(map(len, lines))
+        items = sum(bool(LIST_ITEM.match(ln)) for ln in lines) > 1      # one alone is "equal to\n3. They..."
+        goes_on = [b[0].islower() for a, b in zip(lines, lines[1:]) if not LINE_END.search(a)]
+        printed = width >= 45 and sum(goes_on) * 2 >= len(goes_on) \
+            and (not lines[0][0].islower() or re.search(r"[.!?] ", block))
+        out.append(lines[0])
+        for a, b in zip(lines, lines[1:]):
+            full = len(a) + 1 + len(b.split()[0]) > 0.8 * width         # the next word didn't fit any more
+            small = (b[0].islower() or b[0].isdigit()) and len(a) >= 40 and out[-1][0].isupper()
+            if (printed and full or small) and not LINE_END.search(a) and not (items and LIST_ITEM.match(b)):
+                out[-1] += ("" if re.search(r"\w-$", a) else " ") + b
+            else:
+                out.append(b)
+    return "\n".join(out)
+
+
 def _public(peer):
     ip = ipaddress.ip_address(peer.split("%")[0])
     ip = getattr(ip, "ipv4_mapped", None) or ip
-    return ip.is_global and not ip.is_multicast and not ip.is_reserved
+    return ip.is_global and not ip.is_multicast and not ip.is_reserved \
+        and not getattr(ip, "is_site_local", False)
 
 
 class _Http(http.client.HTTPConnection):
@@ -147,9 +196,12 @@ def _page(url, socks, deadline):
             raise Unreadable("That page is too big to read. Paste the text instead.")
         text = _decode(data, r.headers.get_content_charset(), kind)
         if kind == "text/plain":
-            return _result(url, "", text)
+            return _result(url, "", _unwrap(text))
         p = _Reader()
-        p.feed(text)
+        for i in range(0, len(text), 20000):          # in pieces: a page can be made to take minutes
+            if time.monotonic() > deadline:
+                raise TimeoutError
+            p.feed(text[i:i + 20000])
         p.close()
         return _result(url, p.title, "\n".join(p.article()))
     raise Unreadable("That link only leads on to other links. Paste the text instead.")
@@ -192,6 +244,8 @@ class _Reader(HTMLParser):
         self.paras, self.buf, self.title = [], "", ""
         self.skip = []                                # (tag, how many paragraphs there were before it)
         self.start = self.end = None                  # the paragraphs inside <main>
+        self.link = self.sup = None                   # where in buf the open <a> / <sup> began
+        self.note = False                             # that <sup> is a footnote: it's a link
 
     def article(self):
         """What <main> holds (NASA's pages start with 200 lines of menu), or everything when that's no article."""
@@ -201,7 +255,7 @@ class _Reader(HTMLParser):
 
     def flush(self):
         self.paras += [" ".join(p.split()) for p in re.split(r"\n\s*\n", self.buf) if p.strip()]
-        self.buf = ""
+        self.buf, self.link, self.sup = "", None, None
 
     def handle_starttag(self, tag, attrs):
         if tag in self.BLOCK:
@@ -215,8 +269,19 @@ class _Reader(HTMLParser):
             self.buf += "\n"                          # two in a row = a new paragraph
         elif tag in ("td", "th"):
             self.buf += " "                           # a row stays one line: "Weight 4 kg"
+        elif tag == "a":
+            self.link, self.note = len(self.buf), True
+        elif tag == "sup":
+            self.sup, self.note = len(self.buf), self.link == len(self.buf)
 
     def handle_endtag(self, tag):
+        if tag == "a":
+            self.link = None
+        elif tag == "sup" and self.sup is not None:
+            raised = self.buf[self.sup:]              # 10^6, not 106; "21st" stays
+            power = re.fullmatch(r"\s*[-\u2212\u2013]?\s?\d[\d\s.,\u2013-]*", raised)
+            self.buf = self.buf[:self.sup] + ("" if self.note else "^" + raised.strip() if power else raised)
+            self.sup = None
         if tag not in self.BLOCK:
             return
         if tag == "title" and not self.skip:          # (a drawing has titles too)
