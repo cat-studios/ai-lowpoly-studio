@@ -116,6 +116,31 @@ class Once(unittest.TestCase):
         self.run_once()
         self.assertEqual(self.dms, ["c1", "c2", "c3"])
 
+    def test_forget_while_a_retry_is_prepared(self):
+        def no(cid):
+            raise igreply.IgError("Instagram said no (400)")
+        self.on_dm = no
+        self.run_once()
+        self.on_dm = lambda cid: None
+        real = igreply.gift_text
+
+        def slow(key, *a, **k):
+            igreply.forget("fan2")                               # pressed while the retry's gift is made
+            return real(key, *a, **k)
+        with mock.patch.object(igreply, "gift_text", side_effect=slow):
+            self.run_once()
+        self.assertEqual(self.dms.count("c2"), 1)
+        self.assertNotIn("fan2", igreply.STORE.read_text(encoding="utf-8"))
+
+    def test_a_damaged_list_is_explained(self):
+        import server
+        igreply.STORE.write_text("{bad", encoding="utf-8")
+        h = mock.Mock()
+        with mock.patch("builtins.print"), mock.patch.object(server, "logs"):
+            import autoreply_web
+            with self.assertRaisesRegex(ValueError, "damaged.*copy is kept"):
+                autoreply_web.handle(h, "GET", [])
+
     def test_no_names_in_the_log(self):
         def no(cid):
             raise igreply.IgError("no")

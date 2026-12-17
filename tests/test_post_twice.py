@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "pipeline"))
 sys.path.insert(0, str(ROOT / "web"))
 import fbpost  # noqa: E402
+import server  # noqa: E402,F401
 import igpost  # noqa: E402
 import igreply  # noqa: E402
 import schedule  # noqa: E402
@@ -222,6 +223,29 @@ class LostAnswers(Base):
         self.check_maybe("tiktok", ttpost)
         run(lambda: {"status": "SEND_TO_USER_INBOX"})
         self.assertFalse(ttpost.load()["v"][-1].get("maybe"))
+
+
+class TwoJobs(Base):
+    """A Post box's job still uploading, then Post everywhere: no second post."""
+
+    def test_the_plan_sees_the_other_job(self):
+        job = mock.Mock(kind="instagram", status="running", cmd=["py", "-u", "igpost.py", "v", "--spec", "x"])
+        with mock.patch.dict(W.SV.JOBS, {"j": job}):
+            self.assertEqual(W.post_all_plan("v")["instagram"]["why"], "being posted right now")
+            self.assertTrue(W.post_all_plan("w")["instagram"]["go"])
+
+    def test_the_script_itself_refuses(self):
+        asked = time.time()
+        for mod, err in ((igpost, igpost.PostError), (fbpost, fbpost.FbError), (ytpost, ytpost.YtError), (ttpost, ttpost.TtError)):
+            with self.subTest(mod.__name__):
+                mod.STORE.write_text(json.dumps({"v": [{"at": asked + 5, "maybe": True}]}), encoding="utf-8")
+                with mock.patch("igreply.creds", return_value=("EAA", "1")), mock.patch.object(fbpost, "user_token", lambda: "EAA"), \
+                        mock.patch.object(ytpost, "configured", return_value=True), \
+                        mock.patch.object(ttpost, "configured", return_value=True), \
+                        self.assertRaisesRegex(err, "not posted again"):
+                    mod.post("v", {"asked": asked}, log=quiet)
+                self.assertEqual(igpost.twice(mod.STORE, "v", {"asked": asked + 10}), "")     # asked again after it
+                self.assertEqual(igpost.twice(mod.STORE, "v", {}), "")                         # by hand from Python
 
 
 class Calendar(Base):

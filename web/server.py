@@ -675,7 +675,8 @@ def full_name():
     return socket.getfqdn().lower()
 
 
-HOME_NAMES = (".localhost", ".local", ".lan", ".home", ".home.arpa", ".internal", ".ts.net")
+HOME_NAMES = (".localhost", ".local", ".lan", ".home", ".home.arpa", ".internal", ".ts.net", ".localdomain", ".fritz.box",
+              ".speedport.ip")      # (routers' own names; never "whatever points here": that's the rebinding trick)
 
 
 def known_host(host):

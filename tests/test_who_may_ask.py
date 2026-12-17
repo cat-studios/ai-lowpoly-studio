@@ -85,10 +85,11 @@ class Asked(unittest.TestCase):
     # ---- host names
     def test_names(self):
         for name in ("localhost", "127.0.0.1:8765", "[::1]:8765", "192.168.1.20:8765", "[fe80::1]", "DESKTOP-ABC:8765",
-                     "studio.local", "pc.lan:8765", "pc.home", "pc.home.arpa", "pc.tail1234.ts.net", "PC.Local."):
+                     "studio.local", "pc.lan:8765", "pc.home", "pc.home.arpa", "pc.tail1234.ts.net",
+                     "mypc.fritz.box", "mypc.localdomain", "pc.internal", "PC.Local."):
             self.assertTrue(server.known_host(name), name)
         for name in ("evil.example", "evil.example:8765", "127.0.0.1.evil.example", "localhost.evil.example", "evilts.net",
-                     "[bad", "a.local.evil.com"):
+                     "[bad", "a.local.evil.com", "fritz.box.evil.com"):
             self.assertFalse(server.known_host(name), name)
         server.full_name.cache_clear()
         self.addCleanup(server.full_name.cache_clear)

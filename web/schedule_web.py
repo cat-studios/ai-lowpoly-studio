@@ -150,6 +150,13 @@ def _not_ready(platform):
     return "the studio can't post there"
 
 
+def _job_for(key, platform):
+    """A posting job of this video for that platform that's waiting or running (its own Post box's too)."""
+    kind = schedule.PLATFORMS[platform]["kind"]
+    return any(j.kind == kind and j.status in ("queued", "running") and len(j.cmd) > 3 and j.cmd[3] == key
+               for j in list(SV.JOBS.values()))
+
+
 def post_all_plan(key, platforms=POST_ALL):
     """{platform: {"go": bool, "why": str, "item": waiting calendar item id or None}} for 🚀 Post everywhere / 📤 Post."""
     out = {}
@@ -157,7 +164,7 @@ def post_all_plan(key, platforms=POST_ALL):
         waiting = [i for i in schedule.items(video=key, platform=p, active_only=True)]
         posting = [i for i in waiting if i.get("status") == "posting"]
         why = _not_ready(p)
-        if not why and posting:
+        if not why and (posting or _job_for(key, p)):
             why = "being posted right now"
         elif not why and (rec := _posted(key, p)):
             why = schedule.maybe(p) if rec.get("maybe") else "already posted"

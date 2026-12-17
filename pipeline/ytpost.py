@@ -390,6 +390,8 @@ def post(key, spec, log=print):
     mp4 = igreply.file_for(key, "youtube", OUT)         # without the comment keyword when there's such a copy
     if not mp4.exists():
         raise YtError(f"no video {key}")
+    if igpost.twice(STORE, key, spec):
+        raise YtError(igpost.twice(STORE, key, spec))
     report(0.05, "Checking the video")
     info = igpost.probe(mp4)
     bad = problems(info, mp4.stat().st_size)
@@ -480,6 +482,8 @@ def main():
         print(json.dumps(check(), indent=1))
         return
     spec = json.loads(Path(a.spec).read_text(encoding="utf-8")) if a.spec else {}
+    if a.spec:
+        spec["asked"] = Path(a.spec).stat().st_mtime            # (igpost.twice)
     try:
         post(a.video, spec)
     except YtError as exc:

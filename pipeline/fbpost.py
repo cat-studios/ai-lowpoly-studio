@@ -338,6 +338,8 @@ def post(key, spec, log=print, sleep=time.sleep):
     mp4 = igreply.file_for(key, "facebook", OUT)         # without the comment keyword when there's such a copy
     if not mp4.exists():
         raise FbError(f"no video {key}")
+    if igpost.twice(STORE, key, spec):
+        raise FbError(igpost.twice(STORE, key, spec))
     kind = spec.get("as") if spec.get("as") in KINDS else defaults()["as"]
     what = "Reel" if kind == "reel" else "video post"
     report(0.05, "Checking the video")
@@ -438,6 +440,8 @@ def main():
         print(json.dumps(check(), indent=1))
         return
     spec = json.loads(Path(a.spec).read_text(encoding="utf-8")) if a.spec else {}
+    if a.spec:
+        spec["asked"] = Path(a.spec).stat().st_mtime            # (igpost.twice)
     try:
         post(a.video, spec)
     except (FbError, igreply.IgError) as exc:

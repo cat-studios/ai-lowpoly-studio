@@ -143,6 +143,17 @@ def remember(key, rec):
     keep(STORE, key, rec)
 
 
+def twice(store, key, spec):
+    """Why this job mustn't post ("" = it may): the video was posted (or maybe posted) after it was asked for - by
+    another job that ran first. Asking again after that (a Post box's "post it again") still posts."""
+    asked = spec.get("asked")
+    rec = (S.read_json(store, {}, must=True).get(key) or [{}])[-1] if asked else {}
+    if (rec.get("at") or 0) > (asked or 0):
+        return ("not posted again: it was " + ("maybe posted" if rec.get("maybe") else "posted") + " by another job "
+                "after you asked for this one - look on the platform, then post it again if you still want to")
+    return ""
+
+
 def posted(key):
     """The newest post of this video, or None."""
     recs = load().get(key) or []
@@ -270,6 +281,8 @@ def post(key, spec, log=print, sleep=time.sleep):
     mp4 = OUT / f"{key}.mp4"
     if not mp4.exists():
         raise PostError(f"no video {key}")
+    if twice(STORE, key, spec):
+        raise PostError(twice(STORE, key, spec))
     spec = dict(spec)
     song = igaudio.choose(spec.get("music"), load())
     if spec.get("music") and not song and spec["music"] != "auto":
@@ -390,6 +403,8 @@ def main():
         print(json.dumps({**info, "problems": spec_problems(info, mp4.stat().st_size)}, indent=1))
         return
     spec = json.loads(Path(a.spec).read_text(encoding="utf-8")) if a.spec else {}
+    if a.spec:
+        spec["asked"] = Path(a.spec).stat().st_mtime            # (igpost.twice)
     try:
         post(a.video, spec)
     except (PostError, igreply.IgError) as exc:
