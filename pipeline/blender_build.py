@@ -1412,7 +1412,7 @@ def _locomote(p, t, T, seg, stride, amp, bob, lean, crouch=0.0, arms=0.7):
     p0, p1 = seg["p0"], seg["p1"]
     d = p1 - p0
     dist = d.length
-    tin, tout = min(0.25, T * 0.2), min(0.3, T * 0.2)
+    tin, tout = (0.0, 0.0) if seg.get("aside") else (min(0.25, T * 0.2), min(0.3, T * 0.2))     # (aside: no turn to walk)
     if dist < 1e-3:
         u, move_yaw = 0.0, seg["y0"]
     else:
