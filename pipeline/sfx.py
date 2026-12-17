@@ -104,6 +104,8 @@ THEME_AMBIENCE = {
     "city": "amb_city", "space_station": "amb_space", "cafe": "amb_room", "kitchen": "amb_room",
     "bedroom": "amb_room", "living_room": "amb_room", "classroom": "amb_room",
 }
+# a name places were given that never had a sound (silent in 71 renders): your own copies of them still say it
+OLD_AMBIENCE = {"amb_jazz_clink": "amb_room"}
 # actions that get an effect automatically (only if the line didn't already trigger one)
 ACTION_SFX = {"jump": "jump", "surprised": "boing", "celebrate": "tada", "stomp": "stomp", "spin": "whoosh",
               "run_to": "whoosh"}

@@ -5573,12 +5573,12 @@ char_loc = TRACKS[PRIMARY]["loc"]
 AIR = (EP.get("set_recipe") or {}).get("air")
 if AIR:
     _motion = EP["set_recipe"].get("motion", "float")
-    _speed = 9.0 if _motion == "fall" else 0.0
+    _rise = 9.0 if _motion == "fall" else 0.0              # (not "_speed": that's the walk's function)
     for _o in [o for o in scene.objects if o.get("drift")]:
         _z0, _ph = _o.location.z, random.Random(_o.name).random() * 13      # (hash() differs from run to run: redone shots must match)
         for fr in range(1, TOTAL + 1):
             t = (fr - 1) / FPS
-            z = _z0 + _speed * t + 0.25 * math.sin(t * 0.6 + _ph)
+            z = _z0 + _rise * t + 0.25 * math.sin(t * 0.6 + _ph)
             _o.location.z = (z + 26.0) % 44.0 - 26.0          # wrap: clouds rushing up come back from below
             _o.keyframe_insert("location", frame=fr)
     for _o in scene.objects:                                   # no ground = no blob shadows

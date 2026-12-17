@@ -9,7 +9,9 @@ ElevenLabs / Windows, cached) -> shot timing -> Blender render (headless, one pa
 """
 import argparse
 import array
+import contextlib
 import hashlib
+import io
 import json
 import math
 import os
@@ -120,6 +122,84 @@ VOICE_PY = ROOT / "tools" / "voice-venv" / "Scripts" / "python.exe"
 LOCAL_KEYS = ("ref", "exaggeration", "cfg_weight", "temperature", "seed")
 
 
+def _run_batch(items, jobs, kind, run):
+    """Give `jobs` to a voice engine's own process (run(job file)) and move its takes to their cache names. Job file and
+    takes carry this process's number: a voice test during a render got the render's lines, or took its files away."""
+    folder = items[0][1].parent
+    jf = folder / f"{kind}_jobs.{os.getpid()}.json"
+    for job, (_, raw, _) in zip(jobs, items):
+        job["out"] = str(raw.with_suffix(f".{os.getpid()}.src.wav"))
+    try:
+        jf.write_text(json.dumps(jobs), encoding="utf-8")
+        run(jf)
+        for (_, raw, _), job in zip(items, jobs):
+            _keep_take(Path(job["out"]), raw)
+    finally:
+        jf.unlink(missing_ok=True)
+        for job in jobs:
+            _drop_take(Path(job["out"]))
+
+
+def _words_of(raw):
+    return Path(str(raw) + ".words.json")
+
+
+def _drop_take(take):
+    for f in (take, _words_of(take)):
+        f.unlink(missing_ok=True)
+
+
+def _move(src, dst):
+    """src -> dst. Windows refuses while another process has dst open: tried again for a second; when that other
+    process had already put a whole file there, that one is used."""
+    for k in range(20):
+        try:
+            return src.replace(dst)
+        except PermissionError:
+            if k < 19:
+                time.sleep(0.05)
+            elif dst.exists() and dst.stat().st_size:
+                return _unlink(src)
+            else:
+                raise
+
+
+def _unlink(p):
+    """Delete p; one another process keeps open stays (only takes already in the cache are deleted this way)."""
+    for k in range(20):
+        try:
+            return p.unlink(missing_ok=True)
+        except PermissionError:
+            time.sleep(0.05)
+
+
+def _keep_take(take, raw):
+    """A finished take gets its name in the cache, its word times first: a raw that's there is a whole one."""
+    if not take.exists() or not take.stat().st_size:
+        raise RuntimeError("the voice engine gave no sound")
+    if _words_of(take).exists():
+        _move(_words_of(take), _words_of(raw))
+    _move(take, raw)
+
+
+def _has_raw(raw, engine):
+    """Is there a whole take, not yet encoded? An empty file is a connection that failed (84 in production: those lines
+    could never be spoken again); an Edge one without word times was cut off while it came in."""
+    return raw.exists() and raw.stat().st_size > 0 and (engine != "edge" or _words_of(raw).exists())
+
+
+def _speak(engine, text, raw, voice):
+    """One line from an engine -> raw, under a name of its own until it's complete."""
+    if engine in BATCHED:
+        return ENGINES[engine](text, raw, voice)           # (_run_batch does the same)
+    take = raw.with_suffix(f".{os.getpid()}.take")
+    try:
+        ENGINES[engine](text, take, voice)
+        _keep_take(take, raw)
+    finally:
+        _drop_take(take)
+
+
 def _local_jobs(items):
     """items: [(text, raw_path, voice)] -> one Chatterbox batch (model loads once)."""
     if not VOICE_PY.exists():
@@ -127,7 +207,7 @@ def _local_jobs(items):
     jobs, seen = [], set()
     items = [it for it in items if not (it[1] in seen or seen.add(it[1]))]     # one take per cache file
     for text, raw, voice in items:
-        job = {"text": text, "out": str(raw.with_suffix(".src.wav"))}
+        job = {"text": text}
         job.update({k: voice[k] for k in LOCAL_KEYS if k in voice})
         if job.get("ref"):
             ref = (ROOT / job["ref"]).resolve()
@@ -135,25 +215,21 @@ def _local_jobs(items):
                 sys.exit(f"Reference voice not found: {ref}")
             job["ref"] = str(ref)
         jobs.append(job)
-    jf = items[0][1].parent / "local_jobs.json"
-    jf.write_text(json.dumps(jobs), encoding="utf-8")
-    env = {**os.environ, "TQDM_DISABLE": "1", "PYTHONWARNINGS": "ignore"}
-    proc = subprocess.Popen([str(VOICE_PY), str(ROOT / "pipeline" / "local_tts.py"), str(jf)], env=env,
-                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8",
-                            errors="replace")
-    tail = []
-    for line in proc.stdout:
-        tail = (tail + [line.rstrip()])[-40:]
-        if line.startswith("[voice]"):
-            print("  " + line.rstrip())
-    if proc.wait() != 0:
-        print("\n".join(tail))
-        sys.exit("Local voice generation failed.")
-    for (_, raw, _), job in zip(items, jobs):
-        Path(job["out"]).replace(raw)
-        w = Path(job["out"] + ".words.json")             # Whisper's word times for the take that was kept
-        if w.exists():
-            w.replace(str(raw) + ".words.json")
+
+    def run(jf):
+        env = {**os.environ, "TQDM_DISABLE": "1", "PYTHONWARNINGS": "ignore"}
+        proc = subprocess.Popen([str(VOICE_PY), str(ROOT / "pipeline" / "local_tts.py"), str(jf)], env=env,
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8",
+                                errors="replace")
+        tail = []
+        for line in proc.stdout:
+            tail = (tail + [line.rstrip()])[-40:]
+            if line.startswith("[voice]"):
+                print("  " + line.rstrip())
+        if proc.wait() != 0:
+            print("\n".join(tail))
+            sys.exit("Local voice generation failed.")
+    _run_batch(items, jobs, "local", run)
 
 
 def _tts_local(text, raw, voice):
@@ -169,21 +245,16 @@ def _kokoro_jobs(items):
     jobs, seen = [], set()
     items = [it for it in items if not (it[1] in seen or seen.add(it[1]))]
     for text, raw, voice in items:
-        jobs.append({"text": text, "out": str(raw.with_suffix(".src.wav")), "name": voice.get("name") or "",
-                     "speed": voice.get("speed") or 1.0})
-    jf = items[0][1].parent / "kokoro_jobs.json"
-    jf.write_text(json.dumps(jobs), encoding="utf-8")
-    env = {**os.environ, "TQDM_DISABLE": "1", "PYTHONWARNINGS": "ignore", "PYTHONIOENCODING": "utf-8"}
-    proc = subprocess.run([str(KOKORO_PY), str(ROOT / "pipeline" / "kokoro_tts.py"), str(jf)], env=env,
-                          capture_output=True, text=True, encoding="utf-8", errors="replace")
-    if proc.returncode != 0:
-        print((proc.stdout + proc.stderr)[-3000:])
-        sys.exit("Kokoro voice generation failed.")
-    for (_, raw, _), job in zip(items, jobs):
-        Path(job["out"]).replace(raw)
-        w = Path(job["out"] + ".words.json")
-        if w.exists():
-            w.replace(str(raw) + ".words.json")
+        jobs.append({"text": text, "name": voice.get("name") or "", "speed": voice.get("speed") or 1.0})
+
+    def run(jf):
+        env = {**os.environ, "TQDM_DISABLE": "1", "PYTHONWARNINGS": "ignore", "PYTHONIOENCODING": "utf-8"}
+        proc = subprocess.run([str(KOKORO_PY), str(ROOT / "pipeline" / "kokoro_tts.py"), str(jf)], env=env,
+                              capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if proc.returncode != 0:
+            print((proc.stdout + proc.stderr)[-3000:])
+            sys.exit("Kokoro voice generation failed.")
+    _run_batch(items, jobs, "kokoro", run)
 
 
 def _tts_kokoro(text, raw, voice):
@@ -230,7 +301,7 @@ def prefetch_local(lines, cache_dir):
         raw = cache_dir / f"{key}.raw"
         if any(r == raw for _, r, _ in todo.get(eng, [])):
             continue        # the same line twice (Deep theory's last line repeats the first): one take, shared
-        if FRESH or (not (cache_dir / f"{key}.wav").exists() and not raw.exists()):
+        if FRESH or (not (cache_dir / f"{key}.wav").exists() and not _has_raw(raw, eng)):
             todo.setdefault(eng, []).append((text, raw, voice))
     for eng, items in todo.items():
         print(f"  generating {len(items)} line(s) with {BATCHED[eng][2]}...")
@@ -313,22 +384,22 @@ def tts(text, out_wav, voice, ffmpeg, cache_dir):
     if new_take:     # Edge lines cached before word times existed: quick to redo
         raw = cache_dir / f"{key}.raw"
         try:
-            if not raw.exists() or (FRESH and engine not in BATCHED):   # local / kokoro raws were just prefetched
-                ENGINES[engine](text, raw, voice)
+            if not _has_raw(raw, engine) or (FRESH and engine not in BATCHED):   # local / kokoro raws were just prefetched
+                _speak(engine, text, raw, voice)
         except ImportError:
             print("  (edge-tts not installed: pip install edge-tts; falling back to Windows voice)")
             voice = {"engine": "windows", "shift": 1.25}
             cached = cache_dir / f"{_cache_key(text, voice)}.wav"   # cached as the Windows voice, not as Edge
-            ENGINES["windows"](text, raw, voice)
+            _speak("windows", text, raw, voice)
         shift = float(voice.get("shift", 1.0))
         af = (f"aresample=44100,asetrate={int(44100 * shift)},aresample=44100,atempo={1 / shift:.5f}"
               if abs(shift - 1.0) > 1e-3 else "aresample=44100")
-        part = cached.with_name(cached.stem + ".part.wav")       # a failed or cut-off encode never lands in the cache
+        part = cached.with_name(f"{cached.stem}.{os.getpid()}.part.wav")       # a failed or cut-off encode never lands in the cache
         subprocess.run([ffmpeg, "-y", "-hide_banner", "-loglevel", "error", "-i", str(raw),
                         "-af", af + ",silenceremove=start_periods=1:start_threshold=-50dB,"
                         "loudnorm=I=-14:TP=-1.5,aresample=44100",
                         "-ac", "1", str(part)], check=True)
-        part.replace(cached)
+        _move(part, cached)
         words_raw = Path(str(raw) + ".words.json")
         words_out = cached.with_suffix(".words.json")
         words_out.unlink(missing_ok=True)
@@ -340,8 +411,8 @@ def tts(text, out_wav, voice, ffmpeg, cache_dir):
                                                  for w in ws]), encoding="utf-8")
             except Exception:
                 pass
-            words_raw.unlink(missing_ok=True)
-        raw.unlink(missing_ok=True)
+            _unlink(words_raw)
+        _unlink(raw)
     shutil.copyfile(cached, out_wav)
     out_words = Path(out_wav).with_suffix(".words.json")
     if cached.with_suffix(".words.json").exists():
@@ -743,18 +814,74 @@ def keyword_copy(episode, ep, name, log=print):
     return None
 
 
-def picture_key(ep):
-    """The fingerprint of the 3D render: the resolved episode minus sound/text-only fields, the Blender code, the
-    animation library + effect overrides, and every file the episode points to (path, date, size)."""
+def picture_data(ep):
+    """The episode without what Blender never sees (sound, text on screen)."""
     data = {k: v for k, v in ep.items() if k not in PICTURE_SKIP}
     data["shots"] = [{k: v for k, v in s.items() if k not in SHOT_SKIP} for s in ep.get("shots") or []]
-    h = hashlib.sha1(json.dumps(data, sort_keys=True, default=str).encode("utf-8"))
+    return data
+
+
+def place_recipe(ep, sid):
+    """A place the way segment_episode gives it to Blender (None = built in code)."""
+    sub = {k: ep[k] for k in ("title", "set_variant") if k in ep}
+    sub["set"] = sid
+    embed_set(sub)
+    return sub.get("set_recipe")
+
+
+def _strings(obj):
+    """Every text in an episode: keys and whole values."""
+    if isinstance(obj, dict):
+        return set(obj) | {x for v in obj.values() for x in _strings(v)}
+    if isinstance(obj, list):
+        return {x for v in obj for x in _strings(v)}
+    return {obj} if isinstance(obj, str) else set()
+
+
+def _anim_files(data, code):
+    """The made animations this episode can play: Blender looks them up by their exact name, which is in the episode or
+    written in the code. Any other one (made for another video) changes nothing here."""
+    named, out = _strings(data) | set(re.findall(r"""["']([a-z0-9_]+)["']""", code)), set()
+    for p in (ROOT / "assets" / "anims").glob("[!.]*.json"):
+        try:
+            name = json.loads(p.read_text(encoding="utf-8-sig")).get("name")
+        except (OSError, ValueError, AttributeError):
+            name = None
+        if name is None or {p.stem, name} & named:
+            out.add(p.resolve())
+    return out
+
+
+def _steady(rec, on=True):
+    """A place without what her room adds by itself (home.py: a souvenir after every video, the season's things): a
+    caption fix on a video set there still reuses its frames. What's left - her furniture - counts."""
+    if not on or not isinstance(rec, dict) or not rec.get("home"):
+        return rec
+    rec = {k: v for k, v in rec.items() if k not in ("souvenirs", "season")}
+    rec["props"] = [p for p in rec.get("props") or [] if not (p.get("souvenir") or p.get("season"))]
+    used = {p.get("kind") for p in rec["props"]}
+    rec["custom_props"] = {k: v for k, v in (rec.get("custom_props") or {}).items() if k in used}
+    return rec
+
+
+def picture_key(ep, steady=True):
+    """steady=False: her room exactly as it is now (to carry on a stopped render: never two shelves in one video). The fingerprint of the 3D render: the resolved episode minus sound/text-only fields, the places it goes to, the
+    Blender code, its made animations + effect overrides, and every file the episode points to (path, date, size)."""
+    data = picture_data(ep)
+    if several(ep):                                   # ep has only its own place in it, not the others
+        with contextlib.redirect_stdout(io.StringIO()):
+            data["_places"] = {sid: _steady(place_recipe(ep, sid), steady) for sid in {sid for sid, _ in segments(ep)}}
+    data["set_recipe"] = _steady(data.get("set_recipe"), steady)
+    # (when a prop was made isn't in the picture: propgen.fix_def stamps a new "created" at every render)
+    text = re.sub(r'"created": [0-9.e+-]+(, )?', "", json.dumps(data, sort_keys=True, default=str))
+    h = hashlib.sha1(text.encode("utf-8"))
+    code = b""
     for f in sorted({p.name for p in (ROOT / "pipeline").glob("blender_*.py")}) + PICTURE_CODE:
         p = ROOT / "pipeline" / f
         if p.exists():
-            h.update(p.read_bytes())
-    files = _file_refs(data, set())
-    files.update(p.resolve() for p in (ROOT / "assets" / "anims").glob("*.json"))
+            code += p.read_bytes()
+    h.update(code)
+    files = _file_refs(data, set()) | _anim_files(data, code.decode("utf-8", "replace"))
     if (ROOT / "assets" / "fx_overrides.json").exists():
         files.add((ROOT / "assets" / "fx_overrides.json").resolve())
     for p in sorted(files):
@@ -808,6 +935,70 @@ def frames_complete(build, frames_dir):
         return len(list(frames_dir.glob("f_*.png"))) == int(timing["total_frames"]) > 0
     except Exception:
         return False
+
+
+# The check's redo (--redo-shots) draws a few shots again over a finished render. Until it's done the frames it replaces
+# wait in build/<name>/redo_keep: a redo that fails or is stopped gives them back. build/<name>/redo.json = the cameras it
+# gave them, so a later text change finds the same picture.
+REDO_FILES = ("timing.json", "resolved.json", "picture.key")
+
+
+def redo_aside(build, shots):
+    """Before a redo: the frames of `shots` (0-based) and the finished render's records go to redo_keep."""
+    keep, frames = build / "redo_keep", build / "frames"
+    _forget_redo(build)
+    keep.mkdir()
+    for n in REDO_FILES:
+        if (build / n).exists():
+            shutil.copyfile(build / n, keep / n)
+    (keep / "ready").write_text("", encoding="utf-8")       # from here on redo_undo puts things back
+    for old in build.glob("scene*/done.key"):
+        old.unlink()
+    for tm in (json.loads((build / "timing.json").read_text(encoding="utf-8-sig"))["shots"][k] for k in shots):
+        for f in range(tm["f0"], tm["f0"] + tm["n"]):
+            (frames / f"f_{f:04d}.png").replace(keep / f"f_{f:04d}.png")
+
+
+def _forget_redo(build):
+    (build / "redo_keep" / "ready").unlink(missing_ok=True)
+    shutil.rmtree(build / "redo_keep", ignore_errors=True)
+
+
+def redo_undo(build):
+    """A redo that didn't finish: the render it started from is whole again."""
+    keep = build / "redo_keep"
+    if (keep / "ready").exists():
+        for old in build.glob("scene*/done.key"):
+            old.unlink()
+        (build / "redo.json").unlink(missing_ok=True)
+        for f in keep.glob("f_*.png"):
+            f.replace(build / "frames" / f.name)
+        for n in REDO_FILES:
+            (build / n).unlink(missing_ok=True)
+            if (keep / n).exists():
+                shutil.copyfile(keep / n, build / n)
+    _forget_redo(build)
+
+
+def redone_cameras(build, key):
+    """{shot: camera} the check gave this very picture after its render ({} = none)."""
+    try:
+        d = json.loads((build / "redo.json").read_text(encoding="utf-8"))
+        return {int(k): c for k, c in d["shots"].items()} if d["key"] == key else {}
+    except (OSError, ValueError, KeyError, AttributeError):
+        return {}
+
+
+def same_episode(build, ep):
+    """Is the finished render of this very episode? Things embedded from the library (cast, the place) may have been
+    touched since; an edit made while it was checked may not: the redone shots would be from another video."""
+    try:
+        old = json.loads((build / "resolved.json").read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return False
+    skip = ("cast", "set_recipe", "_resume_frames")
+    a, b = ({k: v for k, v in picture_data(e).items() if k not in skip} for e in (old, json.loads(json.dumps(ep))))
+    return a == b
 
 
 def highlight_marks(words, phrases):
@@ -1756,6 +1947,8 @@ def ambience_slot(ep, sx):
     if amb == "auto":
         rec = ep.get("set_recipe") or {}
         amb = rec.get("ambience") or sfxlib.ambience_for(rec.get("theme") or ep.get("set", ""))
+    if amb and not sfxlib.path_for(amb):
+        amb = sfxlib.OLD_AMBIENCE.get(amb, amb)
     if amb and not sfxlib.path_for(amb):
         print(f"  (ambience '{amb}' has no file - skipped)")
         return None
@@ -2763,7 +2956,8 @@ def resolve_scenes(ep, ep_path=None, log=print):
             (ep.get("set") and not set_exists(str(ep["set"]))):        # the video's own set
         import autodirect
         import make_set
-        if ep.get("set") == "auto":
+        asked = ep["set"]
+        if asked == "auto":
             sid, place = autodirect.auto_set(ep.get("title"), "reuse", log=log, template=ep.get("template"))
             log(f"  set from the title: {place} -> {sid}")
         else:
@@ -2781,8 +2975,9 @@ def resolve_scenes(ep, ep_path=None, log=print):
         if ep_path and Path(ep_path).exists():
             try:
                 disk = json.loads(Path(ep_path).read_text(encoding="utf-8-sig"))
-                disk["set"] = sid
-                Path(ep_path).write_text(json.dumps(disk, indent=2), encoding="utf-8")
+                if disk.get("set") == asked:           # (not a place chosen on the page in the meantime)
+                    disk["set"] = sid
+                    S.write_json(ep_path, disk)
             except Exception as exc:
                 log(f"  (couldn't save the set id into the episode: {exc})")
     want = {}
@@ -2804,17 +2999,17 @@ def resolve_scenes(ep, ep_path=None, log=print):
             rec = make_set.create_set(idea, log=lambda m: log("    " + m), style=ep.get("set_style"))
         finally:
             quiet(False)
-        made[idea] = rec["id"]
         for i in idxs:
+            made[ep["shots"][i]["set"]] = rec["id"]
             ep["shots"][i]["set"] = rec["id"]
         log(f"  -> new set '{rec['name']}' ({rec['id']}) - it's in your Sets now")
     if ep_path and Path(ep_path).exists():          # remember the choice
         try:
             disk = json.loads(Path(ep_path).read_text(encoding="utf-8-sig"))
-            for i, shot in enumerate(disk.get("shots", [])):
-                if i < len(ep["shots"]) and shot.get("set") != ep["shots"][i].get("set") and ep["shots"][i].get("set"):
-                    shot["set"] = ep["shots"][i]["set"]
-            Path(ep_path).write_text(json.dumps(disk, indent=2), encoding="utf-8")
+            for shot in disk.get("shots", []):       # by what they ask for, never by number: minutes have passed
+                if shot.get("set") in made:
+                    shot["set"] = made[shot["set"]]
+            S.write_json(ep_path, disk)
         except Exception as exc:
             log(f"  (couldn't save the new set ids into the episode: {exc})")
 
@@ -2923,10 +3118,7 @@ def make_visuals(ep, ep_path=None, log=print, title=(0, 0)):
         if not multi:
             return ep.get("set_recipe")
         if sid not in places:
-            sub = {k: ep[k] for k in ("title", "set_variant") if k in ep}
-            sub["set"] = sid
-            embed_set(sub)
-            places[sid] = sub.get("set_recipe")
+            places[sid] = place_recipe(ep, sid)
         return places[sid]
     try:
         on = visuals.surfaces(ep, recipe_of, log, title)
@@ -3371,6 +3563,7 @@ def main():
     build = ROOT / "build" / (name + ("__preview" if args.preview else ""))
     audio_dir, frames_dir = build / "audio", build / "frames"
     audio_dir.mkdir(parents=True, exist_ok=True)
+    redo_undo(build)                              # a redo of the check was stopped: back to the render before it
     t0 = time.time()
     report(0.01, "Getting ready")
 
@@ -3549,21 +3742,29 @@ def main():
     wavs += [(f"r{i}", w) for i, (w, _) in sorted(react.items())]       # her reactions go into the voice mix
     resolved = build / "resolved.json"
     redo = {int(k): c for k, c in (x.split(":", 1) for x in args.redo_shots.split(",") if ":" in x)}
-    for k, cam in redo.items():                   # the check's fix pass: a straight-on camera, still
-        if 0 <= k < len(ep["shots"]):
+    redo = {k: c for k, c in redo.items() if 0 <= k < len(ep["shots"])}
+    segs, redo_file = segments(ep), build / "redo.json"
+    key_file, pkey = build / "picture.key", picture_key(ep)
+    asked_key = pkey                              # the picture the episode asks for, before the check's cameras
+    finished = key_file.read_text(encoding="utf-8").strip() if key_file.exists() else ""
+    kept = {} if redo or args.full_render else redone_cameras(build, pkey)
+    patch = bool(redo) and len(segs) == 1 and frames_complete(build, frames_dir) and same_episode(build, ep)
+    if patch:                                     # the other shots' frames stay
+        redo_aside(build, sorted(redo))
+    if redo or kept:
+        for k, cam in (redo or kept).items():     # the check's fix pass: a straight-on camera, still
             ep["shots"][k].update(camera=cam, move="static")
+        pkey = picture_key(ep)
     resolved.write_text(json.dumps(ep, indent=2), encoding="utf-8")
 
     # 2. Blender
-    segs = segments(ep)
     expected = sum(round(float(s.get("duration", 2.0)) * int(ep.get("fps", 24))) for s in ep["shots"])
     # the picture unchanged since the last render (only sound / text changed): its frames are reused, no Blender
-    key_file, pkey = build / "picture.key", picture_key(ep)
     if args.no_keyword:                           # the main render's frames, cut and held (no Blender)
         keyword_frames(kw_main, build, kw_timing, kw_kept, ep, int(kw_timing["fps"]))
         args.no_render = True
-    if (not args.no_render and not args.full_render and not ep.get("_no_render") and key_file.exists()
-            and key_file.read_text(encoding="utf-8").strip() == pkey and frames_complete(build, frames_dir)):
+    if (not args.no_render and not args.full_render and not redo and not ep.get("_no_render") and finished == pkey
+            and frames_complete(build, frames_dir)):
         print("The picture is the same as the last render (only sound or text changed) - reusing its frames, "
               "Blender skipped (--full-render renders them again)")
         report(0.88, "Reusing the last render's frames")
@@ -3572,19 +3773,16 @@ def main():
         key_file.unlink(missing_ok=True)          # a render that fails half-way never leaves a matching key
         # 🔁 an interrupted render of this same picture (a reboot, a stop): its frames are kept and Blender renders
         # only the missing ones (partial.key = the picture being rendered; a scene that finished has done.key)
-        part_file = build / "partial.key"
-        resume = (not args.full_render and not ep.get("_no_render") and part_file.exists()
-                  and part_file.read_text(encoding="utf-8").strip() == pkey)
-        if redo and len(segs) == 1 and (build / "timing.json").exists() and frames_complete(build, frames_dir):
-            old = json.loads((build / "timing.json").read_text(encoding="utf-8-sig"))
-            for k in redo:                            # only these shots' frames go; Blender redraws what's missing
-                if k < len(old["shots"]) and old["shots"][k]:
-                    for f in range(old["shots"][k]["f0"], old["shots"][k]["f0"] + old["shots"][k]["n"]):
-                        (frames_dir / f"f_{f:04d}.png").unlink(missing_ok=True)
+        part_file, wkey = build / "partial.key", picture_key(ep, steady=False)    # (her shelf as it is right now)
+        resume = (not args.full_render and not redo and not ep.get("_no_render") and part_file.exists()
+                  and part_file.read_text(encoding="utf-8").strip() == wkey)
+        if not kept:
+            redo_file.unlink(missing_ok=True)
+        if patch:                                     # only these shots' frames are gone: Blender draws what's missing
             print(f"Rendering shots {', '.join(str(k + 1) for k in sorted(redo))} again with a straight-on camera "
                   "(the check found her hidden or the frame mostly empty)")
             resume = True
-        if resume and not redo:
+        elif resume:
             print("🔁 Carrying on an interrupted render of the same picture - frames already made are kept")
         else:
             if frames_dir.exists():
@@ -3593,7 +3791,7 @@ def main():
                 old.unlink(missing_ok=True)
             if not ep.get("_no_render"):
                 build.mkdir(parents=True, exist_ok=True)
-                part_file.write_text(pkey, encoding="utf-8")
+                part_file.write_text(wkey, encoding="utf-8")
         ep["_resume_frames"] = resume
         multi = several(ep)
         print("Rendering in Blender..." + (f" ({len(segs)} scenes: {' -> '.join(s for s, _ in segs)})" if multi else ""))
@@ -3604,9 +3802,9 @@ def main():
             seg_json = seg_dir / "resolved.json"
             sub = segment_episode(ep, sid, idxs, gi == 0) if multi else ep
             seg_json.write_text(json.dumps(sub, indent=2), encoding="utf-8")
-            seg_frames = seg_dir / "frames" if multi else frames_dir
+            seg_frames = seg_dir / "frames" if len(segs) > 1 else frames_dir      # (one place: nothing to join)
             done_file = seg_dir / "done.key"
-            if multi and resume and done_file.exists() and done_file.read_text(encoding="utf-8").strip() == pkey \
+            if multi and resume and done_file.exists() and done_file.read_text(encoding="utf-8").strip() == wkey \
                     and (seg_dir / "timing.json").exists():
                 tm = json.loads((seg_dir / "timing.json").read_text(encoding="utf-8-sig"))   # finished before the stop
                 for k, i in enumerate(idxs):
@@ -3618,7 +3816,7 @@ def main():
                 continue
             if multi and seg_frames.exists() and not resume:
                 shutil.rmtree(seg_frames)
-            if resume:
+            if resume and not patch:
                 _drop_last_frame(seg_frames)            # the frame being written when it stopped may be broken
             log = seg_dir / "blender.log"
             label = f"Rendering scene {gi + 1}/{len(segs)}" if multi else "Rendering frames"
@@ -3647,10 +3845,10 @@ def main():
                 break
             tm = json.loads((seg_dir / "timing.json").read_text(encoding="utf-8-sig"))
             frames_dir.mkdir(parents=True, exist_ok=True)
-            for f in sorted(seg_frames.glob("f_*.png")):         # renumber into one continuous sequence
+            for f in sorted(seg_frames.glob("f_*.png")) if seg_frames != frames_dir else ():    # renumber into one continuous sequence
                 n = int(f.stem[2:])
                 f.replace(frames_dir / f"f_{offset + n:04d}.png")
-            done_file.write_text(pkey, encoding="utf-8")         # 🔁 this scene is finished (kept on a resume)
+            done_file.write_text(wkey, encoding="utf-8")         # 🔁 this scene is finished (kept on a resume)
             for k, i in enumerate(idxs):
                 merged["shots"][i] = {"f0": tm["shots"][k]["f0"] + offset, "n": tm["shots"][k]["n"], "set": sid,
                                       "scene": gi, "lf0": tm["shots"][k]["f0"]}   # where it is in scene<gi>/scene.blend
@@ -3668,8 +3866,12 @@ def main():
                 blend, f0 = blender_live.open_shot(build, args.shot)
                 print(f"Opened shot {args.shot + 1} in Blender: {blend} at frame {f0 + 1}")
             return
-        key_file.write_text(pkey, encoding="utf-8")   # these frames belong to this picture (reused next time)
+        if not patch or finished == asked_key:        # these frames belong to this picture (reused next time)
+            if redo:
+                S.write_json(redo_file, {"key": asked_key, "shots": redo})
+            key_file.write_text(pkey, encoding="utf-8")
         part_file.unlink(missing_ok=True)
+        _forget_redo(build)
         for old in build.glob("scene*/done.key"):
             old.unlink(missing_ok=True)
     if not (build / "timing.json").exists():
@@ -3962,7 +4164,7 @@ def main():
         for i in issues:
             print(f"  check [{i['level']}]: {i['what']}" + (f" (shots {', '.join(map(str, i['shots']))})" if i["shots"] else ""))
         print(f"Check: {len(issues)} thing(s) to look at" if issues else "Check: nothing found")
-        plan = review.fix_plan(ep, issues) if not redo and len(segs) == 1 else {}
+        plan = review.fix_plan(ep, issues) if not redo and not kept and len(segs) == 1 else {}
         if plan:                                  # once: the fix pass doesn't fix again
             print(f"Fixing {len(plan)} shot(s) the check flagged: "
                   + ", ".join(f"{k + 1} -> {c}" for k, c in sorted(plan.items())))
@@ -3970,6 +4172,7 @@ def main():
                                 ",".join(f"{k}:{c}" for k, c in sorted(plan.items()))])
             if r.returncode == 0:
                 return
+            redo_undo(build)
             print("  (the fix pass failed - the first render stays)")
     except Exception as exc:
         print(f"  (no check: {exc.__class__.__name__}: {str(exc)[:160]})")

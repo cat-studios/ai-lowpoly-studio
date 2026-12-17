@@ -66,15 +66,15 @@ def _ollama():
 
 
 def is_action(word, line="", ollama=None, log=print):
-    """(True, description) when the word is a body action she can play, else (False, "")."""
+    """(True, description) when the word is a body action she can play, else (False, ""); (None, "") = no answer."""
     import llm
     o = ollama or _ollama()
     try:
         r = llm.chat_json(o["url"], o["model"], IS_ACTION, f"Word: {word}\nThe line: {line}", temperature=0.1)
-        return bool(r.get("action")), str(r.get("description") or "")[:160]
+        return (bool(r["action"]) if r.get("action") is not None else None), str(r.get("description") or "")[:160]
     except Exception as exc:
         log(f"[anims] couldn't ask about '{word}' ({exc.__class__.__name__})")
-        return False, ""
+        return None, ""
 
 
 def write(name, description, ollama, feedback="", log=print):
@@ -376,6 +376,8 @@ def ensure(word, line="", log=print):
     try:
         o = _ollama()
         ok, desc = is_action(word, line, o, log)
+        if ok is None:                            # nobody answered: asked again next time, never remembered as a no
+            return None
         if not ok:
             log(f"[anims] '{word}' isn't something she can act out - using her mood's action")
             animlib.LIB.mkdir(parents=True, exist_ok=True)
