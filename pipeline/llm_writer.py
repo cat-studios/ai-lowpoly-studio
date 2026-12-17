@@ -42,10 +42,11 @@ def _article_text(name):
     return "https://en.wikipedia.org/wiki/" + urllib.parse.quote(pg["title"].replace(" ", "_")), pg["extract"]
 
 
-def research(title, log=print, url=None, model=None, used=None):
+def research(title, log=print, url=None, model=None, used=None, brief=False):
     """(url, text): true background facts for the title from Wikipedia (an intro + the paragraphs about the title's
     words, up to 3,500 characters), cached per title in build/research/. (None, "") offline or when nothing fits.
     used: a dict that gets the whole article as a source, {"url", "title", "text"} (what a script is checked against).
+    brief: the 1,500 characters made-up kinds have always had, word for word.
     The model names the article that explains the real subject ("Sun", "Plant nutrition", "Deja vu") - a search on
     the title's words found films and biogas plants; a film / album / company page is never used."""
     import hashlib
@@ -61,12 +62,12 @@ def research(title, log=print, url=None, model=None, used=None):
         if not src["url"]:
             return None, ""
         if used is not None:
-            used.update(src)
-        return src["url"], factcheck.relevant(src["text"], str(title), grounded.LIMIT)
+            used.update({k: src[k] for k in ("url", "title", "text")})
+        return src["url"], src["brief"] if brief else factcheck.relevant(src["text"], str(title), grounded.LIMIT)
 
     try:
         got = json.loads(cache.read_text(encoding="utf-8"))
-        return answer({k: got[k] for k in ("url", "title", "text")})
+        return answer({k: got[k] for k in ("url", "title", "text", "brief")})
     except Exception:
         pass
     try:
@@ -81,7 +82,7 @@ def research(title, log=print, url=None, model=None, used=None):
                     if isinstance(r, dict) else []
             except Exception:
                 names = []
-        url_, text = None, ""
+        url_, text, most = None, "", 1500
         for name in names:
             u, t = _article_text(name)
             first = t.split("\n", 1)[0][:300]
@@ -97,15 +98,16 @@ def research(title, log=print, url=None, model=None, used=None):
             page = re.sub(r"[_()]", " ", str(u).rsplit("/", 1)[-1])
             if u and about_title(page, title) and not is_explicit(page) \
                     and (named_in_title(page, title) or not factcheck.NOT_A_SUBJECT_PAGE.search(t.split("\n", 1)[0][:300])):
-                url_, text = u, t
+                url_, text, most = u, t, factcheck.TEXT_LIMIT
         url = url_
     except Exception as exc:
         log(f"  [writer] no facts looked up ({exc.__class__.__name__})")
         return None, ""
+    short = re.sub(r"\s+\n", "\n", factcheck.relevant(text, str(title), most))[:1500]
     if len(text) > source.MAX_TEXT:            # what is about the title first, the end of the article goes
         text = "\n".join(dict.fromkeys(factcheck.relevant(text, str(title), grounded.LIMIT).split("\n\n") + text.split("\n")))
     src = {"url": url, "title": urllib.parse.unquote(str(url or "").rpartition("/wiki/")[2]).replace("_", " "),
-           "text": source._tidy(text)}
+           "text": source._tidy(text), "brief": short}
     try:
         RESEARCH_DIR.mkdir(parents=True, exist_ok=True)
         cache.write_text(json.dumps(src), encoding="utf-8")
@@ -216,7 +218,7 @@ def plan_script(url, model, title, character, lines, tone, extra="", facts="", t
     user = (f"Title: {title}\nCharacter: {character.get('name') or 'the character'}. "
             f"{str(character.get('about') or '')[:300]} {bits_note(character)}\nTone: {tone}\n"
             + (f"Notes for this kind of video: {extra[:900]}\n" if extra else "")
-            + grounded.note(facts))
+            + grounded.note(facts, "Background facts (true, from Wikipedia)"))
     r = None
     for t in range(2):          # the local model left "beats" out of the visual plan 2 times in 3 (2026-12-04)
         try:
@@ -565,7 +567,7 @@ def review_script(url, model, title, lines, tone="funny", facts="", beats=(), te
     user = (f"Title: {title}\nTone: {tone}\n"
             + (f"The video's game (every line is a step of it): {game}\n" if game else "")
             + (f"Notes from a viewer who saw only the video:\n{notes}\n" if notes else "")
-            + grounded.note(facts)
+            + grounded.note(facts, "True background facts", 1200)
             + ("The plan it follows:\n" + "\n".join(f"{i + 1}. {b}" for i, b in enumerate(beats)) + "\n" if beats else "")
             + "Lines:\n" + "\n".join(f"{i + 1}. {t}" for i, t in enumerate(texts)))
     try:
@@ -824,7 +826,7 @@ def story_script(url, model, title, character, set_info, lines, tone, extra, oth
               .get(scenes, "It all happens in this one place - no [@ ...].\n")
             + f"Tone: {tone}. Exactly {int(lines)} lines.\n"
             + (f"The kind of video: {extra}\n" if extra else "")
-            + grounded.note(facts)
+            + grounded.note(facts, "True facts you can use (say them simply)", 1000)
             + examples_note(kind, title, others) + SE.note(spine)
             + "Write the script now.")
     # several drafts (a little warmer and cooler around the asked temperature), the model picks the best in pairs
@@ -857,7 +859,7 @@ def story_script(url, model, title, character, set_info, lines, tone, extra, oth
     if scenes != "move":
         out = stay_put(out)                # before stage: a new place clears it (the object came on twice)
     if check is not None:
-        out, _ = grounded.fix(url, model, out, check, log)
+        out, _ = grounded.fix(url, model, out, check, log, title)
     return SE.stage(out, spine["object"], title, log) if spine and spine["object"] else out
 
 
@@ -875,7 +877,7 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
                     steps=True, facts_first=True, visual=True, game=True, extras=None, story=False, story_tools="",
                     kind="", drafts=4, log=print, report=None, source=None):
     """report: a dict that gets "weak" + "why" when Story mode's script editor still isn't happy with the script, and "source" =
-    the {"url", "title", "text"} it was written from (None: nothing was found).
+    the {"url", "title", "text"} it was written from (None: nothing was found, or a made-up kind).
     source: such a one to write from, in any kind of video (source.read); without it Wikipedia is asked (facts_first).
     others: the other main characters in the video, [{"name", "about"}] - they get some lines too.
     scenes: "stay" (one place), "move" (the story travels: 1-3 [@ place] changes) or "auto" (only when it moves).
@@ -901,13 +903,13 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
                  + ", ".join(f"[{k}:]" for k in sorted(off)) + ".").strip()
     import grounded
     facts, check, src = "", None, dict(source or {})        # check: what the finished lines are held against
+    if not src and (story or steps):
+        if facts_first:
+            research(title, log, url, model, src)
+        elif names_someone(title):         # a made-up kind knows who it is about, nothing in it has to be true
+            facts = research(title, log, url, model, brief=True)[1]
     if src:
-        import factcheck
-        facts = factcheck.relevant(src["text"], str(title), grounded.LIMIT)
-    elif (story or steps) and (facts_first or names_someone(title)):
-        facts = research(title, log, url, model, src)[1]
-    if src:
-        check = src["text"]
+        facts, check = grounded.pick(src["text"], str(title)), src["text"]
     elif facts_first and (story or steps):
         check, extra = "", (grounded.NO_FACTS + " " + extra).strip()        # in front: the plans read 900 characters of it
     if report is not None:
@@ -952,7 +954,7 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
            "move": "The story travels: move to 1 to 3 other places along the way, each marked with [@ place].\n"}
           .get(scenes, "Only use [@ place] if the story really goes somewhere else.\n")
         + (f"Extra notes: {extra}\n" if extra else "")
-        + grounded.note(facts)
+        + grounded.note(facts, "True background facts you can use (say them simply)", 1200)
         + (("The story's spine (use it - never write these words as labels):"
             + (f" what's at stake for the viewer: {plan['stakes']};" if plan.get("stakes") else "")
             + (f" the big question: {plan['question']};" if plan.get("question") else "")
@@ -1029,7 +1031,7 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
         out, _ = tidy_writer_lines(out, character)
     out = limit_nya(fix_self_names(out, character))
     if check is not None:
-        out, _ = grounded.fix(url, model, out, check, log)
+        out, _ = grounded.fix(url, model, out, check, log, title)
     if plan and visual and plan.get("visuals"):
         import visual_plan
         out = visual_plan.apply(out, plan["beats"], plan["visuals"], log=log, title=title)

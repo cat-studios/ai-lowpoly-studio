@@ -62,7 +62,7 @@ def in_library(name):
 def plan(url, model, title, extra="", facts="", with_object=True, log=print):
     """{"object", "problem", "worse", "turn", "ending"} or None when the model can't say."""
     import grounded
-    user = f"Title: {title}\n" + (f"About the video: {extra[:900]}\n" if extra else "") + grounded.note(facts)
+    user = f"Title: {title}\n" + (f"About the video: {extra[:900]}\n" if extra else "") + grounded.note(facts, "True facts", 700)
     try:
         r = llm.chat_json(url, model, PLAN, user, 0.6, max_tokens=400)
     except Exception as exc:
