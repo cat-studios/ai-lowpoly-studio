@@ -128,14 +128,6 @@ def wants_sentences(kind, recent):
     return sum(last) * 2 <= len(last)
 
 
-def kind_order(kinds, recent):
-    """Kinds, the least used lately first (fewest times among the recent videos, then the longest ago; never used =
-    first of all); ties keep the given order."""
-    def key(k):
-        return (recent.count(k), -(recent.index(k) if k in recent else len(recent) + 1))
-    return sorted(kinds, key=key)
-
-
 def next_kind(kinds, recent, rng=random):
     """A random one of the kinds used fewest times lately (so it isn't a fixed cycle)."""
     kinds, recent = list(kinds), list(recent)
