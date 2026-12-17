@@ -39,6 +39,7 @@ python web/server.py [--lan] [--port N]
 |---|---|
 | `/media/…` | `output/`, `output/previous`, `output/previews` |
 | `/propimg/` | props |
+| `/visualimg/` | pictures on cue (`assets/visuals`) |
 | `/stockimg/` | stock prop pictures |
 | `/fxprev/` | effect previews |
 | `/impimg/` | imported model pictures |
@@ -85,6 +86,7 @@ Files are served with byte ranges (206/416). [server.py:Handler.send_file]
 | `status_web.py` | status | `GET /api/status` → `{level, checks[]}` [status_web.py:handle,checks] |
 | `storage_web.py` | storage | `GET /api/storage`, `POST /api/storage/clean {what: frames\|previous\|trash\|generated}` [storage_web.py:handle,clean] |
 | `trace_web.py` | trace | `GET /api/trace`, `GET /api/trace/job/<id>?after=N`, `GET /api/trace/app/<day>?after=N` (read-only) [trace_web.py:handle] |
+| `visuals_web.py` | visuals | `POST /api/visuals/choose {title, shots, captions}`, `POST /api/visuals/draw {visual, line, set, title, set_variant}` (job), `POST /api/visuals/upload` (raw body) [visuals_web.py:handle] |
 | `gif_web.py` | gif | `GET /api/gif[/file/<name>.gif]`, `POST /api/gif/upload\|convert` [gif_web.py:handle] |
 
 ### Helper modules (no routes)

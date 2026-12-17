@@ -238,9 +238,28 @@ class Choose(unittest.TestCase):
     def test_choose_survives_garbage(self):
         shots = [{"line": NOSE}, {"line": None}, {"line": NOSE}]
         for answer in (None, [], ["x"], "text", {}, {"2": None}, {"2": "nose"}, {"2": ["nose"]}, {"2": {"kind": "icon"}},
-                       {"2": {"kind": {}, "word": 4, "bars": 3}}, {"9": self.offer(1)["1"]}, OSError("off"), ValueError("bad")):
+                       {"2": {"kind": {}, "word": 4, "bars": 3}}, {"9": self.offer(1)["1"]}):
             self.assertEqual(self.choose(shots, answer), {}, answer)
         self.assertEqual(self.choose([], {}), {})
+
+    def test_ai_off_code_alone(self):
+        """Numbers, shares and strong words, under the same limits, and it says so."""
+        for line, want in (
+                (NOSE, {"kind": "number", "value": 46, "unit": "%", "word": "six"}),
+                ("It cost $1,200 back then.", {"kind": "number", "value": 1200, "unit": "$", "word": "1,200"}),
+                ("46% of men and 44% of the women agree.", {"kind": "bars", "word": "46", "bars": [
+                    {"label": "men", "value": 46}, {"label": "women", "value": 44}]}),
+                ("46% of them and 44% of women agree.", {"kind": "number", "value": 46, "unit": "%", "word": "46"}),
+                ("46% of men, 44% of women, 1990.", {"kind": "number", "value": 46, "unit": "%", "word": "46"}),
+                ("The photo was fake.", {"kind": "words", "text": "FAKE", "word": "fake"}),
+                ("One day two cats came by.", None), ("No way, not him.", None)):
+            got = self.choose([{"line": "Hello."}, {"line": line}], OSError("off"))
+            self.assertEqual(got, {1: {**want, "where": "auto"}} if want else {}, line)
+        said = []
+        with mock.patch.object(visuals.llm, "chat_json", side_effect=ValueError("bad")):
+            got = visuals.choose([{"line": NOSE} for _ in range(14)], "", AI, log=said.append)
+        self.assertEqual(sorted(got), [1, 2, 4, 5, 7, 8, 10, 11])
+        self.assertIn("didn't answer", said[0])
 
     def test_choose_limits(self):
         shots = [{"line": NOSE} for _ in range(14)]

@@ -298,9 +298,30 @@ def _busy(shot):
         isinstance(e, dict) and e.get("do") == "hold" for e in shot.get("events") or [])
 
 
+SHARE = re.compile(r"\s*(?:%|per\s?cent\b)\s*of\s+(?:(?:the|all|your|our|my)\s+)?([a-z]{3,})")      # "46% of men": men
+
+
+def _by_code(line):
+    """What code alone is sure of in a sentence (the AI is off): two or more shares, a number, a strong word. Or None."""
+    text = line.lower()
+    said = [(n, text[a:b].split()[-1], a, text[b:]) for n, a, b in _numbers(text)]
+    shares = [(n, word, SHARE.match(rest)) for n, word, _, rest in said]
+    bars = [{"label": m[1], "value": n} for n, _, m in shares if m and m[1] not in sentence_text.DULL]
+    if len(bars) == len(said) and 2 <= len({b["label"] for b in bars}) == len(bars):
+        return {"kind": "bars", "bars": bars, "word": said[0][1]}
+    for n, word, a, rest in said:
+        percent = re.match(r"\s*(?:%|per\s?cent\b)", rest)
+        if percent or abs(n) >= 10:                   # "one day", "two of them" is no figure
+            unit = "%" if percent else text[a - 1] if a and text[a - 1] in "$€£" else ""
+            return {"kind": "number", "value": n, "unit": unit, "word": word}
+    strong = [w for w in _parts(line) if len(w) >= 4 and w in sentence_text.POWER]
+    return {"kind": "words", "text": strong[-1].upper(), "word": strong[-1]} if strong else None
+
+
 def choose(shots, title="", ollama=None, log=print, captions=None):
-    """{first shot: visual} the AI picks for the sentences without one; {} when it's off. captions = the video's own: only
-    with Big sentence text may the first sentence have one, the title sits there otherwise."""
+    """{first shot: visual} the AI picks for the sentences without one; when it's off what code can tell (_by_code), and the log
+    says so. captions = the video's own: only with Big sentence text may the first sentence have one, the title sits there
+    otherwise."""
     said = lines(shots)
     if not said:
         return {}
@@ -309,8 +330,8 @@ def choose(shots, title="", ollama=None, log=print, captions=None):
         got = llm.chat_json(o["url"], o["model"], SYSTEM, f"Video title: {title}\n\n"
                             + "\n".join(f"{n}. {text}" for n, (_, _, text) in enumerate(said, 1)), 0.4)
     except Exception as exc:
-        log(f"  [pictures] none chosen ({exc.__class__.__name__})")
-        return {}
+        log(f"  [pictures] the AI didn't answer ({exc.__class__.__name__}): only numbers, bars and strong words were looked for")
+        got = {str(n): _by_code(text) for n, (_, _, text) in enumerate(said, 1)}
     tidy = lambda d: {str(k).strip(" ."): v for k, v in d.items()} if isinstance(d, dict) else {}      # noqa: E731
     got, out, screen = tidy(got), {}, phone.screen_of(shots)
     if not any(k.isdigit() for k in got):             # {"picks": {"1": ...}}
@@ -326,7 +347,7 @@ def choose(shots, title="", ollama=None, log=print, captions=None):
             out[a] = visual
             have.add(n)
     if not out:
-        log("  [pictures] answered, 0 usable")
+        log("  [pictures] answered, 0 usable: no sentence got a new picture")
     return out
 
 
