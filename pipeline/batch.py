@@ -81,11 +81,10 @@ def page_of(idea, base):
 def title_ok(title, idea, src=None, was="", log=print):
     """A title fit for a video made without you: no company brand or model number, not about the catgirl
     herself, not "a magnet or a magnet" (all in auto-made videos, 2026-12-03), no number that isn't in its
-    source, the idea or the title it had (was): those are the premise."""
+    source or the title it had (was). The idea's own words don't count: they may be wrong."""
     import ideas as IDB
-    premise = f"{idea.get('topic') or ''}\n{idea.get('angle') or ''}\n{was}"
     why = IDB.name_problem(title, idea.get("trend") or "") or ("both sides are the same" if IDB.same_sides(title) else "") \
-        or ("not in its source" if src and grounded.problems([title], src["text"], premise) else "")
+        or ("not in its source" if src and grounded.problems([title], src["text"], was) else "")
     if why:
         log(f"  (title skipped: {title} - {why})")
     return not why
@@ -120,7 +119,10 @@ def title_for(idea, o, model, char, src=None):
     if got or again:
         print(f"  (no title named '{topic}' - keeping the best one: {(got or again)[0]})")
         return (got or again)[0]
-    return idea_title(idea, tpl)
+    for part in (idea, {"topic": topic}, {}):         # the last one names nothing: it can't be wrong
+        t = idea_title(part, tpl)
+        if not (src and grounded.problems([t], src["text"])):
+            return t
 
 
 STOP = set("what when where which would could should about their there these those with from into your youre have "
