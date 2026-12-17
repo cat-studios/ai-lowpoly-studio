@@ -1,5 +1,6 @@
 """After a hug the guest steps back (2026-12-17): a generic guest's big head stayed in her face for as long as they stood there.
 python -m unittest discover tests"""
+import math
 import sys
 import unittest
 from collections import defaultdict
@@ -30,7 +31,7 @@ def shot(*do, hug=None, speaker=None):
 HUG = shot("hug", hug="Tom")
 
 
-def play(shots, at=(1.1, 0.5), taken=(), height=1.0):
+def play(shots, at=(1.1, 0.5), taken=(), height=1.0, desk=(), board=lambda x, y: False):
     """Where Tom is at every frame, and which way he is asked to face: she stands at (0, 0), Tom starts at `at`."""
     with mock.patch("test_pigeon_1216.Vec", Vec):
         BC = blender_cast()
@@ -40,7 +41,7 @@ def play(shots, at=(1.1, 0.5), taken=(), height=1.0):
     def walk(p, t, T, s):
         p["loc"], p["yaw"] = s["p0"].lerp(s["p1"], min(1.0, t / T)), 9.0
     B = BC.B = mock.MagicMock(
-        SHOTS=shots, shot_info=info, FPS=FPS, TOTAL=total, MARKS={"start": at, "far": (3.0, 1.0)}, OBST=[], BOARD=None, TRACKS={},
+        SHOTS=shots, shot_info=info, FPS=FPS, TOTAL=total, MARKS={"start": at, "far": (3.0, 1.0)}, OBST=list(desk), BOARD=None, TRACKS={},
         CAST_TRACKS={}, PRIMARY="main", HUG_GAP=0.3, HUG_YAW=1.15, TALK_TURN=0.65, AUDIO_LEAD=0.15, FRONT=1.0, FRONT_BODY=1.0,
         char_loc={f: Vec() for f in range(1, total + 1)}, MOVE_ANIMS={"walk_to", "run_to", "sneak_to"}, ANIM_EXPR={})
     B.ANIMS = {**{a: lambda *a_: None for a in ("idle", "hug", "wave")}, "walk_to": walk, "run_to": walk}
@@ -53,6 +54,7 @@ def play(shots, at=(1.1, 0.5), taken=(), height=1.0):
     yaws = []
     turn = BC.blender_people.Turn.step
     with mock.patch.object(BC.blender_people.Turn, "step", lambda s, want, *a: yaws.append(want) or turn(s, want, *a)), \
+            mock.patch.object(BC.blender_visuals, "in_front", lambda b, x, y, r, her: board(x, y)), \
             mock.patch("builtins.print"):
         BC.animate_person("Tom", {"start": "start", "height": height}, 1)
     return [B.CAST_TRACKS["Tom"]["loc"][f] for f in range(1, total + 1)], yaws
@@ -89,7 +91,29 @@ class AfterAHug(unittest.TestCase):
         self.assertEqual({apart(p) for p in play([HUG, HUG])[0][N:]}, {0.31})              # another hug
         left = play([HUG, shot("exit")])[0]                                                # they leave from where they are
         self.assertEqual(apart(left[N]), 0.31)
-        self.assertEqual(apart(play([HUG, shot()], taken=[(0.9, 0.3)])[0][-1]), 0.31)      # someone stands there now
+        for y in (0.3, -0.6):                                                              # someone on every side
+            around = [(0.9, y), (0.4, 1.2), (0.4, -1.2), (0.9, 0.9)]
+            self.assertEqual(apart(play([HUG, shot()], taken=around)[0][-1]), 0.31)
+
+    def test_round_what_stands_in_the_way(self):
+        for desk in ((1.2, 0.5, 0.5), (1.1, 1.0, 0.6), (1.2, -0.4, 0.4)):                  # x, y, radius
+            end = play([HUG, shot()], desk=[desk])[0][-1]
+            self.assertEqual(apart(end), 0.75, desk)
+            self.assertGreater(math.hypot(end.x - desk[0], end.y - desk[1]), desk[2] + 0.39, desk)
+            self.assertGreater(end.x, 0)                               # still on their side of her
+
+    def test_never_between_her_and_the_camera(self):
+        end = play([HUG, shot()], desk=[(0.8, 1.0, 0.7), (1.5, 0.2, 0.5)])[0][-1]
+        self.assertTrue(apart(end) == 0.31 or end.y >= 0 or end.x > 0.44, end)
+
+    def test_not_hidden_behind_her(self):
+        self.assertGreaterEqual(play([HUG, shot()], at=(0.2, 1.5))[0][-1].x, 0.45)                  # came from behind her
+        self.assertEqual(apart(play([HUG, shot()], at=(0.2, 1.5), desk=[(1.2, 0.0, 0.7)])[0][-1]), 0.75)     # ... the only way
+
+    def test_a_board_is_kept_free_if_it_can_be(self):
+        end = play([HUG, shot()], board=lambda x, y: y > 0.2)[0][-1]
+        self.assertEqual((apart(end), end.y <= 0.2), (0.75, True))
+        self.assertEqual(apart(play([HUG, shot()], board=lambda x, y: True)[0][-1]), 0.75)          # ... but not at her face's cost
 
     def test_again_after_a_second_hug(self):
         self.assertEqual(apart(play([HUG, shot(), HUG, shot()])[0][-1]), 0.75)
