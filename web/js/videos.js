@@ -356,10 +356,9 @@ function bindVideoActs(root) {
       <div class="pz-cap"><b>📅 When</b> <input type="datetime-local" data-igwhen style="max-width:240px"> <span class="muted small" data-igwhy>finding the next free time slot…</span></div>
       <div class="btns"><button class="primary" data-igsched ${r.ready && !r.needs_zipline && !(r.problems || []).length ? "" : "disabled"}>📅 Schedule</button><button data-iggo ${r.ready && !r.needs_zipline && !(r.problems || []).length ? "" : "disabled"}>📸 Post now</button><button data-igx>Cancel</button></div><div class="inline-job" data-igjob></div>
       <p class="muted small" style="margin:4px 0 0">📅 Schedule puts it on the <a href="#calendar">post calendar</a> - the studio posts it at that time (it has to be running then). 📸 Post now publishes straight away. Instagram allows 50 posts a day from apps; trial reels can be shared with your followers later in the Instagram app.</p></div>`;
-    const igLocal = (ts) => { const d = new Date(ts * 1000); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
     api("GET", "/api/schedule/slot?platform=instagram").then((s) => {
       if (!box.isConnected) return;
-      $("[data-igwhen]", box).value = igLocal(s.at);
+      $("[data-igwhen]", box).value = calLocal(s.at);
       $("[data-igwhy]", box).textContent = "the next free time slot (Settings → 📸 Instagram → Post calendar)";
     }).catch(() => { $("[data-igwhy]", box).textContent = ""; });
     const igSpec = () => ({ caption: $("[data-igcap]", box).value, comment: $("[data-igcom]", box).value.trim(), trial: $("[data-igtrial]", box).checked,
@@ -416,10 +415,9 @@ function bindVideoActs(root) {
     };
     $("[data-fbas]", box).onchange = check;
     check();
-    const fbLocal = (ts) => { const d = new Date(ts * 1000); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
     api("GET", "/api/schedule/slot?platform=facebook").then((s) => {
       if (!box.isConnected) return;
-      $("[data-fbwhen]", box).value = fbLocal(s.at);
+      $("[data-fbwhen]", box).value = calLocal(s.at);
       $("[data-fbwhy]", box).textContent = "the next free time slot (Settings → 📸 Instagram → Post calendar)";
     }).catch(() => { $("[data-fbwhy]", box).textContent = ""; });
     const fbSpec = () => ({ as: $("[data-fbas]", box).value, title: $("[data-fbtitle]", box).value, caption: $("[data-fbcap]", box).value,
@@ -473,10 +471,9 @@ function bindVideoActs(root) {
       <div class="btns"><button class="primary" data-ytsched ${r.ready && !(r.problems || []).length ? "" : "disabled"}>📅 Schedule</button><button data-ytgo ${r.ready && !(r.problems || []).length && q.left_uploads ? "" : "disabled"}>▶ Upload now</button><button data-ytx>Cancel</button></div><div class="inline-job" data-ytjob></div>
       <p class="muted small" style="margin:4px 0 0">📅 Schedule puts it on the <a href="#calendar">post calendar</a> - the studio uploads it at that time (it has to be running then). A vertical video up to 3 minutes becomes a Short by itself. Custom covers need a verified channel (youtube.com/verify).</p></div>`;
     $$("[data-ytset]", box).forEach((a) => { a.onclick = () => { localStorage.setItem("lp_stab", "youtube"); }; });
-    const ytLocal = (ts) => { const d2 = new Date(ts * 1000); return new Date(d2.getTime() - d2.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
     api("GET", "/api/schedule/slot?platform=youtube").then((s) => {
       if (!box.isConnected) return;
-      $("[data-ytwhen]", box).value = ytLocal(s.at);
+      $("[data-ytwhen]", box).value = calLocal(s.at);
       $("[data-ytwhy]", box).textContent = "the next free time slot (Settings → 📸 Instagram → Post calendar)";
     }).catch(() => { $("[data-ytwhy]", box).textContent = ""; });
     const ytSpec = () => ({ title: $("[data-yttitle]", box).value, caption: $("[data-ytcap]", box).value,
@@ -524,10 +521,9 @@ function bindVideoActs(root) {
       <p class="muted small" style="margin:4px 0 0">📅 Schedule sends it to your inbox at that time (the studio has to be running then); the caption stays on the <a href="#calendar">calendar</a> to copy.</p></div>`;
     if ($("[data-ttset]", box)) $("[data-ttset]", box).onclick = () => { localStorage.setItem("lp_stab", "tiktok"); };
     $("[data-ttcopy]", box).onclick = guard(async () => { await copyText($("[data-ttcap]", box).value); toast("Caption copied ✓"); });
-    const ttLocal = (ts) => { const d2 = new Date(ts * 1000); return new Date(d2.getTime() - d2.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
     api("GET", "/api/schedule/slot?platform=tiktok").then((s) => {
       if (!box.isConnected) return;
-      $("[data-ttwhen]", box).value = ttLocal(s.at);
+      $("[data-ttwhen]", box).value = calLocal(s.at);
       $("[data-ttwhy]", box).textContent = "the next free time slot (Settings → 📸 Instagram → Post calendar)";
     }).catch(() => { $("[data-ttwhy]", box).textContent = ""; });
     $("[data-ttx]", box).onclick = () => { box.innerHTML = ""; };
