@@ -1,6 +1,7 @@
 """A script says only what its source says (pipeline/grounded.py), and how the writer gets that source.
 python -m unittest discover tests"""
 import re
+import re
 import sys
 import tempfile
 import unittest
@@ -106,6 +107,24 @@ class Problems(unittest.TestCase):
                                  ("We live under one roof", "one cat", []), ("In almost one go", "one cat", []), ("Over 1 km!", "1 km", [0]),
                                   ("Under $5", "It cost $5", [0]), ("It costs 5 dollars", "over $5", []), ("Over 8 million!", "8 million and more than 8,000,000", [])):
             self.assertEqual(bad(line, text), want, line)
+
+    def test_a_round_number_near_the_pages(self):
+        page = "The tank held 2.3 million gallons."
+        for line, n in (("Over two million gallons!", []), ("More than 2 million gallons", []), ("Almost three million gallons", []), ("Nearly 2.5 million", []),
+                        ("Under 2.5 million gallons", []), ("Two million gallons", [0]), ("Over one point five million", [0]), ("Almost four million", [0]),
+                        ("Almost two million", [0]), ("Over three million", [0]), ("About two million", [0]), ("Over two million and 7 cats", [0])):
+            self.assertEqual(bad(line, page), n, line)
+        self.assertEqual(bad("Over 50 years ago", "53 years ago"), [])
+        self.assertEqual(bad("Over two million gallons!", page + " Two million were lost."), [])
+        self.assertEqual(bad("Over 8,848.86 m!", "It is 8,848.86 m high, or 8,900 m."), [0])              # an exact one stays exact
+
+    def test_a_name_has_no_number(self):
+        for name in ("J1119\u22121137", "J1119-1137", "J1119\u20131137", "2MASS J1119\u22121137 AB", "B-52", "COVID-19", "Apollo-11", "WASP-49b"):
+            self.assertEqual(bad(f"There's one around {name}!", "Stars are far."), [], name)
+            n = re.search(r"\d+\D*$", name)[0]
+            self.assertEqual(bad(f"It has {re.search(r'[0-9]+', n)[0]} moons", f"{name} is far."), [0], name)      # nor gives the page one
+        for line in ("A 13-hour nap", "Some 13\u201320 cats", "It's 40-year-old cheese", "Minus 40 degrees"):
+            self.assertEqual(bad(line, "Stars are far."), [0], line)
 
     def test_millions_alone_is_a_number_too(self):
         for text, n in (("a few million cats", []), ("2.3 million", []), ("5,000,000 cats", []), ("some 40 cats", [0]), ("3 billion", [0])):
