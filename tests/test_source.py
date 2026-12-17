@@ -3,6 +3,7 @@ import io
 import socket
 import ssl
 import sys
+import textwrap
 import threading
 import time
 import unittest
@@ -108,6 +109,7 @@ class Text(Base):
         for given, want in (("It has 3 hearts.[4][12] Yes", "It has 3 hearts. Yes"), ("Blue blood [1, 2\u20134], too", "Blue blood, too"),
                             ("So they say[citation needed] here[a] now[note 2].", "So they say here now."),
                             ("In [2019] they [sic] left", "In (2019) they (sic) left"), ("[T]he end, and [a] cat", "(T)he end, and (a) cat"),
+                            ("It cost [100,000] crowns, not [1,200] [5-10].", "It cost (100,000) crowns, not (1,200)."),
                             ("Three hearts.\n[1] Smith", "Three hearts.\nSmith")):
             self.assertEqual(source.read(given)["text"], want)
 
@@ -126,6 +128,23 @@ letter and goes on.""")["text"].split("\n"), [
             "others weigh up to 50 kg.",
             "Second paragraph of the same text, which starts with a capital letter and goes on."])
 
+    def test_mail_quotes_and_narrow_columns_are_joined(self):
+        prose = ("An octopus has three hearts and blue blood. Two of them pump it through the gills and the third one sends it "
+                 "around the body of the animal. It lives in the Pacific Ocean and weighs about 15 kg when it is grown up.")
+        for width in (35, 38, 42, 60):
+            lines = textwrap.wrap(prose, width)
+            for mark in ("", "> ", ">> ", ">"):
+                got = source.read("\n".join(mark + ln for ln in lines))["text"]
+                self.assertEqual(got.replace("\n", " "), prose)
+                self.assertTrue(all(p.endswith(".") for p in got.split("\n")), (width, mark, got))
+        self.assertEqual(source.read("> One two.\n>\n> Three four.")["text"], "One two.\nThree four.")
+
+    def test_a_huge_paste_is_quick(self):
+        t = time.monotonic()
+        text = source.read("the sea was cold and dark that night so nobody slept\n" * 40000)["text"]
+        self.assertLess(time.monotonic() - t, 2)
+        self.assertGreater(len(text), source.MAX_TEXT - 100)
+
     def test_lists_poems_and_headings_keep_their_lines(self):
         for text in ("milk\neggs\nbread and butter", "Facts about the octopus and its many hearts:\nthree hearts\nnine brains",
                      "- Octopuses have three hearts and nine brains inside\n- octopuses have blue blood and eight arms in all\n- x",
@@ -135,6 +154,9 @@ letter and goes on.""")["text"].split("\n"), [
                      "octopuses have three hearts and nine brains inside\ncuttlefish have green blood and eight arms in all\n"
                      "nautiluses have a shell and up to ninety arms",
                      "the cat sat down,\nthe moon came up,\nand nobody said a word\nuntil the milk was gone",
+                     "Two roads went off into a yellow wood,\nAnd nobody could ever travel both\nAnd be one cat, so long she stood",
+                     "Things to bring to the party tonight\nthree litres of cold milk and tea\ntwo boxes of very small fishes",
+                     "three litres of cold milk and tea\ntwo boxes of very small fishes\na ball of wool for all the cats",
                      "THE OCTOPUS\nHearts\nAn octopus has three hearts and all of them pump blue blood, even at night."):
             self.assertEqual(source.read(text)["text"], text)
 
@@ -371,7 +393,13 @@ class RealSockets(unittest.TestCase):
         self.trickle(lambda h: self.drip(h, b"HTTP/1.1 200 OK\r\nX-Slow: ", b"x"))
 
     def test_a_page_that_is_slow_to_take_apart_stops_too(self):
-        self.trickle(lambda h: h.wfile.write(answer("<nav>" * 50000 + "</p>" * 50000)))
+        for end in ("</p>", "</nav>", "</header>"):
+            with self.subTest(end), mock.patch.object(source, "MAX_BYTES", 5_000_000):
+                p, t = source._Reader(), time.monotonic()
+                p.feed("<nav>" * 200000)
+                p.feed(end * 1000)                    # one piece, however much is open
+                self.assertLess(time.monotonic() - t, 5)
+                self.trickle(lambda h: h.wfile.write(answer("<nav>" * 200000 + end * 200000)))
 
     def test_slow_redirects_count_together(self):
         def hop(h):
