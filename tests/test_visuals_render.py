@@ -221,6 +221,162 @@ class Text(unittest.TestCase):
         self.assertEqual(flat, hp)
 
 
+class Overlays(unittest.TestCase):
+    """What stays up past its own sentence makes way for a picture on cue."""
+    LEFT, RIGHT, BOARD = [0.05, 0.1, 0.33, 0.3], [0.66, 0.2, 0.96, 0.4], [0.1, 0.05, 0.9, 0.3]
+
+    def up(self, style, hud, box, floats=True, head=None, n=3):
+        """[(from, to)] an overlay put up in the first of n shots of 2 s is seen in; the second shot has a picture from 0.5 s on."""
+        shots = [{"line": "one two", "camera": "waist", "talk": 1.0, "lead": 0.1, "duration": 2.0} for _ in range(n)]
+        shots[0]["hud"] = hud
+        shots[1]["visual_on"] = {"t0": 0.5, "t1": 2.0}
+        timing = {"fps": 24, "total_frames": 48 * n, "shots": [{"f0": 1 + 48 * k, "n": 48, "face": {}} for k in range(n)]}
+        timing["shots"][1]["visual"] = {"shown": 1, "boxes": [[f, *box] for f in (*range(12, 48, 2), 47)], **({"side": "left"} if floats else {})}
+        if head:
+            for tm in timing["shots"]:
+                tm["head"] = {"main": [[0, *head]]}
+        with tempfile.TemporaryDirectory() as d:
+            R.write_captions(Path(d) / "c.ass", {"title": "", "shots": shots}, shots, timing, (216, 384),
+                             {**R.S.DEFAULTS["captions"], "hud": True, "hud_kinds": {h["kind"]: True for h in hud}}, {})
+            text = (Path(d) / "c.ass").read_text(encoding="utf-8")
+        secs = lambda x: sum(float(v) * k for v, k in zip(x.split(":"), (3600, 60, 1)))              # noqa: E731
+        spans = sorted((secs(ln.split(",")[1]), secs(ln.split(",")[2])) for ln in text.splitlines()
+                       if ln.startswith("Dialogue") and f",{style}," in ln)
+        out = []
+        for a, b in spans:
+            if out and a <= out[-1][1] + 0.02:
+                out[-1][1] = max(b, out[-1][1])
+            else:
+                out.append([a, b])
+        return out
+
+    def check(self, got, away):
+        self.assertTrue(got)
+        self.assertEqual(any(a < 3.0 < b for a, b in got), not away, got)
+        self.assertTrue(any(a < 2.0 < b for a, b in got) and any(a < 4.5 < b for a, b in got), got)          # before and after it
+
+    def test_a_header(self):
+        head = [{"kind": "header", "text": "STEP 1", "sub": "the big question"}]
+        self.check(self.up("Header", head, self.LEFT), True)
+        self.check(self.up("Header", head, [0.66, 0.3, 0.96, 0.45]), True)                  # any floating one
+        self.check(self.up("Header", head, self.BOARD, floats=False), True)
+        self.check(self.up("Header", head, [0.1, 0.2, 0.9, 0.5], floats=False), False)      # a board under it
+
+    def test_the_column_on_the_left_only_when_they_touch(self):
+        for style, hud in (("Hud", {"kind": "meter", "name": "STRESS", "value": 40.0}), ("Hud", {"kind": "count", "name": "PATS", "value": 3}),
+                           ("Tag", {"kind": "tag", "text": "BOSS: ME"})):
+            with self.subTest(hud["kind"]):
+                self.check(self.up(style, [hud], self.LEFT), True)
+                self.check(self.up(style, [hud], self.RIGHT), False)
+
+    def test_a_battery_in_the_middle(self):
+        hud = [{"kind": "meter", "look": "battery", "name": "YOU", "value": 40.0}]
+        self.check(self.up("Hud", hud, self.BOARD, floats=False), True)
+        self.check(self.up("Hud", hud, [0.75, 0.2, 0.96, 0.4]), False)
+
+    def test_over_a_head(self):
+        for hud in ({"kind": "hp", "who": None, "name": "HP", "value": 80.0}, {"kind": "gauge", "who": None, "name": "RISK", "value": 80.0}):
+            self.check(self.up("Hud", [hud], self.LEFT, head=(0.3, 0.2)), True)
+            self.check(self.up("Hud", [hud], self.RIGHT, head=(0.3, 0.2)), False)
+
+    def test_no_picture_changes_nothing(self):
+        import overlays
+        lines = ["Dialogue: 6,0:00:01.00,0:00:05.00,Header,,0,0,0,,x"]
+        self.assertIs(overlays._off(lines, [(0, 0, 1, 1)], []), lines)
+
+
+class Title(unittest.TestCase):
+    CFG = {"captions": {**R.S.DEFAULTS["captions"], "style": "phrase", "title_seconds": 3.0}}
+
+    def shots(self, secs, **more):
+        n = int(secs)                                               # a sentence of n seconds, "volcano" is said at once
+        return [{"line": "Volcano " + "goes on " * n, "lead": 0.1, "talk": secs - 0.3, "duration": secs, "camera": "waist",
+                 "beat_group": 1, "visual": {"kind": "words", "text": "volcano", "word": "volcano", "where": "float"}, **more},
+                {"line": "Bye now.", "lead": 0.1, "talk": 1.0, "duration": 2.0, "camera": "waist", "beat_group": 2}]
+
+    def on(self, shots, title="A title", **ep):
+        ep = {"title": title, "fps": 24, "set": "r_kitchen", "shots": shots, **ep}
+        logged = []
+        R.make_visuals(ep, None, logged.append, title=R.title_time(ep, self.CFG))
+        return shots[0].get("visual_on"), logged
+
+    def test_it_waits_for_the_title(self):
+        on, _ = self.on(self.shots(5.0))
+        self.assertEqual((on["t0"], on["t1"], on["pop"]), (3.0, 5.0, True))
+
+    def test_too_little_left(self):
+        on, logged = self.on(self.shots(4.0))
+        self.assertIsNone(on)
+        self.assertIn("isn't shown", logged[-1])
+
+    def test_no_title_no_wait(self):
+        self.assertLess(self.on(self.shots(5.0), title="")[0]["t0"], 1)
+        self.assertLess(self.on(self.shots(5.0), captions={"style": "build"})[0]["t0"], 1)
+
+    def test_a_pov_card_too(self):
+        on = self.on(self.shots(6.0, hud=[{"kind": "pov", "text": "you", "sub": ""}]), title="",
+                     captions={"hud": True, "hud_kinds": {"pov": True}})[0]
+        self.assertEqual(on["t0"], R.overlays.POV_SECONDS)
+
+    def test_a_later_sentence_while_the_title_is_up(self):
+        shots = self.shots(4.5)[::-1]
+        shots[0]["duration"] = 1.5
+        self.on(shots)
+        self.assertEqual(shots[1]["visual_on"]["t0"], 1.5)
+
+    def test_not_under_a_phone_screen(self):
+        for screen in ("lock", "home", "call"):
+            shots = self.shots(5.0)[::-1]
+            shots[0]["phone"] = screen                              # it stays on
+            self.on(shots, title="")
+            self.assertNotIn("visual_on", shots[1])
+            shots[1]["phone"] = ""
+            self.on(shots, title="")
+            self.assertIn("visual_on", shots[1])
+
+
+class Translated(unittest.TestCase):
+    def run_it(self, words, visual, line="We sleep eight hours and eat 5 km of noodles."):
+        """The visual of a Lithuanian render when the model knows these words."""
+        ep = {"title": "", "shots": [{"line": line[:20], "beat_group": 1, "visual": visual}, {"line": line[20:].strip(), "beat_group": 1}]}
+
+        def lines(url, model, todo, name):
+            if any(t not in words and t in visuals.texts(visual) for t in todo):
+                raise ValueError("couldn't")
+            return [words.get(t, "Mes miegame 5 km per nakti") for t in todo]
+        import llm
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(llm, "translate_lines", lines), mock.patch.object(R, "ROOT", Path(d)):
+            (Path(d) / "build").mkdir()
+            R.translate_episode(ep, {"branding": {}, "ollama": {"url": "", "model": "m"}}, "lt", lambda m: None)
+        self.assertTrue(ep["shots"][0]["line"].startswith("Mes"))                # the video is made either way
+        return ep["shots"][0].get("visual")
+
+    BARS = {"kind": "bars", "word": "eight", "bars": [{"label": "men", "value": 1}, {"label": "women", "value": 2}]}
+    HOURS = {"kind": "number", "value": 8, "word": "eight", "unit": "hours"}
+
+    def test_words_labels_and_units(self):
+        self.assertEqual(self.run_it({"no bones": "be kaulu"}, {"kind": "words", "word": "sleep", "text": "no bones"})["text"], "be kaulu")
+        self.assertEqual([b["label"] for b in self.run_it({"men": "vyrai", "women": "moterys"}, self.BARS)["bars"]], ["vyrai", "moterys"])
+        self.assertEqual(self.run_it({"hours": "valandos"}, self.HOURS)["unit"], "valandos")
+
+    def test_never_in_english(self):
+        for words in ({}, {"hours": "Hours"}):
+            got = self.run_it(words, self.HOURS)
+            self.assertEqual((got["value"], got.get("unit")), (8, None))                     # the number stays
+        self.assertIsNone(self.run_it({}, {"kind": "words", "word": "sleep", "text": "no bones"}))
+        self.assertIsNone(self.run_it({"men": "vyrai", "women": "women"}, self.BARS))
+        self.assertEqual(self.run_it({"km": "km"}, {**self.HOURS, "unit": "km"})["unit"], "km")      # she says that
+
+    def test_signs_and_drawings_need_none(self):
+        for v in ({**self.HOURS, "unit": "%"}, {**self.HOURS, "unit": "percent"}, {**self.HOURS, "unit": "$"}, pic(word="hours"),
+                  {"kind": "words", "word": "eight", "text": "1601"}):
+            self.assertEqual((visuals.texts(v), self.run_it({}, dict(v))), ([], v))
+
+    def test_they_can_be_checked_on_the_page(self):
+        ep = {"title": "men", "shots": [{"line": "Men and women.", "visual": self.BARS}]}
+        self.assertEqual(R.translation_units(ep, {"branding": {}}), [("Men and women.", [0]), ("men", []), ("women", [])])
+
+
 class After(unittest.TestCase):
     def test_scenes_put_together_keep_it(self):
         tm = {"f0": 5, "n": 9, "cam": "x", "visual": {"shown": 1, "boxes": []}, "face": {}}

@@ -26,6 +26,7 @@ SMALL = {"readable": True, "photo": False, "stray": "", "sentence": "fits"}
 GOOD = [BLIND, SMALL, SAME, NOBODY]
 OTHER = [{**BLIND, "shows": "a green boat"}, SMALL, {"verdict": "different"}]
 CUT = {"w": 200, "h": 180, "aspect": 1.111, "coverage": 0.4, "touches_edge": False}
+PNG, CUT_PNG = b"\x89PNG whole IEND", b"\x89PNG cut IEND"
 STATUS = {"ok": True, "url": "u", "models": [{"name": "z", "kind": "zimage"}]}
 
 
@@ -47,7 +48,7 @@ class Studio(unittest.TestCase):
                 (visuals.S, "load_settings", lambda: self.cfg), (model3d, "free_card", lambda o: None),
                 (comfy, "VENV_PY", self.root), (propgen, "MAKING", {"off": ""})):
             self.patch(target, name, value)
-        self.draws = self.patch(comfy, "txt2img", mock.Mock(return_value=b"png"))
+        self.draws = self.patch(comfy, "txt2img", mock.Mock(return_value=PNG))
         self.status = self.patch(comfy, "status", mock.Mock(return_value=STATUS))
         self.asks = self.patch(llm, "chat_json", mock.Mock())
         self.cuts = self.patch(comfy, "cut", mock.Mock(side_effect=self.cut))
@@ -62,7 +63,7 @@ class Studio(unittest.TestCase):
         return p.start()
 
     def cut(self, src, out, max_px, log=print):
-        Path(out).write_bytes(b"cut")
+        Path(out).write_bytes(CUT_PNG)
         return CUT
 
     def draw(self, visual=None, answers=(), shape=(4, 3), style="float", line=LINE, **more):
@@ -78,7 +79,7 @@ class Draw(Studio):
     def test_checked_and_kept(self):
         file = self.draw(answers=GOOD)
         self.assertRegex(file, r"^assets/visuals/\w+\.png$")
-        self.assertEqual((self.root / file).read_bytes(), b"png")
+        self.assertEqual((self.root / file).read_bytes(), PNG)
         self.assertEqual(visuals.clean(pic(file=file), LINE)["file"], file)
         self.assertNotIn("volcano", str(self.asks.call_args_list[0].args).lower())     # blind: it isn't told
         self.assertTrue(self.asks.call_args_list[0].kwargs["images"])
@@ -190,6 +191,8 @@ class Draw(Studio):
 
     def test_an_empty_file_and_an_odd_index(self):
         file = self.draw(answers=GOOD)
+        (self.root / file).write_bytes(PNG[:-4])                              # half of one: Blender couldn't show it
+        self.assertFalse(visuals._there(file))
         (self.root / file).write_bytes(b"")
         self.assertNotEqual(self.draw(answers=GOOD), file)
         key = next(iter(self.index()))
@@ -226,7 +229,7 @@ class Draw(Studio):
     def test_icon_is_cut_out(self):
         icon = pic("icon")
         file = self.draw(icon, GOOD, (1, 1))
-        self.assertEqual(((self.root / file).read_bytes(), icon["kind"]), (b"cut", "icon"))
+        self.assertEqual(((self.root / file).read_bytes(), icon["kind"]), (CUT_PNG, "icon"))
         self.assertIn("magenta", self.draws.call_args.args[1])
         self.assertEqual(self.cuts.call_args.args[2], 256)
 
@@ -298,7 +301,7 @@ class Draw(Studio):
         self.draws.assert_not_called()
 
     def test_comfy_fails_twice_in_a_row(self):
-        self.draws.side_effect = [RuntimeError("no"), b"png", TimeoutError("slow"), OSError("gone")]
+        self.draws.side_effect = [RuntimeError("no"), PNG, TimeoutError("slow"), OSError("gone")]
         self.assertIsNone(self.draw())
         self.assertTrue(self.draw(answers=GOOD))                                       # one failure isn't remembered
         for subject in ("lava", "ash", "a rock"):
@@ -317,7 +320,7 @@ class Draw(Studio):
     def test_two_writers_keep_both(self):
         def other(*a, **k):                          # another process keeps one while this one is drawing
             visuals.S.write_json(visuals.INDEX, {"theirs": {"file": "assets/visuals/t.png"}})
-            return b"png"
+            return PNG
         self.draws.side_effect = other
         self.assertTrue(self.draw(answers=GOOD))
         self.assertEqual(len(self.index()), 2)

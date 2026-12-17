@@ -327,6 +327,9 @@ Every render has three buttons - **✏️ Edit**, **📤 Post** and **More** - a
     bars, and a red X over it if you like), **⬆ Upload my own** (PNG or JPG, at most 20 MB), **🗑 Remove**. One picture goes with one sentence.
   - **Appears on the word** = when it comes. **Where** = let the studio pick, left or right of her, or the board or screen if
     there is one. When part of the sentence, from that word on, is filmed from the side, from below or very close, or she walks or sits, it floats instead.
+  - In the first sentence it waits until the title is gone (not shown if too little of the sentence is left), and it isn't shown under a
+    phone screen. A section header, meter or counter that's in its way is hidden while the picture is up.
+  - In another language its words are translated too; 🌐 Check translation lists them. One without a translation is left out.
   - Drawings are made by ComfyUI, when you press **🎨 Draw it now** or else at the render, and the picture model looks at each one before it's
     used (words and numbers are always written by the studio). A bad one is drawn once more. Some minutes each, so one
     render draws about 5-8 new ones; drawn pictures are kept and used again.

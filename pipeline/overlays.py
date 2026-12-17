@@ -177,6 +177,24 @@ def meter_color(name, v):
     return "#5fe36a" if good_share >= 60 else "#ffd23f" if good_share >= 30 else "#ff5a5a"
 
 
+def _off(lines, boxes, pictures, floats=False):
+    """An overlay's lines without the time a picture on cue (run_episode.text_boxes: [(from, to, left, top, right, bottom,
+    floats?)]) lies on one of its boxes (left, top, right, bottom; shares of the frame). floats: any floating one counts."""
+    for p0, p1, pl, pt, pr, pb, loose in pictures:
+        if not (loose and floats or any(l < pr and r > pl and t < pb and b > pt for l, t, r, b in boxes)):
+            continue
+        out = []
+        for line in lines:
+            layer, a, b, rest = line.split(",", 3)
+            a, b = (sum(float(v) * k for v, k in zip(x.split(":"), (3600, 60, 1))) for x in (a, b))
+            if b <= p0 or a >= p1:
+                out.append(line)
+                continue
+            out += [f"{layer},{_t(x)},{_t(y)},{rest}" for x, y in ((a, p0), (p1, b)) if y - x >= min(0.2, b - a)]     # (no blink)
+        lines = out
+    return lines
+
+
 def styles(res, font, shadow):
     """Extra ASS styles: tag box, label sign, bubble, sticker, section header, HUD text."""
     H = res[1]
@@ -226,11 +244,12 @@ def _timeline(shots, timing, lead_default):
 
 def events(shots, timing, res, total, stop_at, stickers=(), lead_default=0.15, seed=0, title_end=0.0,
            header_colors=("#f0f0f0", "#f0e060"), text_low=(), no_tag=(), font="Arial Black",
-           faces=()):
+           faces=(), pictures=()):
     """The ASS Dialogue lines for every overlay in the video. stop_at = when the end card starts (the HUD goes then).
     title_end: when the title card goes - a header waits for it (both sit at the top). header_colors: the title's.
     text_low: [(seconds, low)] = where each block of sentence text sits from then on (a status tag goes elsewhere).
-    no_tag: the shots (indices) with no room for a status tag. faces: run_episode.text_boxes - a status tag keeps off."""
+    no_tag: the shots (indices) with no room for a status tag. faces: run_episode.text_boxes - a status tag keeps off.
+    pictures: the pictures on cue (_off): what goes on past its own line is away while one lies on it."""
     W, H = res
     rng = random.Random(seed)
     lines = []
@@ -255,7 +274,8 @@ def events(shots, timing, res, total, stop_at, stickers=(), lead_default=0.15, s
             elif k == "dialog":
                 lines += desktop.dialog(h, W, H, at, min(b, at + 3.5))
             elif k == "search":
-                lines += _search(h["text"], W, H, at, min(stop_at, b + 0.6, at + SEARCH_SECONDS))
+                lines += _off(_search(h["text"], W, H, at, min(stop_at, b + 0.6, at + SEARCH_SECONDS)),
+                              [(0.05, 0.06, 0.95, 0.11)], pictures)
             elif k == "pov":
                 pov_lines, pov_bottom = _pov(h, W, H, a, min(stop_at, a + POV_SECONDS), header_colors[1])
                 lines += pov_lines
@@ -295,8 +315,8 @@ def events(shots, timing, res, total, stop_at, stickers=(), lead_default=0.15, s
                 lines += _card(h["text"], W, H, a, min(b, a + CARD_SECONDS), rng)
             elif k in HEAD_KINDS:
                 heads.setdefault((k, h.get("who") or "main"), []).append((at, h.get("value"), h.get("name")))
-    lines += _headers(headers, W, H, stop_at, header_colors)
-    lines += head_hud(heads, timing, W, H, stop_at)
+    lines += _off(_headers(headers, W, H, stop_at, header_colors), [(0.04, 0.06, 0.96, 0.15)], pictures, floats=True)
+    lines += head_hud(heads, timing, W, H, stop_at, pictures)
     y = round(H * 0.165)
     pov_end = min(stop_at, POV_SECONDS) if pov_bottom else 0
     early = [t for pts in list(meters.values()) + list(counts.values()) for t, _ in pts[:1]] + [t for t, _ in tags[:1]]
@@ -305,8 +325,8 @@ def events(shots, timing, res, total, stop_at, stickers=(), lead_default=0.15, s
     top_free = not headers                     # no headers: a battery takes the top once the title / POV has gone
     for name, pts in list(batteries.items()):
         if top_free:
-            lines += _battery(name, pts if pts[0][0] >= title_end else [(title_end, pts[0][1])] + pts[1:],
-                              W, H, stop_at, round(H * 0.075))
+            lines += _off(_battery(name, pts if pts[0][0] >= title_end else [(title_end, pts[0][1])] + pts[1:],
+                                   W, H, stop_at, round(H * 0.075)), [(0.3, 0.04, 0.7, 0.145)], pictures)
             batteries.pop(name)
             top_free = False
     gap = round(H * 0.012)
@@ -315,14 +335,14 @@ def events(shots, timing, res, total, stop_at, stickers=(), lead_default=0.15, s
             t1 = tags[k + 1][0] if k + 1 < len(tags) else stop_at
             if text and t1 > t0:
                 pop = "\\fscx70\\fscy70\\t(0,120,\\fscx100\\fscy100)" if k else ""
-                lines.append(f"Dialogue: 6,{_t(t0)},{_t(t1)},Tag,,0,0,0,,{{\\pos({round(W * 0.05)},{y}){pop}}}"
-                             f"{_esc(text)}")
+                lines += _off([f"Dialogue: 6,{_t(t0)},{_t(t1)},Tag,,0,0,0,,{{\\pos({round(W * 0.05)},{y}){pop}}}"
+                               f"{_esc(text)}"], [(0.04, y / H - 0.01, 0.06 + 0.029 * len(text), y / H + 0.035)], pictures)
         y += round(H * 0.045)
     bw, bh = round(W * 0.30), max(3, round(H * 0.018))
     for name, pts in meters.items():               # meters: label + bar + %, sliding to each new value
         lab_y, bar_y = y, y + round(H * 0.026)
         x = round(W * 0.05)
-        prev = None
+        prev, n0 = None, len(lines)
         for k, (t0, v) in enumerate(pts):
             t1 = pts[k + 1][0] if k + 1 < len(pts) else stop_at
             if t1 <= t0:
@@ -349,10 +369,12 @@ def events(shots, timing, res, total, stop_at, stickers=(), lead_default=0.15, s
                              f"{py - round(H * 0.04)})\\fad(0,350)\\c{_c(meter_color(name, v))}&}}"
                              f"{'+' if d > 0 else ''}{d}%")
             prev = v
+        right = 0.05 + max(0.3 * max(100, *(min(v, 180) for _, v in pts)) / 100 + 0.16, 0.025 * len(name))
+        lines[n0:] = _off(lines[n0:], [(0.04, y / H, right, (y + bh) / H + 0.03)], pictures)
         y += round(H * 0.06) + gap
     for name, pts in counts.items():               # counters: NAME 0 -> 397, ticking
         x = round(W * 0.05)
-        prev = None
+        prev, n0 = None, len(lines)
         for k, (t0, v) in enumerate(pts):
             t1 = pts[k + 1][0] if k + 1 < len(pts) else stop_at
             if t1 <= t0:
@@ -368,9 +390,11 @@ def events(shots, timing, res, total, stop_at, stickers=(), lead_default=0.15, s
                 lines.append(f"Dialogue: 5,{_t(a)},{_t(bb)},Hud,,0,0,0,,{{\\an7\\pos({x},{y}){pop}\\fscx120\\fscy120}}"
                              f"{{\\c{_c('#ffd23f')}&}}{_esc(name)} {{\\c&H00FFFFFF&}}{val:,}")
             prev = v
+        right = 0.06 + 0.035 * (len(name) + 1 + max(len(f"{v:,}") for _, v in pts))
+        lines[n0:] = _off(lines[n0:], [(0.04, y / H, right, y / H + 0.04)], pictures)
         y += round(H * 0.045)
     for name, pts in batteries.items():           # big batteries, centred, under the rest
-        lines += _battery(name, pts, W, H, stop_at, y + round(H * 0.03))
+        lines += _off(_battery(name, pts, W, H, stop_at, y + round(H * 0.03)), [(0.3, y / H - 0.005, 0.7, y / H + 0.1)], pictures)
         y += round(H * 0.11)
     last, n = -99.0, 0
     for text, at in sorted(stickers, key=lambda x: x[1]):          # comic sound words
@@ -409,13 +433,14 @@ def _head_at(timing, who, t):
 HEAD_STEP = 0.125      # the HUD moves with the head in steps this long (Blender samples every 3 frames)
 
 
-def head_hud(heads, timing, W, H, stop_at):
+def head_hud(heads, timing, W, H, stop_at, pictures=()):
     """The ASS lines for every HP bar / risk dial: each stays from its time to the next change of it ("off" = gone),
     its number sliding over TWEEN, drawn every HEAD_STEP at the head's place (a dial sits over an HP bar of the
     same head). Without head positions: centred near the top."""
     out = []
     has_hp = {who for (k, who) in heads if k == "hp"}
     for (kind, who), pts in heads.items():
+        mine, at_ = [], []                             # at_: (from, to, its box)
         for k, (t0, v, name) in enumerate(pts):
             t1 = pts[k + 1][0] if k + 1 < len(pts) else stop_at
             if v is None or t1 <= t0:
@@ -435,8 +460,12 @@ def head_hud(heads, timing, W, H, stop_at):
                     ay = min(max(at[1], 0.17 if kind == "hp" else 0.12), 0.62) * H
                 if kind == "gauge" and who in has_hp:
                     ay -= H * 0.05                     # over the HP bar
-                out += (_hp if kind == "hp" else _gauge)(round(ax), round(ay), val, name, W, H, t, te)
+                mine += (_hp if kind == "hp" else _gauge)(round(ax), round(ay), val, name, W, H, t, te)
+                at_.append((t, te, (ax / W - 0.11, ay / H - 0.05, ax / W + 0.11, ay / H)))
                 t = te
+        for p in pictures:
+            mine = _off(mine, [box for a, b, box in at_ if a < p[1] and b > p[0]], [p])
+        out += mine
     return out
 
 

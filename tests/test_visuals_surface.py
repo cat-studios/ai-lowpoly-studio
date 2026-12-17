@@ -173,6 +173,24 @@ class Where(unittest.TestCase):
         self.assertEqual(cams(on(1), on(2), off(3, "low")), ["screen", "screen", "low"])
         self.assertEqual(cams(on(1), on(2), say("waist", n=3, action="wave")), ["screen", "screen", "waist"])
 
+    def test_no_close_up_when_there_is_something_to_see(self):
+        third = lambda *after, **more: [s["camera"] for s in made(say("waist", n=1, visual=END), say("waist", n=2, visual=END),    # noqa: E731
+                                                                  say("medium", "medium", n=3, **more), *after)["shots"]][2:]
+        self.assertEqual(third(), ["closeup"] * 2)
+        for more in ({"show": {"who": "globe"}}, {"events": [{"who": "globe", "do": "appear"}]}, {"hud": [{"kind": "label", "text": "X"}]},
+                     {"touch": "poke"}, {"fire": "window"}, {"big": "quake"}):
+            self.assertEqual(third(**more), ["medium"] * 2, more)
+        beats = say("medium", "medium", n=3)
+        beats[1]["events"] = [{"who": "globe", "do": "appear"}]                              # in one beat: the whole sentence
+        held = say("waist", n=1, visual=END)
+        held[0]["events"] = [{"who": "mug", "do": "hold"}]
+        cams = lambda *lines: [s["camera"] for s in made(*lines)["shots"]]                  # noqa: E731
+        on2 = say("waist", n=2, visual=END)
+        self.assertEqual(cams(say("waist", n=1, visual=END), on2, beats)[2:], ["medium"] * 2)
+        self.assertEqual(cams(held, on2, say("medium", n=3))[2:], ["medium"])               # still in her hand
+        on2[0]["events"] = [{"who": "mug", "do": "vanish"}]
+        self.assertEqual(cams(held, on2, say("medium", n=3))[2:], ["closeup"])
+
     def test_drawn_in_the_shape_and_style_of_the_place(self):
         pic = {"kind": "picture", "subject": "an end", "word": "end", "where": "auto"}
         for sid, style in {**PLACES, "r_kitchen": "float"}.items():

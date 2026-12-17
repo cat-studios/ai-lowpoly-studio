@@ -217,7 +217,7 @@ TESTS = {
                   "With seahorses, the dads carry the babies.\n"
                   "And a shark has no bones at all.\n"
                   "An octopus has eight arms and most starfish have five.\n"
-                  "Sea sponges are not plants, they are animals.\n"
+                  "Sea sponges look like plants, but they are animals.\n"
                   "So which one surprised you most?",
         "visuals": {
             2: {"kind": "number", "word": "71", "where": "float", "value": 71, "unit": "percent", "count": True},
@@ -226,7 +226,7 @@ TESTS = {
             5: {"kind": "words", "word": "bones", "where": "float", "text": "no bones"},
             6: {"kind": "bars", "word": "eight", "where": "float",
                 "bars": [{"label": "octopus", "value": 8}, {"label": "starfish", "value": 5}]},
-            7: {"kind": "icon", "word": "plants", "where": "float", "subject": "a green plant with leaves", "cross": True}}},
+            7: {"kind": "icon", "word": "plants", "where": "float", "subject": "a green plant in a flower pot", "cross": True}}},
     "board": {
         "title": "Spiders in two minutes", "template": "what_if", "set": "r_classroom",
         "look": "all of it on the blackboard, wiped clean first, in chalk: INSECT with a red X, two bars (6 and 8), a web, 50000 "
@@ -247,17 +247,17 @@ TESTS = {
             6: {"kind": "words", "word": "harmless", "where": "surface", "text": "harmless"}}},
     "stage": {
         "title": "The moon is leaving us", "template": "what_if", "set": "r_theatre_stage", "sentences": True,
-        "look": "on the big screen behind her: 4 centimetres, a footprint, GOODBYE; she stands under it and points. Big sentence "
+        "look": "on the big screen behind her: 4 centimetres, the moon, GOODBYE; she stands under it and points. Big sentence "
                 "text: only the lines without a picture have one big word",
         "script": "The moon is slowly leaving us.\n"
                   "[waist] Every year it drifts almost 4 centimetres away.\n"
                   "That is about as fast as your fingernails grow.\n"
-                  "[waist] People left footprints up there, and they are still there.\n"
+                  "[waist] People walked on the moon, and their footprints are still there.\n"
                   "There is no wind that could blow them away.\n"
                   "[waist] So look up tonight and say goodbye.",
         "visuals": {
             2: {"kind": "number", "word": "4", "where": "surface", "value": 4, "unit": "centimetres", "count": True},
-            4: {"kind": "picture", "word": "footprints", "where": "surface", "subject": "a footprint in grey moon dust"},
+            4: {"kind": "picture", "word": "moon", "where": "surface", "subject": "a grey full moon with craters"},
             6: {"kind": "words", "word": "goodbye", "where": "surface", "text": "goodbye"}}},
 }
 

@@ -433,14 +433,14 @@ def _on_camera(shot):
         and not any(e.get("cutaway") or e.get("do") == "trip" for e in shot.get("events") or [])
 
 
-def surfaces(ep, recipe_of, log=print):
+def surfaces(ep, recipe_of, log=print, title=(0, 0)):
     """{first shot: surface} of the sentences whose picture goes on their place's board or screen. recipe_of(set id) = the place as
     the render builds it."""
     shots, out = ep["shots"], {}
     for a, b, _ in lines(shots):
         visual, places = shots[a].get("visual"), {s.get("set") or ep.get("set", "cafe") for s in shots[a:b] if not s.get("cutaway")}
         # seen to the end once it has come: one beat that turns away from the board, and it floats
-        seen = [s for s in (shots[a + k] for k, *_ in _shown(visual, shots[a:b])) if not any(
+        seen = [s for s in (shots[a + k] for k, *_ in _shown(visual, shots, a, b, title)) if not any(
             e.get("cutaway") for e in s.get("events") or [])] if visual else []
         if not seen or visual.get("where") == "float" or len(places) != 1 or not all(map(_on_camera, seen)):
             continue
@@ -456,11 +456,14 @@ def surfaces(ep, recipe_of, log=print):
 
 def film(shots):
     """The shots of a sentence with a picture on a board: the camera shows board and speaker, and she points at it as the picture
-    comes. After two such sentences a close-up, her face was small for a while."""
+    comes. After two such sentences a close-up, her face was small for a while - unless there is something to see in that one."""
     import direct_story
-    run = 0
+    run, held = 0, set()
     for a, b, _ in lines(shots):
         beats = shots[a:b]
+        for e in (e for s in beats for e in s.get("events") or []):
+            (held.add if e.get("do") == "hold" else held.discard)(e.get("who"))
+        full = held or any(_busy(s) or s.get("events") or s.get("fire") or s.get("big") or direct_story._special_cam(s) for s in beats)
         surface = next((s["visual_on"]["surface"] for s in beats if (s.get("visual_on") or {}).get("surface")), None)
         for s in filter(_on_camera, beats):
             if surface:
@@ -468,7 +471,7 @@ def film(shots):
                 s.pop("talk_to", None)               # turned to a guest, we'd see the back of her head
                 if run % 2:                          # every second one in a row is framed another way (blender_build)
                     s["aside"] = True
-            elif run > 1 and not beats[0].get("visual") and not _acts(s) & set(direct_story.ROOMY):
+            elif run > 1 and not full and not beats[0].get("visual") and not _acts(s) & set(direct_story.ROOMY):
                 s["camera"] = "closeup"
         for s in beats if surface else []:
             if s.get("visual_on", {}).get("pop") and s["camera"] == "screen" and s.get("speaker") in (None, "", "main") \
@@ -497,9 +500,10 @@ def stand_by(ep, shots):
             ep["start"] = "visual"
 
 
-def _shown(visual, beats):
-    """[(beat, from, to, pops in there?)] of the beats of its sentence a visual is seen in: from its word to the end, not over a
-    cutaway."""
+def _shown(visual, shots, a, b, title=(0, 0)):
+    """[(beat, from, to, pops in there?)] of the beats of its sentence (shots[a:b]) a visual is seen in: from its word to the end,
+    not over a cutaway. It waits for the title card (title = its seconds in the video); under a phone screen it isn't shown."""
+    beats = shots[a:b]
     hit = _word_at(visual.get("word"), beats)
     if not hit:
         return []
@@ -514,21 +518,59 @@ def _shown(visual, beats):
         if left < 1e-6:                               # a rounding crumb would pull it into the beat before
             break
     start = min(start, latest) if seen else start
+    t0, t1 = (t - sum(float(s.get("duration", 2.0)) for s in shots[:a]) for t in title)
+    if start < t1 and t0 < ends[-1]:
+        start = t1
+        if sum(max(0, ends[k + 1] - max(start, ends[k])) for k in seen) < MIN_SHOWN - 1e-6:
+            return []
     for k in seen:
         if ends[k + 1] - max(start, ends[k]) > (0 if out else FRAME - 1e-6):
             out.append((k, round(max(0.0, start - ends[k]), 3), round(ends[k + 1] - ends[k], 3), not out))
-    return out
+    screen = phone.screen_of(shots)
+    return [] if any(screen[a + k] for k, *_ in out) else out
 
 
-def set_times(shots, on={}):
+def set_times(shots, on={}, title=(0, 0), log=print):
     """Writes visual_on on every shot a visual is seen in. on: surfaces()."""
     for s in shots:
         s.pop("visual_on", None)
     for a, b, _ in lines(shots):
         visual = shots[a].get("visual")
-        for k, t0, t1, pop in _shown(visual, shots[a:b]) if visual else []:
+        seen = _shown(visual, shots, a, b, title) if visual else []
+        if visual and not seen:
+            log(f"[pictures] shot {a + 1}: its picture isn't shown (the title, a phone screen or a cutaway is over it)")
+        for k, t0, t1, pop in seen:
             shots[a + k]["visual_on"] = {**visual, **({"place": "surface", "surface": on[a]} if a in on else {"place": "float"}),
                                          "t0": t0, "t1": t1, "pop": pop}
+
+
+def texts(visual):
+    """What a visual has in words, for the translation: its text, its bars' labels, its unit (not a sign like %)."""
+    if not isinstance(visual, dict):
+        return []
+    bars = visual.get("bars") if isinstance(visual.get("bars"), list) else []
+    found = {"words": [visual.get("text")], "number": [visual.get("unit")],
+             "bars": [b.get("label") for b in bars if isinstance(b, dict)]}.get(str(visual.get("kind")), [])
+    return [t for t in found if isinstance(t, str) and t[:1].isalnum() and re.search(r"[^\W\d_]", t)
+            and not (visual["kind"] == "number" and t.lower() in ("percent", "per cent"))]          # (drawn as %)
+
+
+def translated(visual, into, line):
+    """The visual with its words out of into {english: translated}, line = its translated sentence. What has no translation is
+    left out: the unit, or all of it (None)."""
+    new = {t: (into.get(t) or "").strip() for t in texts(visual)}
+    new = {t: x for t, x in new.items() if x and (x.lower() != t.lower() or _said(x, line))}       # (km is km)
+    if visual.get("kind") == "number":
+        return {k: new.get(v, v) if k == "unit" else v for k, v in visual.items()
+                if k != "unit" or v in new or v not in texts(visual)}
+    if any(t not in new for t in texts(visual)):
+        return None
+    if visual.get("kind") == "words":
+        return {**visual, "text": new.get(visual.get("text"), visual.get("text"))}
+    if visual.get("kind") == "bars":
+        return {**visual, "bars": [{**b, "label": new.get(b.get("label"), b.get("label"))} for b in visual["bars"]
+                                    if isinstance(b, dict)]}
+    return visual
 
 
 # this process = one render (or one job): seconds spent drawing, ComfyUI's failures in a row, why it stopped
@@ -696,7 +738,11 @@ def _keep(key, line_key, entry, log):
 
 
 def _there(file):
-    return bool(FILE.fullmatch(str(file))) and (ROOT / file).is_file() and (ROOT / file).stat().st_size > 0
+    """Is it a whole picture? Half a one Blender couldn't show: she'd point at an empty board."""
+    if not FILE.fullmatch(str(file)) or not (ROOT / file).is_file():
+        return False
+    raw = (ROOT / file).read_bytes()
+    return bool(raw) and (not file.endswith(".png") or raw.startswith(b"\x89PNG") and b"IEND" in raw[-12:])
 
 
 def draw(visual, line, shape, style, log=print, again=False):
