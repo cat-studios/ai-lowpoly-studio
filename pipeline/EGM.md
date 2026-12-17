@@ -149,10 +149,10 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 
 **Source and facts**
 
-- A script with a source says only what the source says: every number and every mention of a study, research or scientists is in the source or the title, else the line is written again from the source or left out. Code checks this, not the AI [grounded.py:problems,fix].
+- A script with a source says only what the source says: every number and every mention of a study, research or scientists is in the source or the title, else the line is written again from the source or left out. Code checks this, not the AI, also after 🪄 Make it better [grounded.py:problems,fix, script_fix.py:improve].
 - A source never brings a square bracket into a script (`[` and `]` become `(` and `)`), nor `(+..)`, `(@..)`, a speaker or a web address into a line [source.py:_clean, grounded.py:rewrite,copied].
 - No source and nothing found: the script is a story or her own guess, with no facts, dates or studies; fact kinds get `GUESS`. A made-up kind (`MADE_UP`) uses only a source the user gave [llm_writer.py:generate_script, batch.py:page_of].
-- A video with no source is written and checked as before: the prompts and the fact check's key (`script_key`) are the same. Never change that key: the Instagram facts DM refuses a video whose key no longer matches [factcheck.py:script_key, igreply.py:facts_text].
+- Without a source the fact check's key (`script_key`) is the one old videos have. Never change that key: the Instagram facts DM refuses a video whose key no longer matches [factcheck.py:script_key, igreply.py:facts_text].
 - `source` is never in the picture key [run_episode.py:PICTURE_SKIP].
 - A fact check or a page that fails never stops a script or a render. "Contradicted" needs a second answer about the bare claim [factcheck.py:_checked].
 - The Instagram facts DM links Wikipedia; any other page is only named [igreply.py:_where].

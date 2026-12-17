@@ -4,6 +4,7 @@ import difflib
 import re
 
 import catalog
+import grounded
 import llm
 import llm_lines as LL
 import llm_writer as LW
@@ -155,8 +156,10 @@ def _directions(url, model, lines, character, log):
     return out
 
 
-def improve(url, model, title, lines, note, character, others=None, tone="", log=print, chain=True, temperature=0.7):
-    """The whole script rewritten with the note. chain=False: a list kind, its entries don't follow from each other."""
+def improve(url, model, title, lines, note, character, others=None, tone="", log=print, chain=True, temperature=0.7,
+            source=""):
+    """The whole script rewritten with the note. chain=False: a list kind, its entries don't follow from each other.
+    source: the text the script was written from; the new one says only what is in it (grounded.fix)."""
     lines, others = [ln.strip() for ln in lines if ln.strip()], others or []
     keyword = [lines.pop()] if lines and KEYWORD_LINE.match(lines[-1]) else []
     if not lines:
@@ -185,6 +188,7 @@ def improve(url, model, title, lines, note, character, others=None, tone="", log
     user = (f"Video title: {title}\n" + (f"Tone: {tone}\n" if tone else "")
             + ("Other characters in it: " + "; ".join(f"{o['name']} ({o.get('about', '')[:150]})" for o in others) + "\n"
                if others else "")
+            + grounded.note(grounded.Picked(source), "")
             + "The script:\n" + "\n".join(shown) + f"\n\nWhat's wrong with it:\n{note}\n\nThe fixed script:")
     out, _ = LW._draft(url, model, system, user, temperature, len(lines) + 2, others, character)
     while out and keyword and KEYWORD_LINE.match(out[-1]):      # its own copy of the keyword line
@@ -200,4 +204,9 @@ def improve(url, model, title, lines, note, character, others=None, tone="", log
             if not set(other) - PRAISE or out == lines:
                 raise ValueError("The AI didn't add any [directions] - your script is unchanged. Try again, or type them "
                                  "yourself at the start of a line, like [happy]")
-    return [_swap(ln, back) for ln in LL.fix_self_names(LW.first_person(out, name), character)] + keyword
+    out = [_swap(ln, back) for ln in LL.fix_self_names(LW.first_person(out, name), character)]
+    if source:
+        who = " ".join(_split(ln, {name.lower()})[1] for ln in lines)               # who talks in the script already
+        out, changed = grounded.fix(url, model, out, source, log, title, LW._people(character, others, f"{asked} {who}"))
+        out = LW.drop_repeats(out) if changed else out
+    return out + keyword

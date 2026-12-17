@@ -325,6 +325,25 @@ class Box(unittest.TestCase):
         for _, keys in got:
             self.assertEqual(keys, ["url", "title", "text", "how"])       # (saved with the video)
 
+    def test_make_it_better_sends_the_source_of_the_script(self):
+        got = js("""
+            META.catalog.templates = [{ id: "pov", made_up: true }, { id: "what_if" }];
+            const wiki = { url: "https://en.wikipedia.org/wiki/Cat", title: "Cat", text: "Cats." }, out = [];
+            say["/api/ai/fix"] = { script: "Better." };
+            const go = async (x) => { asked.length = 0; await x.press("fix"); out.push(asked.find((a) => a[0] === "/api/ai/fix")[1].source?.url ?? null); };
+            say["/api/ai/script"] = (b) => ({ script: "Hi", source: b.source });
+            let x = panel(); await x.type("https://a.b/1"); await x.press("write"); await go(x);
+            await x.type("https://a.b/2"); await go(x);                     // only stands in the box
+            await x.press("nosource"); await go(x);
+            x = panel({ script: "Mine" }); await go(x); await x.type("https://a.b/1"); await go(x);
+            say["/api/ai/script"] = { script: "Hi", source: wiki };
+            x = panel(); await x.press("write"); await go(x); x.ep.template = "pov"; await go(x);
+            x = panel(JSON.parse(JSON.stringify(x.ep))); await go(x);       // a reload
+            await go(panel({ template: "pov", script: "a", source: { ...wiki, idea: true } })); await go(panel({ template: "pov", script: "a", source: wiki }));
+            return out;""")
+        one, wiki = "https://a.b/1", "https://en.wikipedia.org/wiki/Cat"
+        self.assertEqual(got, [one, one, one, None, None, wiki, None, None, None, wiki])
+
     def test_a_hand_edited_source(self):
         html = js("""return panel({ source: { url: { a: 1 }, title: ["x"], text: "Words." }, script: "a" }).html();""")
         self.assertNotIn("[object", html)
