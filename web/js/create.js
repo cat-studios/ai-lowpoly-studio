@@ -331,10 +331,11 @@ function scriptPanel(o) {
           cta: ep.cta ? { word: ep.cta.word, gift: ep.cta.gift, message: ep.cta.message } : null });
         ep.script = r.script;
         const now = source();                // what it was really written from; another one given meanwhile stays
-        if (S.turn === turn) setSource(r.source ? { ...r.source, ...(!sent || sent.url !== r.source.url ? { how: "found" } : idea ? { idea } : {}) } : null);
+        const used = r.source ? { ...r.source, ...(!sent || sent.url !== r.source.url ? { how: "found" } : idea ? { idea } : {}) } : null;
+        if (S.turn === turn) setSource(used);
         else if (r.source) setSource({ url: "", title: "", text: "", ...now, how: "old" });
         else setSource(now?.text ? { ...now, how: "new" } : undefined);
-        S.wrote = r.source || null;
+        S.wrote = used;
         if (r.set) ep.set = r.set;
         if (r.hook_style) ep.hook_style = r.hook_style;              // the opening the writer was asked for (📊 Stats)
         if (r.cta && ep.cta) ep.cta.word = r.cta.word;
@@ -356,9 +357,10 @@ function scriptPanel(o) {
     },
     fix: async (b) => {                       // 🪄 the script rewritten with your note, then the shots again
       if (!needTitle()) return;
+      const w = S.wrote, used = w && !(tpl().made_up && (w.idea || w.how === "found")) ? w : null;       // (not one that only stands in the box)
       await busy(b, "🪄 Rewriting…", async () => {
         const r = await api("POST", "/api/ai/fix", { title: ep.title, script: ep.script, note: S.fix, character: ep.character || "",
-          co_stars: ep.co_stars || [], model: CS.model, template: ep.template || "" });
+          co_stars: ep.co_stars || [], model: CS.model, template: ep.template || "", source: used });
         o.undoPoint(true);
         ep.script = r.script; S.facts = S.check = null; S.fix = "";
         if (ep.shots.length) {

@@ -60,7 +60,7 @@ FAMILY = re.compile(r"\b(?:stud(?:y|ies|ied)|research\w*|scientists?|scientific\
 
 
 # words no page may put in a line: "(+wizard enter)", "(@ the moon)", "www.shop.com"
-DIRECTION = re.compile(rf"[\[\]{{}}\u3010\u3011]|\(\s*(?:[+@]\s*[a-z]|(?:{'|'.join(sorted(KEYED))}):|\w+ (?:enter|exit|appear|vanish)s?\b)", re.I)
+DIRECTION = re.compile(rf"[\[\]{{}}\u3010\u3011]|<{{2,}}|>{{2,}}|\(\s*(?:[+@]\s*[a-z]|(?:{'|'.join(sorted(KEYED))}):|\w+ (?:enter|exit|appear|vanish)s?\b)", re.I)
 WEB = re.compile(r"\bhttps?:|\bwww\.|\b[\w-]+\.(?:com|org|net|io|co|gg|tv|me|app|dev|shop|store|info|biz|xyz|online|site|link|ai|lt)\b|"
                  r"\b\w+ dot (?:com|org|net)\b(?! (?:bubble|boom|crash|era)\b)", re.I)
 
@@ -129,6 +129,8 @@ def _hedges(text, line=False):
     both, "over 40 years" and "over 2 fences" none. line: of the script, where "about 40" or "at least 40" for a source's 40 is fine."""
     text, out = _plain(text), {}
     for n, a, b in visuals._numbers(text):
+        if line and n in (0, 1) and not re.search(r"\d", text[a:b]):            # "under one roof"
+            continue
         m = HEDGE.search(text[:a][-40:])
         over, under, both = m.groups() if m and not (line and (m[3] or m[1] in SOFT or m[2] in SOFT)) else (None,) * 3
         if over == "over" and (re.search(r"\b(?:jump|leap|leapt|climb|fly|flew|step|fall|fell|hop|run|ran|tripp?)(?:p?ed|s|ing)?\s+over\s+$", text[:a])

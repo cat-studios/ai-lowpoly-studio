@@ -4806,4 +4806,6 @@ and it looks cheap".
   a long source may be cut; "twenty-first" and "half a million" are not read as numbers (a later job for `visuals._numbers`); the facts DM key was kept so old videos still work; until production has
   this version it still loads the model with 32,768, and using both at once makes Ollama load it again each time; no video was made from start to end with a source, no render, no real browser run
   with a real model, no run with the big server or the cloud.
+- **After the final review**: 🪄 Make it better got no source, so it could bring in "22 hours" and "a study found". Now the page sends the source the script was written from
+  (`S.wrote`), the model reads it and `grounded.fix` checks the result. "Under one roof" isn't a number; the SOURCE marks never get into a script.
 - Second trial: (to be filled in)

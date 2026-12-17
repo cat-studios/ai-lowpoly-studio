@@ -465,14 +465,16 @@ A video about real facts can be written from a page you choose. Then the numbers
   text). A link to your router or another PC at home is refused. Then it says so in one sentence: **paste the text instead**.
 - **Only the first 20,000 characters** are used. When pasted text is longer, it says so.
 - **Under the script** it says what it's based on: your page, "Wikipedia: Octopus ↗" (found by the writer), or
-  **"No source: told as a story"**. That one means nothing was found, so there are no facts: the video is told as a story or as
-  her own guess, with no made-up numbers, dates or studies. Paste a link and write it again if you want facts.
+  **"No source: told as a story"**. That one means nothing was found, so the video is told as a story or as her own
+  guess. Made-up studies are taken out, and in the fact kinds made-up numbers too; in other kinds the AI is only asked not to
+  use numbers, so one can slip in. Paste a link and write it again if you want facts.
 - **Change or remove the source** after writing, and it tells you the script was written from the old one. Write it again.
 - **Made-up kinds** (Mini story, POV, Talk show, Fake lore, Couch date and the like) only use a source you gave. An idea's page
   is left out there, because it would "correct" the jokes.
 - **The writer** reads the whole source and says it in its own words. A number or a "a study found / scientists say" that is
   not in the source (or the title) is written again from the source, or the line is left out. This is checked by code, not by
   the AI. "1,200", "1200" and "twelve hundred" count as the same number.
+- **🪄 Make it better** keeps to the source the script was written from in the same way, also when your note asks for another number.
 - **The fact check** starts by itself after 🎬 Direct it, for the fact kinds and for every video with a source. It checks
   each fact the video states against your source first, then Wikipedia. The result shows in the panel, with ✏ Use the fixed
   lines. Your own script is never changed without you. Rendering doesn't wait for it, and checks again before it starts.
@@ -606,7 +608,7 @@ side so you see the arm and the thing.
     checked (the source first, then Wikipedia), and a wrong line is rewritten (or left out).
   - Ideas from NASA, Hacker News and English Wikipedia bring their own page as the source, if it can be read. Other ideas
     look for a Wikipedia article, and with none the video is told as a story. Part 2s and remixes keep their video's source.
-    An auto-made title never has a number that isn't on the page.
+    A title the studio makes up from the page or the script never has a number that isn't on the page (an idea's own title can).
   - Titles naming a brand, a game, a show or a person from the news, or about the catgirl herself, are skipped.
 - **A/B covers**: every render makes two covers - the picture model's favourite (A) and its runner-up (B). 🖼 Cover
   shows both; tap "📤 I posted A/B" so 📊 Stats can tell you which kind of cover does better.

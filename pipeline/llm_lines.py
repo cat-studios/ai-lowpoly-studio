@@ -58,6 +58,7 @@ def _clean_lines(text, keep=(), main=(), people=True):
     character) unless the name is in `keep` (co-stars) or is a person the script brings in with "+name" - those
     are who says the line (autodirect turns them into the shot's speaker)."""
     keep = {k.lower() for k in keep}
+    text = re.sub(r"<{2,}\s*SOURCE\b|\bSOURCE\s*>{2,}", "", text, flags=re.I)          # grounded.note's marks, repeated
     # "+ espresso_machine enter" (a space after the +) is still a +name
     text = re.sub(r"(^|[\[,]\s*)\+\s+(?=[A-Za-z])", r"\1+", text, flags=re.M)
     # "Dr. Anya: ..." - the dot hid the name and she read it all out (24 lines of 2026-12-16)
