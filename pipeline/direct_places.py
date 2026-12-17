@@ -322,34 +322,6 @@ def match_set(place, sets, policy="reuse"):
     return best if best and score >= (0.25 if policy == "loose" else 0.5) else "new:" + place
 
 
-def plan_scenes(script, start, title="", policy="reuse", ollama=None, log=print, template=None):
-    """The places a script needs, in order: where it starts (start = a set id, "new:<place>" or "auto" from the
-    title) and every "[@ place]" line. Each = {line (index in script.split("\\n")), place, pick (set id or
-    "new:<place>"), options: up to 3 fitting set ids, first: True for the start}."""
-    sets = catalog.all_sets()
-    if not start or start == "auto":
-        start, place0 = auto_set(title, policy, ollama, log, template=template)
-    else:
-        place0 = start[4:] if str(start).startswith("new:") else (sets.get(start) or {}).get("name", start)
-
-    def options(place, pick):
-        ranked = sorted(((fit_score(place, sid, s), sid) for sid, s in sets.items()), reverse=True)
-        out = [pick] if pick in sets else []
-        out += [sid for sc, sid in ranked if sc >= 0.25 and sid not in out]
-        return out[:3]
-    out = [{"line": 0, "place": place0, "pick": start, "options": options(place0, start), "first": True}]
-    for i, raw in enumerate(str(script or "").split("\n")):
-        head = re.match(r"^\s*\[([^\]]*)\]", raw)
-        sc = head and re.search(r"@\s*([^,\]]+)", head.group(1))
-        if not sc:
-            continue
-        place = sc.group(1).strip()
-        pick = match_set(place, sets, policy)
-        name = place[4:] if place.startswith("new:") else (sets[place]["name"] if place in sets else place)
-        out.append({"line": i, "place": name, "pick": pick, "options": options(name, pick)})
-    return out
-
-
 def auto_set(title, policy="reuse", ollama=None, log=print, template=None):
     """Set = "auto": pick where the video starts from its title. Returns (set id or "new:<place>", place).
     A kind of video with its own place (Talk show: a talk show stage) uses that."""
