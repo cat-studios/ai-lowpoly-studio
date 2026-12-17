@@ -237,11 +237,21 @@ def main(spec_path):
             "cta": "auto"})                          # a comment keyword when Settings -> 📸 Instagram says so
         # the title is picked from the idea before the script; the script often goes its own (good) way - a
         # title that fits what's actually said (the user, 2026-12-15). The old one stays when nothing fits.
-        better = "" if title_fits(title, r["script"]) else llm.title_from_script(
-            o["url"], model, char, r["script"], title, starts=tpl.get("title_starts"), hint=tpl.get("title_hint", ""))
-        if better and better != title and title_ok(better, idea):
+        # One that gives the ending away always goes (a part 2 keeps its video's title, which may be typed by hand).
+        tells = not spec.get("variation_of") and llm.title_tells(title, r["script"])
+        better = "" if title_fits(title, r["script"]) and not tells else llm.title_from_script(
+            o["url"], model, char, r["script"], "" if tells else title, starts=tpl.get("title_starts"), hint=tpl.get("title_hint", ""))
+        if better and not title_ok(better, idea):
+            better = ""
+        if tells and not better:                      # a plain title beats one that tells the ending
+            better = next((t for t in llm.plain_titles(r["script"]) if title_ok(t, idea)), "What happens next?")
+        if better and better != title:
             print(f"  title from the script: {better} (was: {title})")
             title = better
+            if tells and r.get("cta"):                # the keyword came from the old title: "Comment NACHO..."
+                import igreply
+                old, new = igreply.cta_line(r["cta"]), {**r["cta"], "word": igreply.pick_word(title)}
+                r = {**r, "cta": new, "script": r["script"].replace(old, igreply.cta_line(new))}
         print(f"\n== {i}. {title}  [{tpl['name']}, set {r.get('set')}"
               + (f", guest {', '.join(regs)}" if regs else "") + (f", with {', '.join(co)}" if co else "") + f"]\n{r['script']}")
         return {"i": i, "idea": idea, "title": title, "tpl_id": tpl_id, "rnd": rnd, "regs": regs, "co": co, "br_on": br_on,

@@ -4619,3 +4619,34 @@ and it looks cheap".
     before the dance. Harry's own forearm is still up to 3 cm in her, as it always was.
   - The bounce's arms hang 0.12 out, not 0.04 (a hand dipped 3-4 cm into her skirt); 0.14 and more dips again, into its flare.
   - Everyone but her has a tempo 18 % slower or faster: at nearly the same one she and a co-star swayed like a mirror image.
+
+## Post texts don't tell the ending (2026-12-17, the user: "make sure video titles that get posted, comments and descriptions dont reveal the ending")
+
+- `social_copy` was shown the script up to its end (titles: below). Now `split_ending` gives it the first 40 % of the spoken
+  lines (a countdown's number 1, the guess, the reveal all come later in the ~45 real scripts read; half the lines let "Number 1" in when a chat followed it), plus the rule `NO_SPOILER`. The keyword / follow-me line is left out first: it isn't the ending. `postiz.captions` hands over whole
+  lines now; it gave beats of ~4 words, cut at 16.
+- The model can know the answer by itself, so `no_spoilers` takes out every sentence (and `spoiler_tag` every hashtag, glued ones too) with a
+  word only the held-back part says: accents, plurals and number words are evened out. An emptied field gets the old title-based text.
+- `ORDINARY` (words that tell nothing) comes from the most used words in 1,610 production scripts. Measured on 459 sentences really posted
+  from 37 videos (written with the whole script in view): 72 taken out, with `ORDINARY` extended and hack ~ hackers 52, most of them real tells
+  ("Meet Spike, the cactus who just gave away the answer"). A word by accident costs a sentence, not the post.
+- 15 episodes with gemma3:12b, 6 texts each (90): clear spoilers 7 before ("Why are plushies worth $3,000?", #deepfake), 0 after; borderline
+  3 and 2 (AI, when the answer is deepfakes, is said in the opening itself).
+- **Titles** made from the opening alone lost the subject ("What myth involves a staff?"). Tried as `batch` does it, old title given, on 25 real
+  auto-made scripts (spoils / fits / flat or off): before 9 / 13 / 3; opening only 0 / 11 / 14; whole script + `NO_SPOILER` 2 / 13 / 10;
+  opening + the rest marked SECRET + `NO_SPOILER` 0 / 17 / 8; the same with "name the subject in the plain words of how it starts" instead of
+  `NO_SPOILER`, and a title naming the subject before a vague one: **0 / 21 / 4**, used. One run each, judged by one reader.
+- gemma3 put all hashtags in one string in 6 of 15 videos ("alchemy #mythology #history") and `_tag` dropped it as too long: `social_copy` splits them.
+- Looked at and fine: the cover's text (the title), Discord webhook, TikTok's caption, Facebook title, YouTube tags, calendar and Post popup (all
+  from `postiz.captions`), the fallbacks, public replies (fixed phrases), the keyword (from the title). The "facts" gift DM does list the facts: it's what the
+  person asked for. Not changed: the cover's and TikTok's still frame may come from a late shot. Waiting calendar texts stay as written.
+- An explainer that answers its question in the second line ("it all began when animators copied Disney") shows the AI that answer: only the prompt
+  rule holds it back.
+- An answer made only of ordinary words ("it was me all along") gets past the check; the AI not seeing it is the guard there.
+- **After the review**: "I'm full of water" in the opening made "watermelon" no secret (same start = same word): now at most 2 letters apart.
+  Also AI / TV, and 3-letter names at either end of a hashtag. The posted texts of 34 videos: still 18 of 256 emptied.
+- **The idea's own title** could tell ("Was Nacho the waiter's name?"), fitted because of that, and made the word known. `batch` now asks
+  `title_tells`: a name or number only the ending says = a new title, the old one not shown to the AI. Nothing
+  found = a sentence of the opening (`plain_titles`, a question first): dull beats told. The keyword is picked again too ("Comment NACHO"). Not
+  for a part 2 / variation, whose title may be typed. On 260 real videos 6 titles get a new one. Any
+  telling word gave 49, nearly all false alarms (the title's own subject, only said late). New titles on the 25 scripts are 0 / 22 / 3.
