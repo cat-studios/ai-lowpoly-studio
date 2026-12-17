@@ -4878,3 +4878,11 @@ Four implementers in their own worktrees, a second agent checked each, then foll
   Also moved: built but no production render on record: wall picture checks, gadgets, Kokoro voices in a video, ideas from a
   statement; scene jobs can run while a video renders (they share the GPU; regenerating a set changes it under a running render).
 - Not run: renders, a real Blender redo with a kill, live posting, a real phone over LAN, real Windows file locks.
+
+## Old code removed (2026-12-18)
+
+The user: "the old About 350 lines of old code can go" (finding 24, incl. the buttonless "make one round now"). About 560 lines: the old
+shot-list / cast editors (`editors.js`, `speakerPicker`), `cw-` / `mw-` popup styles (Ideas cards keep `cw-more`, `cw-label`, `mw-deal`),
+the auto-make quiet wait (`ACTIVITY`, `counts_as_use`, `idle.minutes`, the `X-Studio-Job` header) and `/api/idle/run`, `/api/scenes/plan` +
+`plan_scenes`, `talk_at`, `hyperphone._js`, `kind_order`, `lump_version`, `sparkle()`, props "draw missing pictures"; five `calLocal` copies -> one
+in `core.js`. Production settings still hold `idle.minutes` / `per_day`: nothing reads them. A second agent checked all 68 names and the pages.
