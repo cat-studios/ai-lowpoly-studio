@@ -1238,12 +1238,14 @@ def spoken_lines(script):
 
 
 def title_tells(title, script):
-    """Does a title picked before the script say a word that only the ending says ("Was Nacho the waiter's name?")? The
-    title's own question asked again later on isn't an answer."""
-    lines, mine = spoken_lines(script), _telling_words(title)
-    start = split_ending("", lines)[0]
-    again = lambda ln: ln.endswith("?") and len(_telling_words(ln) & mine) * 5 >= len(mine) * 3  # noqa: E731
-    return bool(mine & split_ending("", [ln if ln in start or not again(ln) else "-" for ln in lines])[1])
+    """Does a title picked before the script say a name or a number that only the ending says ("Was Nacho the waiter's
+    name?")? Plain words don't count: on 260 real videos they were
+    nearly always the title's own subject, only said late."""
+    lines = spoken_lines(script)
+    start, secret = split_ending("", lines)
+    rest = " ".join(ln for ln in lines if ln not in start and not CLOSER.search(ln))
+    named = _telling_words(" ".join(re.findall(r"(?<=[a-z,] )[A-Z][^\W\d_]+|\d[\d,]*", rest)))     # a capital inside a sentence
+    return bool(_telling_words(title) & secret & named)
 
 
 def plain_titles(script):
