@@ -110,7 +110,7 @@ python -m unittest discover tests                 # before every push
    `home_bookends`, the cat (`pet.add_to_episode`), `resolve_cutaways`, `resolve_animations`, `furniture_poses`, `resolve_cast`,
    `embed_set`. Voice layers: global < character < episode < shot; another `engine` replaces the earlier ones.
 2. **Fact check** for fact kinds and videos with a `source` (`factcheck`). **Voice** per line (`tts`, cached in `build/tts_cache` by text + voice, word
-   times beside it as `.words.json`; batches `prefetch_local`). Never clean `build/tts_cache`: old videos would get new takes. Beats of one line (`beat_group`) are
+   times beside it as `.words.json`; batches `prefetch_local`; temp name until complete, 0-byte raw = missing). Never clean `build/tts_cache`: old videos would get new takes. Beats of one line (`beat_group`) are
    one take.
 3. **Timing**: shot = max(given, lead + speech + `audio.tail_pad`); first + `audio.intro`, last + `audio.outro` / end card. `lead`
    and `talk` are used by lip sync, captions and audio: keep them consistent.
@@ -122,8 +122,8 @@ python -m unittest discover tests                 # before every push
 6. **After**: cover A + B (`cover.py`), souvenir (`home.collect`), regulars' lines (`actors.remember`), keyword-free copy
    (`keyword_copy`), the check (`review.check`), and once a redo of shots it flagged (`review.fix_plan` -> `--redo-shots`).
 - **Frames are reused** when the picture didn't change: `picture_key` = the episode minus `PICTURE_SKIP` / `SHOT_SKIP`, plus every
-  `blender_*.py`, animation and named file. A text-only shot field must go in `SHOT_SKIP` **and** its copy `VT_SKIP_SHOT` in
-  `web/js/vtimeline.js` (a top-level one: `PICTURE_SKIP` and `VT_SKIP_TOP`). An interrupted render resumes (`partial.key`, `done.key`).
+  `blender_*.py`, every place's recipe, animations the episode can use (not her room's souvenirs / season), named files. A text-only shot field must go in `SHOT_SKIP` **and** its copy `VT_SKIP_SHOT` in
+  `web/js/vtimeline.js` (a top-level one: `PICTURE_SKIP` and `VT_SKIP_TOP`). An interrupted render resumes (`partial.key`, `done.key`); a redo keeps other frames (`redo_keep`, `redo.json`).
 - A look / caption option that changes the frames must be copied into the episode in `run_episode` (like `dof`, `glide`,
   `soft_light`, `pickup_rings`): `look` and `captions` themselves aren't in the key.
 - `server.remember_look` writes look / captions / branding into the episode at its first render, so old videos don't change.
@@ -169,7 +169,7 @@ python -m unittest discover tests                 # before every push
   `assets/actors/<id>.json`. **Sounds** `assets/sfx/`, **music** `assets/music/`. **Video** `output/<id>.mp4` + `_shots.png`,
   `_cover.jpg`, `_cover_b.jpg`, `_check.json`, `_nokw.mp4`; `output/labels.json` = display names.
 - Settings: `config/settings.json` over `settings.DEFAULTS`; secrets in `SECRETS` are masked, `SERVER_OWNED` logins are never taken
-  from the page. Write shared JSON with `settings.write_json` (atomic).
+  from the page. Write shared JSON with `settings.write_json` (atomic), read it with `settings.read_json` (broken = copy kept).
 
 ## What wins (priority orders)
 - **Thing on screen** (`propgen.design`, `resolve_cast`): an imported model that really IS it > stock prop (`stock_props.match`; not
@@ -231,7 +231,7 @@ python -m unittest discover tests                 # before every push
   `wrong_sense`, `is_metaphor`, `FURNITURE` (the set has its own).
 - People: only who the script brings on or labels (`bring_labelled`, `enter_before_talking`). Others speak for themselves.
 - At most `MAX_WALKS` 2 walks. First line = a hook close-up with push-in. Conversations turn to each other (`talk_to`).
-- Big events named by a line really happen (`BIG_EVENTS` -> `blender_events.py`: wave, quake, meteor, blast, blackout).
+- Big events named by a line really happen (`BIG_EVENTS` -> `blender_events.py`: wave, quake, meteor, blast, blackout); figures of speech don't (`_figure`). Story mode weather only when said (`weather_said`).
 - Fire (`fire_of`), ghosts / shadows (`cast_style`), hats, vices (smoke, drinks), packages with writing (`package_of`), invented
   machines (`stock_props.gadget`), sit / lie only on real furniture (`run_episode.furniture_poses`, else floor only if said).
 
@@ -365,8 +365,8 @@ python -m unittest discover tests                 # before every push
 - The user's Instagram token is an "EAA..." Facebook-login one: Graph via graph.facebook.com, private replies on
   `<IG id>/messages` (never `me`), needs `instagram_manage_insights` for stats. Instagram fetches the video from a **Zipline** link
   (direct uploads failed); "IG..." tokens can't use music. `renew_token` should renew tokens by itself.
-- A trial reel is never silently posted as a normal one; a hand-picked song that's refused stops the post.
-- Auto-reply (`igreply.run_once`, loop in `autoreply_web`): one reply per comment ever, records pruned after `KEEP_DAYS` 90,
+- "Maybe posted" is recorded before publishing and never re-posted by itself. A trial reel is never silently posted as a normal one; a hand-picked song that's refused stops the post.
+- Auto-reply (`igreply.run_once`, loop in `autoreply_web`): one reply per comment ever (saved before each send), records pruned after `KEEP_DAYS` 90,
   `forget` on request. The public privacy page (outside this repo) promises that: keep it true. `docs/meta-app-review.md`.
 - `igreply.file_for` gives `<name>_nokw` (`keyword_copy`) to every platform but Instagram. The "facts" DM links Wikipedia, any other page only by name (`_where`).
 - Stats (`stats.py`): Instagram, YouTube, Facebook, Postiz, typed views; `learn.py` nudges auto-made choices, never hand-made ones.
@@ -388,10 +388,10 @@ python -m unittest discover tests                 # before every push
 ## Web app, jobs, logs
 - `web/server.py` = stdlib HTTP + queue: three lanes (`LANES`: render, scene, other), one job at a time each, `PROGRESS` lines
   from jobs; a job is named after the video (`videos_web.video_title`), never its file.
-  API areas in `*_web.py` (`AREAS` / `ROUTES`; they `import server as SV`). PIN cookie, localhost exempt.
+  API areas in `*_web.py` (`AREAS` / `ROUTES`; they `import server as SV`). PIN cookie (`config/cookie.key`), localhost exempt, foreign Origin / Host refused.
 - Job control: move / stop / pause (`proctree`). After a restart open jobs are offered again (`jobsave`, posting jobs unticked).
 - `web/js/*.js` = plain scripts in one global scope, order in `index.html`, `boot.js` last. Dialogs: `openModal`, `uiConfirm`,
-  `uiPrompt`; never `prompt()` / `confirm()`. Long lists through `pageSlice`. No page scrolls sideways at 375 px. Copy with `copyText` (no clipboard on plain http).
+  `uiPrompt`; never `prompt()` / `confirm()`. Long lists through `pageSlice`. No page scrolls sideways at 375 px. `UNSAVED`, `redrawOpen`, stale episode save = 409. Copy with `copyText` (no clipboard on plain http).
 - Editor = `videos.js editorPage` + `vtimeline.js veTimeline` + `create.js scriptPanel` + `visuals.js visualPanel` (`#create/<id>`,
   `#create/new`). What cuts, moves or joins shots goes through `vzKeep` (pictures stay with their word).
 - Look of the app: `style.css` `:root` colours, Inter / JetBrains Mono / VT323 from `web/fonts`. One lavender accent, amber
@@ -489,10 +489,6 @@ videos, posting), a `<page>_web.py` for each other page, `cloud_web.py` (OpenRou
 - **No live / real run on record**: Instagram token renewal, Instagram music, the Discord webhook, YouTube Analytics numbers,
   ElevenLabs, MDL converters on real game files, a real `.bsp` map, the weekly plan firing by itself, starter sets and the regenerate
   popup from the browser, resuming after a real reboot.
-- **Built, no production render on record**: wall picture checks, gadgets, Kokoro voices in a video, ideas from a statement.
 - **Next** (the one-method plan): the method, desk, Case File, props that act. The writer isn't told about `[status:]` yet (part 4).
-- Rigged (VRoid) actors have no height control; deleting one leaves its `assets/actors/rigs/<id>.*` files.
 - The local model still writes odd jokes and wrong facts (15 of 164 fact verdicts wrong); Lithuanian needs a human check. The picture check sometimes fails: the
   model repeats itself ("token repeat limit").
-- The big animation list has light clipping left (hands touching in a few gestures, skirt in cushions): accepted.
-- Scene jobs can run while a video renders: they share the GPU, and regenerating a set changes it under a running render.
