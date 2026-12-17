@@ -828,14 +828,29 @@ def _anim_files(data, code):
     return out
 
 
+def _steady(rec):
+    """A place without what her room adds by itself (home.py: a souvenir after every video, the season's things): a
+    caption fix on a video set there still reuses its frames. What's left - her furniture - counts."""
+    if not isinstance(rec, dict) or not rec.get("home"):
+        return rec
+    rec = {k: v for k, v in rec.items() if k not in ("souvenirs", "season")}
+    rec["props"] = [p for p in rec.get("props") or [] if not (p.get("souvenir") or p.get("season"))]
+    used = {p.get("kind") for p in rec["props"]}
+    rec["custom_props"] = {k: v for k, v in (rec.get("custom_props") or {}).items() if k in used}
+    return rec
+
+
 def picture_key(ep):
     """The fingerprint of the 3D render: the resolved episode minus sound/text-only fields, the places it goes to, the
     Blender code, its made animations + effect overrides, and every file the episode points to (path, date, size)."""
     data = picture_data(ep)
     if several(ep):                                   # ep has only its own place in it, not the others
         with contextlib.redirect_stdout(io.StringIO()):
-            data["_places"] = {sid: place_recipe(ep, sid) for sid in {sid for sid, _ in segments(ep)}}
-    h = hashlib.sha1(json.dumps(data, sort_keys=True, default=str).encode("utf-8"))
+            data["_places"] = {sid: _steady(place_recipe(ep, sid)) for sid in {sid for sid, _ in segments(ep)}}
+    data["set_recipe"] = _steady(data.get("set_recipe"))
+    # (when a prop was made isn't in the picture: propgen.fix_def stamps a new "created" at every render)
+    text = re.sub(r'"created": [0-9.e+-]+(, )?', "", json.dumps(data, sort_keys=True, default=str))
+    h = hashlib.sha1(text.encode("utf-8"))
     code = b""
     for f in sorted({p.name for p in (ROOT / "pipeline").glob("blender_*.py")}) + PICTURE_CODE:
         p = ROOT / "pipeline" / f
