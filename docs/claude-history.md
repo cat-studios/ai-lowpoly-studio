@@ -4616,7 +4616,7 @@ and it looks cheap".
 - **After the review**: "I'm full of water" in the opening made "watermelon" no secret (same start = same word): now at most 2 letters apart.
   Also AI / TV, and 3-letter names at either end of a hashtag. The posted texts of 34 videos: still 18 of 256 emptied.
 - **The idea's own title** could tell ("Was Nacho the waiter's name?"), fitted because of that, and made the word known. `batch` now asks
-  `title_tells`: a word only the ending says (the title's question asked again doesn't count) = a new title, the old one not shown to the AI. Nothing
+  `title_tells`: a name or number only the ending says = a new title, the old one not shown to the AI. Nothing
   found = a sentence of the opening (`plain_titles`, a question first): dull beats told. The keyword is picked again too ("Comment NACHO"). Not
-  for a part 2 / variation, whose title may be typed. On 200 real videos 43 titles get a new one; most of those told nothing (the subject is
-  just named late), which is accepted: new titles on the 25 scripts are 0 / 22 / 3.
+  for a part 2 / variation, whose title may be typed. On 260 real videos 6 titles get a new one. Any
+  telling word gave 49, nearly all false alarms (the title's own subject, only said late). New titles on the 25 scripts are 0 / 22 / 3.

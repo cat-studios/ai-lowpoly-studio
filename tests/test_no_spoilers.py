@@ -165,10 +165,10 @@ class AutoTitles(unittest.TestCase):
         self.assertEqual(self.make("Was Nacho the waiter, part 2?", "Is it new?", variation_of={"id": "e", "title": "t", "mode": "part2"})["title"],
                          "Was Nacho the waiter, part 2?")
 
-    def test_the_question_asked_again_is_no_answer(self):
-        script = "I smell something.\nIt's burnt.\nSo what does a toaster dream of?\nOf bread!\nNothing else."
+    def test_the_subject_said_late_is_no_answer(self):
+        script = "I smell something.\nIt's burnt.\nSo what does a toaster dream of?\nOf bread!\nAnd it cost 3,000 dollars."
         self.assertFalse(W.title_tells("What does a toaster dream of?", script))
-        self.assertTrue(W.title_tells("Does a toaster dream of bread?", script))
+        self.assertTrue(W.title_tells("Why does a dream cost $3,000?", script))
 
 
 if __name__ == "__main__":
