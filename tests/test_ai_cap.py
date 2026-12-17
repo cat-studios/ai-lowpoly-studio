@@ -41,6 +41,21 @@ class Cap(unittest.TestCase):
                          ("http://localhost:11434", llm.NUM_CTX), ("http://10.0.0.9:11435", None)])
         self.assertNotIn("num_ctx", str(llm.openrouter_payload({"messages": [], "options": sent[0][1]}, "x")))
 
+    def test_which_address_is_this_pc(self):
+        with mock.patch.object(llm.socket, "gethostname", lambda: "MyPC"), \
+                mock.patch.object(llm.socket, "gethostbyname_ex", mock.Mock(return_value=("mypc", [], ["192.168.0.5"]))) as look:
+            llm._this_pc.cache_clear()
+            for url in ("http://LOCALHOST:11434", "http://127.0.0.5:1", "http://[::1]:11434", "0.0.0.0:11434", "http://mypc:11434", "http://192.168.0.5:11434"):
+                self.assertTrue(llm._this_pc(url), url)
+            for url in ("http://localhost.example.com", "http://10.0.0.9:11435", "http://127.example.com", "", "http://192.168.0.50"):
+                self.assertFalse(llm._this_pc(url), url)
+            n = look.call_count
+            llm._this_pc("http://10.0.0.9:11435")
+            self.assertEqual(look.call_count, n)                          # looked up once
+            look.side_effect = OSError("no name")
+            self.assertFalse(llm._this_pc("http://10.0.0.77"))
+            llm._this_pc.cache_clear()
+
     def test_cloud_gets_max_tokens(self):
         p = {"messages": [], "options": {"temperature": 0.5, "num_predict": 123}}
         self.assertEqual(llm.openrouter_payload(p, "x")["max_tokens"], 123)

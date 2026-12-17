@@ -131,9 +131,10 @@ class YourSource(unittest.TestCase):
 
     def test_contradicted_only_when_the_bare_claim_is_too(self):
         long = {"claims": [{"n": 1, "claim": "Octopuses have three hearts, with two of them in the arms.", "search": "x"}]}
-        for again, want in (("supported", "supported"), ("contradicted", "contradicted")):
-            res = self.check({**EP, "source": PAGE}, [long, {"verdict": "contradicted", "note": "1"}, {"verdict": again, "note": "2"}])
-            self.assertEqual((res["claims"][0]["verdict"], res["claims"][0]["note"]), (want, "2"))
+        for again, want in (("supported", "unknown"), ("contradicted", "contradicted")):      # (supported = only a part of it is)
+            res = self.check({**EP, "source": PAGE}, [long, {"verdict": "contradicted", "note": "1"}, {"verdict": again, "note": "2"}],
+                             [(None, "")])
+            self.assertEqual(res["claims"][0]["verdict"], want)
             self.assertTrue(self.chat.call_args.args[3].endswith("\nFACT: Octopuses have three hearts"))
         for claim, bare in (("It is 8,848.86 m tall.", "It is 8,848.86 m tall."), ("In the year 2011, octopuses ran.", "In the year 2011, octopuses ran."),
                             ("Honey never spoils because it has little water.", "Honey never spoils"), ("In 1992, a moon was found, with a ring", "In 1992, a moon was found, with a ring")):
@@ -151,9 +152,32 @@ class YourSource(unittest.TestCase):
             self.assertEqual((c["verdict"], c["claim"]), (want, text))
             self.assertEqual(self.chat.call_count, 3 if want == "contradicted" else 2)
         self.assertTrue(self.chat.call_args_list[0].args[3].startswith("TITLE: Octopus facts\n1. Octopuses"))
+        for before, her, right in (("Bats are blind.", "Myth! Bats see just fine.", "Bats can see."),                # her own answer, not the myth
+                                   ("Humans only use ten percent of their brain.", "Myth! We use all of it.", "Humans use all of their brain."),
+                                   ("Goldfish have a three-second memory.", "Myth! They remember for months.", "Goldfish have a good memory.")):
+            for said in ("supported", "contradicted"):
+                c = self.check({"shots": [{"line": before}, {"line": her}], "source": PAGE},
+                               [{"claims": [{"n": 2, "claim": right, "search": "x"}]}, *[{"verdict": said, "note": "n"}] * 2], [(None, "")])["claims"][0]
+                self.assertEqual(c["verdict"], "unknown", (right, said))
         for adds in ("The blood is blue from copper.", "Octopuses don't have blue blood."):           # not the statement itself
             c = self.check({"shots": shots, "source": PAGE}, [{"claims": [{"n": 2, "claim": adds, "search": "x"}]}, {"verdict": "supported"}])
             self.assertEqual((c["claims"][0]["claim"], c["claims"][0]["verdict"]), (adds, "supported"))
+
+    def test_her_own_guess_is_not_a_claim(self):
+        def claims(*lines, n=1, claim="Octopuses have three hearts."):
+            got = self.check({"shots": [{"line": x} for x in lines], "source": PAGE},
+                             [{"claims": [{"n": n, "claim": claim, "search": "x"}]}, {"verdict": "supported", "note": "n"}])["claims"]
+            return len(got)
+        for guess in ("I bet octopuses have three hearts!", "[smug] Maybe octopuses have three hearts.", "My guess is, octopuses have three hearts.",
+                      "Wow. I guess octopuses have three hearts. Cute!", "Octopuses have three hearts, maybe?"):
+            self.assertEqual(claims(guess), 0, guess)
+        self.assertEqual(claims("I bet octopuses", "have three hearts."[:-1], n=2), 0)                  # one sentence in two shots
+        for plain in ("Octopuses have three hearts.", "Maybe I'm dumb. Octopuses have three hearts.", "I bet you didn't know octopuses have three hearts!",
+                      "Octopuses have three hearts. I bet they're tired."):
+            self.assertEqual(claims(plain), 1, plain)
+        self.assertEqual(claims("I bet it's cute.", "Octopuses have three hearts.", n=2), 1)
+        self.assertIn("I bet", factcheck.EXTRACT)
+        self.assertIn("a guest's", factcheck.EXTRACT)
 
     def test_what_it_does_not_cover_goes_to_wikipedia(self):
         res = self.check({**EP, "source": PAGE}, [HEARTS, {"verdict": "unknown"}, {"verdict": "supported", "note": "w"}],
@@ -240,6 +264,9 @@ class YourSource(unittest.TestCase):
             self.assertEqual(self.fix(bad), self.GONE)
         guest = self.SCRIPT.replace("[closeup] ", "[closeup] Bob: ")
         self.assertEqual(self.fix("Bob: three hearts!", script=guest)[2], "[closeup] Bob: three hearts!")
+        with mock.patch.object(factcheck.llm, "chat_json", return_value={"line": "[sad] Bob: Cats have one heart!"}):      # without a source
+            res = {"claims": [{"line": "Cats have two hearts!", "claim": "x", "verdict": "contradicted"}]}
+            self.assertEqual(factcheck.fix_lines("a\nBob: Cats have two hearts!", res, {"url": "u"}, "m", lambda *a: None)[0], "a\nBob: Cats have one heart!")
         self.assertEqual(self.fix("It has 12 hearts!", "wikipedia", {"title": "x"})[2], "[closeup] It has 12 hearts!")
 
     def test_a_refused_line_gets_a_second_try_without_numbers(self):

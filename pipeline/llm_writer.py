@@ -247,8 +247,9 @@ def plan_script(url, model, title, character, lines, tone, extra="", facts="", t
                  if game else "") + loop_rule(n, game) + NO_ROLES +
               "Every beat follows from the one before (cause -> effect, or the next step of the answer) and stays on "
               "the title's topic - nothing random, no new people or places unless the notes ask for them.\n"
-              "The answer to the title must be true; use the background facts when they're given (for a 'what if', "
-              "say the most interesting real consequence, then play it out).\n"
+              + ("" if grounded.GUESS in extra else
+                 "The answer to the title must be true; use the background facts when they're given (for a 'what if', "
+                 "say the most interesting real consequence, then play it out).\n")
               + (SHOW_RULE if visual else "") + "Reply with JSON only: "
               '{"answer": "one sentence", '
               + ('"game": "one sentence", "ending": "the last line, written first", ' if game else "") + '"beats": '
@@ -587,7 +588,7 @@ def score_script(lines, bad, title, beats=(), want=6):
     return sc
 
 
-def review_script(url, model, title, lines, tone="funny", facts="", beats=(), temperature=0.3, game="", notes=""):
+def review_script(url, model, title, lines, tone="funny", facts="", beats=(), temperature=0.3, game="", notes="", guess=False):
     """The checking pass: only the lines that are wrong (a false fact, off the topic, not following from the line
     before, unclear, broken English, a joke used twice) get a better line; good lines stay exactly as they are.
     (polish_script rewrote every line, and the small model made good lines worse as often as better.)"""
@@ -600,8 +601,8 @@ def review_script(url, model, title, lines, tone="funny", facts="", beats=(), te
         heads.append(m.group(1) if m else "")
         texts.append((m.group(2) if m else ln).strip())
     system = ("You check the script of a short animated Reel for adults where a character answers a curious "
-              "question. Find ONLY the lines that are clearly wrong: a false or made-up fact, a line that is off the "
-              "title's topic, a line that doesn't follow from the one before, an unclear sentence, broken English, "
+              "question. Find ONLY the lines that are clearly wrong: " + ("" if guess else "a false or made-up fact, ")
+              + "a line that is off the title's topic, a line that doesn't follow from the one before, an unclear sentence, broken English, "
               "the same joke twice, a line that contradicts an earlier one, a first line that is not a hook, or a "
               "last line that doesn't land on the topic (it should be the punchline and echo the first line - not a "
               "random new question), a line no person would say out loud (stiff, textbook, explaining what's "
@@ -908,8 +909,13 @@ def story_script(url, model, title, character, set_info, lines, tone, extra, oth
     if scenes != "move":
         out = stay_put(out)                # before stage: a new place clears it (the object came on twice)
     if check is not None:
-        out = drop_repeats(grounded.fix(url, model, out, check, log, title)[0])
+        out = drop_repeats(grounded.fix(url, model, out, check, log, title, _people(character, others, extra))[0])
     return SE.stage(out, spine["object"], title, log) if spine and spine["object"] else out
+
+
+def _people(character, others, extra):
+    """Who may talk in the video: she, her co-stars and whoever the notes name (the regulars)."""
+    return " ".join([*(str(c.get("name") or "") for c in (character, *(others or ()))), extra])
 
 
 def examples_note(kind, title, others):
@@ -1075,7 +1081,7 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
             notes += ("\nThe main character talks about herself as 'she' in line(s) " + ", ".join(str(i + 1) for i in she)
                       + " - she is the one speaking: rewrite them with 'I' / 'my'.")
         out, n_fixed = review_script(url, model, title, out, tone, facts, beats, game=(plan or {}).get("game", ""),
-                                     notes=notes)
+                                     notes=notes, guess=grounded.GUESS in extra)
         if n_fixed:
             log(f"  [writer] the check rewrote {n_fixed} weak line(s)")
         out, _ = tidy_writer_lines(out, character)
@@ -1085,7 +1091,7 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
         out, _ = tidy_writer_lines(out, character)
     out = limit_nya(fix_self_names(out, character))
     if check is not None:
-        out, _ = grounded.fix(url, model, out, check, log, title)
+        out, _ = grounded.fix(url, model, out, check, log, title, _people(character, others, extra))
     if plan and visual and plan.get("visuals"):
         import visual_plan
         out = visual_plan.apply(out, plan["beats"], plan["visuals"], log=log, title=title)

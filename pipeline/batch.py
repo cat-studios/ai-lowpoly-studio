@@ -318,7 +318,7 @@ def main(spec_path):
         if spec.get("render", True) and FC.applies({"template": tpl_id, "source": src}, facts_cfg):
             # nobody reads the check before a video made without you renders: wrong facts are fixed first
             step(0.6, "checking the facts")
-            res = FC.check_episode({"shots": d["shots"], "source": src}, FC.build_dir(ROOT / "episodes" / f"{eid}.json"))
+            res = FC.check_episode({"title": title, "shots": d["shots"], "source": src}, FC.build_dir(ROOT / "episodes" / f"{eid}.json"))
             script2, n_fixed = FC.fix_lines(script, res, o, model, ep={"title": title, "source": src})
             if n_fixed:
                 script = script2

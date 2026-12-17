@@ -164,7 +164,7 @@ class Sources(unittest.TestCase):
 
     def test_the_fact_check_gets_the_source(self):
         ep, _, _ = self.make()                                                        # a what-if: checked because of its source
-        self.assertEqual(self.checked, [{"shots": ep["shots"], "source": ep["source"]}])
+        self.assertEqual(self.checked, [{"title": ep["title"], "shots": ep["shots"], "source": ep["source"]}])
         self.assertEqual(self.fixed, [{"title": ep["title"], "source": ep["source"]}])
         self.make({"url": None})
         self.make(on=False)
