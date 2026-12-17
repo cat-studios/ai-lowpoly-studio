@@ -589,6 +589,34 @@ def _merge_cutaway_beats(shots):
 ENTER_WORDS = re.compile(r"^(?:enter|enters|entering|in comes|here comes|cue)\s+\+([A-Za-z0-9_]+)\s*[,.!:;-]?\s*", re.I)
 
 
+ROUND_NOTE = re.compile(r"(\[[^\]]*\])|\([^()]*\)")     # (a "[texts: hi (lol)]" keeps its own)
+ASIDE = re.compile(r"\((?![^():]*:)\s*\S+(?:\s+\S+){2,}[.!?]\s*\)")   # "(It's actually just the lamp.)": said, as before
+_KEY = re.compile(r"\s*([a-z_]+)\s*:", re.I)
+
+
+def carry_directions(lines):
+    """A line of directions only ("[night, +lamp appear]") was a silent shot: they go to the next line, whose own words
+    win. It stays a shot of its own at the end, before another place or someone else's line, or with texts to read."""
+    out, carry = [], ""
+    for i, raw in enumerate(lines):
+        b = re.match(r"^\s*\[([^\]]*)\]\s*(.*)$", raw, re.S)
+        mine, text = (b.group(1), b.group(2)) if b else ("", raw.lstrip())
+        if carry:
+            keys = {m.group(1).lower() for p in mine.split(",") if (m := _KEY.match(p))} - {"fire"}
+            own = [p.strip().lower() for p in mine.split(",")]
+            parts = [p.strip() for p in carry.split(",") if p.strip() and p.strip().lower() not in own
+                     and not ((m := _KEY.match(p)) and m.group(1).lower() in keys)]
+            mine = ", ".join([*parts, *([mine] if mine.strip() else [])])
+            raw = f"[{mine}] {text}" if mine else text
+            carry = ""
+        if mine and not text.strip() and i + 1 < len(lines) and not re.search(r"\b(?:texts?|texting|messages?|dms?)\s*:", mine, re.I) \
+                and not re.match(r"^\s*(?:\[[^\]]*@[^\]]*\]|(?:\[[^\]]*\]\s*)?[A-Za-z][A-Za-z '-]{0,30}?\s*:\s)", lines[i + 1]):
+            carry = mine
+            continue
+        out.append(raw)
+    return out
+
+
 def tidy_line(raw):
     """Fix the AI's script slips before a line is cut into beats (cut first, half a bracket was spoken):
     "[mid, sneeze, facepalm) Ahhh!" / "(facepalm] ..." -> one bracket; "Wizard: +Wizard: This..." -> one label;
@@ -606,6 +634,14 @@ def tidy_line(raw):
     m = re.match(r"^(\s*(?:\[[^\]]*\]\s*)?)(.*)$", s, re.S)
     dirs, text = m.group(1), m.group(2)
     text = re.sub(r"^\+?([A-Za-z][\w '-]{0,30}?)\s*:\s*\+?\1\s*:\s*", r"\1: ", text, flags=re.I)
+    said = text                    # "(on screen: a tiny lawnmower)" is a note, never said: out before beats cut it in two
+    while (cut := ROUND_NOTE.sub(lambda m: m.group(0) if m.group(1) or ASIDE.fullmatch(m.group(0)) else "", said)) != said:
+        said = cut
+    if said != text:
+        said = re.sub(r"^([A-Za-z][\w'-]*(?: [A-Za-z][\w'-]*){0,2})\s+:\s*", r"\1: ", said)   # "Finn ( adventure man ) : ..."
+        text = re.sub(r"\s{2,}", " ", said).strip()
+        if re.fullmatch(r"[A-Za-z][\w '-]{0,30}:|\W*", text):
+            text = ""                                  # only "Pip:" or a full stop was left
     extra = []
     while True:
         e = ENTER_WORDS.match(text)

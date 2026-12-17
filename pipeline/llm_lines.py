@@ -710,6 +710,9 @@ def tidy_writer_lines(lines, character=None, people=()):
     # her name (or "she") then a verb: "Lavender zooms over...", "Lavender found a line" - not "Lavender's tail" / "is"
     third = re.compile(rf"^(?:{re.escape(name)}\s+(?!is\b|was\b|and\b|or\b)[a-z]+(?:s|ed)?|(?:the catgirl|our catgirl|she)"
                        rf"\s+[a-z]+s)\b", re.I) if name else re.compile(r"^(?:the catgirl|our catgirl)\s+[a-z]+s\b", re.I)
+    # a guest's whole line of what she does ("Rosie: Lavender grabs the mic") is narration; talking about her isn't
+    told = re.compile(rf"^{re.escape(name)}\s+(?!(?:is|was|and|or|has|had|looks|seems|sounds|smells|feels|needs|wants|loves|likes|"
+                      rf"hates|knows|thinks|never|always|says|said|can|will|would)\b)[a-z]+(?:s|ed)\b", re.I) if name else None
     out, bad, carry = [], 0, []
     lines = tidy_glitches(lines, name, people)
     for raw in lines:
@@ -814,7 +817,7 @@ def tidy_writer_lines(lines, character=None, people=()):
         if re.search(r"\b(?:with|and|the|a|an|to|of|in|into|while|but|or|for|at|on|from|by|his|her|my|its)$",
                      text2.strip(), re.I):
             text2 = ""
-        tm = third.match(text2)
+        tm = (told and told.match(text2)) if label else third.match(text2)   # ("Rosie: She sleeps all day!" stays)
         if tm:
             # "Lavender spins I'd pick the calm one!": narration, then what she says - keep what she says
             rest = text2[tm.end():].strip(" ,;:-")
@@ -823,7 +826,7 @@ def tidy_writer_lines(lines, character=None, people=()):
             else:
                 bad += 1
                 continue
-        if name:     # "...'You're the best girl I know.' Lavender turns red, tears in her eyes." - narration mid-line
+        if name and not label:     # "...'You're the best girl I know.' Lavender turns red, tears in her eyes." - narration mid-line
             parts = re.split(r"(?<=[.!?'\"])\s+(?=[A-Z])", text2)
             kept_parts = [p for p in parts if not third.match(p)]
             if kept_parts and len(kept_parts) < len(parts):

@@ -90,28 +90,61 @@ def low_poses(shots):
             if on:
                 s["on"] = on.group(1).lower()
 # "the house is on fire", "my toast caught fire", "the burning car", "the tree burst into flames" -> what burns
-FIRE_PHRASE = re.compile(r"(?:\b([a-z]+)(?:'s| is| are| was| were| just)? (?:on fire|in flames|ablaze|caught fire|"
-                         r"catch(?:es|ing)? fire|burst(?:s|ing)? into flames|burning (?:up|down)|went up in flames)|"
-                         r"\b(?:a|the|my|our|your|her|his) burning ([a-z]+))", re.I)
+FIRE_PHRASE = re.compile(r"\b(?:(on fire|in flames|ablaze|caught fire|catch(?:es|ing)? fire|burst(?:s|ing)? into flames|"
+                         r"burning (?:up|down)|went up in flames)\b|(?:a|the|my|our|your|her|his) burning ([a-z]+))", re.I)
 FIRE_NOT = {"it", "this", "that", "everything", "something", "world", "heart", "soul", "i", "we", "you", "she", "he",
-            "they", "mouth", "tongue", "desire", "passion", "question", "here", "there"}
-FIRE_HERE = re.compile(r"\b(fire!|on fire|in flames|ablaze|burst into flames)", re.I)
+            "they", "mouth", "tongue", "desire", "passion", "question", "here", "there", "calories", "fat", "sensation",
+            "feeling", "smell", "hatred", "rage", "need", "issue", "ambition", "curiosity", "sun", "heat", "man"}
+FIRE_HERE = re.compile(r"(?:(?:^|[.!?\u2026])\W*fire!|\bthere(?:'s| is) a (?:\w+ )?fire\b|\b(?:on fire|in flames|ablaze|burst into flames))",
+                       re.I)      # "Fire!", "there's a fire", not "a stove, and a fire!"
+
+# Figures of speech are nothing to show (code check 2026-12-17: "my brain is literally on fire" burned for 42 shots,
+# "oxytocin floods in" was a tsunami). Unsure = nothing.
+FIGURE_SUBJECTS = FIRE_NOT - {"it", "this", "that", "everything", "something", "world", "here", "there", "sun"} | set("""
+me him us them who everyone everybody someone nobody people half body brain brains head heads mind minds hair face skin
+ear ears cheek cheeks eye eyes nose throat lungs stomach tummy belly gut guts blood bones nerves neurons muscles legs feet
+foot hands fingers metabolism career love life relationship inbox phone dms notifications chat comments timeline feed internet
+twitter tiktok sales popularity song beat track game outfit fit vibe mood party crowd team show emotions feelings memories
+anxiety panic oxytocin dopamine serotonin cortisol adrenaline hormones video post""".split())
+HELPERS = set("""is are was were am be been being has have had just so still now all already also too even then suddenly
+finally kind sort of like start starts started begin begins began to come comes came coming up straight right""".split())
+BESIDE = set("under behind around near beside above below over inside with".split())    # "the ground under me": the ground
+PRONOUNS = set("me you him her us them it".split())
+NOT_REALLY = re.compile(r"\b(?:(?:feel|feels|felt|feeling|sound|sounds|sounded|as) (?:like|if|though)\b[^.!?]*|(?:almost|nearly|basically|"
+                        r"practically|metaphorically|figuratively|not|never|\w+n't) (?:\w+ )?|"
+                        r"\b(?:like|as) (?:an?|the|my|your|some) (?:[\w-]+ ){0,2}|"
+                        r"\b(?:size|drama|force|power|energy|feeling|sound|strength) of an? (?:[\w-]+ ){0,2}|"
+                        r"\b(?:i'm|you're|we're|he's|she's|they're|(?:i am|you are|we are|he is|she is|they are)) (?:\w+ )?(?:an?|the) "
+                        r"(?:[\w-]+ ){0,2}|[\w-]+-shaped )$", re.I)
+
+
+def _figure(before, after=""):
+    """Is what comes between these words only a figure of speech ("you're a human-shaped meteor"), or part of a name
+    ("Quake-Damp-O-Matic", "earthquake-proof")?"""
+    return bool(NOT_REALLY.search(before) or before.endswith("-") or re.match(r"-\w|\s+of\b", after))   # "a tsunami of spam"
+
+
+def _subject(before):
+    """Who or what does it: the last word before the verb, past "is literally" ("" = nobody named)."""
+    words = re.findall(r"[a-z][a-z-]*", re.split(r"[.!?,;:\u2026]", re.sub(r"'(?:s|re|m|ve|d|ll)\b", "", before.lower()))[-1])
+    while words and (words[-1] in HELPERS or words[-1].endswith("ly") and len(words[-1]) > 6 and words[-1] != "butterfly"
+                     or len(words) > 2 and words[-2] in BESIDE and words[-1] in PRONOUNS):
+        del words[-1 if words[-1] not in PRONOUNS else -2:]
+    return words[-1] if words else ""
 
 
 def fire_of(text):
     """What a line sets burning by its words: a thing's name, "here", or None ("you're fired" isn't a fire)."""
-    m = FIRE_PHRASE.search(text or "")
-    if m:
-        w = (m.group(1) or m.group(2) or "").lower()
-        if w in FIRE_NOT:
-            return None                   # "my heart is on fire": a feeling, not flames
-        if w and w not in FIRE_THINGS_NOT:
+    text = str(text or "").replace("\u2019", "'")
+    figure = False
+    for m in FIRE_PHRASE.finditer(text):
+        w = (m.group(2) or _subject(text[:m.start()])).lower()
+        if w in FIRE_NOT or w in FIGURE_SUBJECTS or NOT_REALLY.search(text[:m.start()]):
+            figure = True                 # "my heart is on fire": a feeling, not flames
+        elif w:
             # "the windows are on fire" -> window (the set's props are named in the singular)
             return w[:-1] if len(w) > 3 and w.endswith("s") and not w.endswith(("ss", "us", "is")) else w
-    return "here" if FIRE_HERE.search(text or "") else None
-
-
-FIRE_THINGS_NOT = {"is", "are", "was", "were", "just"}
+    return "here" if not figure and FIRE_HERE.search(text) else None
 
 
 def fire_pass(shots):
@@ -2292,6 +2325,42 @@ NOT_YET = re.compile(r"\b(could|might|may|can|not|never|n't)\s+(?:\w+\s+){0,1}$"
 BIG_SFX = {"wave": "whoosh", "quake": "stomp", "meteor": "boom", "blast": "boom", "blackout": "click"}
 MAX_BIG = 3                         # of the built ones (BUILT); a quake / blackout costs nothing
 BUILT = ("wave", "meteor", "blast")
+NOT_HAPPENING = re.compile(r"\b(?:before|until|till|(?:about|going|threaten\w*|want\w*|ready|supposed) to|gonna) (?:\w+ )?$", re.I)
+LIQUID = re.compile(r"\b(?:water|rivers?|seas?|oceans?|rain|lakes?|dam|tides?|waves?|storm|pipes?|juice|milk|lava|soup|coffee|"
+                    r"tea|beer|wine|slime)\b", re.I)
+FLOODABLE = re.compile(r"\b(?:streets?|city|cities|towns?|villages?|houses?|home|rooms?|basement|kitchen|bathroom|school|valley|"
+                       r"land|island|cafe|shop|store|office|buildings?|highway|roads?|tunnel|subway|apartment|garage|factory|"
+                       r"fields?|bridge|planet|earth)\b", re.I)
+THE_FLOOD = re.compile(r"\b(?:an?|the|this|that|another)\s+(?:(?:great|flash|big|huge|massive|biblical|sudden|whole|first)\s+)?$", re.I)
+BLEW_UP_NOT = re.compile(r"^\s*(?:in popularity|on (?:the internet|tiktok|twitter|youtube|instagram|social)|online|at (?:me|him|her|us)\b|"
+                         r"(?:my|your|his|her) (?:mind|phone|inbox)|with (?:joy|laughter|anger|rage|messages|notifications))", re.I)
+COPULA = re.compile(r"\s*(?:\b(?:is|are|was|were)|'s|'re)\s+(?:(?:an?|the)\s+)?(?:(?:total|complete|real|absolute|whole)\s+)?$", re.I)
+INTO_HER = re.compile(r"^\s*(?:(?:in|into|back|through|over)\b\s*)?(?:(?:my|your|her|his|the|our)\s+)?([a-z]+)", re.I)
+
+
+def _happens(kind, word, before, after):
+    """Does it really happen here? before / after = the rest of the script line round the word ("my brain explodes",
+    "oxytocin floods in", "before I explode": no)."""
+    before, word = before.replace("\u2019", "'"), word.lower()
+    if NOT_YET.search(before) or _figure(before, after):
+        return False
+    cop = COPULA.search(before)
+    if cop and _subject(before[:cop.start()]) in FIGURE_SUBJECTS:
+        return False                      # "my social life is a total blackout"
+    if kind == "blast":
+        return not (_subject(before) in FIGURE_SUBJECTS or NOT_HAPPENING.search(before) or BLEW_UP_NOT.match(after))
+    if kind == "blackout":
+        return not re.search(r"\b(?:social|media|news|emotional|mental|digital|dating)\s$", before, re.I)
+    if word.startswith(("flood", "engulf")):
+        if word in ("flood", "floods") and THE_FLOOD.search(before):
+            return True
+        # the water floods, or the street is flooded ("memories come flooding back", "oxytocin floods your brain": no)
+        into, who = INTO_HER.match(after), _subject(before)
+        what = into.group(1).lower() if into else ""
+        if word.startswith("engulf"):
+            return bool(LIQUID.fullmatch(who))
+        return bool(LIQUID.fullmatch(who) or FLOODABLE.fullmatch(who) or FLOODABLE.fullmatch(what) or LIQUID.fullmatch(what))
+    return True
 
 
 def big_events(shots, cast=None):
@@ -2304,8 +2373,13 @@ def big_events(shots, cast=None):
         if g in used or s.get("big"):
             continue
         text = str(s.get("line") or "")
+        line = [x for x in shots if g == x.get("beat_group", None)] if "beat_group" in s else [s]
+        at = next(i for i, x in enumerate(line) if x is s)        # a beat alone hides what it's about ("my hair | exploded")
+        pre = "".join(f"{x.get('line') or ''} " for x in line[:at])
+        post = "".join(f" {x.get('line') or ''}" for x in line[at + 1:])
         kind = next((kind for kind, rx in BIG_EVENTS if any(
-            not NOT_YET.search(text[:m.start()]) for m in rx.finditer(text)) and _says(rx, text)), None)
+            _happens(kind, m.group(0), pre + text[:m.start()], text[m.end():] + post)
+            for m in rx.finditer(text)) and _says(rx, text)), None)
         if not kind or (n >= MAX_BIG and kind in BUILT):
             continue
         used.add(g)
