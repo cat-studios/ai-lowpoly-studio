@@ -63,7 +63,7 @@ def catch_up(base, disk, ep, sets):
             v.update(drawn[what(v)])
     if "look" not in base and "look_preset" not in base:
         new = {k: disk[k] for k in ("look", "look_preset") if k in disk}
-        if disk.get("look_preset") in S.load_settings()["looks_random"] or set(disk.get("look") or ()) >= set(S.DEFAULTS["look"]):
+        if disk.get("look_preset") in S.LOOK_PRESETS or set(disk.get("look") or ()) >= set(S.DEFAULTS["look"]):
             base.update(new)
             if "look" not in ep and "look_preset" not in ep:
                 ep.update(new)
@@ -129,6 +129,5 @@ def apply(path, body):
                 trash = path.parent / ".trash"          # the version that loses is kept
                 trash.mkdir(exist_ok=True)
                 (trash / f"{path.stem}-{time.strftime('%Y%m%d-%H%M%S')}.json").write_bytes(raw)
-                ep = copy.deepcopy(known)
         S.write_json(path, ep)
     return {"ok": True, "moved_marks": sorted(set(moved)), "base": known}

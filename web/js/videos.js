@@ -267,7 +267,7 @@ function bindVideoActs(root) {
       return `<div class="post-row ${x.go ? "" : "off"}">
         <label class="check"><input type="checkbox" data-pp="${p}" ${x.go && p !== "tiktok" ? "checked" : ""} ${x.go ? "" : "disabled"}> ${names[p] || esc(p)}</label>
         <span class="muted small">${x.go ? (x.item ? "waiting on the calendar - moves to this time" : p === "tiktok" ? "a draft in your TikTok inbox" : "ready") : esc(x.why)}</span>
-        ${x.go || x.why === "already posted" ? `<button data-${own[p]}="${esc(video)}" title="Write the caption yourself and see every option">✏️ Caption &amp; options</button>` : ""}</div>`;
+        ${x.go || /^(already|maybe) posted/.test(x.why) ? `<button data-${own[p]}="${esc(video)}" title="Write the caption yourself and see every option">✏️ Caption &amp; options</button>` : ""}</div>`;
     }).join("");
     const extra = [META.settings.postiz?.url ? `<button data-pz="${esc(video)}">📤 Postiz drafts</button>` : "",
       META.settings.zipline?.url ? `<button data-zip="${esc(video)}">🔗 Copy a Zipline link</button>` : ""].join("");

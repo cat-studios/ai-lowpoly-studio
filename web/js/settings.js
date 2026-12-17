@@ -550,7 +550,7 @@ function maintenanceHtml() {
         <div id="t-out" class="small" style="margin-top:8px"></div></div>
     </div>
     <div class="panel s-danger"><h3>Reset to defaults</h3>
-      <p class="muted small">Every setting goes back to its default. Your logins, keys and accounts, your active character and the phone PIN stay.</p>
+      <p class="muted small">Every setting goes back to its default. Your logins, keys and accounts, the AI server addresses, your active character and the phone PIN stay.</p>
       <button id="s-reset" class="danger">↩ Reset all settings</button></div>`;
 }
 async function reloadWhenBack(msg) {
@@ -617,7 +617,7 @@ function bindMaintenance(st) {
     await reloadWhenBack(msg);
   });
   $("#s-reset").onclick = guard(async () => {
-    if (!(await uiConfirm("Every setting goes back to its default. Auto-make and the Instagram auto-reply are switched off.\n\nThis stays: your active character, the phone PIN, the logins, keys and accounts of Instagram, Facebook, YouTube, TikTok, OpenRouter, Postiz, Zipline and the idea sources, and everything you made.\n\nA copy of your settings as they are now is kept first.", { title: "Reset ALL settings?", ok: "Reset everything", danger: true }))) return;
+    if (!(await uiConfirm("Every setting goes back to its default. Auto-make and the Instagram auto-reply are switched off.\n\nThis stays: your active character, the phone PIN, the logins, keys and accounts of Instagram, Facebook, YouTube, TikTok, OpenRouter, Postiz, Zipline and the idea sources, the AI server addresses, and everything you made.\n\nA copy of your settings as they are now is kept first.", { title: "Reset ALL settings?", ok: "Reset everything", danger: true }))) return;
     const r = await api("POST", "/api/settings/reset");
     META.settings = r.settings;
     toast(r.backup ? `Defaults restored. Your old settings are in ${r.backup}` : "Defaults restored");
@@ -784,6 +784,7 @@ function drawSettingsTab(st) {
   if (pzl) {
     const draw = (r) => {
       const box = $("#pz-chans", body);
+      if (!box) return;                          // the tab was left before Postiz answered
       if (!r.ok) { box.innerHTML = `<p class="small"><span class="pill err">not connected</span> ${esc(r.error || "")}</p>`; return; }
       st.postiz.channels = st.postiz.channels || {};
       box.innerHTML = r.channels.map((c) => {
