@@ -115,7 +115,27 @@ class Sources(unittest.TestCase):
         for src in batch.IDEA_PAGES:
             ep, calls, _ = self.make({"source": src}, page={**PAGE, "cut": True})       # (only what a source is gets saved)
             self.assertEqual([b for p, b in calls if p == "/api/ai/source"], [{"given": "https://a.org/x"}])
-            self.assertEqual(ep["source"], {**PAGE, "how": "found"})
+            self.assertEqual(ep["source"], {**PAGE, "idea": True})                    # as the editor marks one
+
+    def test_a_made_up_kind_only_has_a_source_the_user_gave(self):
+        mine = {"url": "", "title": "", "text": "An octopus has 3 hearts."}
+        for kind in ("fake_lore", "pov"):
+            ep, calls, _ = self.make({"template": kind})
+            self.assertNotIn("/api/ai/source", [p for p, _ in calls])
+            self.assertNotIn("source", ep)
+            for found in ({**WIKI, "how": "found"}, {**PAGE, "idea": True}):
+                self.assertNotIn("source", self.make({"template": kind, "given": found})[0])
+            for given in (mine, PAGE):
+                self.assertEqual(self.make({"template": kind, "given": given})[0]["source"], given)
+
+    def test_wikipedia_in_another_language(self):
+        for url in ("https://lt.wikipedia.org/wiki/X", "http://LT.wikipedia.org", "https://lt.m.wikipedia.org/wiki/X", "https://wikipedia.org/wiki/X"):
+            for src in ("wikipedia", "hackernews"):
+                ep, calls, _ = self.make({"source": src, "url": url})
+                self.assertNotIn("/api/ai/source", [p for p, _ in calls], url)
+                self.assertNotIn("source", ep)
+        for url in ("https://en.wikipedia.org/wiki/X", "https://notwikipedia.org/x", "https://a.org/lt.wikipedia.org"):
+            self.assertIn("source", self.make({"url": url})[0], url)
 
     def test_other_links_never_go_out(self):
         for idea in ([{"source": s} for s in ("news", "reddit", "youtube", "bluesky", "mine", None)] + [{"url": None}, {"url": ""}]):
@@ -159,17 +179,28 @@ class Sources(unittest.TestCase):
             self.assertEqual(self.make({"titles": [off]})[0]["title"], "Why do octopuses have 3 hearts?")
         with mock.patch.object(batch.llm, "generate_titles", return_value=["Do octopuses have 9 hearts?", TITLE]):
             self.assertEqual(self.make({"titles": []})[0]["title"], TITLE)
+            for own in ({"topic": "octopuses with 9 hearts"}, {"angle": "imagine nine hearts"}):        # the idea's own number
+                self.assertEqual(self.make({"titles": [], **own})[0]["title"], "Do octopuses have 9 hearts?")
+        with mock.patch.object(batch.llm, "generate_titles", side_effect=[[], ["Do octopuses have 9 hearts?", TITLE]]):
+            self.assertEqual(self.make({"titles": []})[0]["title"], TITLE)            # the second round of titles too
 
-    def test_a_line_with_a_number_only_the_old_title_had(self):
-        script = "Octopuses have many hearts.\nMaybe 9 of them!\nComment HEART and I'll send you it!"
-        with mock.patch.object(batch.llm, "title_from_script", return_value="Why do octopuses have 3 hearts?"), \
-                mock.patch.object(batch.llm, "chat_json", return_value={"line": "Maybe 3 of them!"}) as ai:
-            ep = self.make({"titles": ["Is the sofa 9 today?"]}, script=script)[0]
-            self.assertEqual(ep["script"], script.replace("9", "3"))
-            self.assertEqual(ep["shots"], [{"line": ep["script"]}])
-            ai.reset_mock()
-            self.assertEqual(self.make({"titles": ["Is the sofa 9 today?"], "url": None}, script=script)[0]["script"], script)
-            ai.assert_not_called()
+    def test_the_old_titles_number_stays_the_premise(self):
+        script = ("Could anyone sleep for 100 hours?\nAn octopus tried it in the sink.\nI brought a blanket for 100 hours.\nIt snored all week.\n"
+                  "Then somebody knocked on the door.\nIt turns out his name is Nacho!")
+        ask = lambda new, script=script: (mock.patch.object(batch.llm, "title_from_script", return_value=new),  # noqa: E731
+                                          mock.patch.object(batch.llm, "chat_json", side_effect=AssertionError("the script is finished")))
+        for was, new in (("What if you slept 100 hours and met Nacho?", "What if you slept 100 hours?"),         # it told the ending
+                         ("Is a sofa 100 today?", "What if an octopus had a blanket?")):                          # it didn't fit
+            title, ai = ask(new)
+            with title, ai:
+                ep = self.make({"titles": [was]}, script=script)[0]
+            self.assertEqual((ep["title"], ep["script"]), (new, script))
+
+    def test_a_plain_title_brings_no_number_of_its_own(self):
+        script = ("Do octopuses have 9 hearts?\nOr do they have 3 hearts?\nI brought a blanket along.\nIt snored all week.\n"
+                  "Then somebody knocked on the door.\nIt turns out his name is Nacho!")
+        with mock.patch.object(batch.llm, "title_from_script", return_value=""):
+            self.assertEqual(self.make({"titles": ["Is Nacho an octopus?"]}, script=script)[0]["title"], "Or do they have 3 hearts?")
 
     def test_the_create_page_has_the_same_list(self):
         page = (Path(__file__).resolve().parent.parent / "web" / "js" / "create.js").read_text(encoding="utf-8")
