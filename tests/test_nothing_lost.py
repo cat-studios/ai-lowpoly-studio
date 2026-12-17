@@ -69,7 +69,7 @@ class Video(unittest.TestCase):
         self.save(pc, r["base"])                                     # asked once
 
     def test_every_other_change_counts(self):
-        for change in ({"title": "B"}, {"look": {"blur": 1}}, {"look_preset": "VHS Tape"}, {"captions": {"size": 0.05}}, {"set": "bakery"},
+        for change in ({"title": "B"}, {"look": {"blur": 1}}, {"look_preset": "Made up"}, {"captions": {"size": 0.05}}, {"set": "bakery"},
                        {"shots": []}, {"shots": [{"line": "Hi", "set": "moon"}]}, {"shots": [{"line": "Hi", "visual": {"kind": "words", "text": "x"}}]}):
             ep, base = self.page({"title": "A", "set": "moon", "shots": [{"line": "Hi"}]})
             self.disk(**change)
@@ -94,6 +94,23 @@ class Video(unittest.TestCase):
         self.save(ep, base)
         got = self.disk()
         self.assertEqual((got["look_preset"], got.get("look"), got["captions"]), ("VHS Tape", None, {"style": "build"}))
+
+    def test_keep_mine_keeps_what_the_render_wrote(self):
+        pic = {"kind": "icon", "subject": "a pill", "word": "pill"}
+        ep, base = self.page({"title": "A", "set": "new:a bakery", "shots": [{"line": "A pill", "visual": pic}]})
+        self.disk(title="From the phone", set="bakery", look_preset="Toy Box", shots=[{"line": "A pill", "visual": {**pic, "file": "p.png"}}])
+        with self.assertRaises(episode_edit.Changed):
+            self.save(ep, base)
+        self.save(ep, base, force=True)
+        got = self.disk()
+        self.assertEqual((got["title"], got["set"], got["look_preset"], got["shots"][0]["visual"].get("file")), ("A", "bakery", "Toy Box", "p.png"))
+
+    def test_any_preset_is_a_first_render(self):
+        S.write_json(S.SETTINGS_FILE, {"looks_random": []})          # (it was unticked under 🎲 since)
+        ep, base = self.page({"title": "A", "shots": []})
+        self.disk(look_preset="Toy Box")
+        self.save(ep, base)
+        self.assertEqual(self.disk()["look_preset"], "Toy Box")
 
     def test_a_broken_file_and_an_old_page(self):
         ep, base = self.page({"title": "A", "shots": []})
@@ -129,7 +146,7 @@ class Settings(unittest.TestCase):
                          "youtube": {"client_secret": "YTS", "refresh_token": "YTR", "connected_as": "me", "privacy": "private"},
                          "tiktok": {"client_key": "ck", "client_secret": "TTS", "refresh_token": "TTR"}, "ideas": {"youtube_key": "YK", "nasa_key": "NK", "nasa": False},
                          "postiz": {"url": "u", "api_key": "PK", "channels": {"c1": {"enabled": True}}}, "zipline": {"url": "z", "token": "ZT"},
-                         "server": {"pin": "1234"}, "voice": {"engine": "elevenlabs", "voice_id": "v1"}})
+                         "server": {"pin": "1234"}, "ollama": {"url": "http://pc:1", "design_url": "http://big:2", "model": "m"}, "voice": {"engine": "elevenlabs", "voice_id": "v1"}})
 
     def test_only_what_was_changed(self):
         S.patch_settings({"look": {"blur": 0.5}, "looks_random": ["Toy Box"], "postiz": {"channels": {"c2": {"enabled": True}}}, "idle": {"on": False, "minutes": 5}})
@@ -169,6 +186,7 @@ class Settings(unittest.TestCase):
         for group, key in S.SECRETS + S.SERVER_OWNED + [("server", "pin"), ("instagram", "user_id"), ("postiz", "channels"), ("tiktok", "client_key")]:
             self.assertEqual(s[group][key], was[group][key], (group, key))
         self.assertEqual(s["active_character"], "fox")
+        self.assertEqual((s["ollama"]["url"], s["ollama"]["design_url"], s["ollama"]["model"]), ("http://pc:1", "http://big:2", d["ollama"]["model"]))
         self.assertEqual((s["audio"], s["idle"], s["voice"], s["looks_random"]), (d["audio"], d["idle"], d["voice"], []))
         self.assertEqual((s["instagram"]["cta_chance"], s["youtube"]["privacy"], s["openrouter"]["model"], s["ideas"]["nasa"]), (30, "public", "", True))
 
