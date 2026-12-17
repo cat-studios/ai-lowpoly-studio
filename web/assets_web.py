@@ -129,9 +129,6 @@ def assets_api(h, method, arg, rest):
             n = sum(1 for d in propgen.library().values() if propgen.can_make_real(d))
             cmd = [sys.executable, "-u", str(SV.PIPE / "propgen.py"), "make3d", "all"]
             return h.send_json(SV.submit(SV.Job("props", f"Make {n} props real 3D", cmd)).to_dict())
-        if method == "POST" and sub == "missing":    # pictures for every prop that has none yet
-            cmd = [sys.executable, "-u", str(SV.PIPE / "propgen.py"), "missing"]
-            return h.send_json(SV.submit(SV.Job("props", "Draw missing prop pictures", cmd)).to_dict())
         if not re.fullmatch(r"[a-z0-9_]+", sub or ""):
             raise ValueError("bad prop name")
         lib = propgen.library()

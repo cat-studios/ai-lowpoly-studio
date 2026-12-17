@@ -1905,22 +1905,5 @@ if __name__ == "__main__":
     if len(sys.argv) > 2 and sys.argv[1] == "redraw":
         redraw(sys.argv[2], " ".join(sys.argv[3:]) or None)
         sys.exit(0)
-    if len(sys.argv) > 1 and sys.argv[1] == "missing":     # draw a picture for every prop that has none yet
-        from progress import report
-        cfg = S.load_settings()["comfy"]
-        lib = library()                                   # read once, not once per prop
-        todo = [k for k, d in sorted(lib.items())
-                if needs_picture(d) and not (d.get("sprite") and (ROOT / d["sprite"]).exists())]
-        print(f"[props] {len(todo)} prop(s) without a picture", flush=True)
-        for i, k in enumerate(todo):
-            report(i / max(1, len(todo)), f"Drawing {k} ({i + 1}/{len(todo)})")
-            d = lib[k]
-            add_sprite(d, cfg, log=print, force=True)
-            if d.get("sprite"):
-                _save(d)
-            else:
-                print(f"[props] '{k}' still has no picture", flush=True)
-        report(1.0, "Done")
-        sys.exit(0)
     o = S.load_settings()["ollama"]
     print(json.dumps(design(sys.argv[1], " ".join(sys.argv[2:]), ollama=o, save=False), indent=1))
