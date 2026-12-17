@@ -23,8 +23,9 @@ BLIND = {"shows": "a volcano with red lava", "copies": 1, "writing": "", "extra"
 SAME = {"verdict": "same"}
 NOBODY = {"names": "", "what": "none"}
 SMALL = {"readable": True, "photo": False, "stray": "", "sentence": "fits"}
-GOOD = [BLIND, SMALL, SAME, NOBODY]
-OTHER = [{**BLIND, "shows": "a green boat"}, SMALL, {"verdict": "different"}]
+MORE = {"shows": "red lava flows down a steep brown volcano"}
+GOOD = [BLIND, SMALL, MORE, SAME, NOBODY]
+OTHER = [{**BLIND, "shows": "a green boat"}, SMALL, MORE, {"verdict": "different"}]
 CUT = {"w": 200, "h": 180, "aspect": 1.111, "coverage": 0.4, "touches_edge": False}
 PNG, CUT_PNG = b"\x89PNG whole IEND", b"\x89PNG cut IEND"
 STATUS = {"ok": True, "url": "u", "models": [{"name": "z", "kind": "zimage"}]}
@@ -113,7 +114,8 @@ class Draw(Studio):
         flaws = [[{**BLIND, **bad}] for bad in ({"writing": "OPEИ"}, {"broken": True}, {"extra": True}, {"copies": 2}, {"rude": True}, {"shows": "spider-man jumping"})]
         flaws += [[{**BLIND, "known": "Mario"}, {"what": "character"}]]
         flaws += [OTHER] + [[BLIND, {**SMALL, **bad}] for bad in (
-            {"readable": False}, {"photo": True}, {"stray": "an OPEN sign"}, {"sentence": "clashes"})]
+            {"photo": True}, {"stray": "an OPEN sign"}, {"sentence": "clashes"})]
+        flaws += [[BLIND, {**SMALL, "readable": False}, MORE, {"shows": "a brown blob"}, SAME, OTHER[-1]]]
         for n, bad in enumerate(flaws):
             with self.subTest(bad[-1]):
                 self.draws.reset_mock()
@@ -123,8 +125,36 @@ class Draw(Studio):
                 for flaw in ("OPEN", "melted", "extra", "letter", "photo", "Mario", "spider"):
                     self.assertNotIn(flaw, again)
 
+    def test_small_but_still_named_is_readable(self):
+        """It said "can't tell" 3 of 3 times to a clear man asleep at his desk, and then named him."""
+        self.assertTrue(self.draw(answers=[BLIND, {**SMALL, "readable": False}, MORE, {"shows": "a small volcano"}, SAME, SAME, NOBODY]))
+        self.assertEqual(self.draws.call_count, 1)
+        self.assertIn(MORE["shows"], str(self.asks.call_args_list[4].args))             # the details count too
+        self.assertIn("a small volcano", str(self.asks.call_args_list[5].args))
+        self.assertIsNone(self.draw({**pic(), "subject": "a hill"}, [BLIND, {**SMALL, "readable": False}, MORE, {}] * 2))   # half an answer
+
+    def test_a_missing_word_for_its_looks_is_no_other_thing(self):
+        """"old" for a clock, "snow" for a snowy mountain: refused every time, though nobody would miss it."""
+        for subject, missing, fine in (("an old volcano", "old", True), ("a snowy volcano", "the snow", True),
+                                       ("an old snowy volcano", "old, snowy", True), ("an old volcano", "volcano", False),
+                                       ("an old volcano", "old, volcano", False), ("an erupting volcano", "erupting", False),
+                                       ("an old volcano", "", False), ("an old volcano", "none", False), ("an old volcano", None, False),
+                                       ("a volcano", "old", False), ("a snow volcano", "snow", False),
+                                       ("a snowy forest", "snow", False)):              # (a mountain was drawn)
+            with self.subTest(subject=subject, missing=missing):
+                answers = [BLIND, SMALL, MORE, {"verdict": "different", "missing": missing}]
+                self.assertIs(bool(self.draw({**pic(), "subject": subject}, (answers + [NOBODY] * fine) * 2, again=True)), fine)
+
+    def test_an_animal_without_a_name_is_nobody_known(self):
+        """One text model's answer for an elephant, a plant and the moon: no drawing of them was ever used."""
+        for said, fine in (({"names": "", "what": "animal"}, True), ({"names": "", "what": "person"}, False),
+                           ({"names": "Dumbo", "what": "animal"}, False), ({"names": "", "what": ""}, False),
+                           ({"names": "", "what": None}, False), ({"what": "animal"}, False)):
+            with self.subTest(said):
+                self.assertIs(bool(self.draw(answers=[BLIND, SMALL, MORE, SAME, said] * 2, again=True)), fine)
+
     def test_a_crowd_may_repeat(self):
-        self.assertTrue(self.draw({**pic(), "subject": "a crowd of people"}, [{**BLIND, "copies": 9}, SMALL, SAME, NOBODY]))
+        self.assertTrue(self.draw({**pic(), "subject": "a crowd of people"}, [{**BLIND, "copies": 9}, SMALL, MORE, SAME, NOBODY]))
 
     def test_nobody_looked(self):
         for answers in ([OSError("off")], [BLIND, OSError("off")], [BLIND, SMALL, TimeoutError()]):
@@ -135,7 +165,7 @@ class Draw(Studio):
             self.assertIsNone(self.draw())                                             # no more drawings for nothing
             self.assertEqual(self.draws.call_count, 1)
         visuals.MAKING["off"] = ""
-        for odd in ([{}], [{**BLIND, "broken": "no"}], [BLIND, {"readable": True}], [BLIND, SMALL, {}]):
+        for odd in ([{}], [{**BLIND, "broken": "no"}], [BLIND, {"readable": True}], [BLIND, SMALL, {}], [BLIND, SMALL, MORE, {}]):
             self.assertIsNone(self.draw(answers=odd))
         self.assertEqual(self.index(), {})                                             # NOT remembered
 
@@ -143,19 +173,19 @@ class Draw(Studio):
         def less(answer, key):
             return {k: v for k, v in answer.items() if k != key}
         for odd in ([less(BLIND, "writing")], [{**BLIND, "writing": False}], [BLIND, less(SMALL, "stray")],
-                    [BLIND, {**SMALL, "stray": ["a cup"]}], [BLIND, SMALL, {"verdict": "maybe"}], [BLIND, SMALL, SAME, {"what": "a man"}], [less(BLIND, "known")]):
+                    [BLIND, {**SMALL, "stray": ["a cup"]}], [BLIND, SMALL, MORE, {"verdict": "maybe"}], [BLIND, SMALL, MORE, SAME, {"what": "a man"}], [less(BLIND, "known")]):
             with self.subTest(odd):
                 self.assertIsNone(self.draw(answers=odd + GOOD[len(odd):] + GOOD))     # (good ones after it)
         self.assertEqual(self.index(), {})
 
     def test_harmless_answers_are_no_flaw(self):
-        answers = [[{**BLIND, "writing": w}, SMALL, SAME, NOBODY] for w in (
+        answers = [[{**BLIND, "writing": w}, SMALL, MORE, SAME, NOBODY] for w in (
             "N/A", "n/a", "none visible", "no letters", "No.", "no", "None", "There is no text in the picture", None, "NO TEXT")]
-        answers += [[BLIND, {**SMALL, "stray": s}, SAME, NOBODY] for s in (
+        answers += [[BLIND, {**SMALL, "stray": s}, MORE, SAME, NOBODY] for s in (
             "N/A", "there is nothing", "none visible", "the volcano", "Volcano", None, "nothing else",
             "no stray elements", "nothing stray", "nothing unrelated", "None of it", "NO", "volcanoes")]
-        for a in answers + [[BLIND, SMALL, {"verdict": " Same"}, {"what": "None"}], [{**BLIND, "known": "Volcano"}, SMALL, SAME, NOBODY],
-                              [{**BLIND, "known": "Austrian flag"}, NOBODY, SMALL, SAME, NOBODY]]:
+        for a in answers + [[BLIND, SMALL, MORE, {"verdict": " Same"}, {"what": "None"}], [{**BLIND, "known": "Volcano"}, SMALL, MORE, SAME, NOBODY],
+                              [{**BLIND, "known": "Austrian flag"}, NOBODY, SMALL, MORE, SAME, NOBODY]]:
             with self.subTest(a):
                 self.assertTrue(self.draw(answers=a, again=True))
 
@@ -171,7 +201,7 @@ class Draw(Studio):
                 self.assertEqual(wrong(BLIND, {**SMALL, "stray": s}), visuals.STRAY)
 
     def test_an_order_for_somebody_known_is_drawn_once(self):
-        self.assertIsNone(self.draw(answers=[BLIND, SMALL, SAME, {"names": "quentin tarantino", "what": "person"}]))
+        self.assertIsNone(self.draw(answers=[BLIND, SMALL, MORE, SAME, {"names": "quentin tarantino", "what": "person"}]))
         self.assertEqual(self.draws.call_count, 1)
         self.assertIn(visuals.NAMED, self.logged[-1])
         self.assertIsNone(self.draw())                                                 # remembered
