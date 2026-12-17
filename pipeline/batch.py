@@ -27,6 +27,7 @@ from progress import report  # noqa: E402
 
 MAX_IDEAS = 10
 IDEA_PAGES = ("nasa", "hackernews", "wikipedia")    # ideas whose link is a page with facts (= ideaPage in web/js/create.js)
+OTHER_WIKI = re.compile(r"https?://(?!en\.wikipedia\.org\b)([\w.-]+\.)?wikipedia\.org(?![\w.-])", re.I)    # (the checks read English; same there)
 ROOT = Path(__file__).resolve().parent.parent
 LENGTHS = {"short": (4, 5), "long": (10, 13)}       # "medium" = the template's own
 
@@ -59,15 +60,17 @@ def wait_job(base, jid, limit=40 * 60):
 
 
 def page_of(idea, base):
-    """What the script is written from: the source a part 2 was handed, or the idea's own page, or None."""
-    if idea.get("given"):
-        return idea["given"]
-    if idea.get("source") not in IDEA_PAGES or not idea.get("url"):
+    """What the script is written from: the source a part 2 was handed, or the idea's own page, or None. A made-up kind
+    only has one the user gave: a page the studio found would "correct" its jokes."""
+    given, made_up = idea.get("given"), idea.get("template") in templates.MADE_UP
+    if given:
+        return None if made_up and (given.get("how") == "found" or given.get("idea")) else given
+    if made_up or idea.get("source") not in IDEA_PAGES or not idea.get("url") or OTHER_WIKI.match(idea["url"]):
         return None
     try:
         got = call(base, "POST", "/api/ai/source", {"given": idea["url"]}, timeout=60)
         if not got.get("error"):
-            return {**{k: got[k] for k in ("url", "title", "text")}, "how": "found"}
+            return {**{k: got[k] for k in ("url", "title", "text")}, "idea": True}
         why = got["error"]
     except Exception as exc:
         why = exc.__class__.__name__
@@ -75,13 +78,14 @@ def page_of(idea, base):
     return None
 
 
-def title_ok(title, idea, src=None, log=print):
+def title_ok(title, idea, src=None, was="", log=print):
     """A title fit for a video made without you: no company brand or model number, not about the catgirl
-    herself, not "a magnet or a magnet" (all in auto-made videos, 2026-12-03), no number its source doesn't have
-    (a script may say its title's numbers)."""
+    herself, not "a magnet or a magnet" (all in auto-made videos, 2026-12-03), no number that isn't in its
+    source, the idea or the title it had (was): those are the premise."""
     import ideas as IDB
+    premise = f"{idea.get('topic') or ''}\n{idea.get('angle') or ''}\n{was}"
     why = IDB.name_problem(title, idea.get("trend") or "") or ("both sides are the same" if IDB.same_sides(title) else "") \
-        or ("not in its source" if src and grounded.problems([title], src["text"]) else "")
+        or ("not in its source" if src and grounded.problems([title], src["text"], premise) else "")
     if why:
         log(f"  (title skipped: {title} - {why})")
     return not why
@@ -268,10 +272,10 @@ def main(spec_path):
         tells = not spec.get("variation_of") and llm.title_tells(title, r["script"])
         better = "" if title_fits(title, r["script"]) and not tells else llm.title_from_script(
             o["url"], model, char, r["script"], "" if tells else title, starts=tpl.get("title_starts"), hint=tpl.get("title_hint", ""))
-        if better and not title_ok(better, idea, src):
+        if better and not title_ok(better, idea, src, title):
             better = ""
         if tells and not better:                      # a plain title beats one that tells the ending
-            better = next((t for t in llm.plain_titles(r["script"]) if title_ok(t, idea, src)), "What happens next?")
+            better = next((t for t in llm.plain_titles(r["script"]) if title_ok(t, idea, src, title)), "What happens next?")
         if better and better != title:
             print(f"  title from the script: {better} (was: {title})")
             title = better
@@ -279,8 +283,6 @@ def main(spec_path):
                 import igreply
                 old, new = igreply.cta_line(r["cta"]), {**r["cta"], "word": igreply.pick_word(title)}
                 r = {**r, "cta": new, "script": r["script"].replace(old, igreply.cta_line(new))}
-            if src:                                   # a number only the old title had is in neither now
-                r["script"] = "\n".join(grounded.fix(o["url"], model, r["script"].split("\n"), src["text"], title=title)[0])
         print(f"\n== {i}. {title}  [{tpl['name']}, set {r.get('set')}"
               + (f", guest {', '.join(regs)}" if regs else "") + (f", with {', '.join(co)}" if co else "") + f"]\n{r['script']}")
         return {"i": i, "idea": idea, "title": title, "tpl_id": tpl_id, "rnd": rnd, "regs": regs, "co": co, "br_on": br_on,

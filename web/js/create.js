@@ -15,7 +15,9 @@ const episodeId = (title) => ((title || "episode").toLowerCase().replace(/[^a-z0
 const FACT_KINDS = new Set(["quick_facts", "myth_or_fact", "how_it_works", "deep_theory"]);   // factcheck.TEMPLATES
 
 // an idea's own page, when it's a kind of page with facts on it; the others' links are posts, videos or empty pages
-const ideaPage = (it) => (["nasa", "hackernews", "wikipedia"].includes(it.source) && it.url) || "";
+// (Wikipedia: only the English one, as in pipeline/batch.py)
+const OTHER_WIKI = /^https?:\/\/(?!en\.wikipedia\.org\b)([\w.-]+\.)?wikipedia\.org(?![\w.-])/i;
+const ideaPage = (it) => (["nasa", "hackernews", "wikipedia"].includes(it.source) && !OTHER_WIKI.test(it.url) && it.url) || "";
 
 // Pressed buttons used to throw a burst of stars; some pages still call this, it does nothing now (unslop, 2026-12-08)
 function sparkle() {}
@@ -97,7 +99,7 @@ function scriptPanel(o) {
   const setTitle = (t) => { ep.title = t; if (titleBox()) titleBox().value = t; };
 
   // 📎 ep.source = {url, title, text, how}. how: "new" = yours, the script isn't written from it yet; "old" = the script was
-  // written from an earlier one (no text: that one was removed); "found" = a page the studio found (Wikipedia, an idea's), never in the box;
+  // written from an earlier one (no text: that one was removed); "found" = a page the writer found (Wikipedia), never in the box;
   // none = yours, the script is written from it. null = the script was written without a source.
   const str = (v) => (typeof v === "string" ? v : "");         // (a hand-edited file may hold anything)
   const source = () => (typeof ep.source?.text === "string" ? { ...ep.source, url: str(ep.source.url), title: str(ep.source.title) } : null);
@@ -307,9 +309,10 @@ function scriptPanel(o) {
       if (S.readError) return toast(S.readError, true);
       if ((ep.script || "").trim() && !(await uiConfirm("Write a new script? The one in the box is replaced.", { title: "New script", ok: "✨ Write a new one" }))) return;
       await busy(b, "✨ Writing… (about half a minute)", async () => {
-        const turn = S.turn, { how, idea, ...mine } = yours() || {}, sent = mine.text ? mine : null;
+        const turn = S.turn, { how, idea, ...mine } = yours() || {};
         await kindFromTitle();
-        const t = tpl(), L = SP_LEN[S.length], [lo, hi] = L[2] ? L.slice(2) : (t.lines || [6, 8]);
+        const t = tpl(), unused = idea && t.made_up, sent = mine.text && !unused ? mine : null;      // = batch.page_of
+        const L = SP_LEN[S.length], [lo, hi] = L[2] ? L.slice(2) : (t.lines || [6, 8]);
         const r = await api("POST", "/api/ai/script", { title: ep.title, set: "auto", scene_policy: "reuse", character: ep.character || "",
           model: CS.model, lines: lo + Math.floor(Math.random() * (hi - lo + 1)), tone: S.tone || t.tone || "funny",
           extra: [S.topic && `The video's angle: ${S.topic}.`, S.note].filter(Boolean).join(" "),   // the idea it came from
@@ -324,7 +327,12 @@ function scriptPanel(o) {
         if (r.set) ep.set = r.set;
         if (r.hook_style) ep.hook_style = r.hook_style;              // the opening the writer was asked for (📊 Stats)
         if (r.cta && ep.cta) ep.cta.word = r.cta.word;
-        S.facts = S.check = null; S.readNote = ""; o.redraw();
+        S.facts = S.check = null; S.readNote = "";
+        if (unused && S.turn === turn) {
+          S.given = S.read = S.ideaUrl = "";
+          S.readNote = "This kind of video is made up, so the idea's page isn't used. Paste its link to use it anyway.";
+        }
+        o.redraw();
       });
     },
     direct: async (b) => {

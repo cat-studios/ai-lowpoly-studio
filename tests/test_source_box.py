@@ -133,6 +133,40 @@ class Box(unittest.TestCase):
         self.assertEqual((got[1], got[2], got[4]), ("https://a.b/1", None, "My own words here."))
         self.assertIn("couldn&#39;t be read, so it isn&#39;t used", got[3])
 
+    def test_an_ideas_wikipedia_page_is_the_english_one(self):
+        got = js("""return ["https://en.wikipedia.org/wiki/X", "https://notwikipedia.org/x", "https://lt.wikipedia.org/wiki/X", "https://lt.m.wikipedia.org/wiki/X", "https://wikipedia.org/wiki/X"]
+            .map((url) => !!ideaPage({ source: "wikipedia", url }));""")
+        self.assertEqual(got, [True, True, False, False, False])
+
+    def test_a_made_up_kind_isnt_written_from_an_ideas_page(self):
+        idea, again, mine, fact = js("""
+            META.catalog.templates = [{ id: "fake_lore", made_up: true }, { id: "what_if", made_up: false }];
+            say["/api/ai/script"] = (b) => ({ script: "Hi", source: b.source });
+            const sent = () => asked.filter((a) => a[0] === "/api/ai/script").at(-1)[1].source, it = { id: "i", topic: "t", source: "nasa", url: "https://a.b/1" }, out = [];
+            let x = panel({ template: "fake_lore" }); x.p.useIdea(it); await x.p.settled(); await x.press("write"); out.push([sent(), x.ep.source, x.html()]);
+            await x.type("https://a.b/1"); await x.press("write"); out.push([sent(), x.ep.source]);            // pasted: now it's theirs
+            x = panel({ template: "fake_lore" }); await x.type("My own words."); await x.press("write"); out.push(sent());
+            x = panel(); x.p.useIdea(it); await x.p.settled(); await x.press("write"); out.push([sent(), x.ep.source]);
+            return out;""")
+        page = {"url": "https://a.b/1", "title": "Page 1", "text": "Text of it."}
+        self.assertEqual(idea[:2], [None, None])
+        self.assertIn("made up, so the idea&#39;s page isn&#39;t used", idea[2])
+        self.assertIn('placeholder="https://..."></textarea>', idea[2])                # the box doesn't show a link that isn't used
+        self.assertEqual(again, [page, page])
+        self.assertEqual(mine["text"], "My own words.")
+        self.assertEqual(fact, [page, {**page, "idea": True}])
+
+    def test_the_page_knows_the_made_up_kinds(self):
+        import templates
+        self.assertEqual({t["id"] for t in templates.as_list() if t["made_up"]}, templates.MADE_UP)
+
+    def test_an_auto_made_videos_page_is_written_from_again(self):
+        sent = js("""
+            say["/api/ai/script"] = (b) => ({ script: "Hi", source: b.source });
+            const x = panel({ script: "Old.", source: { url: "https://a.b/1", title: "Page 1", text: "Text of it.", idea: true } });
+            await x.press("write"); return [asked.at(-1)[1].source.url, x.ep.source.idea, x.html().includes("based on “Page 1” (a.b)")];""")
+        self.assertEqual(sent, ["https://a.b/1", True, True])
+
     def test_strangers_text_stays_text(self):
         html = js("""const s = { url: "javascript:alert(1)", title: "<script>x</script>", text: "t" };
             return panel({ source: s, script: "a" }).html() + panel({ source: { ...s, how: "found" }, script: "a" }).html();""")

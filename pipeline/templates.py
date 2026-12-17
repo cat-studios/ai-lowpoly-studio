@@ -536,4 +536,4 @@ def pacing(tid, beats_on=True):
 def as_list():
     """For the web app's pickers."""
     return [{"id": k, "name": t["name"], "icon": t["icon"], "about": t["about"], "tone": t["tone"],
-             "lines": list(t["lines"])} for k, t in TEMPLATES.items()]
+             "lines": list(t["lines"]), "made_up": k in MADE_UP} for k, t in TEMPLATES.items()]
