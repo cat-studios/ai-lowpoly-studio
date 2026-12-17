@@ -66,6 +66,45 @@ class PictureKey(unittest.TestCase):
             rooms["b"] = {"light": "night"}
             self.assertNotEqual(R.picture_key(ep), k)
 
+    def test_her_room_growing_by_itself_keeps_the_picture(self):
+        """Every video adds a souvenir to her room and the room dresses for the season: a caption fix on a video set
+        there must still reuse its frames. Her furniture moved by hand is a new picture."""
+        import home
+        day = lambda m, d: time.struct_time((2026, m, d, 0, 0, 0, 0, 1, 0))       # noqa: E731
+        def room(sv, today):
+            with mock.patch.object(home, "path", return_value=Path(tmp) / "none.json"), \
+                    mock.patch.object(home, "seasons_on", return_value=True):
+                rec = home.ready_recipe()
+                rec.update(home=True, souvenirs=sv, souvenirs_only=True)
+                return home.place(home.decorate(rec, today))
+        sv = lambda k: {"kind": k, "from": f"video {k}", "time": len(k), "def": {"parts": [], "height": 0.4,    # noqa: E731
+                                                                                    "model": f"assets/{k}.glb"}}
+        with tempfile.TemporaryDirectory() as tmp:
+            keys = []
+            for where in ("main", "second"):
+                for souvenirs, today in (([sv("cup")], day(9, 1)), ([sv("cup"), sv("crown")], day(12, 5)),
+                                         ([], day(10, 20))):
+                    ep = {**copy.deepcopy(EP), "set": "home" if where == "main" else "cafe"}
+                    ep["shots"][1]["set"] = "home"
+                    rec = room(souvenirs, today)
+                    ep["set_recipe"] = rec if where == "main" else None
+                    with mock.patch.object(R, "embed_set", lambda e: e.update(set_recipe=copy.deepcopy(rec)
+                                                                              if e["set"] == "home" else None)):
+                        keys.append(R.picture_key(ep))
+                        rec["props"][0]["pos"] = [9, 9]                    # her furniture, moved on the Sets page
+                        moved = R.picture_key(ep)
+                self.assertEqual(len(set(keys)), 1, where)
+                self.assertNotEqual(moved, keys[0])
+                keys = []
+
+    def test_a_rebuilt_prop_with_a_new_date_keeps_the_picture(self):
+        """propgen stamps "created" each time it rebuilds a prop (fix_def): 24 production videos never matched."""
+        ep = copy.deepcopy(EP)
+        ep["set_recipe"] = {"custom_props": {"roof": {"parts": [1], "created": 1.0}}}
+        k = R.picture_key(ep)
+        ep["set_recipe"]["custom_props"]["roof"]["created"] = 2.0
+        self.assertEqual(R.picture_key(ep), k)
+
     def test_only_animations_it_can_play_count(self):
         ep = copy.deepcopy(EP)
         ep["shots"][0]["action"] = "zorbles"
