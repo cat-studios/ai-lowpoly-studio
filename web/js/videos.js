@@ -1000,7 +1000,7 @@ async function editorPage(id, root, preset) {
   // what a save writes: without the timeline's own notes (vtimeline.js)
   const cleanEp = () => ({ ...ep, shots: ep.shots.map(({ _tl, _k, ...s }) => (s.visual ? { ...s, visual: vzSaved(s.visual) } : s)) });
   // everything you can change here, as text; an idea's own page is read by itself, so it doesn't count
-  const stateNow = () => JSON.stringify([{ ...cleanEp(), source: ep.source?.idea ? undefined : ep.source }, castChoice, SP.typed()]);
+  const stateNow = () => JSON.stringify([{ ...cleanEp(), script: ep.script || undefined, source: ep.source?.idea ? undefined : ep.source }, castChoice, SP.typed()]);
   let saved = stateNow();
   const same = (fn) => { const clean = stateNow() === saved; fn(); if (clean) saved = stateNow(); };      // the studio's own change
   const askChanged = () => openModal({ title: "This video was changed somewhere else",
