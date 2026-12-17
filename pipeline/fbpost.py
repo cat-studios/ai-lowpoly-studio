@@ -53,7 +53,7 @@ PERMS = ("pages_show_list", "pages_manage_posts", "pages_read_engagement")
 
 
 class FbError(Exception):
-    pass
+    lost = False                                     # as igreply.IgError
 
 
 def cfg():
@@ -94,9 +94,9 @@ def call(method, path, token, hide=(), **params):
         with urllib.request.urlopen(req, timeout=60) as r:
             return json.load(r)
     except urllib.error.HTTPError as exc:
-        raise FbError(_why(exc, [token, *hide])) from None
-    except urllib.error.URLError as exc:
-        raise FbError(f"couldn't reach Facebook ({exc.reason})") from None
+        raise igreply.said(FbError, _why(exc, [token, *hide]), exc) from None
+    except igreply.NET as exc:
+        raise igreply.no_answer(FbError, "Facebook", exc) from None
 
 
 def pages(token=None):
@@ -216,9 +216,7 @@ def load():
 
 
 def remember(key, rec):
-    db = load()
-    db.setdefault(key, []).append(rec)
-    S.write_json(STORE, db)
+    igpost.keep(STORE, key, rec)
 
 
 def posted(key):
@@ -251,6 +249,8 @@ def _rupload(video_id, ptoken, path):
             res = json.load(r)
     except urllib.error.HTTPError as exc:
         raise FbError("the upload: " + _why(exc, ptoken)) from None
+    except igreply.NET as exc:
+        raise igreply.no_answer(FbError, "Facebook", exc) from None
     if not res.get("success", True):
         raise FbError(f"Facebook didn't take the upload: {res}")
     return res
@@ -293,19 +293,24 @@ def upload_video(pid, ptoken, path, spec):
         with urllib.request.urlopen(req, timeout=1200) as r:
             res = json.load(r)
     except urllib.error.HTTPError as exc:
-        raise FbError("the upload: " + _why(exc, ptoken)) from None
-    except urllib.error.URLError as exc:
-        raise FbError(f"couldn't reach Facebook ({exc.reason})") from None
+        raise igreply.said(FbError, "the upload: " + _why(exc, ptoken), exc) from None
+    except igreply.NET as exc:
+        raise igreply.no_answer(FbError, "Facebook", exc) from None
     if not res.get("id"):
-        raise FbError(f"Facebook gave no video id: {res}")
+        raise igreply.said(FbError, f"Facebook gave no video id: {res}", ValueError())
     return res["id"]
 
 
 def wait_published(video_id, ptoken, log=print, sleep=time.sleep):
-    """Until Facebook has processed and published it. status = {video_status, processing_phase, publishing_phase...}."""
+    """Until Facebook has processed and published it. status = {video_status, processing_phase, publishing_phase...}.
+    The video is there already: only Facebook's own "error" means it isn't posted."""
     waited = 0
     while True:
-        st = (call("GET", video_id, ptoken, fields="status").get("status") or {})
+        try:
+            st = (call("GET", video_id, ptoken, fields="status").get("status") or {})
+        except FbError as exc:
+            exc.lost = True
+            raise
         vs = st.get("video_status")
         pub = (st.get("publishing_phase") or {}).get("status")
         bad = [p for p in ("uploading_phase", "processing_phase", "publishing_phase")
@@ -316,8 +321,8 @@ def wait_published(video_id, ptoken, log=print, sleep=time.sleep):
         if pub == "complete" or vs in ("ready", "published") and pub in (None, "complete"):
             return st
         if waited >= POLL_MAX:
-            raise FbError("Facebook is still processing the video after 20 minutes - look on your Page; "
-                          "it may still appear")
+            raise igreply.said(FbError, "Facebook is still processing the video after 20 minutes - look on your Page; "
+                               "it may still appear", TimeoutError())
         if waited % 60 == 0:
             log(f"[facebook] Facebook is processing the video ({vs or 'waiting'})...")
         sleep(POLL)
@@ -346,16 +351,36 @@ def post(key, spec, log=print, sleep=time.sleep):
         raise FbError(str(exc)) from None
     pid, pname, pt = page_token(token)
     log(f"[facebook] posting a {what} to the Page {pname}")
-    if kind == "video":
-        report(0.25, "Uploading the video")
-        vid = upload_video(pid, pt, reel, spec)
-    else:
+    rec = {"video_id": "", "as": kind, "page_id": pid, "page": pname, "permalink": "", "caption": spec.get("caption") or "",
+           "cover": None, "at": time.time()}
+    if kind == "video":                              # public as soon as it's uploaded
+        def send():
+            report(0.25, "Uploading the video")
+            rec["video_id"] = upload_video(pid, pt, reel, spec)
+            igpost.keep(STORE, key, {**rec, "maybe": True})
+            rec["cover"] = _cover(key, mp4, rec["video_id"], pt, spec, log)
+            report(0.7, "Facebook is processing it")
+            wait_published(rec["video_id"], pt, log, sleep)
+    else:                                            # public from _finish_reel on
         report(0.2, "Starting the upload")
         vid = call("POST", f"{pid}/video_reels", pt, hide=[token], upload_phase="start").get("video_id")
         if not vid:
             raise FbError("Facebook gave no video id")
         report(0.3, "Uploading the video")
         _rupload(vid, pt, reel)
+        rec.update(video_id=vid, cover=_cover(key, mp4, vid, pt, spec, log))
+
+        def send():
+            report(0.6, "Publishing")
+            _finish_reel(pid, pt, token, vid, spec)
+            report(0.7, "Facebook is processing it")
+            wait_published(vid, pt, log, sleep)
+    igpost.publish(STORE, key, rec, send, log)
+    return _done(key, rec, spec, pt, log)
+
+
+def _cover(key, mp4, vid, pt, spec, log):
+    """Sets the cover -> which one it is (None when Facebook picks a frame)."""
     import postiz
     pic, _ms, which = postiz.cover_for(key, mp4, {"cover": spec.get("cover") or defaults()["cover"]})
     if pic:
@@ -364,12 +389,7 @@ def post(key, spec, log=print, sleep=time.sleep):
         except Exception as exc:
             log(f"[facebook] cover not set ({exc}) - Facebook picks a frame")
             which = None
-    if kind == "reel":
-        report(0.6, "Publishing")
-        _finish_reel(pid, pt, token, vid, spec)
-    report(0.7, "Facebook is processing it")
-    wait_published(vid, pt, log, sleep)
-    return _done(key, spec, kind, vid, pid, pname, pt, which, log)
+    return which
 
 
 def _finish_reel(pid, pt, token, vid, spec):
@@ -382,16 +402,15 @@ def _finish_reel(pid, pt, token, vid, spec):
         raise FbError(f"Facebook didn't publish it: {res}")
 
 
-def _done(key, spec, kind, vid, pid, pname, pt, which, log):
-    link = ""
+def _done(key, rec, spec, pt, log):
+    vid, kind, pname, link = rec["video_id"], rec["as"], rec["page"], ""
     try:
         link = call("GET", vid, pt, fields="permalink_url").get("permalink_url") or ""
         if link.startswith("/"):
             link = "https://www.facebook.com" + link
     except Exception:
         pass
-    rec = {"video_id": vid, "as": kind, "page_id": pid, "page": pname, "permalink": link, "caption": spec.get("caption") or "",
-           "cover": which, "at": time.time()}
+    rec["permalink"] = link
     if spec.get("comment"):
         try:
             call("POST", f"{vid}/comments", pt, message=str(spec["comment"])[:8000])

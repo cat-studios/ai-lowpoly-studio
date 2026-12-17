@@ -132,7 +132,7 @@ def move(iid, at):
             raise ValueError(f"it is {i['status']} - it can't move now")
         if float(at) < time.time() - 60:
             raise ValueError("that time has already passed")
-        i.update(at=float(at), status="waiting")
+        i.update(at=float(at), status="waiting", asked=time.time())
         i.pop("error", None)
         save(db)
     return i
@@ -188,9 +188,21 @@ def command(item):
     return [sys.executable, "-u", str(PIPE / p["script"]), item["video"], "--spec", str(f)]
 
 
+def maybe(platform):
+    """Why a post whose answer got lost (igpost.publish) isn't sent again by itself."""
+    return (f"maybe posted: {PLATFORMS.get(platform, {}).get('label', 'it')} gave no clear answer, so it may already be "
+            "there - look before you post it again")
+
+
+def _lost(item, rec):
+    """A post of this video with no clear answer, made after you asked for this one."""
+    return bool(rec.get("maybe")) and (rec.get("at") or 0) > (item.get("asked") or item.get("made") or 0)
+
+
 def tick(start_job, job_state, now=None, log=print):
     """One round of the calendar: posts whose time came start a job (`start_job(item) -> job id`); posting ones
-    take their job's outcome (`job_state(job id) -> "done" | "failed" | None` (still running) | "gone")."""
+    take their job's outcome (`job_state(job id) -> "done" | "failed" | None` (still running) | "gone"). "Posting" is
+    saved before its job starts: what can't be written down isn't posted, and a crash in between ends as "gone"."""
     now = time.time() if now is None else now
     with _LOCK:
         db = load()
@@ -207,8 +219,8 @@ def tick(start_job, job_state, now=None, log=print):
                     if rec.get("permalink"):
                         i["permalink"] = rec["permalink"]
                 else:
-                    i.update(status="failed", error="the posting job failed - its log is in the job panel"
-                             if state == "failed" else f"the studio restarted while it was posting - check "
+                    i.update(status="failed", error=maybe(i["platform"]) if _lost(i, _posted_record(i)) else
+                             "the posting job failed - its log is in the job panel" if state == "failed" else f"the studio restarted while it was posting - check "
                                                        f"{PLATFORMS.get(i['platform'], {}).get('label', 'it')} "
                                                        "before posting it again")
                 changed = True
@@ -218,8 +230,17 @@ def tick(start_job, job_state, now=None, log=print):
                     changed = True
                     continue
                 try:
+                    rec = (posted_records(i["platform"]).get(i["video"]) or [{}])[-1]
+                    if _lost(i, rec):
+                        raise ValueError(maybe(i["platform"]))        # (you asking for it after that still posts it)
+                except Exception as exc:
+                    i.update(status="failed", error=str(exc))
+                    changed = True
+                    continue
+                i.update(status="posting", job="")
+                save(db)
+                try:
                     i["job"] = start_job(i)
-                    i["status"] = "posting"
                     log(f"[schedule] {i['platform']}: posting {i['video']} (job {i['job']})")
                 except Exception as exc:
                     i.update(status="failed", error=f"couldn't start posting ({exc})")
@@ -232,14 +253,14 @@ def tick(start_job, job_state, now=None, log=print):
 def posted_records(platform):
     """The studio's own posts on that platform: {video: [{at, permalink, ...}]} (output/<store>)."""
     store = (PLATFORMS.get(platform) or {}).get("store")
-    try:
-        return json.loads((ROOT / "output" / store).read_text(encoding="utf-8")) if store else {}
-    except Exception:
-        return {}
+    return S.read_json(ROOT / "output" / store, {}, must=True) if store else {}
 
 
 def _posted_record(item):
-    recs = posted_records(item["platform"]).get(item["video"]) or []
+    try:
+        recs = posted_records(item["platform"]).get(item["video"]) or []
+    except (OSError, ValueError):
+        return {}
     return recs[-1] if isinstance(recs, list) and recs else {}
 
 
@@ -249,13 +270,19 @@ def month(year, mon):
     nxt = datetime.datetime(year + (mon == 12), mon % 12 + 1, 1)
     lo, hi = first.timestamp(), nxt.timestamp()
     out = [i for i in load()["items"] if lo <= (i.get("at") or 0) < hi]
-    seen = {(i["video"], i.get("platform")) for i in out if i.get("status") == "posted"}
+    seen = {(i["video"], i.get("platform"), i.get("status")) for i in out}
     for plat in PLATFORMS:
-        for key, recs in posted_records(plat).items():
+        try:
+            posts = posted_records(plat)
+        except (OSError, ValueError):                # the calendar still opens
+            continue
+        for key, recs in posts.items():
             for r in recs if isinstance(recs, list) else []:
                 at = r.get("at") or r.get("posted_at") or 0
-                if lo <= at < hi and (key, plat) not in seen:
+                status = "failed" if r.get("maybe") else "posted"
+                if lo <= at < hi and (key, plat, status) not in seen:
                     out.append({"id": f"{plat[:2]}-{key}-{int(at)}", "video": key, "platform": plat, "at": at,
-                                "status": "posted", "permalink": r.get("permalink"), "direct": True,
+                                "status": status, "permalink": r.get("permalink"), "direct": True,
+                                **({"error": maybe(plat)} if r.get("maybe") else {}),
                                 "spec": {"trial": r.get("trial")}})
     return sorted(out, key=lambda i: i["at"])

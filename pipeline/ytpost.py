@@ -38,6 +38,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import igpost  # noqa: E402
+import igreply  # noqa: E402
 import settings as S  # noqa: E402
 from progress import report  # noqa: E402
 
@@ -62,7 +63,7 @@ CATEGORIES = {"24": "Entertainment", "1": "Film & Animation", "23": "Comedy", "2
 
 
 class YtError(Exception):
-    pass
+    lost = False                                     # as igreply.IgError
 
 
 def cfg():
@@ -171,9 +172,9 @@ def _api(method, path, token, body=None, base=API, ctype="application/json", raw
             txt = r.read()
             return json.loads(txt) if txt else {}
     except urllib.error.HTTPError as exc:
-        raise YtError(_why(exc)) from None
-    except urllib.error.URLError as exc:
-        raise YtError(f"couldn't reach YouTube ({exc.reason})") from None
+        raise igreply.said(YtError, _why(exc), exc) from None
+    except igreply.NET as exc:
+        raise igreply.no_answer(YtError, "YouTube", exc) from None
 
 
 def _why(exc):
@@ -261,9 +262,7 @@ def load():
 
 
 def remember(key, rec):
-    db = load()
-    db.setdefault(key, []).append(rec)
-    S.write_json(STORE, db)
+    igpost.keep(STORE, key, rec)
 
 
 def posted(key):
@@ -368,6 +367,8 @@ def upload(path, body, token, log=print):
             loc = r.headers.get("Location")
     except urllib.error.HTTPError as exc:
         raise YtError(_why(exc)) from None
+    except igreply.NET as exc:                       # only asking where to upload: nothing is there yet
+        raise YtError(str(igreply.no_answer(YtError, "YouTube", exc))) from None
     if not loc:
         raise YtError("YouTube gave no upload address")
     put = urllib.request.Request(loc, data=path.read_bytes(), method="PUT",
@@ -376,7 +377,9 @@ def upload(path, body, token, log=print):
         with urllib.request.urlopen(put, timeout=1800) as r:
             return json.load(r)
     except urllib.error.HTTPError as exc:
-        raise YtError("the upload: " + _why(exc)) from None
+        raise igreply.said(YtError, "the upload: " + _why(exc), exc) from None
+    except igreply.NET as exc:
+        raise igreply.no_answer(YtError, "YouTube", exc) from None
 
 
 def post(key, spec, log=print):
@@ -384,7 +387,6 @@ def post(key, spec, log=print):
     c = cfg()
     if not configured(c):
         raise YtError("Connect YouTube first (Settings -> ▶ YouTube -> 🔑 Connect YouTube)")
-    import igreply
     mp4 = igreply.file_for(key, "youtube", OUT)         # without the comment keyword when there's such a copy
     if not mp4.exists():
         raise YtError(f"no video {key}")
@@ -402,13 +404,19 @@ def post(key, spec, log=print):
     token = access_token(c)
     report(0.2, "Uploading to YouTube")
     body = video_body(spec)
-    res = upload(mp4, body, token, log)
-    spend("upload")
-    vid = res.get("id")
-    if not vid:
-        raise YtError(f"YouTube gave no video id: {str(res)[:200]}")
     short = info["seconds"] <= SHORT_S and info["height"] >= info["width"]
-    url = f"https://youtube.com/shorts/{vid}" if short else f"https://youtu.be/{vid}"
+    rec = {"video_id": "", "url": "", "permalink": "", "short": short, "privacy": body["status"]["privacyStatus"],
+           "title": body["snippet"]["title"], "cover": None, "at": time.time()}
+
+    def send():
+        res = upload(mp4, body, token, log)
+        vid = rec["video_id"] = res.get("id")
+        if not vid:
+            raise igreply.said(YtError, f"YouTube gave no video id: {str(res)[:200]}", ValueError())
+        rec["url"] = rec["permalink"] = f"https://youtube.com/shorts/{vid}" if short else f"https://youtu.be/{vid}"
+    igpost.publish(STORE, key, rec, send, log)
+    vid, url = rec["video_id"], rec["url"]
+    spend("upload")
     import postiz
     pic, _ms, which = postiz.cover_for(key, mp4, {"cover": spec.get("cover") or defaults()["cover"]})
     if pic and Path(pic).stat().st_size < 2 * 1024 * 1024:
@@ -421,8 +429,7 @@ def post(key, spec, log=print):
             which = None
             log(f"[youtube] cover not set ({exc}) - custom covers need a verified channel (youtube.com/verify); "
                 "Shorts often show a frame anyway")
-    rec = {"video_id": vid, "url": url, "permalink": url, "short": short, "privacy": body["status"]["privacyStatus"],
-           "title": body["snippet"]["title"], "cover": which, "at": time.time()}
+    rec["cover"] = which
     if spec.get("comment"):
         report(0.9, "Adding the first comment")
         try:

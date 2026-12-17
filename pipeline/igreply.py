@@ -15,6 +15,7 @@ they were checked), "wallpaper" (the cover picture, as a Zipline link), "gif" (t
 CLI: python pipeline/igreply.py [run | check | words | forget <username>]
 Records are forgotten after KEEP_DAYS (90) - docs/privacy.html promises that.
 """
+import http.client
 import json
 import random
 import re
@@ -52,7 +53,24 @@ DETERMINERS = {"a", "an", "the", "your", "my", "our", "their", "his", "her", "it
 
 
 class IgError(Exception):
-    pass
+    lost = False                # True: no clear answer came, so what was asked may have happened all the same (said)
+
+
+NET = (OSError, http.client.HTTPException, ValueError)      # no connection, a timeout, a cut-off or unreadable answer
+
+
+def said(cls, msg, exc):
+    """The error to raise for a failed call, knowing whether its answer was lost. A no (4xx) and "couldn't send it"
+    (URLError) are clear; a timeout, a cut connection or a server error after sending are not."""
+    out = cls(msg)
+    out.lost = exc.code >= 500 if isinstance(exc, urllib.error.HTTPError) else not isinstance(exc, urllib.error.URLError)
+    return out
+
+
+def no_answer(cls, who, exc):
+    """`said` for NET errors (never the address: it can hold the token)."""
+    what = "couldn't reach" if isinstance(exc, urllib.error.URLError) else "no clear answer from"
+    return said(cls, f"{what} {who} ({getattr(exc, 'reason', None) or exc.__class__.__name__})", exc)
 
 
 def cfg():
@@ -110,7 +128,9 @@ def _call(method, path, token, **params):
             msg = json.loads(body).get("error", {}).get("message") or body
         except Exception:
             msg = body
-        raise IgError(f"Instagram said no ({exc.code}): {msg}") from None
+        raise said(IgError, f"Instagram said no ({exc.code}): {msg}", exc) from None
+    except NET as exc:
+        raise no_answer(IgError, "Instagram", exc) from None
 
 
 def _json_call(path, token, body):
@@ -127,7 +147,9 @@ def _json_call(path, token, body):
             msg = json.loads(txt).get("error", {}).get("message") or txt
         except Exception:
             msg = txt
-        raise IgError(f"Instagram said no ({exc.code}): {msg}") from None
+        raise said(IgError, f"Instagram said no ({exc.code}): {msg}", exc) from None
+    except NET as exc:
+        raise no_answer(IgError, "Instagram", exc) from None
 
 
 # ----------------------------------------------------------------------------- keywords
