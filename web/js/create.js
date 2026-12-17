@@ -90,7 +90,7 @@ function scriptPanel(o) {
     check: null,                     // the fact check whose answer is still wanted
     checked: "", autoJob: null,      // the script S.facts is about; the automatic check that is waiting or running
     wrote: null, cut: false,         // the source the script was written from; pasted text that was too long
-    given: "", read: "", reading: null, readError: "", readNote: "", turn: 0, ideaUrl: "" };      // the box "What is this based on?"
+    given: "", read: "", reading: null, readError: "", readNote: "", turn: 0, ideaUrl: "", kept: null };      // the box "What is this based on?"
   const tpls = () => META.catalog.templates || [];
   const tpl = () => tpls().find((t) => t.id === ep.template) || {};
   const opts = (pairs, cur) => pairs.map(([v, l]) => `<option value="${esc(v)}" ${String(v) === String(cur) ? "selected" : ""}>${esc(l)}</option>`).join("");
@@ -105,12 +105,13 @@ function scriptPanel(o) {
   const source = () => (typeof ep.source?.text === "string" ? { ...ep.source, url: str(ep.source.url), title: str(ep.source.title) } : null);
   const yours = () => (source()?.text && source().how !== "found" ? source() : null);
   const checkable = () => FACT_KINDS.has(ep.template) || !!source()?.text;        // = factcheck.applies
+  // S.kept = the idea's page a made-up kind isn't written from: out of the box till the kind is a factual one
   let known;                         // ep.source as this panel left it
   const setSource = (v) => { if (v === undefined) delete ep.source; else ep.source = v; known = ep.source; };
   const usedNow = () => (source()?.text && !["new", "old"].includes(source().how) ? source() : null);
   const fillBox = () => {
     known = ep.source; S.given = yours()?.url || yours()?.text || ""; S.read = S.given.trim();
-    S.ideaUrl = yours()?.idea ? S.read : ""; S.wrote = usedNow(); S.cut = false;
+    S.ideaUrl = yours()?.idea ? S.read : ""; S.wrote = usedNow(); S.cut = false; S.kept = null;
   };
   fillBox();
   const webLink = (url, label) => (/^https?:\/\//i.test(url || "") ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(label)} ↗</a>` : "");
@@ -120,7 +121,8 @@ function scriptPanel(o) {
     const see = '<button class="small-btn" data-sp="seesource">See the text</button>';
     if (S.reading) return `<p class="muted small">${/\s/.test(S.read) ? "Reading your text…" : "Reading the page…"}</p>`;
     if (S.readError) return `<p class="small"><span class="warn-text">✗ ${esc(S.readError)}</span> ${x}</p>`;
-    let line = S.readNote && `<p class="muted small">${esc(S.readNote)}</p>`;
+    const note = S.kept && tpl().made_up ? "This kind of video is made up, so the idea's page isn't used. Paste its link to use it anyway." : S.readNote;
+    let line = note && `<p class="muted small">${esc(note)}</p>`;
     let host = "";
     try { host = new URL(s.url).hostname.replace(/^www\./, ""); } catch { /* pasted text */ }
     const page = s?.title ? `“${s.title}” (${host})` : host;
@@ -146,7 +148,8 @@ function scriptPanel(o) {
   // what's in the box is the source from now on ("" = none); an answer for something older is dropped
   const readSource = (given) => {
     const s = source();
-    S.given = given; S.read = given.trim(); S.turn++;
+    S.given = given; S.read = given.trim(); S.turn++; S.kept = null;
+    if (!S.read) S.ideaUrl = "";                // taken out: the same link pasted again is yours
     S.reading = null; S.readError = S.readNote = ""; S.facts = S.check = null; S.cut = false;
     S.wrote = usedNow() || S.wrote;
     setSource(s && s.how !== "new" ? { url: "", title: "", text: "", how: "old" } : undefined);
@@ -174,8 +177,14 @@ function scriptPanel(o) {
   };
   const useIdeaPage = (url) => {              // your own link or text stays; another idea's page goes
     if (S.read && S.read !== S.ideaUrl) return;
-    S.ideaUrl = url;
+    S.ideaUrl = url; S.kept = null;
     if (S.read !== url) readSource(url);
+  };
+  const pageBack = () => {
+    if (!S.kept || tpl().made_up) return;
+    S.given = S.read = S.ideaUrl = S.kept.url;
+    setSource({ ...S.kept, how: "new" });
+    S.kept = S.facts = S.check = null; S.turn++;
   };
 
   const factsHtml = () => {
@@ -309,8 +318,10 @@ function scriptPanel(o) {
       if (S.readError) return toast(S.readError, true);
       if ((ep.script || "").trim() && !(await uiConfirm("Write a new script? The one in the box is replaced.", { title: "New script", ok: "✨ Write a new one" }))) return;
       await busy(b, "✨ Writing… (about half a minute)", async () => {
-        const turn = S.turn, { how, idea, ...mine } = yours() || {};
+        let turn = S.turn, given = yours();
         await kindFromTitle();
+        if (S.kept && S.turn === turn) { pageBack(); turn = S.turn; given = yours(); }
+        const { how, idea, ...mine } = given || {};
         const t = tpl(), unused = idea && t.made_up, sent = mine.text && !unused ? mine : null;      // = batch.page_of
         const L = SP_LEN[S.length], [lo, hi] = L[2] ? L.slice(2) : (t.lines || [6, 8]);
         const r = await api("POST", "/api/ai/script", { title: ep.title, set: "auto", scene_policy: "reuse", character: ep.character || "",
@@ -330,7 +341,7 @@ function scriptPanel(o) {
         S.facts = S.check = null; S.readNote = "";
         if (unused && S.turn === turn) {
           S.given = S.read = S.ideaUrl = "";
-          S.readNote = "This kind of video is made up, so the idea's page isn't used. Paste its link to use it anyway.";
+          S.kept = { ...mine, idea };
         }
         o.redraw();
       });
@@ -398,7 +409,7 @@ function scriptPanel(o) {
     };
     box.onchange = (e) => {
       const el = e.target, k = el.dataset.sp;
-      if (k === "kind") { S.autoKind = !el.value; if (el.value) ep.template = el.value; o.redraw(); }
+      if (k === "kind") { S.autoKind = !el.value; if (el.value) { ep.template = el.value; pageBack(); } o.redraw(); }
       else if (k === "star") { if (el.value === META.settings.active_character) delete ep.character; else ep.character = el.value;
         ep.co_stars = (ep.co_stars || []).filter((c) => c !== el.value); o.redraw(); }
       else if (k === "source") { if (el.value.trim() !== S.read) readSource(el.value); }

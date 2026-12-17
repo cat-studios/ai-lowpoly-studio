@@ -37,6 +37,7 @@ const panel = (ep, o = {}) => {
   const p = scriptPanel({ ep, root: { isConnected: true }, redraw() {}, undoPoint() {}, directed() {}, save: async () => {}, id: () => "x", ...o }), box = {};
   p.bind(box);
   return { ep, p, html: p.html, type: (value) => { const e = { target: { value, dataset: { sp: "source" } } }; box.oninput(e); box.onchange(e); return p.settled(); },
+    kind: (value) => box.onchange({ target: { value, dataset: { sp: "kind" } } }),
     press: (sp) => box.onclick({ target: { closest: () => ({ dataset: { sp }, matches: () => false }) } }) };
 };
 """
@@ -155,6 +156,45 @@ class Box(unittest.TestCase):
         self.assertEqual(again, [page, page])
         self.assertEqual(mine["text"], "My own words.")
         self.assertEqual(fact, [page, {**page, "idea": True}])
+
+    def test_the_ideas_page_is_back_for_a_factual_kind(self):
+        lore, fact, auto, directed, other, gone = js("""
+            META.catalog.templates = [{ id: "fake_lore", made_up: true }, { id: "pov", made_up: true }, { id: "what_if", made_up: false }];
+            say["/api/ai/script"] = (b) => ({ script: "Hi", source: b.source }); say["/api/ai/kind"] = { template: "what_if", why: "" };
+            const it = { id: "i", topic: "t", source: "nasa", url: "https://a.b/1" }, out = [];
+            const sent = () => asked.filter((a) => a[0] === "/api/ai/script").at(-1)[1].source;
+            const go = async () => { const x = panel({ template: "fake_lore" }); x.p.useIdea(it); await x.p.settled(); await x.press("write"); return x; };
+            let x = await go(); x.kind("pov"); await x.press("write"); out.push([sent(), x.html()]);
+            x.kind("what_if"); const html = x.html(), how = x.ep.source.how; await x.press("write"); out.push([html, how, sent(), x.ep.source, x.html()]);
+            x = await go(); x.kind(""); await x.press("write"); out.push([sent(), x.ep.source, x.html()]);
+            say["/api/autodirect"] = { shots: [{ line: "Hi" }], start: "front" };
+            x = await go(); x.kind(""); await x.press("direct"); out.push([x.ep.template, x.html()]);
+            x = await go(); await x.type("My own words."); x.kind("what_if"); out.push(x.ep.source.text);
+            x = await go(); await x.press("noidea"); x.kind("what_if"); out.push([x.ep.source, x.html()]);
+            return out;""")
+        page = {"url": "https://a.b/1", "title": "Page 1", "text": "Text of it."}
+        note = "made up, so the idea&#39;s page isn&#39;t used"
+        self.assertIsNone(lore[0])
+        self.assertIn(note, lore[1])                                                   # still true after a second made-up one
+        self.assertIn(">https://a.b/1</textarea>", fact[0])
+        self.assertIn("Read: “Page 1” (a.b)", fact[0])
+        self.assertEqual(fact[1:4], ["new", page, {**page, "idea": True}])
+        self.assertEqual(auto[:2], [page, {**page, "idea": True}])
+        self.assertEqual(other, "My own words.")
+        self.assertIsNone(gone[0])
+        self.assertEqual(directed[0], "what_if")
+        for html in (fact[0], fact[4], auto[2], directed[1], gone[1]):
+            self.assertNotIn(note, html)
+
+    def test_a_removed_page_pasted_again_is_the_users(self):
+        got = js("""
+            const out = [];
+            for (const away of [(x) => x.press("nosource"), (x) => x.type("")]) {
+              const x = panel(); x.p.useIdea({ id: "i", topic: "t", source: "nasa", url: "https://a.b/1" }); await x.p.settled();
+              await away(x); await x.type("https://a.b/1"); out.push(x.ep.source);
+            }
+            return out;""")
+        self.assertEqual(got, [{"url": "https://a.b/1", "title": "Page 1", "text": "Text of it.", "how": "new"}] * 2)
 
     def test_the_page_knows_the_made_up_kinds(self):
         import templates

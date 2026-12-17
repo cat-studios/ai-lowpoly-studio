@@ -179,10 +179,26 @@ class Sources(unittest.TestCase):
             self.assertEqual(self.make({"titles": [off]})[0]["title"], "Why do octopuses have 3 hearts?")
         with mock.patch.object(batch.llm, "generate_titles", return_value=["Do octopuses have 9 hearts?", TITLE]):
             self.assertEqual(self.make({"titles": []})[0]["title"], TITLE)
-            for own in ({"topic": "octopuses with 9 hearts"}, {"angle": "imagine nine hearts"}):        # the idea's own number
-                self.assertEqual(self.make({"titles": [], **own})[0]["title"], "Do octopuses have 9 hearts?")
         with mock.patch.object(batch.llm, "generate_titles", side_effect=[[], ["Do octopuses have 9 hearts?", TITLE]]):
             self.assertEqual(self.make({"titles": []})[0]["title"], TITLE)            # the second round of titles too
+
+    def test_an_ideas_own_number_is_no_premise(self):
+        line = "Octopuses have 9 hearts!"
+        for kind in ("quick_facts", "what_if"):
+            for own in ({"topic": "octopuses with 9 hearts"}, {"angle": "nine hearts"}, {"angle": "Do octopuses have nine hearts?"}):
+                for made, title in ((["Why do octopuses have 9 hearts?", TITLE], TITLE), (["Why do octopuses have 9 hearts?"], None)):
+                    with mock.patch.object(batch.llm, "generate_titles", return_value=made), \
+                            mock.patch.object(batch.llm, "title_from_script", return_value=""):
+                        ep, calls, _ = self.make({"titles": [], "template": kind, **own}, script=line)
+                    asked = next(b for p, b in calls if p == "/api/ai/script")
+                    self.assertEqual(ep["title"], title or ep["title"])
+                    for t in (asked["title"], ep["title"]):
+                        self.assertEqual(batch.grounded.problems([t], PAGE["text"]), [], t)
+                    # so the writer's own check finds the line
+                    self.assertTrue(batch.grounded.problems([line], asked["source"]["text"], asked["title"]))
+        with mock.patch.object(batch.llm, "generate_titles", return_value=[]):                  # without a source: as before
+            self.assertEqual(self.make({"titles": [], "url": None, "angle": "Do octopuses have nine hearts?"})[0]["title"],
+                             "Do octopuses have nine hearts?")
 
     def test_the_old_titles_number_stays_the_premise(self):
         script = ("Could anyone sleep for 100 hours?\nAn octopus tried it in the sink.\nI brought a blanket for 100 hours.\nIt snored all week.\n"
