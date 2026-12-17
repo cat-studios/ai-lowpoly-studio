@@ -1053,7 +1053,7 @@ function aiSummary(st) {
 let IDLE = null;
 function idleText(i) {
   if (!i) return "";
-  if (i.making) return (i.on ? "🟢 <b>On</b>" : "🟢 <b>Making videos</b> (started by hand; the switch is off)") + " - making a video now (see the jobs at the top right).";
+  if (i.making) return (i.on ? "🟢 <b>On</b>" : "🟢 <b>Making videos</b> (the switch is off: this round finishes)") + " - making a video now (see the jobs at the top right).";
   if (!i.on) return "⚪ <b>Off</b> - nothing is made by itself.";
   if (i.why === "busy") return "🟢 <b>On</b> - waiting for the job that's running or queued, then it starts the next round.";
   if (i.why === "low disk") return `🟡 <b>On but paused</b> - only ${i.free_gb} GB free on the disk (needs 15 GB). Free up disk space on Settings → 🛠 Maintenance.`;

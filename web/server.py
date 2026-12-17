@@ -348,22 +348,18 @@ def run_idle_batch(cfg):
     return job
 
 
-ACTIVITY = {"at": time.time()}                  # last time someone used the studio (see route())
 IDLE_MIN_FREE_GB = 15                           # idle auto-make pauses below this much free disk space
 
 
-def idle_ready(cfg, jobs, now, activity_at, free_gb):
-    """"" when idle auto-make should make a batch now, else why not: off / busy / low disk.
-    Quiet = since the last time someone used the studio AND since the last job finished (after a batch and its
-    renders, the next one waits another quiet spell). No daily limit."""
-    return idle_state(cfg, jobs, now, activity_at, free_gb)["why"]
+def idle_ready(cfg, jobs, free_gb):
+    """"" when auto-make should make a batch now, else why not: off / busy / low disk. No daily limit."""
+    return idle_state(cfg, jobs, free_gb)["why"]
 
 
-def idle_state(cfg, jobs, now, activity_at, free_gb):
-    """What idle auto-make is doing, for the loop, the Settings switch and the top bar's 🌙:
-    {on, minutes, why ("" = make one now / off / busy / low disk), wait (always 0 now)}."""
-    minutes = float(cfg.get("minutes", 10))
-    out = {"on": bool(cfg.get("on")), "minutes": minutes, "why": "", "wait": 0, "free_gb": round(free_gb, 1)}
+def idle_state(cfg, jobs, free_gb):
+    """What auto-make is doing, for the loop, the Settings switch and the top bar's 🌙:
+    {on, why ("" = make one now / off / busy / low disk), free_gb}."""
+    out = {"on": bool(cfg.get("on")), "why": "", "free_gb": round(free_gb, 1)}
     if not cfg.get("on"):
         out["why"] = "off"
     elif any(j.status in ("queued", "running") for j in jobs):
@@ -378,60 +374,17 @@ def idle_state(cfg, jobs, now, activity_at, free_gb):
 def idle_info():
     """GET /api/idle: idle_state now + the idle batch that is making videos (if any) and when the last one started."""
     jobs = list(JOBS.values())
-    st = idle_state(S.load_settings().get("idle") or {}, jobs, time.time(), ACTIVITY["at"],
-                    shutil.disk_usage(ROOT).free / 1e9)
+    st = idle_state(S.load_settings().get("idle") or {}, jobs, shutil.disk_usage(ROOT).free / 1e9)
     mine = [j for j in jobs if j.kind == "batch" and (j.title or "").startswith("Idle auto-make")]
-    st["making"] = any(j.status in ("queued", "running") for j in mine) or IDLE_NOW["starting"]
+    st["making"] = any(j.status in ("queued", "running") for j in mine)
     st["last"] = max([j.started or 0 for j in mine] + [0]) or None
     return st
 
 
-IDLE_NOW = {"starting": False}                  # a hand-started round is being set up (ideas fetch, picking)
-
-
-def run_idle_now():
-    """POST /api/idle/run (the user, 2026-12-06: "add option to manually enable auto making"): one auto-make round now
-    with the Auto-make settings - no quiet wait, works with the switch off, and doesn't turn it on. Refused while an
-    auto-make round is already being set up or making videos. Runs in a thread: refreshing old ideas can take minutes."""
-    st = idle_info()
-    if st["making"] or IDLE_NOW["starting"]:
-        return {**st, "error": "auto-make is already making videos - see the jobs at the top right"}
-    if st["free_gb"] < IDLE_MIN_FREE_GB:
-        return {**st, "error": f"only {st['free_gb']} GB free on the disk (needs {IDLE_MIN_FREE_GB} GB)"}
-    cfg = S.load_settings().get("idle") or {}
-    IDLE_NOW["starting"] = True
-
-    def go():
-        try:
-            logs.event(f"IDLE AUTO-MAKE started by hand ({max(1, min(3, int(cfg.get('count', 1))))} video(s))")
-            run_idle_batch(cfg)
-        except Exception as exc:
-            logs.event(f"IDLE AUTO-MAKE (by hand) error: {exc.__class__.__name__}: {str(exc)[:200]}")
-        finally:
-            IDLE_NOW["starting"] = False
-
-    threading.Thread(target=go, daemon=True).start()
-    return {**st, "started": True, "making": True}
-
-
-def counts_as_use(path, headers):
-    """Does this request mean someone is using the studio (idle auto-make waits)? Not polling, not the studio's own
-    jobs (X-Studio-Job), not programs that aren't a browser (a script on the PC asked /api/health every 15 min)."""
-    if path.startswith(IDLE_IGNORE) or headers.get("X-Studio-Job"):
-        return False
-    return "Mozilla" in (headers.get("User-Agent") or "")
-
-
-IDLE_IGNORE = ("/api/jobs", "/api/status", "/api/idle", "/api/health", "/api/comfy/status", "/static/", "/media/", "/propimg/", "/stockimg/", "/favicon",
-               "/apple-touch-icon", "/manifest", "/sfx/", "/music/", "/fxprev/", "/setimg/", "/animimg/", "/actorimg/")
-
-
 def idle_loop():
-    """Every minute: after `idle.minutes` with nobody using the studio and nothing queued, running or just finished,
-    make a batch (`idle.count` videos, Settings -> Idle auto-make) - no daily limit (the user, 2026-11-27: a cap of
-    3 a day stopped it at 3 overnight), so it keeps going while the studio is quiet; it pauses while the disk has
-    less than IDLE_MIN_FREE_GB free. Requests the studio makes itself (batch.py: X-Studio-Job) don't
-    count as use. Doesn't count as the week's plan."""
+    """Every minute: with auto-make on and nothing queued or running, make a batch (`idle.count` videos, Settings ->
+    Auto-make) - no daily limit (the user, 2026-11-27: a cap of 3 a day stopped it at 3 overnight); it pauses while
+    the disk has less than IDLE_MIN_FREE_GB free. Doesn't count as the week's plan."""
     import weekly
     low_disk = False
     while True:
@@ -439,7 +392,7 @@ def idle_loop():
         try:
             cfg = S.load_settings().get("idle") or {}
             free_gb = shutil.disk_usage(ROOT).free / 1e9
-            why = idle_ready(cfg, list(JOBS.values()), time.time(), ACTIVITY["at"], free_gb)   # a copy of the jobs
+            why = idle_ready(cfg, list(JOBS.values()), free_gb)   # a copy of the jobs
             if why == "low disk":
                 if not low_disk:
                     logs.event(f"IDLE AUTO-MAKE paused: only {free_gb:.1f} GB free (needs {IDLE_MIN_FREE_GB} GB) - "
@@ -871,8 +824,6 @@ class Handler(BaseHTTPRequestHandler):
         if no:
             self.rfile.read(max(0, min(1 << 16, int(self.headers.get("Content-Length") or 0))))    # (else the answer gets lost)
             return self.fail(no, 403)
-        if counts_as_use(path, self.headers):
-            ACTIVITY["at"] = time.time()                  # someone is using the studio (polling and its own jobs don't count)
         if method != "GET" and "json" in (self.headers.get("Content-Type") or "") and path != "/login":
             n = int(self.headers.get("Content-Length") or 0)
             if 0 < n <= 256 * 1024:                      # small JSON changes: keep the body for the log
@@ -1051,8 +1002,6 @@ class Handler(BaseHTTPRequestHandler):
                 cfg.setdefault("idle", {})["on"] = bool((self.body_json() or {}).get("on"))
                 S.save_settings(cfg)
                 logs.event(f"IDLE AUTO-MAKE switched {'on' if cfg['idle']['on'] else 'off'}")
-            if method == "POST" and arg == "run":     # ▶ Make videos now: one round right away, switch on or off
-                return self.send_json(run_idle_now())
             return self.send_json(idle_info())
 
 

@@ -34,8 +34,7 @@ LENGTHS = {"short": (4, 5), "long": (10, 13)}       # "medium" = the template's 
 
 def call(base, method, path, body=None, timeout=1800):
     req = urllib.request.Request(base + path, data=None if body is None else json.dumps(body).encode(),
-                                 method=method, headers={"Content-Type": "application/json",
-                                                         "X-Studio-Job": "1"})   # the studio itself: not "someone using it" (idle auto-make)
+                                 method=method, headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.load(r)
 
