@@ -63,11 +63,12 @@ function vzCarry(from, to) {
 }
 
 // finished drawings go to the visual that still waits for them, wherever it is now; a failed one gives the old picture back.
-// done = {job: {visual} or {why, prev}}
+// done = {job: {visual} or {why, prev} or {job: its new id after a restart}}
 function vzSettle(shots, done) {
   for (const s of shots) {
     while (s.visual && done[s.visual._job]) {
       const d = done[s.visual._job], v = vzBare(s.visual);
+      if (d.job) { s.visual = { ...v, _job: d.job }; continue; }
       const { side, ...old } = d.prev || v;           // the word and the place may have been changed while it was drawn
       s.visual = d.visual ? { ...v, kind: d.visual.kind, file: d.visual.file }
         : { ...old, word: v.word, where: v.where, ...(v.side ? { side: v.side } : {}), _fail: d.why };
@@ -75,21 +76,33 @@ function vzSettle(shots, done) {
   }
 }
 
-const VZ_KINDS = [["icon", "One thing, cut out"], ["picture", "A whole picture"], ["words", "Words"], ["number", "A number"], ["bars", "Bars to compare"]];
+const VZ_KINDS = [["icon", "One thing, no background"], ["picture", "A whole picture"], ["words", "Words"], ["number", "A number"], ["bars", "Bars to compare"]];
 const vzDrawn = (kind) => kind === "icon" || kind === "picture";
+const vzDigits = (t) => {              // 1,200 is twelve hundred, 3,5 is three and a half
+  const s = String(t ?? "").replace(/%\s*$/, "").trim();
+  return Number(s.replace(/,/g, /^-?[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/.test(s) ? "" : ".") || NaN);
+};
 const vzNumber = (t, what) => {
-  const n = Number(String(t ?? "").replace(/,/g, "").replace(/%\s*$/, "").trim() || NaN);
+  const n = vzDigits(t);
   if (!Number.isFinite(n)) throw new Error(what);
   return n;
 };
-// the Change popup's fields f -> a visual; its word, place and (the same thing shown) its file stay. Throws what to fix.
-function vzBuild(old, kind, f, word) {
-  const keep = old, out = { kind, word: keep.word || word, where: keep.where || "auto" }, text = (k) => String(f[k] || "").split(/\s+/).filter(Boolean).join(" ");
+const VZ_ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(" ");
+const VZ_TENS = "twenty thirty forty fifty sixty seventy eighty ninety".split(" ");
+const vzSpoken = (w) => {              // one word of hers as a number: 1,200, three, twenty-five
+  const [a, b] = w.toLowerCase().split("-"), one = VZ_ONES.indexOf(a), ten = VZ_TENS.indexOf(a);
+  return ten >= 0 ? 20 + 10 * ten + (b ? VZ_ONES.indexOf(b) : 0) : one >= 0 && !b ? one : vzDigits(w);
+};
+// the word of the sentence that belongs to new words or a new number, "" if she says none
+const vzOwn = (v, text) => vzWord(vzWords(text).filter((w) => (v.kind === "words" ? v.text.split(" ").some((t) => vzSays(w, t)) : v.kind === "number" && vzSpoken(w) === v.value)).join(" "));
+// the Change popup's fields f -> a visual for the sentence; its word, its place and a drawn or uploaded file stay. Throws what to fix.
+function vzBuild(old, kind, f, sentence) {
+  const keep = old, out = { kind, word: keep.word || vzWord(sentence), where: keep.where || "auto" }, text = (k) => String(f[k] || "").split(/\s+/).filter(Boolean).join(" ");
   if (keep.side) out.side = keep.side;
   if (vzDrawn(kind)) {
     out.subject = text("subject");
     if (!out.subject) throw new Error("Say what the picture shows");
-    if (keep.file && keep.kind === kind && keep.subject === out.subject) out.file = keep.file;
+    if (keep.file) out.file = keep.file;
   } else if (kind === "words") {
     out.text = text("text");
     if (!out.text || out.text.split(" ").length > 3) throw new Error("Write one to three words");
@@ -109,18 +122,21 @@ function vzBuild(old, kind, f, word) {
     }
   }
   if (f.cross) out.cross = true;
+  if (keep.kind !== kind) out.word = vzOwn(out, sentence) || out.word;
   return out;
 }
-// why a drawing failed, from its job's log
+// why a drawing failed, from its job's log (a full stop is put behind it)
+const VZ_WHY = { "it can't be read small": "it was too hard to recognise at that size. Try something simpler", "it doesn't suit the sentence": "it didn't match what she says" };
 function vzWhy(j) {
   if (j.stopped) return "it was stopped";
   const said = (j.log || []).map((x) => /^\s*\[pictures\] (?:no picture of '.*?': |'.* - not used, )(.+)$/.exec(x)).filter(Boolean).pop();
-  return said ? said[1] : "Details in the job panel shows why";
+  return said ? VZ_WHY[said[1]] || said[1] : "something went wrong. Try again";
 }
 
 /* o = {ep, root, redraw(), undoPoint(), cost()} */
+const VZ_MOST = 8;                     // a video, what the studio picks itself (MAX_PICTURES in pipeline/visuals.py); by hand there can be more
 function visualPanel(o) {
-  const ep = o.ep, DONE = {}, LINE = {};             // per drawing job: its outcome, its status line (moved along when the block is redrawn)
+  const ep = o.ep, DONE = {}, STOPPED = {}, LINE = {};             // per drawing job: its outcome, its status line (moved along when the block is redrawn)
   const here = () => document.body.contains(o.root);
   const at = (i) => { const [a, b] = vzAt(ep.shots, i); return { a, b, first: ep.shots[a], text: vzText(ep.shots.slice(a, b)) }; };
   const settle = () => vzSettle(ep.shots, DONE);
@@ -141,10 +157,11 @@ function visualPanel(o) {
     const head = `<div><b>🖼 Picture</b> <span class="muted small">${b - a > 1 ? `one for shots ${a + 1}-${b}, they're one sentence` : "for this sentence"}</span></div>`;
     if (!v) return `${head}<div class="btns"><button data-vz="change">➕ Add a picture</button><button data-vz="upload">⬆ Upload my own</button></div>`;
     const words = vzWords(text), lost = !vzSays(text, v.word), cur = words.find((w) => w.toLowerCase() === String(v.word).toLowerCase()) || words.find((w) => vzSays(w, v.word));
-    const wait = v._job ? `<p class="small">🎨 Being drawn now. It can take some minutes - you can go on editing.</p><div data-vz-job="${esc(v._job)}"></div>`
-      : vzDrawn(v.kind) && !v.file && !v._fail ? '<p class="muted small">It gets drawn when you render. Change can draw it now.</p>' : "";
+    const wait = STOPPED[v._job] ? '<p class="small">A restart stopped this drawing. Resume it when the studio asks, or press Change to draw it again.</p>'
+      : v._job ? `<p class="small">🎨 Being drawn now. It can take some minutes - you can go on editing.</p><div data-vz-job="${esc(v._job)}"></div>`
+      : vzDrawn(v.kind) && !v.file && !v._fail ? '<p class="muted small">The studio tries to draw it when you render. Change can do it now.</p>' : "";
     return `${head}<div class="vz-now">${shown(v)}${v.cross ? '<span class="muted small">with a red X</span>' : ""}</div>${wait}
-      ${v._fail ? `<p class="warn-text small">It couldn't be drawn: ${esc(v._fail)}.${v.file ? " The old picture is back." : " Change it or upload your own, or the video shows the word instead."}</p>` : ""}
+      ${v._fail ? `<p class="warn-text small">It couldn't be drawn: ${esc(v._fail)}.${v.file ? " The old picture is back." : " Change it or upload your own, or the video may show the word instead."}</p>` : ""}
       ${lost ? `<p class="warn-text small">She doesn't say “${esc(v.word)}” here, so it won't show up. Pick another word.</p>` : ""}
       <div class="row"><label>Appears on the word<select data-vz="word">${lost ? '<option value="" selected>pick a word</option>' : ""}${options(words, cur)}</select></label>
         <label>Where<select data-vz="where">${opts([["auto", "Let the studio pick"], ...(whereOf(v) === "float" ? [["float", "Beside her"]] : []), ["left", "Left of her"], ["right", "Right of her"],
@@ -184,7 +201,20 @@ function visualPanel(o) {
       paint();
       o.cost();
       toast(visual ? "Picture ready ✓" : "The picture couldn't be drawn - its clip says why", !visual);
-    });
+    }, () => gone(job, prev));
+  };
+  const bare = (j) => j.title.replace(/ \(resumed\)$/, "");
+  // a restart: the studio asks what to do with its stopped jobs, and a resumed one gets a new id
+  const gone = async (job, prev, missed = 0) => {
+    if (!here()) return;
+    const asks = await api("GET", "/api/jobs/interrupted").catch(() => null), jobs = await api("GET", "/api/jobs").catch(() => null);
+    const next = jobs?.find((j) => j.kind === "visual" && j.result?.line === job.result.line && bare(j) === bare(job));
+    if (next) { DONE[job.id] = { job: next.id }; follow(next, prev); }
+    else if (!asks || !jobs || asks.jobs.some((j) => j.id === job.id) || missed < 2) {         // (it starts a moment after the answer)
+      STOPPED[job.id] = true;
+      setTimeout(gone, 2000, job, prev, asks?.jobs.some((j) => j.id === job.id) ? 0 : missed + 1);
+    } else DONE[job.id] = { why: "a restart stopped it", prev };
+    paint();
   };
   // the page was left or reloaded while a saved picture was being drawn: carry on waiting for it
   const resume = async () => {
@@ -194,7 +224,7 @@ function visualPanel(o) {
     for (const a of open) {
       const v = ep.shots[a]?.visual, text = v && at(a).text;
       const job = v && !v.file && !v._job && jobs.find((j) => j.kind === "visual" && j.status !== "failed" && j.result?.line === text
-        && j.title.replace(/ \(resumed\)$/, "") === `Picture: ${v.subject.slice(0, 60)}`);
+        && bare(j) === `Picture: ${v.subject.slice(0, 60)}`);
       if (job) { v._job = job.id; follow(job, null); }
     }
     if (here()) paint();
@@ -210,22 +240,22 @@ function visualPanel(o) {
   };
 
   const change = (i) => {
-    const { first, text } = at(i), v = first.visual, word = vzWord(text);
+    const { first, text } = at(i), v = first.visual;
     const f = { subject: v?.subject || "", text: v?.text || "", value: v?.kind === "number" ? v.value : "", unit: v?.unit || "", count: v?.count, cross: v?.cross };
     (v?.bars || []).forEach((b, k) => { f["label" + k] = b.label; f["value" + k] = v.relation ? "" : b.value; });
     let kind = v?.kind || "icon";
     const input = (k, label, more = "") => `<label class="modal-field">${label}<input type="text" data-f="${k}" value="${esc(f[k] ?? "")}" ${more}></label>`;
     const tick = (k, label) => `<label class="check"><input type="checkbox" data-f="${k}" ${f[k] ? "checked" : ""}> ${label}</label>`;
     const fields = () => (vzDrawn(kind) ? input("subject", "What does it show?", 'placeholder="e.g. a white pill" maxlength="120"')
-        + '<p class="muted small">A few plain words in English, no names or brands. Drawing takes some minutes; you can go on editing.</p>'
+        + `<p class="muted small">A few plain words in English, no names or brands. Drawing takes some minutes; you can go on editing.${v?.file ? " Save keeps the picture you have." : ""}</p>`
       : kind === "words" ? input("text", "Which words? One to three", 'maxlength="40"')
       : kind === "number" ? `<div class="row">${input("value", "Number", 'inputmode="decimal"')}${input("unit", "Unit", 'placeholder="%, $, years - or empty" maxlength="20"')}</div>${tick("count", "Count up to it")}`
-      : [0, 1, 2, 3].map((k) => `<div class="row">${input("label" + k, `Bar ${k + 1}${k > 1 ? " (or empty)" : ""}`, 'maxlength="30"')}${input("value" + k, "Number", 'inputmode="decimal"')}</div>`).join(""))
+      : [0, 1, 2, 3].map((k) => `<div class="row">${input("label" + k, `Name of bar ${k + 1}${k > 1 ? " (or empty)" : ""}`, 'maxlength="30"')}${input("value" + k, "Its number", 'inputmode="decimal"')}</div>`).join(""))
       + tick("cross", "A red X over it");
     const made = (file) => {
       const old = vzBare(first.visual || {});
       if (!vzSays(text, old.word)) delete old.word;
-      const r = vzBuild(old, kind, f, word);
+      const r = vzBuild(old, kind, f, text);
       if (!file) delete r.file;
       return r;
     };
@@ -317,6 +347,8 @@ function visualPanel(o) {
   // the toolbar's button: pictures for the sentences without one
   const choose = guard(async (b) => {
     if (!ep.shots.some((s) => s.line)) return toast("Make the shots first (✍ Script)", true);
+    const have = ep.shots.filter((s) => s.visual).length;
+    if (have >= VZ_MOST) return toast(`There are ${have} pictures already, so the studio adds none. You can still add more by hand.`, true);
     await busy(b, "🖼 Choosing…", async () => {
       const sent = JSON.parse(JSON.stringify(ep.shots));
       const r = await api("POST", "/api/visuals/choose", { title: ep.title, shots: sent, captions: { ...META.settings.captions, ...ep.captions } });

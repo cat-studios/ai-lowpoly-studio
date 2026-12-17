@@ -23,7 +23,7 @@ Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.h
 | `toast`, `guard(fn)`, `busy(btn, label, fn)` | Error and busy handling. `reportError` sends `POST /api/client-error`. [core.js:guard,reportError] |
 | `openModal({title, body, buttons, wide, onOpen})`, `uiConfirm`, `uiPrompt` | Dialogs. Use these, never `prompt()` or `confirm()`. [core.js:openModal,uiConfirm,uiPrompt] |
 | `pageSlice`, `pagerHtml`, `bindPager`, `PAGER` | Lists shown a page at a time. [core.js:pageSlice,pagerHtml,bindPager] |
-| `watchJob(job, box, onDone)` | Polls `GET /api/jobs/<id>?from=N`. [core.js:watchJob] |
+| `watchJob(job, box, onDone, onGone)` | Polls `GET /api/jobs/<id>?from=N`. `onGone`: the server answers 404, the job is from before a restart. [core.js:watchJob] |
 | `updateQueue`, `drawQueue`, `toggleJobPanel`, `drawJobPanel` | The top-bar queue and the job panel (`GET /api/jobs`). Job buttons send `POST /api/jobs/<id>/stop\|pause\|resume\|retry` and `POST /api/jobs/<id>/move {to}`. [core.js:drawJobPanel] |
 | `voiceEditor(box, voice, onChange, {charId})` | The voice picker. Uses `GET /api/voices/edge` and `POST /api/characters/<id>/voice-ref`. [core.js:voiceEditor] |
 | `WHERE`, `LIGHT`, `LIGHT_ICON`, `COMFY_MODES`, `JOB_ICON`, `ENGINES` | Shared label maps. [core.js] |
@@ -64,7 +64,7 @@ Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.h
 
 - **Plain functions on shots** (run in Node by `tests/test_visuals_js.py`): `vzRuns` (the sentences), `vzKeep(shots, op)` (cut, move, join: each picture goes with its word), `vzCarry(from, to)` (by the line's text), `vzSettle(shots, done)` (finished drawings), `vzBuild` (the Change popup), `vzBare` (what is saved). [visuals.js]
 - `visualPanel(o)` is the block in every clip's panel (`html`, `paint`, `click`, `pick`) and the Choose pictures button (`choose`). Routes: `POST /api/visuals/choose|draw|upload`, `/visualimg/`. [visuals.js:visualPanel]
-- `shot.visual` sits on the first beat of its sentence. `visual._job` marks the one that waits for a drawing, so a result never lands on another or a newer picture. `_job` and `_fail` are never saved. [visuals.js:vzSettle,vzBare]
+- `shot.visual` sits on the first beat of its sentence. `visual._job` marks the one that waits for a drawing, so a result never lands on another or a newer picture. `_job` and `_fail` are never saved. After a restart the visual waits for the resumed job. Only Draw it now replaces a drawn or uploaded file; Save keeps it. [visuals.js:vzSettle,vzBare]
 
 ### Pages
 
