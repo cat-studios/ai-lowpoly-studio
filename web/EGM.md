@@ -70,7 +70,7 @@ Files are served with byte ranges (206/416). [server.py:Handler.send_file]
 
 | Module | `/api/<head>` | Main routes |
 |---|---|---|
-| `make_web.py` | ai, series, batch, scenes, autodirect, variation, remix, factcheck, castcards, preview, translate | `POST /api/ai/titles\|script`, `POST /api/series`, `POST /api/batch`, `POST /api/scenes/plan`, `POST /api/autodirect`, `POST /api/variation`, `POST /api/remix[/pick]`, `POST /api/factcheck`, `POST /api/castcards`, `POST /api/preview`, `POST /api/translate` [make_web.py:handle] |
+| `make_web.py` | ai, series, batch, scenes, autodirect, variation, remix, factcheck, castcards, preview, translate | `POST /api/ai/titles\|script\|source`, `POST /api/series`, `POST /api/batch`, `POST /api/scenes/plan`, `POST /api/autodirect`, `POST /api/variation`, `POST /api/remix[/pick]`, `POST /api/factcheck {id\|episode, fix?}`, `POST /api/castcards`, `POST /api/preview`, `POST /api/translate` [make_web.py:handle] |
 | `videos_web.py` | episodes, render, videos, stats, zipline, instagram, facebook, youtube, tiktok, postiz | `GET/PUT/DELETE /api/episodes/<id>`, `POST /api/episodes/<id>/apply`, `POST /api/render`, `GET /api/videos`, `PUT/DELETE /api/videos/<key>`, `POST /api/videos/delete`, `POST /api/videos/<key>/cover`, `GET/PUT /api/stats`, `POST /api/stats/fetch`, `/api/<platform>/check\|connect\|callback\|prepare\|post`, `/api/postiz/channels\|slot\|captions\|draft`, `/api/zipline/check\|link` [videos_web.py:handle] |
 | `sets_web.py` | sets, themes, comfy, home | `GET /api/sets`, `POST /api/sets/generate\|starter\|from-image\|from-map\|from-map-make\|pattern\|trash_made\|unhide`, `GET /api/sets/mapview`, `/api/sets/missed[/hide]`, `PUT/DELETE /api/sets/<id>`, `GET/PUT /api/sets/<id>/layout`, `POST /api/sets/<id>/regenerate\|preview\|3d`, `GET /api/sets/<id>/model.glb\|map\|mapview`, `GET /api/themes`, `GET /api/comfy/status`, `/api/home[/pet\|ready\|make\|souvenir/<x>]` [sets_web.py:handle] |
 | `assets_web.py` | assets, props, music, sfx, voices | `/api/assets/props[/<kind>[/make3d\|redraw]]`, `/api/assets/props/make3d_all`, `/api/assets/fx[/<name>\|/preview]`, `GET /api/assets/stock`, `GET/DELETE /api/props[/<kind>]`, `/api/music[/generate\|/<name>]`, `/api/sfx[/regenerate\|/slots\|/<slot>[/generate\|/custom]]`, `GET /api/voices/edge` [assets_web.py:handle,assets_api] |
@@ -104,6 +104,7 @@ Files are served with byte ranges (206/416). [server.py:Handler.send_file]
 - **Lanes:** `render` (kinds render and preview), `scene` (kind set) and `other`. Each lane runs one worker thread. [server.py:LANES,lane_of,worker]
 - **Statuses:** `queued`, `running`, `done` and `failed`. There are also two flags, `stopped` and `paused`. [server.py:Job,run_job]
 - **Progress:** progress comes from stdout lines `PROGRESS <0-1> <stage>`. [server.py:run_job]
+- **`around`:** a job may carry a context manager that gives it its own temporary files (the fact check of shots that aren't saved). Such a job is not saved for a restart and never offered again. [server.py:Job,submit]
 
 ## Invariants
 
@@ -124,6 +125,10 @@ Files are served with byte ranges (206/416). [server.py:Handler.send_file]
   - Episodes go to `episodes/.trash`, videos to `output/.trash`, and sets, props, actors, characters and animations to their own `.trash`.
   - Built-in and ready sets are only hidden.
   - The exception is `POST /api/storage/clean` with `frames` or `trash`, which deletes files for good. [videos_web.py:delete_video; sets_web.py:handle; storage_web.py:clean]
+- **Source:**
+  - `POST /api/ai/source {given}` answers `source.read`'s `{url, title, text}` (`cut` when pasted text was too long), or `{error}` with a sentence meant for the user.
+  - `POST /api/ai/script` takes `source` (re-tidied by `given_source`, nothing from the browser is trusted) and answers with the source the script was really written from, or `null`.
+  - `POST /api/factcheck {episode}` checks directed shots that aren't saved, in `build/facts_<12 hex>/`, which is removed when the job ends; at most 500,000 characters. [make_web.py:given_source,check_shape,check_folder,handle]
 - **Refused while jobs are busy:** storage clean, `trash_made`, and `restart` without `force`. [storage_web.py:handle; sets_web.py:trash_made; server.py:Handler.api]
 - **Idle auto-make** runs only when all of these hold:
   - it is switched on;
@@ -142,6 +147,7 @@ Files are served with byte ranges (206/416). [server.py:Handler.send_file]
   - Stopping or pausing a job acts on its whole process tree (taskkill /T /F, NtSuspendProcess). [server.py:run_job; proctree.py]
 - **Writes:**
   - `episodes/<id>.json`, `output/labels.json` and `build/series/*.json` (batch specs);
+  - `build/facts_<id>/` while a fact check of unsaved shots runs;
   - `build/<platform>_<key>.json` (post specs) and `build/jobs_open.json` / `build/jobs_interrupted.json`;
   - uploads into `build/set_refs/`, `build/maps/`, `assets/...` and `output/gifs/`. [videos_web.py; make_web.py; jobsave.py; sets_web.py]
 - **Before a re-render:** the old mp4, shot sheet and cover are copied to `output/previous/`. [server.py:queue_render]
@@ -158,6 +164,7 @@ Files are served with byte ranges (206/416). [server.py:Handler.send_file]
   - the watchdog. [server.py:main; autoreply_web.py:loop; schedule_web.py:loop]
 - **Network:**
   - Ollama, ComfyUI and OpenRouter (`/models`, `/key`);
+  - the page a user gives as a source (`source.read`, public addresses only);
   - the Instagram, Facebook, YouTube and TikTok APIs, Postiz, Zipline and Discord webhooks;
   - unpkg (three.js) from the browser. [status_web.py; cloud_web.py; videos_web.py]
 - **Restart:** starts a new `server.py`, then calls `os._exit(0)`. [server.py:restart_app]

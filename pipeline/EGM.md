@@ -33,7 +33,9 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 | `overlays.py`, `desktop.py`, `phone.py` | Screen overlays (HUD, desktop, phone). `parse`/`events` make the HUD's ASS subtitle lines. `filters`/`ass_lines` make the desktop and phone modes [overlays.py:parse,events, desktop.py:filters, phone.py:filters] |
 | `cover.py` | CLI `cover.py <episode> [--shot N]`. Importable: `make`, `candidates`, `pick` [cover.py:make] |
 | `review.py` | CLI `review.py <episode.json>`. Importable: `check(...)` returns the list of issues; also `pace`, `real_cuts` [review.py:check] |
-| `factcheck.py` | CLI `factcheck.py <episode.json> [--fix]`. Importable: `check_episode`, `fix_lines`; `TEMPLATES`, `MAX_CLAIMS` 12 [factcheck.py:main] |
+| `factcheck.py` | CLI `factcheck.py <episode.json> [--fix]`. Importable: `check_episode`, `fix_lines`, `applies`, `given`, `script_key`, `relevant`; `TEMPLATES`, `MAX_CLAIMS` 12. A video with `source` is checked too: each claim against the source first (`from` `yours`), then Wikipedia (`from` `wikipedia`) [factcheck.py:main] |
+| `source.py` | What a script is written from. `read(given)` takes a link or pasted text and returns `{url, title, text}` (`url` `""` for text; `cut` when pasted text was longer than `MAX_TEXT` 20,000). `name(src)`, `Unreadable` (its message is shown as it is). CLI none [source.py:read] |
+| `grounded.py` | Checks a script against its source, in code. `problems(lines, text, title)`, `fix(...)`, `pick(text, claim)` (`LIMIT` 3,500), `note`, `Picked`, `GUESS`, `NO_FACTS` [grounded.py:problems,fix] |
 | `gif.py` | CLI `gif.py <input> [--out --width --fps --colors --dither --max-mb]` prints `GIF=` [gif.py:main] |
 | `sfx.py` | CLI `sfx.py` (synthesises the built-in sounds again). Importable: `SLOTS`, `trigger`, `suggest`, `generate_sound`, `add_custom_slot` [sfx.py:SLOTS] |
 | `music_gen.py` | CLI `music_gen.py --style --seconds --bpm --engine auto\|ace\|synth --name` prints `MUSIC=` [music_gen.py:main] |
@@ -56,8 +58,8 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 
 | Module | Entry points |
 |---|---|
-| `llm.py` | `chat`, `chat_json`, `job(kind)`, `LocalOff`, `openrouter_chat`, `big_server_model`, `spend_today`, `over_limit`; `MAX_TOKENS` 4096. It re-exports `llm_lines`, `llm_sets` and `llm_writer` [llm.py:chat,chat_json] |
-| `llm_writer.py` | `generate_script` runs in this order: research → plan → 2 scored drafts → cold read → review. Also `plan_script`, `score_script`, `review_script`, `polish_script`, `translate_lines`, `generate_titles`, `series_titles`, `rank_titles`, `social_copy` [llm_writer.py:generate_script] |
+| `llm.py` | `chat`, `chat_json`, `job(kind)`, `LocalOff`, `openrouter_chat`, `big_server_model`, `spend_today`, `over_limit`; `MAX_TOKENS` 4096; `NUM_CTX` 16,384, sent with every call to this PC's Ollama and to no other server. It re-exports `llm_lines`, `llm_sets` and `llm_writer` [llm.py:chat,chat_json] |
+| `llm_writer.py` | `generate_script(..., source=None)` runs in this order: the source (given, or `research`: a Wikipedia article picked from a list) → plan → 2 scored drafts → cold read → review → `grounded.fix`; it reports the source it really used. Also `plan_script`, `score_script`, `review_script`, `polish_script`, `translate_lines`, `generate_titles`, `series_titles`, `rank_titles`, `social_copy` [llm_writer.py:generate_script] |
 | `llm_lines.py` | `writer_system`, `HOOK_STYLES`, `pick_hook_style`, `fix_label`, `tidy_writer_lines`, `limit_nya`, `fix_self_names`, `off_overlays`, `drop_off_overlays` [llm_lines.py:writer_system] |
 | `llm_sets.py` | `design_set` (from text or a picture), `make_coherent`, `make_theme`, `find_cast`, `find_scenes`, `place_for_title` [llm_sets.py:design_set] |
 | `comfy.py` | `find_server`, `status`, `txt2img`, `object_sprite`, `texture_set(mode required\|auto)`, `floor_prompt`, `colour_word` [comfy.py:texture_set] |
@@ -101,7 +103,7 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 
 | Module | Entry points |
 |---|---|
-| `batch.py` | CLI `batch.py <spec.json>`. At most `MAX_IDEAS` 10. Importable: `title_for`, `wait_job`, `drafts` [batch.py:main] |
+| `batch.py` | CLI `batch.py <spec.json>`. At most `MAX_IDEAS` 10. Importable: `title_for`, `wait_job`, `drafts`, `page_of`, `title_ok`; `IDEA_PAGES` (`nasa`, `hackernews`, `wikipedia`: the ideas whose link is a page with facts) [batch.py:main,page_of] |
 | `series.py` | CLI `series.py <spec.json>`. Importable: `call(base, method, path, body)` (sends the header `X-Studio-Job: 1`), `LENGTHS`, `slug` [series.py:call] |
 | `randomvid.py`, `autopick.py` | `randomvid.item(rng, template_ids)`, `topic_for`, `CARDS`, `KIND_TOPICS`. `autopick.plan_items`, `fitting_kinds`, `wants_sentences`, `pick_kind`, `guest_fit`, `co_star_ids` [randomvid.py:item, autopick.py:plan_items] |
 | `weekly.py` | `due`, `state`, `mark_ran`, `spec_for`, `pick`, `roll_brainrot`, `calendar_for` [weekly.py:due,pick] |
@@ -144,6 +146,16 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 - It waits for the title or POV card, else isn't shown; never under a phone screen. Overlays that outlast their line make way for it [visuals.py:_shown, overlays.py:_off].
 - In a translated video its words are translated or left out, never English [visuals.py:translated].
 - A file made by the render is written back into the episode; nothing in `assets/visuals` is overwritten or deleted [run_episode.py:make_visuals].
+
+**Source and facts**
+
+- A script with a source says only what the source says: every number and every mention of a study, research or scientists is in the source or the title, else the line is written again from the source or left out. Code checks this, not the AI [grounded.py:problems,fix].
+- A source never brings a square bracket into a script (`[` and `]` become `(` and `)`), nor `(+..)`, `(@..)`, a speaker or a web address into a line [source.py:_clean, grounded.py:rewrite,copied].
+- No source and nothing found: the script is a story or her own guess, with no facts, dates or studies; fact kinds get `GUESS`. A made-up kind (`MADE_UP`) uses only a source the user gave [llm_writer.py:generate_script, batch.py:page_of].
+- A video with no source is written and checked as before: the prompts and the fact check's key (`script_key`) are the same. Never change that key: the Instagram facts DM refuses a video whose key no longer matches [factcheck.py:script_key, igreply.py:facts_text].
+- `source` is never in the picture key [run_episode.py:PICTURE_SKIP].
+- A fact check or a page that fails never stops a script or a render. "Contradicted" needs a second answer about the bare claim [factcheck.py:_checked].
+- The Instagram facts DM links Wikipedia; any other page is only named [igreply.py:_where].
 
 **Director**
 
@@ -210,7 +222,8 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 
 **Network: fact check, ideas and voices**
 
-- Wikipedia [factcheck.py].
+- Wikipedia [factcheck.py, llm_writer.py:_article_text].
+- A web page the user gave, or an idea's page: `http`/`https`, ports 80 and 443, public addresses only (checked on the connected socket, redirects included), 20 s, 2 MB, 5 redirects; sends only `User-Agent: LowPolyStudio/1.0` [source.py:read].
 - The idea sources: Google Trends and News, Wikimedia, NASA, Nager.Date, Bluesky, Hacker News, YouTube, Redlib, Arctic Shift [ideas.py:gather].
 - Edge TTS and ElevenLabs [run_episode.py:tts].
 

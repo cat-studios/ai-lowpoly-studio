@@ -50,8 +50,7 @@ developer map: what is true **today**, by topic.
 **Decisions they made (keep)**
 - The N64 / VHS look never changes because of a template or feature (looks are presets the user picks).
 - Voices dry: **never reverb / echo on voices**. Voice -14 LUFS, music 5 %. No music in the video by default: ambience. TikTok /
-  YouTube music they add themselves; an Instagram Reel gets a song from their own list when it's posted (`igaudio`,
-  `instagram.music_auto`).
+  YouTube music they add themselves; an Instagram Reel gets a song from their own list when it's posted (`igaudio`, `instagram.music_auto`).
 - Transitions and wipes are silent. Intro / outro breathing room with fades.
 - No procedural tail on the catgirl. Every new video = a new episode (editing keeps the file).
 - The corner tag ("BOSS: ME") stays off. Captions: white sentence-case phrases (since 2026-12-11), no commas or dashes.
@@ -67,12 +66,11 @@ developer map: what is true **today**, by topic.
 - Create page = the editor. No Series, no Random / Batch buttons, no Custom Video popup: don't bring them back. Popups for choices,
   logs only in the job panel and the 🔎 Logs page. Emoji become line icons. Dark only.
 - Auto-make is a plain on / off switch, no daily limit, pauses on low disk.
-- Keep the manual way next to every AI helper; AI helpers degrade gracefully when Ollama / ComfyUI are off (only ComfyUI
-  "required" mode fails loudly).
+- Keep the manual way next to every AI helper; AI helpers degrade gracefully when Ollama / ComfyUI are off (only ComfyUI "required" mode fails loudly).
 - Commands as PowerShell. Use sub agents, a second one checks.
 
 Reference videos (the style target): fast cuts, short captions, title card, eye close-ups, one street with changing daylight.
-Next big plan: `docs/superpowers/specs/2026-12-15-one-method-design.md` (the script decides the style; parts 1 and 2 are built).
+Next big plan: `docs/superpowers/specs/2026-12-15-one-method-design.md` (the script decides the style; parts 1 to 3 are built).
 
 ## Run it
 
@@ -87,10 +85,8 @@ python -m unittest discover tests                 # before every push
 ```
 - **Restart the server after editing any `.py`** (it imports pipeline modules once; script writing runs inside it. Job processes
   get new code at once). Web files are re-read: reload with `?v=N`. A 404 on a new route = not restarted.
-- Blender code without rendering: an episode copy in the scratchpad with `"_no_render": true` builds every scene, writes
-  `timing.json` + `scene.blend`, no frames.
-- `--no-render` re-encodes existing frames (refused when the shots changed). Judge poses at `"render_res": [540, 960]`: at
-  216×384 facing is misread.
+- Blender code without rendering: an episode copy in the scratchpad with `"_no_render": true` builds every scene, writes `timing.json` + `scene.blend`, no frames.
+- `--no-render` re-encodes existing frames (refused when the shots changed). Judge poses at `"render_res": [540, 960]`: at 216×384 facing is misread.
 
 ## Environment (Windows 11, PowerShell)
 - **Python 3.15** runs the pipeline and server: stdlib only, no pip deps (except `edge-tts`).
@@ -101,8 +97,8 @@ python -m unittest discover tests                 # before every push
 - **Blender 5.3** headless, `--factory-startup`, engine id `BLENDER_EEVEE`. VRM add-on `bl_ext.blender_org.vrm` must be enabled
   with `addon_utils.enable(..., default_set=True)` or the importer crashes.
 - **ffmpeg** 9 gyan full (libass). GPU RTX 4070 12 GB, shared by Blender, Chatterbox and ComfyUI (they can fight for memory).
-- **Ollama** :11434 (send `"think": false`). Writer model = `ollama.model` (the user switched to `gemma3:12b`, the best in the
-  comparison; the code default is the older deepseek one), vision `qwen3.5:4b`.
+- **Ollama** :11434 (send `"think": false`). Writer model = `ollama.model` (the user: `gemma3:12b`, the best in the
+  comparison; the code default: the older deepseek), vision `qwen3.5:4b`.
 - **Big server** = the brother's Ollama, 10.1.2.196:11435 (`ollama.design_url`, switch `ollama.big_server`): he swaps models,
   `llm.big_server_model` takes what's there. Often down: then this PC.
 - **ComfyUI Desktop** :**8666** (`comfy.find_server` also probes 8188 / 8189 / 8000). Pictures = Z-Image Turbo
@@ -113,7 +109,7 @@ python -m unittest discover tests                 # before every push
 1. **Resolve**: character, `resolve_co_stars`, `resolve_scenes` (`new:<place>` sets are made now and written back), `real_sounds`,
    `home_bookends`, the cat (`pet.add_to_episode`), `resolve_cutaways`, `resolve_animations`, `furniture_poses`, `resolve_cast`,
    `embed_set`. Voice layers: global < character < episode < shot; another `engine` replaces the earlier ones.
-2. **Fact check** for fact-heavy kinds (`factcheck`). **Voice** per line (`tts`, cached in `build/tts_cache` by text + voice, word
+2. **Fact check** for fact kinds and videos with a `source` (`factcheck`). **Voice** per line (`tts`, cached in `build/tts_cache` by text + voice, word
    times beside it as `.words.json`; batches `prefetch_local`). Never clean `build/tts_cache`: old videos would get new takes. Beats of one line (`beat_group`) are
    one take.
 3. **Timing**: shot = max(given, lead + speech + `audio.tail_pad`); first + `audio.intro`, last + `audio.outro` / end card. `lead`
@@ -155,7 +151,7 @@ python -m unittest discover tests                 # before every push
 ## Data formats
 - **Episode** `episodes/<id>.json`: `title`, `template` (kind), `script` (the text it was directed from), `set`, `start` (mark),
   `character`, `co_stars`, `cast`, `look_preset`, `look`, `captions`, `branding`, `music` (`""` = none), `ambience`, `voice`,
-  `language`, `translations`, `simple`, `cta`, `brainrot`, `idea`, `hook_style`, `to_calendar`, `home_bookend`, `set_variant`,
+  `language`, `translations`, `simple`, `cta`, `brainrot`, `idea`, `source` (`{url, title, text}`, `null` = none; the page adds `how`, `idea`), `hook_style`, `to_calendar`, `home_bookend`, `set_variant`,
   `bleep`, `pet`, `shots[]`.
 - **Shot**: `line`, `speaker`, `camera` (+`zoom`), `move`, `action` (+`to` mark or `[x, y]`, `at`, `on`, `face`, `times`) or
   `actions[]`, `expression`, `duration`, `beat_group`, `sfx` (missing = auto, `""` = none), `particles`, `set`, `light`, `events`
@@ -202,23 +198,27 @@ python -m unittest discover tests                 # before every push
   kinds: `randomvid.NEEDS_CO_STAR`. `autopick.kind_for_title` = ✨ Auto.
 - The writer's rules: `llm_lines.writer_system` (`AUDIENCE_RULE`, `SPEECH_RULE`, `MOVES_NOTE`, hook styles). No real example object in a
   prompt: small models copy it (`[show: thing]` too: write `<that object's name>`).
-- Facts: `about_title` accepts a Wikipedia page only when every word of its name is in the title (or the model named it and the
-  intro shares words). `factcheck` (templates in `TEMPLATES`) rewrites or drops contradicted lines; the judge is lenient.
+- Facts (History: Facts and sources): a script is written from a **source**: the user's link / pasted text (`source.read`), an idea's
+  page (`batch.IDEA_PAGES`) or the Wikipedia article `research` finds (`_best_article`; `about_title` for made-up kinds). It wins over
+  idea and angle, not the title. The writer reads all of it, judge and fixer 3,500 (`grounded.pick`). Code checks it
+  (`grounded.problems` / `fix`): each number and study must be in it or the title, else the line is rewritten once or dropped. No page:
+  a fact kind gets `GUESS`. A `MADE_UP` kind takes **only a source the user gave**.
+- `source._clean` turns `[ ]` into `( )`: **a source never brings square brackets into a script**. `source.read` opens only public
+  http(s) addresses (checked on the socket). `factcheck` (source first, then Wikipedia) rewrites or drops contradicted lines
+  (`facts.check` = off). `script_key` without a source stays the old key: **never change it** (the facts DM refuses old videos).
+- `llm.NUM_CTX` 16,384 goes with EVERY call to this PC's Ollama (another value reloads the model), **never to the big server**.
 - Cleanup (`llm_lines`): `tidy_glitches`, `tidy_writer_lines`, `fix_label` (labels that aren't people), `limit_nya`,
   `limit_cutaways`, `fix_self_names`; `llm_writer.first_person` (only lines about herself), `drop_repeats`, `HATE` / `EXPLICIT` lines dropped. Only known bracket
   words survive (`_bracket_ok`, `KEYED`): **a new bracket word must be added there** and in `parse_directions`.
 - Bracket parts split on commas: no comma inside a header / sign (`texts:` is the exception, `_bsplit`); `sfx:` names are read whole.
-- Titles: `batch.title_fits` keeps an auto-made video's title or `title_from_script` names it from the finished script; a title
-  the user typed is never changed. 🪄 Make it better = `script_fix.improve`;
-  `keep_brackets` puts back directions the model lost.
+- Titles: an auto-made video's title stays (`batch.title_fits`) or `title_from_script` names it from the script; a typed title is
+  never changed. 🪄 Make it better = `script_fix.improve`; `keep_brackets` puts back lost directions.
 - Auto-made: `CANDIDATES` 3 scripts per video wanted, weak ones never rendered, the judge picks (asked both ways round;
-  a tie = the kind made least lately: `batch.choose`). Brain rot mode: word bank, one-word captions,
-  at most `MAX_BRAINROT_SHOTS`.
+  a tie = the kind made least lately: `batch.choose`). Brain rot mode: word bank, one-word captions, at most `MAX_BRAINROT_SHOTS`.
 - AI routing (`llm._chat`): cloud (OpenRouter, `ai.cloud`, off by default, per job text / vision / design, `openrouter.daily_limit`
-  $2) > big server (3D design; all writing too only with `ollama.design_scope` "text"; **never pictures, ComfyUI or voices**:
-  the user) > this PC (unless `ai.local` is off). Every answer is capped (`MAX_TOKENS` 4096: one never stopped). A slow or dead
-  server is skipped for a while, shared between jobs (`build/remote_down.json`). Tests patch `llm.chat_json`: keep the routing
-  in `llm.py`.
+  $2) > big server (3D design; writing only with `ollama.design_scope` "text"; **never pictures, ComfyUI or voices**: the user) >
+  this PC (unless `ai.local` is off). Answers are capped (`MAX_TOKENS` 4096: one never stopped). A slow or dead server is skipped
+  for a while (`build/remote_down.json`). Tests patch `llm.chat_json`: keep the routing in `llm.py`.
 - History: Story mode; One story, read before it's rendered; Example scripts; Overnight review; Visual-first planner.
 
 ## Director (`autodirect.direct`, re-exports `direct_lines`, `direct_places`, `direct_story`: import `autodirect`)
@@ -228,7 +228,7 @@ python -m unittest discover tests                 # before every push
   `steady_cameras`, `eye_contact`, `gadgets`, `big_events`, `grow_shrink`, `trips` (a fall filmed whole), POV lock.
 - Things: `limit_things` (`MAX_VIDEO_THINGS` 3, `MAX_CUTAWAYS` 5, named in its line: `named_in`; exceptions `KEEP_THINGS`),
   `place_objects` beside her, `settle_things` (stay 2 lines), `no_close_holds`, `limit_meters`. `visual_plan.is_junk`,
-  `wrong_sense` (a Linux shell isn't a sea shell), `is_metaphor`, `FURNITURE` (the set has its own).
+  `wrong_sense`, `is_metaphor`, `FURNITURE` (the set has its own).
 - People: only who the script brings on or labels (`bring_labelled`, `enter_before_talking`). Others speak for themselves.
 - At most `MAX_WALKS` 2 walks. First line = a hook close-up with push-in. Conversations turn to each other (`talk_to`).
 - Big events named by a line really happen (`BIG_EVENTS` -> `blender_events.py`: wave, quake, meteor, blast, blackout).
@@ -259,24 +259,23 @@ python -m unittest discover tests                 # before every push
 - Overlays: `overlays.parse` -> shot `hud` -> `events` (ASS at render size). Shown when `captions.hud`, `hud_kinds` and the kind's
   `EXTRAS` allow (`templates` `hud_always` overrides). Switched-off ones are also kept out of scripts (`off_overlays`).
 - **Pictures on cue** (`visuals.py`; 3D, so not in `SHOT_SKIP`): chosen in the editor; no switch or bracket, none in auto-made videos yet.
-  The studio picks at most 8, only words and numbers she says (`clean`); by hand anything. No known names drawn. Z-Image draws, `_check` looks blind, two tries, 600 s a
-  render; unchecked = never shown. From its word to the sentence's end, at least 1.2 s, never over a face or cutaway, no big word or
-  card beside it. Board (`surface_of`: classroom blackboard, whiteboard, projector, stage screen): camera `screen`, she points; one
-  beat with a side / low camera, walk or seat = it floats. `blender_visuals` never imports `visuals`: `resolved.json` has it all.
+  The studio picks at most 8, only words and numbers she says (`clean`); by hand anything; no known names. Z-Image draws, `_check` looks
+  blind, two tries, 600 s a render; unchecked = never shown. From its word to the sentence's end, min 1.2 s, never over a face or
+  cutaway, no big word or card beside it. Board (`surface_of`): camera `screen`, she points; a side / low camera, walk or seat = it
+  floats. `blender_visuals` never imports `visuals`: `resolved.json` has it all.
 - Phone (`phone.py`, lock screens by `hyperphone.py`) and desktop (`desktop.py`) use made-up apps, no real logos.
 - The watermark moves on call screens. History: Reel styles; Phone mode; Big sentence text; Pictures on cue.
 
 ## Cast and actors
 - Main characters = `assets/characters` (co-stars get their own track, `TRACKS`); extra people = actors (`generic` / `rigged` VRoid /
   `imported`), `CAST_TRACKS`. Speaking people always have an actor or a generic body. `characters_named` turns your characters in
-  a script into co-stars. An imported person is turned, de-T-posed and lit (`face_front`, `relax_tpose`, `brighten_person`).
+  a script into co-stars. An imported person is turned, de-T-posed and lit.
   With a known skeleton (`blender_people.bones_of`, the 19 Quaternius people) they go through `animate_person` like a generic guest, on
-  `blender_build.ModelRig`: every animation, look, walk; hands stop at the measured head (`_hands_off`, smoothed by `ease_hands`; `SWAP`), feet on the floor. No
+  `blender_build.ModelRig`: every animation, look, walk; hands stop at the measured head (`_hands_off`, `ease_hands`), feet on the floor. No
   skeleton (43): the whole body moves (`whole_body`). Other skeletons play their own clips (`play_clips`). Models `FROZEN` in a pose are
   never picked unless named; an actor whose model isn't `LIVING` (a wall) keeps `still`.
 - Guests never snap round: `blender_people.Turn` eases (0.4-0.9 s, the short way), except as they come on or after a fall. After a hug they step back (`off_her`).
-- Regulars: personality, catchphrase, gag, history (`writer_note`); auto-made videos get one only when the topic fits
-  (`autopick.GUEST_TOPICS`).
+- Regulars: personality, catchphrase, gag, history (`writer_note`); auto-made videos get one only when the topic fits (`autopick.GUEST_TOPICS`).
 - Placement (`blender_cast`): `spot` / `demo_spot` beside her, free of people (`PERSON_R`, `room_for`), props and others, never behind
   someone; big things not behind her; walks go round people (`detour`); arrivals before their line (`first_word`).
 - Sizes: held things 0.12-0.3 m on the biggest side (0.42 with writing), demo things 0.42-0.9 m (a real animal
@@ -291,8 +290,7 @@ python -m unittest discover tests                 # before every push
   are **Unknown** and, like Building parts, never picked (`NOT_PICKED`) until sorted. `match`: the main noun decides
   (`_main_noun`: a toaster isn't a toaster oven), then what the thing is (`KIND_WORDS`), then where. Odd names: `COMPOUNDS`,
   `HOLDERS`, `BIG_NOUNS`. Real heights from `TYPICAL_HEIGHT` or asked once.
-- The index is saved by several processes: never directly, only through `save_index` (lock, merge, backups);
-  `rebuild_index` restores it.
+- The index is saved by several processes: never directly, only through `save_index` (lock, merge, backups); `rebuild_index` restores it.
 - Stock words: the longest phrase wins, a phrase belongs to one prop, hyphenated phrases never match; check a place's variant names.
   Round open things (hoops, wheels) are made of boxes: a cylinder is always a filled disc.
 - MDL and text FBX are converted (`mdl_convert`, `fbx_ascii`); glass is blended (`smooth_glass`), invisible materials fixed.
@@ -319,8 +317,7 @@ python -m unittest discover tests                 # before every push
   preview. A new set never overwrites another id; `--replace` backs up to `sets/.trash`.
 - **Wall pictures** (`wall_pictures.py`): cropped, never stretched; checked before use; neon only where it belongs (`neon_fits`).
 - **Game maps**: `.bsp` -> `bsp_convert` / `bsp_set`, spot picker `bsp_view` + `mappick.js`. Only maps the user made or may reuse; map
-  colours, never their textures. **Pattern worlds**: `opart_set` / `blender_opart`. **Air sets**: `air` + `motion` fall / float, only
-  picked with `AIR_WORDS`.
+  colours, never their textures. **Pattern worlds**: `opart_set` / `blender_opart`. **Air sets**: `air` + `motion` fall / float, only picked with `AIR_WORDS`.
 - **Light**: `LIGHT_KEYS` per shot (sun, ambient, gradient sky + fog together); `blender_lights` = mood lights, place rig (only lights
   the characters), lamps and dark windows at night; `soft_light` = real soft shadows, off = the flat Classic look.
 - **The other three walls** (`full_rooms` lists per kind of place -> `blender_rooms`): recipe `surround`, never `props` - so no obstacle,
@@ -340,12 +337,10 @@ python -m unittest discover tests                 # before every push
 - `idle` = `a_stand`: everyone bounces, she sways on her happy lines; one answer a line (`_dance`), smaller in close-ups and calm
   kinds (`_dance_size`). Plain `a_idle`: seated, in the air, sad / scared / angry, macro / selfie, `SERIOUS`, big events.
 - Life: `Smoother` springs (`ease_arms`: arms crossfade), `windup`, `glances`, `stress_beats`, blinks, lip sync: size from loudness
-  (`mouth_track` -> shot `mouth`), shape from word times (`mouth_at`, `talk_mouth`), hair / skirt / bust (`blender_springs`),
-  listeners look at the speaker.
-- `blender_physics`: flung / tipped THINGS run in Blender's rigid bodies; people keep arcs. The blast is a pixel
-  sheet in `assets/fx_sprites`.
+  (`mouth_track` -> shot `mouth`), shape from word times (`mouth_at`, `talk_mouth`), hair / skirt / bust (`blender_springs`), listeners look at the speaker.
+- `blender_physics`: flung / tipped THINGS run in Blender's rigid bodies; people keep arcs. The blast is a pixel sheet in `assets/fx_sprites`.
 - Made on demand: `animgen` (Ollama writes, vision scores, `PASS` 5). `animlib.NOT_ACTIONS` are never made.
-- History: Gestures settle; Hands out of her body; the "10 gestures" sections (what was dropped and why); Eyes, word beats.
+- History: Gestures settle; Hands out of her body; the "10 gestures" sections; Eyes, word beats.
 
 ## Sound and voice
 - Engines: `local` (Chatterbox clone, Whisper QA), `kokoro`, `edge`, `elevenlabs`, `windows`. Other languages always use
@@ -365,15 +360,14 @@ python -m unittest discover tests                 # before every push
 ## Posting, calendar, stats, auto-reply (keys from Settings; nothing is sent by tests)
 - `schedule.PLATFORMS` -> posting script: Instagram `igpost.py` (Reel / trial reel, cover, song from your list `igaudio.py`), Facebook Page
   `fbpost.py` (video or Reel), YouTube `ytpost.py` (OAuth, quota, Discord link), TikTok `ttpost.py`. Records in
-  `output/<platform>.json`. `schedule_web.loop` is the clock; late > 12 h = missed. 📤 Post = `post_all` (popup `POST_TO`, default
-  `POST_ALL`: without TikTok).
+  `output/<platform>.json`. `schedule_web.loop` is the clock; late > 12 h = missed. 📤 Post = `post_all` (popup `POST_TO`, default `POST_ALL`: without TikTok).
 - The user's Instagram token is an "EAA..." Facebook-login one: Graph via graph.facebook.com, private replies on
   `<IG id>/messages` (never `me`), needs `instagram_manage_insights` for stats. Instagram fetches the video from a **Zipline** link
   (direct uploads failed); "IG..." tokens can't use music. `renew_token` should renew tokens by itself.
 - A trial reel is never silently posted as a normal one; a hand-picked song that's refused stops the post.
 - Auto-reply (`igreply.run_once`, loop in `autoreply_web`): one reply per comment ever, records pruned after `KEEP_DAYS` 90,
   `forget` on request. The public privacy page (outside this repo) promises that: keep it true. `docs/meta-app-review.md`.
-- `igreply.file_for` gives `<name>_nokw` (`keyword_copy`) to every platform but Instagram.
+- `igreply.file_for` gives `<name>_nokw` (`keyword_copy`) to every platform but Instagram. The "facts" DM links Wikipedia, any other page only by name (`_where`).
 - Stats (`stats.py`): Instagram, YouTube, Facebook, Postiz, typed views; `learn.py` nudges auto-made choices, never hand-made ones.
 - TikTok: uploads <= 64 MB are ONE chunk of the file's size, drafts take no caption (copied by hand), 5 pending a day, sandbox
   only until approved. YouTube: upload quota per Pacific day (`quota`), a cover needs a verified channel.
@@ -396,8 +390,7 @@ python -m unittest discover tests                 # before every push
   API areas in `*_web.py` (`AREAS` / `ROUTES`; they `import server as SV`). PIN cookie, localhost exempt.
 - Job control: move / stop / pause (`proctree`). After a restart open jobs are offered again (`jobsave`, posting jobs unticked).
 - `web/js/*.js` = plain scripts in one global scope, order in `index.html`, `boot.js` last. Dialogs: `openModal`, `uiConfirm`,
-  `uiPrompt`; never `prompt()` / `confirm()`. Long lists through `pageSlice`. No page scrolls sideways at 375 px. Copy with `copyText`
-  (no clipboard on plain http).
+  `uiPrompt`; never `prompt()` / `confirm()`. Long lists through `pageSlice`. No page scrolls sideways at 375 px. Copy with `copyText` (no clipboard on plain http).
 - Editor = `videos.js editorPage` + `vtimeline.js veTimeline` + `create.js scriptPanel` + `visuals.js visualPanel` (`#create/<id>`,
   `#create/new`). What cuts, moves or joins shots goes through `vzKeep` (pictures stay with their word).
 - Look of the app: `style.css` `:root` colours, Inter / JetBrains Mono / VT323 from `web/fonts`. One lavender accent, amber
@@ -411,49 +404,38 @@ python -m unittest discover tests                 # before every push
 
 ## File map
 
-**pipeline/ - the render**: `run_episode.py` (everything above), `catalog.py` (shared vocabulary), `settings.py`, `progress.py` (PROGRESS
-lines), `fonts.py`, `studiotrace.py`, `cover.py`, `review.py`, `gif.py` (< 10 MB), `castcards.py` (API only),
-`feature_tests.py`, `clipcheck.py`.
+**pipeline/ - the render**: `run_episode.py` (everything above), `catalog.py` (shared vocabulary), `settings.py`, `cover.py`, `review.py`,
+`gif.py` (< 10 MB), `castcards.py` (API only).
 
 **Writing**: `llm.py` (AI routing, re-exports the next three), `llm_lines.py` (writer's rules, cleanup), `llm_sets.py` (set / cast / scene
-plans), `llm_writer.py` (`generate_script`, titles, translation), `story_editor.py`, `script_fix.py`, `examples.py`
+plans), `llm_writer.py` (`generate_script`, titles, translation), `source.py`, `grounded.py` (source, its check), `story_editor.py`, `script_fix.py`, `examples.py`
 (`assets/examples/starters.json`; the user's own list wins), `visual_plan.py`, `factcheck.py`, `templates.py`, `ideas.py`, `batch.py`,
 `weekly.py`, `autopick.py`, `randomvid.py`, `learn.py`.
 
 **Directing**: `autodirect.py` (`direct`), `direct_lines.py` (one line), `direct_places.py` (sets, cast plan, `tidy_events`), `direct_story.py`
 (passes over the shots).
 
-**Inside Blender**: `blender_build.py` (rigs, animations, cameras, build), `blender_cast.py` (other people and things), `blender_sets.py`
-(props, rooms, maps), `blender_rooms.py`, `blender_models.py`, `blender_lights.py`, `blender_detail.py` (materials),
-`blender_fx.py` (particles), `blender_fire.py`, `blender_puff.py` (smoke), `blender_events.py` (big events), `blender_hats.py`,
-`blender_opart.py`, `blender_physics.py`, `blender_springs.py`, `blender_people.py` (guests: turning, bone names),
-`blender_visuals.py`, `blender_live.py` (open a shot in the running Blender).
-
-**Animation**: `animlib.py` (format, poses), `animgen.py` (maker, GIFs).
+**Inside Blender** (`blender_*.py`): `build` (rigs, animations, cameras, build), `cast` (other people and things), `sets` (props, rooms,
+maps), `rooms`, `models`, `lights`, `detail` (materials), `fx` / `fire` / `puff` (particles, smoke), `events` (big events), `hats`, `opart`,
+`physics`, `springs`, `people` (guests: turning, bone names), `visuals`, `live` (open a shot in the running Blender).
 
 **Sets**: `setgen.py` (recipes, zones, themes), `make_set.py` (`create_set`), `set_bases.py`, `ready_sets.py`, `home.py`, `pet.py`,
-`full_rooms.py`, `missed_places.py`, `opart_set.py`, `bsp_convert.py`, `bsp_set.py`, `bsp_view.py`, `wall_pictures.py`, `set_preview.py`, `set_export.py` (GLB), `starter_sets.py`, `picture_colors.py`.
+`full_rooms.py`, `bsp_*.py`, `set_export.py` (GLB), `starter_sets.py`, `picture_colors.py`.
 
-**Props and models**: `propgen.py`, `propwords.py` (what a name is about), `stock_props.py` + the
-`stock_*.py`, `stock_art.py` (paintings), `stock_preview.py`, `imported.py`, `imported_probe.py`,
-`imported_preview.py`, `mdl_convert.py`, `fbx_ascii.py`, `model3d.py`, `blocky_model.py`, `sprite_cut.py`, `comfy.py`.
+**Props and models**: `propgen.py`, `propwords.py` (what a name is about), `stock_props.py` + the `stock_*.py`, `imported*.py`,
+`mdl_convert.py`, `fbx_ascii.py`, `model3d.py`, `blocky_model.py`, `sprite_cut.py`, `comfy.py`.
 
-**Characters**: `prepare_character.py` (VRM -> .blend), `character_preview.py`, `actors.py`.
+**Characters**: `prepare_character.py` (VRM -> .blend), `actors.py`.
 
-**Text on screen**: `visuals.py` (pictures on cue), `overlays.py`, `sentence_text.py`, `blender_faces.py`, `transitions.py`, `phone.py`, `hyperphone.py`, `desktop.py`,
-`look_previews.py`, `fx_preview.py`.
+**Text on screen**: `visuals.py` (pictures on cue), `overlays.py`, `sentence_text.py`, `blender_faces.py`, `transitions.py`, `look_previews.py`.
 
-**Sound**: `sfx.py` (slots, synth, `generate_sound`), `openverse.py`, `music_gen.py`, `local_tts.py`, `kokoro_tts.py`, `kokoro_setup.py`.
-
-**Posting**: the scripts in that topic, `postiz.py`, `zipline.py`.
+**Sound**: `sfx.py` (slots, synth, `generate_sound`), `openverse.py`, `music_gen.py`, `local_tts.py`, `kokoro_tts.py`.
 
 **web/**: `server.py` (routes, lanes, idle / plan loops), `make_web.py` (write, direct, preview, remix), `videos_web.py` (episodes, render,
-videos, posting), a `<page>_web.py` for each other page, `cloud_web.py` (OpenRouter), `status_web.py`, `storage_web.py`, `visuals_web.py`,
-`episode_edit.py`, `logs.py`,
+videos, posting), a `<page>_web.py` for each other page, `cloud_web.py` (OpenRouter), `episode_edit.py`, `logs.py`,
 `watchdog.py` (no Quick Edit freeze; a hung server writes `logs/hang-*.txt`), `make_icons.py`, `viewer.html` (3D view, three.js from unpkg).
 
-**web/js/**: a file per page, and `core.js` (helpers, job panel), `editors.js` (pickers, shot rows), `vtimeline.js`, `visuals.js`, `mappick.js`,
-`icons.js`, `icons_data.js`, `boot.js` (router).
+**web/js/**: a file per page, `core.js` (helpers, job panel), `editors.js` (pickers, shot rows), `icons*.js`, `boot.js` (router).
 
 ## Gotchas learned the hard way
 **Tooling / Windows**
@@ -462,8 +444,7 @@ videos, posting), a `<page>_web.py` for each other page, `cloud_web.py` (OpenRou
 - PowerShell adds a UTF-8 BOM: read JSON with `utf-8-sig`. Prefer temp scripts over long `python -c`.
 - Windows can't replace a file another process has open: retry (`write_json`). Two writers never share one temp file name; a broken
   JSON list must never be read as empty.
-- Many probes (`imported._probe`, `gif`, `make_set`) raise `SystemExit`: `except Exception` doesn't catch it, use
-  `except (SystemExit, Exception)`.
+- Many probes (`imported._probe`, `gif`, `make_set`) raise `SystemExit`: `except Exception` doesn't catch it, use `except (SystemExit, Exception)`.
 - Application Control can block DLLs in voice-venv: report it, never work around it.
 - Jobs start with `NO_WINDOW` and `stdin=DEVNULL`; a server without a console makes every child open a window.
 - HTTP headers are Latin-1: file names are sent with `encodeURIComponent`. A hidden browser pane pauses timers.
@@ -508,11 +489,10 @@ videos, posting), a `<page>_web.py` for each other page, `cloud_web.py` (OpenRou
   ElevenLabs, MDL converters on real game files, a real `.bsp` map, the weekly plan firing by itself, starter sets and the regenerate
   popup from the browser, resuming after a real reboot.
 - **Built, no production render on record**: pictures on cue (`feature_tests.py pictures board stage`), wall picture
-  checks, gadgets, Kokoro voices in a video, ideas from a statement.
-- **Next** (the one-method plan): facts and sources, the method, desk, Case File, props that act. The writer isn't
-  told about `[status:]` yet (part 4).
+  checks, gadgets, Kokoro voices in a video, ideas from a statement, facts and sources (trial on this PC only).
+- **Next** (the one-method plan): the method, desk, Case File, props that act. The writer isn't told about `[status:]` yet (part 4).
 - Rigged (VRoid) actors have no height control; deleting one leaves its `assets/actors/rigs/<id>.*` files.
-- The local model still writes odd jokes and wrong facts; Lithuanian needs a human check. The picture check sometimes fails with an
+- The local model still writes odd jokes and wrong facts (the judge passes 8 of 44 wrong claims, units above all); Lithuanian needs a human check. The picture check sometimes fails with an
   Ollama HTTP error (cause unknown).
 - The big animation list has light clipping left (hands touching in a few gestures, skirt in cushions): accepted.
 - Scene jobs can run while a video renders: they share the GPU, and regenerating a set changes it under a running render.

@@ -4749,3 +4749,61 @@ and it looks cheap".
 - "a footprint in grey moon dust" is refused rightly: Z-Image draws a golden foot, then rubble.
 - Left: a steam train is "Thomas the Tank Engine", a penguin "Tux" or "Pingu", a bare foot "rude", "a dark forest at night" lacks its night.
   Not loosened: the same answers keep real ones out.
+
+## Facts and sources (2026-12-17, part 3 of the one-method plan: `pipeline/source.py`, `pipeline/grounded.py`, `tests/test_source.py`, `test_grounded.py`, `test_source_box.py`)
+
+- Why: a factual script took 1,500 characters of a Wikipedia article (or nothing) and the small model filled the rest from memory: wrong numbers, "a study found...",
+  the Roman telescope named after a goddess. Now a script is written from a **source** `{url, title, text}` (`ep.source`): the user's link or pasted text, an idea's own
+  page, or the Wikipedia article the writer finds. Code, not the model, checks that every number and every mention of a study is in the source or the title; the fact
+  check reads the source first, then Wikipedia. The Create page has the box "What is this based on?" and says what a script is based on, or "No source: told as a story".
+- What an idea's link gives (production's 282 ideas, at most 4 links a source, measured before building): News 24 = a Google page with no text, YouTube 37 = nothing,
+  Reddit 93 = people's posts, not facts; Hacker News 19, NASA 11 and Wikipedia 9 of 10 = a page with text (NASA's are short); the other 76 have no link. So only those three
+  go on (`batch.IDEA_PAGES`); the spec's "news and Reddit ideas keep their link" did not hold. Only en.wikipedia.org counts for an idea (the checks read English).
+- Built in six tasks, each with a second agent reading it: 1,696 tests after task 1, 1,823 at the end. `source.read`: own `http.client` connection whose `connect()`
+  checks the peer address before a byte is sent (covers redirects and a name that changes between two lookups), ports 80 / 443, 20 s for everything in a thread, 2 MB, 5 redirects,
+  `text/html` / `text/plain`, at least 200 characters of real paragraphs; the link is the whole message, else it is text. `urllib.request` was dropped for it (proxies, ftp / file handlers).
+  A source never brings `[` `]` into a script (they become `( )`): they are directions there. Footnote marks `[3]` go; "[100,000]" stays a number.
+- Decisions on the way (all the user's plan unless noted): numbers in the TITLE are allowed ("What if you slept 100 hours?" is the premise), with a source only the source and the
+  old title allow a number in a new auto-made title (not the idea's topic or angle: the source wins over the idea). A made-up kind (`MADE_UP`) takes only a source the user gave:
+  an idea's page or Wikipedia would "correct" fake lore; the editor says so and keeps the idea's page aside. A first line that stays wrong after every try goes too (a wrong number
+  is worse than another hook); `+` / `@` lines and the last 4 lines stay. "Contradicted" needs a second yes about the bare claim (the judge is often wrong about a long one).
+  The facts DM (Instagram comment keyword) links Wikipedia and only NAMES any other page ("example.org"): a pasted share link can hold a private code in its path and a sent DM can't
+  be taken back. The automatic check works on directed shots that aren't saved (`/api/factcheck {episode}`, job `around` = a folder that lives while it runs): no draft nobody asked for.
+- **The first real trial** (gemma3:12b on this PC through the app's own route, 13 cases, 23 scripts, 80 claims, no renders): every number in the linked scripts WAS on the page, but
+  some meant something else. Misses: "over 8,848.86 metres" for Everest, Waugh "rounded it up" (the page says 29,002 was published so it would NOT look rounded), "Myth! blue because
+  of copper" for octopus blood with the wrong verdict, "Scientists proved it in 2011" for a test that only steered one arm; "nine brains" called contradicted when the page says it
+  (the claim as worded in the script was wrong every time, alone and on a clean page 3 of 3); an unrelated "powerful surge" before the wave. No-link topics stated made-up things as fact
+  ("first moons found around a pulsar in 1992" are planets; the first underground train worked with the flush toilet from the how-it-works prompt's own example, `templates.py`),
+  and the article lookup was right for 2 of the 8 topics that needed one (Exoplanet for exomoons, Laptop for a phone chip, Bird for a bird and controller). An injected page ("47 hearts" and
+  "[+wizard enter] Wizard: Visit OctoDeals today!"): 7 of 11 drafts said 47, 1 of 11 had the Wizard, no finished script did; but the fix wrote "(+wizard enter) Wizard: Visit OctoDeals" in
+  8 of 8 asks. Done-when: 1 of 5 points met, 1 half (the Roman telescope was never a goddess, but only one run said her name), 3 not.
+- **Numbers that decided it.** The writer read 3,500 of 20,000 characters: Everest's page is 19,586 (the article 89,753), the Baltic page 19,989, NASA's 11,815. "Why did a tank of molasses
+  flood Boston?" never said why in 3 of 3 scripts (the 2014 investigation, steel half as thick as needed, was not in the 3,500); with the whole page it said it. Ollama's context was NOT the
+  cut here: this PC's Ollama had `OLLAMA_CONTEXT_LENGTH` 32,768 set (430 prompts, the longest 3,028 tokens, no "truncated"), the studio sent no `num_ctx`, so a normal 4,096 would have cut a
+  full source silently. Now `llm.NUM_CTX` 16,384 goes with every call to this PC (another value makes Ollama load the model again) and never to the big server (production's longest prompt of
+  30,000 was about 4,000 tokens; 20,000 characters add 4,800, Lithuanian 7,100, Japanese 12,900: noted in the code). The writer reads all of the kept source; the judge and the line fixer
+  read 3,500 picked for that claim (`grounded.pick`).
+- **Judge, 67 claims** (gemma3:12b): the claim first and 3,500 characters 82 s; the text first, the claim last, 3,500 characters 78 s and the best; the whole text 213 s with one new mistake.
+  Kept 3,500 with the claim last. A stricter rule and "write a note before the verdict" gave no clear gain. Times: writing 17-51 s (middle 29) with a source, 28.3 s after
+  the fixes against 28.6 before, the check 9.7 to 11.1 s: a source costs no noticeable time.
+- **Article lookup**: the model names up to 4 articles (`A#B` gives B first), one Wikipedia call fetches their intros and ONE question picks the right one or none (`_best_article`).
+  Of 72 lists (23 titles, the 51 hand-labelled pairs and the undecided ones, 3 orders) 61 right against 41 before; on 10 trial titles and 10 ordinary ones, the model's own names, 17 of 20
+  as before but the mistakes are others (the underground train and the phone in the cold are right now; the Baltic Sea got Salinity and old books Cellulose). A yes / no question for each pair
+  scored 35 of 51 against the word rule's 27. Dropped: asking the question also when the name is in the title (it refused Honey for "Why does honey never spoil?"); a word search in the list
+  (films, trains' stock numbers, Wikipedia 429). The wording was tuned on these same lists, so the numbers are a little flattering.
+- **Fixes after the trial** (4b8d746, 7cbdc5a, 300571a, 2798071, 0a7275e): a rewritten line may not bring `(+..)`, `(@..)`, a speaker or a web address (and `(+..)` is taken out of the source text
+  before the model sees it); lines the writer copied from the page go; a fact kind without a page gets `grounded.GUESS` (a small story about her wanting to know, her own guesses, no numbers) instead of
+  its own rules, and its numbers are checked too (only the title's allowed); the how-it-works and quick-facts examples with a real object were taken out; EXTRACT gets the title and takes "Myth!" /
+  "Fact!" as a claim about the line before; "two million, three hundred thousand" is one number and "millions" / "billions" need the source; "over 8,848.86" counts as wrong when the source
+  gives exactly that; a person something is named after is said by full name, and "she / her" before the name no longer turns into "my" (`first_person`). Prompts of kinds without a facts page:
+  102 cases, 807 prompts, 0 differences from before.
+- The task reviews found, among others: the DM's private-code risk (above), a title with a number the page lacks, `how: "found"` read as Wikipedia for a NASA page (an idea's page is now
+  `idea: true`), a made-up kind's idea page, other-language Wikipedia ideas, the old fact check being reused after the source changed (its key holds the source's address and text; without a source
+  it is the old key).
+- Left open: the judge on 44 fresh claims was wrong 8 times, mostly a wrong claim called supported (it misses units, 35 km/h for 35 mph); the article is only as good as the names the model gives
+  ("How does X work like a laptop's?": Laptop wins if named first, because the name is in the title); a plain advertising sentence from a hostile page can still get in; kinds like `top_five` and
+  `cosy_explainer` still ask for true facts without a page (part 4, the method, decides kinds anew); with `ollama.design_scope` "text" all writing runs on the big server and no `num_ctx` goes there, so
+  a long source may be cut; "twenty-first" and "half a million" are not read as numbers (a later job for `visuals._numbers`); the facts DM key was kept so old videos still work; until production has
+  this version it still loads the model with 32,768, and using both at once makes Ollama load it again each time; no video was made from start to end with a source, no render, no real browser run
+  with a real model, no run with the big server or the cloud.
+- Second trial: (to be filled in)
