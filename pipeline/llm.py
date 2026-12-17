@@ -437,7 +437,10 @@ def _chat_routed(url, payload, has_images=False):
             print(f"[ai] big text server {rem[0]} failed ({exc.__class__.__name__}: {str(exc)[:80]}) - "
                   f"using {url} for the next {(REMOTE_SLOW_SKIP if slow else REMOTE_RETRY) // 60} min")
             fell = f"big server failed: {exc.__class__.__name__}: {str(exc)[:120]}"
-    _note_route("this PC's Ollama" if "127.0.0.1" in url or "localhost" in url else url, payload.get("model"), fell)
+    here = "127.0.0.1" in url or "localhost" in url
+    _note_route("this PC's Ollama" if here else url, payload.get("model"), fell)
+    if here:
+        payload = {**payload, "options": {**(payload.get("options") or {}), "num_ctx": NUM_CTX}}
     return _chat_once(url, payload, timeout=_LIMIT.get())
 
 
@@ -450,6 +453,11 @@ REMOTE_SLOW_SKIP = 1800    # after a too-slow answer the big server is left alon
 # so every other AI step (titles, scripts, sets) waited behind it and timed out too. The longest real answers (a set
 # design, a prop) stay well under this; at ~57 tokens/s it ends a runaway after ~70 s.
 MAX_TOKENS = 4096
+# What this PC's Ollama keeps in mind (tokens): without it an unset Ollama reads 4,096 and cuts the rest away silently. The
+# same for every call: another value loads the model again. Measured 2026-12-17: the longest prompt of 30,000 in the logs
+# was about 4,000 tokens, a source of 20,000 characters adds 4,800 (Russian 4,800, Lithuanian 7,100), the answer is MAX_TOKENS.
+# shortcut: 20,000 characters of Japanese are 12,900 tokens and fill it nearly alone, raise it when such pages are used.
+NUM_CTX = 16384
 
 
 def _options(temperature, max_tokens):
