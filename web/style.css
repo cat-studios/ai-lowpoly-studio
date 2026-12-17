@@ -523,6 +523,9 @@ input[type=password] { width: 100%; background: var(--panel2); border: 1px solid
 .sp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .sp textarea { width: 100%; font-family: inherit; }
 .sp .btns { margin: 0; }
+.sp [hidden] { display: none; }
+.sp-source { min-height: 32px; overflow-wrap: anywhere; }      /* keeps its place: ✨ Write must not move away under a click */
+.sp-source p { margin: 0 0 4px; }
 .sp-facts { text-align: left; margin: 4px 0; padding-left: 18px; }
 @media (max-width: 760px) { .ve-page .vt-mon { height: 30vh; } .ve-pagehead .ve-title { font-size: 17px; } }
 

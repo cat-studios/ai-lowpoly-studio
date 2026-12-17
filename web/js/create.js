@@ -14,6 +14,9 @@ const episodeId = (title) => ((title || "episode").toLowerCase().replace(/[^a-z0
   + "_" + Date.now().toString(36).slice(-5);
 const FACT_KINDS = new Set(["quick_facts", "myth_or_fact", "how_it_works", "deep_theory"]);   // factcheck.TEMPLATES
 
+// an idea's own page, when it's a kind of page with facts on it; the others' links are posts, videos or empty pages
+const ideaPage = (it) => (["nasa", "hackernews", "wikipedia"].includes(it.source) && it.url) || "";
+
 // Pressed buttons used to throw a burst of stars; some pages still call this, it does nothing now (unslop, 2026-12-08)
 function sparkle() {}
 
@@ -75,13 +78,15 @@ async function openEpisodePicker() {
   });
 }
 
-/* ---- ✍ Script panel: o = {ep, root, isNew, save, id(), redraw, undoPoint, directed, topic} */
+/* ---- ✍ Script panel: o = {ep, root, isNew, save, id(), redraw, undoPoint, directed, topic, link} */
 const SP_LEN = { short: ["Short", "about 20 s", 4, 5], medium: ["Medium", "the kind's usual length"], long: ["Long", "about a minute", 10, 13] };
 const SP_PLACES = { auto: "Let the AI decide", stay: "One place", move: "A little journey (1-3 places)" };
 function scriptPanel(o) {
   const ep = o.ep;
   const S = { autoKind: !ep.template, kindWhy: "", topic: o.topic || "", length: "medium", tone: "", places: "auto",
-    note: "", regulars: [], regs: null, facts: null, fix: "" };
+    note: "", regulars: [], regs: null, facts: null, fix: "",
+    check: null,                     // the fact check whose answer is still wanted
+    given: "", read: "", reading: null, readError: "", readNote: "", turn: 0, ideaUrl: "" };      // the box "What is this based on?"
   const tpls = () => META.catalog.templates || [];
   const tpl = () => tpls().find((t) => t.id === ep.template) || {};
   const opts = (pairs, cur) => pairs.map(([v, l]) => `<option value="${esc(v)}" ${String(v) === String(cur) ? "selected" : ""}>${esc(l)}</option>`).join("");
@@ -89,19 +94,87 @@ function scriptPanel(o) {
   const titleBox = () => $("#ve-title", o.root);
   const setTitle = (t) => { ep.title = t; if (titleBox()) titleBox().value = t; };
 
+  // 📎 ep.source = {url, title, text, how}. how: "new" = yours, the script isn't written from it yet; "old" = the script was
+  // written from an earlier one (no text: that one was removed); "found" = Wikipedia, found by the writer, never in the box;
+  // none = yours, the script is written from it. null = the script was written without a source.
+  const source = () => (ep.source && typeof ep.source.text === "string" ? ep.source : null);
+  const yours = () => (source()?.text && source().how !== "found" ? source() : null);
+  const checkable = () => FACT_KINDS.has(ep.template) || !!source()?.text;        // = factcheck.applies
+  let known;                         // ep.source as this panel left it
+  const setSource = (v) => { if (v === undefined) delete ep.source; else ep.source = v; known = ep.source; };
+  const fillBox = () => { known = ep.source; S.given = String(yours()?.url || yours()?.text || ""); S.read = S.given.trim(); };
+  fillBox();
+  const webLink = (url, label) => (/^https?:\/\//i.test(url || "") ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(label)} ↗</a>` : "");
+  const sourceHtml = () => {
+    const s = source(), script = (ep.script || "").trim();
+    const x = '<button class="ghost small-btn" data-sp="nosource" title="Remove it" aria-label="Remove it">✕</button>';
+    const see = '<button class="small-btn" data-sp="seesource">See the text</button>';
+    if (S.reading) return `<p class="muted small">${/\s/.test(S.read) ? "Reading your text…" : "Reading the page…"}</p>`;
+    if (S.readError) return `<p class="small"><span class="warn-text">✗ ${esc(S.readError)}</span> ${x}</p>`;
+    let line = S.readNote && `<p class="muted small">${esc(S.readNote)}</p>`;
+    if (s?.how === "found") line = `<p class="small">✓ The script is based on ${webLink(s.url, `Wikipedia: ${s.title}`) || "Wikipedia"} ${see}</p>`;
+    else if (s?.text) {
+      let host = "";
+      try { host = new URL(s.url).hostname.replace(/^www\./, ""); } catch { /* pasted text */ }
+      const name = !s.url ? "your text" : s.title ? `“${s.title}” (${host})` : host;
+      line = `<p class="small">✓ ${s.how || !script ? "Read:" : "The script is based on"} ${esc(name)} ${see} ${x}</p>`;
+    } else if (ep.source === null && script) line += '<p class="muted small">No source: told as a story</p>';
+    return line + (s?.how === "old" && script
+      ? `<p class="small">The script was written from the old source. Write it again to ${s.text ? "use this one" : "leave it out"}.</p>` : "");
+  };
+  const paint = (sel, html) => { const el = $(sel, o.root); if (el) el.innerHTML = html; };     // (a redraw would take the focus away)
+  const paintSource = () => {
+    paint("[data-sp-source]", sourceHtml());
+    paint("#sp-facts", factsHtml());
+    const box = $('[data-sp="source"]', o.root), b = $('[data-sp="facts"]', o.root);
+    if (box && box.value !== S.given) box.value = S.given;
+    if (b) b.hidden = !checkable();
+  };
+  // what's in the box is the source from now on ("" = none); an answer for something older is dropped
+  const readSource = (given) => {
+    const s = source();
+    S.given = given; S.read = given.trim(); S.turn++;
+    S.reading = null; S.readError = S.readNote = ""; S.facts = S.check = null;
+    setSource(s && s.how !== "new" ? { url: "", title: "", text: "", how: "old" } : undefined);
+    if (S.read) {
+      const run = S.reading = api("POST", "/api/ai/source", { given })
+        .catch(() => ({ error: "That couldn't be read just now. Try again, or paste the text." })).then((r) => {
+          if (S.reading !== run) return;
+          S.reading = null;
+          if (!r.error) setSource({ ...r, how: source() ? "old" : "new" });
+          else if (S.read !== S.ideaUrl) S.readError = r.error;
+          else { S.given = S.read = ""; S.readNote = "The idea's own page couldn't be read, so it isn't used."; }
+          paintSource();
+        });
+    }
+    paintSource();
+  };
+  const settled = async (retry) => {          // the box is read; retry: a page that failed is tried once more
+    if (S.given.trim() !== S.read || (retry && S.readError)) readSource(S.given);
+    while (S.reading) await S.reading;
+  };
+  const useIdeaPage = (url) => {              // your own link or text stays; another idea's page goes
+    if (S.read && S.read !== S.ideaUrl) return;
+    S.ideaUrl = url;
+    if (S.read !== url) readSource(url);
+  };
+
   const factsHtml = () => {
     const r = S.facts;
     if (!r) return "";
+    if (r.status === "running") return '<p class="muted small">🔎 Checking the facts…</p>';
+    if (r.status === "off") return '<p class="muted small">The facts couldn\'t be checked this time. 🔎 Check facts tries again.</p>';
     if (r.status !== "done") return `<p class="muted small">The check couldn't run: ${esc(r.error || r.status)}</p>`;
     if (!r.claims.length) return '<p class="muted small">No checkable facts in this script.</p>';
     const bad = r.claims.filter((c) => c.verdict === "contradicted").length;
     const icon = { supported: "✅", contradicted: "❌", unknown: "❔" };
     return `<p class="small"><b>${bad ? `❌ ${bad} may be wrong` : "✅ Nothing contradicted"}</b> - ${r.claims.length} checked.</p>
       ${r.fixed ? `<button data-sp="usefix" class="small-btn primary">✏ Use the fixed lines (${r.fixed})</button>` : ""}
-      <ul class="small sp-facts">${r.claims.map((c) => `<li>${icon[c.verdict] || "❔"} ${esc(c.claim)}${c.note ? `<div class="muted">${esc(c.note)}</div>` : ""}${c.source ? ` <a href="${esc(c.source)}" target="_blank" rel="noopener">source ↗</a>` : ""}</li>`).join("")}</ul>`;
+      <ul class="small sp-facts">${r.claims.map((c) => `<li>${icon[c.verdict] || "❔"} ${esc(c.claim)}${c.note ? `<div class="muted">${esc(c.note)}</div>` : ""} ${c.from === "yours" && !c.source ? '<span class="muted">checked against your text</span>' : webLink(c.source, "source")}</li>`).join("")}</ul>`;
   };
 
   const html = () => {
+    if (ep.source !== known) { fillBox(); S.turn++; S.reading = S.facts = S.check = null; S.readError = S.readNote = ""; }      // ↩ Undo
     const cat = META.catalog, others = META.characters.filter((c) => c !== star());
     const kinds = [["", "✨ Auto - picked from the title"], ...tpls().map((t) => [t.id, `${t.icon || ""} ${t.name}`])];
     return `<div class="sp">
@@ -118,6 +191,9 @@ function scriptPanel(o) {
         <label class="sp-l">Length <select data-sp="length">${opts(Object.entries(SP_LEN).map(([k, v]) => [k, `${v[0]} - ${v[1]}`]), S.length)}</select></label>
         <label class="sp-l">Places <select data-sp="places">${opts(Object.entries(SP_PLACES), S.places)}</select></label>
         <label class="sp-l">Vibe <select data-sp="tone">${opts([["", `The kind's own (${tpl().tone || "funny"})`], ...TONES.map((t) => [t, t])], S.tone)}</select></label></div>
+      <label class="sp-l"><span>What is this based on? <span class="muted small">- a link or text, or leave it empty</span></span>
+        <textarea data-sp="source" rows="2" placeholder="https://...">${esc(S.given)}</textarea></label>
+      <div class="sp-source" data-sp-source aria-live="polite">${sourceHtml()}</div>
       <label class="sp-l">Anything the AI should know? <input type="text" data-sp="note" placeholder="e.g. she's afraid of cucumbers" value="${esc(S.note)}"></label>
       <label class="check"><input type="checkbox" data-sp="brainrot" ${brainrotOn() ? "checked" : ""}> 🧠 Brain rot mode - slang, faster cuts, one word per caption</label>
       <div class="btns"><button data-sp="write" class="primary">✨ Write the script</button></div>
@@ -138,7 +214,7 @@ function scriptPanel(o) {
         <b>Effects:</b> ${Object.keys(cat.particles || {}).map((c) => `<code>${c}</code>`).join(" ")}<br>
         <b>Others:</b> <code>[+mom enter]</code> <code>[+car crash_in from_left]</code> - ${Object.keys(cat.cast_verbs || {}).map((c) => `<code>${c}</code>`).join(" ")}</div></details>
       <div class="btns"><button data-sp="direct" class="primary">🎬 Direct it - make the shots</button>
-        ${FACT_KINDS.has(ep.template) ? '<button data-sp="facts">🔎 Check facts</button>' : ""}</div>
+        <button data-sp="facts" ${checkable() ? "" : "hidden"}>🔎 Check facts</button></div>
       ${ep.shots.length ? `<p class="muted small">Directing again replaces the ${ep.shots.length} shots - ↩ Undo brings them back.</p>` : ""}
       <div class="inline-job" id="sp-job"></div><div id="sp-facts">${factsHtml()}</div></div>`;
   };
@@ -170,26 +246,52 @@ function scriptPanel(o) {
     if (Object.keys(cast).length) ep.cast = cast; else delete ep.cast;
     if (brainrotOn()) ep.brainrot = true; else delete ep.brainrot;
     o.directed();
+    autoCheck();
     toast(`${ep.shots.length} shots - 👀 Storyboard for a quick look, 🎬 Render when it's right${lost ? `. ${lost} picture${lost === 1 ? "" : "s"} left out: the line changed` : ""}`);
   };
+  // a directed video that states facts is checked by itself, in the background: the shots as they are now, nothing is saved
+  const autoCheck = async () => {
+    S.facts = S.check = null;
+    await settled();
+    const run = S.check = {};
+    if (!checkable() || META.settings.facts?.check === false) return;
+    const show = (r) => { if (S.check === run) { S.facts = r; paint("#sp-facts", factsHtml()); } };
+    show({ status: "running" });
+    const off = () => show({ status: "off" });
+    try {
+      const job = await api("POST", "/api/factcheck", { fix: true, episode: { title: ep.title, template: ep.template, script: ep.script,
+        source: ep.source, shots: ep.shots.map(({ line, line_src }) => ({ line, line_src })) } });
+      watchJob(job, null, (j) => (j.status === "done" && j.result?.status === "done" ? show(j.result) : off()), off);
+    } catch { off(); }
+  };
   const act = {
-    noidea: async () => { S.topic = ""; delete ep.idea; o.redraw(); },
+    noidea: async () => { S.topic = ""; delete ep.idea; useIdeaPage(""); o.redraw(); },
+    nosource: async () => readSource(""),
+    seesource: async () => openModal({ title: source().title || "Your text", wide: true,
+      body: `<div class="lg-block"><pre data-noicon>${esc(source().text)}</pre></div>`, buttons: [{ label: "Close", value: null }] }),
     write: async (b) => {
       if (!needTitle()) return;
+      await busy(b, "Reading…", () => settled(true));
+      if (S.readError) return toast(S.readError, true);
       if ((ep.script || "").trim() && !(await uiConfirm("Write a new script? The one in the box is replaced.", { title: "New script", ok: "✨ Write a new one" }))) return;
       await busy(b, "✨ Writing… (about half a minute)", async () => {
+        const turn = S.turn, { how, ...mine } = yours() || {}, sent = mine.text ? mine : null;
         await kindFromTitle();
         const t = tpl(), L = SP_LEN[S.length], [lo, hi] = L[2] ? L.slice(2) : (t.lines || [6, 8]);
         const r = await api("POST", "/api/ai/script", { title: ep.title, set: "auto", scene_policy: "reuse", character: ep.character || "",
           model: CS.model, lines: lo + Math.floor(Math.random() * (hi - lo + 1)), tone: S.tone || t.tone || "funny",
           extra: [S.topic && `The video's angle: ${S.topic}.`, S.note].filter(Boolean).join(" "),   // the idea it came from
-          co_stars: ep.co_stars || [], regulars: S.regulars, template: ep.template, scenes: S.places, brainrot: brainrotOn(),
+          co_stars: ep.co_stars || [], regulars: S.regulars, template: ep.template, scenes: S.places, brainrot: brainrotOn(), source: sent,
           cta: ep.cta ? { word: ep.cta.word, gift: ep.cta.gift, message: ep.cta.message } : null });
         ep.script = r.script;
+        const now = source();                // what it was really written from; another one given meanwhile stays
+        if (S.turn === turn) setSource(r.source ? { ...r.source, ...(sent && sent.url === r.source.url ? {} : { how: "found" }) } : null);
+        else if (r.source) setSource({ url: "", title: "", text: "", ...now, how: "old" });
+        else setSource(now?.text ? { ...now, how: "new" } : undefined);
         if (r.set) ep.set = r.set;
         if (r.hook_style) ep.hook_style = r.hook_style;              // the opening the writer was asked for (📊 Stats)
         if (r.cta && ep.cta) ep.cta.word = r.cta.word;
-        S.facts = null; o.redraw();
+        S.facts = S.check = null; S.readNote = ""; o.redraw();
       });
     },
     direct: async (b) => {
@@ -206,7 +308,7 @@ function scriptPanel(o) {
         const r = await api("POST", "/api/ai/fix", { title: ep.title, script: ep.script, note: S.fix, character: ep.character || "",
           co_stars: ep.co_stars || [], model: CS.model, template: ep.template || "" });
         o.undoPoint(true);
-        ep.script = r.script; S.facts = null; S.fix = "";
+        ep.script = r.script; S.facts = S.check = null; S.fix = "";
         if (ep.shots.length) {
           const box = $('[data-sp="script"]', o.root);
           if (box) box.value = ep.script;
@@ -221,15 +323,18 @@ function scriptPanel(o) {
       b.disabled = true;
       try {
         await o.save();
+        const run = S.check = {};
         const job = await api("POST", "/api/factcheck", { id: o.id(), fix: true });
         watchJob(job, $("#sp-job", o.root), (j) => {
           b.disabled = false;
+          if (S.check !== run) return;                 // another source or script since
           S.facts = j.status === "done" ? j.result : { status: "error", error: "Details shows why", claims: [] };
           o.redraw();
         });
       } catch (err) { b.disabled = false; throw err; }
     },
     usefix: async () => {
+      o.undoPoint(true);
       ep.script = S.facts.fixed_script; S.facts = null;
       toast("Fixed lines in - check them, then 🎬 Direct it again");
       o.redraw();
@@ -242,6 +347,7 @@ function scriptPanel(o) {
       const k = e.target.dataset.sp;
       if (k === "script") { ep.script = e.target.value; $("[data-sp-fix]", box).hidden = !ep.script.trim(); }
       else if (k === "fixnote") S.fix = e.target.value;
+      else if (k === "source") S.given = e.target.value;
       else if (k === "note") S.note = e.target.value;
     };
     box.onchange = (e) => {
@@ -249,6 +355,7 @@ function scriptPanel(o) {
       if (k === "kind") { S.autoKind = !el.value; if (el.value) ep.template = el.value; o.redraw(); }
       else if (k === "star") { if (el.value === META.settings.active_character) delete ep.character; else ep.character = el.value;
         ep.co_stars = (ep.co_stars || []).filter((c) => c !== el.value); o.redraw(); }
+      else if (k === "source") { if (el.value.trim() !== S.read) readSource(el.value); }
       else if (k === "length" || k === "places" || k === "tone") S[k] = el.value;
       else if (k === "brainrot") localStorage.setItem("lp_brainrot", el.checked ? "1" : "0");
     };
@@ -274,6 +381,7 @@ function scriptPanel(o) {
     S.topic = it.topic + (it.angle ? ` - ${it.angle}` : "");
     if (it.template && S.autoKind) { S.autoKind = false; ep.template = it.template; }
     ep.idea = it.id;
+    useIdeaPage(ideaPage(it));
     o.redraw();
   };
   // ✨ Titles (beside the title box): ideas about the idea it came from, else what's in the box, else anything
@@ -286,5 +394,6 @@ function scriptPanel(o) {
     box.hidden = false;
     $$("button", box).forEach((b) => b.onclick = () => { if (b.classList.contains("chip-btn")) setTitle(b.textContent); box.hidden = true; });
   });
-  return { html, bind, useIdea, suggest };
+  if (o.link) useIdeaPage(o.link);
+  return { html, bind, useIdea, suggest, settled };
 }

@@ -8,7 +8,9 @@ Mounted by web/server.py under /api/ai, /api/batch, /api/scenes, /api/autodirect
 """
 import json
 import re
+import shutil
 import sys
+import uuid
 
 import autodirect
 import catalog
@@ -317,7 +319,16 @@ def handle(h, method, parts):
 
     if head == "factcheck" and method == "POST":  # Create page: 🔎 Check facts before the render (factcheck.py)
         b = h.body_json()
-        p = SV.episode_path(str(b.get("id") or ""))
+        ep = b.get("episode")
+        if ep is not None:                     # shots just directed, not saved: checked in a folder of their own
+            if not isinstance(ep, dict) or not isinstance(ep.get("shots"), list):
+                raise ValueError("direct the shots first")
+            name = f"facts_{uuid.uuid4().hex[:12]}"
+            p = SV.ROOT / "build" / name / f"{name}.json"
+            p.parent.mkdir(parents=True)
+            p.write_text(json.dumps(ep), encoding="utf-8")
+        else:
+            p = SV.episode_path(str(b.get("id") or ""))
         if not p.exists():
             raise ValueError("save the video first")
         import factcheck
@@ -328,6 +339,8 @@ def handle(h, method, parts):
                 job.result = json.loads(out.read_text(encoding="utf-8"))
             except Exception:
                 job.result = {"status": "error", "error": "no result was written", "claims": []}
+            if ep is not None:
+                shutil.rmtree(p.parent, ignore_errors=True)
         cmd = [sys.executable, "-u", str(SV.PIPE / "factcheck.py"), str(p)] + (["--fix"] if b.get("fix") else [])
         return h.send_json(SV.submit(SV.Job("factcheck", "Fact check", cmd, facts_done)).to_dict())
 
