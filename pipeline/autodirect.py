@@ -174,7 +174,7 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
         chosen = sets.get(set_name) or next(iter(sets.values()), {"marks": {"center": (0, 0), "front": (0, -2.5)}})
     marks = list(chosen["marks"])
     start_marks = list(marks)              # "start" belongs to the first set, even if the script moves on
-    lines = [tidy_line(l) for l in (script or "").splitlines() if l.strip()]
+    lines = [l for l in (tidy_line(l) for l in (script or "").splitlines()) if l.strip()]
     beat_lights = None
     if places and not beat_sets:
         # a new place every line (from a cinematic duo Reel, 2026-12-03): the kind's places in turn after the first
@@ -195,6 +195,7 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
         lines = [llm.fix_label(l, her) for l in lines]
     except ImportError:
         pass
+    lines = carry_directions(lines)
     ok = lambda x: extras is None or x in extras          # noqa: E731
     lines = end_headers([auto_header(l) for l in lines]) if ok("header") and not simple else lines
     lines = enter_before_talking(bring_labelled(lines, speakers, cast))
@@ -433,8 +434,12 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
             shot["set"] = cur_set
         if "particles" not in shot:
             # embers come with real fire now (fire_pass): "The fire just... stopped." rained embers after [fire: off]
-            fx = [f for f in particles_for(text) or []
-                  if f != "embers" or re.search(r"\b(lava|embers?|volcano\w*)\b", text, re.I)]
+            if simple:                     # Story mode: only weather the line says is there, from that word on
+                fx = weather_said(" ".join(SPEAKER.sub("", re.sub(r"\[[^\]]*\]", " ", l)) for j, l in enumerate(lines[:i + 1])
+                                           if j == i or line_groups[i] is not None and line_groups[j] == line_groups[i]))
+            else:
+                fx = [f for f in particles_for(text) or []
+                      if f != "embers" or re.search(r"\b(lava|embers?|volcano\w*)\b", text, re.I)]
             if fx:
                 shot["particles"] = fx
         # balloons + floating: she gets the balloons, lifts off, stays up, comes down
