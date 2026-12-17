@@ -158,7 +158,7 @@ async function pageIdeas() {
   }
   $$(".idea-card").forEach((c) => {
     const it = d.ideas.find((x) => x.id === c.dataset.idea);
-    $$("[data-title]", c).forEach((b) => b.onclick = (ev) => { sparkle(b, ev); customFromIdea(it, it.titles[Number(b.dataset.title)]); });
+    $$("[data-title]", c).forEach((b) => b.onclick = () => { customFromIdea(it, it.titles[Number(b.dataset.title)]); });
     $("[data-ia=titles]", c).onclick = guard(async (e) => busy(e.currentTarget, "✨ Thinking…", async () => {
       await api("POST", `/api/ideas/${encodeURIComponent(it.id)}/titles`, { model: CS.model });
       pageIdeas();

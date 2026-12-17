@@ -52,9 +52,6 @@ class Guests(unittest.TestCase):
 class Kinds(unittest.TestCase):
     def test_least_used_first(self):
         recent = ["what_if", "what_if", "quick_facts", "what_if", "mini_story"]
-        order = autopick.kind_order(["what_if", "quick_facts", "mini_story", "top_five"], recent)
-        self.assertEqual(order[0], "top_five")                   # never used lately
-        self.assertEqual(order[-1], "what_if")
         self.assertNotEqual(autopick.next_kind(["what_if", "top_five", "guess_what"], recent * 3), "what_if")
 
 

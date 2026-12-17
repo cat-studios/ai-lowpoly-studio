@@ -22,10 +22,6 @@ TIMEOUT = 900                  # s: the first run downloads HyperFrames + a head
 SLIDE_S = 0.45
 
 
-def _js(v):
-    return json.dumps(v)
-
-
 def page(a, b, texts, name, color, date, clock=phone.CLOCK):
     """The HTML of one lock-screen stretch from a to b (video seconds); texts = [(seconds, message)] in it."""
     dur = max(0.1, b - a)

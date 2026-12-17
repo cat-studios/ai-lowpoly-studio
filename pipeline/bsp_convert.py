@@ -120,9 +120,6 @@ class Bsp:
         self._cache[i] = raw
         return raw
 
-    def lump_version(self, i):
-        return self.lumps[i][2]
-
 
 def _unlzma(raw):
     """Valve's LZMA lumps: 'LZMA', real size, packed size, 5 property bytes, then the stream."""

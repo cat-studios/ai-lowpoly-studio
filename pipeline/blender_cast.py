@@ -427,12 +427,6 @@ def split_walks(segs, radius=0.3):
 
 
 # --------------------------------------------------------------------------- people
-def talk_at(who, fr):
-    """Seconds into the line when `who` is the speaker of this frame's shot, else None (mouth and gestures)."""
-    ts, shot = line_at(fr)
-    return ts if shot is not None and B.speaker_of(shot) == who else None
-
-
 def line_at(fr):
     """(seconds into its line, shot) while someone is saying this frame's shot's line, else (None, None)."""
     for si, shot in enumerate(B.SHOTS):

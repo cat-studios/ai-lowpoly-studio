@@ -19,9 +19,6 @@ const FACT_KINDS = new Set(["quick_facts", "myth_or_fact", "how_it_works", "deep
 const OTHER_WIKI = /^https?:\/\/(?!en\.wikipedia\.org\b)([\w.-]+\.)?wikipedia\.org(?![\w.-])/i;
 const ideaPage = (it) => (["nasa", "hackernews", "wikipedia"].includes(it.source) && !OTHER_WIKI.test(it.url) && it.url) || "";
 
-// Pressed buttons used to throw a burst of stars; some pages still call this, it does nothing now (unslop, 2026-12-08)
-function sparkle() {}
-
 // 💬 the comment keyword (pipeline/igreply.py answers it on Instagram): the title's longest real word, in capitals
 const CTA_GIFTS = { text: "only my message", facts: "the facts with sources", wallpaper: "a phone wallpaper (the cover)", gif: "the video as a GIF" };
 const CTA_STOP = new Set("the a an and or of to in on at for with is are was were be you your my me i we it this that what why how when where who which do does did can could would should will if than then so just not no yes".split(" "));
