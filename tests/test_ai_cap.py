@@ -49,6 +49,12 @@ class Cap(unittest.TestCase):
                 self.assertTrue(llm._this_pc(url), url)
             for url in ("http://localhost.example.com", "http://10.0.0.9:11435", "http://127.example.com", "", "http://192.168.0.50"):
                 self.assertFalse(llm._this_pc(url), url)
+            with mock.patch.object(llm, "_chat", self.old), mock.patch.object(llm, "ai_cfg", lambda: ({}, {})), \
+                    mock.patch.object(llm, "_remote_for", lambda *a: None), \
+                    mock.patch.object(llm, "_chat_once", lambda url, p, timeout=300: self.sent.append(p["options"]) or {"message": {"content": "{}"}}):
+                for url in ("http://192.168.0.5:11434", "http://localhost.example.com"):                  # what it says is what's sent
+                    llm.chat(url, "m", "s", "x")
+            self.assertEqual([o.get("num_ctx") for o in self.sent], [llm.NUM_CTX, None])
             n = look.call_count
             llm._this_pc("http://10.0.0.9:11435")
             self.assertEqual(look.call_count, n)                          # looked up once

@@ -121,17 +121,20 @@ HEDGE = re.compile(r"\b(?:(over|more than|above|at least|in excess of|upwards of
                    r"(about|around|roughly|approximately|close to|some))\s+[$\u20ac\u00a3]?$")
 
 
-def _hedges(text):
+SOFT = {"at least", "in excess of", "upwards of", "no less than", "at most", "up to", "no more than"}
+
+
+def _hedges(text, line=False):
     """{number: {"over" / "under" / None}}: how a text gives each number ("more than 40" / "almost 40" / "40"). "about 40" is
-    both, "over 40 years" and "over 2 fences" none."""
+    both, "over 40 years" and "over 2 fences" none. line: of the script, where "about 40" or "at least 40" for a source's 40 is fine."""
     text, out = _plain(text), {}
     for n, a, b in visuals._numbers(text):
         m = HEDGE.search(text[:a][-40:])
-        over, under, both = m.groups() if m else (None,) * 3
+        over, under, both = m.groups() if m and not (line and (m[3] or m[1] in SOFT or m[2] in SOFT)) else (None,) * 3
         if over == "over" and (re.search(r"\b(?:jump|leap|leapt|climb|fly|flew|step|fall|fell|hop|run|ran|tripp?)(?:p?ed|s|ing)?\s+over\s+$", text[:a])
                                or re.match(r"\s*(?:second|minute|hour|day|night|week|month|year|decade|centur)", text[b:])):
             over = None
-        if re.match(r"\s*(?:\+|(?:or|and) (?:more|above|up)\b)", text[b:]):
+        if not line and re.match(r"\s*(?:\+|(?:or|and) (?:more|above|up)\b)", text[b:]):
             over = "over"
         out.setdefault(abs(n), set()).update({"over", "under"} if both else {over and "over" or under and "under"})
     return out
@@ -172,7 +175,7 @@ def problems(lines, text, title=""):
         wrong = [f"{n:g}" if n < 10 ** 6 else f"{n:,.0f}" for n in sorted(_stated(said) - have)] \
             + _vague(said, f"{title}\n{text}", have) if text else []
         why = ["not in the source: " + ", ".join(wrong)] if wrong else []
-        why += [f"the source doesn't say {side} {n:,.10g}" for n, sides in _hedges(said).items() for side in sides
+        why += [f"the source doesn't say {side} {n:,.10g}" for n, sides in _hedges(said, line=True).items() for side in sides
                 if side and n in given and side not in given[n]]
         if STUDY.search(said) and not FAMILY.search(text):
             why.append("it mentions research, the source has none")
@@ -210,11 +213,16 @@ def rewrite(url, model, rule, user, allowed, title="", head=""):
         or _web(new, title) or len(new.split()) > 20 or is_hate(new) or is_explicit(new) or problems([new], allowed, title) else new
 
 
-def copied(line, text, title="", people=""):
+def copied(line, text, title="", people="", guests=()):
     """A line that brings something from the page that isn't the video's: a web address, or somebody the page has talking."""
     who = speaker(re.sub(r"\[[^\]]*\]", " ", line).strip())
-    return _web(line, title) or bool(who) and re.search(rf"(?<!\w){re.escape(who)} ?:\s", text) is not None \
-        and not re.search(rf"\b{re.escape(who)}\b", people, re.I)
+    if _web(line, title):
+        return True
+    there = re.findall(rf"(?<!\w){re.escape(who)} ?:\s+([^.!?\n]*)", text) if who else []       # what the page has them say
+    if not there or re.search(rf"\b{re.escape(who)}\b", f"{people} {title}", re.I):
+        return False
+    said = factcheck._keywords(line.partition(":")[2])
+    return who.lower() not in guests or any(len(said & factcheck._keywords(s)) >= max(2, len(said) / 2) for s in there)
 
 
 def stays(line, lines):
@@ -224,15 +232,15 @@ def stays(line, lines):
 
 def fix(url, model, lines, text, log=print, title="", people=""):
     """people: a text with the names of who may talk in the video. They stay when the page has the same name with a colon, and so
-    does somebody the script brings on ([+mom enter]), unless the page has that direction too ("(+wizard enter)").
+    does somebody the script brings on ([+mom enter]), unless the page has that direction too ("(+wizard enter)") or the same sentence.
     text: "" = a story, numbers of its own are fine; " " = a guess, only the title's are.
     (the lines, how many changed): each line of problems() is written once more from the source, then without any number
     or study. Still wrong = it goes, but one that brings someone or a place ("+", "@") and the last 4 stay as they were.
     Brackets and names stay. When the model fails, a line stays as it was."""
-    on = [w for w in re.findall(r"\[[^\]]*?\+\s*(\w+)", " ".join(lines)) if not re.search(rf"\(\s*\+\s*{w}\b", text, re.I)]
-    people, own = f"{people} {' '.join(on)}".replace("_", " "), list(lines)
+    guests = [w.lower().replace("_", " ") for w in re.findall(r"\[[^\]]*?\+\s*(\w+)", " ".join(lines)) if not re.search(rf"\(\s*\+\s*{w}\b", text, re.I)]
+    own = list(lines)
     for ln in lines if text else ():
-        if len(own) > 4 and copied(ln, text, title, people):
+        if len(own) > 4 and copied(ln, text, title, people, guests):
             log(f"  [source] left out, it comes from the page: '{ln}'")
             own.remove(ln)
     lines = own

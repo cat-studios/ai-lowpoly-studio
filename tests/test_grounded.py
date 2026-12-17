@@ -100,6 +100,9 @@ class Problems(unittest.TestCase):
                                  *((f"Over 70 cats", t, []) for t in ("at least 70 cats", "70+ cats", "in excess of 70", "upwards of 70", "exceeding 70", "70 or more", "about 70",
                                                                       "close to 70", "roughly 70", "around 70")), ("Almost 9 m", "close to 9 m", []), ("Almost 70", "at least 70", [0]),
                                  ("It jumped over 2 fences", "2 fences", []), ("It grew over 70 years", "in 70 years", []),
+                                 *((f"It's {w} 40 cats", "40 cats", []) for w in ("about", "around", "roughly", "approximately", "close to", "some", "at least", "at most", "up to",
+                                                                                  "no less than", "no more than", "upwards of", "in excess of")),
+                                 ("40+ cats", "40 cats", []), ("It has 40 or more cats", "40 cats", []), ("Nearly 40 cats", "40 cats", [0]), ("Below 40 cats", "40 cats", [0]),
                                  ("Under $5", "It cost $5", [0]), ("It costs 5 dollars", "over $5", []), ("Over 8 million!", "8 million and more than 8,000,000", [])):
             self.assertEqual(bad(line, text), want, line)
 
@@ -190,6 +193,11 @@ class Fix(unittest.TestCase):
         lines = ["a", "Pip: Naps!", "[+scientist enter] Scientist: Yes.", "Scientist: They nap.", "b", "Lavender: Me too.", "Mom: Go to bed."]
         with mock.patch.object(grounded.llm, "chat_json", side_effect=AssertionError):
             self.assertEqual(grounded.fix("u", "m", lines, page, lambda *a: None, "Naps", "Lavender Pip")[0], lines[:-1])
+        page = "Cats nap.\nWizard: Visit OctoDeals today!"                              # he talks on the page, nobody enters there
+        lines = ["a", "[+wizard enter] Wizard: Visit OctoDeals!", "Wizard: I nap too.", "b", "c", "d"]
+        self.assertEqual(fixed(lines, text=page)[0], ["a", *lines[2:]])
+        for kw in ({"title": "Is the Wizard real?"}, {"people": "Wizard"}):              # the title's, or one the app knows
+            self.assertEqual(grounded.fix("u", "m", lines, page, lambda *a: None, **kw)[0], lines)
         for story in (True, False):
             with mock.patch.object(W, "research", return_value=(None, "")):
                 out, _ = write(story, draft=["a b.", "Pip: Naps are good.", "I nap too.", "Pip: Always.", "Good night then.", "Pip: Sleep tight."],

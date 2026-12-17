@@ -116,6 +116,7 @@ class SheIsSomeoneElse(unittest.TestCase):
         self.same("It's named after her because she helped build it.")                       # became "after my because I helped" (2026-12-17)
         self.same("They asked her, so she came.")
         for line, want in (("So she saw a light above her.", "So I saw a light above me."), ("Then she let it chase her and fell.", "Then I let it chase me and fell."),
+                           ("So she lost her to-do list and her in-laws.", "So I lost my to-do list and my in-laws."),
                            ("Her tail broke, so she cried.", "Her tail broke, so I cried.")):
             self.assertEqual(LW.first_person([line], "Lavender"), [want])
 
