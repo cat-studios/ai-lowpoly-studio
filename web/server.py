@@ -1153,8 +1153,11 @@ def main():
     import update_web
     update_web.remember(ROOT)                        # ⬇ Update: tells new files from the version that's running
     logs.event(f"server started on {host}:{args.port} (logs in {logs.LOGS})")
-    import make_web
-    make_web.drop_checks(ROOT / "build")
+    try:                                             # fact checks the last run was killed in
+        import make_web
+        make_web.drop_checks(ROOT / "build")
+    except Exception as exc:
+        print(f"[jobs] couldn't clear the cut-off fact checks: {exc}")
     try:                                             # 🔁 jobs the last run left open (a reboot): asked about in the app
         import jobsave
         n = jobsave.recover()

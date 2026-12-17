@@ -38,14 +38,17 @@ class Unreadable(ValueError):
 
 
 def read(given):
-    """{"url", "title", "text"} of a link (the whole message is one address) or of pasted text. Raises Unreadable."""
+    """{"url", "title", "text"} of a link (the whole message is one address) or of pasted text ("cut": True with it when
+    only its first part fits; for the page, never saved). Raises Unreadable."""
     given = str(given or "").strip()
     if not re.fullmatch(LINK, given, re.I):
         words = given.split()
         rest = [w for w in words if not re.match(LINK + r"|www\.", w, re.I)]
         if len(rest) < (2 if rest == words else 5):   # nothing, "www.page.com", two links, a link with a space in it
             raise Unreadable("That isn't one whole link: copy it with https:// in front, or paste the text.")
-        return {"url": "", "title": "", "text": _tidy(_unwrap(given))}
+        whole = _clean(_unwrap(given))
+        cut = len(whole) > MAX_TEXT or len(given) > MAX_TEXT * 5        # (_unwrap reads no further)
+        return {"url": "", "title": "", "text": _fit(whole), **({"cut": True} if cut else {})}
     got, socks, deadline = [], [], time.monotonic() + TIMEOUT
 
     def work():
@@ -82,9 +85,16 @@ def name(src):
 
 
 def _tidy(text):
+    return _fit(_clean(text))
+
+
+def _clean(text):
     """One paragraph per line. Square brackets are directions in a script, so a source never brings any."""
     text = FOOTNOTE.sub("", text).replace("[", "(").replace("]", ")")
-    text = "\n".join(q for p in text.splitlines() for q in _pieces(" ".join(p.split())) if q)
+    return "\n".join(q for p in text.splitlines() for q in _pieces(" ".join(p.split())) if q)
+
+
+def _fit(text):
     if len(text) <= MAX_TEXT:
         return text
     cut = text.rfind("\n", 0, MAX_TEXT + 1)
