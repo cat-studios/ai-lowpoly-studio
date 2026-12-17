@@ -473,15 +473,16 @@ A video about real facts can be written from a page you choose. Then the numbers
   is left out there, because it would "correct" the jokes.
 - **The writer** reads the whole source and says it in its own words. A number or a "a study found / scientists say" that is
   not in the source (or the title) is written again from the source, or the line is left out. This is checked by code, not by
-  the AI. "1,200", "1200" and "twelve hundred" count as the same number.
+  the AI. "1,200", "1200" and "twelve hundred" count as the same number, and "over two million" is fine for 2.3 million.
 - **🪄 Make it better** keeps to the source the script was written from in the same way, also when your note asks for another number.
 - **The fact check** starts by itself after 🎬 Direct it, for the fact kinds and for every video with a source. It checks
   each fact the video states against your source first, then Wikipedia. The result shows in the panel, with ✏ Use the fixed
   lines. Your own script is never changed without you. Rendering doesn't wait for it, and checks again before it starts.
   **Switch it off**: Settings → 💡 Ideas & fact check → 🔎 Fact check. The 🔎 Check facts button still works.
-- **Honest limits**: the fact check makes mistakes. In the last test 8 of 44 verdicts were wrong, mostly units (35 km/h for
-  35 mph), and it sometimes "fixes" a right line. **Read important facts yourself.** A page made to trick the AI can't bring in
-  directions, speakers or web addresses, but a plain advertising sentence can still get into the script.
+- **Honest limits**: the fact check makes mistakes. In the last test 15 of 164 verdicts were wrong. It only
+  changes a line when the whole page says it's wrong too, so it leaves some wrong lines alone, and it can still spoil a right one. **Read important facts yourself.** A page made to trick the AI can't bring in
+  directions, speakers or web addresses, but a plain advertising sentence can still get into the script. **A false number on such a page can too**
+  (in the test it did every time): it is on the page, so the check lets it through. Use pages you trust.
 - **Privacy**: your source goes to the AI that writes your scripts: Ollama on this PC, and also the cloud (☁️ Cloud AI) or the
   big model server when you've switched those on for writing. On the big server a very long source may be cut short.
   Wikipedia only gets the claim and a few search words, never your page or text. In the Instagram "facts" message (the DM for a
@@ -1327,7 +1328,7 @@ python pipeline/feature_tests.py
 - The ElevenLabs voice, MDL converters with real game files, and the app on a real phone (only checked at phone
   size in a browser).
 - Pictures on cue in a real video (`feature_tests.py pictures board stage` makes three).
-- Facts and sources: tried with the real writer on this PC (13 topics, no renders, no browser). Not tried: a video made from
+- Facts and sources: tried with the real writer on this PC (20 topics, no renders, no browser). Not tried: a video made from
   start to end with a source, the big server or the cloud with a long source.
 - Starter sets and the regenerate popup from the browser; Postiz drafts of earlier versions; the 3D viewer beyond
   one scene.

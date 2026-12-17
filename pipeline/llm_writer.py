@@ -809,7 +809,7 @@ STORY_RULES = (
     "- Brackets are optional, at the START of a line only: " + STORY_WORDS + ". Most lines need only a mood or nothing.\n"
     "- At most ONE big moment in the whole video, only if the story needs it: [fire: <what burns>], "
     "[+<who> appear ghost] (a ghost), [+<who> enter] (someone comes in; <who> = who it is, one lowercase word), or "
-    "[hold: <a small object>] for a thing she holds. Nothing else in brackets - no meters, "
+    "[hold: <that object's name>] for a small thing she holds. Nothing else in brackets - no meters, "
     "signs, labels, cutaways, effects or emojis.\n"
     "- Whoever comes in speaks for themselves: EVERY line they say starts with who they are and a colon (Mom: ...), "
     "also the one they come in on. A line without that is hers, and she never repeats or tells what they say.\n")

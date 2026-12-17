@@ -204,7 +204,7 @@ python -m unittest discover tests                 # before every push
   (`grounded.problems` / `fix`): each number and study must be in it or the title, else the line is rewritten once or dropped. No page:
   a fact kind gets `GUESS`. A `MADE_UP` kind takes **only a source the user gave**.
 - `source._clean` turns `[ ]` into `( )`: **a source never brings square brackets into a script**. `source.read` opens only public
-  http(s) addresses (checked on the socket). `factcheck` (source first, then Wikipedia) rewrites or drops contradicted lines
+  http(s) addresses (checked on the socket). `factcheck` (source first, then Wikipedia) rewrites or drops lines the whole page contradicts too
   (`facts.check` = off). `script_key` without a source stays the old key: **never change it** (the facts DM refuses old videos).
 - `llm.NUM_CTX` 16,384 goes with EVERY call to this PC's Ollama (another value reloads the model), **never to the big server**.
 - Cleanup (`llm_lines`): `tidy_glitches`, `tidy_writer_lines`, `fix_label` (labels that aren't people), `limit_nya`,
@@ -492,7 +492,7 @@ videos, posting), a `<page>_web.py` for each other page, `cloud_web.py` (OpenRou
   checks, gadgets, Kokoro voices in a video, ideas from a statement, facts and sources (trial on this PC only).
 - **Next** (the one-method plan): the method, desk, Case File, props that act. The writer isn't told about `[status:]` yet (part 4).
 - Rigged (VRoid) actors have no height control; deleting one leaves its `assets/actors/rigs/<id>.*` files.
-- The local model still writes odd jokes and wrong facts (the judge got 8 of 44 verdicts wrong, units above all); Lithuanian needs a human check. The picture check sometimes fails with an
+- The local model still writes odd jokes and wrong facts (15 of 164 fact verdicts wrong); Lithuanian needs a human check. The picture check sometimes fails with an
   Ollama HTTP error (cause unknown).
 - The big animation list has light clipping left (hands touching in a few gestures, skirt in cushions): accepted.
 - Scene jobs can run while a video renders: they share the GPU, and regenerating a set changes it under a running render.

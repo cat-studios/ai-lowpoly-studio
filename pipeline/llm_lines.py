@@ -447,7 +447,7 @@ KEYED = {"cutaway", "cut", "show", "sfx", "meter", "count", "tag", "label", "bub
          "heading", "section", "chapter", "battery", "arrow", "pov", "emote", "dialog", "popup", "alert", "pattern",
          "world", "card", "hold", "sign", "frame", "portrait", "phone", "texts", "text", "texting", "messages", "message",
          "hp", "health", "healthbar", "risk", "gauge", "dial", "magnify", "zoom", "hat", "search", "google", "status"}
-PLACEHOLDER = re.compile(r"^<?\s*(?:the |a |an )?(?:thing|things|entry|answer|object|item|it|<.*>|\.\.\.)\s*>?$")
+PLACEHOLDER = re.compile(r"^<?\s*(?:the |a |an )?(?:thing|things|entry|answer|(?:small )?object|that object's name|item|it|<.*>|\.\.\.)\s*>?$")
 SAY_TAIL = re.compile(r",?\s*(?:the|a|an|his|her)\s+[\w' ]{0,24}?\s+(?:claims?|says?|said|yells?|yelled|shouts?|"
                       r"shouted|whispers?|whispered|asks?|asked|replies|replied)\s*[.!]?\s*$", re.I)
 SPOKEN_DIRECTIONS = re.compile(
@@ -495,7 +495,7 @@ def _bracket_ok(tok, vocab):
         return t
     k = re.match(r"^([a-z_]+)\s*:\s*(.*)$", low)
     if k:
-        if k.group(1) in ("cutaway", "cut") and PLACEHOLDER.match(k.group(2).strip()):
+        if k.group(1) in ("cutaway", "cut", "hold") and PLACEHOLDER.match(k.group(2).strip()):
             return None                    # "[cutaway: the thing]" - the template's placeholder, copied as is
         if k.group(1) == "do" and k.group(2).strip().replace(" ", "_") in vocab:
             return vocab[k.group(2).strip().replace(" ", "_")]    # "[do:point]" = the action she already has

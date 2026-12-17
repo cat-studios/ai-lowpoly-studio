@@ -25,7 +25,7 @@ class FactCheck(unittest.TestCase):
         chat = mock.Mock(side_effect=[extracted] + verdicts)
         with mock.patch.object(factcheck.S, "load_settings", lambda: SETTINGS), \
                 mock.patch.object(factcheck.llm, "chat_json", chat), \
-                mock.patch.object(factcheck, "article", lambda q, claim="": articles.get(q, (None, ""))):
+                mock.patch.object(factcheck, "article", lambda q, claim="", whole=False: articles.get(q, (None, ""))):
             res = factcheck.check_episode(EP, build, log=lambda *a: None)
         return res, build
 
@@ -162,6 +162,35 @@ class YourSource(unittest.TestCase):
         for adds in ("The blood is blue from copper.", "Octopuses don't have blue blood."):           # not the statement itself
             c = self.check({"shots": shots, "source": PAGE}, [{"claims": [{"n": 2, "claim": adds, "search": "x"}]}, {"verdict": "supported"}])
             self.assertEqual((c["claims"][0]["claim"], c["claims"][0]["verdict"]), (adds, "supported"))
+
+    def test_a_line_is_only_wrong_when_the_whole_page_says_so_too(self):
+        long = {**PAGE, "text": "Octopuses have three hearts.\n" + "\n".join(f"Octopuses hide in hole {i}, all day long and all night too." for i in range(200)) + "\nThe end of it."}
+        no, art = {"verdict": "contradicted", "note": "n"}, (WIKI_HEARTS[0], long["text"])
+        for src, articles in (({"source": long}, None), ({}, [art])):
+            for whole, want in (("contradicted", "contradicted"), ("supported", "unknown"), ("unknown", "unknown")):
+                res = self.check({**EP, **src}, [HEARTS, no, no, {"verdict": whole, "note": "w"}], articles)         # (nothing else is looked up)
+                self.assertEqual(res["claims"][0]["verdict"], want, (src and 1, whole))
+                prompts = [c.args[3] for c in self.chat.call_args_list[1:]]
+                self.assertEqual(["The end of it" in p for p in prompts], [False, False, True])
+                self.assertLess(len(prompts[2]), 20500)
+        self.assertTrue(self.article.call_args.kwargs["whole"])
+
+    def test_a_question_is_never_fixed(self):
+        for line, n in (("[sad] Do octopuses have two hearts?", 0), ("Wait. Two hearts?", 1), ("Two hearts? Really?!", 0), ("Two hearts? Wow!", 1)):
+            res = {"claims": [{"line": line, "claim": "x", "verdict": "contradicted"}]}
+            with mock.patch.object(factcheck.llm, "chat_json", return_value={"line": "Three hearts."}):
+                self.assertEqual(factcheck.fix_lines(f"a\n{line}\nb", res, {"url": "u"}, "m", lambda *a: None)[1], n, line)
+
+    def test_myth_and_fact_in_the_same_line(self):
+        def verdict(line, claim, said):
+            c = self.check({"shots": [{"line": "Tulips!"}, {"line": line}], "source": PAGE},
+                           [{"claims": [{"n": 2, "claim": claim, "search": "x"}]}, *[{"verdict": said, "note": "n"}] * 3], [(None, "")] * 2)["claims"][0]
+            return c["verdict"], c["claim"].startswith("It's a myth")
+        line = "They say octopuses cost more than a mansion. Myth! Some did fetch crazy prices."
+        self.assertEqual(verdict(line, "Octopuses cost more than a mansion.", "supported"), ("contradicted", True))
+        self.assertEqual(verdict(line, "Octopuses cost more than a mansion.", "contradicted"), ("supported", True))
+        self.assertEqual(verdict(line, "Some octopuses did fetch crazy prices.", "supported"), ("supported", False))
+        self.assertEqual(verdict("Octopuses cost a mansion? Fact! They did.", "Octopuses cost a mansion.", "supported"), ("supported", False))
 
     def test_her_own_guess_is_not_a_claim(self):
         def claims(*lines, n=1, claim="Octopuses have three hearts."):

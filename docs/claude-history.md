@@ -4808,4 +4808,14 @@ and it looks cheap".
   with a real model, no run with the big server or the cloud.
 - **After the final review**: 🪄 Make it better got no source, so it could bring in "22 hours" and "a study found". Now the page sends the source the script was written from
   (`S.wrote`), the model reads it and `grounded.fix` checks the result. "Under one roof" isn't a number; the SOURCE marks never get into a script.
-- Second trial: (to be filled in)
+- **Second trial** (0a7275e, the 13 cases and 7 new ones, twice each = 40 scripts): facts better, story slightly better, the endings still weak. Roman's full name 2 of 2, no study the
+  source lacks, no statistic without a source, no advert or direction from two attack pages, but their **false numbers (47 hearts, penguins 9 feet tall) in 4 of 4 scripts**: such a number IS on the page.
+  In the linked scripts 2 numbers had a wrong meaning and 2 weren't on the page. Writing 20-44 s (middle 31), the check 0.4-79 s (middle 10.5), the longest prompt 9,810 tokens.
+  The judge: 164 claims, 139 supported, 13 contradicted, 12 unknown, 15 wrong (9 %; first trial 6 of 80). It changed 13 lines: 6 good, 4 needless, 3 harmful.
+- **After it**: a claim the 3,500 characters contradict is asked once more with the whole page (a Wikipedia article up to 20,000 characters); only when that says so too the line is changed, else
+  "unknown". Those 13 claims again, 3 times each, every time the same verdicts: **2 good, 1 needless, 1 harmful** (the sailor and his tulip: wrong with the whole page too), 1 wrong line rewritten and still
+  wrong (four hearts), 8 left alone: 3 of those were good changes (Jupiter's distance, "struggle to move", the railway companies), 3 needless, 2 harmful. So it changes less, also less that was right.
+  Not done: blocking only when the whole page says "supported" would keep "struggle to move", and the needless ones too.
+  Also: "over two million" is fine for 2.3 million (within a quarter, on the right side; so is "almost three million"), numbers in names (J1119−1137, COVID-19) don't count, a pure question is never
+  rewritten, "... Myth! ..." inside one line turns the claim before it round, and `[hold: small object]` is dropped. Its example in `STORY_RULES` is now `<that object's name>`: the only
+  change in the prompts of kinds without a facts page (102 cases, 807 prompts; 255 have that sentence, the rest is the same). Five linked scripts once more: none broke, 25 claims, none contradicted, no line changed.

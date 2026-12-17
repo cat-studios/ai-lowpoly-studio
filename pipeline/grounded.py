@@ -103,8 +103,13 @@ def _quoted(text):
     return "<<<SOURCE\n" + text + "\nSOURCE>>>\n"
 
 
+# "J1119-1137", "B-52", "COVID-19": the number in a name counts nothing
+NAME = re.compile(r"(?<![\w.,$\u20ac\u00a3])(?:[A-Z]+\d\w*|[A-Z]+(?=[-\u2212\u2013]\d)|[A-Z][a-z]+(?=[-\u2212]\d))(?:[-\u2212\u2013]\w+)+")
+
+
 def _plain(text):
     """The text with its numbers as visuals.spoken_numbers reads them: it skips "70kg", "$5M", "10k" and "the 1990s" and reads "3,5" as 3."""
+    text = NAME.sub("it", text)
     text = re.sub(r"([$\u20ac\u00a3][\d.,]*\d)m\b|(?<=\d)M\b", r"\1 million", text)             # ("5m" is five metres)
     text = re.sub(r"(?<=\d)k\b", " thousand", re.sub(r"(?<=\d)bn\b", " billion", text.lower()))
     text = re.sub(r"(?<=\d)(?:s|st|nd|rd|th)\b", "", text)
@@ -142,6 +147,17 @@ def _hedges(text, line=False):
     return out
 
 
+def _near(text, have):
+    """The round numbers of a line that stand well beside one the source has: "over two million" for 2.3 million."""
+    text, out = _plain(text), set()
+    for n, a, _ in visuals._numbers(text):
+        m = HEDGE.search(text[:a][-40:])
+        over, under = (m[1], m[2]) if m and m[1] not in SOFT and m[2] not in SOFT else (None, None)
+        if (n not in have or float(f"{n:.1e}") == n) and (over and any(n < x <= n * 1.25 for x in have) or under and any(n * 0.75 <= x < n for x in have)):
+            out.add(n)
+    return out
+
+
 def _stated(text):
     """The numbers a line claims: not its place in a list, nor "one" or "zero" as a word."""
     return {n for n in _numbers(POSITION.sub(";", text)) if n not in (0, 1) or re.search(rf"(?<![\d.,]){n:g}(?![.,]?\d)", text)}
@@ -174,11 +190,12 @@ def problems(lines, text, title=""):
         said = re.sub(r"(?<![\w.,])\d0(?=['\u2019]?s\b)", lambda m: decades.get(m[0], m[0]), said)
         if KEYWORD.search(said):
             continue
-        wrong = [f"{n:g}" if n < 10 ** 6 else f"{n:,.0f}" for n in sorted(_stated(said) - have)] \
+        near = _near(said, have)
+        wrong = [f"{n:g}" if n < 10 ** 6 else f"{n:,.0f}" for n in sorted(_stated(said) - have - near)] \
             + _vague(said, f"{title}\n{text}", have) if text else []
         why = ["not in the source: " + ", ".join(wrong)] if wrong else []
         why += [f"the source doesn't say {side} {n:,.10g}" for n, sides in _hedges(said, line=True).items() for side in sides
-                if side and n in given and side not in given[n]]
+                if side and n in given and side not in given[n] and n not in near]
         if STUDY.search(said) and not FAMILY.search(text):
             why.append("it mentions research, the source has none")
         if why:

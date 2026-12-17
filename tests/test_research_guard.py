@@ -81,6 +81,13 @@ class Guard(unittest.TestCase):
         self.assertEqual(self.look(title, pages, {"number": 0}, list(pages))[0], None)
         self.assertEqual(self.look(title, {}, {"number": 1}, ["Nope"])[2], [])                # nothing to choose from
 
+    def test_the_prompts_own_small_object_is_no_object(self):
+        import llm_lines
+        for token in ("hold: small object", "hold: a small object", "hold: <a small object>", "hold: that object's name", "hold: <that object's name>", "hold: the thing", "cutaway: the thing"):
+            self.assertIsNone(llm_lines._bracket_ok(token, {}), token)
+        self.assertEqual(llm_lines._bracket_ok("hold: small spoon", {}), "hold: small spoon")
+        self.assertNotIn("small object", W.STORY_RULES)
+
     def test_other_ways_to_say_the_number(self):
         title, pages = "Why is the sky blue?", {"Color": "Color is seen.", "Light": "Light is seen too."}
         for said in (2, 2.0, "2", "2.", [2], "Light", ["light"]):
