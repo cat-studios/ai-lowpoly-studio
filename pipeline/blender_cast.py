@@ -242,16 +242,23 @@ def spot(e, fr, side, radius, claim=True):
     return best
 
 
-def _people(f0, f1):
+def _people(f0, f1, late=True):
     """Where the main characters stand from frame f0 to f1: her every half second, co-stars at both ends of every
     move of theirs in that time (only the shot starts were counted: a co-star who walked over mid-shot ended up
-    standing inside a 1.1 m basket for the rest of a video - production, 2026-12-08)."""
+    standing inside a 1.1 m basket for the rest of a video - production, 2026-12-08). late: a co-star who comes on later
+    already has their way in and their spot (nobody settles there)."""
     pts = [her(f) for f in range(f0, f1 + 1, max(1, B.FPS // 2))] + [her(f1)]
     tracks = getattr(B, "TRACKS", {}) or {}
     for who, t in tracks.items():
         if who == getattr(B, "PRIMARY", None):
             continue
         for sg in t.get("segs", []):
+            if sg.get("_away"):
+                come = next((x["shot"] for x in t["segs"] if not x.get("_away")), None)
+                if late and sg["f0"] <= f1 and sg["f0"] + sg["n"] > f0:
+                    pts += [Vector((*x["p0"].lerp(x["p1"], k)[:2], 0.0)) for x in t["segs"] if x["shot"] == come and not x.get("_away")
+                            for k in (0.0, 0.25, 0.5, 0.75, 1.0)]
+                continue
             if sg["f0"] > f1 or sg["f0"] + sg["n"] <= f0:
                 continue
             for k in (0.0, 0.25, 0.5, 0.75, 1.0):       # along the walk too, not only its two ends
@@ -363,7 +370,7 @@ def detour(p0, p1, f0, n, radius=0.3):
     """Points a walk p0 -> p1 goes through so it never passes through a main character (her or a co-star) standing
     there meanwhile: [p0, ..., p1]. Someone right at either end (a hug, standing beside them) doesn't count."""
     clear = radius + PERSON_R + 0.2
-    pts = [p for p in _people(f0, f0 + max(1, n)) if (p - p0).length > clear and (p - p1).length > clear]
+    pts = [p for p in _people(f0, f0 + max(1, n), late=False) if (p - p0).length > clear and (p - p1).length > clear]
     path = [p0.copy(), p1.copy()]
     for _ in range(3):
         hit = None

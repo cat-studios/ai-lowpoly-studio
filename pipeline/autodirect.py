@@ -182,6 +182,7 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
         lights = [(p[1] if len(p) > 1 else None) or None for p in places if p and p[0]]
         if len(ids) > 1:
             beat_sets, beat_lights = ids[1:] + ids[:1], lights[1:] + lights[:1]
+    mains = speakers                       # (the cast's speakers join the list below)
     speakers = dict(speakers or {})
     try:                     # labels that aren't people ("First:", "Lavender shrugs:", "Cutaway:") - also in old scripts
         import llm
@@ -534,6 +535,7 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
         me = list(pos) if isinstance(pos, (list, tuple)) else _xy(sets, cur_set, pos)
         shot["_xy"] = [float(me[0]), float(me[1])] if me else None       # where she ends this shot (show_topic)
         shots.append(shot)
+    take_arrivals(shots, cast, mains, set_name)
     # someone who walks in and talks in the same shot says the line walking, often with their back to the camera:
     # they arrive during the shot before instead, so they're there and turned to her when they speak
     for k in range(1, len(shots)):
@@ -668,6 +670,7 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
         s.pop("_xy", None)
         s.pop("_place", None)
     _merge_cutaway_beats(shots)
+    settle_arrivals(shots)
     tidy_events(shots, cast)
     apply_styles(shots, cast)
     if auto_fx and not calm and not vibe and not stroll and not couch and camera not in catalog.CAMERAS \

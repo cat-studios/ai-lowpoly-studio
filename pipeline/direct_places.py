@@ -4,6 +4,7 @@ import re
 
 import catalog
 from direct_lines import (  # noqa: F401
+    ARRIVAL_CAMS,
     GROUP_WORDS, ROLE_PEOPLE, _merge_cutaway_beats, _stage_for_events, apply_styles, cast_kind)
 
 
@@ -135,6 +136,74 @@ def tidy_events(shots, cast):
         else:
             s.pop("events", None)
     return shots
+
+
+# Co-stars who come on (2026-12-17): "[+rosie enter]" is no cast event (she has her own body and track) but the shot field
+# "arrive": ["puppygirl"]. Before that shot she isn't there (run_episode.resolve_entrances), in it she walks in.
+def in_use(shot, who):
+    """Is this main character plainly there in the shot: speaking, hugged, kissed, touched?"""
+    touch = shot.get("touch") if isinstance(shot.get("touch"), dict) else {}
+    return who in (shot.get("speaker"), shot.get("hug"), shot.get("kiss"), touch.get("by"), touch.get("to"))
+
+
+def hides_them(shot):
+    return bool(shot.get("cutaway") or shot.get("show") or any(e.get("cutaway") for e in shot.get("events") or []))
+
+
+def entrances(shots):
+    """{co-star: the shot they come on in}: their first "arrive", or the next shot that shows anyone. Nobody who was
+    plainly there before it (shots moved in the editor too): they are there from the start, as without "arrive"."""
+    out, seen = {}, set()
+    for k, s in enumerate(shots):
+        for who in s.get("arrive") or []:
+            if who in seen:
+                continue
+            seen.add(who)
+            at = next((j for j in range(k, len(shots)) if not hides_them(shots[j])), None)
+            if at is not None and not any(in_use(x, who) for x in shots[:k]):
+                out[who] = at
+    return out
+
+
+def take_arrivals(shots, cast, speakers, base=None):
+    """The co-stars' "+name ..." steps out of the events and the cast; their first one, when it brings them on, becomes
+    "arrive" - in the shot before when they'd speak in the same one (they'd say it walking)."""
+    ids = {re.sub(r"[^a-z0-9]+", "_", n.lower()).strip("_")[:24]: who for n, who in (speakers or {}).items()}
+    seen = set()
+    for k, s in enumerate(shots):
+        for e in [e for e in s.get("events") or [] if e.get("who") in ids]:
+            who = ids[e["who"]]
+            s["events"].remove(e)
+            if who not in seen and e.get("do") in ARRIVALS:
+                prev = shots[k - 1] if k and s.get("speaker") == who else None
+                early = prev and prev.get("set", base) == s.get("set", base) and not hides_them(prev)
+                (prev if early else s).setdefault("arrive", []).append(who)
+            seen.add(who)
+        if s.get("events") == []:
+            s.pop("events")
+    for name in ids:
+        cast.pop(name, None)
+
+
+def settle_arrivals(shots):
+    """Last: each arrival on the shot that shows it, with a camera that does; nobody talks to them or frames them before."""
+    at = entrances(shots)
+    for s in shots:
+        s.pop("arrive", None)
+    for who, k in at.items():
+        s = shots[k]
+        s.setdefault("arrive", []).append(who)
+        if s.get("camera") not in ("selfie", "pov"):
+            if s.get("camera") not in ARRIVAL_CAMS:
+                s["camera"] = "medium"
+            if s.get("move") == "follow":
+                s["move"] = "static"
+        for x in shots[:k]:
+            if x.get("talk_to") == who:
+                x.pop("talk_to")
+                x.pop("both", None)
+                if x.get("camera") == "face_off":
+                    x["camera"] = "medium"
 
 
 STOP = set("a an the of in on at to into onto through inside outside with and my our your her his its is was "

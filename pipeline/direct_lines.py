@@ -577,6 +577,7 @@ def _merge_cutaway_beats(shots):
         while sh.get("cutaway") and g is not None and len(str(sh.get("line", "")).split()) < CUTAWAY_MIN_WORDS \
                 and k + 1 < len(shots) and shots[k + 1].get("beat_group") == g \
                 and not shots[k + 1].get("cutaway") and not shots[k + 1].get("events") \
+                and not shots[k + 1].get("arrive") \
                 and shots[k + 1].get("set") == sh.get("set") and shots[k + 1].get("speaker") == sh.get("speaker"):
             nxt = shots.pop(k + 1)
             sh["line"] = f"{sh.get('line', '')} {nxt.get('line', '')}".strip()

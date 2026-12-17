@@ -2144,7 +2144,7 @@ def trips(shots):
 def _arrives(s):
     """Something comes on in this shot (a thing leaving needs no framing: a "vanish" kept the cycle's high camera on
     two lines in a row - she was a speck, production feature test 2026-12-10)."""
-    return any(e.get("do") not in ("vanish", "exit") for e in s.get("events") or [])
+    return bool(s.get("arrive")) or any(e.get("do") not in ("vanish", "exit") for e in s.get("events") or [])
 
 
 def _special_cam(s):
