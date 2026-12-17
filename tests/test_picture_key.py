@@ -3,6 +3,7 @@ python -m unittest discover tests"""
 import copy
 import json
 import os
+import re
 import sys
 import tempfile
 import time
@@ -22,9 +23,15 @@ class PictureKey(unittest.TestCase):
         k = R.picture_key(EP)
         ep = copy.deepcopy(EP)
         ep.update(music="b.mp3", look_preset="VHS Tape", captions={"group": 1}, brainrot=True, hook_style="question",
-                  branding={"watermark": "@me"}, translations={"lt": {}})
+                  branding={"watermark": "@me"}, translations={"lt": {}},
+                  source={"url": "", "title": "", "text": "What it's based on."})
         ep["shots"][0]["sfx"] = "boing"
         self.assertEqual(R.picture_key(ep), k)
+
+    def test_the_editor_skips_the_same_things(self):
+        js = (R.ROOT / "web" / "js" / "vtimeline.js").read_text(encoding="utf-8")
+        for name, skip in (("VT_SKIP_TOP", R.PICTURE_SKIP), ("VT_SKIP_SHOT", R.SHOT_SKIP | {"_tl"})):
+            self.assertEqual(set(json.loads(re.search(rf"const {name} = (\[.*?\]);", js, re.S).group(1))), skip)
 
     def test_picture_changes_need_a_new_render(self):
         k = R.picture_key(EP)

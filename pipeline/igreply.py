@@ -10,8 +10,8 @@ twice. The token is the same one Stats uses (Settings -> 📸 Instagram): a Meta
 enough for your own account. An Instagram-login token (starts with "IG") talks to graph.instagram.com, a Facebook
 page token to graph.facebook.com.
 
-Gifts (what the DM gives): "text" (your message only), "facts" (the video's checked facts with their Wikipedia
-links), "wallpaper" (the cover picture, as a Zipline link), "gif" (the video as a GIF, a Zipline link).
+Gifts (what the DM gives): "text" (your message only), "facts" (the video's checked facts with the links
+they were checked against), "wallpaper" (the cover picture, as a Zipline link), "gif" (the video as a GIF, a Zipline link).
 CLI: python pipeline/igreply.py [run | check | words | forget <username>]
 Records are forgotten after KEEP_DAYS (90) - docs/privacy.html promises that.
 """
