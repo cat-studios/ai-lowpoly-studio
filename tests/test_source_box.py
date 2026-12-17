@@ -207,6 +207,14 @@ class Box(unittest.TestCase):
             await x.press("write"); return [asked.at(-1)[1].source.url, x.ep.source.idea, x.html().includes("based on “Page 1” (a.b)")];""")
         self.assertEqual(sent, ["https://a.b/1", True, True])
 
+    def test_an_ideas_page_taken_out_and_pasted_again_is_yours(self):
+        back, pasted = js("""
+            const page = { url: "https://a.b/1", title: "Page 1", text: "Text of it.", idea: true }, x = panel({ script: "Old.", source: page });
+            await x.type("https://a.b/2"); await x.type("https://a.b/1"); const back = x.ep.source;
+            await x.press("nosource"); await x.type("https://a.b/1"); return [back, x.ep.source];""")
+        page = {"url": "https://a.b/1", "title": "Page 1", "text": "Text of it."}
+        self.assertEqual((back, pasted), ({**page, "idea": True}, page))
+
     def test_strangers_text_stays_text(self):
         html = js("""const s = { url: "javascript:alert(1)", title: "<script>x</script>", text: "t" };
             return panel({ source: s, script: "a" }).html() + panel({ source: { ...s, how: "found" }, script: "a" }).html();""")

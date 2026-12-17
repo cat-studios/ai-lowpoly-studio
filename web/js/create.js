@@ -161,7 +161,7 @@ function scriptPanel(o) {
           if (!r.error) {
             const { cut, ...src } = r, w = S.wrote, idea = S.read === S.ideaUrl ? { idea: true } : {};
             S.cut = !!cut;                                        // (only said here, never saved)
-            if (source() && w && r.url === w.url && (r.url || r.text === w.text)) { const { how, ...same } = w; setSource(same); }      // back to the script's own
+            if (source() && w && r.url === w.url && (r.url || r.text === w.text)) { const { how, idea: _, ...same } = w; setSource({ ...same, ...idea }); }      // back to the script's own
             else setSource({ ...src, ...idea, how: source() ? "old" : "new" });
           }
           else if (S.read !== S.ideaUrl) S.readError = r.error;
