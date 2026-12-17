@@ -188,9 +188,10 @@ def problems(lines, text, title=""):
     for i, line in enumerate(lines):
         said = re.sub(r"\[[^\]]*\]", " ", _split(line)[1])
         said = re.sub(r"(?<![\w.,])\d0(?=['\u2019]?s\b)", lambda m: decades.get(m[0], m[0]), said)
+        said = re.sub(r"\b([A-Za-z]+) (\d+)\b", lambda m: "it" if f"{m[1]}-{m[2]}".lower() in text.lower() else m[0], said)      # "Apollo-11" there
         if KEYWORD.search(said):
             continue
-        near = _near(said, have)
+        near = _near(said, {n for n in have if not (1000 <= n <= 2100 and n == int(n))})        # (a year is no "almost 2,000 people")
         wrong = [f"{n:g}" if n < 10 ** 6 else f"{n:,.0f}" for n in sorted(_stated(said) - have - near)] \
             + _vague(said, f"{title}\n{text}", have) if text else []
         why = ["not in the source: " + ", ".join(wrong)] if wrong else []

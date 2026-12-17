@@ -104,6 +104,8 @@ class Problems(unittest.TestCase):
                                  *((f"It's {w} 40 cats", "40 cats", []) for w in ("about", "around", "roughly", "approximately", "close to", "some", "at least", "at most", "up to",
                                                                                   "no less than", "no more than", "upwards of", "in excess of")),
                                  ("40+ cats", "40 cats", []), ("It has 40 or more cats", "40 cats", []), ("Nearly 40 cats", "40 cats", [0]), ("Below 40 cats", "40 cats", [0]),
+                                 ("Almost 2,000 people died", "It opened in 1969. 40 people died.", [0]), ("Over 2,000 cats", "2,300 cats", []),
+                                 ("Apollo 11 landed", "Apollo-11 landed", []), ("Covid 19 came", "COVID-19 came", []),
                                  ("We live under one roof", "one cat", []), ("In almost one go", "one cat", []), ("Over 1 km!", "1 km", [0]),
                                   ("Under $5", "It cost $5", [0]), ("It costs 5 dollars", "over $5", []), ("Over 8 million!", "8 million and more than 8,000,000", [])):
             self.assertEqual(bad(line, text), want, line)
