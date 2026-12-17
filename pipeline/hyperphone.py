@@ -8,7 +8,6 @@ No Node / npx, no network (the page loads GSAP from a CDN, the first run downloa
 failed render = None: phone.py's ASS drawings are used for that stretch as before."""
 import hashlib
 import html
-import json
 import os
 import shutil
 import subprocess
