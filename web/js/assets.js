@@ -441,15 +441,11 @@ function assetsProps(box, props, form) {
   if (!filters[AS_FILTER]) AS_FILTER = "all";
   const keep = (p) => (!AS_Q || `${p.kind} ${p.looks}`.toLowerCase().includes(AS_Q.toLowerCase()))
     && (AS_FILTER === "all" || (AS_FILTER === "unused" && !p.used_in.length));
-  const missing = 0;     // sprites are phased out (2026-12-04): no "draw the missing ones" any more
   const shapes = form === "3d" ? props.filter((p) => p.can_make_real).length : 0;
   box.innerHTML = `
     ${shapes ? `<div class="panel" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
       <span style="flex:1">${shapes} prop${shapes > 1 ? "s are" : " is"} still built from simple shapes. TRELLIS 2 can make ${shapes > 1 ? "them" : "it"} real 3D models (about a minute each) - every set using ${shapes > 1 ? "them" : "it"} gets the new model.</span>
       <button class="primary" id="pr-real">🧊 Make ${shapes > 1 ? `all ${shapes}` : "it"} real 3D</button></div>` : ""}
-    ${missing ? `<div class="panel" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
-      <span style="flex:1">${missing} sprite${missing > 1 ? "s aren't" : " isn't"} drawn yet. New sprites get theirs automatically; this draws the rest.</span>
-      <button class="primary" id="pr-missing">🎨 Draw ${missing} missing picture${missing > 1 ? "s" : ""}</button><div class="inline-job" id="pr-missing-job" style="width:100%"></div></div>` : ""}
     <div id="pr-again"></div>
     <div class="asset-toolbar">
       <div class="search"><span>🔍</span><input type="text" id="as-q" placeholder="Search ${form === "3d" ? "props" : "sprites"}…" value="${esc(AS_Q)}"></div>
@@ -654,13 +650,3 @@ function editFx(f) {
     } });
 }
 
-// Assets, props: draw a picture for every prop that has none (pipeline/propgen.py missing)
-document.addEventListener("click", guard(async (e) => {
-  const b = e.target.closest && e.target.closest("#pr-missing");
-  if (!b) return;
-  const job = await api("POST", "/api/assets/props/missing", {});
-  watchJob(job, $("#pr-missing-job"), (j) => {
-    toast(j.status === "done" ? "Pictures drawn ✓" : "Drawing failed - see the log", j.status !== "done");
-    if (assetsOpen("props")) pageAssets();
-  });
-}));
