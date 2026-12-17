@@ -153,12 +153,12 @@ DEFAULTS = {
                            "unhinged", "gigachad", "on god"],
                  "words_per_video": 3, "beat_words": 2, "one_word_captions": True,
                  "highlight": True, "highlight_color": "#ffe14d"},      # the bank's words in their own colour
-    # idle auto-make: after `minutes` with nobody using the studio (and nothing running), make `count` videos from fresh ideas
+    # auto-make: while on and nothing is running, make `count` videos from fresh ideas
     # brainrot_chance (here and in "plan"): how often (0-100 %) a video made without you is in brain rot mode
     # guest_chance: how often (0-100 %) one of your regulars joins (the one who fits the topic); new_set_chance: how often
     # a video gets a NEW set instead of a fitting one you have (pipeline/autopick.py); co_star_chance: how often another
     # of your main characters (Characters page) is in it with her - Duo vibe / Conversation need one
-    "idle": {"on": False, "minutes": 10, "count": 1, "random_chance": 50, "brainrot_chance": 0,   # no daily limit
+    "idle": {"on": False, "count": 1, "random_chance": 50, "brainrot_chance": 0,   # no daily limit
              "guest_chance": 40, "new_set_chance": 30, "co_star_chance": 25,
              "calendar": "", "calendar_skip_warn": True},   # "instagram" = finished videos go on the post calendar
     "plan": {"on": False, "day": "mon", "hour": 3, "count": 5, "length": "medium", "drafts": True,

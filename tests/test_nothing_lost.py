@@ -149,11 +149,11 @@ class Settings(unittest.TestCase):
                          "server": {"pin": "1234"}, "ollama": {"url": "http://pc:1", "design_url": "http://big:2", "model": "m"}, "voice": {"engine": "elevenlabs", "voice_id": "v1"}})
 
     def test_only_what_was_changed(self):
-        S.patch_settings({"look": {"blur": 0.5}, "looks_random": ["Toy Box"], "postiz": {"channels": {"c2": {"enabled": True}}}, "idle": {"on": False, "minutes": 5}})
+        S.patch_settings({"look": {"blur": 0.5}, "looks_random": ["Toy Box"], "postiz": {"channels": {"c2": {"enabled": True}}}, "idle": {"on": False, "count": 2}})
         s = S.load_settings()
         self.assertEqual((s["audio"]["music_volume"], s["look"]["blur"], s["looks_random"]), (0.33, 0.5, ["Toy Box"]))
         self.assertEqual(set(s["postiz"]["channels"]), {"c1", "c2"})
-        self.assertEqual((s["idle"]["on"], s["idle"]["minutes"]), (True, 5))       # on / off has its own switch
+        self.assertEqual((s["idle"]["on"], s["idle"]["count"]), (True, 2))       # on / off has its own switch
 
     def test_secrets_stay_unless_cleared(self):
         S.patch_settings({"instagram": {"token": S.MASK, "app_secret": ""}, "youtube": {"refresh_token": "", "client_secret": S.MASK}})
