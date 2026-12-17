@@ -207,6 +207,5 @@ def improve(url, model, title, lines, note, character, others=None, tone="", log
     out = [_swap(ln, back) for ln in LL.fix_self_names(LW.first_person(out, name), character)]
     if source:
         who = " ".join(_split(ln, {name.lower()})[1] for ln in lines)               # who talks in the script already
-        out, changed = grounded.fix(url, model, out, source, log, title, LW._people(character, others, f"{asked} {who}"))
-        out = LW.drop_repeats(out) if changed else out
+        out, _ = grounded.fix(url, model, out, source, log, title, LW._people(character, others, f"{asked} {who}"))
     return out + keyword
