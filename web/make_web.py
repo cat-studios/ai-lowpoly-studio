@@ -14,6 +14,7 @@ import autodirect
 import catalog
 import llm
 import settings as S
+import source
 import templates
 import visuals
 
@@ -21,6 +22,15 @@ import server as SV
 
 
 MAX_BRAINROT_SHOTS = 48                         # brain rot mode's fast cutting: at most this many shots a video
+
+
+def given_source(src):
+    """The page's `source` as source.read() gives one, or None: it comes from a browser, so nothing in it is taken on trust."""
+    if not isinstance(src, dict) or not all(isinstance(src.get(k, ""), str) for k in ("url", "title", "text")):
+        return None
+    text, url = source._tidy(src.get("text", "")), src.get("url", "")
+    return {"url": url if re.fullmatch(r"https?://\S{1,2000}", url, re.I) else "",
+            "title": " ".join(src.get("title", "").split())[:200], "text": text} if text else None
 
 
 def handle(h, method, parts):
@@ -44,6 +54,11 @@ def handle(h, method, parts):
                                        b.get("note"), char, others, templates.get(b.get("template"))["tone"],
                                        chain=bool(templates.wants_game(b.get("template"))), temperature=o["temperature"])
             return h.send_json({"lines": lines, "script": "\n".join(lines)})
+        if arg == "source":               # a link or pasted text -> what the script is written from
+            try:
+                return h.send_json(source.read(b.get("given")))
+            except source.Unreadable as exc:
+                return h.send_json({"error": str(exc)})
         if arg == "script":
             sets = catalog.all_sets()
             chosen = b.get("set") or ""
@@ -63,7 +78,7 @@ def handle(h, method, parts):
             extra = " ".join(x for x in (tpl["script"], AC.writer_note(regs), b.get("extra", "")) if x)
             br = S.load_settings().get("brainrot") or {}           # 🧠 brain rot mode: the words from its bank
             hook_style = llm.pick_hook_style()                      # recorded on the episode (Stats: which hooks work)
-            verdict = {}                                            # the script editor's: weak + why (batch.py skips those)
+            verdict = {}              # the script editor's: weak + why (batch.py skips those); source = what it was written from
             import story_editor
             story_editor.LAST.read = False                          # (stays so without Story mode: nobody reads it there)
             lines = llm.generate_script(o["url"], model, b.get("title") or "an ordinary day", char,
@@ -82,7 +97,8 @@ def handle(h, method, parts):
                                         story=bool((cfg.get("story") or {}).get("simple", True)),
                                         story_tools=tpl.get("story_tools") or "",
                                         kind=b.get("template") or "",
-                                        drafts=int((cfg.get("story") or {}).get("drafts", 4)), report=verdict)
+                                        drafts=int((cfg.get("story") or {}).get("drafts", 4)), report=verdict,
+                                        source=given_source(b.get("source")))
             import igreply
             cta = igreply.resolve_cta(b.get("cta"), b.get("title") or "")
             if cta:                       # the keyword ending ("Comment VOLCANO and I'll send you the wallpaper!")
