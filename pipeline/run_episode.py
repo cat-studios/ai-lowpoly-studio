@@ -120,6 +120,60 @@ VOICE_PY = ROOT / "tools" / "voice-venv" / "Scripts" / "python.exe"
 LOCAL_KEYS = ("ref", "exaggeration", "cfg_weight", "temperature", "seed")
 
 
+def _run_batch(items, jobs, kind, run):
+    """Give `jobs` to a voice engine's own process (run(job file)) and move its takes to their cache names. Job file and
+    takes carry this process's number: a voice test during a render got the render's lines, or took its files away."""
+    folder = items[0][1].parent
+    jf = folder / f"{kind}_jobs.{os.getpid()}.json"
+    for job, (_, raw, _) in zip(jobs, items):
+        job["out"] = str(raw.with_suffix(f".{os.getpid()}.src.wav"))
+    try:
+        jf.write_text(json.dumps(jobs), encoding="utf-8")
+        run(jf)
+        for (_, raw, _), job in zip(items, jobs):
+            _keep_take(Path(job["out"]), raw)
+    finally:
+        jf.unlink(missing_ok=True)
+        for job in jobs:
+            _drop_take(Path(job["out"]))
+
+
+def _words_of(raw):
+    return Path(str(raw) + ".words.json")
+
+
+def _drop_take(take):
+    for f in (take, _words_of(take)):
+        f.unlink(missing_ok=True)
+
+
+def _keep_take(take, raw):
+    """A finished take gets its name in the cache, its word times first: a raw that's there is a whole one."""
+    if not take.exists() or not take.stat().st_size:
+        raise RuntimeError("the voice engine gave no sound")
+    if _words_of(take).exists():
+        _words_of(take).replace(_words_of(raw))
+    take.replace(raw)
+
+
+def _has_raw(raw, engine):
+    """Is there a whole take, not yet encoded? An empty file is a connection that failed (84 in production: those lines
+    could never be spoken again); an Edge one without word times was cut off while it came in."""
+    return raw.exists() and raw.stat().st_size > 0 and (engine != "edge" or _words_of(raw).exists())
+
+
+def _speak(engine, text, raw, voice):
+    """One line from an engine -> raw, under a name of its own until it's complete."""
+    if engine in BATCHED:
+        return ENGINES[engine](text, raw, voice)           # (_run_batch does the same)
+    take = raw.with_suffix(f".{os.getpid()}.take")
+    try:
+        ENGINES[engine](text, take, voice)
+        _keep_take(take, raw)
+    finally:
+        _drop_take(take)
+
+
 def _local_jobs(items):
     """items: [(text, raw_path, voice)] -> one Chatterbox batch (model loads once)."""
     if not VOICE_PY.exists():
@@ -127,7 +181,7 @@ def _local_jobs(items):
     jobs, seen = [], set()
     items = [it for it in items if not (it[1] in seen or seen.add(it[1]))]     # one take per cache file
     for text, raw, voice in items:
-        job = {"text": text, "out": str(raw.with_suffix(".src.wav"))}
+        job = {"text": text}
         job.update({k: voice[k] for k in LOCAL_KEYS if k in voice})
         if job.get("ref"):
             ref = (ROOT / job["ref"]).resolve()
@@ -135,25 +189,21 @@ def _local_jobs(items):
                 sys.exit(f"Reference voice not found: {ref}")
             job["ref"] = str(ref)
         jobs.append(job)
-    jf = items[0][1].parent / "local_jobs.json"
-    jf.write_text(json.dumps(jobs), encoding="utf-8")
-    env = {**os.environ, "TQDM_DISABLE": "1", "PYTHONWARNINGS": "ignore"}
-    proc = subprocess.Popen([str(VOICE_PY), str(ROOT / "pipeline" / "local_tts.py"), str(jf)], env=env,
-                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8",
-                            errors="replace")
-    tail = []
-    for line in proc.stdout:
-        tail = (tail + [line.rstrip()])[-40:]
-        if line.startswith("[voice]"):
-            print("  " + line.rstrip())
-    if proc.wait() != 0:
-        print("\n".join(tail))
-        sys.exit("Local voice generation failed.")
-    for (_, raw, _), job in zip(items, jobs):
-        Path(job["out"]).replace(raw)
-        w = Path(job["out"] + ".words.json")             # Whisper's word times for the take that was kept
-        if w.exists():
-            w.replace(str(raw) + ".words.json")
+
+    def run(jf):
+        env = {**os.environ, "TQDM_DISABLE": "1", "PYTHONWARNINGS": "ignore"}
+        proc = subprocess.Popen([str(VOICE_PY), str(ROOT / "pipeline" / "local_tts.py"), str(jf)], env=env,
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8",
+                                errors="replace")
+        tail = []
+        for line in proc.stdout:
+            tail = (tail + [line.rstrip()])[-40:]
+            if line.startswith("[voice]"):
+                print("  " + line.rstrip())
+        if proc.wait() != 0:
+            print("\n".join(tail))
+            sys.exit("Local voice generation failed.")
+    _run_batch(items, jobs, "local", run)
 
 
 def _tts_local(text, raw, voice):
@@ -169,21 +219,16 @@ def _kokoro_jobs(items):
     jobs, seen = [], set()
     items = [it for it in items if not (it[1] in seen or seen.add(it[1]))]
     for text, raw, voice in items:
-        jobs.append({"text": text, "out": str(raw.with_suffix(".src.wav")), "name": voice.get("name") or "",
-                     "speed": voice.get("speed") or 1.0})
-    jf = items[0][1].parent / "kokoro_jobs.json"
-    jf.write_text(json.dumps(jobs), encoding="utf-8")
-    env = {**os.environ, "TQDM_DISABLE": "1", "PYTHONWARNINGS": "ignore", "PYTHONIOENCODING": "utf-8"}
-    proc = subprocess.run([str(KOKORO_PY), str(ROOT / "pipeline" / "kokoro_tts.py"), str(jf)], env=env,
-                          capture_output=True, text=True, encoding="utf-8", errors="replace")
-    if proc.returncode != 0:
-        print((proc.stdout + proc.stderr)[-3000:])
-        sys.exit("Kokoro voice generation failed.")
-    for (_, raw, _), job in zip(items, jobs):
-        Path(job["out"]).replace(raw)
-        w = Path(job["out"] + ".words.json")
-        if w.exists():
-            w.replace(str(raw) + ".words.json")
+        jobs.append({"text": text, "name": voice.get("name") or "", "speed": voice.get("speed") or 1.0})
+
+    def run(jf):
+        env = {**os.environ, "TQDM_DISABLE": "1", "PYTHONWARNINGS": "ignore", "PYTHONIOENCODING": "utf-8"}
+        proc = subprocess.run([str(KOKORO_PY), str(ROOT / "pipeline" / "kokoro_tts.py"), str(jf)], env=env,
+                              capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if proc.returncode != 0:
+            print((proc.stdout + proc.stderr)[-3000:])
+            sys.exit("Kokoro voice generation failed.")
+    _run_batch(items, jobs, "kokoro", run)
 
 
 def _tts_kokoro(text, raw, voice):
@@ -230,7 +275,7 @@ def prefetch_local(lines, cache_dir):
         raw = cache_dir / f"{key}.raw"
         if any(r == raw for _, r, _ in todo.get(eng, [])):
             continue        # the same line twice (Deep theory's last line repeats the first): one take, shared
-        if FRESH or (not (cache_dir / f"{key}.wav").exists() and not raw.exists()):
+        if FRESH or (not (cache_dir / f"{key}.wav").exists() and not _has_raw(raw, eng)):
             todo.setdefault(eng, []).append((text, raw, voice))
     for eng, items in todo.items():
         print(f"  generating {len(items)} line(s) with {BATCHED[eng][2]}...")
@@ -313,17 +358,17 @@ def tts(text, out_wav, voice, ffmpeg, cache_dir):
     if new_take:     # Edge lines cached before word times existed: quick to redo
         raw = cache_dir / f"{key}.raw"
         try:
-            if not raw.exists() or (FRESH and engine not in BATCHED):   # local / kokoro raws were just prefetched
-                ENGINES[engine](text, raw, voice)
+            if not _has_raw(raw, engine) or (FRESH and engine not in BATCHED):   # local / kokoro raws were just prefetched
+                _speak(engine, text, raw, voice)
         except ImportError:
             print("  (edge-tts not installed: pip install edge-tts; falling back to Windows voice)")
             voice = {"engine": "windows", "shift": 1.25}
             cached = cache_dir / f"{_cache_key(text, voice)}.wav"   # cached as the Windows voice, not as Edge
-            ENGINES["windows"](text, raw, voice)
+            _speak("windows", text, raw, voice)
         shift = float(voice.get("shift", 1.0))
         af = (f"aresample=44100,asetrate={int(44100 * shift)},aresample=44100,atempo={1 / shift:.5f}"
               if abs(shift - 1.0) > 1e-3 else "aresample=44100")
-        part = cached.with_name(cached.stem + ".part.wav")       # a failed or cut-off encode never lands in the cache
+        part = cached.with_name(f"{cached.stem}.{os.getpid()}.part.wav")       # a failed or cut-off encode never lands in the cache
         subprocess.run([ffmpeg, "-y", "-hide_banner", "-loglevel", "error", "-i", str(raw),
                         "-af", af + ",silenceremove=start_periods=1:start_threshold=-50dB,"
                         "loudnorm=I=-14:TP=-1.5,aresample=44100",
@@ -2763,7 +2808,8 @@ def resolve_scenes(ep, ep_path=None, log=print):
             (ep.get("set") and not set_exists(str(ep["set"]))):        # the video's own set
         import autodirect
         import make_set
-        if ep.get("set") == "auto":
+        asked = ep["set"]
+        if asked == "auto":
             sid, place = autodirect.auto_set(ep.get("title"), "reuse", log=log, template=ep.get("template"))
             log(f"  set from the title: {place} -> {sid}")
         else:
@@ -2781,8 +2827,9 @@ def resolve_scenes(ep, ep_path=None, log=print):
         if ep_path and Path(ep_path).exists():
             try:
                 disk = json.loads(Path(ep_path).read_text(encoding="utf-8-sig"))
-                disk["set"] = sid
-                Path(ep_path).write_text(json.dumps(disk, indent=2), encoding="utf-8")
+                if disk.get("set") == asked:           # (not a place chosen on the page in the meantime)
+                    disk["set"] = sid
+                    S.write_json(ep_path, disk)
             except Exception as exc:
                 log(f"  (couldn't save the set id into the episode: {exc})")
     want = {}
@@ -2804,17 +2851,17 @@ def resolve_scenes(ep, ep_path=None, log=print):
             rec = make_set.create_set(idea, log=lambda m: log("    " + m), style=ep.get("set_style"))
         finally:
             quiet(False)
-        made[idea] = rec["id"]
         for i in idxs:
+            made[ep["shots"][i]["set"]] = rec["id"]
             ep["shots"][i]["set"] = rec["id"]
         log(f"  -> new set '{rec['name']}' ({rec['id']}) - it's in your Sets now")
     if ep_path and Path(ep_path).exists():          # remember the choice
         try:
             disk = json.loads(Path(ep_path).read_text(encoding="utf-8-sig"))
-            for i, shot in enumerate(disk.get("shots", [])):
-                if i < len(ep["shots"]) and shot.get("set") != ep["shots"][i].get("set") and ep["shots"][i].get("set"):
-                    shot["set"] = ep["shots"][i]["set"]
-            Path(ep_path).write_text(json.dumps(disk, indent=2), encoding="utf-8")
+            for shot in disk.get("shots", []):       # by what they ask for, never by number: minutes have passed
+                if shot.get("set") in made:
+                    shot["set"] = made[shot["set"]]
+            S.write_json(ep_path, disk)
         except Exception as exc:
             log(f"  (couldn't save the new set ids into the episode: {exc})")
 

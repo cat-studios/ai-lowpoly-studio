@@ -14,7 +14,7 @@ import run_episode as R  # noqa: E402
 class FakeProc:
     def __init__(self, cmd, **kw):
         jobs = json.loads(Path(cmd[-1]).read_text(encoding="utf-8"))
-        self.n = len(jobs)
+        FakeProc.n = len(jobs)
         for j in jobs:
             Path(j["out"]).write_bytes(b"RIFF")
         self.stdout = iter([])
@@ -33,8 +33,7 @@ class VoiceBatch(unittest.TestCase):
             R.prefetch_local([(line, v), ("Another line.", v), (line, v)], Path(d))
             raws = sorted(p.name for p in Path(d).glob("*.raw"))
             self.assertEqual(len(raws), 2)
-            jobs = json.loads((Path(d) / "local_jobs.json").read_text(encoding="utf-8"))
-            self.assertEqual(len(jobs), 2)
+            self.assertEqual(FakeProc.n, 2)
 
 
 if __name__ == "__main__":
