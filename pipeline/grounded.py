@@ -16,7 +16,7 @@ LIMIT = 3500                  # characters of the source the writer reads: the p
 # nothing was found on a kind that states facts
 NO_FACTS = ("No facts were found for this video: tell it as a story or as her own guess, never as fact, with no "
             "numbers, no dates and no studies.")
-USE = ("How to use it: it wins over the title, the idea and the angle. Those may be mistaken: then tell what the text says. Use "
+USE = ("How to use it: it wins over the idea and the angle. Those may be mistaken: then tell what the text says. Use "
        "your own words, never its sentences. Say only numbers that are in it or in the title, exactly as they are there, never rounded. "
        "Mention a study, research or scientists only when it does.\n")
 
@@ -47,7 +47,8 @@ STUDY = re.compile(
     r"\b(?:an?|one|another|new|recent|some|many|several|two|these|those)\s+(?:[\w-]+\s+){0,2}?stud(?:y|ies)\b"
     r"(?!\s+(?:group|buddy|guide|session|room|desk|hall|break|date|playlist)\b)|"
     r"\b(?:according to|by|ask)\s+(?:the\s+|an?\s+)?(?:experts?|stud(?:y|ies)|research|science|surveys?)\b", re.I)
-FAMILY = re.compile(r"\b(?:stud(?:y|ies|ied)|research\w*|scientists?|experts?|surveys?|surveyed|experiments?)\b", re.I)
+FAMILY = re.compile(r"\b(?:stud(?:y|ies|ied)|research\w*|scientists?|scientific\w*|experts?|surveys?|surveyed|experiments?|"
+                    r"\w+ologists?|astronomers?|(?:astro)?physicists?|(?:bio)?chemists?|professors?)\b", re.I)
 
 
 class Picked(str):
@@ -55,14 +56,14 @@ class Picked(str):
 
 
 def pick(text, title):
-    """The source's paragraphs about the title, in the page's order. A title that shares no word with it ("an ordinary day")
-    would leave only the first: then the page from its start, up to LIMIT."""
+    """LIMIT characters of the source: the paragraphs about the title, then the rest of the page from its start till it's
+    full. All in the page's order."""
     paras, best = text.split("\n"), factcheck.relevant(text, title, LIMIT).split("\n\n")
 
     def at(x):                                        # (the last one may be cut)
         return next((i for i, p in enumerate(paras) if p.startswith(x)), -1)
-    if len(best) == 1 and at(best[0]) >= 0:
-        size = len(best[0])
+    if at(best[0]) >= 0:                              # (else the page is only short lines, and those are it)
+        size = len("\n\n".join(best))
         for p in paras:
             if p not in best and size + 2 + len(p) <= LIMIT:
                 best.append(p)
@@ -84,15 +85,17 @@ def _quoted(text):
 
 
 def _numbers(text):
-    """Every number in a text: visuals.spoken_numbers, which skips "70kg" and "$5bn" and reads "3,5" as 3."""
-    text = re.sub(r"(?<=\d)bn\b", " billion", text.lower())
+    """Every number in a text: visuals.spoken_numbers, which skips "70kg", "$5M", "10k" and "the 1990s" and reads "3,5" as 3."""
+    text = re.sub(r"([$\u20ac\u00a3][\d.,]*\d)m\b|(?<=\d)M\b", r"\1 million", text)             # ("5m" is five metres)
+    text = re.sub(r"(?<=\d)k\b", " thousand", re.sub(r"(?<=\d)bn\b", " billion", text.lower()))
+    text = re.sub(r"(?<=\d)(?:s|st|nd|rd|th)\b", "", text)
     text = re.sub(r"(?<![\w.,])(\d+),(\d{1,2})(?![\w,]|\.\d)", r"\1.\2", UNIT.sub(" ", text))
     return {abs(n) for n in visuals.spoken_numbers(text)}       # "-40" / "40 below"
 
 
 def _stated(text):
-    """The numbers a line claims: not its place in a list, nor "one" as a word."""
-    return {n for n in _numbers(POSITION.sub(";", text)) if n != 1 or "1" in text}
+    """The numbers a line claims: not its place in a list, nor "one" or "zero" as a word."""
+    return {n for n in _numbers(POSITION.sub(";", text)) if n not in (0, 1) or re.search(rf"(?<![\d.,]){n:g}(?!,?\d)", text)}
 
 
 def _split(line):
@@ -123,10 +126,9 @@ def problems(lines, text, title=""):
 
 
 def fix(url, model, lines, text, log=print, title=""):
-    """(the lines, how many changed): each line of problems() is written once more from the source. Still wrong = it goes. The
-    first line, one that brings someone or a place ("+", "@") and the last 4 get one more try without any number or study;
-    after that the first line goes too, the others stay as they were. Brackets and names stay. When the model fails, a line
-    stays as it was."""
+    """(the lines, how many changed): each line of problems() is written once more from the source, then without any number
+    or study. Still wrong = it goes, but one that brings someone or a place ("+", "@") and the last 4 stay as they were.
+    Brackets and names stay. When the model fails, a line stays as it was."""
     out, changed = list(lines), 0
     for i, why in problems(lines, text, title):
         head, body = _split(lines[i])
@@ -140,14 +142,17 @@ def fix(url, model, lines, text, log=print, title=""):
             got = llm.chat_json(url, model, FIX + rule + REPLY, user, 0.3, max_tokens=200)
             new = got.get("line") if isinstance(got, dict) else ""
             new = _split(" ".join(new.split()).strip('"'))[1] if isinstance(new, str) else ""
-            return "" if "[" in new or len(new.split()) > 20 or is_hate(new) or is_explicit(new) or problems([new], allowed, title) else new
+            return "" if not re.search(r"\w", new) or re.search(r"[\[\]]", new) or len(new.split()) > 20 \
+                or is_hate(new) or is_explicit(new) or problems([new], allowed, title) else new
 
         try:
             new = again(FROM_IT if text else NO_SOURCE, text)
-            if not new and (stays or not i):
+            if not new:
                 new = again(PLAIN, " ")                   # a text without a number or a study
         except Exception as exc:
             log(f"  [source] line {i + 1} couldn't be rewritten ({exc.__class__.__name__}) and stays ({why}): '{body}'")
+            if isinstance(exc, OSError):              # nobody answers: the next line would wait as long
+                break
             continue
         if new:
             log(f"  [source] line {i + 1} ({why}): '{body}' -> '{new}'")

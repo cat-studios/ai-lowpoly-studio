@@ -859,7 +859,7 @@ def story_script(url, model, title, character, set_info, lines, tone, extra, oth
     if scenes != "move":
         out = stay_put(out)                # before stage: a new place clears it (the object came on twice)
     if check is not None:
-        out, _ = grounded.fix(url, model, out, check, log, title)
+        out = drop_repeats(grounded.fix(url, model, out, check, log, title)[0])
     return SE.stage(out, spine["object"], title, log) if spine and spine["object"] else out
 
 
