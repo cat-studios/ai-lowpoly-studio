@@ -244,10 +244,7 @@ def says_word(text, word):
 
 # ----------------------------------------------------------------------------- the store
 def load():
-    try:
-        return json.loads(STORE.read_text(encoding="utf-8"))
-    except Exception:
-        return {"replied": {}, "runs": []}
+    return S.read_json(STORE, {"replied": {}, "runs": []}, must=True)     # never "empty": everyone would be answered again
 
 
 KEEP_DAYS = 90               # answered-comment records are forgotten after this (privacy policy: 90 days). Safe:

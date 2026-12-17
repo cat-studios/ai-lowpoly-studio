@@ -67,11 +67,7 @@ def cfg():
 
 
 def load():
-    try:
-        d = json.loads(STORE.read_text(encoding="utf-8-sig"))
-        return d if isinstance(d.get("items"), list) else {"items": []}
-    except Exception:
-        return {"items": []}
+    return S.read_json(STORE, {"items": []}, must=True)
 
 
 def save(db):

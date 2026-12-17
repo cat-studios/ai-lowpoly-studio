@@ -278,6 +278,42 @@ def write_json(path, data, indent=2):
             time.sleep(0.05)
 
 
+class BrokenFile(ValueError):
+    """One of the studio's own lists can't be read; a copy is kept and the file is left as it is."""
+
+
+def read_json(path, default, must=False):
+    """The one way to read a list the studio keeps itself. Missing = `default`; in use by another process = tried again
+    (an error after a second, never "empty"); broken = a copy is kept beside it (once, named by the file's own time),
+    then `default` - or BrokenFile with `must`, for lists where "empty" would do something twice (posts, replies)."""
+    path = Path(path)
+    for k in range(20):
+        try:
+            raw = path.read_bytes()
+            break
+        except FileNotFoundError:
+            return copy.deepcopy(default)
+        except PermissionError:
+            if k == 19:
+                raise
+            time.sleep(0.05)
+    try:
+        data = json.loads(raw.decode("utf-8-sig"))
+        if isinstance(data, type(default)):
+            return data
+    except ValueError:
+        pass
+    when = time.strftime("%Y%m%d-%H%M%S", time.localtime(path.stat().st_mtime))
+    kept = path.with_name(f"{path.stem}.broken-{when}{path.suffix}")
+    if not kept.exists():
+        kept.write_bytes(raw)
+        print(f"!! {path.name} can't be read (damaged) - a copy is kept as {kept.name}")
+    if must:
+        raise BrokenFile(f"{path.parent.name}/{path.name} is damaged, so nothing was done with it. A copy is kept beside "
+                         f"it ({kept.name}). Put a good copy back, or move {path.name} away to start an empty list.")
+    return copy.deepcopy(default)
+
+
 def deep_merge(base, over):
     out = copy.deepcopy(base)
     for k, v in (over or {}).items():

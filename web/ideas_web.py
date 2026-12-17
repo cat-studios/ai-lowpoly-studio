@@ -85,12 +85,12 @@ def handle(h, method, parts, *, submit, Job, root, jobs):
             if statement:
                 made, truth = ideas.from_statement(S.load_settings()["ollama"], statement,
                                                    max(1, min(8, int(b.get("count") or 5))))
-                db = ideas.load()                        # it took a while: what was starred meanwhile is kept
             else:
                 made = ideas.invent(S.load_settings()["ollama"], max(1, min(12, int(b.get("count") or 8))),
                                     " ".join(str(b.get("theme") or "").split())[:120], [i["topic"] for i in db["ideas"][:60]])
         except (OSError, ConnectionError) as e:          # Ollama off / unreachable (urllib errors are OSErrors)
             return h.send_json({"error": f"The AI isn't reachable - is Ollama running? ({e.__class__.__name__})"}, 503)
+        db = ideas.load()                                # it took a while: what was starred meanwhile is kept
         new = [ideas.add(db, it) for it in made]
         ideas.save(db)
         return h.send_json({"ideas": new, "truth": truth})
@@ -129,6 +129,8 @@ def handle(h, method, parts, *, submit, Job, root, jobs):
         theme = it["topic"] + (f" - {it['angle']}" if it.get("angle") else "")
         titles = llm.generate_titles(o["url"], b.get("model") or o["model"], char, theme, 6,
                                      starts=tpl["title_starts"], hint=tpl["title_hint"])
+        db = ideas.load()                                # (as above: the AI took its time)
+        it = ideas.find(db, arg) or it
         it["titles"] = titles
         ideas.save(db)
         return h.send_json({"titles": titles, "idea": it})

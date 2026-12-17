@@ -702,10 +702,8 @@ def from_statement(ollama, statement, count=5, log=print):
 
 # --------------------------------------------------------------------------- the database
 def load():
-    try:
-        return json.loads(DB.read_text(encoding="utf-8-sig"))
-    except Exception:
-        return {"fetched": 0, "ideas": []}
+    import settings
+    return settings.read_json(DB, {"fetched": 0, "ideas": []})
 
 
 def save(db):

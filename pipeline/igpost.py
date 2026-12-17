@@ -111,10 +111,7 @@ def reels_copy(key, mp4, log=print):
 
 
 def load():
-    try:
-        return json.loads(STORE.read_text(encoding="utf-8"))
-    except Exception:
-        return {}
+    return S.read_json(STORE, {}, must=True)
 
 
 def remember(key, rec):

@@ -52,10 +52,7 @@ NUMBERS = ("views", "likes", "comments", "shares", "saved", "reach")
 
 
 def load():
-    try:
-        return json.loads(STORE.read_text(encoding="utf-8"))
-    except Exception:
-        return {"videos": {}, "posts": [], "fetched": 0}
+    return S.read_json(STORE, {"videos": {}, "posts": [], "fetched": 0})
 
 
 def save(db):
@@ -154,9 +151,9 @@ def fetch(log=print):
             else:
                 log(f"  no numbers for {m.get('permalink')}: {why}")
         posts.append(p)
-    db = load()
-    db["posts"], db["fetched"] = posts, time.time()
     titles = _video_titles()
+    db = load()                                      # read last: what was typed in meanwhile stays
+    db["posts"], db["fetched"] = posts, time.time()
     linked = {v.get("ig_id"): k for k, v in db["videos"].items() if v.get("ig_id")}
     n = 0
     for p in posts:
@@ -275,8 +272,8 @@ def fetch_youtube(log=print):
         except Exception as exc:
             log(f"  YouTube Analytics failed ({exc.__class__.__name__}): retention numbers skipped")
     now = time.time()
-    db = load()
     titles = _video_titles()
+    db = load()
     linked = {(v.get("yt") or {}).get("id"): k for k, v in db["videos"].items() if (v.get("yt") or {}).get("id")}
     n = 0
     for v in videos:
@@ -366,6 +363,26 @@ def _lookback(published):
     return next((str(d) for d in (7, 30, 90) if age <= d), "90")
 
 
+def _pz_link(db, posts, titles):
+    """The listed posts' state on their videos; those not sent from here (or sent before the ids were kept) are matched
+    by the title's words in the text."""
+    import postiz
+    known = {e.get("post") for v in db["videos"].values() for e in (v.get("pz") or {}).values()}
+    for pid, p in posts.items():
+        plat = postiz.platform_of((p.get("integration") or {}).get("providerIdentifier"))
+        if pid in known or plat not in PZ_PLATFORMS:
+            continue
+        key = match({"caption": p.get("content") or ""}, titles)
+        if key and plat not in (db["videos"].get(key, {}).get("pz") or {}):
+            db["videos"].setdefault(key, {}).setdefault("pz", {})[plat] = {"post": pid, "integration":
+                                                                           (p.get("integration") or {}).get("id")}
+    for v in db["videos"].values():
+        for e in (v.get("pz") or {}).values():
+            p = posts.get(e.get("post"))
+            if p:
+                e.update(state=p.get("state"), url=p.get("releaseURL") or e.get("url"), published=p.get("publishDate"))
+
+
 def fetch_postiz(log=print):
     """Numbers for the videos sent through Postiz: Instagram (when there's no Instagram token of yours),
     Facebook (only from here) and YouTube (when there's no YouTube key)."""
@@ -376,31 +393,18 @@ def fetch_postiz(log=print):
         "startDate": postiz.iso(now_dt - timedelta(days=PZ_DAYS)), "endDate": postiz.iso(now_dt + timedelta(days=60))}),
         timeout=30)
     posts = {p.get("id"): p for p in (listed or {}).get("posts") or [] if isinstance(p, dict)}
-    db = load()
     titles = _video_titles()
-    # posts not sent from here (or sent before the ids were kept): matched by the title's words in the text
-    known = {e.get("post") for v in db["videos"].values() for e in (v.get("pz") or {}).values()}
-    for pid, p in posts.items():
-        plat = postiz.platform_of((p.get("integration") or {}).get("providerIdentifier"))
-        if pid in known or plat not in PZ_PLATFORMS:
-            continue
-        key = match({"caption": p.get("content") or ""}, titles)
-        if key and plat not in (db["videos"].get(key, {}).get("pz") or {}):
-            db["videos"].setdefault(key, {}).setdefault("pz", {})[plat] = {"post": pid, "integration":
-                                                                           (p.get("integration") or {}).get("id")}
-    todo = []
+    db = load()
+    _pz_link(db, posts, titles)
+    todo, got = [], []
     for key, v in db["videos"].items():
         for plat, e in (v.get("pz") or {}).items():
-            p = posts.get(e.get("post"))
-            if p:
-                e.update(state=p.get("state"), url=p.get("releaseURL") or e.get("url"), published=p.get("publishDate"))
             if e.get("state") == "PUBLISHED" and time.time() - (e.get("updated") or 0) > PZ_FRESH:
                 todo.append((e.get("updated") or 0, key, plat))
     todo.sort()
     calls = missing = 0
     for _, key, plat in todo[:PZ_MAX_CALLS]:
-        v = db["videos"][key]
-        e = v["pz"][plat]
+        e = db["videos"][key]["pz"][plat]
         try:
             res = postiz._req("GET", f"/analytics/post/{e['post']}?date={_lookback(e.get('published'))}", timeout=30)
         except postiz.PostizError as exc:
@@ -413,7 +417,14 @@ def fetch_postiz(log=print):
             missing += 1
             continue
         nums = pz_numbers(res)
-        if not nums:
+        if nums:
+            got.append((key, plat, e["post"], nums))
+    db = load()                                      # asking took a while: on top of what's there now
+    _pz_link(db, posts, titles)
+    for key, plat, pid, nums in got:
+        v = db["videos"].get(key) or {}
+        e = (v.get("pz") or {}).get(plat) or {}
+        if e.get("post") != pid:
             continue
         e.update(nums, updated=time.time())
         if plat == "instagram" and not v.get("ig_id") and not v.get("manual"):
@@ -480,13 +491,11 @@ def _fb_configured():
 def fetch_facebook(log=print):
     """Numbers for the Reels the studio posted to the Facebook Page (output/facebook.json), with the Page's token."""
     import fbpost
-    db = load()
-    posted = fbpost.load()
+    posted, got = fbpost.load(), {}
     try:
         pid, name, pt = fbpost.page_token()
     except fbpost.FbError as exc:
         raise SystemExit(f"Facebook: {exc}")
-    n = 0
     for key, recs in posted.items():
         rec = (recs or [None])[-1]
         if not rec or not rec.get("video_id"):
@@ -503,16 +512,18 @@ def fetch_facebook(log=print):
             ins = []
             log(f"  Facebook: no insights for {key} ({exc})")
         nums = fb_numbers(ins, fields)
-        v = db["videos"].setdefault(key, {})
         url = fields.get("permalink_url") or rec.get("permalink")
         if url and url.startswith("/"):
             url = "https://www.facebook.com" + url
-        v["fb"] = {**(v.get("fb") or {}), **nums, "id": vid, "url": url, "via": "studio", "updated": time.time()}
-        n += 1
+        got[key] = {**nums, "id": vid, "url": url, "via": "studio", "updated": time.time()}
+    db = load()                                      # asking took a while: on top of what's there now
+    for key, new in got.items():
+        v = db["videos"].setdefault(key, {})
+        v["fb"] = {**(v.get("fb") or {}), **new}
     db["fb_fetched"] = time.time()
     save(db)
-    log(f"Facebook: numbers for {n} Reel(s) on {name}")
-    return n
+    log(f"Facebook: numbers for {len(got)} Reel(s) on {name}")
+    return len(got)
 
 
 # ----------------------------------------------------------------------------- all
