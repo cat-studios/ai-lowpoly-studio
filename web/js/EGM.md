@@ -49,7 +49,7 @@ Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.h
   - `directEpisode(script)` sends `POST /api/autodirect`. [create.js:saveEpisode,renderEpisode,directEpisode]
 - **Pages and popups:** `pageCreate()`, `openMakeWizard()` (the random video), `openSeriesDialog()` (`POST /api/series`), `pixelIcon(name)`, `mwMagic`, `brainrotOn()`. [create.js]
 - **Custom Video:** `openCustomWizard()` is the 8-step popup. It calls:
-  - `/api/ai/titles`, `/api/ai/script`, `/api/scenes/plan` and `/api/sets/generate`;
+  - `/api/ai/titles`, `/api/ai/script` and `/api/sets/generate`;
   - `/api/autodirect`, `/api/factcheck`, `/api/preview` and `/api/castcards`.
 - **Custom Video helpers:** `cwFromEpisode(ep, id)`, `cwKey`, `cwCards`, `ctaWord`, `ctaDefault` and `showResult(video, sheet)`. [custom.js:openCustomWizard,cwFromEpisode,showResult]
 

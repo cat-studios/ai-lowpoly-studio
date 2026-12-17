@@ -47,7 +47,7 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 |---|---|
 | `autodirect.py` | `direct(script, set_name, start, cast, scene_policy, speakers, beat_words, …)` returns `{start, shots, cast}`. It re-exports every name of the three modules below [autodirect.py:direct] |
 | `direct_lines.py` | One line at a time: `parse_directions(line, marks)`, `mood_of`, `action_of`, `cast_kind`, `cast_style`, `tidy_line`, `label_speaker`, `bring_labelled`, `expand_beats_grouped` [direct_lines.py:parse_directions] |
-| `direct_places.py` | `match_set(place, sets, policy)` returns a set id or `new:<place>`. Also `auto_set`, `plan_scenes`, `add_scene_plan`, `add_cast_plan`, `tidy_events`, `is_abstract` [direct_places.py:match_set] |
+| `direct_places.py` | `match_set(place, sets, policy)` returns a set id or `new:<place>`. Also `auto_set`, `add_scene_plan`, `add_cast_plan`, `tidy_events`, `is_abstract` [direct_places.py:match_set] |
 | `direct_story.py` | Passes over the finished shots. Among them:<br>• `story_weather`, `held_things`, `show_topic`, `place_signs`, `framed_pictures`<br>• `limit_things`, `settle_things`, `no_close_holds`<br>• `gestures`, `eye_contact`, `face_closeups`, `hugs`, `couch_date`<br>• `walk_and_talk`, `vibe`, `emotes`, `reactions`, `conversations`<br>• `auto_header`, `place_objects`, `steady_cameras`<br>[direct_story.py:show_topic,steady_cameras] |
 | `templates.py` | `TEMPLATES`: 21 kinds of video. Also `DEFAULT` `what_if`, `get`, `as_list`, `pacing(tid, beats_on)`, `wants_game`, `wants_facts`, `MOOD_KEYS` [templates.py:TEMPLATES,pacing] |
 | `visual_plan.py` | `apply(lines, beats, visuals, log, title)`. Also `thing_name`, `key_of`, `is_junk`, `is_vague`, `is_metaphor`, `is_furniture` [visual_plan.py:apply] |
@@ -104,7 +104,6 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 | Module | Entry points |
 |---|---|
 | `batch.py` | CLI `batch.py <spec.json>`. At most `MAX_IDEAS` 10. Importable: `title_for`, `wait_job`, `drafts`, `page_of`, `title_ok`; `IDEA_PAGES` (`nasa`, `hackernews`, `wikipedia`: the ideas whose link is a page with facts) [batch.py:main,page_of] |
-| `series.py` | CLI `series.py <spec.json>`. Importable: `call(base, method, path, body)` (sends the header `X-Studio-Job: 1`), `LENGTHS`, `slug` [series.py:call] |
 | `randomvid.py`, `autopick.py` | `randomvid.item(rng, template_ids)`, `topic_for`, `CARDS`, `KIND_TOPICS`. `autopick.plan_items`, `fitting_kinds`, `wants_sentences`, `pick_kind`, `guest_fit`, `co_star_ids` [randomvid.py:item, autopick.py:plan_items] |
 | `weekly.py` | `due`, `state`, `mark_ran`, `spec_for`, `pick`, `roll_brainrot`, `calendar_for` [weekly.py:due,pick] |
 | `ideas.py` | CLI `ideas.py fetch [source]`. Importable: `SOURCES`, `load`, `add`, `mark_used`, `fresh`, `fetch`, `gather`, `pick_ideas`, `name_problem` [ideas.py:fetch] |

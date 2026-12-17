@@ -424,7 +424,7 @@ const S_INFO = {
   brainrot: "Fast, chaotic videos built from your own word bank (switch it on with 🧠 on the Create page).",
   sets: "How new places and props are made, and what happens in her room.",
   ideas: "Where the Ideas page finds trending topics, and the fact check for fact videos.",
-  auto: "Let the studio make videos by itself: when nobody is using it, or once a week.",
+  auto: "Let the studio make videos by itself: whenever the switch is on and nothing else is running, or once a week.",
   ai: "Which AI writes and checks things, and the Ollama servers it uses.",
   cloud: "Online AI models through OpenRouter - usually smarter, paid per use.",
   comfy: "ComfyUI draws textures, props and pictures, makes music and real 3D models.",
@@ -1065,7 +1065,7 @@ function drawIdle() {
     pill.hidden = !(IDLE && IDLE.on);
     if (IDLE && IDLE.on) {
       pill.className = "idle-pill " + (IDLE.making || IDLE.why === "" ? "making" : IDLE.why === "low disk" ? "paused" : "waiting");
-      pill.title = "Auto-make when idle is ON - " + idleText(IDLE).replace(/<[^>]+>/g, "").replace(/^\S+\s+On( but paused)? - /, "") + " (click for the switch)";
+      pill.title = "Auto-make is ON - " + idleText(IDLE).replace(/<[^>]+>/g, "").replace(/^\S+\s+On( but paused)? - /, "") + " (click for the switch)";
       pill.querySelector("span").textContent = IDLE.making ? "making" : IDLE.why === "low disk" ? "paused" : "auto";
     }
   }

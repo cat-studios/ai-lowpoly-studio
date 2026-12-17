@@ -59,7 +59,7 @@ Files are served with byte ranges (206/416). [server.py:Handler.send_file]
 |---|---|
 | `GET /api/meta` | Catalog, characters, settings, defaults, presets and network info. |
 | `GET /api/plan`, `POST /api/plan/run` | The weekly plan. |
-| `GET\|PUT /api/idle`, `POST /api/idle/run` | Auto-make. `PUT` changes only `idle.on`. |
+| `GET\|PUT /api/idle` | Auto-make. `PUT` changes only `idle.on`. |
 | `POST /api/server/restart {force}` | Restart the server. |
 | `POST /api/client-error` | Log a browser error. |
 | `GET /api/jobs`, `GET /api/jobs/<id>?from=N` | The job list and one job's log. |
@@ -70,7 +70,7 @@ Files are served with byte ranges (206/416). [server.py:Handler.send_file]
 
 | Module | `/api/<head>` | Main routes |
 |---|---|---|
-| `make_web.py` | ai, series, batch, scenes, autodirect, variation, remix, factcheck, castcards, preview, translate | `POST /api/ai/titles\|script\|source`, `POST /api/series`, `POST /api/batch`, `POST /api/scenes/plan`, `POST /api/autodirect`, `POST /api/variation`, `POST /api/remix[/pick]`, `POST /api/factcheck {id\|episode, fix?}`, `POST /api/castcards`, `POST /api/preview`, `POST /api/translate` [make_web.py:handle] |
+| `make_web.py` | ai, series, batch, scenes, autodirect, variation, remix, factcheck, castcards, preview, translate | `POST /api/ai/titles\|script\|source`, `POST /api/series`, `POST /api/batch`, `POST /api/autodirect`, `POST /api/variation`, `POST /api/remix[/pick]`, `POST /api/factcheck {id\|episode, fix?}`, `POST /api/castcards`, `POST /api/preview`, `POST /api/translate` [make_web.py:handle] |
 | `videos_web.py` | episodes, render, videos, stats, zipline, instagram, facebook, youtube, tiktok, postiz | `GET/PUT/DELETE /api/episodes/<id>`, `POST /api/episodes/<id>/apply`, `POST /api/render`, `GET /api/videos`, `PUT/DELETE /api/videos/<key>`, `POST /api/videos/delete`, `POST /api/videos/<key>/cover`, `GET/PUT /api/stats`, `POST /api/stats/fetch`, `/api/<platform>/check\|connect\|callback\|prepare\|post`, `/api/postiz/channels\|slot\|captions\|draft`, `/api/zipline/check\|link` [videos_web.py:handle] |
 | `sets_web.py` | sets, themes, comfy, home | `GET /api/sets`, `POST /api/sets/generate\|starter\|from-image\|from-map\|from-map-make\|pattern\|trash_made\|unhide`, `GET /api/sets/mapview`, `/api/sets/missed[/hide]`, `PUT/DELETE /api/sets/<id>`, `GET/PUT /api/sets/<id>/layout`, `POST /api/sets/<id>/regenerate\|preview\|3d`, `GET /api/sets/<id>/model.glb\|map\|mapview`, `GET /api/themes`, `GET /api/comfy/status`, `/api/home[/pet\|ready\|make\|souvenir/<x>]` [sets_web.py:handle] |
 | `assets_web.py` | assets, props, music, sfx, voices | `/api/assets/props[/<kind>[/make3d\|redraw]]`, `/api/assets/props/make3d_all`, `/api/assets/fx[/<name>\|/preview]`, `GET /api/assets/stock`, `GET/DELETE /api/props[/<kind>]`, `/api/music[/generate\|/<name>]`, `/api/sfx[/regenerate\|/slots\|/<slot>[/generate\|/custom]]`, `GET /api/voices/edge` [assets_web.py:handle,assets_api] |
@@ -133,10 +133,7 @@ Files are served with byte ranges (206/416). [server.py:Handler.send_file]
 - **Idle auto-make** runs only when all of these hold:
   - it is switched on;
   - nothing is queued or running;
-  - nobody has used the studio for `idle.minutes`;
-  - at least 15 GB of disk is free.
-
-  Only browser requests count as use. [server.py:idle_state,counts_as_use]
+  - at least 15 GB of disk is free. [server.py:idle_state]
 - **Post everywhere** covers Instagram, Facebook and YouTube, never TikTok. [schedule_web.py:POST_ALL]
 - **Saved jobs:** `jobsave` saves nothing before `recover()` has run. [jobsave.py:save,recover]
 
