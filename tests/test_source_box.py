@@ -24,17 +24,18 @@ const META = { characters: ["a"], settings: { active_character: "a", facts: { ch
   catalog: { templates: [], cameras: {}, moves: {}, anims: {}, expressions: [] } };
 const asked = [], say = {};
 const api = async (m, url, body) => { asked.push([url, body]); const a = say[url]; return typeof a === "function" ? a(body) : a; };
-const watchJob = (job, box, done) => done(job);
+let WATCH = (job, box, done) => done(job);
+const watchJob = (...a) => WATCH(...a);
 const $later = () => { let go; const p = new Promise((r) => { go = r; }); return Object.assign(p, { go }); };
 say["/api/actors"] = { actors: [] };
 say["/api/ai/source"] = ({ given }) => (given.includes("bad") ? { error: "No text there." } : given.startsWith("http")
   ? { url: given, title: "Page " + given.slice(-1), text: "Text of it." } : { url: "", title: "", text: given });
 const panel = (ep, o = {}) => {
   ep = Object.assign({ title: "T", shots: [], template: "what_if" }, ep);
-  const p = scriptPanel({ ep, root: {}, redraw() {}, undoPoint() {}, directed() {}, save: async () => {}, id: () => "x", ...o }), box = {};
+  const p = scriptPanel({ ep, root: { isConnected: true }, redraw() {}, undoPoint() {}, directed() {}, save: async () => {}, id: () => "x", ...o }), box = {};
   p.bind(box);
   return { ep, p, html: p.html, type: (value) => { const e = { target: { value, dataset: { sp: "source" } } }; box.oninput(e); box.onchange(e); return p.settled(); },
-    press: (sp) => box.onclick({ target: { closest: () => ({ dataset: { sp } }) } }) };
+    press: (sp) => box.onclick({ target: { closest: () => ({ dataset: { sp }, matches: () => false }) } }) };
 };
 """
 
@@ -150,19 +151,137 @@ class Box(unittest.TestCase):
         self.assertNotIn("/api/factcheck", plain)
 
 
+    CHECKED = """
+        say["/api/autodirect"] = (b) => ({ shots: [{ line: b.script }], start: "front" });
+        const result = (from, source, verdict) => ({ status: "done", result: { status: "done", fixed: 1, fixed_script: "Old fixed.",
+          claims: [{ verdict, claim: "C.", source, from }] } });
+        const tick = () => new Promise((r) => setTimeout(r, 5));
+    """
+
+    def test_a_check_belongs_to_the_script_it_started_with(self):
+        for press in ("direct", "facts"):
+            script, html, kept, refused, said = js(self.CHECKED + f"""
+                const go = $later(); say["/api/factcheck"] = () => go.then(() => result("yours", "", "contradicted"));
+                let x = panel({{ script: "Old.", template: "quick_facts", shots: [{{ line: "Old." }}] }});
+                const p = x.press("{press}"); await tick(); x.ep.script = "Typed meanwhile."; go.go(); await p; await tick();
+                const html = x.html();
+                x = panel({{ script: "Old.", template: "quick_facts", shots: [{{ line: "Old." }}] }});
+                await x.press("{press}"); await tick(); const kept = x.html();
+                x.ep.script = "Typed after."; toasts.length = 0; await x.press("usefix");
+                return ["", html, kept, x.ep.script, toasts];""")
+            self.assertNotIn("Use the fixed lines", html, press)
+            self.assertNotIn("waiting or running", html, press)
+            self.assertIn("Use the fixed lines", kept, press)
+            self.assertEqual(refused, "Typed after.", press)
+            self.assertIn("has changed since this check", said[0], press)
+
+    def test_the_result_says_only_what_was_checked(self):
+        bad, unknown, good = js(self.CHECKED + """
+            const out = [];
+            for (const v of ["contradicted", "unknown", "supported"]) {
+              say["/api/factcheck"] = result("yours", "", v); toasts.length = 0;
+              const x = panel({ script: "Old.", template: "quick_facts" }); await x.press("direct"); await tick();
+              out.push([x.html().includes("checked against your text"), toasts.some((t) => t.includes("1 fact may be wrong"))]);
+            }
+            return out;""")
+        self.assertEqual((bad, unknown, good), ([True, True], [False, False], [True, False]))
+
+    def test_directing_again_stops_only_its_own_check(self):
+        stopped = js("""
+            say["/api/autodirect"] = { shots: [{ line: "a" }], start: "front" };
+            let n = 0; say["/api/factcheck"] = () => ({ id: "job" + ++n, status: "running" });
+            const x = panel({ script: "Old.", template: "quick_facts" }), tick = () => new Promise((r) => setTimeout(r, 5));
+            WATCH = () => {}; await x.press("direct"); await tick(); await x.press("direct"); await tick();
+            return asked.map((a) => a[0]).filter((u) => u.includes("/stop"));""")
+        self.assertEqual(stopped, ["/api/jobs/job1/stop"])
+
+    def test_the_same_source_back_is_the_scripts_own(self):
+        link, text, other = js("""
+            say["/api/ai/script"] = (b) => ({ script: "Hi", source: b.source });
+            const out = [];
+            for (const a of ["https://a.b/1", "My own words."]) {
+              let x = panel(); await x.type(a); await x.press("write");
+              x = panel(JSON.parse(JSON.stringify(x.ep)));                  // a reload
+              await x.type("https://a.b/2"); await x.type("https://bad"); await x.type(a); out.push(x.ep.source.how ?? "used");
+              if (out.length === 2) { await x.type("Other words."); out.push(x.ep.source.how); }
+            }
+            return out;""")
+        self.assertEqual((link, text, other), ("used", "used", "old"))
+
+    def test_another_ideas_page_goes_after_a_reload_too(self):
+        got = js("""
+            say["/api/ai/script"] = (b) => ({ script: "Hi", source: b.source });
+            const out = [], next = { id: "j", topic: "t", source: "wikipedia", url: "https://a.b/2" };
+            for (const write of [false, true]) {
+              let x = panel(); x.p.useIdea({ id: "i", topic: "t", source: "nasa", url: "https://a.b/1" }); await x.p.settled();
+              if (write) await x.press("write");
+              x = panel(JSON.parse(JSON.stringify(x.ep))); x.p.useIdea(next); await x.p.settled(); out.push(x.ep.source.url);
+            }
+            return out;""")
+        self.assertEqual(got, ["https://a.b/2", "https://a.b/2"])
+
+    def test_a_long_text_says_it_was_cut(self):
+        long, fits, page = js("""
+            const real = say["/api/ai/source"]; say["/api/ai/source"] = (b) => { const r = real(b); return { ...r, text: r.text.slice(0, 20000) }; };
+            const out = [], words = Array.from({ length: 5000 }, (_, i) => "word" + i).join(" ");
+            for (const t of [words, words.slice(0, 19000) + " ".repeat(2000), "https://a.b/1"]) { const x = panel(); await x.type(t); out.push(x.html().includes("only the first part is used")); }
+            return out;""")
+        self.assertEqual((long, fits, page), (True, False, False))
+
+    def test_a_hand_edited_source(self):
+        html = js("""return panel({ source: { url: { a: 1 }, title: ["x"], text: "Words." }, script: "a" }).html();""")
+        self.assertNotIn("[object", html)
+        self.assertIn("based on your text", html)
+
+
 class Route(unittest.TestCase):
-    def test_unsaved_shots_are_checked_in_a_folder_of_their_own(self):
+    def ask(self, tmp, body):
         import make_web
+        sv, h = mock.Mock(ROOT=Path(tmp), PIPE=ROOT / "pipeline"), mock.Mock()
+        h.body_json.return_value = body
+        with mock.patch.object(make_web, "SV", sv), mock.patch("factcheck.ROOT", Path(tmp)):
+            make_web.handle(h, "POST", ["factcheck"])
+        return sv
+
+    def test_wrong_shapes_are_refused(self):
+        ok = {"shots": [{"line": "Hi"}]}
+        bad = ([], "x", {"episode": []}, {"episode": {}}, {"episode": {"shots": []}}, {"episode": {"shots": ["a"]}},
+               {"episode": {"shots": [{"line": 5}]}}, {"episode": {**ok, "script": 5}}, {"episode": {**ok, "source": "x"}},
+               {"episode": {**ok, "source": {"text": ["x"]}}}, {"episode": {"shots": [{"line": "x" * 600_000}]}})
         with tempfile.TemporaryDirectory() as tmp:
-            sv, h = mock.Mock(ROOT=Path(tmp), PIPE=ROOT / "pipeline"), mock.Mock()
-            h.body_json.return_value = {"fix": True, "episode": {"shots": [{"line": "Hi"}]}}
-            with mock.patch.object(make_web, "SV", sv), mock.patch("factcheck.ROOT", Path(tmp)):
-                make_web.handle(h, "POST", ["factcheck"])
-                _, _, cmd, done = sv.Job.call_args.args
-                ep = Path(cmd[3])
+            for body in bad:
+                with self.assertRaises(ValueError, msg=str(body)[:60]):
+                    self.ask(tmp, body)
+            self.assertEqual(list(Path(tmp).iterdir()), [])
+
+    def test_a_check_leaves_nothing_however_it_ends(self):
+        import server
+        with tempfile.TemporaryDirectory() as tmp:
+            build = Path(tmp) / "build"
+            for name, own in (("facts_0123456789ab", True), ("facts_ba9876543210", False), ("facts_of_life", True)):
+                (build / name).mkdir(parents=True)
+                (build / name / (f"{name}.json" if own else "facts.json")).write_text("{}")
+            around = self.ask(tmp, {"episode": {"shots": [{"line": "Hi"}]}}).Job.call_args.kwargs["around"]
+            self.assertEqual(len(list(build.iterdir())), 3)                 # waiting in line: nothing on disk
+            see = "import pathlib,sys; print(len(list(pathlib.Path(sys.argv[1]).glob('facts_*/facts_*.json')))); sys.exit(int(sys.argv[2]))"
+            with mock.patch.object(server, "save_jobs"), mock.patch.object(server, "logs"):
+                for code in "01":
+                    job = server.Job("factcheck", "Fact check", [sys.executable, "-c", see, str(build), code], around=around)
+                    server.run_job(job)
+                    self.assertEqual((job.status, job.log), (("failed" if code == "1" else "done"), ["2"]))       # its own + facts_of_life
+                job = server.Job("factcheck", "Fact check", ["no-such-program"], around=around)
+                server.run_job(job)
+                self.assertEqual(job.status, "failed")
+            self.assertEqual(sorted(d.name for d in build.iterdir()), ["facts_ba9876543210", "facts_of_life"])
+
+    def test_unsaved_shots_are_checked_in_a_folder_of_their_own(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            sv = self.ask(tmp, {"fix": True, "episode": {"shots": [{"line": "Hi"}]}})
+            _, _, cmd, done = sv.Job.call_args.args
+            ep, job = Path(cmd[3]), mock.Mock()
+            with sv.Job.call_args.kwargs["around"]():
                 self.assertEqual(json.loads(ep.read_text(encoding="utf-8"))["shots"], [{"line": "Hi"}])
                 (ep.parent / "facts.json").write_text('{"status": "done", "claims": []}', encoding="utf-8")
-                job = mock.Mock()
                 done(job)
             sv.episode_path.assert_not_called()
             self.assertEqual(job.result["status"], "done")

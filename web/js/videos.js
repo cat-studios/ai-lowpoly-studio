@@ -996,8 +996,10 @@ async function editorPage(id, root, preset) {
     if (!id) {                              // a new video: its own file from now on (title + a short stamp)
       id = episodeId(ep.title);
       await api("PUT", `/api/episodes/${id}`, clean);
-      history.replaceState(null, "", "#create/" + encodeURIComponent(id));
-      localStorage.setItem("lp_edit", id);
+      if (document.body.contains(root)) {     // (a slow link: another page may be open by now)
+        history.replaceState(null, "", "#create/" + encodeURIComponent(id));
+        localStorage.setItem("lp_edit", id);
+      }
       return { ok: true };
     }
     return api("POST", `/api/episodes/${id}/apply`, { episode: clean, cast_models: { ...castChoice } });
@@ -1053,13 +1055,15 @@ async function editorPage(id, root, preset) {
     SP.useIdea(it);
     toast(`🎲 ${it.topic}`);
   }));
-  $("#ve-save", m).onclick = guard(async () => {
+  $("#ve-save", m).onclick = guard(async (e) => {
+    await busy(e.currentTarget, "Reading…", () => SP.settled());
     const r = await save();
     state();
     toast(savedOld() || (r.moved_marks?.length ? `Saved - shot ${r.moved_marks.join(", ")} moved to the scene's first place` : "Saved"));
   });
-  $("#ve-render", m).onclick = guard(async () => {
+  $("#ve-render", m).onclick = guard(async (e) => {
     if (!ep.shots.length) { VT.panel("script"); return toast("Write a script and direct it first (✍ Script)", true); }
+    await busy(e.currentTarget, "Reading…", () => SP.settled());
     const r = await save();
     state();
     if (savedOld()) toast(savedOld());

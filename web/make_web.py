@@ -6,6 +6,7 @@ Mounted by web/server.py under /api/ai, /api/batch, /api/scenes, /api/autodirect
 /api/remix, /api/factcheck, /api/castcards, /api/preview, /api/translate. `h` is the request handler
 (server.Handler); server names are read as SV.<name> when a request comes in.
 """
+import contextlib
 import json
 import re
 import shutil
@@ -33,6 +34,43 @@ def given_source(src):
     text, url = source._tidy(src.get("text", "")), src.get("url", "")
     return {"url": url if re.fullmatch(r"https?://\S{1,2000}", url, re.I) else "",
             "title": " ".join(src.get("title", "").split())[:200], "text": text} if text else None
+
+
+MAX_CHECK = 500_000                             # characters: a source is at most 20,000, a script a few hundred words
+
+
+def check_shape(ep):
+    """The shots just directed, as /api/factcheck gets them: refused when they aren't what the page sends."""
+    text = lambda d, *keys: all(isinstance(d.get(k), (str, type(None))) for k in keys)  # noqa: E731
+    if not isinstance(ep, dict) or not isinstance(ep.get("shots"), list) or not ep["shots"]:
+        raise ValueError("direct the shots first")
+    if not (text(ep, "title", "template", "script") and isinstance(ep.get("source"), (dict, type(None)))
+            and text(ep.get("source") or {}, "url", "title", "text")
+            and all(isinstance(s, dict) and text(s, "line", "line_src") for s in ep["shots"])):
+        raise ValueError("those shots can't be read")
+    data = json.dumps(ep)
+    if len(data) > MAX_CHECK:
+        raise ValueError("that's too much text to check")
+    return data
+
+
+def drop_checks(build):
+    """The folders of checks that were cut off (the server was killed): only those with the file check_folder puts in."""
+    for d in build.glob("facts_*"):
+        if re.fullmatch(r"facts_[0-9a-f]{12}", d.name) and (d / f"{d.name}.json").is_file():
+            shutil.rmtree(d, ignore_errors=True)
+
+
+@contextlib.contextmanager
+def check_folder(p, data):
+    """Shots that aren't saved, on disk only while their check runs."""
+    drop_checks(p.parent.parent)                # (one check at a time in its lane: any other one is a leftover)
+    p.parent.mkdir(parents=True)
+    try:
+        p.write_text(data, encoding="utf-8")
+        yield
+    finally:
+        shutil.rmtree(p.parent, ignore_errors=True)
 
 
 def handle(h, method, parts):
@@ -318,19 +356,17 @@ def handle(h, method, parts):
         return h.send_json({"jobs": jobs, "group": group, "pictures_lost": lost})
 
     if head == "factcheck" and method == "POST":  # Create page: 🔎 Check facts before the render (factcheck.py)
-        b = h.body_json()
-        ep = b.get("episode")
-        if ep is not None:                     # shots just directed, not saved: checked in a folder of their own
-            if not isinstance(ep, dict) or not isinstance(ep.get("shots"), list):
-                raise ValueError("direct the shots first")
-            name = f"facts_{uuid.uuid4().hex[:12]}"
+        b, around = h.body_json(), None
+        if not isinstance(b, dict):
+            raise ValueError("direct the shots first")
+        if b.get("episode") is not None:       # shots just directed, not saved: checked in a folder of their own
+            data, name = check_shape(b["episode"]), f"facts_{uuid.uuid4().hex[:12]}"
             p = SV.ROOT / "build" / name / f"{name}.json"
-            p.parent.mkdir(parents=True)
-            p.write_text(json.dumps(ep), encoding="utf-8")
+            around = lambda: check_folder(p, data)  # noqa: E731
         else:
             p = SV.episode_path(str(b.get("id") or ""))
-        if not p.exists():
-            raise ValueError("save the video first")
+            if not p.exists():
+                raise ValueError("save the video first")
         import factcheck
         out = factcheck.build_dir(p) / "facts.json"            # the render's own build folder: it reuses this
 
@@ -339,10 +375,8 @@ def handle(h, method, parts):
                 job.result = json.loads(out.read_text(encoding="utf-8"))
             except Exception:
                 job.result = {"status": "error", "error": "no result was written", "claims": []}
-            if ep is not None:
-                shutil.rmtree(p.parent, ignore_errors=True)
         cmd = [sys.executable, "-u", str(SV.PIPE / "factcheck.py"), str(p)] + (["--fix"] if b.get("fix") else [])
-        return h.send_json(SV.submit(SV.Job("factcheck", "Fact check", cmd, facts_done)).to_dict())
+        return h.send_json(SV.submit(SV.Job("factcheck", "Fact check", cmd, facts_done, around=around)).to_dict())
 
     if head == "castcards" and method == "POST":  # Create page: who and what appears, before the render
         import castcards

@@ -6,6 +6,7 @@ Local web app for making episodes.
 Standard library only. Long tasks (renders, model imports, voice tests) run one at a time in a
 background job queue; the page polls their logs.
 """
+import contextlib
 import importlib
 import json
 import mimetypes
@@ -63,12 +64,13 @@ def stamp():
 
 # --------------------------------------------------------------------------- jobs
 class Job:
-    def __init__(self, kind, title, cmd, on_done=None, result=None):
+    def __init__(self, kind, title, cmd, on_done=None, result=None, around=None):
         self.id = uuid.uuid4().hex[:10]
         self.kind, self.title, self.cmd = kind, title, cmd
         self.status, self.log = "queued", []
         self.created, self.started, self.ended = time.time(), None, None
         self.on_done, self.result = on_done, result or {}
+        self.around = around                          # a context manager to run it in (its own temporary files); never offered after a restart
         self.progress, self.stage = None, ""          # from "PROGRESS <0-1> <stage>" lines (pipeline/progress.py)
         self.ip = logs.who()                          # who asked for it (the client IP of that request)
         self.proc = None                              # the running process (stop / pause act on its whole tree)
@@ -120,8 +122,8 @@ def save_jobs():
     try:
         import jobsave
         with LANE_LOCK:
-            lanes = {k: list(v) for k, v in LANES.items()}
-        jobsave.save(list(JOBS.values()), lanes)
+            lanes = {k: [j for j in v if not j.around] for k, v in LANES.items()}
+        jobsave.save([j for j in JOBS.values() if not j.around], lanes)
     except Exception as exc:
         print(f"[jobs] {exc}")
 
@@ -217,7 +219,10 @@ NO_WINDOW = 0x08000000 if os.name == "nt" else 0
 def run_job(job):
     job.status, job.started = "running", time.time()
     logs.job_started(job)
+    within = contextlib.ExitStack()
     try:
+        if job.around:
+            within.enter_context(job.around())
         env = {**os.environ, "PYTHONUNBUFFERED": "1", "PYTHONIOENCODING": "utf-8", "STUDIO_JOB_ID": job.id}
         import studiotrace
         try:
@@ -261,6 +266,7 @@ def run_job(job):
         job.log.append(f"ERROR: {exc}")
         job.log.extend(traceback.format_exc().splitlines())
         job.status = "failed"
+    within.close()
     job.proc, job.paused_at = None, None
     job.ended = time.time()
     save_jobs()
@@ -1050,7 +1056,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.fail("no such job", 404)
                 if old.status != "failed":
                     raise ValueError("only a failed job can be retried")
-                return self.send_json(submit(Job(old.kind, old.title, old.cmd, old.on_done, dict(old.result))).to_dict())
+                return self.send_json(submit(Job(old.kind, old.title, old.cmd, old.on_done, dict(old.result), old.around)).to_dict())
             job = JOBS.get(arg)
             if not job:
                 return self.fail("no such job", 404)
@@ -1147,6 +1153,8 @@ def main():
     import update_web
     update_web.remember(ROOT)                        # ⬇ Update: tells new files from the version that's running
     logs.event(f"server started on {host}:{args.port} (logs in {logs.LOGS})")
+    import make_web
+    make_web.drop_checks(ROOT / "build")
     try:                                             # 🔁 jobs the last run left open (a reboot): asked about in the app
         import jobsave
         n = jobsave.recover()

@@ -86,6 +86,8 @@ function scriptPanel(o) {
   const S = { autoKind: !ep.template, kindWhy: "", topic: o.topic || "", length: "medium", tone: "", places: "auto",
     note: "", regulars: [], regs: null, facts: null, fix: "",
     check: null,                     // the fact check whose answer is still wanted
+    checked: "", autoJob: null,      // the script S.facts is about; the automatic check that is waiting or running
+    wrote: null, cut: false,         // the source the script was written from; pasted text that was too long
     given: "", read: "", reading: null, readError: "", readNote: "", turn: 0, ideaUrl: "" };      // the box "What is this based on?"
   const tpls = () => META.catalog.templates || [];
   const tpl = () => tpls().find((t) => t.id === ep.template) || {};
@@ -97,12 +99,17 @@ function scriptPanel(o) {
   // 📎 ep.source = {url, title, text, how}. how: "new" = yours, the script isn't written from it yet; "old" = the script was
   // written from an earlier one (no text: that one was removed); "found" = Wikipedia, found by the writer, never in the box;
   // none = yours, the script is written from it. null = the script was written without a source.
-  const source = () => (ep.source && typeof ep.source.text === "string" ? ep.source : null);
+  const str = (v) => (typeof v === "string" ? v : "");         // (a hand-edited file may hold anything)
+  const source = () => (typeof ep.source?.text === "string" ? { ...ep.source, url: str(ep.source.url), title: str(ep.source.title) } : null);
   const yours = () => (source()?.text && source().how !== "found" ? source() : null);
   const checkable = () => FACT_KINDS.has(ep.template) || !!source()?.text;        // = factcheck.applies
   let known;                         // ep.source as this panel left it
   const setSource = (v) => { if (v === undefined) delete ep.source; else ep.source = v; known = ep.source; };
-  const fillBox = () => { known = ep.source; S.given = String(yours()?.url || yours()?.text || ""); S.read = S.given.trim(); };
+  const usedNow = () => (source()?.text && !["new", "old"].includes(source().how) ? source() : null);
+  const fillBox = () => {
+    known = ep.source; S.given = yours()?.url || yours()?.text || ""; S.read = S.given.trim();
+    S.ideaUrl = yours()?.idea ? S.read : ""; S.wrote = usedNow(); S.cut = false;
+  };
   fillBox();
   const webLink = (url, label) => (/^https?:\/\//i.test(url || "") ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(label)} ↗</a>` : "");
   const sourceHtml = () => {
@@ -118,6 +125,7 @@ function scriptPanel(o) {
       try { host = new URL(s.url).hostname.replace(/^www\./, ""); } catch { /* pasted text */ }
       const name = !s.url ? "your text" : s.title ? `“${s.title}” (${host})` : host;
       line = `<p class="small">✓ ${s.how || !script ? "Read:" : "The script is based on"} ${esc(name)} ${see} ${x}</p>`;
+      if (S.cut) line += '<p class="muted small">This text is very long, so only the first part is used.</p>';
     } else if (ep.source === null && script) line += '<p class="muted small">No source: told as a story</p>';
     return line + (s?.how === "old" && script
       ? `<p class="small">The script was written from the old source. Write it again to ${s.text ? "use this one" : "leave it out"}.</p>` : "");
@@ -134,14 +142,20 @@ function scriptPanel(o) {
   const readSource = (given) => {
     const s = source();
     S.given = given; S.read = given.trim(); S.turn++;
-    S.reading = null; S.readError = S.readNote = ""; S.facts = S.check = null;
+    S.reading = null; S.readError = S.readNote = ""; S.facts = S.check = null; S.cut = false;
+    S.wrote = usedNow() || S.wrote;
     setSource(s && s.how !== "new" ? { url: "", title: "", text: "", how: "old" } : undefined);
     if (S.read) {
       const run = S.reading = api("POST", "/api/ai/source", { given })
         .catch(() => ({ error: "That couldn't be read just now. Try again, or paste the text." })).then((r) => {
           if (S.reading !== run) return;
           S.reading = null;
-          if (!r.error) setSource({ ...r, how: source() ? "old" : "new" });
+          if (!r.error) {
+            const w = S.wrote, idea = S.read === S.ideaUrl ? { idea: true } : {}, end = (t) => t.replace(/[^\p{L}\p{N}]/gu, "").slice(-40);
+            S.cut = !r.url && given.length > 20000 && end(given) !== end(r.text);          // (source.MAX_TEXT)
+            if (source() && w && r.url === w.url && (r.url || r.text === w.text)) { const { how, ...same } = w; setSource(same); }      // back to the script's own
+            else setSource({ ...r, ...idea, how: source() ? "old" : "new" });
+          }
           else if (S.read !== S.ideaUrl) S.readError = r.error;
           else { S.given = S.read = ""; S.readNote = "The idea's own page couldn't be read, so it isn't used."; }
           paintSource();
@@ -162,7 +176,7 @@ function scriptPanel(o) {
   const factsHtml = () => {
     const r = S.facts;
     if (!r) return "";
-    if (r.status === "running") return '<p class="muted small">🔎 Checking the facts…</p>';
+    if (r.status === "running") return '<p class="muted small">🔎 The fact check is waiting or running…</p>';
     if (r.status === "off") return '<p class="muted small">The facts couldn\'t be checked this time. 🔎 Check facts tries again.</p>';
     if (r.status !== "done") return `<p class="muted small">The check couldn't run: ${esc(r.error || r.status)}</p>`;
     if (!r.claims.length) return '<p class="muted small">No checkable facts in this script.</p>';
@@ -170,7 +184,7 @@ function scriptPanel(o) {
     const icon = { supported: "✅", contradicted: "❌", unknown: "❔" };
     return `<p class="small"><b>${bad ? `❌ ${bad} may be wrong` : "✅ Nothing contradicted"}</b> - ${r.claims.length} checked.</p>
       ${r.fixed ? `<button data-sp="usefix" class="small-btn primary">✏ Use the fixed lines (${r.fixed})</button>` : ""}
-      <ul class="small sp-facts">${r.claims.map((c) => `<li>${icon[c.verdict] || "❔"} ${esc(c.claim)}${c.note ? `<div class="muted">${esc(c.note)}</div>` : ""} ${c.from === "yours" && !c.source ? '<span class="muted">checked against your text</span>' : webLink(c.source, "source")}</li>`).join("")}</ul>`;
+      <ul class="small sp-facts">${r.claims.map((c) => `<li>${icon[c.verdict] || "❔"} ${esc(c.claim)}${c.note ? `<div class="muted">${esc(c.note)}</div>` : ""} ${c.from === "yours" && !c.source && c.verdict !== "unknown" ? '<span class="muted">checked against your text</span>' : webLink(c.source, "source")}</li>`).join("")}</ul>`;
   };
 
   const html = () => {
@@ -249,33 +263,48 @@ function scriptPanel(o) {
     autoCheck();
     toast(`${ep.shots.length} shots - 👀 Storyboard for a quick look, 🎬 Render when it's right${lost ? `. ${lost} picture${lost === 1 ? "" : "s"} left out: the line changed` : ""}`);
   };
+  const stopAuto = (job = S.autoJob) => { if (job) api("POST", `/api/jobs/${job.id}/stop`).catch(() => {}); S.autoJob = null; };
   // a directed video that states facts is checked by itself, in the background: the shots as they are now, nothing is saved
   const autoCheck = async () => {
+    stopAuto();
     S.facts = S.check = null;
     await settled();
-    const run = S.check = {};
+    const run = S.check = {}, script = S.checked = ep.script;
     if (!checkable() || META.settings.facts?.check === false) return;
-    const show = (r) => { if (S.check === run) { S.facts = r; paint("#sp-facts", factsHtml()); } };
+    const show = (r) => {
+      if (S.check !== run) return;
+      S.facts = ep.script === script ? r : null;            // another script by now: this isn't about it
+      paint("#sp-facts", factsHtml());
+      const bad = (S.facts?.claims || []).filter((c) => c.verdict === "contradicted").length;
+      if (bad && o.root.isConnected) toast(`${bad} fact${bad === 1 ? "" : "s"} may be wrong - see ✍ Script`);
+    };
     show({ status: "running" });
     const off = () => show({ status: "off" });
     try {
       const job = await api("POST", "/api/factcheck", { fix: true, episode: { title: ep.title, template: ep.template, script: ep.script,
         source: ep.source, shots: ep.shots.map(({ line, line_src }) => ({ line, line_src })) } });
-      watchJob(job, null, (j) => (j.status === "done" && j.result?.status === "done" ? show(j.result) : off()), off);
+      if (S.check !== run) return stopAuto(job);            // directed again meanwhile
+      S.autoJob = job;
+      const over = () => { if (S.autoJob === job) S.autoJob = null; };
+      watchJob(job, null, (j) => { over(); if (j.status === "done" && j.result?.status === "done") show(j.result); else off(); }, () => { over(); off(); });
     } catch { off(); }
   };
   const act = {
     noidea: async () => { S.topic = ""; delete ep.idea; useIdeaPage(""); o.redraw(); },
-    nosource: async () => readSource(""),
+    nosource: async (b) => {
+      const keys = b.matches(":focus-visible");             // pressed by keyboard: its focus goes to the box (a tap would open the phone's keyboard)
+      readSource("");
+      if (keys) $('[data-sp="source"]', o.root)?.focus();
+    },
     seesource: async () => openModal({ title: source().title || "Your text", wide: true,
-      body: `<div class="lg-block"><pre data-noicon>${esc(source().text)}</pre></div>`, buttons: [{ label: "Close", value: null }] }),
+      body: `<div class="lg-block"><pre data-noicon>${esc(source().text)}</pre></div>`, buttons: [{ label: "Close", value: null, primary: true }] }),
     write: async (b) => {
       if (!needTitle()) return;
       await busy(b, "Reading…", () => settled(true));
       if (S.readError) return toast(S.readError, true);
       if ((ep.script || "").trim() && !(await uiConfirm("Write a new script? The one in the box is replaced.", { title: "New script", ok: "✨ Write a new one" }))) return;
       await busy(b, "✨ Writing… (about half a minute)", async () => {
-        const turn = S.turn, { how, ...mine } = yours() || {}, sent = mine.text ? mine : null;
+        const turn = S.turn, { how, idea, ...mine } = yours() || {}, sent = mine.text ? mine : null;
         await kindFromTitle();
         const t = tpl(), L = SP_LEN[S.length], [lo, hi] = L[2] ? L.slice(2) : (t.lines || [6, 8]);
         const r = await api("POST", "/api/ai/script", { title: ep.title, set: "auto", scene_policy: "reuse", character: ep.character || "",
@@ -285,9 +314,10 @@ function scriptPanel(o) {
           cta: ep.cta ? { word: ep.cta.word, gift: ep.cta.gift, message: ep.cta.message } : null });
         ep.script = r.script;
         const now = source();                // what it was really written from; another one given meanwhile stays
-        if (S.turn === turn) setSource(r.source ? { ...r.source, ...(sent && sent.url === r.source.url ? {} : { how: "found" }) } : null);
+        if (S.turn === turn) setSource(r.source ? { ...r.source, ...(!sent || sent.url !== r.source.url ? { how: "found" } : idea ? { idea } : {}) } : null);
         else if (r.source) setSource({ url: "", title: "", text: "", ...now, how: "old" });
         else setSource(now?.text ? { ...now, how: "new" } : undefined);
+        S.wrote = r.source || null;
         if (r.set) ep.set = r.set;
         if (r.hook_style) ep.hook_style = r.hook_style;              // the opening the writer was asked for (📊 Stats)
         if (r.cta && ep.cta) ep.cta.word = r.cta.word;
@@ -323,17 +353,22 @@ function scriptPanel(o) {
       b.disabled = true;
       try {
         await o.save();
-        const run = S.check = {};
+        stopAuto();
+        const run = S.check = {}, script = S.checked = ep.script;
+        S.facts = null; paint("#sp-facts", "");
         const job = await api("POST", "/api/factcheck", { id: o.id(), fix: true });
         watchJob(job, $("#sp-job", o.root), (j) => {
           b.disabled = false;
-          if (S.check !== run) return;                 // another source or script since
+          if (S.check !== run || ep.script !== script) {
+            return o.root.isConnected && toast("The script or its source changed during the check, so the result isn't shown.", true);
+          }
           S.facts = j.status === "done" ? j.result : { status: "error", error: "Details shows why", claims: [] };
           o.redraw();
         });
       } catch (err) { b.disabled = false; throw err; }
     },
     usefix: async () => {
+      if (ep.script !== S.checked) return toast("The script has changed since this check, so the fixed lines don't fit it. Direct it again, then check the facts.", true);
       o.undoPoint(true);
       ep.script = S.facts.fixed_script; S.facts = null;
       toast("Fixed lines in - check them, then 🎬 Direct it again");

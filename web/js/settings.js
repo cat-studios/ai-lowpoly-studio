@@ -212,7 +212,7 @@ const S_TABS = {
       ["ideas.youtube_key", "YouTube API key", "password", {}, "Free: console.cloud.google.com → new project → enable “YouTube Data API v3” → Credentials → API key. Popular Science & Tech, Education, Pets & Animals and Gaming videos in each country."],
     ]],
     ["🔎 Fact check", [
-      ["facts.check", "Check the facts in Quick facts & Myth or fact videos", "bool", {}, "Before rendering, each fact the video states is looked up on Wikipedia and checked by the local model. A wrong one shows as a warning on the video's ⚠️ check. Needs Ollama; skipped if it can't run."],
+      ["facts.check", "Check the facts in fact videos and videos with a source", "bool", {}, "After directing and before rendering, each fact the video states is checked by the AI: against your source first, if it has one, then Wikipedia. It runs for the fact kinds (Quick facts, Myth or fact, How it works, Deep theory) and for every video with a source. What may be wrong shows in the Script panel and as a warning on the video's ⚠️ check. Needs Ollama; skipped if it can't run."],
       ["facts.contact", "Fact check: contact for Wikipedia (optional)", "text", { placeholder: "e.g. an email or website - empty = none" }, "Wikipedia asks tools to say who to contact and is more patient with those that do. Only sent to Wikipedia, and only if you fill it in."],
     ]],
   ]],
