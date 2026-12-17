@@ -240,15 +240,30 @@ class YourSource(unittest.TestCase):
             got = self.fix("", ep=ep, script=script, line=["Octopuses have 2 hearts."] * 2)
             self.assertEqual(got, [x for x in script.split("\n") if "2 hearts" not in x])
 
+    def test_a_line_that_was_fixed_stays_when_its_second_fix_fails(self):
+        script = self.SCRIPT.replace("2 hearts", "2 hearts and 5 arms")
+        for ep in (None, {"title": "x"}):
+            got = self.fix(["It has three hearts!", "", ""], ep=ep, script=script, line=["Octopuses have 2 hearts", "and 5 arms."])
+            self.assertEqual(got[2], "[closeup] It has three hearts!")
+
+    def test_the_fixer_reads_short_facts_too(self):
+        text = "The octopus is an animal that a lot of people know from the sea.\nHearts: three"
+        self.fix("It has three hearts!", ep={"title": "x", "source": {"url": "", "text": text}})
+        self.assertIn("Hearts: three", self.chat.call_args.args[3])
+
+    def test_dots_are_no_line_without_a_source_either(self):
+        self.assertEqual(self.fix("...", ep={"title": "x"}), self.GONE)
+
     def test_the_check_button_fixes_from_the_source_too(self):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(factcheck, "ROOT", Path(tmp)), \
                 mock.patch.object(factcheck.S, "load_settings", lambda: SETTINGS), mock.patch("builtins.print"), \
                 mock.patch.object(factcheck, "fix_lines", return_value=("new", 1)) as fix, \
                 mock.patch.object(factcheck.llm, "chat_json", side_effect=[HEARTS, {"verdict": "contradicted"}]):
-            ep = {**EP, "source": PAGE, "script": "x"}
+            ep = {**EP, "source": {**PAGE, "url": "https://example.org/\ud83d"}, "script": "x"}
             (Path(tmp) / "v.json").write_text(json.dumps(ep), encoding="utf-8")
             factcheck.main(Path(tmp) / "v.json", fix=True)
             self.assertEqual(fix.call_args.kwargs["ep"], ep)
+            self.assertEqual(json.loads((factcheck.build_dir("v.json") / "facts.json").read_text(encoding="utf-8"))["fixed"], 1)
 
     def test_the_report_says_it_was_your_text(self):
         ep, out, build = {**EP, "source": {**PAGE, "url": ""}}, [], Path(tempfile.mkdtemp())
