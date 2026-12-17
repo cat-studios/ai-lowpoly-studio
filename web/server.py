@@ -621,6 +621,7 @@ AREAS = {
     "assets_web": ("assets", "props", "music", "sfx", "voices"),
     "characters_web": ("characters",),
     "settings_web": ("settings", "ollama", "fonts", "examples"),
+    "visuals_web": ("visuals",),
 }
 ROUTES = {head: mod for mod, heads in AREAS.items() for head in heads}
 
@@ -805,6 +806,11 @@ class Handler(BaseHTTPRequestHandler):
                 if not re.fullmatch(r"[\w-]+(\.3d)?\.png", name):     # the drawing, or a 3D prop's check render
                     return self.fail("not found", 404)
                 return self.send_file(ROOT / "assets" / "props" / name)
+            if method == "GET" and path.startswith("/visualimg/"):       # pictures on cue, drawn or uploaded
+                name = path[len("/visualimg/"):]
+                if not re.fullmatch(r"[\w-]+\.(png|jpg)", name):
+                    return self.fail("not found", 404)
+                return self.send_file(ROOT / "assets" / "visuals" / name, cache=True)      # a new picture = a new name
             if method == "GET" and path.startswith("/stockimg/"):         # stock props' pictures (in the repo)
                 name = path[len("/stockimg/"):]
                 if not re.fullmatch(r"[\w-]+\.png", name):
