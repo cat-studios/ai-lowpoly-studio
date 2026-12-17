@@ -4552,7 +4552,7 @@ and it looks cheap".
   degrees back at 7 cuts, Brenda 47 at 5, Mom (VRoid actor) 66 at 8. f34cdac carried the yaw on but stood them turned at every cut; in a
   built test (walk, hug, POV, her on a chair, fall, exit) that still left jumps of 19-148 degrees at 8 cuts that are no hug or fall.
 - Now `blender_people.Turn`: what they should face is worked out as before, and wherever it can jump (a segment, a shot) they ease there
-  from where they were, 0.4 s, the short way, the number never wrapping. Left on purpose: the cut after a hug and after a fall. A walk's
+  from where they were, 0.4 s, the short way, the number never wrapping. Left on purpose: the cut after a fall (after a hug too until 2026-12-17: 49 degrees in one frame with the same camera). A walk's
   own turn (0.25 s) is gone for guests, and nobody turns back to her as they leave. Her and the co-star: yaw and head the same to the last digit.
 - **Why Harry looked cheap**: imported people were things with clips. His file has 24, but `CLIPS` found Idle, Walk and one reach
   ("Interact") looped through every line; actions of his lines were ignored, he stood side-on the way he walked in and never looked at
