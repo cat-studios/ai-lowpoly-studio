@@ -5,11 +5,6 @@ const CAL_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const CAL_STATUS = { waiting: "📅 waiting", posting: "⏳ posting", posted: "✓ posted", failed: "⚠ failed",
   cancelled: "✕ cancelled", missed: "⚠ missed" };
 
-function calLocal(ts) {
-  const d = new Date(ts * 1000);
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-}
-
 async function pageCalendar() {
   const now = new Date();
   if (CAL.year === null) { CAL.year = now.getFullYear(); CAL.month = now.getMonth() + 1; }
