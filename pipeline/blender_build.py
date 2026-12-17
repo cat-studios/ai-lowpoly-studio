@@ -1293,10 +1293,10 @@ def a_idle_bounce(p, t, T, seg, size=1.0):
     p["twist"] += 0.07 * math.sin(ph - 0.4) * k
     p["tilt"] += 0.17 * math.sin(ph - 0.3) * k
     swing = math.sin(ph - 0.7) * k
-    p["armL"] += 0.13 * swing
-    p["armR"] -= 0.13 * swing
-    p["raiseL"] += 0.04 + 0.04 * swing
-    p["raiseR"] += 0.04 - 0.04 * swing
+    p["armL"] += 0.11 * swing
+    p["armR"] -= 0.11 * swing
+    p["raiseL"] += 0.12 + 0.04 * swing                            # (lower, a hand dips into her flared skirt)
+    p["raiseR"] += 0.12 - 0.04 * swing
 
 
 def a_idle_sway(p, t, T, seg, size=1.0):
@@ -1322,6 +1322,7 @@ CLOSE_SIZE = 0.33         # the share of the dance these cameras get: at full si
 STILL_CAMS = {"macro", "selfie"}      # ... but here even that rocks the room behind her eyes, or her phone hand in the frame
 CALM_SIZE = 0.5           # calm and deadpan kinds: alive, but not cheerful
 SIZE_EASE = 0.5           # seconds from one size to the next inside a line (the camera may glide there, not cut)
+PRESSED = 0.45            # metres: whoever is nearer (after a hug) would dance their arms into each other, so both stand
 STILL_FACES = {"sad", "scared", "angry"}
 
 
@@ -1346,13 +1347,13 @@ def _dance(si):
     line = [k for k, s in enumerate(SHOTS) if k == si or group is not None and s.get("beat_group") == group]
     if line[0] not in _DANCE:
         shots, first = [SHOTS[k] for k in line], SHOTS[line[0]]
-        still = not _DANCE["video"] or any(
+        near = [(math.hypot(x - g["p0"].x, y - g["p0"].y), r)
+                for g in TRACKS[PRIMARY]["segs"] if g["shot"] in line for x, y, r in _in_the_way(PRIMARY)(g)]
+        still = not _DANCE["video"] or any(d < PRESSED for d, _ in near) or any(
             s.get("big") or s.get("deadpan")
             or {s.get("expression"), ANIM_EXPR.get(s.get("action"))} & STILL_FACES for s in shots)
         happy = _DANCE["video"] == 1.0 and first.get("expression") == "happy" and speaker_of(first) == PRIMARY \
-            and not HELD & set(line) \
-            and not any(math.hypot(x - g["p0"].x, y - g["p0"].y) < r + 0.55          # her arms are wide
-                        for g in TRACKS[PRIMARY]["segs"] if g["shot"] in line for x, y, r in _in_the_way(PRIMARY)(g))
+            and not HELD & set(line) and not any(d < r + 0.55 for d, r in near)      # her arms are wide
         _DANCE[line[0]] = "" if still else "sway" if happy else "bounce"
     return _DANCE[line[0]]
 

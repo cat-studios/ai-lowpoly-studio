@@ -4614,5 +4614,8 @@ and it looks cheap".
     new size eases in over `SIZE_EASE` inside a line. Macro and selfie stay still: at a third the room behind her eyes moved 14 % of the
     frame (9 % standing, twice the speed), and her phone hand drifted 10-14 % (4-5 % standing).
   - A `SERIOUS` title doesn't still a kind that jokes (`templates.MADE_UP`, the cosy explainer): "How heavy does a nuclear burger taste?".
-  - After a hug the guest stays within her reach: `_in_the_way` knows them until they walk on or leave, so she bounces (her arm went into Harry).
+  - After a hug the guest stays within her reach: `_in_the_way` knows them until they walk on or leave, so no sway (her arm went into Harry).
+  - Nearer than `PRESSED` 0.45 m (after that hug) both just stand: bouncing, her hand was over 2 cm inside them in 2-6 of 20 frames, now 0 as
+    before the dance. Harry's own forearm is still up to 3 cm in her, as it always was.
+  - The bounce's arms hang 0.12 out, not 0.04 (a hand dipped 3-4 cm into her skirt); 0.14 and more dips again, into its flare.
   - Everyone but her has a tempo 18 % slower or faster: at nearly the same one she and a co-star swayed like a mirror image.

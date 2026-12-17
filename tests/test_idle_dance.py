@@ -20,7 +20,7 @@ FPS = 30
 TREE = ast.parse((ROOT / "pipeline" / "blender_build.py").read_text(encoding="utf-8"))
 WANT = {"clamp", "smooth", "lerp", "default_pose", "wob", "vary", "bend", "arm", "put", "a_idle", "leg_ik", "_idle_beat", "rest",
         "a_idle_bounce", "a_idle_sway", "SKIRT_HANDS", "speaker_of", "PRIMARY", "ANIM_EXPR", "STILL_CAMS", "STILL_FACES",
-        "CLOSE_CAMS", "CLOSE_SIZE", "CALM_SIZE", "SIZE_EASE", "_video_size", "_dance", "_dance_size", "a_stand"}
+        "CLOSE_CAMS", "CLOSE_SIZE", "CALM_SIZE", "SIZE_EASE", "PRESSED", "_video_size", "_dance", "_dance_size", "a_stand"}
 
 
 def build(shots, ep=None, near=(), held=()):
@@ -151,6 +151,13 @@ class Chooser(unittest.TestCase):
         for do in ("exit", "vanish", "walk_to", "run_to", "sneak_to"):
             self.assertEqual(near([{"who": "harry", "do": do}]), [], do)
         self.assertEqual(near([{"who": "harry", "do": "walk_to", "to": [2, 1]}]), [(2.0, 1.0, 0.45)])
+
+    def test_pressed_together_after_a_hug_both_stand_still(self):
+        pair = [shot(), shot(expression="happy"), shot(beat_group=2)]
+        for who in ("main", None):
+            self.assertEqual([dance(pair, i, who=who, near=[(0.3, 0.08, 0.45)]) for i in range(3)], ["bounce", "bounce", ""])
+            self.assertEqual([dance(pair[:2], i, who=who, near=[(0.3, 0.08, 0.45)]) for i in (0, 1)], ["", ""])      # every beat
+        self.assertEqual(dance([shot()], near=[(0.5, 0.0, 0.3)]), "bounce")
 
 
 NS = build([shot(), shot(), shot(beat_group=2)])
