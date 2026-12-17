@@ -356,6 +356,59 @@ def save_settings(data):
     write_json(SETTINGS_FILE, deep_merge(DEFAULTS, data))
 
 
+_SAVING = threading.Lock()
+
+
+def merge_patch(base, patch):
+    """`base` with only what `patch` names changed: groups key by key, anything else (lists too) as a whole, None = the key goes."""
+    out = dict(base)
+    for k, v in patch.items():
+        if v is None:
+            out.pop(k, None)
+        elif isinstance(v, dict):
+            out[k] = merge_patch(out[k] if isinstance(out.get(k), dict) else {}, v)
+        elif isinstance(out.get(k), dict):
+            raise ValueError(f"the setting {k} has to be a group")
+        else:
+            out[k] = v
+    return out
+
+
+def patch_settings(patch):
+    """What a page changed, into the settings as they are now: a page opened earlier never puts old values back.
+    Auto-make on / off has its own switch (PUT /api/idle), so a save never touches it."""
+    if not isinstance(patch, dict):
+        raise ValueError("the settings have to be a group")
+    with _SAVING:
+        cur = load_settings()
+        new = merge_patch(cur, patch)
+        new["idle"] = {**(new.get("idle") or {}), "on": cur["idle"]["on"]}
+        save_settings(new)
+
+
+# Settings -> Maintenance -> Reset keeps these: every login, key and account, and who the star is
+RESET_KEEPS = {"postiz": None, "zipline": None, "server": None, "tiktok": None,               # None = the whole group
+               "instagram": ("token", "user_id", "app_id", "app_secret"), "facebook": ("page_id", "page_name"),
+               "youtube": ("channel_id", "client_id", "client_secret", "refresh_token", "connected_as", "discord_webhook"),
+               "openrouter": ("key",), "ideas": ("youtube_key", "nasa_key", "redlib_url"), "facts": ("contact",)}
+
+
+def reset_settings():
+    """Everything else back to its default; the settings as they were go to a dated file in .trash beside them first."""
+    with _SAVING:
+        cur, kept = load_settings(), None
+        if SETTINGS_FILE.exists():
+            bin_ = SETTINGS_FILE.parent / ".trash"
+            bin_.mkdir(exist_ok=True)
+            kept = bin_ / f"settings-{time.strftime('%Y%m%d-%H%M%S')}.json"
+            kept.write_bytes(SETTINGS_FILE.read_bytes())
+        new = {"active_character": cur["active_character"]}
+        for group, keys in RESET_KEEPS.items():
+            new[group] = {k: v for k, v in cur[group].items() if keys is None or k in keys}
+        save_settings(new)
+    return f"{SETTINGS_FILE.parent.name}/.trash/{kept.name}" if kept else ""
+
+
 def valid_id(cid):
     return bool(re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,40}", cid or ""))
 
