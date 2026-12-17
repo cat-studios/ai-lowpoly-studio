@@ -445,6 +445,11 @@ class Asked(unittest.TestCase):
         bare = [ln.partition("] ")[2] or ln for ln in self.SCRIPT]
         self.assertEqual(self.better(bare, source=page)[0], self.SCRIPT)                  # keep_brackets still gives them back
 
+    def test_make_it_better_loses_no_guest_whose_fixed_line_says_the_same(self):
+        new = ["Cats sleep 13 hours a day.", "[+ethan enter] Ethan: I sleep 22 hours.", "[sad] Mine snores.", "The sofa shook.", "So I left."]
+        got, _ = self.better(new, ["Cats sleep 13 hours too."], script="\n".join(new), source={"url": "", "title": "", "text": "Cats sleep 13 hours a day."})
+        self.assertEqual(got, [new[0], "[+ethan enter] Ethan: Cats sleep 13 hours too.", *new[2:]])
+
     def test_make_it_better_without_a_source_is_as_before(self):
         new = [*self.SCRIPT[:2], "[sad] A study found mine sleeps 22 hours.", *self.SCRIPT[3:]]
         (got, sent), bad = self.better(new), self.better(new, source={"text": ["x"]})
