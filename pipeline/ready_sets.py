@@ -192,7 +192,7 @@ PLACES = {
                 W("menu_board", 0.0, 3.6)],
     ),
     "r_bakery": dict(
-        name="Bakery", indoor=True, wall_mat="brick", floor="checker", light="day", ambience="amb_jazz_clink", lamps="pendant",
+        name="Bakery", indoor=True, wall_mat="brick", floor="checker", light="day", ambience="amb_room", lamps="pendant",
         words="bakery bake baking bread cake cakes cupcake croissant pastry dessert sweet donut cookie baker",
         description="A little bakery: a glass counter of cakes, bread shelves, a menu board and a table.",
         palette=dict(floor=["#f4e4d4", "#d89a8a"], wall="#fff0e4", trim="#c07a6a", accent="#ff8fb8",
@@ -276,7 +276,7 @@ PLACES = {
                 W("string_lights", 2.6, 4.0, v="colour")],
     ),
     "r_party": dict(
-        name="Party Room", indoor=True, floor="checker", light="night", ambience="amb_jazz_clink", lamps="",
+        name="Party Room", indoor=True, floor="checker", light="night", ambience="amb_room", lamps="",
         words="party birthday celebrate celebration dance disco club rave new year present gift balloons "
               "cake friends",
         description="A party room: a balloon arch, a cake table, presents, speakers and a disco ball.",
@@ -685,7 +685,7 @@ PLACES = {
 PLACES.update({
     # ---------------------------------------------------------------- food and drink
     "r_pizzeria": dict(
-        name="Pizzeria", indoor=True, wall_mat="brick", floor="checker", light="sunset", ambience="amb_jazz_clink",
+        name="Pizzeria", indoor=True, wall_mat="brick", floor="checker", light="sunset", ambience="amb_room",
         lamps="pendant",
         words="pizza pizzeria italian italy pasta restaurant pizza place slice oven chef cheese pepperoni",
         description="A cosy pizzeria: a brick oven, a counter of pizzas and boxes, a table with red chairs and wine.",
@@ -700,7 +700,7 @@ PLACES.update({
                 T("houseplant", 3.9, 0.2, v="terracotta"), W("menu_board", -0.8, 2.3)],
     ),
     "r_sushi_bar": dict(
-        name="Sushi Bar", indoor=True, wall_mat="wood", floor="planks", light="night", ambience="amb_jazz_clink",
+        name="Sushi Bar", indoor=True, wall_mat="wood", floor="planks", light="night", ambience="amb_room",
         lamps="",
         words="sushi japan japanese tokyo ramen sashimi fish rice restaurant chef chopsticks noodles izakaya",
         description="A little sushi bar at night: a wooden counter of sushi, stools, red paper lanterns and a lucky cat.",
@@ -716,7 +716,7 @@ PLACES.update({
                 W("tapestry", 2.8, 1.6, v="wine")],
     ),
     "r_ice_cream_parlour": dict(
-        name="Ice Cream Parlour", indoor=True, floor="checker", light="day", ambience="amb_jazz_clink", lamps="pendant",
+        name="Ice Cream Parlour", indoor=True, floor="checker", light="day", ambience="amb_room", lamps="pendant",
         words="ice cream gelato parlour parlor sundae milkshake scoop cone dessert summer treat sprinkles",
         description="A pastel ice cream parlour: a glass counter of tubs, a cart, a gumball machine and a round "
                     "table with milkshakes.",
@@ -732,7 +732,7 @@ PLACES.update({
         particles=["sprinkles"],
     ),
     "r_pub": dict(
-        name="Pub", indoor=True, wall_mat="wood", floor="planks", light="night", ambience="amb_jazz_clink",
+        name="Pub", indoor=True, wall_mat="wood", floor="planks", light="night", ambience="amb_room",
         lamps="pendant",
         words="pub bar tavern beer pint drinks drinking cheers bartender barman irish quiz night darts happy hour",
         description="A warm old pub at night: a long bar with stools, barrels, a pool table and a dartboard.",
@@ -953,7 +953,7 @@ PLACES.update({
         particles=["petals"],
     ),
     "r_boutique": dict(
-        name="Clothes Boutique", indoor=True, floor="planks", light="day", ambience="amb_jazz_clink",
+        name="Clothes Boutique", indoor=True, floor="planks", light="day", ambience="amb_room",
         lamps="chandelier",
         words="boutique clothes clothing fashion shopping outfit dress dresses style mall shop changing room "
               "shoes try on",
@@ -995,7 +995,7 @@ PLACES.update({
                 T("terrarium", -3.8, 0.2), T("checkout", 3.8, 2.6, rot=-90)],
     ),
     "r_salon": dict(
-        name="Hair Salon", indoor=True, floor="checker_small", light="day", ambience="amb_jazz_clink", lamps="bar",
+        name="Hair Salon", indoor=True, floor="checker_small", light="day", ambience="amb_room", lamps="bar",
         words="salon hair hairdresser haircut barber barbershop beauty nails makeover dye style blow dry "
               "manicure",
         description="A hair salon: mirrors with barber chairs, a shampoo sink, a hood dryer and a nail table.",
@@ -1164,7 +1164,7 @@ PLACES.update({
         particles=["dust"],
     ),
     "r_dining_room": dict(
-        name="Dining Room", indoor=True, floor="planks", light="sunset", ambience="amb_jazz_clink",
+        name="Dining Room", indoor=True, floor="planks", light="sunset", ambience="amb_room",
         lamps="chandelier",
         words="dining room dinner family dinner feast thanksgiving christmas dinner meal table guests "
               "dinner party roast",
