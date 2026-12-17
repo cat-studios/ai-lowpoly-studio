@@ -4552,7 +4552,7 @@ and it looks cheap".
   degrees back at 7 cuts, Brenda 47 at 5, Mom (VRoid actor) 66 at 8. f34cdac carried the yaw on but stood them turned at every cut; in a
   built test (walk, hug, POV, her on a chair, fall, exit) that still left jumps of 19-148 degrees at 8 cuts that are no hug or fall.
 - Now `blender_people.Turn`: what they should face is worked out as before, and wherever it can jump (a segment, a shot) they ease there
-  from where they were, 0.4 s, the short way, the number never wrapping. Left on purpose: the cut after a hug and after a fall. A walk's
+  from where they were, 0.4 s, the short way, the number never wrapping. Left on purpose: the cut after a fall (after a hug too until 2026-12-17: 49 degrees in one frame with the same camera). A walk's
   own turn (0.25 s) is gone for guests, and nobody turns back to her as they leave. Her and the co-star: yaw and head the same to the last digit.
 - **Why Harry looked cheap**: imported people were things with clips. His file has 24, but `CLIPS` found Idle, Walk and one reach
   ("Interact") looped through every line; actions of his lines were ignored, he stood side-on the way he walked in and never looked at
@@ -4692,3 +4692,11 @@ and it looks cheap".
   ComfyUI off the drawings became WHALE, SEAHORSES and PLANTS.
 - Not tried: a real phone, a cut-out from a real drawing in dev (no voice-venv), a real `--redo-shots`, a ComfyUI drawing in chalk on a board.
 - Left for later: pictures chosen for auto-made videos (part 4), a script bracket.
+
+## After a hug they step back (2026-12-17, `tests/test_after_hug.py`; built scenes and stills, no production render)
+- A hug walked the guest in to 0.31 m and nothing walked them out: a generic guest's big head stood in her face until they left.
+- `blender_cast.off_her`: in the first half second after the hug one step back, facing her, to 0.75 m (x their size when bigger than 1), towards
+  where they stood before if that's on the same side. Not when the video ends, their next event starts right then, or the spot is taken.
+- A guest's hug ended with the first beat of her line while her arms stayed round them: now it lasts as long as hers.
+- Nine guests (generic, rigged, imported): heads apart after 0.2 s, arms after 0.4 s, then 0.1-0.5 m between them; at most 6.4 cm a frame.
+- Left: co-stars stay at 0.31 m too, but only arms and hair touch there. She keeps standing still beside them (`PRESSED`, her side of the dance isn't told).

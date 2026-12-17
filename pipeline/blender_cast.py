@@ -450,6 +450,7 @@ GUEST_SKIP = {"sit", "lie_down", "kneel", "kneel_place", "jump", "spin", "dance"
               "finger_poke", "loser_l"}                # ...or fingers
 PERSON_VERBS = {"enter", "exit", "walk_to", "run_to", "sneak_to", "appear", "vanish", "hug", "trip", "fling", "grow",
                 "shrink"}                          # what animate_person does itself
+HUG_OFF, HUG_OFF_S = 0.75, 0.5                     # metres from her (x their size) after a hug, seconds for the step there
 ARRIVE_EARLY = 0.25                                # seconds: a guest stands still this long before their first word
 WALK_MAX = 4.0                                     # m/s: the fastest a late arrival is hurried in (a run)
 
@@ -513,6 +514,19 @@ def facing(at, fr, share=None):
     return B.lerp_angle(0.0, yaw_to(at, her(fr)), B.TALK_TURN if share is None else share)
 
 
+def off_her(was, at, f0, f1, gap, mine):
+    """Where a guest steps to after a hug: `gap` from her, towards where they stood before it (`was`), else straight to
+    their side of her. None when someone or something is there."""
+    h = her(f0)
+    others = [p for p in _people(f0, f1) if (p - h).length > 0.3]
+    for d in (was - h, at - h):
+        if d.dot(at - h) > 0:                        # (not through her to the other side)
+            q = h + d.normalized() * gap
+            if not _clash(q, 0.3, f0, f1, others, mine) and not blender_visuals.in_front(B.BOARD, q.x, q.y, 0.3, (h.x, h.y)):
+                return q
+    return None
+
+
 def animate_person(who, info, side, model=None):
     """model: an imported person's (root, skeleton, bones_of() it, height in metres, size)."""
     look = dict(info.get("look") or {})
@@ -531,7 +545,7 @@ def animate_person(who, info, side, model=None):
     grows = growth(evs)
     first = evs[0][1].get("do") if evs else None
     present = not (first in ("enter", "appear") or (not evs and not info.get("start")))
-    start = info.get("start")
+    start, placed = info.get("start"), len(TAKEN)
     pos = Vector((*B.MARKS[start], 0.0)) if start in B.MARKS else spot({}, 1, side, 0.3, claim=False)
     if not present and first == "enter":
         # only a peek (claim=False): the enter event below picks - and claims - the same spot. Claiming here made
@@ -577,7 +591,11 @@ def animate_person(who, info, side, model=None):
             # (blender_build HUG_*) to her screen-right side, then the hug until the end of that shot
             to = Vector((*B._clear_of((her(f).x + B.HUG_GAP, her(f).y + 0.08)), 0.0))
             si = next((i for i, x in enumerate(B.shot_info) if x["f0"] <= f < x["f0"] + x["n"]), None)
+            while si is not None and si + 1 < len(B.SHOTS) and B.SHOTS[si + 1].get("hug") == who and not any(
+                    x.get("who") == who for x in B.SHOTS[si + 1].get("events") or []):
+                si += 1                            # she hugs to the end of her line: so do they
             end = B.shot_info[si]["f0"] + B.shot_info[si]["n"] if si is not None else f + 2 * B.FPS
+            was = pos
             if (to - pos).length > 0.25:
                 n = max(6, min((end - f) // 2, round((to - pos).length / 1.4 * B.FPS)))
                 segs.append(dict(f0=f, n=n, anim="walk_to", p0=pos.copy(), p1=to, present=True))
@@ -585,6 +603,15 @@ def animate_person(who, info, side, model=None):
             segs.append(dict(f0=f, n=max(1, end - f), anim="hug", p0=pos.copy(), p1=pos.copy(), present=True, a=e,
                              hug_yaw=-B.HUG_YAW))
             present = True
+            # nobody walked them out again: a big head stayed in her face for as long as they stood there (2026-12-17)
+            n = round(HUG_OFF_S * B.FPS)
+            if end + n <= min(B.TOTAL, evs[k + 1][0] if k + 1 < len(evs) else B.TOTAL):
+                to = off_her(was, pos, end, end + n, HUG_OFF * max(1.0, h), TAKEN[placed:])
+                if to:
+                    segs.append(dict(f0=end, n=n, anim="walk_to", p0=pos.copy(), p1=to, present=True, aside=True,
+                                     expr=B.speaker_of(B.SHOTS[si + 1]) == who and B.SHOTS[si + 1].get("expression")))
+                    TAKEN.append((to.copy(), 0.3))
+                    pos = to
         elif verb == "trip":                      # flat on their face until the line ends, like her
             si = e["_si"]
             while si + 1 < len(B.SHOTS) and B.SHOTS[si].get("beat_group") is not None \
@@ -613,7 +640,7 @@ def animate_person(who, info, side, model=None):
             n = dur_frames(e, verb)
             segs.append(dict(f0=f, n=n, anim=anim, p0=pos.copy(), p1=pos.copy(), present=present, a=e,
                              expr=e.get("expression")))
-        cur = f + segs[-1]["n"]
+        cur = segs[-1]["f0"] + segs[-1]["n"]
     if cur <= B.TOTAL:
         segs += line_acts(who, cur, B.TOTAL - cur + 1, pos, present)
     segs = split_walks(segs)                      # round her and the co-stars, never through them
@@ -641,14 +668,14 @@ def animate_person(who, info, side, model=None):
     yaws = {}                                     # frame -> which way they face (so the camera films their face)
     cuts = {i["f0"] for i in B.shot_info}
     turn, phase = blender_people.Turn(B.FPS), zlib.crc32(who.encode()) % 97 / 10      # (no two guests breathe in step)
-    turned = True                                 # the first frame, and after a turn that ends with its shot
+    turned = True                                 # the first frame, and after a fall that ends with its shot
     for s in segs:
         if model:
             swap = {**blender_people.SWAP_ALL, **(blender_people.SWAP if R.high_head else {})}
             s["anim"] = swap.get(s["anim"], s["anim"])
         T = s["n"] / B.FPS
         settled = turned or not s["present"]
-        turned = "hug_yaw" in s or s["anim"] == "trip" or not s["present"] or s.get("gone_after")
+        turned = s["anim"] == "trip" or not s["present"] or s.get("gone_after")
         if s["anim"] in B.MOVE_ANIMS:
             s["y0"] = s["y1"]                     # (the walk's own turn took 0.25 s, half a circle too: Turn does it)
         share = B.TALK_TURN
@@ -673,6 +700,8 @@ def animate_person(who, info, side, model=None):
                 face = facing(s["p0"], fr, share / 2)      # the board's camera stays where it is: their face to it
             p["yaw"] = s["y0"] if s["anim"] in B.MOVE_ANIMS else face
             B.ANIMS[s["anim"]](p, t + s.get("_t0", 0.0), s.get("_T", T), s)
+            if s.get("aside"):                    # a step back, not a walk: they keep facing her
+                p["yaw"] = face
             B.windup(p, t, s)
             if model and s["anim"] == "hug":      # these people are taller than her: round her shoulders, not her face
                 for c in ("raiseL", "raiseR", "rotL", "rotR", "elbowL", "elbowR"):

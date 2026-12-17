@@ -213,7 +213,7 @@ TESTS = {
                 "out, the words NO BONES, two bars (8 and 5), a plant with a red X. A drawing that failed = its word instead",
         "script": "The sea is stranger than you think.\n"
                   "Water covers about 71 percent of our planet.\n"
-                  "A blue whale is the biggest animal that ever lived.\n"
+                  "A blue whale is the biggest animal we know of.\n"
                   "With seahorses, the dads carry the babies.\n"
                   "And a shark has no bones at all.\n"
                   "An octopus has eight arms and most starfish have five.\n"
