@@ -199,7 +199,11 @@ def captions(video, chans=None, log=print):
     import igreply
     cta = igreply.cta_of(ep)                      # the comment keyword the Instagram auto-reply answers
     drop = set(igreply.keyword_shots(ep))        # the AI never sees the keyword line: only Instagram's text asks for it
-    lines = [s.get("line", "") for i, s in enumerate(ep.get("shots", [])) if s.get("line") and i not in drop]
+    said = {}                                     # whole lines (a shot is only a beat of ~4 words)
+    for i, s in enumerate(ep.get("shots", [])):
+        if s.get("line") and i not in drop:
+            said.setdefault(s.get("beat_group", f"_{i}"), []).append(s["line"])
+    lines = [" ".join(x) for x in said.values()]
     ai = {}
     try:
         import llm

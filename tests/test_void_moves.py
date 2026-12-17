@@ -42,6 +42,7 @@ def moves():
     ns = {"math": math, "random": random, "animlib": animlib, "Vector": Vec, "SHOTS": [], "FPS": 24, "OBST": [],
           "EP": {}}
     exec(compile(ast.Module(body, []), "blender_build", "exec"), ns)
+    ns["a_stand"] = ns["a_idle"]            # (the dance: test_idle_dance.py)
     return ns
 
 

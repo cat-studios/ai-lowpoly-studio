@@ -7,6 +7,7 @@ Everything is procedural: the set, the placeholder catgirl, every animation and
 every camera are generated from the episode JSON. Later, the placeholder can be
 swapped for a real rigged model by mapping the same pose channels onto bones.
 """
+import bisect
 import bpy
 import json
 import math
@@ -567,6 +568,7 @@ def attach_to_bone(obj, arm, bone_name, world_loc):
 
 class VRoidRig:
     unit = 1.0                        # metres per unit of the skeleton
+    sole = 0.0                        # ankle to the ball of the foot (m): both heels up lift her (0: imported people stay down)
 
     def __init__(self, path, look):
         look = look or {}
@@ -609,6 +611,12 @@ class VRoidRig:
                 pb.rotation_mode = "QUATERNION"
                 self.pb["eye" + side] = pb
                 self.rest["eye" + side] = pb.bone.matrix_local.to_quaternion()
+            toe = bones.get(f"J_Bip_{side}_ToeBase")
+            if toe:
+                pb = self.pb["foot" + side] = self.arm.pose.bones[toe.parent.name]
+                pb.rotation_mode = "QUATERNION"
+                self.rest["foot" + side] = pb.bone.matrix_local.to_quaternion()
+                self.sole = 1.2 * abs(toe.head_local.y - toe.parent.head_local.y)
         # T-pose -> arms down: rotation taking the rest arm direction to straight down
         self.arm_down = {}
         for side in "LR":
@@ -735,7 +743,7 @@ class VRoidRig:
         leg_ik(p, self.thigh, self.shin)
         hp = self.pb["hips"]
         sh = p.get("shift", 0.0)
-        hp.location = self.rest["hips"].inverted() @ Vector((sh, 0, p["bob"])) / self.unit
+        hp.location = self.rest["hips"].inverted() @ Vector((sh, 0, p["bob"] + self.sole * math.sin(min(p["toesL"], p["toesR"])))) / self.unit
         hp.keyframe_insert("location", frame=fr)
         half = E(p["lean"] / 2, p["sway"] / 2, p["twist"] / 2)
         self._set("spine", half, fr)
@@ -756,6 +764,8 @@ class VRoidRig:
             yaw = sgn * KNEE_IN_SIGN * p.get("knees_in", 0.0) + p.get("legs_side", 0.0)
             self._set("leg" + side, E(p["leg" + side], roll, yaw), fr)
             self._set("knee" + side, E(p.get("knee" + side, 0.0), 0, 0), fr)
+            level = -p["flat_feet"] * (p["leg" + side] + p["knee" + side])           # (bent knees tip the foot)
+            self._set("foot" + side, E(level + p["toes" + side], 0, 0), fr)
             self._set("ear" + side, E(-p["ear" + side], (p["ear_spread"] - 0.25) * -sgn, 0), fr)
         tg = (fr - 1) / FPS
         base = [-1.2 + 0.6 * p["tail_lift"], 0.45, 0.35]
@@ -1065,6 +1075,8 @@ def default_pose():
                 tail_lift=0.0, tail_sway=0.0, tail_speed=1.0,
                 eye=[1.0, 1.0], brow=0.0, brow_up=0.0, mouth=[1.0, 1.0],
                 kneeL=0.0, kneeR=0.0, expr="neutral", blink=False, talk_amt=0.0,
+                toesL=0.0, toesR=0.0,      # heel up (radians)
+                flat_feet=0.0,             # 1 = the soles stay level when the knees bend
                 roll=0.0, lift=0.0)        # whole body tipped onto her side / raised (lie_down)
 
 
@@ -1106,8 +1118,14 @@ def settle(t, dur, fade=0.45):
 
 
 def rest(p, t, T, seg, k):
-    """Standing life under a gesture, and once it has settled (k -> 0) her talking hands come back."""
+    """Standing life under a gesture, and once it has settled (k -> 0) the dance and her talking hands come back."""
+    q = dict(p)
     a_idle(p, t, T, seg)
+    if k < 1.0:
+        a_stand(q, t, T, seg)
+        for c, v in q.items():
+            if isinstance(v, float):
+                p[c] = lerp(v, p[c], k)
     p["calm"] = k < 0.3
 
 
@@ -1116,7 +1134,6 @@ _BLINKS = []
 
 def blinking(tg):
     """Blinks at uneven gaps (1.8-5.2 s), now and then a double blink - a fixed 3.3 s beat looked mechanical."""
-    import bisect
     if not _BLINKS:
         r, t = random.Random(7), 0.6
         while t < TOTAL / FPS + 12:
@@ -1141,6 +1158,7 @@ SPRINGS = {   # channel: (frequency Hz, damping ratio). Lower damping = more ove
     "lean": (2.4, 0.9), "sway": (2.2, 0.9), "twist": (2.6, 0.85), "shift": (2.0, 1.0), "bob": (6.0, 0.9),
     "legL": (7.0, 0.95), "legR": (7.0, 0.95), "kneeL": (7.0, 0.95), "kneeR": (7.0, 0.95),
     "earL": (5.0, 0.4), "earR": (5.0, 0.4), "ear_spread": (4.0, 0.5), "tail_lift": (2.5, 0.5),
+    "toesL": (5.0, 1.0), "toesR": (5.0, 1.0), "flat_feet": (5.0, 1.0),
     "roll": (1.6, 1.0), "lift": (1.6, 1.0),      # lying down / getting up takes about half a second
 }
 ARM_CHANNELS = [n + s for s in "LR" for n in ("arm", "raise", "rot", "elbow", "wrist")]
@@ -1242,6 +1260,133 @@ def a_idle(p, t, T, seg):
     p["armL"] += 0.03 * wob(t, 0.75, ph + 7)
     p["armR"] += 0.03 * wob(t, 0.7, ph + 8)
     p["calm"] = True
+
+
+def _idle_beat(t, seg, per):
+    """(video clock, phase, size) of a dancing idle. The clock and the phase run on through every cut; the
+    start and a slow drift come from where they stand, the size from the line. Everyone else is clearly slower or
+    faster than she is: at nearly her tempo, she and a co-star swayed like a mirror image for a whole line."""
+    t = (seg["f0"] - 1) / FPS + t - seg.get("_t0", 0.0)
+    r = random.Random(f"{seg['p0'].x:.1f}|{seg['p0'].y:.1f}")
+    start, pace = r.random(), 0.97 + 0.06 * r.random()
+    if seg.get("who") != PRIMARY:
+        pace *= r.choice((0.82, 1.18))
+    ph = math.tau * (start + t / per * pace)
+    return t, ph + 0.4 * wob(t, 0.5, ph=math.tau * r.random()), 0.85 + 0.3 * vary(seg)[3]
+
+
+# "A cute little dance so people are not standing still" (the user, 2026-12-16; picked from three on 2026-12-17).
+def a_idle_bounce(p, t, T, seg, size=1.0):
+    """Weight from foot to foot with a soft dip in between, shoulders against the hips, loose arms swinging late."""
+    a_idle(p, t, T, seg)
+    p["flat_feet"] = 1.0
+    _, ph, k = _idle_beat(t, seg, 2.1)
+    k *= size
+    s = math.sin(ph) * (1.3 - 0.3 * math.sin(ph) ** 2) * k        # stays a moment on each foot
+    p["shift"] += 0.045 * s
+    p["bob"] -= 0.02 * math.cos(ph) ** 2 * k
+    for side, free in (("R", s), ("L", -s)):                      # the foot without weight: heel up, knee soft
+        p["leg" + side] -= 0.11 * max(0.0, free)
+        p["knee" + side] += 0.24 * max(0.0, free)
+        p["toes" + side] = 0.07 * max(0.0, free)
+    p["sway"] -= 0.1 * s
+    p["twist"] += 0.07 * math.sin(ph - 0.4) * k
+    p["tilt"] += 0.17 * math.sin(ph - 0.3) * k
+    swing = math.sin(ph - 0.7) * k
+    p["armL"] += 0.11 * swing
+    p["armR"] -= 0.11 * swing
+    p["raiseL"] += 0.12 + 0.04 * swing                            # (lower, a hand dips into her flared skirt)
+    p["raiseR"] += 0.12 - 0.04 * swing
+
+
+def a_idle_sway(p, t, T, seg, size=1.0):
+    """Little penguin hands beside the skirt, turning slowly left and right, up on the toes at each end."""
+    a_idle(p, t, T, seg)
+    p["flat_feet"] = 1.0
+    _, ph, k = _idle_beat(t, seg, 2.3)
+    k *= size
+    s = math.sin(ph) * (1.3 - 0.3 * math.sin(ph) ** 2) * k
+    put(p, {**arm("R", SKIRT_HANDS), **arm("L", SKIRT_HANDS), "wristL": 0.7, "wristR": 0.7}, 1.0)
+    p["armL"] += 0.1 * math.sin(ph - 0.8) * k                     # the arms trail the turn
+    p["armR"] -= 0.1 * math.sin(ph - 0.8) * k
+    p["twist"] += 0.3 * s
+    p["turn"] -= 0.18 * s                                         # the face stays with you
+    p["tilt"] += 0.08 * s
+    p["shift"] += 0.015 * s
+    p["toesL"] = p["toesR"] = 0.3 * size * smooth((abs(math.sin(ph)) - 0.55) / 0.45)
+
+
+SKIRT_HANDS = (0.04, 0.36, 0.0, 0.0)
+CLOSE_CAMS = {"closeup", "dramatic", "pov"}
+CLOSE_SIZE = 0.33         # the share of the dance these cameras get: at full size the head drifts about the frame
+STILL_CAMS = {"macro", "selfie"}      # ... but here even that rocks the room behind her eyes, or her phone hand in the frame
+CALM_SIZE = 0.5           # calm and deadpan kinds: alive, but not cheerful
+SIZE_EASE = 0.5           # seconds from one size to the next inside a line (the camera may glide there, not cut)
+PRESSED = 0.45            # metres: whoever is nearer (after a hug) would dance their arms into each other, so both stand
+STILL_FACES = {"sad", "scared", "angry"}
+
+
+def _video_size():
+    """The whole video's share of the dance: none in a set without ground or about a war or an illness - unless the
+    kind jokes ("How heavy does a nuclear burger taste?") - and CALM_SIZE for a calm or deadpan kind."""
+    import autopick
+    import templates
+    kind = EP.get("template") or ""
+    tone = (templates.TEMPLATES.get(kind) or {}).get("tone", "")
+    jokes = kind in templates.MADE_UP or "cosy" in tone
+    if (EP.get("set_recipe") or {}).get("air") or not jokes and autopick.SERIOUS.search(EP.get("title") or ""):
+        return 0.0
+    return CALM_SIZE if re.search(r"\b(calm|deadpan)\b", tone) else 1.0
+
+
+def _dance(si):
+    """One answer for all beats of shot si's script line: "" (plain standing), "sway" (her happy line) or "bounce"."""
+    if "video" not in _DANCE:
+        _DANCE["video"] = _video_size()
+    group = SHOTS[si].get("beat_group")
+    line = [k for k, s in enumerate(SHOTS) if k == si or group is not None and s.get("beat_group") == group]
+    if line[0] not in _DANCE:
+        shots, first = [SHOTS[k] for k in line], SHOTS[line[0]]
+        near = [(math.hypot(x - g["p0"].x, y - g["p0"].y), r)
+                for g in TRACKS[PRIMARY]["segs"] if g["shot"] in line for x, y, r in _in_the_way(PRIMARY)(g)]
+        still = not _DANCE["video"] or any(d < PRESSED for d, _ in near) or any(
+            s.get("big") or s.get("deadpan")
+            or {s.get("expression"), ANIM_EXPR.get(s.get("action"))} & STILL_FACES for s in shots)
+        happy = _DANCE["video"] == 1.0 and first.get("expression") == "happy" and speaker_of(first) == PRIMARY \
+            and not HELD & set(line) and not any(d < r + 0.55 for d, r in near)      # her arms are wide
+        _DANCE[line[0]] = "" if still else "sway" if happy else "bounce"
+    return _DANCE[line[0]]
+
+
+def _dance_size(si, fr):
+    """How big shot si's dance is at frame fr: by its camera and the kind of video, eased from the line's shot before."""
+    def own(k):
+        cam = SHOTS[k].get("camera")
+        return 0.0 if cam in STILL_CAMS else min(_DANCE["video"], CLOSE_SIZE if cam in CLOSE_CAMS else 1.0)
+    group, i = SHOTS[si].get("beat_group"), shot_info[si]
+    if not si or group is None or SHOTS[si - 1].get("beat_group") != group:
+        return own(si)
+    return lerp(own(si - 1), own(si), smooth((fr - i["f0"]) / min(i["n"], SIZE_EASE * FPS)))
+
+
+_DANCE = {}
+
+
+def a_stand(p, t, T, seg):
+    """How everyone stands: a small dance, or plain standing (a_idle) where that would look wrong."""
+    fr = seg["f0"] + round((t - seg.get("_t0", 0.0)) * FPS)          # (a guest's wait runs on over several lines)
+    si = max(0, bisect.bisect_right([i["f0"] for i in shot_info], fr) - 1)
+    if not shot_info or seg["a"].get("_seat") is not None or max(seg.get("alt0", 0.0), seg.get("alt1", 0.0)) > 0.05:
+        how = ""
+    else:
+        how = _dance(si)
+    size = _dance_size(si, fr) if how else 0.0
+    if not size:
+        a_idle(p, t, T, seg)
+    elif how == "sway" and seg.get("who") == PRIMARY:
+        a_idle_sway(p, t, T, seg, size)
+    else:
+        a_idle_bounce(p, t, T, seg, size)
 
 
 def _trap(u, r=0.22):
@@ -1515,7 +1660,7 @@ def a_celebrate(p, t, T, seg):
 def a_nod(p, t, T, seg):
     v = vary(seg)
     e = env(t, T, seg, 0.1) * settle(t, (2 + int(v[3] * 2)) * math.tau / 8, 0.35) * (0.8 + 0.35 * v[4])
-    a_idle(p, t, T, seg)
+    a_stand(p, t, T, seg)
     p["nod"] += 0.22 * math.sin(t * 8) * e
     p["lean"] += 0.03 * math.sin(t * 8 - 0.6) * e      # the body follows a little
     p["calm"] = True
@@ -3942,7 +4087,7 @@ SHOULDER = (-1.08, 0.05, -1.4, 1.55)                      # solved: the hand lie
 ANIMS = {
     "blow_kiss": a_blow_kiss, "clap": a_clap, "bow": a_bow, "sneeze": a_sneeze, "facepalm": a_facepalm,
     "shiver": a_shiver,
-    "idle": a_idle, "turn": a_idle, "walk_to": a_walk, "run_to": a_run, "sneak_to": a_sneak,
+    "idle": a_stand, "turn": a_idle, "walk_to": a_walk, "run_to": a_run, "sneak_to": a_sneak,
     "jump": a_jump, "wave": a_wave, "surprised": a_surprised, "sad": a_sad, "angry": a_angry,
     "think": a_think, "laugh": a_laugh, "dance": a_dance, "spin": a_spin, "celebrate": a_celebrate,
     "nod": a_nod, "shake_head": a_shake_head, "point": a_point, "stretch": a_stretch, "sit": a_sit,
@@ -4306,9 +4451,12 @@ def write_pose(R, p, fr):
     R.root.rotation_euler = (p.get("pitch", 0.0), p.get("roll", 0.0), p["yaw"])
     k(R.root, "location"); k(R.root, "rotation_euler")
     write_shadow(R.shadow, lying_shadow(p), fr)
+    # legs without knees: in the dance they lean so the shoes stay put, and never sink
+    roll = p["flat_feet"] * math.asin(clamp(p["shift"] / HIP_Z, -0.5, 0.5))
+    p["bob"] = lerp(p["bob"], max(0.0, p["bob"]), p["flat_feet"])
     R.hips.location = (p.get("shift", 0.0), 0, HIP_Z + p["bob"]); k(R.hips, "location")
     R.torso.rotation_euler = (p["lean"], p["sway"], p["twist"]); k(R.torso, "rotation_euler")
-    R.legs[0].rotation_euler = (p["legL"], 0, 0); R.legs[1].rotation_euler = (p["legR"], 0, 0)
+    R.legs[0].rotation_euler = (p["legL"], roll, 0); R.legs[1].rotation_euler = (p["legR"], roll, 0)
     R.arms[0].rotation_euler = (p["armL"], -p["raiseL"], 0); R.arms[1].rotation_euler = (p["armR"], p["raiseR"], 0)
     for o in R.legs + R.arms:
         k(o, "rotation_euler")
@@ -4845,7 +4993,7 @@ def build_track(who, start_pos):
                         SEATS[si] = st                   # the cameras turn with the chair
             turned = turned or "_yaw" in a
             for pn, q0, q1, w0, w1 in _pieces(anim, n, p0, p1, yaw, y1):
-                segs.append(dict(f0=frame, n=pn, anim=anim, a=a, p0=q0, p1=q1, y0=w0, y1=w1, shot=si, alt0=a0,
+                segs.append(dict(f0=frame, n=pn, who=who, anim=anim, a=a, p0=q0, p1=q1, y0=w0, y1=w1, shot=si, alt0=a0,
                                  alt1=alt, expr=expr, listener=not speaks, _at_xy=at_xy, _at_z=at_z, _on=on,
                                  _board=at_xy is not None and isinstance(a["at"], (list, tuple)) and len(a["at"]) > 2))
                 frame += pn
@@ -5022,10 +5170,15 @@ def _in_the_way(who):
             if w != who:
                 out += [(q.x, q.y, 0.3) for g in tr["segs"] if g["shot"] == s["shot"] for q in (g["p0"], g["p1"])]
         there = {}
-        for sh in SHOTS[:s["shot"] + 1]:
+        for si, sh in enumerate(SHOTS[:s["shot"] + 1]):
             for e in sh.get("events") or []:
                 if e.get("do") in ("vanish", "exit", "hold"):
                     there.pop(e.get("who"), None)
+                elif e.get("do") == "hug":               # a guest stays within her reach after it (blender_cast)
+                    q = hug_spot(_primary_pos_at(si))
+                    there[e.get("who")] = (q.x, q.y, 0.45)
+                elif e.get("do") in ("walk_to", "run_to", "sneak_to") and not isinstance(e.get("to"), (list, tuple)):
+                    there.pop(e.get("who"), None)        # on to a mark or a spot clear of her
                 elif isinstance(e.get("to"), (list, tuple)) and len(e["to"]) >= 2:
                     there[e.get("who")] = (float(e["to"][0]), float(e["to"][1]), 0.45)
         return out + list(there.values())
