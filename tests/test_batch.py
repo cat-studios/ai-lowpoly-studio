@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "web"))
 import batch  # noqa: E402
 
 
@@ -64,6 +65,158 @@ class Variation(unittest.TestCase):
         self.assertNotIn("idea", ep)
         self.assertNotIn("batch", ep)
         self.assertIn("PART 2", next(c[2] for c in calls if c[1] == "/api/ai/script")["extra"])
+
+
+PAGE = {"url": "https://a.org/x", "title": "Octopuses", "text": "An octopus has 3 hearts."}
+WIKI = {"url": "https://en.wikipedia.org/wiki/Octopus", "title": "Octopus", "text": "An octopus has 3 hearts."}
+TITLE = "Why do octopuses need so many hearts?"
+
+
+class Sources(unittest.TestCase):
+    """What a video made without the user is written from."""
+
+    def make(self, idea=(), page=PAGE, wrote="sent", script="Octopuses have many hearts.", claims=(), on=True, **spec):
+        """-> (the saved episode, every call, what was printed). wrote: the source the writer says it used."""
+        calls, said = [], []
+        self.checked, self.fixed = [], []
+
+        def call(base, method, path, body=None, timeout=0):
+            calls.append((path, body))
+            if path == "/api/ai/source":
+                if isinstance(page, Exception):
+                    raise page
+                return page
+            if path == "/api/ai/script":
+                return {"script": script, "set": "cafe", "source": body["source"] if wrote == "sent" else wrote}
+            if path == "/api/autodirect":
+                return {"set": "cafe", "start": "front", "shots": [{"line": body["script"]}]}
+            return {"id": "job1"}
+
+        def check(ep, build):
+            self.checked.append(ep)
+            return {"claims": list(claims)}
+
+        def fix(script, res, o, model, ep=None):
+            self.fixed.append(ep)
+            return script, 0
+        item = {"id": "a", "topic": "octopuses", "template": "what_if", "titles": [TITLE], "source": "nasa", "url": "https://a.org/x", **dict(idea)}
+        with tempfile.TemporaryDirectory() as tmp:
+            f = Path(tmp) / "spec.json"
+            f.write_text(json.dumps({"base": "http://x", "ideas": [item], **spec}), encoding="utf-8")
+            cfg = {"ollama": {"url": "u", "model": "m"}, "active_character": "c", "facts": {"check": on}, "captions": {}}
+            with mock.patch.object(batch, "call", call), mock.patch.object(batch, "report"), \
+                    mock.patch.object(batch.S, "load_settings", return_value=cfg), mock.patch.object(batch.S, "load_character", return_value={}), \
+                    mock.patch.object(batch.FC, "check_episode", check), mock.patch.object(batch.FC, "fix_lines", fix), \
+                    mock.patch("builtins.print", lambda *a, **k: said.append(" ".join(map(str, a)))):
+                batch.main(f)
+        return next((b for p, b in calls if p.startswith("/api/episodes/")), None), calls, said
+
+    def test_an_ideas_own_page(self):
+        for src in batch.IDEA_PAGES:
+            ep, calls, _ = self.make({"source": src}, page={**PAGE, "cut": True})       # (only what a source is gets saved)
+            self.assertEqual([b for p, b in calls if p == "/api/ai/source"], [{"given": "https://a.org/x"}])
+            self.assertEqual(ep["source"], {**PAGE, "how": "found"})
+
+    def test_other_links_never_go_out(self):
+        for idea in ([{"source": s} for s in ("news", "reddit", "youtube", "bluesky", "mine", None)] + [{"url": None}, {"url": ""}]):
+            ep, calls, _ = self.make(idea)
+            self.assertNotIn("/api/ai/source", [p for p, _ in calls], idea)
+            self.assertNotIn("https://a.org/x", json.dumps(calls), idea)
+            self.assertNotIn("source", ep)
+
+    def test_a_page_that_cant_be_read(self):
+        for page in ({"error": "Paste the text instead."}, OSError("down")):
+            ep, calls, said = self.make(page=page)
+            self.assertIsNone(next(b for p, b in calls if p == "/api/ai/script")["source"])
+            self.assertNotIn("source", ep)
+            self.assertEqual(len([x for x in said if "couldn't be read" in x]), 1)
+
+    def test_the_source_that_was_really_used_is_saved(self):
+        self.assertEqual(self.make({"source": "reddit"}, wrote=WIKI)[0]["source"], {**WIKI, "how": "found"})
+        self.assertNotIn("source", self.make(wrote=None)[0])
+        mine = {"url": "", "title": "", "text": "An octopus has 3 hearts."}
+        part2 = {"variation_of": {"id": "e", "title": "t", "mode": "part2"}}
+        ep, calls, _ = self.make({"source": None, "url": None, "given": {**mine, "idea": True}}, **part2)
+        self.assertEqual(ep["source"], {**mine, "idea": True})                        # the user's: as it says about itself
+        self.assertNotIn("/api/ai/source", [p for p, _ in calls])
+        self.assertEqual(self.make({"given": {**WIKI, "how": "found"}}, **part2)[0]["source"], {**WIKI, "how": "found"})
+        self.assertEqual(self.make({"given": mine}, wrote=WIKI, **part2)[0]["source"], {**WIKI, "how": "found"})
+
+    def test_the_fact_check_gets_the_source(self):
+        ep, _, _ = self.make()                                                        # a what-if: checked because of its source
+        self.assertEqual(self.checked, [{"shots": ep["shots"], "source": ep["source"]}])
+        self.assertEqual(self.fixed, [{"title": ep["title"], "source": ep["source"]}])
+        self.make({"url": None})
+        self.make(on=False)
+        self.assertEqual(self.checked, [])
+
+    def test_a_new_title_brings_no_number_of_its_own(self):
+        off = "Is the sofa on the moon today?"                                       # doesn't fit the script: a new title is asked for
+        with mock.patch.object(batch.llm, "title_from_script", return_value="Why do octopuses have 9 hearts?"):
+            self.assertEqual(self.make({"titles": [off]})[0]["title"], off)
+            self.assertEqual(self.make({"titles": [off], "url": None})[0]["title"], "Why do octopuses have 9 hearts?")     # as before
+        with mock.patch.object(batch.llm, "title_from_script", return_value="Why do octopuses have 3 hearts?"):
+            self.assertEqual(self.make({"titles": [off]})[0]["title"], "Why do octopuses have 3 hearts?")
+        with mock.patch.object(batch.llm, "generate_titles", return_value=["Do octopuses have 9 hearts?", TITLE]):
+            self.assertEqual(self.make({"titles": []})[0]["title"], TITLE)
+
+    def test_a_line_with_a_number_only_the_old_title_had(self):
+        script = "Octopuses have many hearts.\nMaybe 9 of them!\nComment HEART and I'll send you it!"
+        with mock.patch.object(batch.llm, "title_from_script", return_value="Why do octopuses have 3 hearts?"), \
+                mock.patch.object(batch.llm, "chat_json", return_value={"line": "Maybe 3 of them!"}) as ai:
+            ep = self.make({"titles": ["Is the sofa 9 today?"]}, script=script)[0]
+            self.assertEqual(ep["script"], script.replace("9", "3"))
+            self.assertEqual(ep["shots"], [{"line": ep["script"]}])
+            ai.reset_mock()
+            self.assertEqual(self.make({"titles": ["Is the sofa 9 today?"], "url": None}, script=script)[0]["script"], script)
+            ai.assert_not_called()
+
+    def test_the_create_page_has_the_same_list(self):
+        page = (Path(__file__).resolve().parent.parent / "web" / "js" / "create.js").read_text(encoding="utf-8")
+        self.assertIn(f"{json.dumps(list(batch.IDEA_PAGES))}.includes(it.source)", page)
+
+
+class Handed(unittest.TestCase):
+    """An idea's link and a video's source reach batch.py."""
+
+    def post(self, parts, body, ep=None, ideas=()):
+        """-> (the batch's spec, the new episodes a remix wrote)"""
+        import make_web
+        with tempfile.TemporaryDirectory() as tmp:
+            eps = Path(tmp) / "episodes"
+            eps.mkdir()
+            (eps / "ep1.json").write_text(json.dumps(ep or {}), encoding="utf-8")
+            sv = mock.Mock(ROOT=Path(tmp), PIPE=Path(tmp), EPISODES=eps, SERVER_INFO={})
+            sv.stamp.return_value = "20261217-120000"
+            sv.episode_path.return_value = eps / "ep1.json"
+            sv.queue_render.return_value.to_dict.return_value = {}
+            h = mock.Mock(**{"body_json.return_value": body})
+            with mock.patch.object(make_web, "SV", sv), mock.patch("ideas.load", return_value={"ideas": list(ideas)}):
+                make_web.handle(h, "POST", parts)
+            specs = [json.loads(f.read_text(encoding="utf-8")) for f in Path(tmp).glob("build/series/*.json")]
+            return (specs or [None])[0], [json.loads(f.read_text(encoding="utf-8")) for f in eps.glob("ep1_rmx*.json")]
+
+    def test_ideas_picked_on_the_page_and_by_auto_make(self):
+        import weekly
+        idea = {"id": "a", "topic": "octopuses", "template": "what_if", "titles": [TITLE], "source": "nasa", "url": "https://a.org/x"}
+        for got in (self.post(["batch"], {"ideas": ["a"]}, ideas=[idea])[0]["ideas"][0], weekly.pick({"ideas": [idea]}, 1)[0]):
+            self.assertEqual((got["source"], got["url"]), ("nasa", "https://a.org/x"))
+
+    def test_a_part_2_and_another_kind_get_the_videos_source(self):
+        ep = {"title": "T", "template": "what_if", "shots": [{"line": "Hi."}]}
+        for mode in ("part2", "kind"):
+            ask = lambda src: self.post(["variation"], {"episode": "ep1", "mode": mode, "template": "top_five"},  # noqa: E731
+                                        {**ep, "source": src})[0]["ideas"][0]["given"]
+            for src in (PAGE, {**PAGE, "idea": True}, {**WIKI, "how": "found"}):
+                self.assertEqual(ask(src), src)
+            self.assertEqual(ask({**PAGE, "how": "new"}), PAGE)        # the new script is written from it
+            for src in (None, "x", {"url": "", "title": "", "text": "", "how": "old"}):
+                self.assertIsNone(ask(src))
+
+    def test_a_remix_keeps_the_source(self):
+        ep = {"title": "T", "template": "what_if", "shots": [{"line": "Hi."}], "source": {**PAGE, "idea": True}}
+        made = self.post(["remix"], {"episode": "ep1", "variants": [{"look_preset": "ps1"}]}, ep)[1]
+        self.assertEqual([e["source"] for e in made], [ep["source"]])
 
 
 if __name__ == "__main__":

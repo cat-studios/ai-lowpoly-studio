@@ -163,7 +163,7 @@ def handle(h, method, parts):
         picked = [have[x] for x in want if x in have]
         if not picked:
             raise ValueError("pick at least one idea")
-        spec = {"ideas": [{k: it.get(k) for k in ("id", "topic", "angle", "template", "titles")} for it in picked],
+        spec = {"ideas": [{k: it.get(k) for k in ("id", "topic", "angle", "template", "titles", "source", "url")} for it in picked],
                 "length": str(b.get("length") or "medium"), "character": str(b.get("character") or ""),
                 "note": str(b.get("note") or "")[:300], "model": str(b.get("model") or ""),
                 "regulars": [str(r) for r in (b.get("regulars") or []) if re.fullmatch(r"[a-z0-9_]{1,48}", str(r))],
@@ -271,7 +271,10 @@ def handle(h, method, parts):
         tpl = ep.get("template") if part2 else str(b.get("template") or "")
         if tpl not in templates.TEMPLATES:
             tpl = templates.DEFAULT
+        import factcheck
+        src = factcheck.given(ep)               # ("new" / "old" are about the first video's script: this one is written from it)
         idea = {"id": None, "topic": title, "template": tpl, "titles": [],
+                "given": src and {k: v for k, v in src.items() if k != "how" or v == "found"},
                 "angle": ("a follow-up with NEW facts or a new twist on the same topic" if part2
                           else f"the same topic told as a {templates.get(tpl)['name']} video")}
         note = (f"This is PART 2 of the video \"{title}\". Part 1 said: {said}. Don't repeat it - new facts, a "
