@@ -124,6 +124,8 @@ class TheatreStage(unittest.TestCase):
             self.assertIn("st_velvet_curtain__red", rec["custom_props"])
             self.assertEqual(rec["palette"]["wall"], "#4a1c2a")
             self.assertEqual(rec["marks"]["front"][1], 0.4)                # on the stage, not down between the seats
+            seats = [p["pos"][1] for p in rec["props"] if p["kind"].startswith("st_theatre_seat")]
+            self.assertLess(max(seats), -3.0)                             # nearer, a back hid a guest's legs
 
 
 class DreamcoreAndSuburbs(unittest.TestCase):
