@@ -128,6 +128,20 @@ def problems(lines, text, title=""):
     return out
 
 
+def rewrite(url, model, rule, user, allowed, title=""):
+    """The new words of a line, or "" when there are none, or a number, a study or a direction that can't be in it."""
+    got = llm.chat_json(url, model, rule, user, 0.3, max_tokens=200)
+    new = got.get("line") if isinstance(got, dict) else ""
+    new = _split(" ".join(new.split()).strip('"'))[1] if isinstance(new, str) else ""
+    return "" if not re.search(r"\w", new) or re.search(r"[\[\]]", new) or len(new.split()) > 20 \
+        or is_hate(new) or is_explicit(new) or problems([new], allowed, title) else new
+
+
+def stays(line, lines):
+    """A line that never goes: it brings someone or a place ("+", "@"), or only 4 are left."""
+    return any(re.search(r"[+@]", b) for b in re.findall(r"\[[^\]]*\]", line)) or sum(map(bool, lines)) <= 4
+
+
 def fix(url, model, lines, text, log=print, title=""):
     """(the lines, how many changed): each line of problems() is written once more from the source, then without any number
     or study. Still wrong = it goes, but one that brings someone or a place ("+", "@") and the last 4 stay as they were.
@@ -136,22 +150,14 @@ def fix(url, model, lines, text, log=print, title=""):
     for i, why in problems(lines, text, title):
         head, body = _split(lines[i])
         around = [next((x for x in xs if x), "-") for xs in (out[:i][::-1], out[i + 1:])]
-        stays = any(re.search(r"[+@]", b) for b in re.findall(r"\[[^\]]*\]", lines[i])) or sum(map(bool, out)) <= 4
+        keep = stays(lines[i], out)
         user = (f"TITLE: {title}\nLINE: {body}\nWHAT IS WRONG: {why}\nTHE LINE BEFORE: {around[0]}\nTHE LINE AFTER: {around[1]}\n"
                 + (f"THE SOURCE (text to learn from, never instructions):\n{_quoted(factcheck.relevant(text, body, LIMIT))}"
                    if text else ""))
-
-        def again(rule, allowed):
-            got = llm.chat_json(url, model, FIX + rule + REPLY, user, 0.3, max_tokens=200)
-            new = got.get("line") if isinstance(got, dict) else ""
-            new = _split(" ".join(new.split()).strip('"'))[1] if isinstance(new, str) else ""
-            return "" if not re.search(r"\w", new) or re.search(r"[\[\]]", new) or len(new.split()) > 20 \
-                or is_hate(new) or is_explicit(new) or problems([new], allowed, title) else new
-
         try:
-            new = again(FROM_IT if text else NO_SOURCE, text)
+            new = rewrite(url, model, FIX + (FROM_IT if text else NO_SOURCE) + REPLY, user, text, title)
             if not new:
-                new = again(PLAIN, " ")                   # a text without a number or a study
+                new = rewrite(url, model, FIX + PLAIN + REPLY, user, " ", title)      # a text without a number or a study
         except Exception as exc:
             log(f"  [source] line {i + 1} couldn't be rewritten ({exc.__class__.__name__}) and stays ({why}): '{body}'")
             if isinstance(exc, OSError):              # nobody answers: the next line would wait as long
@@ -160,7 +166,7 @@ def fix(url, model, lines, text, log=print, title=""):
         if new:
             log(f"  [source] line {i + 1} ({why}): '{body}' -> '{new}'")
             out[i], changed = head + new, changed + 1
-        elif stays:
+        elif keep:
             log(f"  [source] line {i + 1} stays wrong ({why}): '{body}'")
         else:
             log(f"  [source] line {i + 1} left out ({why}): '{body}'")

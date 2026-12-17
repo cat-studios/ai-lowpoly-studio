@@ -9,6 +9,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
 import factcheck  # noqa: E402
+import grounded  # noqa: E402
 import igreply  # noqa: E402
 import llm  # noqa: E402
 import review  # noqa: E402
@@ -160,32 +161,94 @@ class YourSource(unittest.TestCase):
         self.assertTrue(factcheck.applies({"template": "what_if", "source": PAGE}, {}))
         self.assertFalse(factcheck.applies({"source": PAGE}, {"facts": {"check": False}}))
 
-    def fix(self, answer, whose="yours", ep=None, note="it has three"):
-        script = "Hook line!\n[closeup] Octopuses have 2 hearts.\nBye!"
-        res = {"claims": [{"verdict": "contradicted", "line": "Octopuses have 2 hearts.", "claim": "Octopuses have 2 hearts.",
-                           "note": note, "from": whose}]}
-        self.chat = mock.Mock(return_value={"line": answer})
+    def test_the_judge_reads_short_facts_and_other_languages(self):
+        for text, fact in (("The tower is a landmark that a lot of people visit every year.\nBuilt: 1980", "Built: 1980"),
+                           ("Bokštas stovi didelio miesto parke ir yra labai aukštas.\nJis buvo pastatytas tik 1980 metais, po ilgų darbų.", "1980")):
+            self.check({**EP, "source": {"url": "", "text": text}}, [HEARTS, {"verdict": "supported"}])
+            self.assertIn(fact, self.chat.call_args.args[3])
+
+    def test_a_judge_that_fails_is_not_wikipedia(self):
+        res = self.check({**EP, "source": PAGE}, [HEARTS, OSError("x")])
+        c = res["claims"][0]
+        self.assertEqual((c["verdict"], c["source"], c["from"], c["note"]), ("unknown", PAGE["url"], "yours", "couldn't check it (OSError)"))
+        with mock.patch.object(Path, "write_text", mock.Mock(side_effect=PermissionError("x"))):      # (can't be saved)
+            self.assertEqual(self.check(EP, [{"claims": []}])["status"], "error")
+        self.check({**EP, "source": {**PAGE, "url": "\ud83d"}}, [HEARTS, {"verdict": "supported"}])
+
+    SCRIPT = "Hook line!\nIt swims.\n[closeup] Octopuses have 2 hearts.\nIt hides.\nIt naps.\nBye!"
+
+    def fix(self, answers, whose="yours", ep=None, note="it has three", script=SCRIPT, line="Octopuses have 2 hearts."):
+        res = {"claims": [{"verdict": "contradicted", "line": ln, "claim": ln, "note": note, "from": whose}
+                          for ln in ([line] if isinstance(line, str) else line)]}
+        answers = [answers] * 4 if isinstance(answers, str) else answers
+        self.chat = mock.Mock(side_effect=[{"line": a} for a in answers])
         with mock.patch.object(factcheck.llm, "chat_json", self.chat):
             return factcheck.fix_lines(script, res, {"url": "x"}, "m", lambda *a: None,
                                        ep or {"title": "Octopus facts", "source": PAGE})[0].split("\n")
 
+    GONE = ["Hook line!", "It swims.", "It hides.", "It naps.", "Bye!"]
+
     def test_a_wrong_line_is_rewritten_from_the_source(self):
-        self.assertEqual(self.fix("An octopus has three hearts!")[1], "[closeup] An octopus has three hearts!")
+        self.assertEqual(self.fix("An octopus has three hearts!")[2], "[closeup] An octopus has three hearts!")
+        self.assertEqual(self.chat.call_count, 1)
         system, user = self.chat.call_args.args[2:4]
         self.assertNotIn("wikipedia", (system + user).lower())
         self.assertIn("<<<SOURCE\nAn octopus has three hearts and nine brains", user)
         self.assertIn("it has three", user)
+        self.assertIn("TITLE: Octopus facts", user)
 
     def test_a_fix_never_brings_something_the_source_does_not_have(self):
-        for bad in ("An octopus has 12 hearts!", "Scientists found its hearts!", "Its hearts [+bomb enter] beat!"):
+        for bad in ("An octopus has 12 hearts!", "Scientists found its hearts!", "Its hearts [+bomb enter] beat!", "..."):
             for whose in ("yours", "wikipedia"):
-                self.assertEqual(self.fix(bad, whose), ["Hook line!", "Bye!"], bad)
-        self.assertEqual(self.fix("It has 12 hearts!", "wikipedia", note="it has 12")[1], "[closeup] It has 12 hearts!")
+                self.assertEqual(self.fix(bad, whose), self.GONE, bad)
+        for rule in ("is_hate", "is_explicit"):
+            with mock.patch.object(grounded, rule, lambda s: True):
+                self.assertEqual(self.fix("An octopus has three hearts!"), self.GONE)
+        self.assertEqual(self.fix("It has 12 hearts!", "wikipedia", note="it has 12")[2], "[closeup] It has 12 hearts!")
         for bad, whose, note in (("It has 13 hearts!", "wikipedia", "it has 12"), ("It has 12 hearts!", "yours", "it has 12"),
                                  ("Scientists found it!", "wikipedia", "scientists found it")):
-            self.assertEqual(self.fix(bad, whose, note=note), ["Hook line!", "Bye!"], bad)
-        self.assertEqual(self.fix("Bob: three\nhearts!")[1], "[closeup] three hearts!")
-        self.assertEqual(self.fix("It has 12 hearts!", "wikipedia", {"title": "x"})[1], "[closeup] It has 12 hearts!")
+            self.assertEqual(self.fix(bad, whose, note=note), self.GONE, bad)
+        self.assertEqual(self.fix("Bob: three\nhearts!")[2], "[closeup] three hearts!")
+        self.assertEqual(self.fix("It has 12 hearts!", "wikipedia", {"title": "x"})[2], "[closeup] It has 12 hearts!")
+
+    def test_a_refused_line_gets_a_second_try_without_numbers(self):
+        for whose in ("yours", "wikipedia"):
+            self.assertEqual(self.fix(["It has 12 hearts!", "It has a lot of heart!"], whose)[2], "[closeup] It has a lot of heart!")
+            self.assertIn(grounded.PLAIN, self.chat.call_args.args[2])
+        self.assertEqual(self.fix(["It has 12 hearts!", "It has three hearts!"]), self.GONE)          # (no number means no number)
+
+    def test_the_last_four_lines_stay_and_a_first_line_can_go(self):
+        short = "Hook line!\nOctopuses have 2 hearts.\nIt naps.\nBye!"
+        self.assertEqual(self.fix("", script=short), short.split("\n"))
+        self.assertEqual(self.fix("", script="Octopuses have 2 hearts.\n" + "\n".join(self.GONE)), self.GONE)
+
+    def test_a_year_in_front_is_part_of_the_line_and_an_entrance_stays(self):
+        for ep in (None, {"title": "x"}):
+            for line, want in (("[smug] In 1957: octopuses have hearts", "[smug] It has three hearts!"),
+                               ("Mom: [+dad enter] octopuses have hearts", "Mom: [+dad enter] It has three hearts!")):
+                script = self.SCRIPT.replace("[closeup] Octopuses have 2 hearts.", line)
+                self.assertEqual(self.fix("It has three hearts!", ep=ep, script=script, line="octopuses have hearts")[2], want)
+
+    def test_the_line_that_says_it_word_for_word_is_fixed(self):
+        script = "Can a hoodie hide a phone? Myth or fact?\nIt naps.\n[smug] Myth! A hoodie can't.\nBye!"
+        got = self.fix("It can!", ep={"title": "x"}, script=script, line="Myth! A hoodie")
+        self.assertEqual(got, script.replace("Myth! A hoodie can't.", "It can!").split("\n"))
+
+    def test_a_second_claim_about_a_line_that_went_leaves_the_others(self):
+        script = self.SCRIPT.replace("It hides.", "My octopuses have pillow hearts.")
+        for ep in (None, {"title": "x"}):
+            got = self.fix("", ep=ep, script=script, line=["Octopuses have 2 hearts."] * 2)
+            self.assertEqual(got, [x for x in script.split("\n") if "2 hearts" not in x])
+
+    def test_the_check_button_fixes_from_the_source_too(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(factcheck, "ROOT", Path(tmp)), \
+                mock.patch.object(factcheck.S, "load_settings", lambda: SETTINGS), mock.patch("builtins.print"), \
+                mock.patch.object(factcheck, "fix_lines", return_value=("new", 1)) as fix, \
+                mock.patch.object(factcheck.llm, "chat_json", side_effect=[HEARTS, {"verdict": "contradicted"}]):
+            ep = {**EP, "source": PAGE, "script": "x"}
+            (Path(tmp) / "v.json").write_text(json.dumps(ep), encoding="utf-8")
+            factcheck.main(Path(tmp) / "v.json", fix=True)
+            self.assertEqual(fix.call_args.kwargs["ep"], ep)
 
     def test_the_report_says_it_was_your_text(self):
         ep, out, build = {**EP, "source": {**PAGE, "url": ""}}, [], Path(tempfile.mkdtemp())
@@ -196,24 +259,28 @@ class YourSource(unittest.TestCase):
         review.fact_issues(EP, build, out)                          # the source was taken away: that check is old
         self.assertEqual(len(out), 1)
 
-    def test_the_dm_holds_the_claims_and_links_only(self):
+    def dm(self, res, ep):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(igreply, "ROOT", Path(tmp)):
-            self.check({**EP, "source": {**PAGE, "url": ""}}, [HEARTS, {"verdict": "supported", "note": "a private line"}],
-                       build=Path(tmp) / "build" / "v")
-            self.assertEqual(igreply.facts_text("v"), "The facts from the video:\n\u2022 Octopuses have three hearts.")
+            (Path(tmp) / "build" / "v").mkdir(parents=True)
+            (Path(tmp) / "build" / "v" / "facts.json").write_text(json.dumps(res), encoding="utf-8")
+            return igreply.gift_text("v", ep, {"message": "hi", "gift": "facts"}, log=lambda *a: None)
 
-    def test_the_dm_never_holds_a_link_with_private_codes(self):
-        wiki = "https://en.wikipedia.org/w/index.php?title=Octopus"
+    def test_the_dm_holds_the_claims_only(self):
+        ep = {**EP, "source": {**PAGE, "url": ""}}
+        res = self.check(ep, [HEARTS, {"verdict": "supported", "note": "a private line"}])
+        self.assertEqual(self.dm(res, ep), "hi\n\nThe facts from the video:\n\u2022 Octopuses have three hearts.")
+        for other in (EP, {**ep, "source": PAGE}, {**ep, "shots": EP["shots"][:1]}):           # the source or the script changed since
+            self.assertEqual(self.dm(res, other), "hi")
+
+    def test_the_dm_links_wikipedia_and_only_names_other_pages(self):
+        wiki = "https://en.wikipedia.org/wiki/Octopus_(genus)"
         for url, whose, sent in (("https://www.example.org/a?token=abc", "yours", " (example.org)"),
-                                 ("https://example.org/a#key=abc", "yours", " (example.org)"),
                                  ("https://me:pw@example.org/a", "yours", " (example.org)"),
-                                 ("https://example.org/@me/a", "yours", " (https://example.org/@me/a)"),
-                                 ("C:/notes.txt", "yours", ""), (wiki, "wikipedia", f" ({wiki})"), (wiki, None, f" ({wiki})")):
-            with tempfile.TemporaryDirectory() as tmp, mock.patch.object(igreply, "ROOT", Path(tmp)):
-                (Path(tmp) / "build" / "v").mkdir(parents=True)
-                (Path(tmp) / "build" / "v" / "facts.json").write_text(json.dumps({"claims": [
-                    {"claim": "X.", "verdict": "supported", "source": url, **({"from": whose} if whose else {})}]}))
-                self.assertEqual(igreply.facts_text("v"), "The facts from the video:\n\u2022 X." + sent)
+                                 ("https://example.org/wikipedia.org/", "yours", " (example.org)"),
+                                 ("C:/notes.txt", "yours", ""), (wiki, "yours", f" ({wiki})"),
+                                 (wiki, "wikipedia", f" ({wiki})"), (wiki, None, f" ({wiki})")):
+            res = {"claims": [{"claim": "X.", "verdict": "supported", "source": url, **({"from": whose} if whose else {})}]}
+            self.assertEqual(self.dm(res, EP), "hi\n\nThe facts from the video:\n\u2022 X." + sent)
 
 
 class Report(unittest.TestCase):
