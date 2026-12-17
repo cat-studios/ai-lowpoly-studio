@@ -124,14 +124,14 @@ async function pageSets(cached = false) {
     const job = await api("POST", "/api/sets/starter", {});
     watchJob(job, $("#g-starter-job"), guard(async (j) => {
       if (j.status !== "done") return toast("Starter sets failed - see the log", true);
-      await refreshMeta(); toast("3 starter sets ready"); pageSets();
+      await refreshMeta(); toast("3 starter sets ready"); redrawOpen("sets");
     }));
   });
   if ($("#g-go")) $("#g-go").onclick = guard(async () => {
     const job = await api("POST", "/api/sets/generate", { idea: $("#g-idea").value, ai: $("#g-ai").value, where: $("#g-where").value, light: $("#g-light").value, name: $("#g-name").value, comfy: $("#g-comfy").value, theme: $("#g-theme").value, style: $("#g-style").value });
     watchJob(job, $("#g-job"), guard(async (j) => {
       if (j.status !== "done") return toast("Set generation failed", true);
-      await refreshMeta(); toast("New set ready"); pageSets();
+      await refreshMeta(); toast("New set ready"); redrawOpen("sets");
     }));
   });
   $$("[data-use]").forEach((b) => b.onclick = () => { CS.preset = { set: b.dataset.use, start: "front" }; location.hash = "#create/new"; });
@@ -144,7 +144,7 @@ async function pageSets(cached = false) {
   }));
   $$("[data-prev]").forEach((b) => b.onclick = guard(async () => {
     const job = await api("POST", `/api/sets/${b.dataset.prev}/preview`);
-    watchJob(job, $("#g-job"), () => pageSets());
+    watchJob(job, $("#g-job"), () => redrawOpen("sets"));
   }));
   $$("[data-del]").forEach((b) => b.onclick = guard(async () => {
     if (!(await uiConfirm("Episodes that use this set won't render until it's restored. Its files go to sets/.trash.", { title: "Remove this set?", ok: "🗑 Remove", danger: true }))) return;
@@ -255,7 +255,7 @@ function openRegenerate(s, themes) {
           idea: val("rg-idea"), name: val("rg-name"), where: val("rg-where"), room: val("rg-room"),
           floor: val("rg-floor"), theme: val("rg-theme"), light: val("rg-light"), ai: val("rg-ai"), comfy: val("rg-comfy"), seed: val("rg-seed"), style: val("rg-style") });
         watchJob(job, $("#rg-job", m), (j) => {
-          if (j.status === "done") { toast("Set regenerated ✓"); pageSets(); }
+          if (j.status === "done") { toast("Set regenerated ✓"); redrawOpen("sets"); }
           else toast("Regeneration failed - the old set is backed up in sets/.trash", true);
         });
         return false;
@@ -452,7 +452,7 @@ function openThreeD(s) {
       { label: s.has_3d ? "🔄 Remake 3D view" : "👁 Make 3D view", primary: true, closes: false, onClick: async (m) => {
         const job = await api("POST", `/api/sets/${s.id}/3d`, {});
         watchJob(job, $("#v3-job", m), (j) => {
-          if (j.status === "done") { $("#v3-box", m).innerHTML = frame(s.id); $("[data-mb=\"1\"]", m).textContent = "🔄 Remake 3D view"; toast("3D view ready ✓"); pageSets(); }
+          if (j.status === "done") { $("#v3-box", m).innerHTML = frame(s.id); $("[data-mb=\"1\"]", m).textContent = "🔄 Remake 3D view"; toast("3D view ready ✓"); redrawOpen("sets"); }
           else toast("3D view failed - see the log", true);
         });
         return false;
@@ -481,7 +481,7 @@ document.addEventListener("change", guard(async (e) => {
   const job = await api("POST", "/api/sets/from-image", undefined, { body: f, headers: {
     "X-Filename": encodeURIComponent(f.name), "X-Idea": encodeURIComponent(idea) } });
   watchJob(job, $("#sp-job"), (j) => {
-    if (j.status === "done") { toast("Scene ready ✓"); pageSets(); }
+    if (j.status === "done") { toast("Scene ready ✓"); redrawOpen("sets"); }
     else toast("Scene failed - see the log", true);
   });
 }));
@@ -492,7 +492,7 @@ document.addEventListener("click", guard(async (e) => {
   const job = await api("POST", "/api/sets/pattern", { kind: $("#op-kind").value, palette: $("#op-pal").value,
     shape: $("#op-shape").value, change_every: +$("#op-every").value, name: ($("#op-name").value || "").trim() });
   watchJob(job, $("#op-job"), (j) => {
-    if (j.status === "done") { toast("Pattern world ready ✓"); refreshMeta().then(pageSets); }
+    if (j.status === "done") { toast("Pattern world ready ✓"); refreshMeta().then(() => redrawOpen("sets")); }
     else toast("It failed - see the log", true);
   });
 }));

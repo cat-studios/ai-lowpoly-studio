@@ -141,7 +141,7 @@ function vzWhy(j) {
   return said ? VZ_WHY[said[1]] || said[1].replace(/ \(\w+\)$/, "") : "something went wrong. Try again";
 }
 
-/* o = {ep, root, redraw(), undoPoint(), cost()} */
+/* o = {ep, root, redraw(), undoPoint(), cost(), same(fn): fn changes the video, but nothing the user has to save} */
 const VZ_MOST = 8;                     // a video, what the studio picks itself (MAX_PICTURES in pipeline/visuals.py); by hand there can be more
 function visualPanel(o) {
   const ep = o.ep, DONE = {}, STOPPED = {}, LINE = {};             // per drawing job: its outcome, its status line (moved along when the block is redrawn)
@@ -206,7 +206,7 @@ function visualPanel(o) {
       const visual = j.status !== "done" ? null : full.result?.visual || (said ? JSON.parse(said.slice(7)) : null);
       DONE[job.id] = visual ? { visual } : { why: vzWhy(full), prev };
       if (!here() || !ep.shots.some((s) => s.visual?._job === job.id)) return;          // left, or something newer was chosen
-      paint();
+      if (prev) paint(); else o.same(paint);         // (without an old picture the next render finds the drawing by itself)
       o.cost();
       toast(visual ? "Picture ready ✓" : "The picture couldn't be drawn - its clip says why", !visual);
     }, () => gone(job, prev));
@@ -240,10 +240,12 @@ function visualPanel(o) {
   // after a render: the files it drew are in the saved video, not yet on this page
   const fromDisk = async (id) => {
     const disk = (await api("GET", `/api/episodes/${id}`)).shots.filter((s) => s.visual?.file);
-    for (const s of ep.shots) {
-      const v = s.visual, d = v && !v.file && !v._job && disk.find((x) => x.line === s.line && x.visual.subject === v.subject && x.visual.word === v.word);
-      if (d) Object.assign(v, { kind: d.visual.kind, file: d.visual.file });
-    }
+    o.same(() => {
+      for (const s of ep.shots) {
+        const v = s.visual, d = v && !v.file && !v._job && disk.find((x) => x.line === s.line && x.visual.subject === v.subject && x.visual.word === v.word);
+        if (d) Object.assign(v, { kind: d.visual.kind, file: d.visual.file });
+      }
+    });
     paint();
   };
 

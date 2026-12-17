@@ -440,6 +440,7 @@ const S_INFO = {
 let S_TAB = ({ stats: "youtube" })[localStorage.getItem("lp_stab")] || localStorage.getItem("lp_stab") || "look";   // the old 📊 Stats accounts tab is ▶ YouTube now
 let S_Q = "";                 // the "Find a setting" box
 let S_DIRTY = false;          // changes not saved yet
+let S_NOW = {}, S_WAS = {};   // the settings as the page shows them, and as they were when it was opened or last saved
 let S_EPS = [];               // rendered episodes for "Preview the look"
 const S_PREVIEW_TABS = ["look", "captions", "overlays", "output"];
 const getPath = (o, p) => p.split(".").reduce((a, k) => (a == null ? a : a[k]), o);
@@ -468,7 +469,9 @@ async function pageSettings() {
   $("#s-pick").onchange = (e) => showTab(e.target.value);
   $("#s-q").oninput = (e) => { S_Q = e.target.value.trim(); settingsNav(); drawSettingsTab(st); };
   $("#s-save").onclick = guard(async () => { await saveSettings(st); toast("Settings saved"); });
-  settingsDirty(false);
+  S_NOW = st; S_WAS = JSON.parse(JSON.stringify(st));
+  settingsDirty();
+  UNSAVED = () => !!$("#s-savebar") && (S_DIRTY || !!$("#s-examples[data-dirty]"));
   settingsNav();
   drawSettingsTab(st);
 }
@@ -481,20 +484,23 @@ function settingsNav() {
   if (bar) bar.hidden = (S_TAB === "maintenance" || S_TAB === "examples") && !S_Q;   // they save themselves
 }
 
-function settingsDirty(on) {
-  S_DIRTY = on;
+function settingsChanges() {
+  S_WAS.idle = { ...(S_WAS.idle || {}), on: S_NOW.idle?.on };          // the 🌙 switch saves itself
+  return changesOf(S_WAS, S_NOW);
+}
+function settingsDirty() {
+  const on = S_DIRTY = Object.keys(settingsChanges()).length > 0;
   const bar = $("#s-savebar"), state = $("#s-state");
   if (!bar) return;
   bar.classList.toggle("dirty", on);
   state.textContent = on ? "● Unsaved changes" : "✓ All changes saved";
 }
-window.addEventListener("beforeunload", (e) => { if (S_DIRTY && location.hash.startsWith("#settings")) e.preventDefault(); });
 
-async function saveSettings(st) {
-  // only the 🌙 switch turns auto-make on/off: a page opened earlier must not put back an old on/off
-  try { const cur = await api("GET", "/api/idle"); st.idle = { ...(st.idle || {}), on: cur.on }; } catch {}
-  META.settings = await api("PUT", "/api/settings", st);
-  settingsDirty(false);
+async function saveSettings(st) {             // only what was changed here: something else may have been saved elsewhere meanwhile
+  const now = JSON.parse(JSON.stringify(st));
+  META.settings = await api("PUT", "/api/settings", settingsChanges());
+  S_WAS = now;
+  settingsDirty();
   document.dispatchEvent(new Event("settings-saved"));
 }
 
@@ -523,7 +529,7 @@ function bindPreview(st) {
     await saveSettings(st);
     const job = await api("POST", "/api/render", { id: $("#s-ep").value, reuse_frames: true });
     watchJob(job, $("#s-job"), (j) => {
-      if (j.status === "done") $("#s-result").innerHTML = `<video class="preview" src="${esc(j.result.video)}?t=${Date.now()}" controls autoplay muted playsinline></video>`;
+      if (j.status === "done" && $("#s-result")) $("#s-result").innerHTML = `<video class="preview" src="${esc(j.result.video)}?t=${Date.now()}" controls autoplay muted playsinline></video>`;
     });
   });
 }
@@ -544,7 +550,7 @@ function maintenanceHtml() {
         <div id="t-out" class="small" style="margin-top:8px"></div></div>
     </div>
     <div class="panel s-danger"><h3>Reset to defaults</h3>
-      <p class="muted small">Every setting goes back to its default. Kept: your active character, the Postiz and Zipline connections and the phone PIN.</p>
+      <p class="muted small">Every setting goes back to its default. Your logins, keys and accounts, your active character and the phone PIN stay.</p>
       <button id="s-reset" class="danger">↩ Reset all settings</button></div>`;
 }
 async function reloadWhenBack(msg) {
@@ -611,10 +617,12 @@ function bindMaintenance(st) {
     await reloadWhenBack(msg);
   });
   $("#s-reset").onclick = guard(async () => {
-    if (!(await uiConfirm("Every setting goes back to its default. Your active character, the Postiz connection and the phone PIN are kept.", { title: "Reset ALL settings?", ok: "Reset everything", danger: true }))) return;
-    const d = { ...JSON.parse(JSON.stringify(META.defaults)), active_character: st.active_character,
-      postiz: st.postiz, zipline: st.zipline, server: st.server };
-    META.settings = await api("PUT", "/api/settings", d); toast("Defaults restored"); pageSettings();
+    if (!(await uiConfirm("Every setting goes back to its default. Auto-make and the Instagram auto-reply are switched off.\n\nThis stays: your active character, the phone PIN, the logins, keys and accounts of Instagram, Facebook, YouTube, TikTok, OpenRouter, Postiz, Zipline and the idea sources, and everything you made.\n\nA copy of your settings as they are now is kept first.", { title: "Reset ALL settings?", ok: "Reset everything", danger: true }))) return;
+    const r = await api("POST", "/api/settings/reset");
+    META.settings = r.settings;
+    toast(r.backup ? `Defaults restored. Your old settings are in ${r.backup}` : "Defaults restored");
+    refreshIdle();
+    pageSettings();
   });
 }
 const fmtBytes = (b) => b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : b >= 1e6 ? `${Math.round(b / 1e6)} MB` : `${Math.round(b / 1e3)} KB`;
@@ -725,7 +733,7 @@ function drawSettingsTab(st) {
     }
     if (S_TAB === "voice") {   // default voice
       body.innerHTML = head + `<div class="panel"><div id="s-voice"></div></div>`;
-      voiceEditor($("#s-voice"), st.voice, () => settingsDirty(true));
+      voiceEditor($("#s-voice"), st.voice, () => settingsDirty());
       return;
     }
     const main = S_TAB === "maintenance" ? maintenanceHtml()
@@ -751,9 +759,9 @@ function drawSettingsTab(st) {
   $$("[data-lrand]", body).forEach((c) => c.onchange = () => {
     const keep = (st.looks_random || []).filter((x) => x !== c.dataset.lrand);
     st.looks_random = c.checked ? [...keep, c.dataset.lrand] : keep;
-    settingsDirty(true);
+    settingsDirty();
   });
-  $$("[data-preset]", body).forEach((b) => b.onclick = () => { st.look = { ...st.look, ...JSON.parse(JSON.stringify(META.presets[b.dataset.preset])) }; settingsDirty(true); drawSettingsTab(st); toast(`${b.dataset.preset} applied - Save to keep it`); });
+  $$("[data-preset]", body).forEach((b) => b.onclick = () => { st.look = { ...st.look, ...JSON.parse(JSON.stringify(META.presets[b.dataset.preset])) }; settingsDirty(); drawSettingsTab(st); toast(`${b.dataset.preset} applied - Save to keep it`); });
   $$("[data-key]", body).forEach((el) => el.addEventListener(el.tagName === "SELECT" || el.type === "checkbox" ? "change" : "input", () => {
     const key = el.dataset.key;
     let v = el.type === "checkbox" ? el.checked : el.value;
@@ -764,7 +772,7 @@ function drawSettingsTab(st) {
     const sww = el.closest(".switch")?.querySelector(".sw-word");
     if (sww) sww.textContent = v ? "ON" : "OFF";
     if (el.dataset.now && key === "idle.on") setIdle(v, el);       // the 🌙 switch: on/off right away, no Save
-    else settingsDirty(true);
+    else settingsDirty();
     if (/^(ai|openrouter)\./.test(key) && $("#ai-summary")) $("#ai-summary").innerHTML = aiSummary(st);
     if (/^pet\./.test(key)) drawPet(st);
     const val = el.closest(".srow")?.querySelector(".val");
@@ -784,11 +792,11 @@ function drawSettingsTab(st) {
           ${c.picture ? `<img src="${esc(c.picture)}" alt="">` : ""} <b>${esc(c.name)}</b> <span class="muted small">${esc(c.identifier)}${c.disabled ? " · disabled in Postiz" : ""}</span></label>
           ${c.platform === "discord" ? `<input type="text" data-pzdc="${esc(c.id)}" placeholder="Discord channel ID (right-click the channel → Copy Channel ID)" value="${esc(cur.discord_channel || "")}">` : ""}</div>`;
       }).join("") || '<p class="muted small">No channels connected in Postiz yet.</p>';
-      $$("[data-pz]", box).forEach((cb) => cb.onchange = () => { const k = cb.dataset.pz; st.postiz.channels[k] = { ...(st.postiz.channels[k] || {}), enabled: cb.checked }; settingsDirty(true); });
-      $$("[data-pzdc]", box).forEach((inp) => inp.oninput = () => { const k = inp.dataset.pzdc; st.postiz.channels[k] = { ...(st.postiz.channels[k] || {}), discord_channel: inp.value.trim() }; settingsDirty(true); });
+      $$("[data-pz]", box).forEach((cb) => cb.onchange = () => { const k = cb.dataset.pz; st.postiz.channels[k] = { ...(st.postiz.channels[k] || {}), enabled: cb.checked }; settingsDirty(); });
+      $$("[data-pzdc]", box).forEach((inp) => inp.oninput = () => { const k = inp.dataset.pzdc; st.postiz.channels[k] = { ...(st.postiz.channels[k] || {}), discord_channel: inp.value.trim() }; settingsDirty(); });
     };
     pzl.onclick = guard(async (e) => busy(e.currentTarget, "Loading…", async () => {
-      await api("PUT", "/api/settings", st);           // the server needs the address/key to ask Postiz
+      await saveSettings(st);           // the server needs the address/key to ask Postiz
       draw(await api("GET", "/api/postiz/channels"));
     }));
     if (st.postiz?.url && st.postiz?.api_key) api("GET", "/api/postiz/channels").then(draw);
@@ -925,7 +933,7 @@ function drawSettingsTab(st) {
       const o = e.target.selectedOptions[0];
       setPath(st, "facebook.page_id", e.target.value);
       setPath(st, "facebook.page_name", e.target.value ? o.textContent : "");
-      settingsDirty(true);
+      settingsDirty();
     };
     document.addEventListener("settings-saved", fbCheck, { once: true });
   }
@@ -1013,12 +1021,12 @@ function drawSettingsTab(st) {
   const tOut = $("#t-out", body);
   const tOl = $("#t-ollama", body), tCf = $("#t-comfy", body);
   if (tOl) tOl.onclick = guard(async () => {
-    await api("PUT", "/api/settings", st);
+    await saveSettings(st);
     const r = await api("GET", "/api/ollama/models");
     tOut.innerHTML = r.ok ? `<span class="ok">✓ Ollama works - ${r.models.length} chat models.</span>` : `<span class="err">✗ ${esc(r.error)}</span>`;
   });
   if (tCf) tCf.onclick = guard(async () => {
-    await api("PUT", "/api/settings", st);
+    await saveSettings(st);
     const r = await api("GET", "/api/comfy/status");
     tOut.innerHTML = r.ok ? `<span class="ok">✓ ComfyUI works - ${esc((r.devices || []).join(", "))}; ${r.checkpoints.length} checkpoints.</span>` : `<span class="err">✗ ${esc(r.error)}</span> <span class="muted">Start ComfyUI, then check again. Sets still generate fine without it.</span>`;
   });
@@ -1076,7 +1084,7 @@ async function setIdle(on, el) {
   drawIdle();
   toast(IDLE.on ? "Auto-make is ON: it keeps making videos until you switch it off" : "Auto-make is OFF");
 }
-document.getElementById("idle-pill")?.addEventListener("click", () => { S_TAB = "auto"; S_Q = ""; if (location.hash === "#settings") pageSettings(); else location.hash = "#settings"; });
+document.getElementById("idle-pill")?.addEventListener("click", () => { const tab = pageOpen("settings") && $('[data-stab="auto"]'); if (tab) return tab.click(); S_TAB = "auto"; S_Q = ""; location.hash = "#settings"; });
 refreshIdle();
 setInterval(refreshIdle, 30000);
 
@@ -1121,16 +1129,16 @@ async function examplesEditor(box) {
       <div class="row" style="gap:8px"><button id="ex-add">➕ Add an example</button><button class="primary" id="ex-save">💾 Save examples</button><span id="ex-out" class="muted small"></span></div>`;
     box.querySelectorAll("[data-ex]").forEach((el) => el.addEventListener("input", (ev) => {
       const f = ev.target.dataset.f;
-      if (f) list[+el.dataset.ex][f] = ev.target.value;
+      if (f) { list[+el.dataset.ex][f] = ev.target.value; box.dataset.dirty = 1; }
     }));
     box.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", async () => {
       if (!(await uiConfirm("Remove this example?"))) return;
-      list.splice(+b.dataset.del, 1); draw();
+      list.splice(+b.dataset.del, 1); box.dataset.dirty = 1; draw();
     }));
     $("#ex-add", box).addEventListener("click", () => { list.push({ title: "", kind: "", script: "" }); draw(); });
     $("#ex-save", box).addEventListener("click", async () => {
       const got = await api("PUT", "/api/examples", { examples: list });
-      list = got.examples; r.mine = true; draw();
+      list = got.examples; r.mine = true; delete box.dataset.dirty; draw();
       $("#ex-out", box).textContent = `✓ Saved ${list.length} example(s)`;
     });
   };

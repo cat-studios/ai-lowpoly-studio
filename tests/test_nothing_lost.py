@@ -127,7 +127,7 @@ class Settings(unittest.TestCase):
         S.write_json(S.SETTINGS_FILE, {"audio": {"music_volume": 0.33}, "idle": {"on": True}, "active_character": "fox", "looks_random": ["VHS Tape", "Toy Box"],
                          "instagram": {"token": "IGT", "app_secret": "IGS", "user_id": "7", "cta_chance": 90}, "openrouter": {"key": "ORK", "model": "m"},
                          "youtube": {"client_secret": "YTS", "refresh_token": "YTR", "connected_as": "me", "privacy": "private"},
-                         "tiktok": {"client_key": "ck", "client_secret": "TTS", "refresh_token": "TTR"}, "ideas": {"youtube_key": "YK", "nasa": False},
+                         "tiktok": {"client_key": "ck", "client_secret": "TTS", "refresh_token": "TTR"}, "ideas": {"youtube_key": "YK", "nasa_key": "NK", "nasa": False},
                          "postiz": {"url": "u", "api_key": "PK", "channels": {"c1": {"enabled": True}}}, "zipline": {"url": "z", "token": "ZT"},
                          "server": {"pin": "1234"}, "voice": {"engine": "elevenlabs", "voice_id": "v1"}})
 
@@ -162,11 +162,12 @@ class Settings(unittest.TestCase):
 
     def test_reset_keeps_every_login(self):
         old = self.dir.joinpath("settings.json").read_bytes()
+        was = S.load_settings()
         backup = S.reset_settings()
         self.assertEqual((self.dir.parent / backup).read_bytes(), old)
         s, d = S.load_settings(), S.DEFAULTS
         for group, key in S.SECRETS + S.SERVER_OWNED + [("server", "pin"), ("instagram", "user_id"), ("postiz", "channels"), ("tiktok", "client_key")]:
-            self.assertEqual(s[group][key], json.loads(old)[group][key], (group, key))
+            self.assertEqual(s[group][key], was[group][key], (group, key))
         self.assertEqual(s["active_character"], "fox")
         self.assertEqual((s["audio"], s["idle"], s["voice"], s["looks_random"]), (d["audio"], d["idle"], d["voice"], []))
         self.assertEqual((s["instagram"]["cta_chance"], s["youtube"]["privacy"], s["openrouter"]["model"], s["ideas"]["nasa"]), (30, "public", "", True))

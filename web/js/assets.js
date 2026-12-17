@@ -7,11 +7,11 @@ async function pageAudio() {
   return pageAssets(A_TAB === "sfx" ? "sfx" : "music");
 }
 
-async function saveSettingsPatch(fn) {
-  const st = await api("GET", "/api/settings");
-  fn(st);
-  META.settings = await api("PUT", "/api/settings", st);
+async function saveSettingsPatch(patch) {
+  META.settings = await api("PUT", "/api/settings", patch);
 }
+// the Assets page is open on this tab
+const assetsOpen = (tab) => (pageOpen("assets") || pageOpen("audio")) && AS_TAB === tab;
 
 async function audioMusic(box) {
   const music = await api("GET", "/api/music");
@@ -55,15 +55,15 @@ async function audioMusic(box) {
     const job = await api("POST", "/api/music/generate", { style: $("#mg-style").value, seconds: Number($("#mg-sec").value) || 60,
       engine: $("#mg-engine").value, name: $("#mg-name").value });
     watchJob(job, $("#mg-job"), (j) => {
-      if (j.status === "done") { toast("New track added to the library"); setTimeout(() => audioMusic(box), 600); }
+      if (j.status === "done") { toast("New track added to the library"); setTimeout(() => box.isConnected && audioMusic(box), 600); }
       else toast("Music generation failed - see the log", true);
     });
   });
   const vol = $("#m-vol");
   vol.oninput = () => { $("#m-volv").textContent = Math.round(vol.value * 100) + "%"; };
-  vol.onchange = guard(async () => { await saveSettingsPatch((s) => { s.audio.music_volume = Number(vol.value); }); toast("Music volume saved"); });
-  $$("[data-def]", box).forEach((b) => b.onclick = guard(async () => { await saveSettingsPatch((s) => { s.audio.default_music = b.dataset.def; }); toast("Default music set"); audioMusic(box); }));
-  if ($("#m-nodef")) $("#m-nodef").onclick = guard(async () => { await saveSettingsPatch((s) => { s.audio.default_music = ""; }); audioMusic(box); });
+  vol.onchange = guard(async () => { await saveSettingsPatch({ audio: { music_volume: Number(vol.value) } }); toast("Music volume saved"); });
+  $$("[data-def]", box).forEach((b) => b.onclick = guard(async () => { await saveSettingsPatch({ audio: { default_music: b.dataset.def } }); toast("Default music set"); audioMusic(box); }));
+  if ($("#m-nodef")) $("#m-nodef").onclick = guard(async () => { await saveSettingsPatch({ audio: { default_music: "" } }); audioMusic(box); });
   $$("[data-del]", box).forEach((b) => b.onclick = guard(async () => {
     if (!(await uiConfirm(`Remove ${b.dataset.del} from the library? It's moved to assets/music/.trash.`, { title: "Remove track", ok: "🗑 Remove", danger: true }))) return;
     await api("DELETE", `/api/music/${encodeURIComponent(b.dataset.del)}`); audioMusic(box);
@@ -124,7 +124,7 @@ async function audioSfx(box) {
   }));
   $$("#x-vol, #x-avol", box).forEach((r) => r.oninput = () => { r.nextElementSibling.textContent = Math.round(r.value * 100) + "%"; });
   $("#x-save").onclick = guard(async () => {
-    await saveSettingsPatch((s) => { s.sfx.auto = $("#x-auto").checked; s.sfx.volume = Number($("#x-vol").value); s.sfx.ambience = $("#x-amb").value; s.sfx.ambience_volume = Number($("#x-avol").value); });
+    await saveSettingsPatch({ sfx: { auto: $("#x-auto").checked, volume: Number($("#x-vol").value), ambience: $("#x-amb").value, ambience_volume: Number($("#x-avol").value) } });
     toast("Mix saved");
   });
   const newSlot = (generate) => ({ name: $("#n-label").value, label: $("#n-label").value, words: $("#n-words").value,
@@ -159,7 +159,7 @@ async function audioSfx(box) {
   });
   $("#x-regen").onclick = guard(async () => {
     const job = await api("POST", "/api/sfx/regenerate");
-    watchJob(job, $("#x-job"), () => audioSfx(box));
+    watchJob(job, $("#x-job"), () => box.isConnected && audioSfx(box));
   });
 }
 
@@ -239,7 +239,7 @@ function animsBuiltin(box, built) {
     toast("Making the previews - one render, a few minutes");
     watchJob(job, $("#anb-job"), async (j) => {
       toast(j.status === "done" ? "Previews ready ✓" : "The previews failed - see the log", j.status !== "done");
-      await pageAssets("anims");
+      if (assetsOpen("anims")) await pageAssets();
     });
   });
 }
@@ -297,7 +297,7 @@ function animsMade(box, own) {
     watchJob(job, $("#an-job"), async (j) => {
       if (j.status !== "done") return toast("Couldn't make it - see the log", true);
       toast("Animation ready ✓");
-      await pageAssets("anims");
+      if (assetsOpen("anims")) await pageAssets();
     });
   });
   if ($("#an-gifs")) $("#an-gifs").onclick = guard(async () => {
@@ -305,7 +305,7 @@ function animsMade(box, own) {
     toast("Making the GIFs - a short render each");
     watchJob(job, $("#an-gif-job"), async (j) => {
       toast(j.status === "done" ? "GIF previews ready ✓" : "Some GIFs failed - see the log", j.status !== "done");
-      await pageAssets("anims");
+      if (assetsOpen("anims")) await pageAssets();
     });
   });
   $$("[data-an-ren]").forEach((b) => b.onclick = guard(async () => {
@@ -348,14 +348,14 @@ const propPic = (p) => p.made || (p.form === "sprite" ? p.sprite : p.preview3d);
 
 // 🧊 Make it real 3D (propgen.make_real: a drawing -> TRELLIS 2 in ComfyUI -> the Made 3D pack); kinds = one prop or "all"
 async function makeReal(p) {
-  const all = !p;
+  const all = !p, tab = AS_TAB;
   const job = await api("POST", all ? "/api/assets/props/make3d_all" : p.again ? `/api/assets/retry/${p.kind}` : `/api/assets/props/${p.kind}/make3d`, {});
   await openModal({ title: all ? "Making props real 3D…" : `Making ${titleCase(p.name)} real 3D…`,
     body: `<p class="muted small" style="margin-top:0">Each one is drawn, then made into a 3D model by TRELLIS 2 on your graphics card (about a minute each). You can close this - it carries on in the background.</p><div class="inline-job" data-mj></div>`,
     buttons: [{ label: "Close", primary: true }],
     onOpen: (m, close) => watchJob(job, $("[data-mj]", m), (j) => {
       toast(j.status === "done" ? (all ? "Props made real 3D" : `${titleCase(p.name)} is real 3D now`) : "Couldn't make it - see the log", j.status !== "done");
-      if (j.status === "done") { close(); pageAssets("props"); }
+      if (j.status === "done") { close(); if (assetsOpen(tab)) pageAssets("props"); }
     }) });
 }
 function propCard(p) {
@@ -514,12 +514,13 @@ async function deleteProp(p) {
 async function redrawProp(p, looks) {
   const desc = looks ?? await uiPrompt(`Redraw “${titleCase(p.name)}”`, { label: "Describe how it should look", value: p.looks, multiline: true, ok: "🎨 Redraw" });
   if (!desc) return false;
+  const tab = AS_TAB;
   const job = await api("POST", `/api/assets/props/${p.kind}/redraw`, { looks: desc });
   await openModal({ title: `Drawing ${titleCase(p.name)}…`, body: `<div class="inline-job" data-rj></div>`,
     buttons: [{ label: "Close", primary: true }],
     onOpen: (m, close) => watchJob(job, $("[data-rj]", m), (j) => {
       toast(j.status === "done" ? `${titleCase(p.name)} redrawn` : "Redraw failed - see the log", j.status !== "done");
-      if (j.status === "done") { close(); pageAssets("sprites"); }      // a drawing makes it a 2D sprite
+      if (j.status === "done") { close(); if (assetsOpen(tab)) pageAssets("sprites"); }      // a drawing makes it a 2D sprite
     }) });
 }
 
@@ -605,7 +606,7 @@ function assetsFx(box, fx) {
   }
   $("#fx-all").onclick = guard(async () => {
     const job = await api("POST", "/api/assets/fx/preview", { names: missing.length ? missing : [] });
-    watchJob(job, $("#fx-job"), (j) => { toast(j.status === "done" ? "Previews ready" : "Preview render failed", j.status !== "done"); if (j.status === "done") pageAssets(); });
+    watchJob(job, $("#fx-job"), (j) => { toast(j.status === "done" ? "Previews ready" : "Preview render failed", j.status !== "done"); if (j.status === "done" && assetsOpen("fx")) pageAssets(); });
   });
 }
 
@@ -619,7 +620,7 @@ function editFx(f) {
       const job = await api("POST", "/api/assets/fx/preview", { names: [f.name] });
       toast(`Saved - rendering a new ${f.label.toLowerCase()} preview`);
       AS_TAB = "fx"; await pageAssets();
-      watchJob(job, $("#fx-job"), (j) => { if (j.status === "done") pageAssets(); });
+      watchJob(job, $("#fx-job"), (j) => { if (j.status === "done" && assetsOpen("fx")) pageAssets(); });
     } else { toast(`Saved ${f.label}`); pageAssets(); }
   };
   return openModal({ title: `✨ ${f.label}`, wide: true,
@@ -660,6 +661,6 @@ document.addEventListener("click", guard(async (e) => {
   const job = await api("POST", "/api/assets/props/missing", {});
   watchJob(job, $("#pr-missing-job"), (j) => {
     toast(j.status === "done" ? "Pictures drawn ✓" : "Drawing failed - see the log", j.status !== "done");
-    if (location.hash === "#assets") pageAssets("props");
+    if (assetsOpen("props")) pageAssets();
   });
 }));
