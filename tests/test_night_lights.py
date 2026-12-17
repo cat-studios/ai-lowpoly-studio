@@ -30,6 +30,8 @@ class NightLamps(unittest.TestCase):
         self.assertEqual(BL.lamp_levels(shots, KEYS, None), [0.0, 1.0, 1.0, 0.0, 0.0])
         self.assertEqual(BL.lamp_levels([{}, {}], KEYS, "night"), [1.0, 1.0])       # a night set: on from the start
         self.assertEqual(BL.lamp_levels([{"light": "sunset"}], KEYS, "night"), [BL.LAMP_LEVEL["sunset"]])
+        self.assertEqual(BL.lamp_levels([{"light": "stage"}], KEYS, "night"), [0.0])             # only where the place says
+        self.assertEqual(BL.lamp_levels([{"light": "stage"}, {"light": "day"}], KEYS, "night", 1.0), [1.0, 0.0])
 
     def test_only_glowing_lamp_parts(self):
         objs = [obj("st_table_lamp__pink_2", (1, 1, 0.5)),

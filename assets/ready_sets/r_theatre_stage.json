@@ -1,0 +1,1196 @@
+{
+  "id": "r_theatre_stage",
+  "name": "Theatre Stage",
+  "description": "A keynote in an old auditorium: one huge display over the boards, velvet drapes and footlights.",
+  "words": "auditorium keynote presentation speech slideshow conference recital",
+  "theme": "ready:r_theatre_stage",
+  "style": "ready",
+  "ready": true,
+  "indoor": true,
+  "light": "night",
+  "night": true,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#8a5a3a",
+      "#7c5034"
+    ],
+    "wall": "#4a1c2a",
+    "trim": "#6e4a2e",
+    "accent": "#c8303a",
+    "fog": "#1c1018"
+  },
+  "floor": "planks",
+  "fog": [
+    12.0,
+    30.0
+  ],
+  "props": [
+    {
+      "kind": "st_stage_screen",
+      "pos": [
+        0.0,
+        3.72
+      ],
+      "rot": 0.0,
+      "z": 1.95,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_velvet_curtain__red",
+      "pos": [
+        -3.45,
+        3.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.35
+    },
+    {
+      "kind": "st_velvet_curtain__red",
+      "pos": [
+        3.45,
+        3.6
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.35
+    },
+    {
+      "kind": "st_speaker_stack",
+      "pos": [
+        -4.2,
+        2.7
+      ],
+      "rot": 0.4363,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_speaker_stack",
+      "pos": [
+        4.2,
+        2.7
+      ],
+      "rot": -0.4363,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_aisle_light",
+      "pos": [
+        -2.7,
+        2.9
+      ],
+      "rot": 3.1416,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_aisle_light",
+      "pos": [
+        2.7,
+        2.9
+      ],
+      "rot": 3.1416,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_aisle_light",
+      "pos": [
+        -1.6,
+        -0.9
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_aisle_light",
+      "pos": [
+        1.6,
+        -0.9
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_theatre_seat__red",
+      "pos": [
+        -1.08,
+        -1.4
+      ],
+      "rot": 3.1416,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_theatre_seat__red",
+      "pos": [
+        1.08,
+        -1.4
+      ],
+      "rot": 3.1416,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_theatre_seat__red",
+      "pos": [
+        -1.63,
+        -1.4
+      ],
+      "rot": 3.1416,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_theatre_seat__red",
+      "pos": [
+        1.63,
+        -1.4
+      ],
+      "rot": 3.1416,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_theatre_seat__red",
+      "pos": [
+        -2.18,
+        -1.4
+      ],
+      "rot": 3.1416,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_theatre_seat__red",
+      "pos": [
+        2.18,
+        -1.4
+      ],
+      "rot": 3.1416,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_theatre_seat__red",
+      "pos": [
+        -2.73,
+        -1.4
+      ],
+      "rot": 3.1416,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_theatre_seat__red",
+      "pos": [
+        2.73,
+        -1.4
+      ],
+      "rot": 3.1416,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_theatre_seat__red",
+      "pos": [
+        -3.28,
+        -1.4
+      ],
+      "rot": 3.1416,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_theatre_seat__red",
+      "pos": [
+        3.28,
+        -1.4
+      ],
+      "rot": 3.1416,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_theatre_seat__red",
+      "pos": [
+        -1.08,
+        -2.4
+      ],
+      "rot": 3.1416,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_theatre_seat__red",
+      "pos": [
+        1.08,
+        -2.4
+      ],
+      "rot": 3.1416,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_theatre_seat__red",
+      "pos": [
+        -1.63,
+        -2.4
+      ],
+      "rot": 3.1416,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_theatre_seat__red",
+      "pos": [
+        1.63,
+        -2.4
+      ],
+      "rot": 3.1416,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_theatre_seat__red",
+      "pos": [
+        -2.18,
+        -2.4
+      ],
+      "rot": 3.1416,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_theatre_seat__red",
+      "pos": [
+        2.18,
+        -2.4
+      ],
+      "rot": 3.1416,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_theatre_seat__red",
+      "pos": [
+        -2.73,
+        -2.4
+      ],
+      "rot": 3.1416,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_theatre_seat__red",
+      "pos": [
+        2.73,
+        -2.4
+      ],
+      "rot": 3.1416,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_theatre_seat__red",
+      "pos": [
+        -3.28,
+        -2.4
+      ],
+      "rot": 3.1416,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_theatre_seat__red",
+      "pos": [
+        3.28,
+        -2.4
+      ],
+      "rot": 3.1416,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_aisle_light",
+      "pos": [
+        -0.74,
+        -1.4
+      ],
+      "rot": 1.5708,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_aisle_light",
+      "pos": [
+        0.74,
+        -1.4
+      ],
+      "rot": -1.5708,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_aisle_light",
+      "pos": [
+        -0.74,
+        -2.4
+      ],
+      "rot": 1.5708,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_aisle_light",
+      "pos": [
+        0.74,
+        -2.4
+      ],
+      "rot": -1.5708,
+      "z": 0.0,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "st_stage_screen": {
+      "kind": "stage_screen",
+      "name": "Stage screen",
+      "looks": "",
+      "place": "wall",
+      "on": "wall",
+      "radius": 1.9,
+      "height": 2.5,
+      "width": 3.8,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.015,
+            1.25
+          ],
+          "size": [
+            3.8,
+            0.04,
+            2.5
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b88a22",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.015,
+            1.25
+          ],
+          "size": [
+            3.7,
+            0.02,
+            2.4
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#2e3e6b",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.03,
+            1.03
+          ],
+          "size": [
+            0.62,
+            0.744,
+            0.01
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#c3a6e8",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.45,
+            -0.03,
+            1.37
+          ],
+          "size": [
+            0.24,
+            0.288,
+            0.01
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#c3a6e8",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.16,
+            -0.03,
+            1.61
+          ],
+          "size": [
+            0.26,
+            0.312,
+            0.01
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#c3a6e8",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.16,
+            -0.03,
+            1.61
+          ],
+          "size": [
+            0.26,
+            0.312,
+            0.01
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#c3a6e8",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.45,
+            -0.03,
+            1.37
+          ],
+          "size": [
+            0.24,
+            0.288,
+            0.01
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#c3a6e8",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "stage_screen",
+      "variant": null,
+      "category": "Theatre",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_velvet_curtain__red": {
+      "kind": "velvet_curtain",
+      "name": "Velvet curtain",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 1.105,
+      "height": 3.1,
+      "width": 2.2,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            3.05
+          ],
+          "size": [
+            2.2,
+            0.12,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b88a22",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.9,
+            0.0,
+            1.5
+          ],
+          "size": [
+            0.3,
+            0.22,
+            3.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9a1f2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.6,
+            0.0,
+            1.5
+          ],
+          "size": [
+            0.3,
+            0.22,
+            3.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9a1f2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.3,
+            0.0,
+            1.5
+          ],
+          "size": [
+            0.3,
+            0.22,
+            3.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9a1f2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0,
+            0.0,
+            1.5
+          ],
+          "size": [
+            0.3,
+            0.22,
+            3.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9a1f2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.3,
+            0.0,
+            1.5
+          ],
+          "size": [
+            0.3,
+            0.22,
+            3.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9a1f2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.6,
+            0.0,
+            1.5
+          ],
+          "size": [
+            0.3,
+            0.22,
+            3.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9a1f2e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.9,
+            0.0,
+            1.5
+          ],
+          "size": [
+            0.3,
+            0.22,
+            3.0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9a1f2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.05,
+            2.85
+          ],
+          "size": [
+            2.2,
+            0.06,
+            0.3
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9a1f2e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.09,
+            2.72
+          ],
+          "size": [
+            2.2,
+            0.02,
+            0.05
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e8b83a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "velvet_curtain",
+      "variant": "red",
+      "category": "Theatre",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_speaker_stack": {
+      "kind": "speaker_stack",
+      "name": "Speaker stack",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.684,
+      "height": 2.4,
+      "width": 1.008,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0151,
+            0.3933
+          ],
+          "size": [
+            1.0084,
+            0.7059,
+            0.7866
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.3479,
+            0.3933
+          ],
+          "size": [
+            0.5546,
+            0.5546,
+            0.0202
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.358,
+            0.3933
+          ],
+          "size": [
+            0.2017,
+            0.2017,
+            0.0202
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0151,
+            1.2
+          ],
+          "size": [
+            1.0084,
+            0.7059,
+            0.7866
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.3479,
+            1.2
+          ],
+          "size": [
+            0.5546,
+            0.5546,
+            0.0202
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.358,
+            1.2
+          ],
+          "size": [
+            0.2017,
+            0.2017,
+            0.0202
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0151,
+            2.0067
+          ],
+          "size": [
+            1.0084,
+            0.7059,
+            0.7866
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.3479,
+            2.0067
+          ],
+          "size": [
+            0.5546,
+            0.5546,
+            0.0202
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.358,
+            2.0067
+          ],
+          "size": [
+            0.2017,
+            0.2017,
+            0.0202
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "speaker_stack",
+      "variant": null,
+      "category": "Music",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_aisle_light": {
+      "kind": "aisle_light",
+      "name": "Aisle light",
+      "looks": "",
+      "place": "scatter",
+      "on": "floor",
+      "radius": 0.163,
+      "height": 0.13,
+      "width": 0.3,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.005,
+            0.06
+          ],
+          "size": [
+            0.3,
+            0.12,
+            0.12
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.06,
+            0.07
+          ],
+          "size": [
+            0.22,
+            0.01,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffe680",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.005,
+            0.125
+          ],
+          "size": [
+            0.22,
+            0.06,
+            0.01
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffe680",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "aisle_light",
+      "variant": null,
+      "category": "Theatre",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_theatre_seat__red": {
+      "kind": "theatre_seat",
+      "name": "Theatre seat",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.351,
+      "height": 0.82,
+      "width": 0.518,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0216,
+            0.3453
+          ],
+          "size": [
+            0.4316,
+            0.4316,
+            0.1036
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a83a36",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.1942,
+            0.5697
+          ],
+          "size": [
+            0.4316,
+            0.0863,
+            0.5006
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#a83a36",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0216,
+            0.1467
+          ],
+          "size": [
+            0.3453,
+            0.2589,
+            0.2935
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2374,
+            -0.0216,
+            0.4316
+          ],
+          "size": [
+            0.0432,
+            0.4316,
+            0.2417
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2374,
+            -0.0216,
+            0.4316
+          ],
+          "size": [
+            0.0432,
+            0.4316,
+            0.2417
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "theatre_seat",
+      "variant": "red",
+      "category": "Theatre",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_room",
+  "textures": {},
+  "particles": [],
+  "created": 0,
+  "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#5a64c0",
+      0.3
+    ],
+    "rim": [
+      "#ffe9a8",
+      1500.0
+    ],
+    "footlights": 1.0
+  },
+  "contact_shadows": true,
+  "fixed_colours": true,
+  "materials": {
+    "floor": "wood",
+    "wall": "plaster"
+  },
+  "shot_light": "stage",
+  "room": [
+    10.0,
+    8.0
+  ],
+  "marks": {
+    "center": [
+      0.0,
+      1.2
+    ],
+    "front": [
+      0.0,
+      0.4
+    ],
+    "left": [
+      -1.9,
+      0.6
+    ],
+    "right": [
+      1.9,
+      0.6
+    ],
+    "back": [
+      0.0,
+      2.2
+    ]
+  }
+}

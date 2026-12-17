@@ -17,7 +17,7 @@ import run_episode as R  # noqa: E402
 import set_bases as SB  # noqa: E402
 import visuals  # noqa: E402
 
-PLACES = {"r_classroom": "chalk", "r_office": "marker", "r_lab": "marker", "r_cinema": "screen"}
+PLACES = {"r_classroom": "chalk", "r_office": "marker", "r_lab": "marker", "r_cinema": "screen", "r_theatre_stage": "screen"}
 END = {"kind": "words", "text": "the end", "word": "end", "where": "auto"}
 
 
@@ -58,9 +58,9 @@ class Surface(unittest.TestCase):
                     self.assertEqual((s["style"], s["rot"]), (style, pr["rot"]))
                     self.assertEqual(s["pos"][0], pr["pos"][0])
                     self.assertLess(s["pos"][1], pr["pos"][1])                             # in front of it
-                    self.assertEqual(len(parts), 0 if style == "screen" else 3)
+                    self.assertEqual(len(parts), {"r_cinema": 0, "r_theatre_stage": 5}.get(sid, 3))
                     size = [round(v, 2) for v in (s["w"], s["h"], s["pos"][2])]
-                    self.assertEqual(size, [2.6, 3.02, 1.64] if style == "screen" else [2.2, 1.1, 2.9])
+                    self.assertEqual(size, {"r_cinema": [2.6, 3.02, 1.64], "r_theatre_stage": [3.7, 2.4, 3.2]}.get(sid, [2.2, 1.1, 2.9]))
                     json.dumps(s)
 
     def test_none(self):
@@ -175,7 +175,7 @@ class Stand(unittest.TestCase):
                     s = ep["shots"][0]["visual_on"]["surface"]
                     x, y = ep["set_recipe"]["marks"]["visual"]
                     side = abs(x - s["pos"][0])
-                    if style == "screen":                                                    # beside a low one, seen from the camera
+                    if sid == "r_cinema":                                                    # beside a low one, seen from the camera
                         u, d = x - s["pos"][0], s["pos"][1] - y
                         v = BV.view(s["w"], s["pos"][2] - s["h"] / 2, s["pos"][2] + s["h"] / 2, (u, d, 1.9, 0.85),
                                     blocks=BV.things(ep["set_recipe"], s))
@@ -188,6 +188,21 @@ class Stand(unittest.TestCase):
                             self.assertGreater(math.hypot(max(u0 - u, u - u1, 0), max(n0 - d, d - n1, 0)), 0.25)
                     kind, drawn = s["hide"]
                     self.assertEqual(len(ep["set_recipe"]["custom_props"][kind]["parts"]), 2 if drawn else 3)     # wiped
+
+    def test_the_theatre_has_room(self):
+        for n in range(4):
+            r = place("r_theatre_stage", n)
+            s = visuals.surface_of(r)
+            her = BV.stand(r, s)
+            v = BV.view(s["w"], 2.0, 4.4, (*BV.local(s, *her), 1.9, 0.85), blocks=BV.things(r, s))
+            self.assertGreater(s["w"] * v["lens"] / (v["n"] * 36 * BV.FRAME), 0.8)          # the screen fills the picture's width
+            blocks = [b for b in BV.things(r, s) if b[4] < 1.5 and b[5] > 0.08]
+            for off in (-1.2, 0, 1.2):                                                       # two guests beside her
+                u, d = BV.local(s, her[0] + off, her[1])
+                for a, b, near, far, _, _ in blocks:
+                    self.assertGreater(math.hypot(max(a - u, u - b, 0), max(near - d, d - far, 0)), 0.5, (n, off))
+            lens = v["n"]
+            self.assertFalse([b for b in blocks if b[2] < lens + 1 and b[0] < 0.6 and b[1] > -0.6])        # a free aisle
 
     def test_a_directed_video_starts_there_too(self):
         self.assertEqual(made(say("waist", visual=END), start="front")["start"], "visual")

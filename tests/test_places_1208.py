@@ -77,8 +77,8 @@ class ThousandAndHundred(unittest.TestCase):
     """The 1,000-prop / 100-place round: the counts, every stock prop builds, every place has its picture, and a
     few new things are found by their everyday names."""
     def test_counts(self):
-        self.assertEqual(len(stock_props.STOCK), 1007)
-        self.assertEqual(len(ready_sets.PLACES), 114)
+        self.assertEqual(len(stock_props.STOCK), 1010)
+        self.assertEqual(len(ready_sets.PLACES), 115)
 
     def test_every_stock_prop_builds(self):
         for sid in stock_props.STOCK:
@@ -97,6 +97,33 @@ class ThousandAndHundred(unittest.TestCase):
             with mock.patch.object(direct_places, "recent_sets", return_value=[]):
                 self.assertEqual(direct_places.match_set(place, sets), pid, place)
 
+
+
+class TheatreStage(unittest.TestCase):
+    def test_found_by_its_name_takes_nothing_from_the_others(self):
+        import catalog
+        sets = catalog.all_sets()
+        with mock.patch.object(direct_places, "recent_sets", return_value=[]):
+            for place in ("theatre stage", "auditorium", "keynote presentation"):
+                self.assertEqual(direct_places.match_set(place, sets), "r_theatre_stage", place)
+        others = ("r_cinema", "r_talk_show", "r_backstage")
+        with mock.patch.object(direct_places, "recent_sets", return_value=list(others) * 9):       # however often they were used
+            for sid in others:
+                for word in sets[sid]["words"].split():
+                    if word not in ("theatre", "theater", "stage"):                                 # its own name
+                        self.assertNotEqual(direct_places.match_set(word, sets), "r_theatre_stage", word)
+
+    def test_props_match(self):
+        for name, sid in (("theatre screen", "stage_screen"), ("footlights", "aisle_light"), ("big screen", "big_screen"),
+                          ("cinema screen", "projector_screen"), ("stage light", "spotlight_stand"), ("theatre seats", "theatre_seats")):
+            self.assertEqual(stock_props.match(name), sid, name)
+
+    def test_colours_and_marks(self):
+        for n in range(4):
+            rec = ready_sets.vary(ready_sets.recipe("r_theatre_stage"), n)
+            self.assertIn("st_velvet_curtain__red", rec["custom_props"])
+            self.assertEqual(rec["palette"]["wall"], "#4a1c2a")
+            self.assertEqual(rec["marks"]["front"][1], 0.4)                # on the stage, not down between the seats
 
 
 class DreamcoreAndSuburbs(unittest.TestCase):

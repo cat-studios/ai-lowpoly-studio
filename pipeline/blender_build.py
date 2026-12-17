@@ -4372,6 +4372,8 @@ def _obstacles():
                 OBST_H[out[-1]] = h
             if h >= TALL_H and not d.get("parts") == [] and not kind.startswith("base_"):
                 TALL_PROPS.add(out[-1])
+            if kind.startswith("st_theatre_seat_"):
+                AUDIENCE.add(out[-1])
     return out
 
 
@@ -4379,6 +4381,8 @@ def _obstacles():
 # on the line to her (production zz_test_fire_ghost: a 1.5 m floor lamp filled half of the ghost's close-ups)
 TALL_H = 1.2
 TALL_PROPS = set()
+AUDIENCE = set()               # the Theatre Stage's seats: a camera higher than OVER_SEATS looks over them
+OVER_SEATS = 1.3
 FLAT_H = 0.08                  # flatter floor things (rugs) don't count as obstacles
 OBST_H = {}                    # (x, y, r) -> height, where known
 LENS_H = 0.5                   # a prop this tall right in front of the lens fills the frame (a guitar by a side camera)
@@ -5299,6 +5303,8 @@ def _view_blocked(cam, tgt, fr=None):
     for ox, oy, r, cast in (_blockers(fr) if fr else [(x, y, rr, False) for x, y, rr in OBST]):
         p = Vector((ox, oy, 0.0))
         if (p - t).length < 0.3 or any((p - q).length < 0.3 for q in IN_SHOT):   # the speaker / the group filmed
+            continue
+        if (ox, oy, r) in AUDIENCE and cam.z > OVER_SEATS:
             continue
         tree = (ox, oy, r) in PARK_TREES or (ox, oy, r) in TALL_PROPS   # at head height: in the way beside her too
         if not cast and OBST_H.get((ox, oy, r), 1.0) >= LENS_H and (p - c).length < LENS_NEAR:

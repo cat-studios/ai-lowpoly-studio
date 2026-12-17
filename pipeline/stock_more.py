@@ -24,6 +24,25 @@ def b_velvet_curtain(v):
     return out
 
 
+def b_stage_screen(v):
+    # the free face is 3.7 x 2.4 m (visuals.surface_of); the paw is hidden when a picture is on it
+    w, h, z = 3.7, 2.4, 1.25
+    out = [box(0, .02, z, w + .1, .04, h + .1, P["gold_d"]), box(0, -.01, z, w, .02, h, P["navy"], main=True)]
+    return out + [cyl(x, -.025, z + y, s, s * 1.2, .01, P["lilac"], rot=(90, 0, 0), glow=True)
+                  for x, y, s in ((0, -.22, .62), (-.45, .12, .24), (-.16, .36, .26), (.16, .36, .26), (.45, .12, .24))]
+
+
+def b_aisle_light(v):
+    return [box(0, 0, .06, .3, .12, .12, P["dark"], main=True), box(0, -.065, .07, .22, .01, .06, P["glowy"], glow=True),
+            box(0, 0, .125, .22, .06, .01, P["glowy"], glow=True)]
+
+
+def b_theatre_seat(v):
+    c = _c(v, {"blue": P["navy"], "purple": P["purple"]}, P["red_d"])
+    return [box(0, 0, .4, .5, .5, .12, c, main=True), box(0, .25, .66, .5, .1, .58, c, main=True),
+            box(0, .05, .17, .4, .3, .34, P["dark"])] + [box(x, 0, .5, .05, .5, .28, P["dark"]) for x in (-.275, .275)]
+
+
 def b_vanity_mirror(v):
     out = [box(0, 0, .38, 1.1, .45, .76, P["white"], main=True), box(0, .2, 1.3, .9, .04, 1.0, P["white"]),
            box(0, .17, 1.3, .76, .01, .86, P["glass"])]
@@ -259,6 +278,13 @@ MORE = {
     "velvet_curtain": _e("Velvet curtain", ["velvet curtain", "stage curtain", "theatre curtain", "theater curtain",
                                             "red curtain", "curtains"], 3.1, b_velvet_curtain, "Theatre", "near",
                          "floor", ("red", "blue", "purple"), ("shower", "window", "bed")),
+    "stage_screen": _e("Stage screen", ["stage screen", "theatre screen", "theater screen"], 2.5, b_stage_screen, "Theatre",
+                       "wall", "wall"),
+    "aisle_light": _e("Aisle light", ["aisle light", "aisle lights", "footlight", "footlights"], .13, b_aisle_light,
+                      "Theatre", "scatter"),
+    # one seat: a camera can look past it down an aisle (a whole row, theatre_seats, is one wide obstacle)
+    "theatre_seat": _e("Theatre seat", ["single theatre seat", "single theater seat", "folding seat"], .82, b_theatre_seat,
+                       "Theatre", "near", "floor", ("red", "blue", "purple")),
     "vanity_mirror": _e("Dressing table with lights", ["dressing table", "vanity", "vanity mirror",
                                                        "dressing room mirror", "makeup table", "makeup mirror"],
                         1.8, b_vanity_mirror, "Theatre", "near"),
