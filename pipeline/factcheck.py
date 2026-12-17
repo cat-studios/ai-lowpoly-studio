@@ -94,6 +94,8 @@ def fix_lines(script, res, ollama, model, log=print, ep=None):
             log(f"  fact fixed: '{body}' -> '{new}'")
             lines[best] = head + new
             changed += 1
+        elif lines[best] != first[best]:               # an earlier claim fixed it: that one stays
+            continue
         elif (not grounded.stays(lines[best], [ln.strip() for ln in lines]) if src
               else best > 0 and "+" not in head and "@" not in head):     # (never loses an entrance or a place change)
             log(f"  fact left out: '{body}' ({c.get('note', '')[:80]})")
@@ -243,6 +245,14 @@ def _judge(o, rule, user):
     return j.get("verdict") if j.get("verdict") in VERDICTS else "unknown", str(j.get("note") or "")[:300]
 
 
+def _save(build, res, indent, log=print):
+    try:
+        (build / "facts.json").write_text(json.dumps(res, indent=indent, ensure_ascii=False), encoding="utf-8", errors="replace")
+    except Exception as exc:
+        res["status"], res["error"] = "error", f"couldn't save it ({exc.__class__.__name__})"
+        log(f"  fact check: {res['error']}")
+
+
 def check_episode(ep, build, log=print):
     """Writes build/<name>/facts.json and returns it. Never raises."""
     build = Path(build)
@@ -299,11 +309,7 @@ def check_episode(ep, build, log=print):
     except Exception as exc:                                   # a check that can't run never stops the render
         res["status"], res["error"] = "error", f"{exc.__class__.__name__}: {str(exc)[:200]}"
         log(f"  fact check skipped: {res['error']}")
-    try:
-        (build / "facts.json").write_text(json.dumps(res, indent=1, ensure_ascii=False), encoding="utf-8", errors="replace")
-    except Exception as exc:
-        res["status"], res["error"] = "error", f"couldn't save it ({exc.__class__.__name__})"
-        log(f"  fact check: {res['error']}")
+    _save(build, res, 1, log)
     return res
 
 
@@ -327,8 +333,9 @@ def main(ep_path, fix=False):
         o = S.load_settings()["ollama"]
         script, n = fix_lines(ep["script"], res, o, o["model"], ep=ep)
         res["fixed_script"], res["fixed"] = (script, n) if n else ("", 0)
-        out = build_dir(ep_path) / "facts.json"
-        out.write_text(json.dumps(res, indent=2, ensure_ascii=False), encoding="utf-8")
+        _save(build_dir(ep_path), res, 2)
+        if res["status"] != "done":
+            sys.exit(f"The fixed lines are lost: {res['error']}")
         print(f"{n} line(s) fixed")
 
 
