@@ -218,10 +218,7 @@ def _pacific_day(now=None):
 def quota(now=None):
     """Today's use (YouTube's day = Pacific time): {day, units, uploads, left_uploads}."""
     day = _pacific_day(now)
-    try:
-        q = json.loads(QUOTA.read_text(encoding="utf-8"))
-    except Exception:
-        q = {}
+    q = S.read_json(QUOTA, {})
     if q.get("day") != day:
         q = {"day": day, "units": 0, "uploads": 0}
     q["left_uploads"] = max(0, (DAY_UNITS - q["units"]) // COST["upload"])
@@ -260,10 +257,7 @@ def notes(info):
 
 
 def load():
-    try:
-        return json.loads(STORE.read_text(encoding="utf-8"))
-    except Exception:
-        return {}
+    return S.read_json(STORE, {}, must=True)
 
 
 def remember(key, rec):
