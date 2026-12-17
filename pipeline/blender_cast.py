@@ -515,16 +515,21 @@ def facing(at, fr, share=None):
 
 
 def off_her(was, at, f0, f1, gap, mine):
-    """Where a guest steps to after a hug: `gap` from her, towards where they stood before it (`was`), else straight to
-    their side of her. None when someone or something is there."""
+    """Where a guest steps to after a hug: `gap` from her on the side they're on (`at`), as near as it can be to the way they
+    came from (`was`). In front of a picture or behind her only when nothing else is free; None when every way is blocked."""
     h = her(f0)
     others = [p for p in _people(f0, f1) if (p - h).length > 0.3]
-    for d in (was - h, at - h):
-        if d.dot(at - h) > 0:                        # (not through her to the other side)
-            q = h + d.normalized() * gap
-            if not _clash(q, 0.3, f0, f1, others, mine) and not blender_visuals.in_front(B.BOARD, q.x, q.y, 0.3, (h.x, h.y)):
-                return q
-    return None
+    d, shown = was - h if (was - h).dot(at - h) > 0 else at - h, None
+    for turn in (0.0, 0.4, -0.4, 0.8, -0.8, 1.3, -1.3):
+        a = math.atan2(d.y, d.x) + turn
+        q = h + Vector((math.cos(a), math.sin(a), 0.0)) * gap
+        hid = abs(q.x - h.x) < 0.6 * gap
+        if (q - h).dot(at - h) <= 0 or (hid and q.y < h.y) or _clash(q, 0.3, f0, f1, others, mine):
+            continue                                 # through her to the other side, between her and the camera, taken
+        if not hid and not blender_visuals.in_front(B.BOARD, q.x, q.y, 0.3, (h.x, h.y)):
+            return q
+        shown = shown or q
+    return shown
 
 
 def animate_person(who, info, side, model=None):
