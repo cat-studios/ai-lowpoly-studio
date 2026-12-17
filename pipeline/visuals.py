@@ -225,17 +225,24 @@ LETTERING = re.compile(r"\b(\d++(?:[.,]\d+)*+(?!\s+(?:(?!(?:on|in|at|for|with|an
                        r"letters? [\"'“‘]?\w)\b(?![\"'’”]?\w)", re.I)
 
 
+def _known(text):
+    """Does it name a real person, a brand or a known character?"""
+    words = _parts(text)
+    return bool(set().union(*map(_forms, words)) & PW.FRANCHISE or PW.KNOWN.search(" ".join(words)))
+
+
 def _subject_ok(subject, line):
     """Something to draw, nothing of somebody else's and nobody real: no writing, franchise, brand or name."""
     names = {p for before, w in zip(line.split(), line.split()[1:])
              if not before.rstrip("\"'”’)").endswith((".", "!", "?", "…")) and re.match(r"\W*[A-Z]", w) for p in _parts(w)}
     words = set().union(*map(_forms, _parts(subject)))
-    return bool(words) and not (LETTERING.search(subject) or words & PW.FRANCHISE or words & set().union(*map(_forms, names)) or ideas.name_problem(subject)
+    return bool(words) and not (LETTERING.search(subject) or _known(subject) or words & set().union(*map(_forms, names)) or ideas.name_problem(subject)
                                 or LL.is_hate(subject) or LL.is_explicit(subject))
 
 
 def clean(visual, line):
-    """The visual with only what may be shown in this sentence, or None. Words and numbers must be ones she says."""
+    """The visual with only what may be shown in this sentence, or None. Words and numbers must be ones she says: that is for what
+    the studio picks, what the user types in the editor is shown as it is."""
     kind = str(visual.get("kind")).strip().lower() if isinstance(visual, dict) else ""
     if kind not in KINDS:
         return None
@@ -546,10 +553,12 @@ LOOKS = {      # what is drawn, in which look: it's seen about 60-100 pixels wid
 EXTRA, TINY, PHOTO = "it has limbs or heads too many", "it can't be read small", "it looks like a photo"
 RUDE = "it looks like something rude"                    # a nose did
 STRAY, CLASH = "something in it belongs somewhere else", "it doesn't suit the sentence"
+KNOWN = "it looks like a real person, a brand or a known character"
+NAMED = "what it should show is a real person, a brand or a known character"
 # as wall_pictures.FIXES: what the second drawing is asked for, never the flaw itself
 FIXES = {**WP.FIXES, EXTRA: "a simple natural body seen from the side", TINY: "one big bold shape, strong contrast",
          PHOTO: "a simple flat cartoon drawing", STRAY: "only {x} on an empty background",
-         RUDE: "seen from above at an angle"}
+         RUDE: "seen from above at an angle", KNOWN: "a new design of its own in unusual colors"}
 BODY = re.compile(r"\b(nose|nostril|tongue|finger|thumb|toe|ear|mouth|lip|chin|throat|neck|elbow|knee|arm|hand|leg|foot|"
                   r"body)(s|es)?\b", re.I)
 ON_A_FACE = "big on a smiling face seen from the side"   # for a body part that looks rude on its own
@@ -578,6 +587,12 @@ only a bare shape, or something the order asks for is missing (what it does, a p
 {"ordered": "the thing ordered and what it must do or have", "seen": "the main thing seen", "verdict": "same" or "different"}"""
 
 
+WHOSE = """Someone orders a drawing. Does the order name a real person (dead or alive), a company or its product, or a character from a
+film, game, comic or show? Ordinary things, animals, jobs, places, planets, gods, fairy-tale figures, Santa Claus and kinds of people
+(a pirate, a roman emperor) are none of those, even when a company is called the same (an apple, a jaguar, a shell). Reply with JSON
+only, in this order: {"names": "the name in it, copied (empty if none)", "what": "person", "brand", "character" or "none"}"""
+
+
 def _size(shape, most=768 * 1024):
     """(width, height) in pixels for a place of this shape: its ratio within 5 %, sides a multiple of 64."""
     ratio, sides = shape[0] / shape[1], range(256, 2049, 64)
@@ -601,10 +616,19 @@ def _check(pic, subject, line, ollama):
     with llm.limit(WP.CHECK_SECONDS):
         look = lambda system, ask, px=None: llm.chat_json(      # noqa: E731
             ollama["url"], ollama.get("vision_model") or ollama["model"], system, ask, 0.1, images=[_png(pic, px)])
+
+        def whose(what):
+            got = str(llm.chat_json(ollama["url"], ollama["model"], WHOSE, f"Ordered: {what}", 0.1).get("what")).strip().lower()
+            if got not in ("person", "brand", "character", "none"):
+                raise ValueError("half an answer")
+            return got
+
         try:
             seen = look('Describe one drawing from a cartoon game. Reply with JSON only: {"shows": "what it shows, 3-12 '
                         'words", "copies": how many times the same thing is repeated in it (1 = it is there once), '
-                        '"writing": "the letters or words in it, copied exactly (empty if none)", "extra": true only if a '
+                        '"writing": "the letters or words in it, copied exactly (empty if none)", "known": "the name of the real '
+                        'person, the company or the character from a film, game or comic it clearly shows (empty if it is only a '
+                        'thing, an animal, a flag or nobody special)", "extra": true only if a '
                         'person or animal in it clearly has too many arms, legs or heads, "broken": true only if the shapes '
                         'are melted or garbled so you can\'t tell what they are, "rude": true if its outline could be taken '
                         'for genitals, so that people would laugh}', "What is in this picture?")
@@ -615,6 +639,9 @@ def _check(pic, subject, line, ollama):
                 return WP.TWICE, f"{shows} (x{copies})"
             if not _nothing(seen["writing"], read=True):
                 return WP.LETTERS, f"{shows} with the words '{str(seen['writing'])[:40]}'"
+            named = set(_parts(seen["known"])) - set(_parts(subject))        # (a rubber duck is called "Rubber Duck")
+            if _known(shows) or named and not _nothing(seen["known"]) and whose(seen["known"]) != "none":
+                return KNOWN, f"{shows} ({seen['known']})"
             if seen["rude"]:
                 return RUDE, shows
             if seen["broken"] or seen["extra"]:
@@ -640,6 +667,8 @@ def _check(pic, subject, line, ollama):
                 raise ValueError("half an answer")
             if verdict != "same":
                 return "it shows something else", shows
+            if whose(subject) != "none":
+                return NAMED, shows
         except OSError:
             raise
         except Exception as exc:                          # an unchecked picture isn't used
@@ -751,6 +780,8 @@ def draw(visual, line, shape, style, log=print, again=False):
                     + ("used" if problem == "" else f"not used, {problem or 'it could not be checked'}"))
                 if problem is None:
                     return None
+                if problem == NAMED:                      # another drawing wouldn't change that
+                    break
                 cutting = cutting and not (problem == RUDE and BODY.search(subject))     # a whole face is a picture
                 if not problem:
                     if kind == "icon" and style == "float" and not cutting:

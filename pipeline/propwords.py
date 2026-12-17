@@ -100,6 +100,18 @@ data file files database cloud_storage api
 FRANCHISE = set("""minecraft creeper enderman roblox fortnite pokemon pokeball pikachu mario luigi zelda kirby
 pacman nintendo marvel avengers spiderman batman superman disney pixar mickey elsa naruto goku genshin
 warcraft overwatch valorant gta halo starwars jedi lightsaber hogwarts""".split())
+# real people, brands and characters a drawing mustn't be of (visuals.py); only names that mean nothing else (not apple, shell, jaguar,
+# swift, drake, caesar), in lower case with spaces for hyphens. The AI looks for the rest
+KNOWN = re.compile(r"\b(?:" + "|".join(w.strip() for w in """einstein|elon|isaac newton|napoleon|cleopatra|julius caesar|shakespeare|mozart|beethoven|picasso|van gogh|da vinci|
+galileo|darwin|edison|marie curie|freud|gandhi|hitler|stalin|lenin|abraham lincoln|george washington|donald trump|biden|obama|putin|zelensky|
+merkel|zuckerberg|bezos|bill gates|steve jobs|oprah|beyonce|beyoncé|rihanna|madonna|elvis|lennon|beatles|bowie|freddie mercury|michael jackson|
+michael jordan|lebron|messi|ronaldo|beckham|taylor swift|kardashian|kanye|eminem|billie eilish|ariana grande|lady gaga|brad pitt|tom cruise|dicaprio|
+keanu|schwarzenegger|marilyn monroe|charlie chaplin|bruce lee|jackie chan|chuck norris|hawking|oppenheimer|mr ?beast|joe rogan|
+coca ?cola|pepsi|mcdonald|starbucks|nike|adidas|ikea|lego|barbie|ferrari|lamborghini|porsche|toyota|volkswagen|bmw|netflix|playstation|xbox|
+nutella|oreo|rolex|gucci|heineken|microsoft|spotify|
+spider m[ae]n|iron man|hulk|deadpool|harry potter|hermione|voldemort|hello kitty|sonic the hedgehog|simpsons?|shrek|yoda|darth vader|
+star wars|star trek|gandalf|gollum|frodo|godzilla|king kong|james bond|spongebob|sponge bob|garfield|snoopy|winnie the pooh|totoro|doraemon|
+smurf|tintin|asterix|lara croft|donald duck|homer simpson|sherlock|princess peach""".split("|")) + r")(?:s|es)?\b")
 SURFACES = {"wall", "strip", "panel", "hull", "surface", "floor", "ceiling", "trim", "plating", "seam", "border",
             "background", "backdrop", "terrain", "ground", "texture", "pattern", "siding", "cladding", "edge", "layer",
             "coating", "finish", "paint", "wallpaper"}

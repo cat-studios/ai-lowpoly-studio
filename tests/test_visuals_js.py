@@ -59,6 +59,26 @@ class Sentences(unittest.TestCase):
         self.assertEqual([s["visual"]["subject"] for s in got], ["first"])
         self.assertEqual(where(self.keep(join, ("So.", None, False), ("You take", 1, True), ("a pill", 1, False))), ["a pill"])
 
+    def test_a_second_picture_in_one_sentence_is_counted(self):
+        join = "const [n] = s.splice(1, 1); s[0].line += ' ' + n.line; return [n, s[0]];"
+        lost = lambda op, *b: js(f"const s = $v.s; return vzKeep(s, () => {{ {op} }})", s=shots(*b))        # noqa: E731
+        self.assertEqual(lost(join, ("One pill", None, True), ("Two pills", None, True)), 1)
+        self.assertEqual(lost(join, ("One pill", None, True), ("Two", None, False)), 0)
+        self.assertEqual(lost("s.shift()", ("One pill", None, True), ("Two", None, False)), 0)            # deleted, not crowded out
+
+    def test_saved_while_it_is_drawn(self):
+        saved = lambda v: js("return vzSaved($v.v)", v=v)                             # noqa: E731
+        old = {**V, "subject": "old", "word": "take", "side": "left", "file": "assets/visuals/o.png"}
+        new = {**V, "subject": "new", "word": "pill", "where": "surface"}
+        self.assertEqual(saved({**new, "_job": "j", "_prev": old}), {**V, "subject": "old", "where": "surface", "file": "assets/visuals/o.png"})
+        self.assertEqual(saved({**new, "_job": "j"}), new)
+        self.assertEqual(saved({**new, "_fail": "x"}), new)
+        done = js("vzSettle($v.s, $v.d); return $v.s[0].visual", s=[{"visual": {**new, "_job": "j", "_prev": old}}],
+                  d={"j": {"visual": {**new, "file": "assets/visuals/n.png"}}})
+        self.assertEqual(done, {**new, "file": "assets/visuals/n.png"})
+        moved = js("vzSettle($v.s, $v.d); return vzSaved($v.s[0].visual)", s=[{"visual": {**new, "_job": "j", "_prev": old}}], d={"j": {"job": "k"}})
+        self.assertEqual(moved["file"], "assets/visuals/o.png")                        # a restart in between
+
     def test_nothing_is_added_without_a_picture(self):
         plain = shots(("One", 1, False), ("two", 1, False))
         self.assertEqual(js("const s = $v.s; vzKeep(s, () => {}); vzCarry(s, s); vzSettle(s, {}); return s;", s=plain), plain)
@@ -134,6 +154,9 @@ class Sentences(unittest.TestCase):
         self.assertEqual(why("[pictures] 'a pill' try 1: the picture model sees a gem - not used, it shows something else", "No picture: see the lines above."),
                          "it shows something else")
         self.assertEqual(why("[pictures] no picture of 'a pill': ComfyUI is switched off"), "ComfyUI is switched off")
+        self.assertEqual(why("[pictures] no picture of 'a pill': no picture model answers, so nobody could check it (URLError)"),
+                         "no picture model answers, so nobody could check it")
+        self.assertEqual(why("[pictures] no picture of 'a pill': ComfyUI: <urlopen error [WinError 10061]>"), "ComfyUI didn't answer. Try again")
         self.assertIn("stopped", why(stopped=True))
         self.assertEqual(why("Traceback"), "something went wrong. Try again")
         self.assertEqual(why("[pictures] 'a pill' try 2: the picture model sees a dot - not used, it can't be read small"),
@@ -145,7 +168,7 @@ class Sentences(unittest.TestCase):
         same = "const a = vtPicture({shots: $v.a}), b = vtPicture({shots: $v.b}); return a === b"
         self.assertFalse(js(same, a=[{"visual": V}], b=[{"visual": {**V, "file": "x"}}]))
         self.assertFalse(js(same, a=[{}], b=[{"visual": V}]))
-        self.assertTrue(js(same, a=[{"visual": V}], b=[{"visual": {**V, "_fail": "x"}}]))
+        self.assertTrue(js(same, a=[{"visual": V}], b=[{"visual": {**V, "_fail": "x", "_prev": V}}]))
 
 
 if __name__ == "__main__":

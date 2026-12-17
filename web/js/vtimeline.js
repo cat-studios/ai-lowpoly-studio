@@ -13,7 +13,7 @@ const VT_SKIP_SHOT = ["sfx", "sfx_auto", "sfx_at", "sfx_volume", "hud", "phone",
 function vtPicture(ep) {
   const top = Object.fromEntries(Object.entries(ep).filter(([k]) => !VT_SKIP_TOP.includes(k) && k !== "shots"));
   top.shots = (ep.shots || []).map((s) => Object.fromEntries(Object.entries(s).filter(([k]) => !VT_SKIP_SHOT.includes(k))));
-  return JSON.stringify(top, (k, v) => (k === "_job" || k === "_fail" ? undefined : v));      // (visuals.js's own notes)
+  return JSON.stringify(top, (k, v) => (k === "_job" || k === "_prev" || k === "_fail" ? undefined : v));      // (visuals.js's own notes)
 }
 const vtClock = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`;
 
@@ -304,7 +304,7 @@ function veTimeline(c) {
     if (!n) return toast("That's the last shot - nothing to join it with", true);
     if (s.line && n.line && spk(s) !== spk(n)) return toast("They're said by different people - can't join them", true);
     push();
-    vzKeep(ep.shots, () => {
+    const lost = vzKeep(ep.shots, () => {
       if (n.line) s.line = s.line ? `${s.line} ${n.line}` : n.line;
       if (n.speaker && !s.speaker) s.speaker = n.speaker;
       for (const k of ["events", "hud"]) if (n[k]?.length) s[k] = (s[k] || []).concat(n[k]);
@@ -316,7 +316,7 @@ function veTimeline(c) {
       return [n, s];
     });
     refresh();
-    toast(`Shots ${i + 1} and ${i + 2} joined`);
+    toast(lost ? "One sentence has one picture: the second was taken off. Undo brings it back" : `Shots ${i + 1} and ${i + 2} joined`);
   };
   const del = () => {
     const i = T.sel;

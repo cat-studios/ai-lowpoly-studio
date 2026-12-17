@@ -62,9 +62,9 @@ Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.h
 
 ### Pictures on cue (`visuals.js`)
 
-- **Plain functions on shots** (run in Node by `tests/test_visuals_js.py`): `vzRuns` (the sentences), `vzKeep(shots, op)` (cut, move, join: each picture goes with its word), `vzCarry(from, to)` (by the line's text), `vzSettle(shots, done)` (finished drawings), `vzBuild` (the Change popup), `vzBare` (what is saved). [visuals.js]
+- **Plain functions on shots** (run in Node by `tests/test_visuals_js.py`): `vzRuns` (the sentences), `vzKeep(shots, op)` (cut, move, join: each picture goes with its word), `vzCarry(from, to)` (by the line's text), `vzSettle(shots, done)` (finished drawings), `vzBuild` (the Change popup), `vzSaved` (what is saved). [visuals.js]
 - `visualPanel(o)` is the block in every clip's panel (`html`, `paint`, `click`, `pick`) and the Choose pictures button (`choose`). Routes: `POST /api/visuals/choose|draw|upload`, `/visualimg/`. [visuals.js:visualPanel]
-- `shot.visual` sits on the first beat of its sentence. `visual._job` marks the one that waits for a drawing, so a result never lands on another or a newer picture. `_job` and `_fail` are never saved. After a restart the visual waits for the resumed job. Only Draw it now replaces a drawn or uploaded file; Save keeps it. [visuals.js:vzSettle,vzBare]
+- `shot.visual` sits on the first beat of its sentence. `visual._job` marks the one that waits for a drawing, so a result never lands on another or a newer picture. `_job`, `_prev` and `_fail` are never saved: `vzSaved` writes the old picture while its replacement is drawn. After a restart the visual waits for the resumed job. Only Draw it now replaces a drawn or uploaded file; Save keeps it. [visuals.js:vzSettle,vzBare]
 
 ### Pages
 

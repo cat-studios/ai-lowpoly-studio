@@ -112,10 +112,14 @@ def handle(h, method, parts):
         return h.send_json({"visuals": got, "note": " ".join(said).replace("[pictures]", "").strip()})
     line = " ".join(str(b.get("line") or "").split())
     short(line)
-    visual = visuals.clean(b.get("visual"), line)
-    if not visual or visual["kind"] not in visuals.SHAPES or len(visual["subject"]) > 200:
-        raise ValueError("that can't be drawn: the word must be one of the sentence, and what it shows a plain thing without "
-                         "names, brands or writing")
+    asked = b.get("visual")
+    visual = visuals.clean(asked, line)
+    if not visual or visual["kind"] not in visuals.SHAPES:
+        if isinstance(asked, dict) and asked.get("kind") in visuals.SHAPES and not visuals.clean({**asked, "subject": "a thing"}, line):
+            raise ValueError("Pick a word she says in this sentence. The picture appears on that word.")
+        raise ValueError("That can't be drawn. Describe a plain thing, without names, brands or writing.")
+    if len(visual["subject"]) > 200:
+        raise ValueError("That description is too long. Use a few plain words.")
     visual.pop("file", None)
     job = SV.ROOT / "build" / "visuals" / f"{uuid.uuid4().hex[:12]}.json"
     job.parent.mkdir(parents=True, exist_ok=True)
