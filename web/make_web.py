@@ -221,13 +221,6 @@ def handle(h, method, parts):
         cmd = [sys.executable, "-u", str(SV.PIPE / "batch.py"), str(f)]
         return h.send_json(SV.submit(SV.Job("batch", f"{len(picked)} videos from ideas", cmd)).to_dict())
 
-    if head == "scenes" and arg == "plan" and method == "POST":    # the Create popup's Scenes step
-        b = h.body_json()
-        policy = "new" if b.get("scene_policy") == "new" else "reuse"
-        return h.send_json({"scenes": autodirect.plan_scenes(b.get("script", ""), b.get("set") or "auto",
-                                                                b.get("title", ""), policy,
-                                                                template=b.get("template"))})
-
     if head == "autodirect" and method == "POST":
         b = h.body_json()
         policy = "new" if b.get("scene_policy") == "new" else "reuse"
