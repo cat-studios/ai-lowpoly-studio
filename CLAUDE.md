@@ -261,7 +261,7 @@ python -m unittest discover tests                 # before every push
 - **Pictures on cue** (`visuals.py`; 3D, so not in `SHOT_SKIP`): chosen in the editor; no switch or bracket, none in auto-made videos yet.
   The studio picks at most 8, only words and numbers she says (`clean`); by hand anything; no known names. Z-Image draws, `_check` looks
   blind, two tries, 600 s a render; unchecked = never shown. From its word to the sentence's end, min 1.2 s, never over a face or
-  cutaway, no big word or card beside it. Board (`surface_of`): camera `screen`, she points; a side / low camera, walk or seat = it
+  cutaway, no big word or card beside it; squares and a sparkle as it pops (`picture_sparkles`). Board (`surface_of`): camera `screen`, she points; a side / low camera, walk or seat = it
   floats. `blender_visuals` never imports `visuals`: `resolved.json` has it all.
 - Phone (`phone.py`, lock screens by `hyperphone.py`) and desktop (`desktop.py`) use made-up apps, no real logos.
 - The watermark moves on call screens. History: Reel styles; Phone mode; Big sentence text; Pictures on cue.
@@ -270,6 +270,7 @@ python -m unittest discover tests                 # before every push
 - Main characters = `assets/characters` (co-stars get their own track, `TRACKS`); extra people = actors (`generic` / `rigged` VRoid /
   `imported`), `CAST_TRACKS`. Speaking people always have an actor or a generic body. `characters_named` turns your characters in
   a script into co-stars. An imported person is turned, de-T-posed and lit.
+  `[+rosie enter]` of a co-star = shot `arrive` (`direct_places`); `run_episode` works out who is `away`. Strolls, POV, `exit`: no walk.
   With a known skeleton (`blender_people.bones_of`, the 19 Quaternius people) they go through `animate_person` like a generic guest, on
   `blender_build.ModelRig`: every animation, look, walk; hands stop at the measured head (`_hands_off`, `ease_hands`), feet on the floor. No
   skeleton (43): the whole body moves (`whole_body`). Other skeletons play their own clips (`play_clips`). Models `FROZEN` in a pose are
@@ -493,6 +494,5 @@ videos, posting), a `<page>_web.py` for each other page, `cloud_web.py` (OpenRou
 - Rigged (VRoid) actors have no height control; deleting one leaves its `assets/actors/rigs/<id>.*` files.
 - The local model still writes odd jokes and wrong facts (15 of 164 fact verdicts wrong); Lithuanian needs a human check. The picture check sometimes fails: the
   model repeats itself ("token repeat limit").
-- A co-star stands there from the start: `[+name enter]` is mostly dropped for them.
 - The big animation list has light clipping left (hands touching in a few gestures, skirt in cushions): accepted.
 - Scene jobs can run while a video renders: they share the GPU, and regenerating a set changes it under a running render.

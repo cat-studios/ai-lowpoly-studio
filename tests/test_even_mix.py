@@ -168,7 +168,8 @@ class Spread(unittest.TestCase):
                 mock.patch.object(server, "submit", side_effect=lambda j: j), mock.patch.object(server, "Job"), mock.patch.object(server.logs, "event"), \
                 mock.patch.object(autopick, "recent_kinds", return_value=["quick_facts"] * 5), \
                 mock.patch.object(S, "load_settings", return_value=cfg), \
-                mock.patch.object(learn, "model", return_value=OFF), mock.patch.object(autopick, "co_star_ids", return_value=[]):
+                mock.patch.object(learn, "model", return_value=OFF), mock.patch.object(autopick, "co_star_ids", return_value=[]), \
+                mock.patch("weekly.regulars", return_value=[]):      # (not this PC's actors)
             server.run_idle_batch({"count": 1, "random_chance": 100, "guest_chance": 0})
             server.run_weekly_plan(mark=False)
             specs = [json.loads(f.read_text()) for f in sorted((Path(d) / "build" / "series").glob("*.json"))]
