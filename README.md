@@ -114,7 +114,8 @@ PC can open it.
 
 **On your phone:** open that address in Safari → Share → *Add to Home Screen*. It gets the catgirl icon and opens
 full screen like an app (Android: ⋮ → *Install app*). Set a PIN in Settings → 📱 Phone & PIN so other people on
-the network can't use it (this PC never needs the PIN). If the phone can't connect, Windows Firewall must allow
+the network can't use it (this PC never needs the PIN when it opens `localhost`). After 10 wrong PINs in 10 minutes a
+device has to wait; a phone that's already logged in keeps working. Other websites can't change anything in the studio. If the phone can't connect, Windows Firewall must allow
 Python on this network: Windows Security → Firewall → *Allow an app through firewall* → Python.
 
 **Updating:** Settings → 🛠 Maintenance → *⬇ Update and restart* gets the newest version from GitHub and restarts the
@@ -378,7 +379,8 @@ One section at a time, picked from the menu on the left (a dropdown on a phone),
 - **AI & services:** 🧠 AI models (which AI, Ollama, the big model server), ☁️ Cloud AI (OpenRouter), 🖼 ComfyUI,
   📤 Postiz & Zipline, 📊 Stats accounts.
 - **This app:** 📱 Phone & PIN, 🛠 Maintenance (free up disk space, restart the app, test Ollama / ComfyUI, reset to
-  defaults - everything except your active character, the Postiz / Zipline connections and the phone PIN).
+  defaults - everything except your active character, every login and key (Instagram, YouTube, TikTok, OpenRouter,
+  Postiz, Zipline, idea sources), the Ollama addresses and the phone PIN; a copy of the old settings goes to `config/.trash`).
 
 🔎 *Find a setting* (top of the menu) searches every section at once. Changes are kept while you move between
 sections; the bar at the bottom says when something isn't saved yet - 💾 Save keeps it. On Look, Captions, On-screen
@@ -1342,3 +1344,19 @@ python pipeline/feature_tests.py
 ## Uploads
 Files with any name can be uploaded (accents and non-Latin letters included) - music, sounds, voices, VRM models,
 pictures, model packs and clips.
+
+## 🛟 Nothing lost, nothing posted twice
+
+- **Leaving with unsaved changes** (the editor, a new video's script, Settings) asks first, also with the back button.
+  **Ctrl+S** saves in the editor.
+- **The same video open on the phone and the PC:** saving the older copy asks: Cancel / Open the other one / Keep mine
+  ("Keep mine" puts the other version in `episodes/.trash`).
+- **Settings** save only what you changed on that page, so an old tab can't undo a change made elsewhere.
+- **"Maybe posted":** when Instagram, Facebook, YouTube or TikTok doesn't answer clearly, the post is marked maybe posted.
+  Post everywhere and the calendar never post it again by themselves. Look on the platform; if it isn't there, press
+  ▶ Post now (calendar) or ✏️ Caption & options in the 📤 Post popup. Pressing Post everywhere twice is refused while
+  the first is still getting ready.
+- **Auto-reply** saves each reply before sending it, so a comment never gets a second public reply. "Forget" leaves a mark
+  without the name for 90 days so the comment isn't answered again. Server logs older than 90 days are deleted.
+- **A damaged list file** (calendar, posting records, replies) is kept as a dated copy and the page says so.
+- **A broken voice take** (the internet dropped mid-line) is made again at the next render.

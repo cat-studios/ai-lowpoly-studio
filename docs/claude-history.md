@@ -4839,3 +4839,42 @@ and it looks cheap".
 - "When an image pops up can it do the sparkle like the text does", "with the sound effect": `sentence_text.picture_sparkles` (8 squares, half a second, the text's colours with a dark
   edge: without it they were gone on pale walls; off faces, cut with their shot) in the caption layer, at the place Blender measured (`picture_pops`), and the sparkle sound in
   `episode_sounds` in every caption style. It takes its line's text sparkle's place; another sound within 0.35 s wins, the squares stay. On 497 real videos with made-up pictures 5 % had no sound.
+
+## Code check fixes (2026-12-18)
+
+The user: "Fix them that way" (findings 1-19, 21, 22 of the 2026-12-17 check; 20 only clear weather; 23 speed and 24 dead code wait).
+Four implementers in their own worktrees, a second agent checked each, then follow-ups.
+- **Posting / safety (1-5, 11):** Post everywhere refuses a second press while one is preparing and sees a platform box's own job.
+  Every posting script writes "maybe posted" before the publishing call (Facebook keeps the video id at once); only a clear refusal
+  clears it; the calendar saves "posting" before starting a job. Auto-reply saves before each DM / reply, `URLError` -> `IgError`,
+  `forget` works during a run (re-checked right before a send) and leaves a nameless mark; no usernames in logs; `logs/server-*.log`
+  older than 90 days removed at start. Server: foreign `Origin` / `Sec-Fetch-Site` refused on changes, scripts without Origin work; with
+  no PIN only IPs, localhost, the PC name and home suffixes (.local .lan .home .home.arpa .internal .ts.net .fritz.box .localdomain
+  .speedport.ip) - names that merely resolve here are refused (that is DNS rebinding). Cookie signed with `config/cookie.key`;
+  10 failures / 10 min per device, never this PC or a valid cookie. `settings.read_json`: locked = retry ~1 s, broken = dated copy;
+  calendar / posting records / replies refuse, stats / ideas carry on empty. Slow fetches first, then load-apply-save.
+- **Pages (6-10, 21):** `UNSAVED` + `uiConfirm` in `route()` and `beforeunload`; `pageOpen` / `redrawOpen`; Settings send `changesOf`,
+  merged in `save_settings`; Reset keeps logins, keys, Ollama addresses, PIN, character, backup in `config/.trash`. Episode saves send
+  `base`; 409 asks; render write-backs (places, look at first render for any preset, pictures) are merged quietly (`catch_up`), also
+  into "Keep mine". Ctrl/Cmd+S saves; undo survives a preview (`_k` in `VT_SKIP_SHOT`). A missing walk mark becomes the new place's first.
+  Left: `run_episode.segment_episode` turns a walk to `[x, y]` into idle in multi-place videos.
+- **Making videos (12-17):** voice takes to a per-process temp name, renamed when complete; a 0-byte raw (84 in production) or an Edge
+  take without word times = missing; checked 14,704 cached takes: 0 good ones remade. Windows locks retried ~1 s, a complete file left
+  by another process is used. `_speed` variable -> `_rise` (air places with a walking guest crashed). The redo moves the flagged shots'
+  frames to `redo_keep`, restores them on failure / stop. `amb_jazz_clink` -> `amb_room` (`sfx.OLD_AMBIENCE` for saved copies).
+  `picture_key`: every place's recipe, made animations only when named in the episode or the Blender code, propgen's `created` stamp and
+  her room's souvenirs / season left out (resume keys keep them: one video never shows the shelf two ways); `redo.json` keeps redo cameras.
+  Production: 24 keys used to change by themselves, now 0 of 1,736. Videos with several places render once in full at their next change.
+  `resolve_scenes` writes back by `new:` text; a failed AI question isn't stored as "not an action".
+- **Scripts (18-20, 22):** `make_web.direct_script` shared by `/api/autodirect` (byte-identical on 30 real requests) and remix.
+  `_happens` / `_figure`: figures of speech start no big event or fire (X of Y, flooding back, "up" isn't a subject), "There's a fire!" does.
+  Story mode weather only when the line says it happens (`weather_said`; not in questions or about elsewhere). Direction-like round notes
+  are never spoken, spoken asides stay; `carry_directions` moves a directions-only line onto the next spoken line (not across a place,
+  another speaker, `[texts:]` or the end). Guest lines may talk about her; narration about her by a guest still dropped.
+  Production: 390 of 1,593 change in Story mode, almost all lost effects from other meanings of a word. Lost on purpose-ish:
+  "a full-body explosion of air", "flood a factory", "thunder from the storm".
+- Moved out of CLAUDE.md for room: rigged (VRoid) actors have no height control and leave `assets/actors/rigs/<id>.*` when deleted;
+  the big animation list's light clipping (hands touching, skirt in cushions) is accepted.
+  Also moved: built but no production render on record: wall picture checks, gadgets, Kokoro voices in a video, ideas from a
+  statement; scene jobs can run while a video renders (they share the GPU; regenerating a set changes it under a running render).
+- Not run: renders, a real Blender redo with a kill, live posting, a real phone over LAN, real Windows file locks.
