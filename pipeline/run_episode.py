@@ -1802,6 +1802,8 @@ def ambience_slot(ep, sx):
         rec = ep.get("set_recipe") or {}
         amb = rec.get("ambience") or sfxlib.ambience_for(rec.get("theme") or ep.get("set", ""))
     if amb and not sfxlib.path_for(amb):
+        amb = sfxlib.OLD_AMBIENCE.get(amb, amb)
+    if amb and not sfxlib.path_for(amb):
         print(f"  (ambience '{amb}' has no file - skipped)")
         return None
     return amb or None

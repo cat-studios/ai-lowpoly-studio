@@ -239,7 +239,7 @@ OUT_SLOTS = {
 
 BASES = {
     "shop": {
-        "name": "Shop", "indoor": True, "floor": "checker", "lamps": "pendant", "ambience": "amb_jazz_clink",
+        "name": "Shop", "indoor": True, "floor": "checker", "lamps": "pendant", "ambience": "amb_room",
         "words": "cafe coffee shop store bakery diner restaurant bar pub tea bookshop boutique market post office "
                  "bank pharmacy ice cream candy shop toy shop pet shop barber salon florist arcade",
         "walls": ["window", "board"], "seats": "stool",
