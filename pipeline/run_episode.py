@@ -2826,6 +2826,35 @@ def home_bookends(ep, cfg):
 TRIP_S = 1.6           # seconds a fall needs: she hits the floor at 0.95, bounces, lies there
 
 
+ARRIVE_S = 1.4         # seconds a co-star needs to walk in: before their own line, or in the shot they come on in
+
+
+def resolve_entrances(ep):
+    """Shot "entrance" {co-star: "away" | "in"} from the shots' "arrive", over the whole video: each place is built by
+    itself. An episode without one is left as it is."""
+    import direct_places
+    here = {c["id"] for c in ep.get("co_stars") or []}
+    for who, k in direct_places.entrances(ep["shots"]).items():
+        if who in here:
+            for s in ep["shots"][:k]:
+                s.setdefault("entrance", {})[who] = "away"
+            ep["shots"][k].setdefault("entrance", {})[who] = "in"
+
+
+def arrival_wait(shot, lead):
+    """Seconds the line waits longer than `lead` for a co-star who walks in on their own words."""
+    return max(0.0, ARRIVE_S - lead) if (shot.get("entrance") or {}).get(shot.get("speaker")) == "in" else 0.0
+
+
+def hold_arrivals(shots):
+    """A co-star walks in while someone else finishes a line: its last shot lasts long enough for the walk (the voice of an
+    earlier one runs on)."""
+    for s, after in zip(shots, [*shots[1:], {}]):
+        last = s.get("beat_group") is None or s["beat_group"] != after.get("beat_group")
+        if last and "in" in (s.get("entrance") or {}).values():
+            s["duration"] = max(float(s.get("duration", 2.0)), ARRIVE_S)
+
+
 def hold_falls(shots):
     """A line with a fall in it runs on until she has landed ("Oops!" cut away while she was still in the air). Only
     the line's last shot gets longer: its voice is one take."""
@@ -3358,6 +3387,7 @@ def main():
     furniture_poses(ep)                       # sit on a chair / lie on a bed the set has - never on the bare floor
     resolve_cast(ep, cfg)
     drop_weak_cutaways(ep)
+    resolve_entrances(ep)
     if not args.preview and not args.no_keyword:  # facts stated in the video, checked in its source and on Wikipedia (review.py reports them)
         import factcheck as FC
         if FC.applies(ep, cfg):
@@ -3444,6 +3474,7 @@ def main():
         extra = react[i][1] + REACT_GAP if i in react else 0.0      # the reaction plays first, then the line
         if i in react:
             shot["react_at"] = round(AUDIO_LEAD + intro, 3)
+        extra += arrival_wait(shot, AUDIO_LEAD + intro + extra)
         outro = float(cfg["audio"].get("outro", 1.3)) if i == len(ep["shots"]) - 1 else 0.0
         brand = cta_brand(S.deep_merge(cfg["branding"], ep.get("branding", {})), ep)
         if outro and brand.get("end_text"):
@@ -3484,6 +3515,7 @@ def main():
         shot["duration"] = max(float(shot.get("duration", 2.0)), AUDIO_LEAD + talk + TAIL_PAD) + intro + outro + extra
     share_mouth(ep["shots"], wavs, groups)
     hold_falls(ep["shots"])
+    hold_arrivals(ep["shots"])
     make_visuals(ep, None if args.preview or args.no_keyword or args.no_render or args.redo_shots else args.episode,
                  title=title_time(ep, cfg))
     ep["audio_lead"] = AUDIO_LEAD

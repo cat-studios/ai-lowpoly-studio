@@ -221,7 +221,7 @@ def handle(h, method, parts):
         res["co_stars"] = co
         mains = {re.sub(r"[^a-z0-9]+", "_", n).strip("_") for n in speakers}
         for who in [w for w in res.get("cast") or {} if w in mains]:
-            res["cast"].pop(who)                     # "[+rosie enter]": she's a co-star, not a thing to design
+            res["cast"].pop(who)                     # a co-star is no thing to design (direct: "arrive")
             for sh in res["shots"]:
                 if sh.get("events"):
                     sh["events"] = [e for e in sh["events"] if e.get("who") != who]

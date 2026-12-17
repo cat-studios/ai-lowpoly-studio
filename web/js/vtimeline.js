@@ -280,7 +280,7 @@ function veTimeline(c) {
     if (off < 0.2 || off > len - 0.2) return toast("Put the playhead inside a shot, away from its ends", true);
     const w = words(s);
     const b = JSON.parse(JSON.stringify(s));
-    for (const k of ["events", "sfx", "sfx_auto", "sfx_at", "cutaway", "hud", "show", "to", "visual"]) delete b[k];
+    for (const k of ["events", "arrive", "sfx", "sfx_auto", "sfx_at", "cutaway", "hud", "show", "to", "visual"]) delete b[k];
     if (w.length > 1) {          // cut the line at the word being said (word times from the render, else by position)
       const wt = fresh(s) ? s._tl.word_t || [] : [];
       let k = wt.length === w.length ? wt.filter((x) => s._tl.lead + x < off).length : Math.round(w.length * off / len);
@@ -310,7 +310,7 @@ function veTimeline(c) {
     const lost = vzKeep(ep.shots, () => {
       if (n.line) s.line = s.line ? `${s.line} ${n.line}` : n.line;
       if (n.speaker && !s.speaker) s.speaker = n.speaker;
-      for (const k of ["events", "hud"]) if (n[k]?.length) s[k] = (s[k] || []).concat(n[k]);
+      for (const k of ["events", "arrive", "hud"]) if (n[k]?.length) s[k] = (s[k] || []).concat(n[k]);
       if (!("sfx" in s) && "sfx" in n) { s.sfx = n.sfx; s.sfx_auto = n.sfx_auto; }
       if (!s.cutaway && n.cutaway) s.cutaway = n.cutaway;
       if (s.duration || n.duration) s.duration = Math.round((lenOf(s, i) + lenOf(n, i + 1)) * 10) / 10;
