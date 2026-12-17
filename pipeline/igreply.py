@@ -297,12 +297,14 @@ def _mark(cid):
 
 def _note(cid, rec, new=False):
     """Writes one comment's record at once, on top of what's on disk now. One that went meanwhile (`forget` during the
-    run) stays away."""
+    run) stays away. -> False when it was forgotten: then nothing may be sent."""
     with _LOCK:
         db = load()
-        if new or cid in db.setdefault("replied", {}):
-            db["replied"][cid] = rec
-            save(db)
+        if _mark(cid) in (db.get("done") or {}) or not (new or cid in db.setdefault("replied", {})):
+            return False
+        db.setdefault("replied", {})[cid] = rec
+        save(db)
+        return True
 
 
 def _run_done(summary):
@@ -541,7 +543,8 @@ def run_once(log=print, dry=False, now=None):
                 log(f"[reply] would answer a comment on {key}: {msg[:80]!r}")
                 continue
             rec.update(ok=False, dm=False, maybe=True, why="no clear answer - it may have been sent")
-            _note(cid, rec, new=True)
+            if not _note(cid, rec, new=True):
+                continue                                    # forgotten while its gift was made
             try:
                 _json_call(f"{dm_path(token, uid)}/messages", token,
                            {"recipient": {"comment_id": cid}, "message": {"text": msg[:1000]}})
