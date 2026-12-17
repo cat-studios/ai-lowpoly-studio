@@ -23,12 +23,26 @@ _lock = threading.Lock()
 _local = threading.local()
 QUIET_PREFIXES = ("/api/jobs", "/static/", "/media/", "/propimg/", "/fxprev/", "/setimg/", "/sfx/", "/music/",
                   "/favicon", "/apple-touch-icon", "/manifest")
-SECRET_WORDS = ("pin", "key", "password", "token", "secret")
+SECRET_WORDS = ("pin", "key", "password", "token", "secret", "user")     # (user: someone who asked to be forgotten)
+KEEP_DAYS = 90               # server-*.log; docs: the privacy page's 90 days
 
 
 def setup():
     LOGS.mkdir(exist_ok=True)
     JOBS_DIR.mkdir(exist_ok=True)
+
+
+def prune(days=KEEP_DAYS):
+    """Server logs older than `days` go (only those files; studiotrace.prune does the 🔎 Logs page's). -> how many."""
+    n = 0
+    for p in LOGS.glob("server-*.log"):
+        try:
+            if p.stat().st_mtime < time.time() - days * 86400:
+                p.unlink()
+                n += 1
+        except OSError:
+            pass
+    return n
 
 
 def _now():
