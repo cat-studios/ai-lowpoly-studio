@@ -1,5 +1,6 @@
 # your own data and settings (never commit API keys or the PIN)
 config/settings.json
+config/cookie.key
 assets/characters/*
 assets/voices/*
 assets/music/*
