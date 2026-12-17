@@ -326,7 +326,7 @@ Every render has three buttons - **✏️ Edit**, **📤 Post** and **More** - a
   - Click a clip to see its picture: **➕ Add a picture**, **✏ Change** (one thing cut out, a whole picture, words, a number or
     bars, and a red X over it if you like), **⬆ Upload my own** (PNG or JPG, at most 20 MB), **🗑 Remove**. One picture goes with one sentence.
   - **Appears on the word** = when it comes. **Where** = let the studio pick, left or right of her, or the board or screen if
-    there is one. When a shot is filmed from the side or from below, or she walks or sits, it floats instead.
+    there is one. When part of the sentence, from that word on, is filmed from the side, from below or very close, or she walks or sits, it floats instead.
   - Drawings are made by ComfyUI, when you press **🎨 Draw it now** or else at the render, and the picture model looks at each one before it's
     used (words and numbers are always written by the studio). A bad one is drawn once more. Some minutes each, so one
     render draws about 5-8 new ones; drawn pictures are kept and used again.

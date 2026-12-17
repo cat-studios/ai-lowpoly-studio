@@ -4683,8 +4683,10 @@ and it looks cheap".
 - **Boards**: a blackboard counts only in a classroom (made shops use theirs as a menu). `view` searches the `screen` camera with lens shift, so nothing
   leans; `stand` finds her spot. Every chin stays over 0.62-0.66 of the height (captions at 0.67-0.72). Every second board sentence in a row is filmed
   from further aside. A guest who speaks faces the lens. TVs and monitors wait for part 5.
-- A board sentence needs a talking camera (waist, medium, closeup, wide) from the word on: the director's every-third-line angle (side, low) makes it float,
-  and a last beat on `dramatic` turns away from the board. The feature tests write `[waist]` for that.
+- A board sentence needs a talking camera (waist, medium, closeup, wide) in every beat from the picture's start on, cutaways aside; else it floats.
+  The feature tests write `[waist]` for that. It was "any beat", so a last beat on `dramatic` turned away after 1 s. Counted: 24.5 % of board sentences
+  in 40 scripts directed afresh, 24 % in the 150 newest episodes now float. Giving those beats the board's camera instead wasn't possible: a finished
+  shot doesn't say whether the script asked for its camera (`_set_cam` is dropped).
 - Found on the way: the sad bow hid her eyes in close-ups, now small in every video (the user: "Yes, in all videos").
 - **Editor**: a picture goes with its word through split, merge, move and undo (`vzKeep`), with its line through "Direct it" (`vzCarry`); a finished
   drawing only lands on the visual that still waits for it (`_job`). An upload that can't be checked is refused.

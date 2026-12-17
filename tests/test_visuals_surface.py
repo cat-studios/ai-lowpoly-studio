@@ -109,7 +109,7 @@ class Where(unittest.TestCase):
                 self.assertEqual((s["visual_on"]["place"], s["camera"]), ("float", more.get("cameras", ("waist",))[0]))
 
     def test_cameras_and_pointing(self):
-        shots = self.put(cameras=("waist", "low", "closeup", "medium"))
+        shots = self.put(cameras=("waist", "low", "closeup", "medium"))                         # (low: before the word)
         self.assertEqual([s["camera"] for s in shots], ["screen", "low", "screen", "screen"])
         self.assertEqual([s["action"] for s in shots], ["idle", "idle", "idle", "point"])       # where the word is
         s = shots[-1]
@@ -124,6 +124,29 @@ class Where(unittest.TestCase):
             self.assertEqual([s["camera"] for s in shots], ["waist", cam])
             self.assertEqual(shots[1]["visual_on"]["place"], "float")
         self.assertEqual([s["camera"] for s in self.put(cameras=("low", "waist"))], ["low", "screen"])
+
+    def test_no_beat_turns_away_from_the_board(self):
+        """Once it has come it's seen to the end of the sentence: on the board only when every beat from then on shows that."""
+        def where(*cameras, more={}, **last):
+            beats = say(*cameras, visual={**END, "word": "now"})
+            beats[-1].update(last)
+            beats[0].update(more)
+            return {s["visual_on"]["place"] for s in made(beats)["shots"] if s.get("visual_on")}
+        for cam in ("dramatic", "low", "side"):
+            self.assertEqual(where("waist", cam), {"float"}, cam)
+            self.assertEqual(where("waist", cam, "waist"), {"float"}, cam)
+            self.assertEqual(where("waist", cam, cutaway="a wave"), {"surface"})                 # she isn't in that one at all
+            self.assertEqual(where("waist", cam, events=[{"who": "wave", "do": "appear", "cutaway": True}]), {"surface"})
+        self.assertEqual(where("waist", "waist", action="sit"), {"float"})
+        self.assertEqual(where("waist", "closeup"), {"surface"})
+
+    def test_the_beat_the_picture_is_pulled_back_into(self):
+        """The sentence's last word: it comes up to MIN_SHOWN before the end, in the beat before. That one must show the board too."""
+        for cam, want in (("low", "float"), ("waist", "surface")):
+            beats = say(cam, "waist", visual=END)
+            beats[1]["duration"] = 0.8
+            shots = made(beats)["shots"]
+            self.assertEqual([s["visual_on"]["place"] for s in shots], [want] * 2)
 
     def test_she_faces_the_viewer(self):
         self.assertNotIn("talk_to", self.put(talk_to="Harry")[0])
