@@ -66,7 +66,7 @@ function toast(msg, error = false) {
 // "e.currentTarget is null" is seen in logs/server-*.log without anyone having to report it
 let LAST_ACTION = "";
 document.addEventListener("click", (e) => {
-  const b = e.target.closest && e.target.closest("button, a, [data-tab], .chip-btn, .mw-card");
+  const b = e.target.closest && e.target.closest("button, a, [data-tab], .chip-btn");
   if (b) LAST_ACTION = (b.textContent || b.title || b.id || "").replace(/\s+/g, " ").trim().slice(0, 60);
 }, true);
 function reportError(e) {
