@@ -1,6 +1,7 @@
 """The writer's Wikipedia lookup (llm_writer.research) keeps an article only when it's really about the title:
 "Airport Mystery - A surreal encounter with a man" got Trompe-l'oeil through the one word "surreal" (2026-12-13).
 python -m unittest discover tests"""
+import hashlib
 import sys
 import tempfile
 import unittest
@@ -79,6 +80,39 @@ class Guard(unittest.TestCase):
             self.assertEqual(self.look(title, pages, dead, list(pages))[0], "Rayleigh scattering", dead)
         self.assertEqual(self.look(title, pages, {"number": 0}, list(pages))[0], None)
         self.assertEqual(self.look(title, {}, {"number": 1}, ["Nope"])[2], [])                # nothing to choose from
+
+    def test_other_ways_to_say_the_number(self):
+        title, pages = "Why is the sky blue?", {"Color": "Color is seen.", "Light": "Light is seen too."}
+        for said in (2, 2.0, "2", "2.", [2], "Light", ["light"]):
+            self.assertEqual(self.look(title, pages, {"number": said}, list(pages))[0], "Light", said)
+        for said in (2.5, 9, True, [], [1, 2], None, "Sound", -1):
+            self.assertEqual(self.look(title, pages, {"number": said}, list(pages))[0], None, said)
+
+    def test_names_lead_on_through_redirects(self):
+        wiki = {"query": {"normalized": [{"from": "sunlight", "to": "Sunlight"}], "redirects": [{"from": "Sunlight", "to": "Sun rays"}],
+                          "pages": [{"title": "Sun rays", "extract": "Sun rays are light."}]}}
+        with mock.patch.object(factcheck, "_wiki", return_value=wiki), mock.patch.object(W.llm, "chat_json", return_value={"number": 1}):
+            self.assertEqual(W._best_article("u", "m", "Why is it warm?", ["sunlight", "Nope"])[0], ["Sun rays"])
+
+    def test_what_is_kept_for_the_next_time(self):
+        def run(tmp, pick, **kw):
+            def chat(url, model, system, user, *a, **k):
+                return {"articles": ["Color"]} if "know Wikipedia" in system else pick
+            with mock.patch.object(W, "RESEARCH_DIR", Path(tmp)), mock.patch.object(W.llm, "chat_json", side_effect=chat), \
+                    mock.patch.object(factcheck, "_wiki", return_value={"query": {"pages": [{"title": "Color", "extract": "Color is seen."}]}}), \
+                    mock.patch.object(factcheck, "article", return_value=(None, "")), \
+                    mock.patch.object(W, "_article_text", return_value=("https://en.wikipedia.org/wiki/Color", "Color is seen.")):
+                return W.research("Why is the sky blue?", lambda *a: None, "u", "m", **kw)[0]
+        with tempfile.TemporaryDirectory() as tmp:
+            old = Path(tmp) / (hashlib.sha1(b"v5 sky blue").hexdigest()[:14] + ".json")              # picked by an older rule
+            old.write_text('{"url": "https://x.org", "title": "", "text": "x", "brief": "x"}', encoding="utf-8")
+            self.assertIsNone(run(tmp, {"number": "?"}))
+            self.assertEqual(len(list(Path(tmp).iterdir())), 1)                                      # no answer: asked again next time
+            self.assertIsNone(run(tmp, {"number": 0}))
+            self.assertEqual(len(list(Path(tmp).iterdir())), 2)
+            self.assertIsNone(run(tmp, {"number": 1}))                                               # "none of them" is kept
+            self.assertIsNone(run(tmp, {"number": 1}, brief=True))                                   # a made-up kind has its own
+            self.assertEqual(len(list(Path(tmp).iterdir())), 3)
 
     def test_a_made_up_kind_looks_up_as_before(self):
         pages = {"Beatle": "John Lennon was one, and existed.", "B": "x"}

@@ -72,7 +72,7 @@ def research(title, log=print, url=None, model=None, used=None, brief=False):
     except Exception:
         pass
     try:
-        names = []
+        names, sure = [], True
         if url and model:
             try:
                 r = llm.chat_json(url, model, "You know Wikipedia well. Name the English Wikipedia articles that explain "
@@ -84,11 +84,14 @@ def research(title, log=print, url=None, model=None, used=None, brief=False):
                 if not brief:                             # "Exoplanet#Exomoon": the part is the better name
                     names = list(dict.fromkeys(p.strip() for x in names for p in reversed(x.split("#")) if p.strip()))
             except Exception:
-                names = []
+                names, sure = [], False
         url_, text, most = None, "", 1500
         # made-up kinds: its name is in the title, or its intro shares two words: "Airport Mystery - A surreal encounter with
         # a man" got Trompe-l'oeil through "surreal" alone (2026-12-13), and its facts took over
-        for name in names if brief else _best_article(url, model, title, names):
+        if not brief:
+            names, said = _best_article(url, model, title, names)
+            sure = sure and said
+        for name in names:
             u, t = _article_text(name)
             first = t.split("\n", 1)[0][:300]
             if u and (not brief or _a_subject(name, title, first)
@@ -111,8 +114,9 @@ def research(title, log=print, url=None, model=None, used=None, brief=False):
     src = {"url": url, "title": urllib.parse.unquote(str(url or "").rpartition("/wiki/")[2]).replace("_", " "),
            "text": source._tidy(text), "brief": short}
     try:
-        RESEARCH_DIR.mkdir(parents=True, exist_ok=True)
-        cache.write_text(json.dumps(src), encoding="utf-8")
+        if url or sure:                        # nothing found because the model didn't answer: ask again next time
+            RESEARCH_DIR.mkdir(parents=True, exist_ok=True)
+            cache.write_text(json.dumps(src), encoding="utf-8")
     except OSError:
         pass
     if url:
@@ -121,12 +125,12 @@ def research(title, log=print, url=None, model=None, used=None, brief=False):
 
 
 def _best_article(url, model, title, names):
-    """[the one of these Wikipedia articles the title is about], or []. The model gets all their first sentences in one
+    """([the one of these Wikipedia articles the title is about] or [], did the model say which). The model gets all their first sentences in one
     question: asked about one article at a time it took Steam locomotive for the first underground train. Measured with
     gemma3:12b, 2026-12-17: 61 of 72 lists right instead of 41; on 20 ordinary titles 17, as before."""
     import factcheck
     if not names:
-        return []
+        return [], True
     q = factcheck._wiki({"prop": "extracts", "explaintext": 1, "exintro": 1, "exlimit": "max", "redirects": 1,
                          "titles": "|".join(n.replace("|", " ") for n in names)}).get("query", {})
     moved = {x["from"]: x["to"] for k in ("normalized", "redirects") for x in q.get(k) or []}
@@ -137,7 +141,7 @@ def _best_article(url, model, title, names):
         if n in intro and _a_subject(n, title, intro[n][:300]):
             found[n] = intro[n]
     if not found:
-        return []
+        return [], True
     listed = list(found)
     try:
         got = llm.chat_json(url, model, "You get a video title and a numbered list of Wikipedia articles. Which ONE is about the thing "
@@ -147,13 +151,15 @@ def _best_article(url, model, title, names):
                             f"Title: {title}\nArticles:\n" + "\n".join(
                                 f"{i}. {n}: " + (re.match(r".{40,260}?[.!?](?=\s|$)", t) or re.match(r".{0,260}", t))[0]
                                 for i, (n, t) in enumerate(found.items(), 1)), 0.1, max_tokens=120).get("number")
-        pick = int(got) if re.fullmatch(r"\d+", str(got)) and int(got) <= len(listed) else None
+        got = str(got[0] if isinstance(got, list) and len(got) == 1 else got).strip()             # 2, 2.0, "2.", [2] or its name
+        same = [i for i, n in enumerate(listed, 1) if n.lower() == got.lower()]
+        pick = same[0] if same else int(float(got)) if re.fullmatch(r"\d+(?:\.0*)?", got) and float(got) <= len(listed) else None
     except Exception:
         pick = None
     if pick:
-        return [listed[pick - 1]]
+        return [listed[pick - 1]], True
     return [n for n in listed if about_title(n, title)
-            or pick is None and len(_stems4(title) & _stems4(found[n][:300])) >= 2][:1]         # no answer: the old rule
+            or pick is None and len(_stems4(title) & _stems4(found[n][:300])) >= 2][:1], pick is not None         # no answer: the old rule
 
 
 def _a_subject(name, title, first):
@@ -464,7 +470,7 @@ amazon monday tuesday wednesday thursday friday saturday sunday january february
 november december christmas halloween easter paris london rome berlin tokyo london english french german japanese spanish
 catgirl""".split())
 HERSELF = r"(?:^|[.!?]\s+|\b(?:so|then|but|and|now|except|until|because)\s+)(?:the catgirl%s)\b(?=\s|'s\s)"     # as the subject
-HER_OBJECT = re.compile(r"\bher(?=\s*(?:$|[,.;:!?\u2014])|\s+(?:and|or|but|so|because|when|while|until|to|with|in|on|at|from|by|for|an?|the)\b)")
+HER_OBJECT = re.compile(r"\bher(?=\s*(?:$|[,.;:!?\u2014])|\s+(?:and|or|but|so|because|when|while|until|to|with|in|on|at|from|by|for|an?|the)\b(?!-))")
 CLAUSE = re.compile(r"[,;:.!?\u2014]+| - |\b(?:and|but|so|then|because|while|until|when)\b(?=\s+(?:i|it|he|she|they|we|you|the|my|a)\b)", re.I)
 
 
