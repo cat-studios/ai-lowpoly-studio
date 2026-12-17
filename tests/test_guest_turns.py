@@ -53,24 +53,19 @@ class Turning(unittest.TestCase):
         self.assertLess(biggest_step(y), 10.5)                      # (22 a frame, 24 on top of the arrival's own turn)
         self.assertAlmostEqual(math.degrees(y[5 + 27]), 180, 3)     # there in 0.9 s
 
-    def test_settled_after_a_hug(self):
+    def test_settled_where_nobody_saw_the_turn(self):
         y = play(P.Turn(FPS), [(-66, 20, False), (30, 5, True)])
         self.assertAlmostEqual(math.degrees(y[20]), 30, 6)
 
-    def test_a_hug_inside_one_line_is_eased(self):
-        code = re.search(r'^ +hugged = .*?(?=^ +if )', (Path(P.__file__).parent / "blender_cast.py").read_text(encoding="utf-8"), re.S | re.M).group(0)
-        info = [{"f0": 1, "n": 20}, {"f0": 21, "n": 30}]
-        hug = {"f0": 5, "n": 16, "anim": "hug", "hug_yaw": D(-66), "present": True}
+    def test_a_hug_always_turns_back(self):
+        code = re.search(r'^ +turned = (.*"trip".*)$', (Path(P.__file__).parent / "blender_cast.py").read_text(encoding="utf-8"), re.M).group(1)
 
-        def after(a, b, **seg):
-            shots = [{"beat_group": a}, {"beat_group": b}]
-            ns = {"s": {**hug, **seg}, "blender_people": P, "B": mock.Mock(SHOTS=shots, shot_info=info)}
-            exec(textwrap.dedent(code), ns)
-            return biggest_step(play(P.Turn(FPS), [(-66, 20, False), (-17, 30, ns["turned"])]))
-        self.assertLess(after(3, 3), 10)                            # beats of one line, no cut (49 degrees in one frame before)
-        for a, b in ((3, 4), (None, None), (3, None)):
-            self.assertAlmostEqual(after(a, b), 49, 3)              # a real cut: they simply stand there
-        self.assertAlmostEqual(after(3, 3, gone_after=True), 49, 3)
+        def after(**seg):                                           # whatever the next shot is: the rule only sees the action
+            settled = eval(code, {"s": {"anim": "hug", "hug_yaw": D(-66), "present": True, **seg}})
+            return biggest_step(play(P.Turn(FPS), [(-66, 20, False), (-17, 30, settled)]))
+        self.assertLess(after(), 10)                                # (49 degrees in one frame before)
+        for seg in ({"anim": "trip"}, {"present": False}, {"gone_after": True}):
+            self.assertAlmostEqual(after(**seg), 49, 3)             # they simply stand there
 
     def test_a_storyboard_at_two_frames_a_second(self):
         y = play(P.Turn(2), [(0, 2, False), (60, 1, False)])

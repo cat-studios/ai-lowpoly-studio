@@ -641,15 +641,14 @@ def animate_person(who, info, side, model=None):
     yaws = {}                                     # frame -> which way they face (so the camera films their face)
     cuts = {i["f0"] for i in B.shot_info}
     turn, phase = blender_people.Turn(B.FPS), zlib.crc32(who.encode()) % 97 / 10      # (no two guests breathe in step)
-    turned = True                                 # the first frame, and after a turn that ends with its shot
+    turned = True                                 # the first frame, and after a fall that ends with its shot
     for s in segs:
         if model:
             swap = {**blender_people.SWAP_ALL, **(blender_people.SWAP if R.high_head else {})}
             s["anim"] = swap.get(s["anim"], s["anim"])
         T = s["n"] / B.FPS
         settled = turned or not s["present"]
-        hugged = "hug_yaw" in s and not blender_people.one_line(B.SHOTS, B.shot_info, s["f0"] + s["n"])
-        turned = hugged or s["anim"] == "trip" or not s["present"] or s.get("gone_after")
+        turned = s["anim"] == "trip" or not s["present"] or s.get("gone_after")
         if s["anim"] in B.MOVE_ANIMS:
             s["y0"] = s["y1"]                     # (the walk's own turn took 0.25 s, half a circle too: Turn does it)
         share = B.TALK_TURN
