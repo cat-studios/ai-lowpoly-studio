@@ -14,6 +14,10 @@ class FixPlan(unittest.TestCase):
                   {"kind": "pace", "shots": [1]}]
         self.assertEqual(review.fix_plan(ep, issues), {0: "medium", 1: "waist", 2: "waist", 3: "closeup"})
 
+    def test_a_co_star_walking_in_keeps_its_camera(self):
+        ep = {"shots": [{"camera": "medium", "arrive": ["rosie"]}]}
+        self.assertEqual(review.fix_plan(ep, [{"kind": "hidden", "shots": [1]}]), {})
+
     def test_nothing_to_fix(self):
         self.assertEqual(review.fix_plan({"shots": [{}]}, [{"kind": "held", "shots": [1]}]), {})
 

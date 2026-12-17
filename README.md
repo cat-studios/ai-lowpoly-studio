@@ -741,7 +741,8 @@ arms to you and hugs the viewer.
 build up word by word as she says them:
 - key words in colour, and one big last word that slams in; on the twist it's a red stamp;
 - a quick silent transition after every sentence: a smear through dark, or falling blocks into a new place;
-- a soft sparkle once per line (Settings → 🔊 Sound & timing → Story sound cues → *Sparkle on the sentence text*).
+- a soft sparkle once per line (Settings → 🔊 Sound & timing → Story sound cues → *Sparkle sound*). Pictures that pop up get the
+  same sparkle and flying squares, in every video.
 
 The text is centred and sits as near the middle as it can without covering a face: below her chin, or just above her
 ears when she's small in the picture. (Faces in a crowd aren't looked at, and a video rendered before this only gets its
@@ -1105,6 +1106,9 @@ gives you the AI's caption to copy.)
 - A **hug** (or any action) that runs over several quick shots of one line plays once, not again on every cut, and
   the AI plan no longer adds a hug to a line that doesn't talk about one.
 - **Guests walk round** her and the co-stars instead of through them, and never land on top of a co-star.
+- **Co-stars walk in** when the script says `[+rosie enter]`: not in the picture before, then in from the side, before
+  their own line. Who already spoke is there from the start. A saved video gets it when its script is directed again.
+  No walk in walk-and-talk and POV videos, and where a couch has no free way to it.
 
 ## 🔁 After a restart or reboot
 

@@ -4823,3 +4823,19 @@ and it looks cheap".
   (488 / 286 / 248 s); one shot redone with `--redo-shots` kept its picture; a video written from the Wikipedia page Flamingo (script 44 s beside a render, 4 claims, none contradicted); post
   texts fit and tell no ending. Sound -14.3 to -14.9 LUFS. Seen, not changed: `[+name enter]` of a CO-STAR is dropped in 199 of the 240 real videos that ask for it (she stands there from the
   start); the check's "HTTPError" is "prediction aborted, token repeat limit reached" where Ollama gave a reason (16 times).
+
+## 2026-12-17: Co-stars walk in, pictures sparkle
+
+- The user: "Make them walk in". Why they stood there: the co-star code of 2026-12-10 took a co-star's events out of the script in `make_web` (they must not be
+  designed as a thing) and put nothing in their place, and Blender had no "not here yet" for `TRACKS`. Now the first arrival becomes the shot field `arrive: [id]`
+  (`direct_places`), `run_episode` writes who is `away` / `in` on each shot (so scene splits and `--redo-shots` know it), `blender_build` keeps them far below the floor and
+  walks them in from outside the frame: 1.3-1.4 m/s on average, 1.7-1.9 at the peak, about 0.7 s of it in the picture. On their own line they get 1.7 s before it.
+  On a couch video they stop beside the couch and sit from the next cut. Whoever spoke or was hugged before their entrance is there from the start, as before.
+- The check found, before it went out: a `[show:]` model counted as hiding people (10 how-it-works scripts lost their arrival AND the turns to each other); on their own line
+  in a new place the co-star was behind her for the whole shot; a scurry at 3.4 m/s. Of 462 real co-star scripts 243 now have a walk-in; 4 name one and get none.
+- Episodes without `arrive` are the same in animation, cameras and timing, but `blender_*.py` is in the picture key: their next render is a full one.
+- Left: strolls and POV (there at the cut), `exit` and `from_left` of co-stars, no way in at `r_cinema` from `center` and to the couch in `r_living_room`, `r_bowling_alley` and a few full rooms;
+  two co-stars arriving in one couch shot stand in the same place (no real script does it); a second arrival can leave the first co-star out of frame for that shot; remixing to another set directs without `speakers`, so arrivals are lost there (older).
+- "When an image pops up can it do the sparkle like the text does", "with the sound effect": `sentence_text.picture_sparkles` (8 squares, half a second, the text's colours with a dark
+  edge: without it they were gone on pale walls; off faces, cut with their shot) in the caption layer, at the place Blender measured (`picture_pops`), and the sparkle sound in
+  `episode_sounds` in every caption style. It takes its line's text sparkle's place; another sound within 0.35 s wins, the squares stay. On 497 real videos with made-up pictures 5 % had no sound.
