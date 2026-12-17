@@ -4711,3 +4711,18 @@ and it looks cheap".
   robin...), 16 of 18 known ones caught by the AI alone ("a minion" and "a tarantino film set" got through it). The vision model
   alone named 6 of 60 ordinary prop pictures (two flags, a turtle): that's why the text model decides.
 - Save and Render during "Draw it now" write the old picture (`_prev`, `vzSaved`): a failed drawing used to lose an upload.
+
+## Pictures on cue: after the last review (2026-12-17, `tests/test_visuals_render.py`, `tests/test_visuals_surface.py`; stills, no production render)
+- A header stays up until the next one and lay over floating pictures. `overlays._off` cuts an overlay's lines while a picture is up: the header for
+  any floating one, and header, meter, count, battery, tag, HP bar, dial and search box when they'd touch it. A status tag already kept off
+  (`text_boxes`); label, bubble, arrow, dialog and card end with their own shot. Left: a text message banner (2.2 s) and comic sound words can still cross one.
+- The close-up after two board sentences hid a `[show: globe]`: not in a sentence with events, a shown thing, an overlay, fire, a big event
+  or a special camera, nor while she holds something.
+- Translated: text, labels and units are `translation_units` of their own, so "Check translation" shows them. Same word as in English = not translated,
+  unless the translated line says it (km). The case can be wrong ("8 VALANDOS"): fix it there.
+- A picture waits for the title or POV card (`title_span`, `title_time`) when 1.2 s are left, else it isn't shown; never under a phone screen.
+- Half a PNG counts as missing (`visuals._there`), so the word comes instead and she doesn't point at an empty board. What only Blender
+  finds out (a board hidden by something) is still only a warning in the check.
+- Feature tests: "a footprint in grey moon dust" was drawn as a foot, "a green plant with leaves" as a starburst and a clover. Four real drawings:
+  a plant in a flower pot passes (3 of 3 checks of one drawing, 1 of 3 of the other, with the new sentence), an astronaut can't be read small (0 of 12).
+  Now the pot, and a full moon, checked only on a moon cut out of one of those drawings (3 of 3).

@@ -1135,10 +1135,11 @@ def _steps(boxes, fps):
     return steps, max([y - x for x, y in zip(steps, steps[1:])], default=0) + 1 / fps
 
 
-def text_boxes(ep, shots, timing):
+def text_boxes(ep, shots, timing, pictures=None):
     """What the "build" words keep clear of: [(from, to, left, ear top, forehead top, right, chin)] in seconds and shares
     of the frame. Every face Blender measured; the shots of an older render go by their camera (FACE_AT). A picture on
-    cue too (its ear top = its top, so it never counts as a head)."""
+    cue too (its ear top = its top, so it never counts as a head). pictures: a list that gets the pictures alone, one a shot
+    (overlays._off)."""
     import desktop
     import phone
     fps, out, low = timing["fps"], [], low_text_shots(ep, shots, timing)
@@ -1189,6 +1190,9 @@ def text_boxes(ep, shots, timing):
             end = b if t == steps[-1] else min(b, a + t + near)      # (a held last frame: the copy without the keyword)
             out.append((max(a, a + t - near), end, l - dx,
                         min(ears, top) - 1.5 * dy - (0.1 if heads else 0) if head else top - dy, top - dy, r + dx, chin + dy))
+        if pics and pictures is not None:
+            t0, t1, l, _, top, r, chin = zip(*out[-len(pics):])
+            pictures.append((min(t0), max(t1), min(l), min(top), max(r), max(chin), "side" in tm["visual"]))
     return out
 
 
@@ -1247,14 +1251,41 @@ def end_card_y(text, boxes, size, start, total):
     return next((y for y in spots if not any(a < y < b for a, b in busy)), 0.5)
 
 
+def episode_caption_look(ep, cap):
+    """caption_look, and the overlays the episode's kind always has."""
+    import templates
+    cap = caption_look(cap)
+    must = (templates.TEMPLATES.get(ep.get("template") or "") or {}).get("hud_always") or ()   # a kind's own text (Party chaos: the facts)
+    return {**cap, "hud": True, "hud_kinds": {**{k: False for k in HUD_KINDS}, **(cap.get("hud_kinds") or {}),
+                                             **{k: True for k in must}}} if must else cap
+
+
+def title_span(ep, shots, timing, cap):
+    """(from, to) in seconds of the title card, or of the POV card in its place; (0, 0) = none. cap: episode_caption_look."""
+    total = timing["total_frames"] / timing["fps"]
+    if cap.get("hud", True) and any(h.get("kind") == "pov" for s in hud_shots(shots, cap) for h in s.get("hud") or []):
+        return 0.0, min(overlays.POV_SECONDS, total)
+    if not ep.get("title") or sentence_text.is_on(cap) or opens_on_lock(shots):       # (a lock screen: its clock sits there)
+        return 0.0, 0.0
+    secs = max(float(cap.get("title_seconds", 3.0)), 1.0)
+    start = cold_open_at(ep, shots, timing) if cold_open(ep) else 0.0
+    end = secs if cap.get("title_seconds") else max(3.0, timing["shots"][0]["n"] / timing["fps"])
+    return start, min(start + (secs if start else end), total)
+
+
+def title_time(ep, cfg):
+    """title_span before Blender, from the shots' durations."""
+    fps, at, frames = int(ep.get("fps", 24)), 1, []
+    for s in ep["shots"]:
+        frames.append({"f0": at, "n": max(1, round(float(s.get("duration", 2.0)) * fps))})
+        at += frames[-1]["n"]
+    cap = episode_caption_look(ep, S.deep_merge(cfg["captions"], ep.get("captions", {})))
+    return title_span(ep, ep["shots"], {"fps": fps, "total_frames": at - 1, "shots": frames}, cap)
+
+
 def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
     """stickers: [(WORD, seconds)] comic sound words (overlays.sound_stickers); the shots' "hud" overlays too."""
-    cap = caption_look(cap)
-    import templates
-    must = (templates.TEMPLATES.get(ep.get("template") or "") or {}).get("hud_always") or ()   # a kind's own text (Party chaos: the facts)
-    if must:
-        cap = {**cap, "hud": True, "hud_kinds": {**{k: False for k in HUD_KINDS}, **(cap.get("hud_kinds") or {}),
-                                                **{k: True for k in must}}}
+    cap = episode_caption_look(ep, cap)
     build = sentence_text.is_on(cap)
     if build:
         stickers = ()                                        # no comic sound words beside whole sentences
@@ -1297,20 +1328,13 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
     lines += desktop.ass_lines(desk_spans(ep, shots, timing), res[0], res[1], font)   # under everything else
     lines += phone_lines(ep, shots, timing, res, font)                                  # phone screens + her texts
     total = timing["total_frames"] / fps
-    title_end = 0.0
+    start, title_end = title_span(ep, shots, timing, cap)
     pov = cap.get("hud", True) and any(h.get("kind") == "pov" for s in hud_shots(shots, cap) for h in s.get("hud") or [])
-    if pov:                                    # a POV card takes the title's place at the top
-        title_end = min(overlays.POV_SECONDS, timing["total_frames"] / fps)
-    elif ep.get("title") and not build and not opens_on_lock(shots):   # (a lock screen: its clock sits there)
-        first = timing["shots"][0]
-        end = max(float(cap.get("title_seconds", 3.0)), 1.0) if cap.get("title_seconds") else max(3.0, first["n"] / fps)
-        start = cold_open_at(ep, shots, timing) if cold_open(ep) else 0.0
-        end = start + (max(float(cap.get("title_seconds", 3.0)), 1.0) if start else end)
-        title_end = min(end, total)
+    if title_end and not pov:                  # (a POV card takes the title's place at the top)
         words = ass_text(up(ep["title"])).split()
         half = (len(words) + 1) // 2           # second half of the title in the second colour
         text = " ".join(words[:half]) + f"\\N{{\\c{tcol2}&}}" + " ".join(words[half:])
-        lines.append(f"Dialogue: 1,{ass_time(start)},{ass_time(min(end, total))},Title,,0,0,0,,{fx}{text}")
+        lines.append(f"Dialogue: 1,{ass_time(start)},{ass_time(title_end)},Title,,0,0,0,,{fx}{text}")
     clean = cap.get("clean_punct", True)                # no commas / dashes in the captions
     cw = lambda line: [cap_word(w, clean) for w in ass_text(up(line)).split()]
     cyc = [ass_color(c) for c in (cap.get("cycle") or []) if c]   # word colours, in order through the video
@@ -1453,6 +1477,8 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
                   if on_screen[k] or any(h.get("kind") == "dialog" for h in s.get("hud") or [])
                   or any(t < (tm["f0"] - 1 + tm["n"]) / fps and t + phone.BANNER_S > (tm["f0"] - 1) / fps
                          for t in banners)}
+        pictures = []
+        faces = text_boxes(ep, hud, timing, pictures)
         lines += overlays.events(hud, timing, res,
                                  total, stop,
                                  stickers if cap.get("stickers", True) else (), AUDIO_LEAD,
@@ -1460,7 +1486,7 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
                                  header_colors=(cap.get("title_color") or "#f0f0f0",
                                                 cap.get("title_color2") or "#f0e060"),
                                  text_low=text_low, no_tag=no_tag, font=font,
-                                 faces=text_boxes(ep, hud, timing) if build else ())
+                                 faces=faces if build else (), pictures=pictures)
     calls = [sp for sp in phone.spans(shots, timing["shots"], fps) if sp["screen"] == "call"]
     if brand.get("watermark"):
         for sp in calls:                       # (in a corner its End call button covered the name)
@@ -2821,9 +2847,9 @@ def measured(tm):
     return {h: tm[h] for h in ("head", "face", "land", "visual") if h in tm}
 
 
-def make_visuals(ep, ep_path=None, log=print):
+def make_visuals(ep, ep_path=None, log=print, title=(0, 0)):
     """Pictures on cue (visuals.py): drawn or found again, and when each is seen. A found file goes back into the episode at
-    ep_path (None = don't), with the kind it turned out to be, so the next render and the editor have it."""
+    ep_path (None = don't), with the kind it turned out to be, so the next render and the editor have it. title: title_time."""
     shots = ep["shots"]
     for s in shots:
         s.pop("visual_on", None)
@@ -2847,9 +2873,9 @@ def make_visuals(ep, ep_path=None, log=print):
             places[sid] = sub.get("set_recipe")
         return places[sid]
     try:
-        on = visuals.surfaces(ep, recipe_of, log)
+        on = visuals.surfaces(ep, recipe_of, log, title)
         visuals.prepare(ep, log, on)
-        visuals.set_times(shots, on)
+        visuals.set_times(shots, on, title, log)
         visuals.film(shots)
         if not multi:
             visuals.stand_by(ep, shots)
@@ -3123,7 +3149,8 @@ def voice_for(ep, cfg, shot):
 
 def translation_units(ep, cfg):
     """What gets translated: [(english text, [shot indexes])] for the spoken lines (a line split into beats is one
-    unit), plus the title and the end card text (no shots)."""
+    unit), plus the words on the pictures on cue, the title and the end card text (no shots)."""
+    import visuals
     units, seen = [], set()
     for i, s in enumerate(ep["shots"]):
         if not s.get("line") or i in seen:
@@ -3135,6 +3162,8 @@ def translation_units(ep, cfg):
         units.append((" ".join(ep["shots"][j]["line"] for j in idx), idx))
     branding = S.deep_merge(cfg["branding"], ep.get("branding", {}))
     units += [(t, []) for t in (ep.get("title"), branding.get("end_text")) if t]
+    have = {t for t, _ in units}
+    units += [(t, []) for t in dict.fromkeys(t for s in ep["shots"] for t in visuals.texts(s.get("visual"))) if t not in have]
     return units
 
 
@@ -3168,9 +3197,17 @@ def translate_episode(ep, cfg, lang, log=print):
     are cached in build/translations.json, so a re-render says exactly the same words."""
     import catalog
     L = catalog.LANGUAGES[lang]
+    import visuals
     all_units = translation_units(ep, cfg)
+    extra = {t for s in ep["shots"] for t in visuals.texts(s.get("visual"))}
     try:
-        mem = translations_for(ep, cfg, lang, [t for t, _ in all_units], log)
+        try:
+            mem = translations_for(ep, cfg, lang, [t for t, _ in all_units], log)
+        except Exception:
+            if not extra:
+                raise
+            needed = translation_units({**ep, "shots": [{k: v for k, v in s.items() if k != "visual"} for s in ep["shots"]]}, cfg)
+            mem = translations_for(ep, cfg, lang, [t for t, _ in needed], log)      # a picture's word never stops the video
     except Exception as exc:
         sys.exit(f"Can't make the video in {L['name']}: translating needs Ollama ({exc.__class__.__name__}: "
                  f"{str(exc)[:160]}). Start Ollama, or set the language to English.")
@@ -3185,6 +3222,13 @@ def translate_episode(ep, cfg, lang, log=print):
             ep["shots"][j]["line_src"] = ep["shots"][j]["line"]
             ep["shots"][j]["line"] = " ".join(words[at:at + max(1, n)]) if at < len(words) else ""
             at += max(1, n)
+    for a, b, _ in visuals.lines(ep["shots"]):
+        visual = ep["shots"][a].get("visual")
+        if visuals.texts(visual):
+            ep["shots"][a]["visual"] = visuals.translated(visual, mem, " ".join(s.get("line") or "" for s in ep["shots"][a:b]))
+            if not ep["shots"][a]["visual"]:
+                del ep["shots"][a]["visual"]
+                log(f"  [pictures] shot {a + 1}: its words have no translation, so it isn't shown")
     if ep.get("title"):
         ep["title"] = mem[ep["title"]]
     if branding.get("end_text"):
@@ -3440,7 +3484,8 @@ def main():
         shot["duration"] = max(float(shot.get("duration", 2.0)), AUDIO_LEAD + talk + TAIL_PAD) + intro + outro + extra
     share_mouth(ep["shots"], wavs, groups)
     hold_falls(ep["shots"])
-    make_visuals(ep, None if args.preview or args.no_keyword or args.no_render or args.redo_shots else args.episode)
+    make_visuals(ep, None if args.preview or args.no_keyword or args.no_render or args.redo_shots else args.episode,
+                 title=title_time(ep, cfg))
     ep["audio_lead"] = AUDIO_LEAD
     wavs += [(f"r{i}", w) for i, (w, _) in sorted(react.items())]       # her reactions go into the voice mix
     resolved = build / "resolved.json"
