@@ -123,7 +123,7 @@ async function assetsImported(box, cached = false) {
         <span class="pill ok">${esc(p.license || "")}</span><button class="danger" data-imp-pack="${esc(p.id)}">Remove pack</button></div>`).join("")}
     </details>` : '<p class="muted" style="margin-top:12px">No imported packs yet. Packs on disk but not listed? <button id="imp-rebuild">🛠 Rebuild the list from the pack folders</button></p>'}`;
 
-  const redraw = () => assetsImported(box);
+  const redraw = () => (box.isConnected ? assetsImported(box) : undefined);      // (not when its page was left)
   bindPager("imported", () => assetsImported(box, true), box);
   $("#ip-go").onclick = () => $("#ip-file").click();
   $("#ip-file").onchange = guard(async () => {
@@ -136,7 +136,7 @@ async function assetsImported(box, cached = false) {
     watchJob(job, $("#ip-job"), async (j) => {
       if (j.status !== "done") return toast("Import failed - see the log", true);
       toast("Pack imported ✓");
-      await pageAssets("imported");
+      if (assetsOpen("imported")) await pageAssets();
     });
   });
   if ($("#imp-rebuild")) $("#imp-rebuild").onclick = guard(async () => {

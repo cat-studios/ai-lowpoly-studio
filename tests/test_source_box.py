@@ -366,12 +366,38 @@ class Box(unittest.TestCase):
             return asked.map((a) => a[0]).filter((u) => /stop|factcheck/.test(u));""")
         self.assertEqual(calls, ["/api/factcheck", "/api/jobs/job1/stop", "/api/factcheck"])
 
-    def test_a_late_save_leaves_the_page_that_is_open_now_alone(self):
+    def editor(self):                # editorPage's own save
         page = (ROOT / "web/js/videos.js").read_text(encoding="utf-8")
-        save = page[page.index("  const save = async () => {"):page.index("  const savedOld = ")]          # editorPage's own
+        return "let known = null; const castChoice = {}; " + page[page.index("  const cleanEp = "):page.index("  const savedOld = ")]
+
+    def test_a_video_changed_elsewhere_is_asked_about(self):
+        for pick, forced, err in (("mine", [False, True], None), ("other", [False], "the other version"), (None, [False], "Not saved")):
+            sent, why, opened, dirty = js(f"""
+                let id = "v", opened = 0, UNSAVED = () => true; const ep = {{ title: "T", shots: [{{ line: "a", _k: 3, _tl: {{}} }}] }}, root = {{ isConnected: true }};
+                const SP = {{ settled: async () => {{}}, typed: () => [] }}, VZ = {{ settle() {{}} }}, openModal = async () => {json.dumps(pick)}, pageCreate = async () => {{ opened++; }};
+                say["/api/episodes/v/apply"] = (b) => {{ if (!b.force) throw Object.assign(new Error("x"), {{ status: 409 }}); return {{ base: b.episode }}; }};
+                {self.editor()}
+                ep.title = "U"; let why = null;
+                await save().catch((e) => {{ why = e.message; }});
+                return [asked.map((a) => a[1]), why, opened, stateNow() !== saved];""")
+            self.assertEqual([bool(b.get("force")) for b in sent], forced)
+            self.assertEqual(sent[0]["episode"], {"title": "U", "shots": [{"line": "a"}]})
+            self.assertEqual((why is None, opened, dirty), (err is None, int(pick == "other"), pick != "mine"))
+            self.assertIn(err or "", why or "")
+
+    def test_what_differs_in_the_settings(self):
+        page = (ROOT / "web/js/core.js").read_text(encoding="utf-8")
+        fn = page[page.index("function changesOf("):page.index("/* ------------------------------------------------------------------ jobs */")]
+        old = {"a": {"b": 1, "c": [1, 2], "d": {"e": ""}}, "voice": {"engine": "edge", "name": "x"}, "l": [1]}
+        new = {"a": {"b": 1, "c": [2], "d": {"e": "k", "f": {"g": True}}}, "voice": {"engine": "local"}, "l": []}
+        self.assertEqual(js(f"{fn} return [changesOf({json.dumps(old)}, {json.dumps(new)}), changesOf({json.dumps(old)}, {json.dumps(old)})];"),
+                         [{"a": {"c": [2], "d": {"e": "k", "f": {"g": True}}}, "voice": {"engine": "local", "name": None}, "l": []}, {}])
+
+    def test_a_late_save_leaves_the_page_that_is_open_now_alone(self):
+        save = self.editor()
         for here in (True, False):
             put, went, kept = js(f"""
-                let id = ""; const ep = {{ title: "T", shots: [] }}, root = {{}}, SP = {{ settled: async () => {{}} }}, VZ = {{ settle() {{}} }}, went = [], kept = [];
+                let id = ""; const ep = {{ title: "T", shots: [] }}, root = {{}}, SP = {{ settled: async () => {{}}, typed: () => [] }}, VZ = {{ settle() {{}} }}, went = [], kept = [];
                 const episodeId = () => "new_id", history = {{ replaceState: (a, b, url) => went.push(url) }};
                 const document = {{ body: {{ contains: () => {json.dumps(here)} }} }}, localStorage = {{ setItem: (k, v) => kept.push(v) }};
                 {save}

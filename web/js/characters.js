@@ -93,7 +93,7 @@ function drawCharacter(info) {
     await save();
     const job = await api("POST", `/api/characters/${p.id}/say`, { text: $("#c-say").value });
     watchJob(job, $("#c-voice-job"), (j) => {
-      if (j.status === "done") $("#c-voice-job").insertAdjacentHTML("beforeend", `<audio controls autoplay src="${esc(j.result.audio)}" style="width:100%;margin-top:8px"></audio>`);
+      if (j.status === "done") $("#c-voice-job")?.insertAdjacentHTML("beforeend", `<audio controls autoplay src="${esc(j.result.audio)}" style="width:100%;margin-top:8px"></audio>`);
     });
   });
   $("#c-vrm").onchange = guard(async (e) => {
@@ -102,7 +102,7 @@ function drawCharacter(info) {
     toast(`Uploading ${f.name}…`);
     const job = await api("POST", `/api/characters/${p.id}/model`, undefined, { body: f, headers: { "X-Filename": encodeURIComponent(f.name) } });
     watchJob(job, $("#c-import"), (j) => {
-      if (j.status === "done") { toast("Model imported"); pageCharacters(); } else toast("Import failed - see the log", true);
+      if (j.status === "done") { toast("Model imported"); redrawOpen("characters"); } else toast("Import failed - see the log", true);
     });
   });
 }
@@ -113,7 +113,7 @@ document.addEventListener("click", guard(async (e) => {
   if (!b) return;
   const job = await api("POST", `/api/characters/${b.dataset.charPreview}/preview`);
   watchJob(job, $("#char-prev-job"), (j) => {
-    if (j.status === "done") { toast("Preview ready ✓"); pageCharacters(); }
+    if (j.status === "done") { toast("Preview ready ✓"); redrawOpen("characters"); }
     else toast("Preview failed - see the log", true);
   });
 }));
