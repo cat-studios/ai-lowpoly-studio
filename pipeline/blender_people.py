@@ -63,7 +63,7 @@ class Turn:
         self.n = self.frames
 
     def step(self, want, fresh=False, settled=False):
-        """settled: nobody saw them turn (they come on, a hug or a fall ended with its shot) - they stand there already."""
+        """settled: nobody saw them turn (they come on, a fall ended with its shot) - they stand there already."""
         if self.yaw is None or settled:
             self.off = 0.0
         elif fresh:

@@ -794,7 +794,7 @@ PLACES.update({
     # the script's pictures come on its screen (visuals.surface_of); she stands on the stage, the aisle is the lens's
     "r_theatre_stage": dict(
         name="Theatre Stage", indoor=True, floor="planks", light="stage", ambience="amb_room", lamps="", fixed_colours=True,
-        footlights=0.4, stage_lights=STAGE_LIGHTS, words="auditorium keynote presentation speech slideshow conference recital",
+        footlights=0.4, stage_lights=STAGE_LIGHTS, words="auditorium keynote presentation speech slideshow recital",
         description="A keynote in an old auditorium: one huge display over the boards, velvet drapes and footlights.",
         palette=dict(floor=["#b07a4e", "#a06c44"], wall="#4a1c2a", trim="#6e4a2e", accent="#c8303a",
                      fog="#1c1018", light="#ffe9a8"),
