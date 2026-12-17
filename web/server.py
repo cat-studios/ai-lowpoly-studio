@@ -7,13 +7,17 @@ Standard library only. Long tasks (renders, model imports, voice tests) run one 
 background job queue; the page polls their logs.
 """
 import contextlib
+import functools
 import importlib
+import ipaddress
 import json
 import mimetypes
 import os
 import random
 import re
+import secrets
 import shutil
+import socket
 import subprocess
 import sys
 import threading
@@ -598,8 +602,87 @@ def current_pin():
     return os.environ.get("LOWPOLY_PIN") or (S.load_settings().get("server") or {}).get("pin", "")
 
 
+SECRET_FILE = ROOT / "config" / "cookie.key"      # made once, gitignored: without it a login cookie can't be worked out
+_SECRET, _PIN_LOCK = [], threading.Lock()
+
+
+def cookie_secret():
+    with _PIN_LOCK:
+        if not _SECRET:
+            try:
+                key = SECRET_FILE.read_bytes() if SECRET_FILE.exists() else b""
+                if len(key) < 32:
+                    key = secrets.token_bytes(32)
+                    SECRET_FILE.write_bytes(key)
+            except OSError:                       # can't be read or kept: good until the next start
+                key = secrets.token_bytes(32)
+            _SECRET.append(key)
+        return _SECRET[0]
+
+
 def pin_token(pin):
-    return hashlib.sha256(f"lowpoly:{pin}".encode()).hexdigest()[:32]
+    """The login cookie: another PIN = log in again."""
+    return hmac.new(cookie_secret(), f"lowpoly:{pin}".encode(), "sha256").hexdigest()
+
+
+def same(a, b):
+    return hmac.compare_digest(str(a).encode("utf-8", "replace"), str(b).encode("utf-8", "replace"))
+
+
+# Wrong PINs and cookies of one device, counted together: {ip: {fingerprint: when}}. The same wrong value counts once,
+# so an open page that keeps sending its old cookie locks nobody out. A good cookie and this PC never come here.
+GUESSES, MAX_GUESSES, GUESS_TIME = {}, 10, 600
+
+
+def guessed(ip, value):
+    """Notes a try before it's compared (many at once get no extra ones) -> False when this device has none left."""
+    now, mark = time.time(), hashlib.sha256(value.encode("utf-8", "replace")).digest()
+    with _PIN_LOCK:
+        for who in list(GUESSES):
+            GUESSES[who] = {k: t for k, t in GUESSES[who].items() if now - t < GUESS_TIME}
+            if not GUESSES[who]:
+                del GUESSES[who]
+        mine = GUESSES.setdefault(ip, {})
+        if mark not in mine and len(mine) < MAX_GUESSES:
+            mine[mark] = now
+        return mark in mine
+
+
+def host_name(host):
+    """"[::1]:8765" -> "::1"; None = not a host."""
+    try:
+        return (urlparse("//" + host).hostname or "").rstrip(".")
+    except ValueError:
+        return None
+
+
+def is_ip(name):
+    try:
+        return ipaddress.ip_address(name)
+    except ValueError:
+        return None
+
+
+def local_host(host):
+    """Was the studio asked for as this PC itself? (No Host at all: a script, never a browser.)"""
+    name = host_name(host)
+    ip = is_ip(name)
+    return ip.is_loopback if ip else name in ("", "localhost") or bool(name) and name.endswith(".localhost")
+
+
+@functools.lru_cache(1)
+def full_name():
+    return socket.getfqdn().lower()
+
+
+HOME_NAMES = (".localhost", ".local", ".lan", ".home", ".home.arpa", ".internal", ".ts.net")
+
+
+def known_host(host):
+    """A name only this PC or your own network can have. Any other site could point its own name at this PC and then
+    read everything here as "the same site" (DNS rebinding)."""
+    name = host_name(host)
+    return name is not None and bool("." not in name or is_ip(name) or name.endswith(HOME_NAMES) or name == full_name())
 
 
 LOGIN_PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8">
@@ -636,32 +719,54 @@ class Handler(BaseHTTPRequestHandler):
     server_version = "LowPolyStudio/1.0"
 
     def authorised(self, path):
-        pin = current_pin()
-        if not pin or self.client_address[0] in ("127.0.0.1", "::1"):
+        pin, ip = current_pin(), self.client_address[0]
+        if not pin or ip in ("127.0.0.1", "::1") and local_host(self.headers.get("Host") or ""):
             return True                       # no PIN set, or it's this PC itself
         if path.startswith(PUBLIC_PATHS):
             return True
         cookies = dict(c.strip().split("=", 1) for c in (self.headers.get("Cookie") or "").split(";") if "=" in c)
-        return hmac.compare_digest(cookies.get("lp_auth", ""), pin_token(pin))
+        given = cookies.get("lp_auth", "")
+        if same(given, pin_token(pin)):
+            return True
+        if given:
+            guessed(ip, given)
+        return False
+
+    def refused(self, method, path):
+        """Why this request isn't answered at all ("" = it is): a made-up host name while there's no PIN, or another
+        site's page trying to change something. Scripts (no Origin) and opening a page or a picture are fine."""
+        host = self.headers.get("Host") or ""
+        if not current_pin() and not known_host(host) and not path.startswith(PUBLIC_PATHS):
+            return ("The studio doesn't know this address. Open it by its IP address, or set a PIN "
+                    "(Settings -> Phone & network).")
+        if method == "GET":
+            return ""
+        site, origin = self.headers.get("Sec-Fetch-Site"), self.headers.get("Origin")
+        ours = site in ("same-origin", "none") if site else not origin or origin.split("://")[-1].lower() == host.lower()
+        return "" if ours else "Another website asked for this, so the studio didn't do it."
 
     def login(self, method):
         if method == "POST":
-            n = int(self.headers.get("Content-Length") or 0)
+            n = max(0, min(4096, int(self.headers.get("Content-Length") or 0)))
             from urllib.parse import parse_qs
             given = parse_qs(self.rfile.read(n).decode("utf-8", "ignore")).get("pin", [""])[0]
-            if given and hmac.compare_digest(given, current_pin()):
+            full = not guessed(self.client_address[0], given)
+            if given and not full and same(given, current_pin()):
+                with _PIN_LOCK:
+                    GUESSES.pop(self.client_address[0], None)
                 self.send_response(303)
                 self.send_header("Location", "/")
                 self.send_header("Set-Cookie", f"lp_auth={pin_token(given)}; Path=/; Max-Age=31536000; "
                                                "HttpOnly; SameSite=Lax")
                 self.end_headers()
                 return
-            time.sleep(1.0)                   # slow down guessing
-            msg = '<p class="err">Wrong PIN</p>'
+            if not full:
+                time.sleep(1.0)               # slow down guessing
+            msg = ('<p class="err">Too many wrong tries - wait 10 minutes</p>' if full else '<p class="err">Wrong PIN</p>')
         else:
-            msg = ""
+            msg, full = "", False
         body = LOGIN_PAGE.replace("{msg}", msg).encode()
-        self.send_response(200)
+        self.send_response(429 if full else 200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
@@ -761,6 +866,10 @@ class Handler(BaseHTTPRequestHandler):
         path = unquote(urlparse(self.path).path)
         self._t0, self._logbody, self._raw_body = time.time(), "", None
         logs.set_request(self.client_address[0], method, path)
+        no = self.refused(method, path)
+        if no:
+            self.rfile.read(max(0, min(1 << 16, int(self.headers.get("Content-Length") or 0))))    # (else the answer gets lost)
+            return self.fail(no, 403)
         if counts_as_use(path, self.headers):
             ACTIVITY["at"] = time.time()                  # someone is using the studio (polling and its own jobs don't count)
         if method != "GET" and "json" in (self.headers.get("Content-Type") or "") and path != "/login":
@@ -1091,14 +1200,12 @@ class StudioServer(ThreadingHTTPServer):
         allow_reuse_address = False
 
         def server_bind(self):
-            import socket
             if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
                 self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
             super().server_bind()
 
 
 def lan_addresses():
-    import socket
     ips = set()
     try:     # the address used to reach the internet = the one other devices on the LAN can reach
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
