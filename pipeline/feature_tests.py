@@ -17,7 +17,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import sentence_text  # noqa: E402
 import settings as S  # noqa: E402
+import visuals  # noqa: E402
 from batch import call  # noqa: E402
 
 CO = "{co}"        # replaced by one of your other characters (tests that need a co-star are skipped without one)
@@ -204,6 +206,59 @@ TESTS = {
                   "{her}, did you just sneeze on me?\n"
                   "Tiny: Maybe.\n"
                   "I'm never sitting next to you again."},
+    # round 4 (2026-12-17): pictures on cue. visuals = {the script's line, from 1: its shot's `visual`}
+    "pictures": {
+        "title": "The sea is stranger than you think", "template": "what_if", "set": "r_kitchen",
+        "look": "beside her, each as she says its word and never over a face: 71 % counting up, a drawn whale, a seahorse cut "
+                "out, the words NO BONES, two bars (8 and 5), a plant with a red X. A drawing that failed = its word instead",
+        "script": "The sea is stranger than you think.\n"
+                  "Water covers about 71 percent of our planet.\n"
+                  "A blue whale is the biggest animal that ever lived.\n"
+                  "With seahorses, the dads carry the babies.\n"
+                  "And a shark has no bones at all.\n"
+                  "An octopus has eight arms and most starfish have five.\n"
+                  "Sea sponges are not plants, they are animals.\n"
+                  "So which one surprised you most?",
+        "visuals": {
+            2: {"kind": "number", "word": "71", "where": "float", "value": 71, "unit": "percent", "count": True},
+            3: {"kind": "picture", "word": "whale", "where": "float", "subject": "a blue whale swimming in the sea"},
+            4: {"kind": "icon", "word": "seahorses", "where": "float", "subject": "a yellow seahorse"},
+            5: {"kind": "words", "word": "bones", "where": "float", "text": "no bones"},
+            6: {"kind": "bars", "word": "eight", "where": "float",
+                "bars": [{"label": "octopus", "value": 8}, {"label": "starfish", "value": 5}]},
+            7: {"kind": "icon", "word": "plants", "where": "float", "subject": "a green plant with leaves", "cross": True}}},
+    "board": {
+        "title": "Spiders in two minutes", "template": "what_if", "set": "r_classroom",
+        "look": "all of it on the blackboard, wiped clean first, in chalk: INSECT with a red X, two bars (6 and 8), a web, 50000 "
+                "counting up, HARMLESS. She stands beside the board and points, both are in the picture",
+        "script": "Okay class, today it is all about spiders.\n"
+                  "[waist] A spider is not an insect, it is an arachnid.\n"
+                  "[waist] Insects have six legs and spiders have eight.\n"
+                  "[waist] Many of them build a web from silk.\n"
+                  "[waist] We know more than 50,000 kinds of them.\n"
+                  "[waist] Nearly all of them are harmless to people.\n"
+                  "Class is over, be nice to the next one.",
+        "visuals": {
+            2: {"kind": "words", "word": "insect", "where": "surface", "text": "insect", "cross": True},
+            3: {"kind": "bars", "word": "six", "where": "surface",
+                "bars": [{"label": "insects", "value": 6}, {"label": "spiders", "value": 8}]},
+            4: {"kind": "icon", "word": "web", "where": "surface", "subject": "a round spider web"},
+            5: {"kind": "number", "word": "50,000", "where": "surface", "value": 50000, "unit": "kinds", "count": True},
+            6: {"kind": "words", "word": "harmless", "where": "surface", "text": "harmless"}}},
+    "stage": {
+        "title": "The moon is leaving us", "template": "what_if", "set": "r_theatre_stage", "sentences": True,
+        "look": "on the big screen behind her: 4 centimetres, a footprint, GOODBYE; she stands under it and points. Big sentence "
+                "text: only the lines without a picture have one big word",
+        "script": "The moon is slowly leaving us.\n"
+                  "[waist] Every year it drifts almost 4 centimetres away.\n"
+                  "That is about as fast as your fingernails grow.\n"
+                  "[waist] People left footprints up there, and they are still there.\n"
+                  "There is no wind that could blow them away.\n"
+                  "[waist] So look up tonight and say goodbye.",
+        "visuals": {
+            2: {"kind": "number", "word": "4", "where": "surface", "value": 4, "unit": "centimetres", "count": True},
+            4: {"kind": "picture", "word": "footprints", "where": "surface", "subject": "a footprint in grey moon dust"},
+            6: {"kind": "words", "word": "goodbye", "where": "surface", "text": "goodbye"}}},
 }
 
 
@@ -229,6 +284,8 @@ def test_captions(t):
     style = templates.TEMPLATES.get(t.get("template") or "", {}).get("caption_style")
     if style:
         cap["style"] = style
+    if t.get("sentences"):                  # Big sentence text
+        cap["style"] = sentence_text.STYLE
     return cap
 
 
@@ -254,6 +311,9 @@ def make(name, t, base, active, co, render=True):
         "script": script, "set": t["set"], "start": "front", "cast": {}, "co_stars": co_stars, "beat_words": 4,
         "beat_sets": [], "cast_ai": False, "scene_ai": False, "character": "", "title": t["title"],
         "scene_policy": "reuse", "template": t["template"]})
+    for n, (first, _, _) in enumerate(visuals.lines(d["shots"]), 1):
+        if n in t.get("visuals", {}):
+            d["shots"][first]["visual"] = t["visuals"][n]
     taken = {e["id"] for e in call(base, "GET", "/api/episodes")}      # never over an earlier one: you may have made it yours
     eid = base_id = f"zz_test_{name}"
     n = 1
