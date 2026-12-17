@@ -100,6 +100,11 @@ class Text(Base):
         self.assertTrue(source.MAX_TEXT - 301 <= len(text) <= source.MAX_TEXT)
         self.assertEqual(set(text.split("\n")), {para})
 
+    def test_it_tells_when_it_cut(self):
+        for given, cut in (("word " * 9000, True), ("word " * 3999 + "end." + "[3]" * 10, False), ("word" + " " * 200_000 + "two three", True),
+                           ("Cats sleep a lot.", False)):
+            self.assertIs(source.read(given).get("cut", False), cut)
+
     def test_a_title_over_one_endless_paragraph_keeps_the_paragraph(self):
         text = source.read("Cats\n" + "word " * 9000)["text"]
         self.assertTrue(source.MAX_TEXT - 10 < len(text) <= source.MAX_TEXT)

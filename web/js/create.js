@@ -97,7 +97,7 @@ function scriptPanel(o) {
   const setTitle = (t) => { ep.title = t; if (titleBox()) titleBox().value = t; };
 
   // 📎 ep.source = {url, title, text, how}. how: "new" = yours, the script isn't written from it yet; "old" = the script was
-  // written from an earlier one (no text: that one was removed); "found" = Wikipedia, found by the writer, never in the box;
+  // written from an earlier one (no text: that one was removed); "found" = a page the studio found (Wikipedia, an idea's), never in the box;
   // none = yours, the script is written from it. null = the script was written without a source.
   const str = (v) => (typeof v === "string" ? v : "");         // (a hand-edited file may hold anything)
   const source = () => (typeof ep.source?.text === "string" ? { ...ep.source, url: str(ep.source.url), title: str(ep.source.title) } : null);
@@ -119,11 +119,14 @@ function scriptPanel(o) {
     if (S.reading) return `<p class="muted small">${/\s/.test(S.read) ? "Reading your text…" : "Reading the page…"}</p>`;
     if (S.readError) return `<p class="small"><span class="warn-text">✗ ${esc(S.readError)}</span> ${x}</p>`;
     let line = S.readNote && `<p class="muted small">${esc(S.readNote)}</p>`;
-    if (s?.how === "found") line = `<p class="small">✓ The script is based on ${webLink(s.url, `Wikipedia: ${s.title}`) || "Wikipedia"} ${see}</p>`;
-    else if (s?.text) {
-      let host = "";
-      try { host = new URL(s.url).hostname.replace(/^www\./, ""); } catch { /* pasted text */ }
-      const name = !s.url ? "your text" : s.title ? `“${s.title}” (${host})` : host;
+    let host = "";
+    try { host = new URL(s.url).hostname.replace(/^www\./, ""); } catch { /* pasted text */ }
+    const page = s?.title ? `“${s.title}” (${host})` : host;
+    if (s?.how === "found") {
+      const label = /(^|\.)wikipedia\.org$/.test(host) ? `Wikipedia: ${s.title}` : page;
+      line = `<p class="small">✓ The script is based on ${webLink(s.url, label) || "a page"} ${see}</p>`;
+    } else if (s?.text) {
+      const name = s.url ? page : "your text";
       line = `<p class="small">✓ ${s.how || !script ? "Read:" : "The script is based on"} ${esc(name)} ${see} ${x}</p>`;
       if (S.cut) line += '<p class="muted small">This text is very long, so only the first part is used.</p>';
     } else if (ep.source === null && script) line += '<p class="muted small">No source: told as a story</p>';
@@ -151,10 +154,10 @@ function scriptPanel(o) {
           if (S.reading !== run) return;
           S.reading = null;
           if (!r.error) {
-            const w = S.wrote, idea = S.read === S.ideaUrl ? { idea: true } : {}, end = (t) => t.replace(/[^\p{L}\p{N}]/gu, "").slice(-40);
-            S.cut = !r.url && given.length > 20000 && end(given) !== end(r.text);          // (source.MAX_TEXT)
+            const { cut, ...src } = r, w = S.wrote, idea = S.read === S.ideaUrl ? { idea: true } : {};
+            S.cut = !!cut;                                        // (only said here, never saved)
             if (source() && w && r.url === w.url && (r.url || r.text === w.text)) { const { how, ...same } = w; setSource(same); }      // back to the script's own
-            else setSource({ ...r, ...idea, how: source() ? "old" : "new" });
+            else setSource({ ...src, ...idea, how: source() ? "old" : "new" });
           }
           else if (S.read !== S.ideaUrl) S.readError = r.error;
           else { S.given = S.read = ""; S.readNote = "The idea's own page couldn't be read, so it isn't used."; }
@@ -282,7 +285,7 @@ function scriptPanel(o) {
     const off = () => show({ status: "off" });
     try {
       const job = await api("POST", "/api/factcheck", { fix: true, episode: { title: ep.title, template: ep.template, script: ep.script,
-        source: ep.source, shots: ep.shots.map(({ line, line_src }) => ({ line, line_src })) } });
+        source: source(), shots: ep.shots.map(({ line, line_src }) => ({ line, line_src })) } });
       if (S.check !== run) return stopAuto(job);            // directed again meanwhile
       S.autoJob = job;
       const over = () => { if (S.autoJob === job) S.autoJob = null; };

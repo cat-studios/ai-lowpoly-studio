@@ -1,6 +1,8 @@
 """The box "What is this based on?" on the Create page (web/js/create.js scriptPanel, run in Node; skipped without it) and the
 fact check of shots that aren't saved (/api/factcheck).
 python -m unittest discover tests"""
+import contextlib
+import io
 import json
 import shutil
 import subprocess
@@ -106,6 +108,15 @@ class Box(unittest.TestCase):
         self.assertIsNone(sent)
         self.assertIsNone(none[0])
         self.assertIn("No source: told as a story", none[1])
+
+    def test_a_page_the_studio_found_is_named_after_its_site(self):
+        wiki, nasa, fake, untitled = js("""
+            const pages = [["https://en.wikipedia.org/wiki/Cat", "Cat"], ["https://www.nasa.gov/moon", "Moon"], ["https://notwikipedia.org/a", "Cat"], ["https://a.b/1", ""]];
+            return pages.map(([url, title]) => panel({ script: "Hi", source: { url, title, text: "Words.", how: "found" } }).html());""")
+        self.assertIn(">Wikipedia: Cat ↗</a>", wiki)
+        self.assertIn('href="https://www.nasa.gov/moon" target="_blank" rel="noopener">“Moon” (nasa.gov) ↗</a>', nasa)
+        self.assertIn(">“Cat” (notwikipedia.org) ↗</a>", fake)
+        self.assertIn(">a.b ↗</a>", untitled)
 
     def test_an_idea_brings_its_page(self):
         got = js("""
@@ -221,17 +232,51 @@ class Box(unittest.TestCase):
         self.assertEqual(got, ["https://a.b/2", "https://a.b/2"])
 
     def test_a_long_text_says_it_was_cut(self):
-        long, fits, page = js("""
-            const real = say["/api/ai/source"]; say["/api/ai/source"] = (b) => { const r = real(b); return { ...r, text: r.text.slice(0, 20000) }; };
-            const out = [], words = Array.from({ length: 5000 }, (_, i) => "word" + i).join(" ");
-            for (const t of [words, words.slice(0, 19000) + " ".repeat(2000), "https://a.b/1"]) { const x = panel(); await x.type(t); out.push(x.html().includes("only the first part is used")); }
+        import source
+        texts = ["word " * 5000, "word " * 3999 + "end." + "[3]" * 10, "Short words here."]
+        say = {t.strip(): source.read(t) for t in texts}
+        got = js(f"""
+            const say2 = {json.dumps(say)}, out = []; say["/api/ai/source"] = (b) => say2[b.given.trim()];
+            for (const t of Object.keys(say2)) {{ const x = panel(); await x.type(t); out.push([x.html().includes("only the first part is used"), Object.keys(x.ep.source)]); }}
             return out;""")
-        self.assertEqual((long, fits, page), (True, False, False))
+        self.assertEqual([cut for cut, _ in got], [True, False, False])
+        for _, keys in got:
+            self.assertEqual(keys, ["url", "title", "text", "how"])       # (saved with the video)
 
     def test_a_hand_edited_source(self):
         html = js("""return panel({ source: { url: { a: 1 }, title: ["x"], text: "Words." }, script: "a" }).html();""")
         self.assertNotIn("[object", html)
         self.assertIn("based on your text", html)
+
+    def test_the_automatic_check_sends_a_clean_source(self):
+        sent = js(self.CHECKED + """
+            say["/api/factcheck"] = result("wikipedia", "", "supported");
+            for (const source of ["https://x", ["x"], { url: 5, title: ["x"], text: "Words." }]) {
+              await panel({ script: "Old.", template: "quick_facts", source }).press("direct"); await tick();
+            }
+            return asked.filter((a) => a[0] === "/api/factcheck").map((a) => a[1].episode.source);""")
+        self.assertEqual(sent, [None, None, {"url": "", "title": "", "text": "Words."}])
+
+    def test_the_button_stops_the_waiting_automatic_check(self):
+        calls = js(self.CHECKED + """
+            let n = 0; say["/api/factcheck"] = () => ({ id: "job" + ++n, status: "queued" }); WATCH = () => {};
+            const x = panel({ script: "Old.", template: "quick_facts" });
+            await x.press("direct"); await tick(); await x.press("facts"); await tick();
+            return asked.map((a) => a[0]).filter((u) => /stop|factcheck/.test(u));""")
+        self.assertEqual(calls, ["/api/factcheck", "/api/jobs/job1/stop", "/api/factcheck"])
+
+    def test_a_late_save_leaves_the_page_that_is_open_now_alone(self):
+        page = (ROOT / "web/js/videos.js").read_text(encoding="utf-8")
+        save = page[page.index("  const save = async () => {"):page.index("  const savedOld = ")]          # editorPage's own
+        for here in (True, False):
+            put, went, kept = js(f"""
+                let id = ""; const ep = {{ title: "T", shots: [] }}, root = {{}}, SP = {{ settled: async () => {{}} }}, VZ = {{ settle() {{}} }}, went = [], kept = [];
+                const episodeId = () => "new_id", history = {{ replaceState: (a, b, url) => went.push(url) }};
+                const document = {{ body: {{ contains: () => {json.dumps(here)} }} }}, localStorage = {{ setItem: (k, v) => kept.push(v) }};
+                {save}
+                await save(); return [asked.map((a) => a[0]), went, kept];""")
+            self.assertEqual(put, ["/api/episodes/new_id"])
+            self.assertEqual((went, kept), (["#create/new_id"], ["new_id"]) if here else ([], []))
 
 
 class Route(unittest.TestCase):
@@ -273,6 +318,56 @@ class Route(unittest.TestCase):
                 server.run_job(job)
                 self.assertEqual(job.status, "failed")
             self.assertEqual(sorted(d.name for d in build.iterdir()), ["facts_ba9876543210", "facts_of_life"])
+
+    def test_retry_makes_the_folder_again(self):
+        import server
+        old = server.Job("factcheck", "Fact check", ["x"], around=contextlib.nullcontext)
+        old.status = "failed"
+        with mock.patch.dict(server.JOBS, {old.id: old}), mock.patch.object(server, "submit") as submit:
+            server.Handler.api(mock.Mock(), "POST", ["jobs", old.id, "retry"])
+        self.assertIs(submit.call_args.args[0].around, contextlib.nullcontext)
+
+    def test_a_check_of_unsaved_shots_is_not_offered_after_a_restart(self):
+        import jobsave
+        import server
+        check = server.Job("factcheck", "Fact check", ["x"], around=contextlib.nullcontext)
+        other = server.Job("factcheck", "Fact check", ["x"])
+        with mock.patch.object(server, "JOBS", {j.id: j for j in (check, other)}), \
+                mock.patch.object(server, "LANES", {"other": [check, other]}), mock.patch.object(jobsave, "save") as save:
+            server.save_jobs()
+        save.assert_called_once_with([other], {"other": [other]})
+
+    def start(self, tmp):
+        """server.main() without a port, threads or logs -> jobsave.recover's mock"""
+        import jobsave
+        import server
+        import studiotrace
+        import update_web
+        with contextlib.ExitStack() as on, contextlib.redirect_stdout(io.StringIO()):
+            for name in ("StudioServer", "logs", "watchdog", "threading", "submit"):
+                on.enter_context(mock.patch.object(server, name))
+            on.enter_context(mock.patch.object(server, "ROOT", Path(tmp)))
+            on.enter_context(mock.patch.dict(server.SERVER_INFO))
+            on.enter_context(mock.patch.dict("os.environ", {"LOWPOLY_LAN": ""}))
+            on.enter_context(mock.patch.object(sys, "argv", ["server.py"]))
+            on.enter_context(mock.patch.object(studiotrace, "prune"))
+            on.enter_context(mock.patch.object(update_web, "remember"))
+            recover = on.enter_context(mock.patch.object(jobsave, "recover", return_value=0))
+            server.main()
+        return recover
+
+    def test_the_start_clears_checks_that_were_cut_off(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in ("facts_0123456789ab", "facts_of_life"):
+                (Path(tmp) / "build" / name).mkdir(parents=True)
+                (Path(tmp) / "build" / name / f"{name}.json").write_text("{}")
+            self.start(tmp)
+            self.assertEqual([d.name for d in (Path(tmp) / "build").iterdir()], ["facts_of_life"])
+
+    def test_the_studio_starts_when_that_fails(self):
+        import make_web
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(make_web, "drop_checks", side_effect=OSError("no")):
+            self.start(tmp).assert_called_once()
 
     def test_unsaved_shots_are_checked_in_a_folder_of_their_own(self):
         with tempfile.TemporaryDirectory() as tmp:
