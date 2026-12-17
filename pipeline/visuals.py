@@ -432,9 +432,10 @@ def surfaces(ep, recipe_of, log=print):
     shots, out = ep["shots"], {}
     for a, b, _ in lines(shots):
         visual, places = shots[a].get("visual"), {s.get("set") or ep.get("set", "cafe") for s in shots[a:b] if not s.get("cutaway")}
-        hit = _word_at(visual.get("word"), shots[a:b]) if visual else None
-        # a board no camera shows from the word on is no place for a picture
-        if not hit or visual.get("where") == "float" or len(places) != 1 or not any(map(_on_camera, shots[a + hit[0]:b])):
+        # seen to the end once it has come: one beat that turns away from the board, and it floats
+        seen = [s for s in (shots[a + k] for k, *_ in _shown(visual, shots[a:b])) if not any(
+            e.get("cutaway") for e in s.get("events") or [])] if visual else []
+        if not seen or visual.get("where") == "float" or len(places) != 1 or not all(map(_on_camera, seen)):
             continue
         try:
             surface = surface_of(recipe_of(places.pop()))
@@ -489,32 +490,38 @@ def stand_by(ep, shots):
             ep["start"] = "visual"
 
 
+def _shown(visual, beats):
+    """[(beat, from, to, pops in there?)] of the beats of its sentence a visual is seen in: from its word to the end, not over a
+    cutaway."""
+    hit = _word_at(visual.get("word"), beats)
+    if not hit:
+        return []
+    ends = [0.0]
+    for s in beats:
+        ends.append(ends[-1] + float(s.get("duration", 2.0)))
+    start, left = ends[hit[0]] + hit[1], MIN_SHOWN
+    seen, out = [k for k, s in enumerate(beats) if not s.get("cutaway")], []
+    for k in reversed(seen):                          # the latest start that leaves MIN_SHOWN, cutaways not counted
+        latest = max(ends[k], ends[k + 1] - max(left, FRAME))
+        left -= ends[k + 1] - latest
+        if left < 1e-6:                               # a rounding crumb would pull it into the beat before
+            break
+    start = min(start, latest) if seen else start
+    for k in seen:
+        if ends[k + 1] - max(start, ends[k]) > (0 if out else FRAME - 1e-6):
+            out.append((k, round(max(0.0, start - ends[k]), 3), round(ends[k + 1] - ends[k], 3), not out))
+    return out
+
+
 def set_times(shots, on={}):
-    """Writes visual_on on every shot a visual is seen in: from its word to the end of the sentence, not over a cutaway. on:
-    surfaces()."""
+    """Writes visual_on on every shot a visual is seen in. on: surfaces()."""
     for s in shots:
         s.pop("visual_on", None)
     for a, b, _ in lines(shots):
-        visual, beats = shots[a].get("visual"), shots[a:b]
-        hit = _word_at(visual.get("word"), beats) if visual else None
-        if not hit:
-            continue
-        ends = [0.0]
-        for s in beats:
-            ends.append(ends[-1] + float(s.get("duration", 2.0)))
-        start, left = ends[hit[0]] + hit[1], MIN_SHOWN
-        seen = [k for k, s in enumerate(beats) if not s.get("cutaway")]
-        for k in reversed(seen):                      # the latest start that leaves MIN_SHOWN, cutaways not counted
-            latest = max(ends[k], ends[k + 1] - max(left, FRAME))
-            left -= ends[k + 1] - latest
-            if left < 1e-6:                           # a rounding crumb would pull it into the beat before
-                break
-        start, pop = min(start, latest) if seen else start, True
-        for k in seen:
-            if ends[k + 1] - max(start, ends[k]) > (FRAME - 1e-6 if pop else 0):
-                beats[k]["visual_on"] = {**visual, **({"place": "surface", "surface": on[a]} if a in on else {"place": "float"}),
-                                         "t0": round(max(0.0, start - ends[k]), 3), "t1": round(ends[k + 1] - ends[k], 3), "pop": pop}
-                pop = False
+        visual = shots[a].get("visual")
+        for k, t0, t1, pop in _shown(visual, shots[a:b]) if visual else []:
+            shots[a + k]["visual_on"] = {**visual, **({"place": "surface", "surface": on[a]} if a in on else {"place": "float"}),
+                                         "t0": t0, "t1": t1, "pop": pop}
 
 
 # this process = one render (or one job): seconds spent drawing, ComfyUI's failures in a row, why it stopped
