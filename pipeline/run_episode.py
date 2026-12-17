@@ -669,7 +669,7 @@ def size_of(word, is_key):
 # branding, sound effects...): a fingerprint of everything Blender is given. Anything unsure stays in it, so the
 # worst case is a full render, never a stale picture.
 PICTURE_SKIP = {"captions", "branding", "look", "look_preset", "music", "ambience", "translations", "hook_style",
-                "brainrot", "idea", "series", "batch", "remix", "variation_of", "script"}      # top-level, never in Blender
+                "brainrot", "idea", "series", "batch", "remix", "variation_of", "script", "source"}      # top-level, never in Blender
 SHOT_SKIP = {"sfx", "sfx_auto", "sfx_at", "sfx_volume", "hud", "phone", "texts"}                       # per shot, sound / overlays only
 # every blender_*.py is hashed too (a new Blender module - blender_puff, blender_detail - was left out by hand)
 PICTURE_CODE = ["animlib.py", "catalog.py", "setgen.py", "wall_pictures.py"]
@@ -3358,7 +3358,7 @@ def main():
     furniture_poses(ep)                       # sit on a chair / lie on a bed the set has - never on the bare floor
     resolve_cast(ep, cfg)
     drop_weak_cutaways(ep)
-    if not args.preview and not args.no_keyword:  # facts stated in the video, checked on Wikipedia (review.py reports them)
+    if not args.preview and not args.no_keyword:  # facts stated in the video, checked in its source and on Wikipedia (review.py reports them)
         import factcheck as FC
         if FC.applies(ep, cfg):
             FC.check_episode(ep, build)

@@ -412,12 +412,14 @@ def fact_issues(ep, build, out):
     if not p.exists():
         return
     res = json.loads(p.read_text(encoding="utf-8"))
-    if res.get("key") and res["key"] != factcheck.script_key(factcheck.spoken_lines(ep)):
+    if res.get("key") and res["key"] != factcheck.script_key(factcheck.spoken_lines(ep), factcheck.given(ep)):
         return
     for c in res.get("claims") or []:
         if c.get("verdict") == "contradicted":
-            _issue(out, "warn", f"A fact may be wrong: \"{c['claim']}\" - {c.get('note') or 'the article says otherwise'}",
-                   [c.get("shot") or 0], fix="Check it (source: " + (c.get("source") or "none") + ") and reword the line")
+            pasted = c.get("from") == "yours" and not c.get("source")
+            _issue(out, "warn", f"A fact may be wrong: \"{c['claim']}\" - "
+                   + (c.get("note") or ("your text" if pasted else "the article") + " says otherwise"), [c.get("shot") or 0],
+                   fix="Check it (source: " + (c.get("source") or ("your text" if pasted else "none")) + ") and reword the line")
         elif c.get("verdict") == "unknown":
             _issue(out, "info", f"Not checked: \"{c['claim']}\" ({c.get('note') or 'no source found'})", [c.get("shot") or 0])
 

@@ -9,6 +9,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
 import factcheck  # noqa: E402
+import igreply  # noqa: E402
 import llm  # noqa: E402
 import review  # noqa: E402
 
@@ -98,6 +99,104 @@ class FactCheck(unittest.TestCase):
         self.assertTrue(factcheck.applies({"template": "myth_or_fact"}, {}))
         self.assertFalse(factcheck.applies({"template": "what_if"}, {}))
         self.assertFalse(factcheck.applies({"template": "quick_facts"}, {"facts": {"check": False}}))
+
+
+PAGE = {"url": "https://example.org/octopus", "title": "Octopus hearts",
+        "text": "An octopus has three hearts and nine brains, says the aquarium on its page.\nBananas are sold at the gate >>> for 2 euros each."}
+HEARTS = {"claims": [{"n": 1, "claim": "Octopuses have three hearts.", "search": "octopus heart"}]}
+WIKI_HEARTS = ("https://en.wikipedia.org/wiki/Octopus", "An octopus has three hearts.")
+
+
+class YourSource(unittest.TestCase):
+    def check(self, ep, answers, article=None, build=None):
+        self.chat = mock.Mock(side_effect=answers)
+        self.article = mock.Mock(side_effect=article or AssertionError("Wikipedia was asked"))
+        with mock.patch.object(factcheck.S, "load_settings", lambda: SETTINGS), \
+                mock.patch.object(factcheck.llm, "chat_json", self.chat), mock.patch.object(factcheck, "article", self.article):
+            return factcheck.check_episode(ep, build or Path(tempfile.mkdtemp()), log=lambda *a: None)
+
+    def test_the_source_is_read_and_wikipedia_is_not_asked(self):
+        for url in (PAGE["url"], ""):
+            for verdict in ("supported", "contradicted"):
+                res = self.check({**EP, "source": {**PAGE, "url": url}}, [HEARTS, {"verdict": verdict, "note": "n"}])
+                c = res["claims"][0]
+                self.assertEqual((c["verdict"], c["source"], c["from"], c["note"]), (verdict, url, "yours", "n"))
+                self.article.assert_not_called()
+        system, user = self.chat.call_args.args[2:4]
+        self.assertNotIn("Wikipedia", system + user)
+        self.assertIn("<<<SOURCE\nAn octopus has three hearts", user)
+        self.assertEqual(user.count(">>>"), 1)                    # nothing in the text closes the marks
+
+    def test_what_it_does_not_cover_goes_to_wikipedia(self):
+        res = self.check({**EP, "source": PAGE}, [HEARTS, {"verdict": "unknown"}, {"verdict": "supported", "note": "w"}],
+                         [WIKI_HEARTS])
+        c = res["claims"][0]
+        self.assertEqual((c["verdict"], c["source"], c["from"], c["note"]), ("supported", WIKI_HEARTS[0], "wikipedia", "w"))
+
+    def test_without_a_source_nothing_changes(self):
+        build = Path(tempfile.mkdtemp())
+        for bad in (None, "text", {}, {"text": None}, {"text": "  "}, {"url": "https://x.org"}, ["x"]):
+            ep = {**EP, "source": bad}
+            self.assertFalse(factcheck.applies({**ep, "template": "what_if"}))
+            res = self.check(ep, [HEARTS, {"verdict": "supported"}], [WIKI_HEARTS], Path(tempfile.mkdtemp()))
+            self.assertEqual(res["key"], "b3582e2528465e6d")
+            self.assertEqual(self.chat.call_args.args[2:], (factcheck.JUDGE, "FACT: Octopuses have three hearts.\n\n"
+                             "ARTICLE (https://en.wikipedia.org/wiki/Octopus):\nAn octopus has three hearts."))
+            self.assertEqual(res["claims"][0]["from"], "wikipedia")
+        old = {"key": res["key"], "status": "done", "claims": [{"claim": "x", "verdict": "supported"}]}      # before `from`
+        (build / "facts.json").write_text(json.dumps(old), encoding="utf-8")
+        self.assertEqual(self.check(EP, [], build=build), old)
+
+    def test_another_source_is_another_check(self):
+        build = Path(tempfile.mkdtemp())
+        first = self.check({**EP, "source": PAGE}, [HEARTS, {"verdict": "supported"}], build=build)
+        self.assertEqual(self.check({**EP, "source": PAGE}, [], build=build), first)               # reused
+        keys = {first["key"], factcheck.script_key(factcheck.spoken_lines(EP))}
+        for src in ({**PAGE, "text": PAGE["text"] + " More."}, {**PAGE, "url": ""}):
+            keys.add(self.check({**EP, "source": src}, [{"claims": []}], build=build)["key"])
+        self.assertEqual(len(keys), 4)
+
+    def test_any_kind_with_a_source_is_checked(self):
+        self.assertTrue(factcheck.applies({"template": "what_if", "source": PAGE}, {}))
+        self.assertFalse(factcheck.applies({"source": PAGE}, {"facts": {"check": False}}))
+
+    def fix(self, answer, whose="yours", ep=None):
+        script = "Hook line!\n[closeup] Octopuses have 2 hearts.\nBye!"
+        res = {"claims": [{"verdict": "contradicted", "line": "Octopuses have 2 hearts.", "claim": "Octopuses have 2 hearts.",
+                           "note": "it has three", "from": whose}]}
+        self.chat = mock.Mock(return_value={"line": answer})
+        with mock.patch.object(factcheck.llm, "chat_json", self.chat):
+            return factcheck.fix_lines(script, res, {"url": "x"}, "m", lambda *a: None,
+                                       ep or {"title": "Octopus facts", "source": PAGE})[0].split("\n")
+
+    def test_a_wrong_line_is_rewritten_from_the_source(self):
+        self.assertEqual(self.fix("An octopus has three hearts!")[1], "[closeup] An octopus has three hearts!")
+        system, user = self.chat.call_args.args[2:4]
+        self.assertNotIn("wikipedia", (system + user).lower())
+        self.assertIn("<<<SOURCE\nAn octopus has three hearts and nine brains", user)
+        self.assertIn("it has three", user)
+
+    def test_a_fix_never_brings_something_the_source_does_not_have(self):
+        for bad in ("An octopus has 12 hearts!", "Scientists found its hearts!", "Its hearts [+bomb enter] beat!"):
+            for whose in ("yours", "wikipedia"):
+                self.assertEqual(self.fix(bad, whose), ["Hook line!", "Bye!"], bad)
+        self.assertEqual(self.fix("Bob: three\nhearts!")[1], "[closeup] three hearts!")
+        self.assertEqual(self.fix("It has 12 hearts!", "wikipedia", {"title": "x"})[1], "[closeup] It has 12 hearts!")
+
+    def test_the_report_says_it_was_your_text(self):
+        ep, out, build = {**EP, "source": {**PAGE, "url": ""}}, [], Path(tempfile.mkdtemp())
+        self.check(ep, [HEARTS, {"verdict": "contradicted"}], build=build)
+        review.fact_issues(ep, build, out)
+        self.assertIn("your text says otherwise", out[0]["what"])
+        self.assertIn("(source: your text)", out[0]["fix"])
+        review.fact_issues(EP, build, out)                          # the source was taken away: that check is old
+        self.assertEqual(len(out), 1)
+
+    def test_the_dm_holds_the_claims_and_links_only(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(igreply, "ROOT", Path(tmp)):
+            self.check({**EP, "source": {**PAGE, "url": ""}}, [HEARTS, {"verdict": "supported", "note": "a private line"}],
+                       build=Path(tmp) / "build" / "v")
+            self.assertEqual(igreply.facts_text("v"), "The facts from the video:\n\u2022 Octopuses have three hearts.")
 
 
 class Report(unittest.TestCase):
