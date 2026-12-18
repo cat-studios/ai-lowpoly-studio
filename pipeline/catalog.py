@@ -405,7 +405,7 @@ def all_sets():
         out[sid] = {"name": r.get("name", sid), "description": r.get("description", ""), "theme": r.get("theme", ""),
                     "marks": r.get("marks", {}), "builtin": False, "light": r.get("light"),
                     "indoor": r.get("indoor"), "kind": set_kind(r), "words": r.get("words", ""),
-                    **({"air": r["air"]} if r.get("air") else {})}
+                    **({"air": r["air"]} if r.get("air") else {}), **({"weak": r["weak"]} if r.get("weak") else {})}
     return out
 
 

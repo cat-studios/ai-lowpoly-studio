@@ -294,7 +294,7 @@ KIND = {
     "r_pastel_poolrooms": "dream", "r_night_poolrooms": "dream", "r_white_stairwell": "pillars",
     "r_porthole_corridor": "dream", "base:shop": "shop", "base:kitchen": "kitchen", "base:bedroom": "bedroom",
     "base:living_room": "living", "base:classroom": "classroom", "base:office": "office", "base:scifi": "scifi",
-    "base:hall": "castle",
+    "base:hall": "castle", "r_desk_corner": "study",
 }
 
 # a base's own words (set_bases.BASES) that fit any place, some they lack, and names of places that are no room at all

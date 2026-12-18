@@ -78,7 +78,7 @@ class ThousandAndHundred(unittest.TestCase):
     few new things are found by their everyday names."""
     def test_counts(self):
         self.assertEqual(len(stock_props.STOCK), 1010)
-        self.assertEqual(len(ready_sets.PLACES), 115)
+        self.assertEqual(len(ready_sets.PLACES), 116)
 
     def test_every_stock_prop_builds(self):
         for sid in stock_props.STOCK:

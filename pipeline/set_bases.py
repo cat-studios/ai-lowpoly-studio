@@ -60,7 +60,7 @@ def ball(pos, size, color, glow=False):
 
 # --------------------------------------------------------------------------- wall pieces (on the back wall)
 # each returns (parts, height); z is from the floor, the piece faces -y, its root sits on the wall
-def w_window(p, rng, night=False, w=2.0, h=1.4, z=2.7):
+def w_window(p, rng, night=False, w=2.0, h=1.4, z=2.7, city=False):
     glass = "#1b2550" if night else p.get("glass", "#bfe6ff")
     fr = p.get("frame", "#ffffff")
     parts = [box((0, 0, z), (w + 0.24, 0.06, h + 0.24), fr),
@@ -70,6 +70,12 @@ def w_window(p, rng, night=False, w=2.0, h=1.4, z=2.7):
     if not night:                        # a hill and a cloud outside, like the Legacy Cafe's garden view
         parts += [box((-w * 0.2, -0.05, z - h * 0.3), (w * 0.55, 0.01, h * 0.25), "#8fd18a", glow=True),
                   box((w * 0.22, -0.05, z + h * 0.22), (w * 0.3, 0.01, h * 0.12), "#ffffff", glow=True)]
+    elif city:                           # the Desk Corner: dark towers with lit windows (the panes' bars stay in front)
+        for k, (bx, bw, bh) in enumerate(((-0.72, 0.4, 0.75), (-0.3, 0.32, 1.05), (0.2, 0.42, 0.6), (0.66, 0.36, 0.9))):
+            parts.append(box((bx, -0.045, z - h / 2 + bh / 2), (bw, 0.01, bh), "#0e1430", glow=True))
+            for j in range(3):
+                parts.append(box((bx + (j - 1) * bw * 0.28, -0.05, z - h / 2 + bh * (0.3 + 0.45 * ((j + k) % 2))),
+                                 (0.06, 0.01, 0.06), ("#ffd98a", "#ffe9b8", "#9fd0ff")[(j + k) % 3], glow=True))
     return parts, z + h / 2
 
 
@@ -162,7 +168,8 @@ def w_torches(p, rng, night=False, z=2.4):
 
 WALL = {"window": w_window, "board": w_board, "whiteboard": lambda p, r, n=False: w_board(p, r, n, white=True),
         "shelf": w_shelf, "pictures": w_pictures, "clock": w_clock, "neon": w_neon, "porthole": w_porthole,
-        "banners": w_banners, "torches": w_torches}
+        "banners": w_banners, "torches": w_torches,
+        "city_window": lambda p, r, n=False: w_window(p, r, n, city=True)}
 
 
 # --------------------------------------------------------------------------- ceiling lamps

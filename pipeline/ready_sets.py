@@ -1723,6 +1723,24 @@ PLACES.update({
 })
 
 
+# 2026-12-19 (part 5 of the method, the Desk): she sits behind the desk facing the room, the monitor at her side shows the
+# pictures (visuals.DESK_PLACES). "desk" and "corner" alone stay other places' words ("weak": only with one of its own).
+PLACES["r_desk_corner"] = dict(
+    name="Desk Corner", indoor=True, floor="planks", light="night", ambience="amb_room", lamps="globe",
+    words="desk corner newsdesk desk nook", weak="desk corner",
+    description="A cosy desk corner at night: a desk with a keyboard, a mug and a notebook, a monitor beside it, "
+                "posters and a window with city lights.",
+    palette=dict(floor=["#8a6248", "#7a5438"], wall="#3a3a5c", trim="#24243a", accent="#ff8fc8",
+                 fog="#1e2238", light="#ffd9a8"),
+    walls=[("city_window", -1.8)],
+    things=[T("desk", 0.0, 1.9, v="white", mark="desk"), T("office_chair", 0.0, 2.55, v="black"),
+            on("keyboard", "desk", 0.0, 1.72), on("mug", "desk", -0.52, 1.75, v="coral"),
+            on("notebook", "desk", -0.28, 1.8, v="blue"), on("desk_lamp", "desk", -0.55, 2.1, v="black"),
+            on("monitor", "desk", 0.6, 2.08, rot=-30, s=1.6),
+            W("sticky_notes", -1.75, 1.2), W("poster", 1.2, 1.8, v="stars"), W("poster", 2.05, 1.8, v="planet")],
+)
+
+
 EXTRA = {
     "r_bedroom": [T("clothes_pile", -1.4, 3.2), T("slippers", 0.3, 1.5, v="pink")],
     "r_kitchen": [T("dishwasher", 3.5, 3.45), on("utensil_jar", "kitchen_counter", -1.8, 3.45)],
@@ -1834,6 +1852,8 @@ def recipe(pid):
     rec["contact_shadows"] = True
     if p.get("fixed_colours"):  # the colours are the place (Pink Suburb): variants mirror it but never recolour
         rec["fixed_colours"] = True
+    if p.get("weak"):          # direct_places.fit_score: words that alone are another place's
+        rec["weak"] = p["weak"]
     if p.get("home"):          # her room: souvenirs from the videos are added by home.py (into sets/home.json)
         rec.update(home=True, souvenirs=[])
     # code-made materials (blender_detail): the floor's kind from its pattern, the walls plaster unless the place says
