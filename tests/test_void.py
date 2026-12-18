@@ -112,6 +112,11 @@ class WalkOff(unittest.TestCase):
         self.assertEqual([s["duration"] for s in shots], [2.0 + W, 1.0, 2.0 + W])
         self.assertEqual((shots[0]["lead"], shots[2]["lead"]), (0.3, round(0.3 + W, 3)))   # the voice waits for her
 
+    def test_a_walk_off_directed_before_the_void_stays(self):
+        shots = [{"line": "A.", "walk_off": True, "duration": 2.0}, {"line": "B.", "duration": 2.0}]   # (no empty shot)
+        run_episode.hold_walks(shots)
+        self.assertEqual([s["duration"] for s in shots], [2.0, 2.0])
+
     def test_old_shots_untouched(self):
         shots = [{"line": "A.", "duration": 2.0, "lead": 0.3}]
         run_episode.hold_walks(shots)

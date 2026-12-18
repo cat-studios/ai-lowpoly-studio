@@ -3099,8 +3099,8 @@ def hold_walks(shots):
     """A method fake-out's walk off (blender_void): her line runs on while she walks out, and on the line she comes back
     her voice waits until she's in."""
     W = blender_void.WALK_S
-    for s in shots:
-        if s.get("walk_off") or s.get("walk_in"):
+    for s, after in zip(shots, [*shots[1:], {}]):
+        if s.get("walk_off") and after.get("empty") or s.get("walk_in"):
             s["duration"] = round(float(s.get("duration", 2.0)) + W, 3)
         if s.get("walk_in"):
             s["lead"] = round(float(s.get("lead") or 0.0) + W, 3)
