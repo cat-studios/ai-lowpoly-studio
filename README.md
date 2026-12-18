@@ -141,7 +141,8 @@ The Create page is the video editor, on a new video or the last one you had open
 question works best; 🎲 next to it picks a random fresh idea and gives it a title, ✨ Titles suggests titles - about
 that idea, or about what you typed), what state it's in, **＋ New**, **📂 Open** (your videos and drafts, with a search),
 **💾 Save** and **🎬 Render**. Under it, the editor (see Videos → ✏️ Edit below: player, panels, timeline).
-- **✍ Script** (the first panel, open on a new video): the **kind of video** (✨ Auto picks it from the title), the
+- **✍ Script** (the first panel, open on a new video): **The method** by default (the writer picks the
+  shape; *Advanced: force a kind* has the 21 old kinds), the
   idea the video comes from (💡 - the writer follows it; ✕ drops it), who stars, who else is in it (they talk too), ⭐ regulars, length,
   places (one place / a little journey / let the AI decide), vibe, a note, 🧠 brain rot mode. **✨ Write the script**
   - or write it yourself - then **🎬 Direct it** makes the shots (↩ Undo brings the old ones back). Fact kinds get
@@ -449,6 +450,9 @@ Each method video then gets one **staging**: on the theatre stage (things, numbe
 happens somewhere, at most two places), face to face (feelings, jokes, talking to you) or together (two characters talk).
 Each has its own cameras; the camera drifts slowly through every line, one camera a line. Falls, big events and arrivals
 keep their usual cameras. A video never repeats the staging of the method video before it.
+In the editor every clip of a method video says what the method decided ("a number", "a feeling"...) and you can change
+it; the staging can be changed too (↩ Undo brings everything back). When you like a finished method video press
+**Good method video** (editor or the video's More menu): after 3 of them auto-make starts using the method too.
 On location and together videos in 12 shops, cafés, diners and the city street can be at **night with a neon sign**:
 when the script says night or the topic is spooky, else about 1 in 3. The sign is our own cat pun or made-up shop name
 ("KNEAD MORE", "FRY ME A RIVER"), never a brand or the video's own words. A `[day]`, `[sunset]` or `[dawn]` keeps the day.

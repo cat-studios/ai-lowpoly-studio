@@ -195,7 +195,7 @@ python -m unittest discover tests                 # before every push
   (`score_script`), `cold_read`, `review_script`, and all the director's automatic extras.
 - Kinds = `templates.TEMPLATES` (21): title starts, writer rules, tone, lines, director `pacing`, `EXTRAS` (two on-screen extras a
   kind), `LIST_KINDS` (no plan), `CHAIN_KINDS`, `MADE_UP` (no Wikipedia). A kind is content and pacing, never the look. Co-star
-  kinds: `randomvid.NEEDS_CO_STAR`. `autopick.kind_for_title` = ✨ Auto. `method` is `INTERNAL`
+  kinds: `randomvid.NEEDS_CO_STAR`. Script panel: the method, old kinds under Advanced. `method` is `INTERNAL`
   (`method.py` shapes; an idea's page only for explainer / list). A `job` a line,
   one `staging` a video (`pick_staging`), own cameras + `drift`; `apply` spares `_special_cam` shots.
 - The writer's rules: `llm_lines.writer_system` (`AUDIENCE_RULE`, `SPEECH_RULE`, `MOVES_NOTE`, hook styles). No real example object in a
@@ -492,6 +492,6 @@ videos, posting), a `<page>_web.py` for each other page, `cloud_web.py` (OpenRou
 - **No live / real run on record**: Instagram token renewal, Instagram music, the Discord webhook, YouTube Analytics numbers,
   ElevenLabs, MDL converters on real game files, a real `.bsp` map, the weekly plan firing by itself, starter sets and the regenerate
   popup from the browser, resuming after a real reboot.
-- **Next** (the one-method plan): the method, desk, Case File, props that act. Part 4 is built in steps A-F (plan 2026-12-18); A-D done; the Void = `method.void` / `walk_off`, `blender_void`.
+- **Next** (the one-method plan): the method, desk, Case File, props that act. Part 4 is built in steps A-F (plan 2026-12-18); A-E done (approvals `output/method_ok.json`, `/api/method`); the Void = `method.void` / `walk_off`, `blender_void`.
 - The local model still writes odd jokes and wrong facts (15 of 164 fact verdicts wrong); Lithuanian needs a human check. The picture check sometimes fails: the
   model repeats itself ("token repeat limit").
