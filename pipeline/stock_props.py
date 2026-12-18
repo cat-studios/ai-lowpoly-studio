@@ -1541,12 +1541,16 @@ SOFT = {"pillow", "armchair", "couch", "bean_bag", "ottoman", "cat_bed", "double
 ALL_FABRIC = {"rug_round", "rug_long", "picnic_blanket", "beach_towel"}
 
 
+# variants only a ready place asks for by name (the Desk Corner): never picked by a name or looks, never cycled by vary()
+PLACE_ONLY = {"desk": ("white_panel",), "monitor": ("off",)}
+
+
 def stock_def(sid, kind=None, looks="", variant=None):
     """The prop definition (propgen's format) of a stock prop: its parts scaled to the real height, standing on z=0,
     centred, a colour from the looks on its `main` parts, size words (tiny / giant) applied."""
     e = STOCK[sid]
     kind = kind or sid
-    v = variant if variant in e["variants"] else pick_variant(sid, kind, looks)
+    v = variant if variant in e["variants"] or variant in PLACE_ONLY.get(sid, ()) else pick_variant(sid, kind, looks)
     parts = [dict(p, pos=list(p["pos"]), size=list(p["size"]), rot=list(p.get("rot", (0, 0, 0))))
              for p in e["build"](v)]
     ws = set(PW.words(f"{kind} {looks}"))

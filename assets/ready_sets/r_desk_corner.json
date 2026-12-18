@@ -47,7 +47,7 @@
       "scale": 1.0
     },
     {
-      "kind": "st_desk__white",
+      "kind": "st_desk__white_panel",
       "pos": [
         0.0,
         1.9
@@ -107,9 +107,9 @@
       "scale": 1.0
     },
     {
-      "kind": "st_monitor",
+      "kind": "st_monitor__off",
       "pos": [
-        0.6,
+        0.45,
         2.08
       ],
       "rot": -0.5236,
@@ -570,7 +570,7 @@
       "source": "base",
       "place": "wall"
     },
-    "st_desk__white": {
+    "st_desk__white_panel": {
       "kind": "desk",
       "name": "Desk",
       "looks": "",
@@ -679,13 +679,33 @@
           ],
           "color": "#f2efe8",
           "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1682,
+            -0.3263,
+            0.418
+          ],
+          "size": [
+            0.9482,
+            0.0204,
+            0.6322
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
         }
       ],
       "complex": false,
       "by": "stock",
       "source": "stock",
       "stock": "desk",
-      "variant": "white",
+      "variant": "white_panel",
       "category": "Furniture",
       "exact": true,
       "checked": true,
@@ -1416,7 +1436,7 @@
       "checked": true,
       "size_checked": true
     },
-    "st_monitor": {
+    "st_monitor__off": {
       "kind": "monitor",
       "name": "Computer monitor",
       "looks": "",
@@ -1503,15 +1523,15 @@
             0,
             0
           ],
-          "color": "#7ac8ff",
-          "glow": true
+          "color": "#141a2a",
+          "glow": false
         }
       ],
       "complex": false,
       "by": "stock",
       "source": "stock",
       "stock": "monitor",
-      "variant": null,
+      "variant": "off",
       "category": "Tech",
       "exact": true,
       "checked": true,

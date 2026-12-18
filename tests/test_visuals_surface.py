@@ -428,7 +428,7 @@ class Monitor(unittest.TestCase):
         for n in range(4):
             with self.subTest(variant=n):
                 s = visuals.surface_of(place("r_desk_corner", n))
-                self.assertEqual((s["style"], s["hide"][0]), ("screen", "st_monitor"))
+                self.assertEqual((s["style"], s["hide"][0]), ("screen", "st_monitor__off"))           # the dark one
                 self.assertAlmostEqual(s["w"], 0.9, delta=0.05)                # the 0.55 x 0.31 m screen at scale 1.6
                 self.assertAlmostEqual(s["h"], 0.5, delta=0.05)
 

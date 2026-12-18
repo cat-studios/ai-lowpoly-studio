@@ -209,7 +209,7 @@ def settle_arrivals(shots):
 STOP = set("a an the of in on at to into onto through inside outside with and my our your her his its is was "
            "from out up down all way then now".split()) | set(  # generic place words don't decide a match
     "center centre middle place room area spot big small little tiny giant old new top bottom side edge land "
-    "world inside outside day night cozy secret".split())
+    "world inside outside day night cozy cosy secret".split())
 
 
 def _words(text):
