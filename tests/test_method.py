@@ -84,5 +84,94 @@ class InternalKind(unittest.TestCase):
             self.assertNotIn("method", autopick.fitting_kinds(it))
 
 
+def label(lines, speakers=(), answer=None):
+    """(the jobs, the lines sent to the AI)"""
+    sent = []
+
+    def chat_json(url, model, system, user, *a, **k):
+        sent.append(user)
+        if isinstance(answer, BaseException):
+            raise answer
+        return answer(user) if callable(answer) else answer
+    with mock.patch.object(method.llm, "chat_json", chat_json):
+        got = method.label(list(lines), set(speakers), "u", "m", log=lambda *a: None)
+    return got, sent
+
+
+class Jobs(unittest.TestCase):
+    LINES = ["My cat sleeps 16 hours a day.",                   # number
+             "Rosie: That is lazy.",                            # talk
+             "[@ park] We took her to the park.",               # place
+             "Yesterday she ignored a pigeon.",                 # place (a time word)
+             "But then she caught a leaf.",                     # twist
+             "She looked so proud of it.",                      # AI
+             "Is she smarter than us?"]                         # question
+
+    def test_code_first_then_one_ai_call_for_the_rest(self):
+        got, sent = label(self.LINES, {"rosie"}, {"jobs": ["feeling"]})
+        self.assertEqual(got, ["number", "talk", "place", "place", "twist", "feeling", "question"])
+        self.assertEqual(len(sent), 1)
+        self.assertIn("proud", sent[0])
+        for said in ("16 hours", "lazy", "park", "pigeon", "leaf", "smarter"):
+            self.assertNotIn(said, sent[0])                    # lines code labelled are never sent
+
+    def test_talk_only_when_she_speaks_too(self):
+        got, _ = label(["Rosie: Hi.", "Rosie: Bye."], {"rosie"}, {"jobs": ["her", "her"]})
+        self.assertNotIn("talk", got)
+
+    def test_a_list_number_is_no_figure(self):
+        got, _ = label(["Number 3: a cat in a box.", "One day I sat down."], (), {"jobs": ["thing", "her"]})
+        self.assertEqual(got, ["thing", "her"])
+
+    def test_the_question_is_only_the_last_line(self):
+        got, _ = label(["Why is the sky blue?", "Nobody knows."], (), {"jobs": ["her", "her"]})
+        self.assertEqual(got, ["her", "her"])
+
+    def test_nothing_sent_when_code_knows_all(self):
+        got, sent = label(["It took 300 years.", "Is that long?"], answer=AssertionError("asked"))
+        self.assertEqual((got, sent), (["number", "question"], []))
+
+    def test_a_bad_answer_makes_her(self):
+        lines = ["A cat sat.", "It was a box.", "Bigger than a car."]
+        for ans in ({"jobs": "thing"}, {"jobs": ["thing"]}, {"jobs": ["thing", "x", "comparison", "her"]}, None, "thing",
+                    OSError("down"), TimeoutError(), {"job": ["thing", "thing", "thing"]}):
+            self.assertEqual(label(lines, answer=ans)[0], ["her"] * 3, ans)
+        self.assertEqual(label(lines, answer={"jobs": ["thing", "sandwich", " Comparison "]})[0], ["thing", "her", "comparison"])
+
+    def test_every_job_has_a_label(self):
+        self.assertEqual(set(method.JOB_TEXT), set(method.JOBS))
+        self.assertEqual(method.JOB_TEXT["number"], "a number: number on screen")
+
+
+class Staging(unittest.TestCase):
+    def test_weights_and_score(self):
+        self.assertEqual(method.READY, ("stage", "on_location", "face_to_face", "together"))
+        sc = method.score(["number", "thing", "place", "her"], "story")
+        self.assertEqual(sc, {"stage": 4, "on_location": 5, "face_to_face": 1, "together": 0, "desk": 2})
+        self.assertEqual(method.score([], "fakeout")["face_to_face"], 4)
+
+    def test_pick(self):
+        sc = {"stage": 4, "on_location": 5, "face_to_face": 1, "together": 0, "desk": 9}
+        self.assertEqual(method.pick_staging(sc, "", 1), "on_location")          # never the desk (part 5)
+        self.assertEqual(method.pick_staging(sc, "on_location", 1), "stage")     # not twice in a row
+        self.assertEqual(method.pick_staging({**sc, "stage": 0, "face_to_face": 0}, "on_location", 1), "on_location")
+        self.assertEqual(method.pick_staging(sc, "", 2), "together")
+        self.assertEqual(method.pick_staging(dict.fromkeys(sc, 0), "", 1), "face_to_face")
+        self.assertEqual(method.pick_staging(dict.fromkeys(sc, 0), "face_to_face", 1), "face_to_face")
+
+    def test_last_staging(self):
+        import json
+        import os
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(method.last_staging(d), "")
+            for n, (name, ep) in enumerate((("a", {"staging": "stage"}), ("b", {"staging": "together"}), ("c", {"title": "old"}))):
+                f = Path(d) / f"{name}.json"
+                f.write_text(json.dumps(ep), encoding="utf-8")
+                os.utime(f, (1000 + n, 1000 + n))
+            (Path(d) / "d.json").write_text("{broken", encoding="utf-8")
+            self.assertEqual(method.last_staging(d), "together")
+
+
 if __name__ == "__main__":
     unittest.main()
