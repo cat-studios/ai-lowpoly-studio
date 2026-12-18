@@ -644,6 +644,8 @@ input[type=password] { width: 100%; background: var(--panel2); border: 1px solid
 a.check-chip { text-decoration: none; }
 
 /* Sets page: the map spot picker (web/mappick.js) */
+.mp-desk { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; justify-content: space-between; margin: 6px 0; }
+.mp-desk > span { min-width: 0; overflow-wrap: anywhere; }
 .mp-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0 0 8px; }
 .mp-bar .seg { padding: 3px; }
 .mp-bar .seg-btn { padding: 5px 10px; }
