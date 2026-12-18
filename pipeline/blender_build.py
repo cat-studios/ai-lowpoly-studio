@@ -1888,8 +1888,8 @@ def a_kneel_place(p, t, T, seg):
 # left, the +x side when I face the camera - head "turn" and chest "twist" > 0 also go that way).
 SEAT_HIP = 0.12          # the hip joint sits this far above the seat (0.09 sank her thighs 3.5 cm into a couch, 2026-12-15)
 SEAT_ARMS = (-0.62, 0.1, 0.25, 0.95)           # hands resting in the lap (arm, raise, rot, elbow)
-DESK_ARMS = (-0.3, 0.12, -0.25, 0.95)
-DESK_PALM = 1.3                                 # forearms turned palm down, lying on the desk            # at the desk (shot seat "desk"): hands on it, wrists ~5 cm over the top
+DESK_ARMS = (-0.3, 0.12, -0.25, 0.95)          # at the desk at rest (shot seat "desk"): hands flat on its top
+DESK_PALM = 1.3                                 # forearms turned palm down (still deskC/idle2.png, 2026-12-19)
 SEAT_REST = {"idle", "turn", "nod", "shake_head", "look_around", "listen"}
 TOUCH_ARMS = {           # the near arm (towards the other one): (arm, raise, rot, elbow)
     "pat":        (-0.45, 2.25, 0.0, 0.65),    # up and over onto their head
