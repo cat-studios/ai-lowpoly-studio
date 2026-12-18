@@ -452,7 +452,8 @@ Each has its own cameras; the camera drifts slowly through every line, one camer
 keep their usual cameras. A video never repeats the staging of the method video before it.
 In the editor every clip of a method video says what the method decided ("a number", "a feeling"...) and you can change
 it; the staging can be changed too (↩ Undo brings everything back). When you like a finished method video press
-**Good method video** (editor or the video's More menu): after 3 of them auto-make starts using the method too.
+**Good method video** (editor or the video's More menu): after 3 of them about half of the videos auto-make makes are method videos, spread over the stagings (Settings →
+Auto-make shows how many you approved). Before that auto-make works exactly as before. Stats show each staging too.
 On location and together videos in 12 shops, cafés, diners and the city street can be at **night with a neon sign**:
 when the script says night or the topic is spooky, else about 1 in 3. The sign is our own cat pun or made-up shop name
 ("KNEAD MORE", "FRY ME A RIVER"), never a brand or the video's own words. A `[day]`, `[sunset]` or `[dawn]` keeps the day.

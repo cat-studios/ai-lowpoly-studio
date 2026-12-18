@@ -4964,3 +4964,16 @@ still existing; `ok` a real boolean; only the page calls it. Script panel: the m
 kind"; picking an idea no longer forces a guessed kind (weekly keeps `by_hand`). Removed: `/api/ai/kind`, `autopick.kind_for_title`
 (✨ Auto) and their tests. Checker found Undo not restoring the staging, hand-set jobs lost, approvals of not-really-method videos:
 fixed. 2,103 tests.
+
+## The method, sub-part F: auto-make, the mix, stats (2026-12-18)
+
+`autopick.wants_method(made)`: true only when `method.ready()` (3 approvals) and under half of the last 10 auto-made videos
+(`recent_videos(auto=True)`, updated with each pick) were method ones; runs of 4-5 then even out to about half.
+`weekly.pick` gives a method item the newest idea and a staging wish (`next_staging`: used least lately; learning may nudge it);
+`batch.py` passes it to `method.stage` as `want_staging` (used only if it scores > 0, isn't the last staging, one speaker; else
+`pick_staging`). Together only via the co-star chance (~25 %). Method items get no random card and no brain rot. `ready()` never
+creates the file. Settings -> Auto-make: "Uses the method after 3 approved method videos (N so far)". Stats rows, averages and
+learned lifts have `staging` ("-" = not method). Proof: 50 auto-make rounds (and the checker's 40 seeds on production's ideas)
+identical to 00665e9 before the gate; after: about half method, stagings spread 51 / 46 / 40. Ten picker test modules point
+`method.OK_FILE` at a missing file (six failed with a real approval file). Pick several keeps each idea's own kind. 2,123 tests.
+Part 4 done; not run: a real method video in production, the ten topics with the real writer (Roman telescope check).

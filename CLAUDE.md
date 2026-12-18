@@ -385,7 +385,7 @@ python -m unittest discover tests                 # before every push
   the repo (empty default). Reddit first (`weekly.PREFER_SOURCES`). Own statement -> outlines (`from_statement`), `invent`.
 - `server.idle_loop` (🌙) and `plan_loop` (weekly) -> `batch.py` through the studio's own API; `autopick`, `randomvid`, `learn` choose kind,
   guest, co-star, place. `weekly.pick`: the kind made least lately FIRST, then an unused idea that suits it (`fitting_kinds`, word rules on the
-  TOPIC; `SERIOUS` = no comedy; `by_hand` ideas keep theirs), else `randomvid.KIND_TOPICS` (unused first, then `ideas.invent`): a new picky kind needs both. About half get `build` captions (`wants_sentences`, never `NO_SENTENCES`). `PUT /api/idle` changes only `idle.on`. Finished ones
+  TOPIC; `SERIOUS` = no comedy; `by_hand` ideas keep theirs), else `randomvid.KIND_TOPICS` (unused first, then `ideas.invent`): a new picky kind needs both. Half `build` captions (`wants_sentences`). 3 approvals: ~half method (`wants_method`, `next_staging`). `PUT /api/idle` changes only `idle.on`. Finished ones
   can go on the calendar (`to_calendar`).
 
 ## Web app, jobs, logs
@@ -492,6 +492,6 @@ videos, posting), a `<page>_web.py` for each other page, `cloud_web.py` (OpenRou
 - **No live / real run on record**: Instagram token renewal, Instagram music, the Discord webhook, YouTube Analytics numbers,
   ElevenLabs, MDL converters on real game files, a real `.bsp` map, the weekly plan firing by itself, starter sets and the regenerate
   popup from the browser, resuming after a real reboot.
-- **Next** (the one-method plan): the method, desk, Case File, props that act. Part 4 (plan 2026-12-18): A-E done (`output/method_ok.json`; the Void: `method.void`, `blender_void`).
+- **Next** (the one-method plan): the method, desk, Case File, props that act. Part 4 (plan 2026-12-18): A-F done (`output/method_ok.json`; the Void: `method.void`, `blender_void`).
 - The local model still writes odd jokes and wrong facts (15 of 164 fact verdicts wrong); Lithuanian needs a human check. The picture check sometimes fails: the
   model repeats itself ("token repeat limit").
