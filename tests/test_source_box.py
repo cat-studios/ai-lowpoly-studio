@@ -182,9 +182,26 @@ class Box(unittest.TestCase):
         self.assertEqual(auto[:2], [page, {**page, "idea": True}])
         self.assertEqual(other, "My own words.")
         self.assertIsNone(gone[0])
-        self.assertEqual(directed[0], "what_if")
+        self.assertEqual(directed[0], "method")                                       # "" = the method (no AI asked)
         for html in (fact[0], fact[4], auto[2], directed[1], gone[1]):
             self.assertNotIn(note, html)
+
+    def test_the_method_is_the_default_and_advanced_forces_a_kind(self):
+        new, old, back, sent = js("""
+            META.catalog.templates = [{ id: "what_if", name: "What if" }, { id: "method", name: "The method" }];
+            say["/api/ai/script"] = { script: "Hi" };
+            const x = panel({ template: "" }), y = panel({ template: "what_if" }), out = [x.html(), y.html()];
+            y.kind(""); out.push([y.ep.template, y.html()]);
+            await x.press("write"); out.push([x.ep.template, asked.some((a) => a[0] === "/api/ai/kind"), asked.at(-1)[1].template]);
+            return out;""")
+        self.assertIn('<details class="sp-adv" ><summary class="muted small">Advanced: force a kind</summary>', new)
+        self.assertIn('<option value="" selected>✨ The method - the script decides</option>', new)
+        self.assertEqual(new.count("The method"), 1)                                   # (not twice: once as the default)
+        self.assertIn('<details class="sp-adv" open>', old)
+        self.assertIn('<option value="what_if" selected>', old)
+        self.assertEqual(back[0], "method")
+        self.assertIn('<details class="sp-adv" >', back[1])
+        self.assertEqual(sent, ["method", False, "method"])
 
     def test_a_removed_page_pasted_again_is_the_users(self):
         got = js("""

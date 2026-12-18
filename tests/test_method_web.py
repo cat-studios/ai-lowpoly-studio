@@ -154,7 +154,8 @@ class Web(unittest.TestCase):
         self.root = Path(tmp.name)
         (self.root / "episodes").mkdir()
         (self.root / "output").mkdir()
-        for target, name, value in ((server, "ROOT", self.root), (server, "current_pin", lambda: ""),
+        for target, name, value in ((server, "ROOT", self.root), (server, "EPISODES", self.root / "episodes"),
+                                    (server, "OUTPUT", self.root / "output"), (server, "current_pin", lambda: ""),
                                     (server.logs, "request", lambda *a: None), (server.logs, "error", lambda *a: None)):
             p = mock.patch.object(target, name, value)
             p.start()
@@ -180,7 +181,8 @@ class Web(unittest.TestCase):
 
     def test_counts_and_one_video(self):
         status, got = self.ask("/api/method", method_="GET")
-        self.assertEqual((status, got), (200, {"approved": 0, "needed": 3, "ready": False, "stagings": got["stagings"]}))
+        self.assertEqual((status, got["approved"], got["needed"], got["ready"]), (200, 0, 3, False))
+        self.assertEqual((got["jobs"], got["changeable"]), (method.JOB_TEXT, list(method.CHANGEABLE)))
         self.assertEqual(list(got["stagings"]), list(method.READY))
         time.sleep(0.05)
         self.episode("m1")
@@ -203,6 +205,16 @@ class Web(unittest.TestCase):
         self.assertEqual(self.ask("/api/method/approve", {"id": "../x", "ok": True})[0], 400)
         self.assertEqual(self.ask("/api/method/approve", {"id": "m1", "ok": False})[1]["approved"], 0)
         self.assertTrue((self.root / "output" / "method_ok.json").is_file())
+
+    def test_the_videos_page_knows_method_videos(self):
+        self.ask("/api/method", method_="GET")
+        time.sleep(0.05)
+        self.episode("m1")
+        self.episode("old", "top_five")
+        self.ask("/api/method/approve", {"id": "m1", "ok": True})
+        self.episode("m2")
+        got = {v["episode"]: v["method"] for v in self.ask("/api/videos", method_="GET")[1]}
+        self.assertEqual(got, {"m1": True, "m2": False, "old": None})
 
     def test_a_job_changed_answers_that_line_only_and_writes_nothing(self):
         sh = shots()

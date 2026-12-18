@@ -475,7 +475,7 @@ input[type=password] { width: 100%; background: var(--panel2); border: 1px solid
 .sp { display: flex; flex-direction: column; gap: 10px; }
 .sp-l { display: flex; flex-direction: column; gap: 4px; }
 .sp-h { margin: 4px 0 0; }
-.sp-why { margin: -4px 0 0; }
+.sp-adv summary { cursor: pointer; } .sp-adv[open] summary { margin-bottom: 6px; }
 .sp-idea { margin: 0; padding: 6px 10px; border-radius: 8px; background: var(--accent-soft); }
 .ve-sugg { margin: -4px 0 12px; align-items: center; }
 .sp-row { display: flex; gap: 8px; }
@@ -851,6 +851,7 @@ button.vt-name { cursor: pointer; } button.vt-name:hover { color: var(--text); b
 .warn-text { color: var(--accent2); }
 /* the clip panel's picture on cue (web/js/visuals.js) */
 .vz { padding-bottom: 12px; } .vz p { margin: 6px 0; } .vz .btns { margin-top: 8px; } .vz:empty { display: none; } .vz .job-line { margin: 0 0 8px; }
+.mp { padding-bottom: 12px; } .mp:empty { display: none; } .mp p { margin: 6px 0; } .mp .btns { margin-top: 8px; align-items: center; } .mp-fixed { display: block; padding: 8px 0; }
 .vz-now { display: flex; align-items: center; gap: 10px; margin: 8px 0; min-width: 0; }
 .vz-pic { width: 88px; height: 66px; object-fit: contain; background: var(--deep); border: 1px solid var(--line); border-radius: 8px; }
 .vz-chip { padding: 8px 12px; background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; overflow-wrap: anywhere; }

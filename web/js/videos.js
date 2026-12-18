@@ -244,6 +244,12 @@ function bindVideoActs(root) {
   $$("[data-vary]", root).forEach((b) => b.onclick = () => openVariation(b.dataset.vary, b.dataset.title));
   $$("[data-remix]", root).forEach((b) => b.onclick = () => openRemix(b.dataset.remix, b.dataset.title));
   $$("[data-compare]", root).forEach((b) => b.onclick = () => openCompare(b.dataset.compare, VID_ALL));
+  $$("[data-mgood]", root).forEach((b) => b.onclick = guard(async () => {        // your own click: method.approve
+    const r = await api("POST", "/api/method/approve", { id: b.dataset.mgood, ok: !!b.dataset.ok });
+    toast(r.ok ? `Approved: ${r.approved} of ${r.needed} good method videos` : "Taken back");
+    VID_ALL = await api("GET", "/api/videos");
+    drawVideos();
+  }));
   $$("[data-sheet]", root).forEach((b) => b.onclick = () => openModal({ title: "🎞 Shots", wide: true,
     body: `<div class="sheet-strip" style="overflow-x:auto;border-radius:8px;background:#000">
       <img src="${esc(b.dataset.sheet)}?v=${Date.now()}" alt="One frame from every shot" style="height:300px;max-width:none;display:block;image-rendering:pixelated"></div>`,
@@ -323,6 +329,7 @@ function bindVideoActs(root) {
         ${!v.previous && v.episode ? `<button data-vary="${esc(v.episode)}" data-title="${t}" title="A part 2, or the same idea as another kind of video">🔁 Variation</button>` : ""}
         ${!v.previous && v.episode ? `<button data-remix="${esc(v.episode)}" data-title="${t}" title="The same script in another set, look or language">🎛 Remix</button>` : ""}
         ${v.remix ? `<button data-compare="${esc(v.remix.group)}" title="See the remixes side by side and pick one">⚖️ Compare</button>` : ""}
+        ${!v.previous && v.method !== null && v.method !== undefined ? `<button data-mgood="${esc(v.episode)}" data-ok="${v.method ? "" : "1"}" title="Three good method videos and auto-make may use the method">${v.method ? "✅ Good method video (take it back)" : "✅ Good method video"}</button>` : ""}
         <button data-rename="${esc(v.key)}" data-title="${t}">✏️ Rename</button>
         <button data-delete="${esc(v.key)}" data-title="${t}" class="danger">🗑 Delete</button></div>`,
       buttons: [{ label: "Close", primary: true }],
@@ -915,6 +922,7 @@ async function editorPage(id, root, preset) {
   const fixBody = (i) => {
     const s = ep.shots[i], bad = tlIssues(i), on = (s.events || []).map((e, k) => [e, k]);
     return `${bad.length ? `<div class="check-list" style="margin-bottom:8px">${bad.map((x) => `<div class="check-item ${x.level}">${x.level === "warn" ? "⚠️" : "ℹ️"} ${esc(x.what)}${x.fix ? `<div class="muted small">→ ${esc(x.fix)}</div>` : ""}</div>`).join("")}</div>` : ""}
+        ${MP.html(i)}
         ${VZ.html(i)}
         ${shotRow(s, i)}
         <div class="row" data-i="${i}">
@@ -932,12 +940,15 @@ async function editorPage(id, root, preset) {
     root.onchange = (e) => {
       e.stopPropagation();
       if (e.target.dataset.vz) return VZ.pick(i, e.target);
+      if (e.target.dataset.mp) return MP.pick(i, e.target);
       if (e.target.dataset.act === "shot") { shotChange(e.target); if (after) after(); else VZ.paint(); }
     };
     root.oninput = (e) => { e.stopPropagation(); if (e.target.dataset.act === "shot" && e.target.dataset.k === "line") shotChange(e.target); };
     root.onclick = (e) => {
       const z = e.target.closest("button[data-vz]");
       if (z) return VZ.click(i, z);
+      const p = e.target.closest("button[data-mp]");
+      if (p) return MP.click(i, p);
       const b = e.target.closest("[data-ev]");
       if (!b) return;
       s.events.splice(+b.dataset.ev, 1);
@@ -948,6 +959,7 @@ async function editorPage(id, root, preset) {
       b.removeAttribute("data-ev");
     };
     VZ.paint();
+    MP.paint();
   };
   const openShotFix = (i, m) => {
     const s = ep.shots[i];
@@ -974,6 +986,7 @@ async function editorPage(id, root, preset) {
   };
   let VT = null;
   const VZ = visualPanel({ ep, root, same: (fn) => same(fn), redraw: () => draw(root), undoPoint: () => VT.push(), cost: () => showCost(root) });
+  const MP = methodPanel({ ep, root, id: () => id, undoPoint: () => VT.push(), redraw: () => draw(root), redirect: () => SP.redirect() });
   const SP = scriptPanel({ ep, root, isNew, topic, link, save: () => save(), id: () => id, redraw: () => draw(root), undoPoint: (withScript) => VT && VT.push(withScript),
     directed: () => {                     // new shots: the old render's times no longer belong to them
       for (const k of Object.keys(TL)) delete TL[k];
@@ -1103,6 +1116,7 @@ async function editorPage(id, root, preset) {
       toast(j.status === "done" ? "Video ready ✓" : "Render failed - Details shows why", j.status !== "done");
       if (j.status === "done" && document.body.contains(m) && location.hash.endsWith(encodeURIComponent(id))) {
         await VZ.fromDisk(id);
+        MP.load();
         await VT.reload("", order);         // the new render in the player
         state();
       }
