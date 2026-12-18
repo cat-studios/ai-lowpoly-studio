@@ -1734,8 +1734,8 @@ PLACES["r_desk_corner"] = dict(
                  fog="#1e2238", light="#ffd9a8"),
     walls=[("city_window", -1.8)],
     things=[T("desk", 0.0, 1.9, v="white_panel", mark="desk"), T("office_chair", 0.0, 2.55, v="black"),
-            on("keyboard", "desk", 0.0, 1.72), on("mug", "desk", -0.62, 1.75, v="coral"),
-            on("notebook", "desk", -0.45, 1.8, v="blue"), on("desk_lamp", "desk", -0.95, 2.1, v="black"),
+            on("keyboard", "desk", 0.0, 1.72), on("mug", "desk", 0.55, 2.2, v="coral"),     # her desk things on the
+            on("notebook", "desk", 1.0, 1.78, v="blue"), on("desk_lamp", "desk", 1.05, 2.25, v="black"),   # monitor's side
             on("monitor", "desk", 0.85, 2.08, v="off", rot=-30, s=1.6),
             W("sticky_notes", -1.75, 1.2), W("poster", 1.2, 1.8, v="stars"), W("poster", 2.05, 1.8, v="planet")],
 )

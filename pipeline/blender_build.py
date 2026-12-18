@@ -1763,7 +1763,7 @@ OFF_GROUND = {"jump", "bunny_hop", "float_up", "float", "fall", "land", "jumping
 # close cameras look a little lower, so she sits higher in the frame: her head began at 40 % of it under bare wall / sky
 HEADROOM = {"waist": -0.07, "closeup": -0.07, "dramatic": -0.06, "selfie": -0.07, "pov": -0.06,     # lens shift (share of the height)
             "desk_front": -0.15, "desk_close": -0.2}    # at the desk her face in the top 40 %: a fact card goes under it
-SIDE_SHIFT = {"desk_front": 0.18}      # ... to the side (share of the longer side): her on the left, all of the monitor on the right
+SIDE_SHIFT = {"desk_front": 0.12}      # ... to the side (share of the longer side): her on the left, all of the monitor on the right
 
 
 def a_sit(p, t, T, seg):
@@ -4950,7 +4950,7 @@ CAMS = {
     #                                                                1.6 m / 12 cm it did (dev storyboard, 2026-12-05)
     "top":      ((0.0, -0.55, 3.2),          "body", 24),     # close, looking straight down on her
     # the Desk (part 5, method staging "desk"): seated behind it, never from the monitor's side (+x: it hid her face)
-    "desk_front": ((-1.7, -1.6, 1.55),        "head", 22),     # her and all of the monitor beside her (SIDE_SHIFT)
+    "desk_front": ((-2.7, -1.6, 1.4),        "head", 29),     # her and all of the monitor beside her (SIDE_SHIFT)
     "desk_close": ((0.0, -2.0, 1.4),         "head", 40),     # her, the desk's edge under her hands
 }
 
