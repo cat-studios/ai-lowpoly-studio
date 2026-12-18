@@ -23,11 +23,12 @@ function learnedPanel(L, name) {
 async function pageStats() {
   const s = await api("GET", "/api/stats");
   const num = (x) => x == null ? "-" : Number(x).toLocaleString();
-  const dims = { kind: "Kind of video", hook: "Hook style (the first line)", length: "Length", cover: "Cover posted", set: "Set", brainrot: "🧠 Brain rot mode" };
+  const dims = { kind: "Kind of video", hook: "Hook style (the first line)", length: "Length", cover: "Cover posted", set: "Set", brainrot: "🧠 Brain rot mode", staging: "Staging (the method)" };
   const tplName = (id) => { const t = tplOf(id); return t.name ? `${t.icon} ${t.name}` : id; };
   const HOOK_NAMES = { number: "🔢 A surprising number", question: "❓ A bold question", wait_what: "😳 Wait, what?",
     myth_buster: "🙅 Most people are wrong", confession: "🤫 A confession", "?": "Not recorded (older videos)" };
-  const valueName = (d, v) => d === "kind" ? tplName(v) : d === "hook" ? (HOOK_NAMES[v] || v) : d === "set" ? (META.catalog.sets[v]?.name || v) : v;
+  const stagingName = (v) => v === "-" ? "Not a method video" : MP_STAGING[v] || v;
+  const valueName = (d, v) => d === "kind" ? tplName(v) : d === "hook" ? (HOOK_NAMES[v] || v) : d === "set" ? (META.catalog.sets[v]?.name || v) : d === "staging" ? stagingName(v) : v;
   const ytTable = (rows, head, name) => rows.length ? `<table class="st-table"><tr><th>${head}</th><th>Videos</th><th>Avg views</th><th>Avg % watched</th><th>Avg seconds watched</th><th>Subscribers gained</th></tr>
     ${rows.map((e) => `<tr><td>${esc(name(e.value))}</td><td>${e.videos}</td><td>${num(e.avg_views)}</td><td>${e.avg_view_pct == null ? "-" : e.avg_view_pct + "%"}</td><td>${num(e.avg_view_secs)}</td><td>${num(e.subs)}</td></tr>`).join("")}</table>` : "";
   app.innerHTML = `<div class="assets-head"><div><h2>Stats</h2>
@@ -37,7 +38,7 @@ async function pageStats() {
       <button id="st-fetch" class="primary" ${s.connected ? "" : "disabled"}>🔄 Get the numbers</button>
       <span class="muted small">${s.connected ? (s.fetched ? `Last fetched ${ago(s.fetched)}.` : "Not fetched yet.") : "Not connected - set up Postiz (Settings → 📤 Postiz), or Instagram (Settings → 📸 Instagram) / YouTube (Settings → ▶ YouTube)."}</span></div>
       <div class="inline-job" id="st-job"></div></div>
-    ${learnedPanel(s.learned, (d, v) => d === "kind" ? tplName(v) : d === "hook_style" ? (HOOK_NAMES[v] || v) : v === "yes" ? "Yes" : v === "no" ? "No" : v)}
+    ${learnedPanel(s.learned, (d, v) => d === "kind" ? tplName(v) : d === "hook_style" ? (HOOK_NAMES[v] || v) : d === "staging" ? stagingName(v) : v === "yes" ? "Yes" : v === "no" ? "No" : v)}
     ${s.keyword && s.keyword.asked ? `<div class="panel"><h4>💬 Comment keywords</h4>
       <p><b>${num(s.keyword.asked)}</b> people commented a keyword, <b>${num(s.keyword.sent)}</b> got their DM.</p>
       ${s.keyword.top.map((e) => `<div class="st-bar"><span>${esc(e.title)}</span><b>${num(e.asked)}</b> <span class="muted small">comments · ${e.sent} DMs</span></div>`).join("")}</div>` : ""}

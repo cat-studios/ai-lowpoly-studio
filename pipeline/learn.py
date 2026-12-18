@@ -19,7 +19,7 @@ import settings as S  # noqa: E402
 PRIOR = 3              # a trait counts as this many extra average videos (shrinks lifts of traits with few videos)
 DIMS = {               # trait -> what the Stats page calls it
     "kind": "Kind of video", "hook_style": "Hook style", "length": "Length", "brainrot": "Brain rot",
-    "keyword": "Comment keyword", "guest": "Someone else in it",
+    "keyword": "Comment keyword", "guest": "Someone else in it", "staging": "Staging",
 }
 LIFT_MIN, LIFT_MAX = 0.4, 2.5
 
@@ -75,7 +75,8 @@ def traits(r):
     secs = r.get("seconds")
     return {"kind": r.get("template") or "what_if", "hook_style": r.get("hook_style") or "?",
             "length": stats.length_bucket(secs), "brainrot": "yes" if r.get("brainrot") else "no",
-            "keyword": "yes" if r.get("keyword") else "no", "guest": "yes" if r.get("guest") else "no"}
+            "keyword": "yes" if r.get("keyword") else "no", "guest": "yes" if r.get("guest") else "no",
+            "staging": r.get("staging") or "-"}             # (a method video's; "-" = not one)
 
 
 def lifts(rows):

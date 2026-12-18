@@ -581,7 +581,8 @@ def facts(key):
             "keyword": bool(ep.get("cta")),                            # a "Comment WORD" keyword (igreply)
             "guest": bool(ep.get("co_stars") or any(isinstance(c, dict) and c.get("actor")
                                                      for c in (ep.get("cast") or {}).values())),
-            "shots": len(shots), "language": ep.get("language") or "en"}
+            "shots": len(shots), "language": ep.get("language") or "en",
+            "staging": ep.get("staging") or "-"}                       # a method video's ("-" = not one)
 
 
 def length_bucket(secs):
@@ -644,7 +645,8 @@ def summary():
         score = _score(r)
         for dim, val in (("kind", r["template"]), ("length", length_bucket(r["seconds"])),
                          ("cover", (r.get("posted_cover") or "?").upper()), ("set", r["set"]),
-                         ("hook", r.get("hook_style") or "?"), ("brainrot", "on" if r.get("brainrot") else "off")):
+                         ("hook", r.get("hook_style") or "?"), ("brainrot", "on" if r.get("brainrot") else "off"),
+                         ("staging", r.get("staging") or "-")):
             g = groups.setdefault(dim, {}).setdefault(val, [])
             g.append(score or 0)
     avg = {dim: sorted(({"value": k, "videos": len(x), "avg": round(sum(x) / len(x))} for k, x in d.items()),
