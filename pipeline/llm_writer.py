@@ -854,12 +854,13 @@ def best_draft(url, model, title, drafts, lines, log=print):
 
 
 def story_script(url, model, title, character, set_info, lines, tone, extra, others, scenes, facts, hook_style, off,
-                 temperature, log=print, tools="", kind="", drafts=4, report=None, check=None):
+                 temperature, log=print, tools="", kind="", drafts=4, report=None, check=None, example_kind=""):
     """Story mode's script: the story planned round one problem and one object (story_editor.plan), a few drafts, the
     best one read by the script editor (rewritten when it doesn't hold together), then the cleanup every script gets.
     tools: the kind's own bracket words (Party chaos: big-text facts, a search bar, things flung across the room) -
     allowed on top of the story's. report (a dict): gets "weak" + "why" when the editor still isn't happy.
-    check: the source's whole text, for grounded.fix (None = not checked)."""
+    check: the source's whole text, for grounded.fix (None = not checked).
+    example_kind: whose example scripts it is shown (a method video: its shape), else the kind's."""
     import grounded
     import story_editor as SE
     import templates
@@ -883,7 +884,7 @@ def story_script(url, model, title, character, set_info, lines, tone, extra, oth
             + f"Tone: {tone}. Exactly {int(lines)} lines.\n"
             + (f"The kind of video: {extra}\n" if extra else "")
             + grounded.note(facts, "True facts you can use (say them simply)", 1000)
-            + examples_note(kind, title, others) + SE.note(spine)
+            + examples_note(example_kind or kind, title, others) + SE.note(spine)
             + "Write the script now.")
     # several drafts (a little warmer and cooler around the asked temperature), the model picks the best in pairs
     temps = [temperature, max(0.3, temperature - 0.15), min(1.2, temperature + 0.1), temperature][:max(1, int(drafts))]
@@ -949,7 +950,8 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
     visual: the plan also decides what's seen on each line, and visual_plan.apply writes it in as directions.
     extras: the on-screen extras this kind of video uses (templates.extras) - the other HUD kinds are never written.
     game: plan one game, the ending first and an over-the-top middle, then a cold read before the review
-    (templates.wants_game: off for the list kinds)."""
+    (templates.wants_game: off for the list kinds).
+    kind "method": the script picks its shape (method.py, report["shape"]); an old kind underneath decides the rest."""
     if hook_style not in HOOK_STYLES:
         hook_style = pick_hook_style()
     if brainrot:
@@ -962,6 +964,17 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
     if off:
         extra = (extra + " Never write these on-screen extras (they're switched off): "
                  + ", ".join(f"[{k}:]" for k in sorted(off)) + ".").strip()
+    shape, own_rules = "", ""              # (a method video's examples are its shape's)
+    if kind == "method":                   # the method: the script picks its shape, an old kind underneath does the rest
+        import method
+        import templates
+        shape = method.pick_shape(title, others, source, url, model, log)
+        kind, own_rules = method.SHAPE_KIND[shape], method.SHAPE_RULES[shape]
+        extra = " ".join(x for x in (own_rules, extra) if x)
+        facts_first, game, explain = shape in ("explainer", "list"), templates.wants_game(kind), shape == "explainer"
+        story_tools = method.tools_for(title, shape)
+        if report is not None:
+            report["shape"] = shape
     import factcheck
     import grounded
     facts, check, src = "", None, dict(source or {})        # check: what the finished lines are held against
@@ -976,15 +989,19 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
         guess = kind in factcheck.TEMPLATES                   # its own rules want true explanations: it made them up (2026-12-17)
         if guess:
             import templates
-            extra, kind, game, explain = extra.replace(templates.get(kind)["script"], grounded.GUESS), "mini_story", "chain", False
-        check, extra = " " if guess else "", (grounded.NO_FACTS + " " + extra).strip()        # in front: the plans read 900 characters of it
+            extra, kind, game, explain = extra.replace(own_rules or templates.get(kind)["script"], grounded.GUESS), "mini_story", "chain", False
+        if shape == "list":                # a method list: well-known facts, every claim checked before it renders (factcheck)
+            check, extra = " ", (grounded.LIST_NO_SOURCE + " " + extra).strip()
+        else:
+            check, extra = " " if guess else "", (grounded.NO_FACTS + " " + extra).strip()        # in front: the plans read 900 characters of it
     if report is not None:
         report["source"] = src or None
     if story:                              # Story mode: one call, the script's own words only
         import templates
-        return story_script(url, model, title, character, set_info, lines, tone, extra, others, scenes, facts,
-                            hook_style, off | (set(templates.HUD_EXTRAS) - set(extras or ())), temperature, log,
-                            tools=story_tools, kind=kind, drafts=drafts, report=report, check=check)
+        return _shaped(story_script(url, model, title, character, set_info, lines, tone, extra, others, scenes, facts,
+                                    hook_style, off | (set(templates.HUD_EXTRAS) - set(extras or ())), temperature, log,
+                                    tools=story_tools, kind=kind, drafts=drafts, report=report, check=check,
+                                    example_kind=shape), shape)
     system = writer_system(title, tone, extra, scenes, explain, others, hook_style)
     plan = None
     if steps:
@@ -1007,7 +1024,7 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
     user = (
         f"Video title: {title}\n"
         f"Character: {character.get('name', 'the character')}. {character.get('about', '')} {bits_note(character)}\n"
-        + name_rule(character) + "\n" + examples_note(kind, title, others)
+        + name_rule(character) + "\n" + examples_note(shape or kind, title, others)
         + ("Other main characters in this video (they talk too - give each of them a few lines, reacting to and "
            "talking with the main character). Start each of their lines with EXACTLY the name shown here and a "
            "colon, even if the description calls them something else:\n"
@@ -1102,7 +1119,22 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
         import visual_plan
         out = visual_plan.apply(out, plan["beats"], plan["visuals"], log=log, title=title)
     out = drop_off_overlays(limit_cutaways(drop_repeats(out)), off)
-    return stay_put(out) if scenes == "stay" else out
+    return _shaped(stay_put(out) if scenes == "stay" else out, shape)
+
+
+def _shaped(lines, shape):
+    """The finished script in its method shape (shape "" = an old kind: only a [walk_off] goes, as it always did):
+    two place changes at most, an explainer's model only when the studio has one."""
+    import method
+    if shape != "fakeout":
+        lines = method.drop_word(lines, "walk_off")
+    if not shape:
+        return lines
+    lines = method.cap_places(lines, 2)
+    if shape == "explainer":
+        import story_editor
+        lines = method.keep_shows(lines, story_editor.in_library)
+    return lines
 
 
 def stay_put(lines):

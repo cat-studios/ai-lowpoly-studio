@@ -13,6 +13,7 @@ const brainrotOn = () => localStorage.getItem("lp_brainrot") === "1";
 const episodeId = (title) => ((title || "episode").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 40) || "episode")
   + "_" + Date.now().toString(36).slice(-5);
 const FACT_KINDS = new Set(["quick_facts", "myth_or_fact", "how_it_works", "deep_theory"]);   // factcheck.TEMPLATES
+const FACT_SHAPES = new Set(["list", "explainer"]);                                            // factcheck.METHOD_SHAPES
 
 // an idea's own page, when it's a kind of page with facts on it; the others' links are posts, videos or empty pages
 // (Wikipedia: only the English one, as in pipeline/batch.py)
@@ -101,7 +102,8 @@ function scriptPanel(o) {
   const str = (v) => (typeof v === "string" ? v : "");         // (a hand-edited file may hold anything)
   const source = () => (typeof ep.source?.text === "string" ? { ...ep.source, url: str(ep.source.url), title: str(ep.source.title) } : null);
   const yours = () => (source()?.text && source().how !== "found" ? source() : null);
-  const checkable = () => FACT_KINDS.has(ep.template) || !!source()?.text;        // = factcheck.applies
+  const checkable = () => FACT_KINDS.has(ep.template) || !!source()?.text
+    || (ep.template === "method" && FACT_SHAPES.has(ep.shape));                   // = factcheck.applies
   // S.kept = the idea's page a made-up kind isn't written from: out of the box till the kind is a factual one
   let known;                         // ep.source as this panel left it
   const setSource = (v) => { if (v === undefined) delete ep.source; else ep.source = v; known = ep.source; };
@@ -335,6 +337,7 @@ function scriptPanel(o) {
         S.wrote = used;
         if (r.set) ep.set = r.set;
         if (r.hook_style) ep.hook_style = r.hook_style;              // the opening the writer was asked for (📊 Stats)
+        if (r.shape) ep.shape = r.shape; else delete ep.shape;       // a method video's shape (method.py)
         if (r.cta && ep.cta) ep.cta.word = r.cta.word;
         S.facts = S.check = null; S.readNote = "";
         if (unused && S.turn === turn) {

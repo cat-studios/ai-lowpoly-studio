@@ -18,8 +18,8 @@ SHAPE_RULES = {
     "explainer": "This is an explainer: claim, what we know, the catch, the verdict - one step a line or two.",
     "list": "This is a list: number the entries out loud (Number 3: ...); each entry one or two lines; the best one last.",
     "conversation": "She and the other character talk to each other, not to the camera; they disagree once.",
-    "fakeout": ("This is a fake-out: a sweet or serious set-up, a pause line ('...'), then she breaks it and teases the "
-                "viewer. Optional: [walk_off] at the start of the line before the last - she walks off, comes back and "
+    "fakeout": ("This is a fake-out: a sweet or serious set-up that ends on a pause ('...' at the end of its line), then "
+                "she breaks it and teases the viewer. Optional: [walk_off] at the start of the line before the last - she walks off, comes back and "
                 "something goes wrong; the last line covers it up."),
 }
 # a count at the start of the title: "Top 5 ...", "7 signs ...", "The 3 worst ..." (not "100 years of", "3 am thoughts")
@@ -75,14 +75,20 @@ def tools_for(title, shape):
 
 
 def _parts(lines, keep):
-    """The lines with the bracket parts keep(line no, part) says no to taken out (empty brackets and lines go)."""
+    """The lines with the bracket parts keep(line no, part) says no to taken out (empty brackets and lines go). A line
+    that loses nothing stays exactly as it was."""
     out = []
     for i, ln in enumerate(lines):
-        ln = re.sub(r"\[([^\]]*)\]", lambda m: (lambda k: f"[{k}]" if k else "")(
-            ", ".join(p.strip() for p in _bsplit(m.group(1)) if p.strip() and keep(i, p.strip()))), ln)
-        ln = re.sub(r"\s{2,}", " ", ln).strip()
-        if ln:
-            out.append(ln)
+        def fix(m):
+            parts = [p.strip() for p in _bsplit(m.group(1)) if p.strip()]
+            kept = [p for p in parts if keep(i, p)]
+            return m.group(0) if len(kept) == len(parts) else (f"[{', '.join(kept)}]" if kept else "")
+        new = re.sub(r"\[([^\]]*)\]", fix, ln)
+        if new != ln:
+            new = re.sub(r"\s{2,}", " ", new).strip()
+            if not new:
+                continue
+        out.append(new)
     return out
 
 
@@ -101,20 +107,6 @@ def cap_places(lines, most):
 def drop_word(lines, word):
     """A bare bracket word out of every line ("[walk_off, sad]" -> "[sad]")."""
     return _parts(lines, lambda i, p: p.lower() != word)
-
-
-def one_status(lines):
-    """At most one status tag a line (the first)."""
-    had = set()
-
-    def keep(i, p):
-        if not re.match(r"(?i)status\s*:", p):
-            return True
-        if i in had:
-            return False
-        had.add(i)
-        return True
-    return _parts(lines, keep)
 
 
 def keep_shows(lines, known):
