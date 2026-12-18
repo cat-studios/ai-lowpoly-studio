@@ -447,7 +447,8 @@ characters, or a fake-out (a sweet start, then she breaks it and teases you). Li
 page; every claim is checked against Wikipedia. A story, chat or fake-out is only written from a page you gave yourself.
 With Big sentence text on it may add a status tag (`[status: NIGHT 1 ok]`).
 Each method video then gets one **staging**: on the theatre stage (things, numbers, comparisons), on location (the story
-happens somewhere, at most two places), face to face (feelings, jokes, talking to you) or together (two characters talk).
+happens somewhere, at most two places), face to face (feelings, jokes, talking to you), together (two characters talk)
+or at the desk (below).
 Each has its own cameras; the camera drifts slowly through every line, one camera a line. Falls, big events and arrivals
 keep their usual cameras. A video never repeats the staging of the method video before it.
 In the editor every clip of a method video says what the method decided ("a number", "a feeling"...) and you can change
@@ -461,6 +462,17 @@ A **fake-out** filmed face to face can use **the Void**: on her twist word the p
 specks, one spotlight on her) and she carries on. A `[walk_off]` at the start of the line before the last makes her walk
 out of the picture, a second of nothing, then she walks back in. A Void video is quiet: plain white captions, no big
 words, pictures or extras (you can tick Big sentence text again in the editor), and no room bookend at the end.
+**Desk** is chosen by itself when the script was written from a page (your link, an idea's page or Wikipedia) and she
+says numbers that are on it; never with two speakers, never twice in a row. She sits at her desk in Desk Corner (a
+night room with a city window) and tells the news, filmed close from the front. Her mood is calm and deadpan or gossipy
+(she leans in, a hand by her mouth, a side-eye); serious topics and lines naming a person are always calm, and the
+mood never changes her words. A number she says that the page has gets a **fact card** (the number, what it counts,
+"SOURCE: WIKIPEDIA" or the site's name, never the link); a second number right after counts up on her monitor
+instead. Pictures cut to the monitor. A slow **ticker** of her own phrases runs along the bottom, her **label** sits at
+the top ("LAVENDER NEWS" from her Name box; none when it's empty) and the captions are 2-4 words in a dark box at
+her chest. Nothing covers her face. In the editor every clip of a Desk video shows her mood (change it: full
+re-render), the ticker (✏ Ticker: type your own, shown as you type it) and the clip's fact card (🗑 Remove); the
+staging can be switched to or from Desk. Ticking Big sentence text yourself leaves out cards, ticker and label.
 
 ### How the AI writer plans a story (one game, one turn)
 
