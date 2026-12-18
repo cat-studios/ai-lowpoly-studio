@@ -447,6 +447,7 @@ KEYED = {"cutaway", "cut", "show", "sfx", "meter", "count", "tag", "label", "bub
          "heading", "section", "chapter", "battery", "arrow", "pov", "emote", "dialog", "popup", "alert", "pattern",
          "world", "card", "hold", "sign", "frame", "portrait", "phone", "texts", "text", "texting", "messages", "message",
          "hp", "health", "healthbar", "risk", "gauge", "dial", "magnify", "zoom", "hat", "search", "google", "status"}
+BARE = {"walk_off"}       # bare words that aren't cameras, moods or actions (a method fake-out: she walks off and back)
 PLACEHOLDER = re.compile(r"^<?\s*(?:the |a |an )?(?:thing|things|entry|answer|(?:small )?object|that object's name|item|it|<.*>|\.\.\.)\s*>?$")
 SAY_TAIL = re.compile(r",?\s*(?:the|a|an|his|her)\s+[\w' ]{0,24}?\s+(?:claims?|says?|said|yells?|yelled|shouts?|"
                       r"shouted|whispers?|whispered|asks?|asked|replies|replied)\s*[.!]?\s*$", re.I)
@@ -503,6 +504,8 @@ def _bracket_ok(tok, vocab):
     w = re.sub(r"\s+", "_", low)
     if w in vocab:
         return vocab[w]
+    if w in BARE:
+        return w
     import difflib
     near = difflib.get_close_matches(w, list(catalog.CAMERAS), n=1, cutoff=0.75)   # closet, hight, closed
     return near[0] if near else None

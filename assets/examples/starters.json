@@ -61,5 +61,47 @@
   "title": "Your friend thinks fireflies are tiny stars",
   "from": "your_friend_thinks_fireflies_are_tiny_st_120618141",
   "script": "[wide, happy] Fireflies are tiny stars, nya.\n{co}: Stars don't buzz.\n[think] Okay. Tiny stars with wings.\n{co}: Stars also don't live in my backyard.\n[smug] Then why do they twinkle?\n{co}: They're blinking. It's a light in their tummy.\n[surprised] Their tummy glows?! That's better than a star.\n{co}: They blink to flirt with other fireflies.\n[blush] ...so if I blink at you, does that count?\n[kiss]\n[happy] Fireflies are tiny stars. Tiny stars that flirt."
+ },
+ {
+  "id": "toast_explainer",
+  "kind": "explainer",
+  "title": "Why does toast land butter side down?",
+  "from": "",
+  "script": "[closeup, think] Why does my toast hate me?\n[medium] Everyone says buttered toast always lands butter side down.\n[point] Here's what we know. It slides off the table already tipping over.\n[think] From table height it only has time for about half a turn.\n[shrug] So it lands face down more often than not.\n[surprised] But here's the catch. From much higher up it could turn all the way round.\n[smug] My verdict? It's not cursed. The table is just too short.\n[closeup, happy] I'm eating breakfast on a ladder now, nya."
+ },
+ {
+  "id": "cat_feet_explainer",
+  "kind": "explainer",
+  "title": "Do cats really always land on their feet?",
+  "from": "",
+  "script": "[closeup, surprised] Do cats really always land on their feet?\n[medium, smug] People say we never fall wrong. Obviously.\n[think] Here's what we know. A cat turns its head first, then its body, in the air.\n[point] It's a reflex. Nobody has to teach it.\n[sad] But here's the catch. A very short fall doesn't give enough time to turn.\n[facepalm] And a long one still hurts, feet or not.\n[shrug] My verdict? Mostly yes, but please don't test it.\n[closeup, wink] Especially not on me."
+ },
+ {
+  "id": "worst_naps",
+  "kind": "list",
+  "title": "Top 3 worst places to take a nap",
+  "from": "",
+  "script": "[closeup, smug] I've napped everywhere. Here are the worst.\n[medium] Number 3: the bathtub. Cosy until someone wants a shower.\n[surprised] Number 2: the laptop keyboard. I sent an email in my sleep.\n[facepalm] To my boss. Forty lines of the letter J.\n[sad] Number 1: the sunny spot on the floor.\n[think] The sun moves. I don't.\n[closeup, eyeroll] I woke up cold in the shade like a fool."
+ },
+ {
+  "id": "roommate_leftovers",
+  "kind": "list",
+  "title": "3 signs your roommate ate your leftovers",
+  "from": "",
+  "script": "[closeup, angry] My fridge is lying to me.\n[medium, think] Number 3: the lid is on, but a little crooked.\n[point] Number 2: the fork in the sink smells like my curry.\n[surprised] Number 1: they're suddenly very nice to me.\n[smug] They even offered to buy dinner tonight.\n[closeup, blush] Fine. I'll allow it. This once."
+ },
+ {
+  "id": "late_night_fakeout",
+  "kind": "fakeout",
+  "title": "A sweet note for everyone still awake",
+  "from": "",
+  "script": "[closeup, happy] Hey. You're still up.\n[medium, blush] I just wanted to say you're doing great.\n[sad] Whatever kept you awake can wait till morning...\n[closeup, smug] Also I can see your screen glowing from here.\n[walk_off] Hang on, I'll get you a blanket.\n[closeup, surprised] That crash was not the blanket. Goodnight."
+ },
+ {
+  "id": "serious_fakeout",
+  "kind": "fakeout",
+  "title": "The most serious video I'll ever make",
+  "from": "",
+  "script": "[closeup, sad] This one is serious. Please listen.\n[medium] Every day someone forgets to check on their friends.\n[sad] So I want you to do it. Right now...\n[closeup, smug] Text them this. Are you still mad about the pizza?\n[happy] Then watch them type for five whole minutes.\n[closeup, wink] You're welcome. Chaos is self care."
  }
 ]

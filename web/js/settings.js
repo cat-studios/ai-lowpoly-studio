@@ -1117,7 +1117,8 @@ function drawPet(st) {
 async function examplesEditor(box) {
   const r = await api("GET", "/api/examples");
   let list = r.examples || [];
-  const kinds = META.catalog.templates || [];
+  const kinds = [...(META.catalog.templates || []), ...[["explainer", "Method: explainer"], ["list", "Method: list"],
+    ["fakeout", "Method: fake-out"]].map(([id, name]) => ({ id, name }))];         // a method shape's own examples (method.SHAPES)
   const draw = () => {
     box.innerHTML = `<p class="muted small">${r.mine ? "Your own list." : "The starter list (polished from your past videos) - saving makes it your own."} Write <code>{co}:</code> for the co-star's lines; those examples are only shown for videos with a co-star.</p>
       ${list.map((e, i) => `<div class="panel" data-ex="${i}">

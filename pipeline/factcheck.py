@@ -33,6 +33,7 @@ import settings as S  # noqa: E402
 # the kinds that state facts (how_it_works / deep_theory since 2026-12-03: auto-made ones said Bell's first microphone
 # held "acid" and other made-up things)
 TEMPLATES = ("quick_facts", "myth_or_fact", "how_it_works", "deep_theory")
+METHOD_SHAPES = ("list", "explainer")      # method videos (method.py) that state facts
 FIX = (
     "You fix ONE spoken line of a short, funny video so it is TRUE. You get the line, the fact it states and "
     "what Wikipedia says instead. Rewrite the line to say the true thing, in the same cheerful voice, at most 16 "
@@ -144,9 +145,11 @@ def given(ep):
 
 
 def applies(ep, cfg=None):
-    """Only the kinds that state facts or a video with a source, and only when Settings -> AI tools' fact check is on."""
+    """Only the kinds that state facts (a method list or explainer too) or a video with a source, and only when Settings ->
+    AI tools' fact check is on."""
     on = ((cfg or {}).get("facts") or {}).get("check", True)
-    return bool(on) and ((ep.get("template") or "") in TEMPLATES or given(ep) is not None)
+    return bool(on) and ((ep.get("template") or "") in TEMPLATES or given(ep) is not None
+                         or (ep.get("template") == "method" and ep.get("shape") in METHOD_SHAPES))
 
 
 WIKI_GAP = 1.0              # seconds between Wikipedia calls (it answers 429 "too many requests" to bursts)

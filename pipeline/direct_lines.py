@@ -286,6 +286,8 @@ def parse_directions(line, marks):
             d.setdefault("camera", CAM_WORDS[t])
         elif t in MOVE_WORDS:                       # "[zoom_in]" was made into a pose by the animation maker
             d.setdefault("move", MOVE_WORDS[t])
+        elif t == "walk_off":                       # a method fake-out: she walks off and comes back (the Void, later)
+            d["walk_off"] = True
         elif t in catalog.CAST_VERBS or t in JUNK_WORDS or re.fullmatch(r"[a-z]+_(to|by|in|out|off)", t):
             pass      # verbs for other things ("hold", "bounce"), film words ("angle"), made-up walks ("swim_by")
         elif t in MOOD_WORDS:                       # "[jump, excited]": the AI's own mood words

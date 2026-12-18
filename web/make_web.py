@@ -164,7 +164,7 @@ def handle(h, method, parts):
             extra = " ".join(x for x in (tpl["script"], AC.writer_note(regs), b.get("extra", "")) if x)
             br = S.load_settings().get("brainrot") or {}           # 🧠 brain rot mode: the words from its bank
             hook_style = llm.pick_hook_style()                      # recorded on the episode (Stats: which hooks work)
-            verdict = {}              # the script editor's: weak + why (batch.py skips those); source = what it was written from
+            verdict = {}              # the script editor's: weak + why (batch.py skips those); source = what it was written from; a method video's shape
             import story_editor
             story_editor.LAST.read = False                          # (stays so without Story mode: nobody reads it there)
             lines = llm.generate_script(o["url"], model, b.get("title") or "an ordinary day", char,

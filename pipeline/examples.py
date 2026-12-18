@@ -4,7 +4,8 @@ written with the 2 closest examples shown.
 
 assets/examples/starters.json - polished scripts from the channel (in the repo).
 assets/examples/examples.json - your own list once you edit it on Settings (gitignored; it replaces the starters).
-An example: {id, kind (a template id), title, script, from (the episode it came from, optional)}.
+An example: {id, kind (a template id, or a method shape: method.SHAPES), title, script, from (the episode it came from,
+optional)}. A shape's own examples are only shown for that shape.
 "{co}" in a script = the co-star's name (filled in when shown)."""
 import json
 import re
@@ -55,11 +56,13 @@ def _stems(text):
 def pick(kind, title, n=2, co_star=False):
     """The n examples closest to this video: same kind first, then shared title words. An example with a co-star
     ({co}) is only shown when this video has one, and the other way round."""
-    want = _stems(title)
+    import method
+    import templates
+    want, shapes = _stems(title), set(method.SHAPES) - set(templates.TEMPLATES)
     scored = []
     for e in load():
         duo = "{co}" in e["script"]
-        if duo != bool(co_star):
+        if duo != bool(co_star) or (e.get("kind") in shapes and e.get("kind") != kind):
             continue
         scored.append(((3 if e.get("kind") == kind else 0) + len(want & _stems(e.get("title"))), e))
     scored.sort(key=lambda x: -x[0])
