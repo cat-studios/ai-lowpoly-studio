@@ -1,0 +1,219 @@
+"""The method in the editor (sub-part E): a clip's job changed by hand (method.apply_job), the "Good method video" approvals
+(method.approve / approved / ready) and web/method_web.py over a real local server. No AI, no renders.
+python -m unittest discover tests"""
+import http.client
+import json
+import os
+import sys
+import tempfile
+import threading
+import time
+import unittest
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(ROOT / "web"), str(ROOT / "pipeline")]
+import method  # noqa: E402
+import server  # noqa: E402
+
+
+def shots():
+    return [{"line": "Cats sleep a lot.", "camera": "side", "job": "her"},
+            {"line": "That is 16 hours a day.", "camera": "waist", "job": "her"},
+            {"line": "A cat beats a dog at napping.", "camera": "low", "job": "her",
+             "visual": {"kind": "words", "word": "napping", "text": "napping", "where": "auto"}},
+            {"line": "Honestly I am jealous.", "camera": "wide", "job": "her", "move": "glide"}]
+
+
+NUM = {"kind": "number", "word": "16", "value": 16, "where": "auto"}
+
+
+class ApplyJob(unittest.TestCase):
+    def test_a_number_line_gets_its_picture_from_that_line_alone(self):
+        sh, seen = shots(), []
+
+        def choose(s, title, ollama=None, log=print, captions=None):
+            seen.append(([x["line"] for x in s], captions))
+            return {0: dict(NUM)}
+        with mock.patch.object(method.visuals, "choose", choose):
+            got, note = method.apply_job(sh, 1, "number", "Cats", {"style": "phrase"})
+        self.assertEqual(seen, [(["That is 16 hours a day."], {"style": "build"})])   # (only the first line waits for the title)
+        self.assertEqual(got, [sh[1]])
+        self.assertEqual((sh[1]["job"], sh[1]["visual"]), ("number", NUM))
+        self.assertEqual(note, "")
+        self.assertEqual([s.get("job") for s in sh], ["her", "number", "her", "her"])
+
+    def test_the_first_line_keeps_the_title_rule(self):
+        sh, seen = shots(), []
+        with mock.patch.object(method.visuals, "choose", lambda s, t, ollama=None, log=print, captions=None: seen.append(captions) or {}):
+            _, note = method.apply_job(sh, 0, "thing", "Cats", {"style": "phrase"})
+        self.assertEqual(seen, [{"style": "phrase"}])
+        self.assertNotIn("visual", sh[0])
+        self.assertIn("No picture", note)
+        self.assertEqual(sh[0]["job"], "thing")
+
+    def test_a_comparison_and_a_thing_choose_too_and_a_picture_you_have_stays(self):
+        for job in ("comparison", "thing"):
+            sh = shots()
+            with mock.patch.object(method.visuals, "choose", side_effect=AssertionError("asked")):
+                method.apply_job(sh, 2, job, "Cats")
+            self.assertEqual(sh[2]["visual"]["text"], "napping")
+            self.assertEqual(sh[2]["job"], job)
+            sh = shots()
+            with mock.patch.object(method.visuals, "choose", return_value={0: dict(NUM)}) as ch:
+                method.apply_job(sh, 1, job, "Cats")
+            ch.assert_called_once()
+            self.assertEqual(sh[1]["visual"], NUM)
+
+    def test_a_feeling_is_her_face_close_without_a_picture(self):
+        sh = shots()
+        got, _ = method.apply_job(sh, 2, "feeling", "Cats")
+        self.assertEqual((got[0]["camera"], got[0]["job"]), ("closeup", "feeling"))
+        self.assertNotIn("visual", sh[2])
+        sh = shots()
+        sh[3]["action"] = "trip"                        # a fall keeps its own camera
+        method.apply_job(sh, 3, "feeling", "Cats")
+        self.assertEqual(sh[3]["camera"], "wide")
+
+    def test_her_takes_the_picture_away_and_keeps_the_camera(self):
+        sh = shots()
+        method.apply_job(sh, 2, "her", "Cats")
+        self.assertNotIn("visual", sh[2])
+        self.assertEqual((sh[2]["camera"], sh[2]["job"]), ("low", "her"))
+
+    def test_the_jobs_code_decides_are_shown_not_offered(self):
+        for job in ("talk", "place", "twist", "question", "nonsense", ""):
+            with self.assertRaises(ValueError):
+                method.apply_job(shots(), 1, job, "Cats")
+        with self.assertRaises(ValueError):
+            method.apply_job(shots(), 9, "her", "Cats")
+        sh = shots()
+        sh[1]["job"] = "twist"
+        with self.assertRaises(ValueError):             # a twist line stays a twist
+            method.apply_job(sh, 1, "her", "Cats")
+        self.assertEqual(set(method.CHANGEABLE), {"number", "comparison", "thing", "feeling", "her"})
+
+    def test_a_void_video_stays_quiet(self):
+        sh = shots()
+        sh[3]["void"] = {"share": 0.5}
+        with mock.patch.object(method.visuals, "choose", side_effect=AssertionError("asked")):
+            _, note = method.apply_job(sh, 1, "number", "Cats")
+        self.assertNotIn("visual", sh[1])
+        self.assertIn("Void", note)
+        self.assertEqual(sh[1]["job"], "number")
+
+    def test_the_ai_failing_is_no_crash(self):
+        sh = shots()
+        with mock.patch.object(method.visuals, "choose", side_effect=OSError("down")):
+            _, note = method.apply_job(sh, 1, "number", "Cats")
+        self.assertNotIn("visual", sh[1])
+        self.assertIn("No picture", note)
+
+
+class Approvals(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.path = Path(tmp.name) / "output" / "method_ok.json"
+        self.ep = {"template": "method", "title": "x"}
+
+    def test_counted_once_taken_back_and_ready_at_three(self):
+        self.assertEqual(method.approved(self.path), [])
+        since = json.loads(self.path.read_text(encoding="utf-8"))["since"]       # the first look starts the count
+        later = since + 1
+        self.assertEqual(method.approve("a", True, self.ep, later, self.path), ["a"])
+        self.assertEqual(method.approve("a", True, self.ep, later, self.path), ["a"])
+        self.assertFalse(method.ready(self.path))
+        method.approve("b", True, self.ep, later, self.path)
+        self.assertEqual(method.approve("a", False, None, None, self.path), ["b"])
+        method.approve("a", True, self.ep, later, self.path)
+        self.assertFalse(method.ready(self.path))
+        method.approve("c", True, self.ep, later, self.path)
+        self.assertTrue(method.ready(self.path))
+        self.assertEqual(method.READY_AFTER, 3)
+
+    def test_only_method_videos_made_from_now_on(self):
+        since = (method.approved(self.path), json.loads(self.path.read_text(encoding="utf-8"))["since"])[1]
+        for ep, made in (({"template": "top_five"}, since + 1), (self.ep, None), (self.ep, since - 60), (None, since + 1)):
+            with self.assertRaises(ValueError):
+                method.approve("a", True, ep, made, self.path)
+        self.assertEqual(method.approved(self.path), [])
+
+    def test_a_broken_file_is_not_read_as_none(self):
+        self.path.parent.mkdir(parents=True)
+        self.path.write_text("{oops", encoding="utf-8")
+        with self.assertRaises(ValueError):
+            method.approved(self.path)
+
+
+class Web(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        (self.root / "episodes").mkdir()
+        (self.root / "output").mkdir()
+        for target, name, value in ((server, "ROOT", self.root), (server, "current_pin", lambda: ""),
+                                    (server.logs, "request", lambda *a: None), (server.logs, "error", lambda *a: None)):
+            p = mock.patch.object(target, name, value)
+            p.start()
+            self.addCleanup(p.stop)
+        srv = server.ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+        self.port = srv.server_address[1]
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        self.addCleanup(srv.server_close)
+        self.addCleanup(srv.shutdown)
+
+    def ask(self, path, body=None, method_="POST"):
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=30)
+        self.addCleanup(c.close)
+        c.request(method_, path, json.dumps(body) if body is not None else None, {"Content-Type": "application/json"})
+        r = c.getresponse()
+        return r.status, json.loads(r.read())
+
+    def episode(self, eid, template="method", video=True):
+        (self.root / "episodes" / f"{eid}.json").write_text(json.dumps({"title": eid, "template": template, "shots": []}),
+                                                            encoding="utf-8")
+        if video:
+            (self.root / "output" / f"{server.slug(eid)}.mp4").write_bytes(b"x")
+
+    def test_counts_and_one_video(self):
+        status, got = self.ask("/api/method", method_="GET")
+        self.assertEqual((status, got), (200, {"approved": 0, "needed": 3, "ready": False, "stagings": got["stagings"]}))
+        self.assertEqual(list(got["stagings"]), list(method.READY))
+        time.sleep(0.05)
+        self.episode("m1")
+        self.episode("old", "top_five")
+        self.episode("m2", video=False)
+        self.assertEqual(self.ask("/api/method/m1", method_="GET")[1]["can"], True)
+        self.assertEqual(self.ask("/api/method/old", method_="GET")[1]["can"], False)
+        self.assertIn("render", self.ask("/api/method/m2", method_="GET")[1]["why"])
+
+    def test_approve_and_take_back(self):
+        self.ask("/api/method", method_="GET")
+        time.sleep(0.05)
+        self.episode("m1")
+        self.episode("old", "top_five")
+        status, got = self.ask("/api/method/approve", {"id": "m1", "ok": True})
+        self.assertEqual((status, got["approved"], got["ok"]), (200, 1, True))
+        self.assertEqual(self.ask("/api/method/m1", method_="GET")[1]["ok"], True)
+        status, got = self.ask("/api/method/approve", {"id": "old", "ok": True})
+        self.assertEqual(status, 400)
+        self.assertEqual(self.ask("/api/method/approve", {"id": "../x", "ok": True})[0], 400)
+        self.assertEqual(self.ask("/api/method/approve", {"id": "m1", "ok": False})[1]["approved"], 0)
+        self.assertTrue((self.root / "output" / "method_ok.json").is_file())
+
+    def test_a_job_changed_answers_that_line_only_and_writes_nothing(self):
+        sh = shots()
+        with mock.patch.object(method.visuals, "choose", return_value={0: dict(NUM)}):
+            status, got = self.ask("/api/method/job", {"shots": sh, "line": 1, "job": "number", "title": "Cats"})
+        self.assertEqual(status, 200)
+        self.assertEqual(got["shots"], [{**sh[1], "job": "number", "visual": NUM}])
+        self.assertEqual(os.listdir(self.root / "episodes"), [])
+        self.assertEqual(self.ask("/api/method/job", {"shots": sh, "line": 1, "job": "twist", "title": "Cats"})[0], 400)
+        self.assertEqual(self.ask("/api/method/job", {"shots": "x", "line": 1, "job": "her"})[0], 400)
+
+
+if __name__ == "__main__":
+    unittest.main()

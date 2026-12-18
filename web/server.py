@@ -665,6 +665,7 @@ AREAS = {
     "characters_web": ("characters",),
     "settings_web": ("settings", "ollama", "fonts", "examples"),
     "visuals_web": ("visuals",),
+    "method_web": ("method",),
 }
 ROUTES = {head: mod for mod, heads in AREAS.items() for head in heads}
 

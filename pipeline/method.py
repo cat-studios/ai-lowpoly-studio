@@ -6,9 +6,13 @@ a story, an explainer or a fake-out), and the writer writes in that shape. Each 
 AI down or answering nonsense = "story". Old kinds never come here.
 """
 import re
+import threading
+import time
+from pathlib import Path
 
 import llm
 import sentence_text
+import settings as S
 import visuals
 from llm_lines import _bsplit
 
@@ -538,6 +542,89 @@ def walk_off(shots):
     b["walk_in"] = True
     shots.insert(k + 1, {"line": "", "empty": True, "duration": EMPTY_S, "camera": "wide", "move": "static",
                          **({"set": a["set"]} if a.get("set") else {})})
+
+
+# ---- the editor (sub-part E): a clip's job changed by hand, and "Good method video" ----
+
+CHANGEABLE = ("number", "comparison", "thing", "feeling", "her")      # the others code decides: shown, not offered
+PICTURE_JOBS = ("number", "comparison", "thing")
+
+
+def apply_job(shots, line, job, title, captions=None, ollama=None, log=print):
+    """Shot `line` does `job` now (the editor's choice): a number, comparison or thing gets a picture of that line alone
+    when it has none (not in a quiet Void video), a feeling her face close, her = no picture. -> ([that shot], note: what
+    you should know, "" = nothing)."""
+    if job not in CHANGEABLE or not 0 <= line < len(shots) or shots[line].get("job") not in (None, *CHANGEABLE):
+        raise ValueError("that can't be changed here")
+    s, note = shots[line], ""
+    s["job"] = job
+    if job not in PICTURE_JOBS:
+        s.pop("visual", None)
+        if job == "feeling" and not _fixed(s):
+            s["camera"] = "closeup"
+    elif any(x.get("void") for x in shots):
+        note = "This is a Void video: it stays quiet, so no picture."
+    elif not s.get("visual"):
+        try:                                         # (only the first line leaves room for the title card)
+            got = visuals.choose([s], title, ollama, log, captions if line == 0 else {"style": sentence_text.STYLE})
+        except Exception as exc:                     # better nothing than a crash
+            log(f"  [method] no picture ({exc.__class__.__name__})")
+            got = {}
+        if got.get(0):
+            s["visual"] = got[0]
+        else:
+            note = "No picture was found for this line. You can add one by hand under Picture."
+    return [s], note
+
+
+READY_AFTER = 3                                      # approved method videos before auto-make uses the method (sub-part F)
+OK_FILE = Path(__file__).resolve().parent.parent / "output" / "method_ok.json"     # (output/ is gitignored: a pull never touches it)
+_OK_LOCK = threading.Lock()
+
+
+def _book(path):
+    """{since, ok: [episode ids]}: since = when this code first looked (only videos made after it count)."""
+    data = S.read_json(path, {}, must=True)
+    if not isinstance(data.get("since"), (int, float)):
+        data = {"since": time.time(), "ok": [x for x in data.get("ok") or [] if isinstance(x, str)]}
+        S.write_json(path, data)
+    return data
+
+
+def approved(path=None):
+    """The episode ids you marked "Good method video"."""
+    with _OK_LOCK:
+        return list(_book(path or OK_FILE)["ok"])
+
+
+def since(path=None):
+    with _OK_LOCK:
+        return _book(path or OK_FILE)["since"]
+
+
+def ready(path=None):
+    """Enough method videos approved for auto-make to use the method."""
+    return len(approved(path)) >= READY_AFTER
+
+
+def approve(eid, ok, ep, made_at, path=None):
+    """Your click on "Good method video" (ok) or taking it back. ep = the episode, made_at = its video's time (None = no
+    video): only a method video rendered after this code first looked counts. -> the approved ids."""
+    path = path or OK_FILE
+    with _OK_LOCK:
+        book = _book(path)
+        if ok and eid not in book["ok"]:
+            if not isinstance(ep, dict) or ep.get("template") != "method":
+                raise ValueError("only a video made with the method can be approved")
+            if made_at is None or made_at < book["since"]:
+                raise ValueError("render it first: only method videos made from now on count")
+            book["ok"].append(eid)
+        elif not ok and eid in book["ok"]:
+            book["ok"].remove(eid)
+        else:
+            return list(book["ok"])
+        S.write_json(path, book)
+        return list(book["ok"])
 
 
 # ---- the measure (spec "Why", 2): ten videos in a row don't look like one style ----
