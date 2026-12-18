@@ -292,10 +292,12 @@ def apply(shots, jobs, staging, title, cast=None):
     import direct_story
     cams = STAGING_CAMS.get(staging, STAGING_CAMS["face_to_face"])
     free = lambda s: not s.get("_set_cam") and not s.get("cutaway") and not _walks(s)          # noqa: E731
-    if shots and staging != "face_to_face" and free(shots[0]) and shots[0].get("camera") in STRAIGHT:
+    if shots and free(shots[0]) and shots[0].get("camera") in STRAIGHT and not any(
+            e.get("do") == "hold" for e in shots[0].get("events") or []):
         shots[0]["camera"] = cams[0]                 # the hook in the staging's own first view (it keeps its push-in)
     lit = None                                       # the light in force so far (a light carries on)
-    holding, selfies = set(), 0                      # what she holds (as direct_story.frame_holds counts it)
+    holding = set()                                  # what she holds (as direct_story.frame_holds counts it)
+    selfies = int(bool(shots) and shots[0].get("camera") == "selfie")      # (never two selfies in a row)
     for k, (s, job) in enumerate(zip(shots, jobs)):
         s["job"] = job
         held = set(holding)                          # (a put-away happens during the shot: still held at its start)
@@ -304,14 +306,15 @@ def apply(shots, jobs, staging, title, cast=None):
                 holding.add(e.get("who"))
             else:
                 holding.discard(e.get("who"))
-        if job == "her" and k and "selfie" in cams and free(s) and not held | holding and not s.get("speaker") and not s.get("both"):
-            if selfies % 2 == 0:                     # every other line of hers: her phone at arm's length
+        if job not in ("feeling", "question", "talk") and k and "selfie" in cams and free(s) and not held | holding \
+                and not s.get("speaker") and not s.get("both"):
+            if selfies % 2 == 0 and shots[k - 1].get("camera") != "selfie":    # every other one: her phone at arm's length
                 s["camera"] = "selfie"
             selfies += 1
         if job not in ("number", "comparison", "thing"):
             s.pop("visual", None)
-        if job == "feeling" and free(s):
-            s["camera"] = "closeup"
+        if job == "feeling" and free(s):             # her face, close (off-centre after a close-up: no jump cut)
+            s["camera"] = "dramatic" if k and shots[k - 1].get("camera") == "closeup" else "closeup"
         elif job == "question" and k == len(shots) - 1 and free(s):
             s["camera"], s["move"] = "closeup", "push_in"
         elif job == "talk" and s.get("speaker") and not s.get("cutaway"):
@@ -354,9 +357,12 @@ def stage(b, speakers, ollama, policy="reuse", log=print):
     if not set_id or set_id == "auto":
         sets = catalog.all_sets()
         homes = [s for s in STAGING_SETS.get(staging, ()) if s in sets]
+        there = next((m.group(1).strip() for ln in lines for m in [re.search(r"\[[^\]]*@\s*([^,\]]+)", ln)] if m), "")
         if homes:                                    # the least used lately
             used = direct_places.recent_sets()
             set_id = min(homes, key=lambda sid: (used.count(sid), homes.index(sid)))
+        elif there:                                  # on location: where the script goes first
+            set_id = direct_places.match_set(there, sets, policy)
         else:
             set_id = direct_places.auto_set(b.get("title"), policy, ollama, log)[0]
     asked = ["camera" in direct_lines.parse_directions(direct_lines.tidy_line(ln), [])[0] for ln in lines]
@@ -423,3 +429,18 @@ def drift(shots, staging, calm=False):
         elif not (s.get("job") == "question" and s.get("move") == "push_in" or s.get("big") and s.get("move") == "shake"):
             s["move"] = cyc[n % len(cyc)]
         n += 1
+
+
+# ---- the measure (spec "Why", 2): ten videos in a row don't look like one style ----
+
+def measure(eps):
+    """{straight: the share of straight-on shots (cutaways left out), stagings: how many different ones, repeats: the same
+    staging twice in a row while another one fitted (the second video's runner-up scored > 0)}."""
+    shots = [s for ep in eps for s in ep.get("shots") or [] if not s.get("cutaway")]
+    straight = sum(s.get("camera") in STRAIGHT for s in shots) / len(shots) if shots else 0.0
+    repeats = 0
+    for a, b in zip(eps, eps[1:]):
+        sc = b.get("staging_scores") or {}
+        if a.get("staging") == b.get("staging") and max((sc.get(st, 0) for st in READY if st != b.get("staging")), default=0) > 0:
+            repeats += 1
+    return {"straight": round(straight, 3), "stagings": len({ep.get("staging") for ep in eps} - {None}), "repeats": repeats}

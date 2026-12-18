@@ -173,5 +173,21 @@ class Staging(unittest.TestCase):
             self.assertEqual(method.last_staging(d), "together")
 
 
+class Measure(unittest.TestCase):
+    def ep(self, staging, cams, scores=None):
+        return {"staging": staging, "staging_scores": scores or {}, "shots": [{"camera": c} for c in cams]}
+
+    def test_measure(self):
+        eps = [self.ep("stage", ["side", "waist", "low", "wide"]),
+               self.ep("stage", ["closeup", "medium"], {"stage": 4, "face_to_face": 1}),          # face to face fitted too
+               self.ep("together", ["face_off", "side"]),
+               self.ep("together", ["medium", "side"], {"together": 0}),                          # nothing else fitted
+               {"title": "old", "shots": [{"camera": "waist"}, {"camera": "wide", "cutaway": "x"}]}]
+        self.assertEqual(method.measure(eps), {"straight": 0.455, "stagings": 2, "repeats": 1})
+
+    def test_empty(self):
+        self.assertEqual(method.measure([]), {"straight": 0.0, "stagings": 0, "repeats": 0})
+
+
 if __name__ == "__main__":
     unittest.main()

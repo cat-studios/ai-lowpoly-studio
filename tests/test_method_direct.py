@@ -151,8 +151,24 @@ class Directed(unittest.TestCase):
         script = "I wake up.\nI yawn.\nI stretch.\n[hold: coffee] I drink my coffee.\nI sip it.\nI sigh.\nI yawn again."
         res, _ = run(script, staging="face_to_face", ai=fake_ai(jobs=("her",) * 7))
         cams = [s["camera"] for s in res["shots"]]
-        self.assertEqual([k for k, c in enumerate(cams) if c == "selfie"], [1, 5], cams)   # never while the coffee is in her hand
+        self.assertEqual([k for k, c in enumerate(cams) if c == "selfie"], [0, 2, 6], cams)   # never while the coffee is in her hand
         self.assertTrue(any(e.get("do") == "hold" for e in res["shots"][3]["events"]))
+
+    def test_the_hook_in_the_staging_s_first_view(self):
+        for st in method.READY:
+            res, _ = run(staging=st)
+            self.assertEqual(res["shots"][0]["camera"], method.STAGING_CAMS[st][0], st)
+        res, _ = run("[closeup] " + SCRIPT, staging="stage")
+        self.assertEqual(res["shots"][0]["camera"], "closeup")              # your camera
+
+    def test_two_feelings_in_a_row_are_not_the_same_close_up(self):
+        res, _ = run(staging="stage", ai=fake_ai(jobs=("her", "feeling", "feeling")))
+        self.assertEqual([s["camera"] for s in res["shots"][2:4]], ["closeup", "dramatic"])
+
+    def test_on_location_starts_where_the_script_goes(self):
+        script = "I lost my keys again.\nI looked everywhere.\n[@ park] Then I checked the park.\nThe squirrels had them."
+        res, _ = run(script, staging="on_location", ai=fake_ai(jobs=("her",) * 4))
+        self.assertEqual(res["set"], "park")
 
     def test_mostly_not_straight_on(self):
         for st in ("stage", "on_location", "together"):
@@ -176,7 +192,8 @@ class Directed(unittest.TestCase):
     def test_on_location_follows_the_script_places(self):
         script = "[@ park] I took my cat out.\nShe hated the grass.\n[@ cafe] So we went for a coffee.\nShe liked it there."
         res, _ = run(script, staging="on_location", ai=fake_ai(jobs=("feeling", "her")))
-        self.assertEqual([s.get("set") for s in res["shots"]], ["park", "park", "cafe", "cafe"])
+        self.assertEqual(res["set"], "park")
+        self.assertEqual([s.get("set") for s in res["shots"]], [None, None, "cafe", "cafe"])
 
     def test_a_staging_is_picked_when_none_is_given(self):
         res, _ = run(last="on_location")
