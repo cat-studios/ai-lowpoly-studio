@@ -11,6 +11,12 @@ import batch  # noqa: E402
 import llm  # noqa: E402
 import llm_writer as W  # noqa: E402
 import postiz as P  # noqa: E402
+import method  # noqa: E402
+
+# tests never read your "Good method video" approvals (output/method_ok.json): a file that isn't there
+_NO_OK = mock.patch.object(method, "OK_FILE", Path(__file__).resolve().parent / "_none" / "method_ok.json")
+setUpModule, tearDownModule = _NO_OK.start, _NO_OK.stop
+
 
 TITLE = "What is the most hated brand?"
 LINES = ["I'm thinking of a brand everybody hates.", "It's in your kitchen right now.", "It once sold water to a desert.",

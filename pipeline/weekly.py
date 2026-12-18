@@ -47,14 +47,16 @@ def due(plan, st, now=None):
 PREFER_SOURCES = ("reddit",)      # idea sources used before the others (pick, ideas.fresh)
 
 
-def pick(db, n, recent=(), kinds=None, used=(), rng=random, stagings=None):
+def pick(db, n, recent=(), kinds=None, used=(), rng=random, stagings=None, made=None):
     """n batch items: your own and starred ideas first (your kind stays; an idea's own only when it fits best), then the
     kind made least lately (recent: kinds, newest first) and an unused idea that suits THAT kind - Reddit's before the rest
     (far more unique ideas, the user, 2026-12-07), newest first - or, when none does, a topic of the kind's own. Topic first
     left the light kinds out: the news is rarely about a sofa (2026-12-16). used: autopick.used_topics().
-    Once you approved enough method videos, every second one is a method video (autopick.wants_method) on the newest
-    idea, asking for the staging used least lately (stagings: autopick.recent_stagings(), read when first needed)."""
+    Once you approved enough method videos, about half of the videos made without you are method videos
+    (autopick.wants_method; made: their kinds, newest first) on the newest idea, asking for the staging used least lately
+    (stagings: autopick.recent_stagings(), read when first needed)."""
     import autopick
+    import method
     import randomvid
     import templates
     try:
@@ -69,13 +71,15 @@ def pick(db, n, recent=(), kinds=None, used=(), rng=random, stagings=None):
     kinds, recent, out = list(kinds or [k for k in templates.TEMPLATES if k not in templates.INTERNAL]), list(recent), []
     # (company comes with the kind: plan_items)
     left = [(it, autopick.fitting_kinds({**it, "co_stars": ["any"]})) for it in pool]
+    if method.ready():                   # (not before: nothing read, nothing changes)
+        made = [k for k, _ in autopick.recent_videos(auto=True)] if made is None else list(made)
     left.sort(key=lambda x: (not x[0].get("starred"), not autopick.by_hand(x[0])))
     while len(out) < n:
         it, fits = left[0] if left else ({}, [])
         if it.get("starred") or autopick.by_hand(it):
             left.pop(0)
             kind = autopick.pick_kind([k for k in fits if k in kinds] or fits, recent, rng)
-        elif autopick.wants_method(recent):
+        elif made is not None and autopick.wants_method(made):
             kind, stagings = "method", autopick.recent_stagings() if stagings is None else list(stagings)
             it = left.pop(0)[0] if left else {"topic": randomvid.topic_for(kind, [t for k, t in used if k == kind], rng)}
             it = {**it, "staging": autopick.next_staging(stagings, rng)}
@@ -87,15 +91,17 @@ def pick(db, n, recent=(), kinds=None, used=(), rng=random, stagings=None):
         out.append({**{k: it.get(k) for k in ("id", "topic", "angle", "titles", "trend", "starred", "source", "url")}, "template": kind,
                     **({"staging": it["staging"]} if kind == "method" else {})})
         recent.insert(0, kind)
+        if made is not None:
+            made.insert(0, kind)
     return out
 
 
 def roll_brainrot(items, chance, rng=random):
     """Brain rot mode by chance (0-100 %) for videos made without you: each item gets "brainrot": True or not
-    (batch.py reads it per item)."""
+    (batch.py reads it per item). Never a method video: its captions are its own (the Void's quiet ones)."""
     chance = max(0.0, min(100.0, float(chance or 0)))
     for it in items:
-        if rng.random() * 100 < chance:
+        if it.get("template") != "method" and rng.random() * 100 < chance:
             it["brainrot"] = True
     return items
 

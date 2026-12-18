@@ -8,6 +8,12 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
 import batch  # noqa: E402
 import weekly  # noqa: E402
+import method  # noqa: E402
+
+# tests never read your "Good method video" approvals (output/method_ok.json): a file that isn't there
+_NO_OK = mock.patch.object(method, "OK_FILE", Path(__file__).resolve().parent / "_none" / "method_ok.json")
+setUpModule, tearDownModule = _NO_OK.start, _NO_OK.stop
+
 
 MONDAY_4AM = datetime(2026, 11, 30, 4, 0)       # a Monday
 
