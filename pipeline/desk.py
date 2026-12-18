@@ -164,9 +164,8 @@ def plan(shots, jobs, title, source, character, ollama, log=print, language="en"
     """Desk's own: her mood (acting and voice only, never words), a fact card on number lines (shot "fact"), a count-up on
     the monitor for a second number line in a row, the ticker and the label. -> desk_news {mood, ticker, label}."""
     import llm
-    import method
     text, src_title = (source or {}).get("text") or "", (source or {}).get("title") or ""
-    hers = [k for k, s in enumerate(shots) if _said(s.get("line")) and not s.get("speaker") and not s.get("cutaway")]
+    hers = _hers(shots)
     numbered = {str(n): k for n, k in enumerate(hers, 1)}
     try:
         answer = llm.chat_json(ollama["url"], ollama["model"], DESK_ASK, f"Video title: {title}\n\n" + "\n".join(
@@ -205,8 +204,20 @@ def plan(shots, jobs, title, source, character, ollama, log=print, language="en"
         if got and got not in ticker and len(ticker) < TICKER[1]:
             ticker.append(got)
     ticker = ticker if len(ticker) >= TICKER[0] else []
+    _act(shots, hers, jobs, the_mood, src_title, text)
+    log(f"  [desk] {the_mood}, {sum(bool(shots[k].get('fact')) for k in hers)} card(s), ticker {len(ticker)}")
+    return {"mood": the_mood, "ticker": ticker, "label": label(character)}
+
+
+def _hers(shots):
+    return [k for k, s in enumerate(shots) if _said(s.get("line")) and not s.get("speaker") and not s.get("cutaway")]
+
+
+def _act(shots, hers, jobs, the_mood, src_title, text):
+    """The acting: gossip leans every other line that may, calm lines (and lines naming a person) are slower."""
+    import method
     script = "\n".join(_said(shots[k].get("line")) for k in hers)          # where names show up capitalised
-    m = 0                                            # the acting: gossip leans every other line that may, calm lines are slower
+    m = 0
     for k in hers:
         s = shots[k]
         person = names_person(s.get("line"), src_title, text, script)
@@ -218,8 +229,51 @@ def plan(shots, jobs, title, source, character, ollama, log=print, language="en"
         if m % GOSSIP_EVERY == 1 and (s.get("action") or "idle") == "idle":
             s.update(action="gossip_lean", expression="smug")     # (the director's "neutral" hid the side-eye)
         m += 1
-    log(f"  [desk] {the_mood}, {sum(bool(shots[k].get('fact')) for k in hers)} card(s), ticker {len(ticker)}")
-    return {"mood": the_mood, "ticker": ticker, "label": label(character)}
+
+
+# ---- sub-part E: the editor ----
+
+def serious(title, script):
+    """A topic that is always told calm (mood's code rule): the editor offers no gossip then."""
+    return mood(title, script, {"mood": "gossip"}) == "calm"
+
+
+def retune(shots, the_mood, title, source):
+    """The mood changed in the editor: the acting and voice planned again (the words, cards and pictures stay). A voice
+    of your own stays."""
+    import method
+    hers = _hers(shots)
+    for k in hers:
+        s = shots[k]
+        if s.get("action") == "gossip_lean":
+            s["action"] = "idle"
+            if s.get("expression") == "smug":
+                s.pop("expression")
+        if s.get("voice") == method.CALM_VOICE:
+            s.pop("voice")
+    _act(shots, hers, [s.get("job") or "her" for s in shots], the_mood, (source or {}).get("title") or "",
+         (source or {}).get("text") or "")
+
+
+TICKER_TYPED_WORDS = 12
+
+
+def typed_ticker(phrases):
+    """Ticker phrases typed in the editor, shown as typed (like a picture made by hand): only what the ticker can draw
+    (PLAIN), at most TICKER[1] phrases of TICKER_TYPED_WORDS words; empty ones dropped. Else ValueError."""
+    if not isinstance(phrases, list) or len(phrases) > TICKER[1]:
+        raise ValueError(f"the ticker takes a list of at most {TICKER[1]} phrases")
+    out = []
+    for p in phrases:
+        if not isinstance(p, str):
+            raise ValueError("a ticker phrase must be text")
+        p = " ".join(p.split())
+        if not p:
+            continue
+        if not PLAIN.fullmatch(p) or len(p.split()) > TICKER_TYPED_WORDS:
+            raise ValueError(f"\"{p[:40]}\": letters, numbers and , . ' % $ - only, at most {TICKER_TYPED_WORDS} words")
+        out.append(p)
+    return out
 
 
 def _unit(shot, said, n):

@@ -2,17 +2,45 @@
 /* The method in the editor (pipeline/method.py, web/method_web.py): in every clip's panel what the method decided for its line
    (shot.job: yours to change when it's a number, comparison, thing, feeling or her), the video's staging (changing it directs
    the script again) and shape, the Void's quiet captions, and the "Good method video" button (3 approved: auto-make may use it).
+   A Desk video also shows her mood (calm / gossip: the acting planned again), the ticker (as you type it), her label and
+   the clip's fact card (Remove takes it off).
    Changes stay on the page until you save, like any other edit. */
 
 const MP_STAGING = { stage: "Stage", on_location: "On location", face_to_face: "Face to face", together: "Together", desk: "Desk" };
 const MP_SHAPE = { story: "a little story", explainer: "an explainer", list: "a list", conversation: "a chat between two", fakeout: "a fake-out" };
 // the set the method picked itself (not yours): it goes when the staging changes, so the new staging picks its own place
 const mpOwnSet = (ep, stagings) => !!ep.set && ep.staging !== "on_location" && !(stagings[ep.staging] || []).includes(ep.set);
+const MP_MOOD = { calm: "Calm, deadpan", gossip: "Gossipy: leans in, side-eye" };
+const mpShots = (ep) => ep.shots.map(({ _tl, _k, ...x }) => (x.visual ? { ...x, visual: vzSaved(x.visual) } : x));
 
 /* o = {ep, root, id(), undoPoint(what), redraw(), redirect(point): the script directed again (point: it takes the undo point)} */
 function methodPanel(o) {
   const ep = o.ep;
   let info = null;                                   // GET /api/method[/<id>]
+  let serious = { key: null, on: false };            // a Desk video: is its topic serious (calm only)? asked once per title + lines
+  const deskAsk = (more) => api("POST", "/api/method/desk", { shots: mpShots(ep), title: ep.title, source: ep.source || null,
+    desk_news: ep.desk_news || {}, ...more });
+  const askSerious = () => {
+    const key = JSON.stringify([ep.title, ep.shots.map((s) => s.line || "")]);
+    if (serious.key === key) return;
+    serious = { key, on: false };
+    deskAsk({}).then((r) => { if (serious.key === key) { serious.on = r.serious; paint(); } }, () => {});
+  };
+  const deskHtml = (i) => {
+    if (ep.staging !== "desk") return "";
+    askSerious();
+    const n = ep.desk_news || {}, f = ep.shots[i].fact, english = (ep.language || "en") === "en";
+    const moods = serious.on ? ["calm"] : ["calm", "gossip"];
+    const ticker = (n.ticker || []).filter((p) => typeof p === "string");
+    const unit = f && f.unit ? (f.unit === "%" ? "%" : ` ${f.unit}`).toUpperCase() : "";
+    return `<div class="row"><label>Her mood<select data-mp="mood">${options(moods, n.mood || "calm", MP_MOOD)}</select></label></div>
+      <p class="muted small mp-note">${serious.on ? "A serious topic is always told calm. " : ""}The mood changes how she acts and sounds, never her words: full re-render.
+        ${n.label ? `Label: ${esc(n.label)} (from her Name box).` : "No label: her Name box is empty."}</p>
+      <div class="mp-desk"><span>📰 Ticker: ${!english ? '<span class="muted">none in a translated video</span>'
+        : ticker.length ? esc(ticker.join(" / ")) : '<span class="muted">none</span>'}</span>${english ? '<button data-mp="ticker">✏ Ticker</button>' : ""}</div>
+      ${f && (f.values || []).length ? `<div class="mp-desk"><span>Fact card: <b>${esc(f.values.join(" / ") + unit)}</b>${f.means ? ` <span class="muted">${esc(f.means)}</span>` : ""}</span>
+        <button class="danger" data-mp="fact" title="No fact card on this clip">🗑 Remove</button></div>` : ""}`;
+  };
   const load = () => api("GET", o.id() ? `/api/method/${encodeURIComponent(o.id())}` : "/api/method").then((r) => { info = r; paint(); }, () => {});
   const inner = (i) => {
     const s = ep.shots[i];
@@ -31,6 +59,7 @@ function methodPanel(o) {
       <div class="row"><label>What it does${what}</label>
         <label>Staging<select data-mp="staging">${options(Object.keys(MP_STAGING), ep.staging || "", MP_STAGING)}${ep.staging in MP_STAGING ? "" : '<option value="" selected>not picked yet</option>'}</select></label></div>
       <p class="muted small mp-note">${ep.shape ? `Told as ${esc(MP_SHAPE[ep.shape] || ep.shape)}. ` : ""}A new staging makes the shots again: full re-render.${free ? " A new job changes this clip only." : ""}</p>
+      ${deskHtml(i)}
       ${quiet ? '<p class="muted small">The Void: this video is quiet, with plain white captions and no pictures or extras. You can tick Big sentence text again in Text.</p>' : ""}
       <div class="btns mp-good">${good}${rendered ? `<span class="muted small">${info.approved} of ${info.needed} approved${info.ready ? ": auto-make may use the method" : ""}</span>` : ""}</div>
       ${info.why && rendered && !info.ok ? `<p class="muted small">${esc(info.why[0].toUpperCase() + info.why.slice(1))}.</p>` : ""}`;
@@ -41,8 +70,7 @@ function methodPanel(o) {
     const s = ep.shots[i], job = el.value;
     el.disabled = true;
     try {
-      const shots = ep.shots.map(({ _tl, _k, ...x }) => (x.visual ? { ...x, visual: vzSaved(x.visual) } : x));
-      const r = await api("POST", "/api/method/job", { shots, line: i, job, title: ep.title, captions: { ...META.settings.captions, ...ep.captions } });
+      const r = await api("POST", "/api/method/job", { shots: mpShots(ep), line: i, job, title: ep.title, captions: { ...META.settings.captions, ...ep.captions } });
       if (!ep.shots.includes(s)) return toast("That clip is gone, so nothing changed", true);
       const got = r.shots[0];
       o.undoPoint();
@@ -67,13 +95,44 @@ function methodPanel(o) {
       throw e;
     } finally { el.disabled = false; paint(); }
   };
+  const same = (before) => before.length === ep.shots.length && before.every((x, k) => x === ep.shots[k]);
+  const setMood = async (el) => {
+    const before = ep.shots.slice(), was = (ep.desk_news || {}).mood || "calm";
+    el.disabled = true;
+    try {
+      const r = await deskAsk({ mood: el.value });
+      if (!same(before)) return toast("The clips changed meanwhile, so nothing changed", true);
+      o.undoPoint("desk");
+      r.shots.forEach((got, k) => { for (const key of ["action", "expression", "voice"]) if (key in got) before[k][key] = got[key]; else delete before[k][key]; });
+      ep.desk_news = r.desk_news;
+      o.redraw();
+      toast(`${MP_MOOD[r.desk_news.mood]}: full re-render`);
+    } catch (e) { el.value = was; throw e; } finally { el.disabled = false; paint(); }
+  };
+  const editTicker = async () => {
+    const now = ((ep.desk_news || {}).ticker || []).join("\n");
+    const got = await openModal({ title: "Ticker",
+      body: `<label class="modal-field">One phrase a line, at most 5. Shown as you type them, in capitals. Empty: no ticker.
+        <textarea rows="5" data-pv>${esc(now)}</textarea></label>`,
+      buttons: [{ label: "Cancel", value: null }, { label: "Save", primary: true,
+        onClick: async (m) => (await deskAsk({ ticker: $("[data-pv]", m).value.split("\n") })).desk_news }] });
+    if (!got) return;
+    o.undoPoint("desk");
+    ep.desk_news = { ...(ep.desk_news || {}), ticker: got.ticker };
+    o.redraw();
+    toast(got.ticker.length ? "Ticker changed: quick" : "No ticker");
+  };
   const good = async (b) => busy(b, "Saving…", async () => {
     info = await api("POST", "/api/method/approve", { id: o.id(), ok: !info.ok });
     toast(info.ok ? `Approved: ${info.approved} of ${info.needed}` : "Taken back");
   }).finally(paint);
 
-  const pick = guard(async (i, el) => (el.dataset.mp === "job" ? setJob(i, el) : setStaging(el)));
-  const click = guard(async (i, b) => { if (b.dataset.mp === "good") await good(b); });
+  const pick = guard(async (i, el) => (el.dataset.mp === "job" ? setJob(i, el) : el.dataset.mp === "mood" ? setMood(el) : setStaging(el)));
+  const click = guard(async (i, b) => {
+    if (b.dataset.mp === "good") await good(b);
+    else if (b.dataset.mp === "ticker") await editTicker();
+    else if (b.dataset.mp === "fact" && ep.shots[i]) { o.undoPoint(); delete ep.shots[i].fact; o.redraw(); toast(`Clip ${i + 1}: no fact card`); }
+  });
   load();
   return { html: (i) => `<div class="mp" data-mp-i="${i}"></div>`, paint, pick, click, load };
 }

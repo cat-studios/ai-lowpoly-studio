@@ -432,5 +432,40 @@ class Copied(unittest.TestCase):
         self.assertEqual(ep["desk_news"], news)
 
 
+# ---- E1: the editor changes the mood, the ticker and the cards ----
+
+class Editor(unittest.TestCase):
+    def test_mood_changed_replans_the_acting_not_the_words(self):
+        _, shots, _ = plan(GOOD)
+        words = [s["line"] for s in shots]
+        desk.retune(shots, "calm", "Planets far away", PLANETS)
+        self.assertFalse(any(s.get("action") == "gossip_lean" or s.get("expression") == "smug" for s in shots))
+        self.assertTrue(all(s["voice"] == method.CALM_VOICE for s in shots))
+        desk.retune(shots, "gossip", "Planets far away", PLANETS)
+        _, fresh, _ = plan(GOOD)
+        self.assertEqual(shots, fresh)                                       # = planned gossip in the first place
+        self.assertEqual([s["line"] for s in shots], words)
+
+    def test_a_voice_of_your_own_stays(self):
+        _, shots, _ = plan({**GOOD, "mood": "calm"})
+        shots[0]["voice"] = {"rate": "+5%"}
+        desk.retune(shots, "gossip", "Planets far away", PLANETS)
+        self.assertEqual(shots[0]["voice"], {"rate": "+5%"})
+        self.assertEqual(shots[5]["voice"], method.CALM_VOICE)               # Taylor Smith: still calm
+
+    def test_serious(self):
+        self.assertTrue(desk.serious("War in the asteroid belt", "Planets."))
+        self.assertTrue(desk.serious("Cats", "They died out."))
+        self.assertFalse(desk.serious("Planets far away", NEWS))
+
+    def test_typed_ticker_is_kept_as_typed(self):
+        self.assertEqual(desk.typed_ticker(["  Glass   rain on WASP-76b ", "", "5,600 planets"]),
+                         ["Glass rain on WASP-76b", "5,600 planets"])
+        self.assertEqual(desk.typed_ticker([]), [])
+        for bad in (["see [this]"], ["a <b>"], "a b c", [7], ["x"] * (desk.TICKER[1] + 1), ["word " * 13]):
+            with self.assertRaises(ValueError, msg=bad):
+                desk.typed_ticker(bad)
+
+
 if __name__ == "__main__":
     unittest.main()

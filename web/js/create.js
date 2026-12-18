@@ -277,10 +277,15 @@ function scriptPanel(o) {
     if (Object.keys(cast).length) ep.cast = cast; else delete ep.cast;
     if (brainrotOn()) ep.brainrot = true; else delete ep.brainrot;
     for (const k of ["staging", "staging_scores", "drift", "neon", "desk_news"]) if (r[k] !== undefined) ep[k] = r[k]; else delete ep[k];   // a method video's (method.py)
-    if (r.captions) ep.captions = { ...((META.settings || {}).captions || {}), ...(ep.captions || {}), ...r.captions };   // (all of them: remember_look keeps a video's own)     // the Void: quiet, plain captions (Text can tick Big sentence text again)
+    if (r.captions) ep.captions = { ...((META.settings || {}).captions || {}), ...(ep.captions || {}), ...r.captions };   // (all of them: remember_look keeps a video's own) the Void's quiet captions, the Desk's
+    else if (ep.staging !== "desk" && ep.captions?.style === "desk") {     // away from the desk: your usual captions again
+      const usual = ((META.settings || {}).captions || {}).style;
+      ep.captions = { ...ep.captions, style: usual && usual !== "desk" ? usual : "phrase" };
+    }
     o.directed();
     autoCheck();
-    toast(`${(r.captions || {}).style === "phrase" ? "The Void: plain white captions, no pictures or extras. " : ""}${ep.shots.length} shots - 👀 Storyboard for a quick look, 🎬 Render when it's right${lost ? `. ${lost} picture${lost === 1 ? "" : "s"} left out: the line changed` : ""}`);
+    const style = (r.captions || {}).style;
+    toast(`${style === "phrase" ? "The Void: plain white captions, no pictures or extras. " : style === "desk" ? "The Desk: she tells it from her desk, with fact cards and her own captions. " : ""}${ep.shots.length} shots - 👀 Storyboard for a quick look, 🎬 Render when it's right${lost ? `. ${lost} picture${lost === 1 ? "" : "s"} left out: the line changed` : ""}`);
   };
   const stopAuto = (job = S.autoJob) => { if (job) api("POST", `/api/jobs/${job.id}/stop`).catch(() => {}); S.autoJob = null; };
   // a directed video that states facts is checked by itself, in the background: the shots as they are now, nothing is saved

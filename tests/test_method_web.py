@@ -266,6 +266,28 @@ class Web(unittest.TestCase):
         self.assertEqual(self.ask("/api/method/job", {"shots": sh, "line": 1, "job": "twist", "title": "Cats"})[0], 400)
         self.assertEqual(self.ask("/api/method/job", {"shots": "x", "line": 1, "job": "her"})[0], 400)
 
+    def test_desk_mood_and_ticker_write_nothing(self):
+        sh = [{"line": "We have found 5,600 planets.", "job": "number", "seat": "desk",
+               "fact": {"values": ["5,600"], "unit": "", "means": "", "source": "Wikipedia"}},
+              {"line": "Some rain glass sideways.", "job": "thing", "seat": "desk"},
+              {"line": "Nobody has been there.", "job": "her", "seat": "desk"}]
+        news = {"mood": "calm", "ticker": ["found 5,600 planets"], "label": "MIKA NEWS"}
+        body = {"shots": sh, "title": "Planets far away", "source": None, "desk_news": news}
+        status, got = self.ask("/api/method/desk", body)                     # nothing asked: is the topic serious?
+        self.assertEqual((status, got["serious"], got["desk_news"]), (200, False, news))
+        status, got = self.ask("/api/method/desk", {**body, "mood": "gossip"})
+        self.assertEqual((status, got["desk_news"]["mood"]), (200, "gossip"))
+        self.assertEqual(got["shots"][2].get("action"), "gossip_lean")
+        self.assertNotIn("voice", got["shots"][2])
+        got = self.ask("/api/method/desk", {**body, "ticker": ["Glass rain", "5,600 worlds"]})[1]
+        self.assertEqual(got["desk_news"]["ticker"], ["Glass rain", "5,600 worlds"])
+        self.assertEqual(self.ask("/api/method/desk", {**body, "ticker": ["see [x]"]})[0], 400)
+        status, got = self.ask("/api/method/desk", {**body, "title": "War on Mars", "mood": "gossip"})
+        self.assertEqual(status, 400)                                         # a serious topic is always calm
+        self.assertEqual(self.ask("/api/method/desk", {**body, "title": "War on Mars"})[1]["serious"], True)
+        self.assertEqual(self.ask("/api/method/desk", {**body, "mood": "loud"})[0], 400)
+        self.assertEqual(os.listdir(self.root / "episodes"), [])
+
 
 if __name__ == "__main__":
     unittest.main()
