@@ -122,6 +122,17 @@ class Shapes(unittest.TestCase):
         self.assertTrue(any(s.get("walk_off") for s in shots("method")))
         self.assertFalse(any("walk_off" in s for s in shots("mini_story")))
 
+    def test_make_it_better_without_the_ideas_page(self):
+        import make_web
+        src = {"url": "", "title": "Beach", "text": "Gulls steal chips."}
+        for shape, idea, want in (("story", True, ""), ("story", False, "Gulls steal chips."), ("list", True, "Gulls steal chips.")):
+            h = mock.Mock(**{"body_json.return_value": {"title": "A day", "script": "Hi.", "template": "method", "shape": shape,
+                                                        "source": src, "source_idea": idea}})
+            with mock.patch("script_fix.improve", return_value=["Hi."]) as imp, \
+                    mock.patch.object(make_web.S, "load_character", return_value={"name": "Lavender"}):
+                make_web.handle(h, "POST", ["ai", "fix"])
+            self.assertEqual(imp.call_args.kwargs["source"], want, (shape, idea))
+
     def test_make_it_better_keeps_a_fakeouts_walk_off(self):
         import script_fix
         lines = ["[closeup] Hi there you.", "[sad] Sleep well...", "[walk_off] Hang on a sec.", "[happy] Oops, sorry."]

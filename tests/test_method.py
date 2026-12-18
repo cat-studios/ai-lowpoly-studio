@@ -34,12 +34,14 @@ def shape(title, others=(), answer=None):
 class Shapes(unittest.TestCase):
     def test_a_numbered_title_is_a_list_without_the_ai(self):
         for t in ("Top 5 weirdest cat facts", "7 signs your cat is plotting something", "The 3 worst places to nap",
-                  "Top ten snacks for a rainy day", "Top 25 snacks", "5 reasons to never trust a goose", "10 mistakes I made"):
+                  "Top ten snacks for a rainy day", "Top 25 snacks", "5 reasons to never trust a goose", "10 mistakes I made",
+                  "The 3 worst naps", "The 5 weirdest neighbours", "The 4 biggest lies about cats"):
             self.assertEqual(shape(t, answer=AssertionError("asked the AI")), ("list", 0), t)
 
     def test_a_number_that_is_not_a_count_is_not_a_list(self):
         for t in ("100 years of sleeping cats", "3 am thoughts about the fridge", "Three Little Pigs retold", "12 Angry Men",
-                  "8 Mile", "3 Body Problem", "13 ghosts", "9 lives explained", "2 cats 1 box", "Seven Wonders of the world"):
+                  "8 Mile", "3 Body Problem", "13 ghosts", "9 lives explained", "2 cats 1 box", "Seven Wonders of the world", "1 weird trick",
+                  "1 thing I hate", "The 1 rule", "Top 1 snack", "The 1 best day"):
             self.assertEqual(shape(t, answer={"shape": "story"})[1], 1, t)
 
     def test_a_co_star_makes_a_conversation(self):
