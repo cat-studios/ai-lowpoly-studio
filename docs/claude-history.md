@@ -4901,3 +4901,20 @@ status tag on; at most one `[status:]` a line. Fake-out pause = "..." at the end
 away). `shape` in `PICTURE_SKIP` / `VT_SKIP_TOP`. Proof: 150 + 45 production episodes directed, 1,600 scripts parsed and
 cleaned, writer / judge / editor prompts of all 21 kinds: identical to a74358e. Checker found the idea-page leak, loose list
 titles, the GUESS explainer and a Make it better crash: fixed. 1,989 tests.
+
+## The method, sub-part B: staging (2026-12-18)
+
+`method.label` (code first: numbers, talk, place / time, twist, last question; one AI call for the rest; a bad answer = `her`),
+`score`, `pick_staging`, `last_staging` (60 newest episodes, stops at the newest method one, 0.08 s on production). `stage` /
+`finish` / `apply` in `make_web.direct_script`: pictures only on number / comparison / thing lines, close-ups, two-shots, twist
+light, `frame_holds` (cams= skips it otherwise). `drift` + Blender `DRIFT` / `DRIFT_SOFT` (no orbit on serious videos; gated: an
+episode without `drift` keeps every old camera line). Deviations: `line_voice` = Deep theory's voice settings; selfie added after
+directing on every other free line; Together = face_off, side, medium, straight medium until the co-star has spoken or entered;
+a quake keeps its shake; directing again / remix keeps the staging, adds no pictures; method scripts come back with set "auto".
+`apply` leaves cameras alone on `_special_cam` shots, falls, big events, phone / desktop, jumps, roomy / framed gestures; no
+face_off / selfie on arrivals (wide) or before the other speaker is on (medium); no selfie on show / sit / seat / hold / jump.
+"today" / "back in" aren't places. Never the same staging twice in a row, even when only an empty Stage or On location is left.
+B4 measure (scripts and AI answers written by the implementer, not the writer): straight-on 0.471, 4 stagings, 0 repeats; 6 of 10
+as guessed (euro and Roman went face to face after a stage video). Roman telescope check needs the real writer: not run.
+Checker: 120 old directings identical (60 episodes, Story mode on and off); a fall / meteor camera override and profile shots on
+arrivals found and fixed. Old videos re-render once (blender_build.py changed). 2,033 tests. No Blender build of method videos yet.

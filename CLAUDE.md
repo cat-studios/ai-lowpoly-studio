@@ -56,7 +56,7 @@ developer map: what is true **today**, by topic.
 - The corner tag ("BOSS: ME") stays off. Captions: white sentence-case phrases (since 2026-12-11), no commas or dashes.
 - Better nothing on screen than something wrong; a thing only appears when its line names it. She never holds large objects.
 - Story mode on by default (too many checks and extras had made videos worse). Prefer local AI over cloud; no reliance on either.
-- Cameras calm: one camera a line, at most one re-framing in it.
+- Cameras calm: one camera a line, at most one re-framing in it (method videos: none, one slow drift).
 - Imported models first; prebuilt places, props and animations before generated ones. Categories are sorted by hand, no AI.
 - Your own "models" (actors) only for their role; everyone else is a generic man / woman with random looks and an own voice.
 - Her cat only in her room. Her name comes from the Characters page's Name box.
@@ -196,7 +196,8 @@ python -m unittest discover tests                 # before every push
 - Kinds = `templates.TEMPLATES` (21): title starts, writer rules, tone, lines, director `pacing`, `EXTRAS` (two on-screen extras a
   kind), `LIST_KINDS` (no plan), `CHAIN_KINDS`, `MADE_UP` (no Wikipedia). A kind is content and pacing, never the look. Co-star
   kinds: `randomvid.NEEDS_CO_STAR`. `autopick.kind_for_title` = ✨ Auto. `method` is `INTERNAL`
-  (`method.py` shapes; an idea's page only for explainer / list).
+  (`method.py` shapes; an idea's page only for explainer / list). A `job` a line,
+  one `staging` a video (`pick_staging`), own cameras + `drift`; `apply` spares `_special_cam` shots.
 - The writer's rules: `llm_lines.writer_system` (`AUDIENCE_RULE`, `SPEECH_RULE`, `MOVES_NOTE`, hook styles). No real example object in a
   prompt: small models copy it (`[show: thing]` too: write `<that object's name>`).
 - Facts (History: Facts and sources): a script is written from a **source**: the user's link / pasted text (`source.read`), an idea's
@@ -490,6 +491,6 @@ videos, posting), a `<page>_web.py` for each other page, `cloud_web.py` (OpenRou
 - **No live / real run on record**: Instagram token renewal, Instagram music, the Discord webhook, YouTube Analytics numbers,
   ElevenLabs, MDL converters on real game files, a real `.bsp` map, the weekly plan firing by itself, starter sets and the regenerate
   popup from the browser, resuming after a real reboot.
-- **Next** (the one-method plan): the method, desk, Case File, props that act. Part 4 is built in steps A-F (plan 2026-12-18); A (the writer) done.
+- **Next** (the one-method plan): the method, desk, Case File, props that act. Part 4 is built in steps A-F (plan 2026-12-18); A (the writer), B (staging) done.
 - The local model still writes odd jokes and wrong facts (15 of 164 fact verdicts wrong); Lithuanian needs a human check. The picture check sometimes fails: the
   model repeats itself ("token repeat limit").
