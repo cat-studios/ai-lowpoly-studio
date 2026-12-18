@@ -10,7 +10,8 @@
 const VT_SKIP_TOP = ["captions", "branding", "look", "look_preset", "music", "ambience", "translations", "hook_style",
   "brainrot", "idea", "series", "batch", "remix", "variation_of", "script", "source", "shape",
   "staging", "staging_scores"];
-const VT_SKIP_SHOT = ["sfx", "sfx_auto", "sfx_at", "sfx_volume", "hud", "phone", "texts", "job", "_tl", "_k"];
+const VT_SKIP_SHOT = ["sfx", "sfx_auto", "sfx_at", "sfx_volume", "hud", "phone", "texts", "job", "job_mine", "job_cam", "_tl", "_k"];
+const VT_DIRECTED = ["set", "start", "co_stars", "brainrot", "captions", "staging", "staging_scores", "drift", "neon"];    // what directing sets besides the shots
 let VT_N = 0;
 const vtKey = (s) => (s._k ||= ++VT_N);      // a shot's own number while the page is open: it stays with it through moves, cuts and undo
 function vtPicture(ep) {
@@ -60,8 +61,10 @@ function veTimeline(c) {
 
   // undo: snapshots of the shots and cast before each change
   // (withScript: 🪄 Make it better changes the script too, and a script goes with its source; other edits leave it out, so undoing a trim keeps typed text)
+  // (directing, withScript "direct" or true: also what directing sets on the video - its staging, place, start...)
   const push = (withScript) => {
-    const now = JSON.stringify({ shots: ep.shots, cast: ep.cast, ...(withScript === true ? { script: ep.script || "", source: ep.source } : {}) });
+    const now = JSON.stringify({ shots: ep.shots, cast: ep.cast, ...(withScript === true ? { script: ep.script || "", source: ep.source } : {}),
+      ...(withScript ? { top: Object.fromEntries(VT_DIRECTED.map((k) => [k, ep[k]])) } : {}) });
     if (T.undo[T.undo.length - 1] !== now) T.undo.push(now);         // (the inspector's own undo point may be there already)
     if (T.undo.length > 60) T.undo.shift();
   };
@@ -71,6 +74,7 @@ function veTimeline(c) {
     const v = JSON.parse(u);
     ep.shots = v.shots;
     if (v.cast) ep.cast = v.cast; else delete ep.cast;
+    if (v.top) for (const k of VT_DIRECTED) { if (k in v.top) ep[k] = v.top[k]; else delete ep[k]; }
     if ("script" in v) {
       ep.script = v.script;
       if (JSON.stringify(ep.source) !== JSON.stringify(v.source)) { if ("source" in v) ep.source = v.source; else delete ep.source; }

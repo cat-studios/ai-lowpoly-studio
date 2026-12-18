@@ -260,11 +260,15 @@ function scriptPanel(o) {
   const makeShots = async (point = true) => {       // the script -> shots; point = false: the caller took the undo point
     const r = await api("POST", "/api/autodirect", { script: ep.script, set: ep.set || "auto", start: ep.start, cast: {},
       co_stars: ep.co_stars || [], beat_words: 4, brainrot: brainrotOn(), beat_sets: [], cast_ai: true, character: ep.character || "",
-      scene_ai: true, title: ep.title, scene_policy: "reuse", template: ep.template || "", shape: ep.shape || "", staging: ep.staging || "" });
-    if (point) o.undoPoint();
+      scene_ai: true, title: ep.title, scene_policy: "reuse", template: ep.template || "", shape: ep.shape || "", staging: ep.staging || "",
+      mine: Object.fromEntries(ep.shots.filter((s) => s.job_mine && s.line).map((s) => [s.line, s.job])) });   // jobs you set by hand stay (method.mine_jobs)
+    if (point) o.undoPoint("direct");
     const old = ep.shots, had = vzRuns(old).filter(([a]) => old[a].visual).length;
     ep.shots = r.shots; ep.start = r.start;
     const lost = had - vzCarry(old, ep.shots);                         // pictures stay with the lines that stayed the same
+    if (ep.template === "method") for (const s of ep.shots) {         // ...when the line's job still shows one
+      if (s.visual && s.job && !["number", "comparison", "thing"].includes(s.job)) delete s.visual;
+    }
     if (r.set) ep.set = r.set;
     if (r.co_stars && r.co_stars.length) ep.co_stars = r.co_stars;      // your characters the script names
     const cast = r.cast || {};
@@ -458,5 +462,5 @@ function scriptPanel(o) {
   if (o.link) useIdeaPage(o.link);
   // typed here, but not (yet) in the video itself
   const typed = () => [S.note, S.fix, S.given.trim() === S.ideaUrl ? "" : S.given];
-  return { html, bind, useIdea, suggest, settled, typed, redirect: () => makeShots() };
+  return { html, bind, useIdea, suggest, settled, typed, redirect: (point) => makeShots(point) };
 }

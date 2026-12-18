@@ -395,7 +395,9 @@ def stage(b, speakers, ollama, policy="reuse", log=print):
             set_id = direct_places.auto_set(b.get("title"), policy, ollama, log)[0]
     asked = ["camera" in direct_lines.parse_directions(direct_lines.tidy_line(ln), [])[0] for ln in lines]
     log(f"  [method] {shape}, staged {staging}: " + ", ".join(jobs))
-    return {"lines": lines, "jobs": jobs, "asked": asked, "scores": scores, "staging": staging, "shape": shape,
+    mine = b.get("mine") if isinstance(b.get("mine"), dict) else {}        # jobs you set by hand: {line: job}
+    return {"mine": {_norm(_said(k)): v for k, v in mine.items() if isinstance(k, str)},
+            "lines": lines, "jobs": jobs, "asked": asked, "scores": scores, "staging": staging, "shape": shape,
             "set": set_id, "kwargs": direct_kwargs(staging, b.get("title") or ""), "fresh": fresh}
 
 
@@ -424,7 +426,7 @@ def finish(res, st, title, ollama, log=print):
     """After directing: the jobs on the shots, pictures for numbers, comparisons and things (the first time), the
     staging's views."""
     shots = res["shots"]
-    jobs = per_shot(shots, st)
+    jobs = mine_jobs(shots, per_shot(shots, st), st.get("mine"))
     try:                                             # (directed again, a remix: the pictures you have stay as they are)
         for k, v in (visuals.choose(shots, title, ollama, log) if st["fresh"] else {}).items():
             shots[k]["visual"] = v
@@ -557,11 +559,13 @@ def apply_job(shots, line, job, title, captions=None, ollama=None, log=print):
     if job not in CHANGEABLE or not 0 <= line < len(shots) or shots[line].get("job") not in (None, *CHANGEABLE):
         raise ValueError("that can't be changed here")
     s, note = shots[line], ""
-    s["job"] = job
+    s.update(job=job, job_mine=True)                 # (yours: directing again keeps it, mine_jobs)
+    if job != "feeling" and "job_cam" in s:          # the camera it had before it was a feeling
+        s["camera"] = s.pop("job_cam")
     if job not in PICTURE_JOBS:
         s.pop("visual", None)
-        if job == "feeling" and not _fixed(s):
-            s["camera"] = "closeup"
+        if job == "feeling" and not _fixed(s) and s.get("camera") != "closeup":
+            s["job_cam"], s["camera"] = s.get("camera") or "medium", "closeup"
     elif any(x.get("void") for x in shots):
         note = "This is a Void video: it stays quiet, so no picture."
     elif not s.get("visual"):
@@ -575,6 +579,18 @@ def apply_job(shots, line, job, title, captions=None, ollama=None, log=print):
         else:
             note = "No picture was found for this line. You can add one by hand under Picture."
     return [s], note
+
+
+def mine_jobs(shots, jobs, mine):
+    """The jobs you set by hand (mine: {_norm(words said): job}) back on the lines that say the same, when directing
+    again: only over a job you could have changed, and only with one of those."""
+    out = list(jobs)
+    for k, s in enumerate(shots):
+        j = (mine or {}).get(_norm(_said(s.get("line"))))
+        if j in CHANGEABLE and out[k] in CHANGEABLE:
+            out[k] = j
+            s["job_mine"] = True
+    return out
 
 
 READY_AFTER = 3                                      # approved method videos before auto-make uses the method (sub-part F)
@@ -591,10 +607,15 @@ def _book(path):
     return data
 
 
+def _slug(eid):                                      # = server.slug: the video's file name
+    return re.sub(r"[^a-z0-9]+", "_", str(eid).lower()).strip("_")[:60] or "episode"
+
+
 def approved(path=None):
-    """The episode ids you marked "Good method video"."""
+    """The episode ids you marked "Good method video" whose video is still there (a deleted one waits in the file)."""
+    path = Path(path or OK_FILE)
     with _OK_LOCK:
-        return list(_book(path or OK_FILE)["ok"])
+        return [e for e in _book(path)["ok"] if (path.parent / f"{_slug(e)}.mp4").is_file()]
 
 
 def since(path=None):
@@ -614,7 +635,7 @@ def approve(eid, ok, ep, made_at, path=None):
     with _OK_LOCK:
         book = _book(path)
         if ok and eid not in book["ok"]:
-            if not isinstance(ep, dict) or ep.get("template") != "method":
+            if not isinstance(ep, dict) or ep.get("template") != "method" or not ep.get("staging"):
                 raise ValueError("only a video made with the method can be approved")
             if made_at is None or made_at < book["since"]:
                 raise ValueError("render it first: only method videos made from now on count")
@@ -622,9 +643,9 @@ def approve(eid, ok, ep, made_at, path=None):
         elif not ok and eid in book["ok"]:
             book["ok"].remove(eid)
         else:
-            return list(book["ok"])
+            return [e for e in book["ok"] if (Path(path).parent / f"{_slug(e)}.mp4").is_file()]
         S.write_json(path, book)
-        return list(book["ok"])
+        return [e for e in book["ok"] if (Path(path).parent / f"{_slug(e)}.mp4").is_file()]
 
 
 # ---- the measure (spec "Why", 2): ten videos in a row don't look like one style ----

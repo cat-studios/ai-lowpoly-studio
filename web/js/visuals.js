@@ -161,7 +161,7 @@ function visualPanel(o) {
   const inner = (i) => {
     if (!ep.shots[i]) return "";
     const { a, b, first, text } = at(i), v = first.visual;
-    if (!text && !v) return "";
+    if (!text && !v || !v && ep.shots.some((s) => s.void)) return "";        // (a Void video is quiet: no pictures)
     const head = `<div><b>🖼 Picture</b> <span class="muted small">${b - a > 1 ? `one for shots ${a + 1}-${b}, they're one sentence` : "for this sentence"}</span></div>`;
     if (!v) return `${head}<div class="btns"><button data-vz="change">➕ Add a picture</button><button data-vz="upload">⬆ Upload my own</button></div>`;
     const words = vzWords(text), lost = !vzSays(text, v.word), cur = words.find((w) => w.toLowerCase() === String(v.word).toLowerCase()) || words.find((w) => vzSays(w, v.word));

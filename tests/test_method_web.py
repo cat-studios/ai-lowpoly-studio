@@ -76,6 +76,30 @@ class ApplyJob(unittest.TestCase):
         method.apply_job(sh, 3, "feeling", "Cats")
         self.assertEqual(sh[3]["camera"], "wide")
 
+    def test_leaving_a_feeling_gives_the_old_camera_back_and_yours_are_marked(self):
+        sh = shots()
+        method.apply_job(sh, 2, "feeling", "Cats")
+        self.assertEqual((sh[2]["camera"], sh[2]["job_cam"], sh[2]["job_mine"]), ("closeup", "low", True))
+        method.apply_job(sh, 2, "feeling", "Cats")              # (again: the first camera is kept)
+        method.apply_job(sh, 2, "her", "Cats")
+        self.assertEqual(sh[2]["camera"], "low")
+        self.assertNotIn("job_cam", sh[2])
+        import run_episode
+        self.assertTrue({"job_mine", "job_cam"} <= run_episode.SHOT_SKIP)
+        vt = (ROOT / "web/js/vtimeline.js").read_text(encoding="utf-8")
+        self.assertIn('"job_mine", "job_cam"', vt)
+
+    def test_jobs_you_set_survive_directing_again(self):
+        sh = shots()
+        jobs = ["her", "number", "comparison", "twist"]
+        sh[3]["line"] = "But then it woke up."
+        mine = {method._norm("A cat beats a dog at napping."): "her", method._norm("But then it woke up."): "thing",
+                method._norm("Cats sleep a lot."): "talk"}
+        got = method.mine_jobs(sh, jobs, mine)
+        self.assertEqual(got, ["her", "number", "her", "twist"])     # (only a changeable job is replaced, only by one)
+        self.assertTrue(sh[2]["job_mine"])
+        self.assertNotIn("job_mine", sh[0])
+
     def test_her_takes_the_picture_away_and_keeps_the_camera(self):
         sh = shots()
         method.apply_job(sh, 2, "her", "Cats")
@@ -116,7 +140,10 @@ class Approvals(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.path = Path(tmp.name) / "output" / "method_ok.json"
-        self.ep = {"template": "method", "title": "x"}
+        self.ep = {"template": "method", "title": "x", "staging": "stage"}
+        for eid in "abc":
+            (self.path.parent).mkdir(parents=True, exist_ok=True)
+            (self.path.parent / f"{eid}.mp4").write_bytes(b"x")
 
     def test_counted_once_taken_back_and_ready_at_three(self):
         self.assertEqual(method.approved(self.path), [])
@@ -135,13 +162,23 @@ class Approvals(unittest.TestCase):
 
     def test_only_method_videos_made_from_now_on(self):
         since = (method.approved(self.path), json.loads(self.path.read_text(encoding="utf-8"))["since"])[1]
-        for ep, made in (({"template": "top_five"}, since + 1), (self.ep, None), (self.ep, since - 60), (None, since + 1)):
+        for ep, made in (({"template": "top_five"}, since + 1), (self.ep, None), (self.ep, since - 60), (None, since + 1),
+                         ({"template": "method"}, since + 1)):         # (switched to the method, never directed by it)
             with self.assertRaises(ValueError):
                 method.approve("a", True, ep, made, self.path)
         self.assertEqual(method.approved(self.path), [])
 
+    def test_a_deleted_video_no_longer_counts(self):
+        later = (method.approved(self.path), json.loads(self.path.read_text(encoding="utf-8"))["since"])[1] + 1
+        for eid in "abc":
+            method.approve(eid, True, self.ep, later, self.path)
+        self.assertTrue(method.ready(self.path))
+        (self.path.parent / "b.mp4").unlink()                     # (to output/.trash: its approval waits, it isn't counted)
+        self.assertEqual(method.approved(self.path), ["a", "c"])
+        self.assertFalse(method.ready(self.path))
+        self.assertEqual(json.loads(self.path.read_text(encoding="utf-8"))["ok"], ["a", "b", "c"])
+
     def test_a_broken_file_is_not_read_as_none(self):
-        self.path.parent.mkdir(parents=True)
         self.path.write_text("{oops", encoding="utf-8")
         with self.assertRaises(ValueError):
             method.approved(self.path)
@@ -174,7 +211,8 @@ class Web(unittest.TestCase):
         return r.status, json.loads(r.read())
 
     def episode(self, eid, template="method", video=True):
-        (self.root / "episodes" / f"{eid}.json").write_text(json.dumps({"title": eid, "template": template, "shots": []}),
+        (self.root / "episodes" / f"{eid}.json").write_text(json.dumps({"title": eid, "template": template, "shots": [],
+                                                                        "staging": "stage"}),
                                                             encoding="utf-8")
         if video:
             (self.root / "output" / f"{server.slug(eid)}.mp4").write_bytes(b"x")
@@ -203,6 +241,8 @@ class Web(unittest.TestCase):
         status, got = self.ask("/api/method/approve", {"id": "old", "ok": True})
         self.assertEqual(status, 400)
         self.assertEqual(self.ask("/api/method/approve", {"id": "../x", "ok": True})[0], 400)
+        self.assertEqual(self.ask("/api/method/approve", {"id": "m1", "ok": "false"})[0], 400)       # only a real true / false
+        self.assertEqual(self.ask("/api/method/m1", method_="GET")[1]["ok"], True)
         self.assertEqual(self.ask("/api/method/approve", {"id": "m1", "ok": False})[1]["approved"], 0)
         self.assertTrue((self.root / "output" / "method_ok.json").is_file())
 
@@ -221,7 +261,7 @@ class Web(unittest.TestCase):
         with mock.patch.object(method.visuals, "choose", return_value={0: dict(NUM)}):
             status, got = self.ask("/api/method/job", {"shots": sh, "line": 1, "job": "number", "title": "Cats"})
         self.assertEqual(status, 200)
-        self.assertEqual(got["shots"], [{**sh[1], "job": "number", "visual": NUM}])
+        self.assertEqual(got["shots"], [{**sh[1], "job": "number", "job_mine": True, "visual": NUM}])
         self.assertEqual(os.listdir(self.root / "episodes"), [])
         self.assertEqual(self.ask("/api/method/job", {"shots": sh, "line": 1, "job": "twist", "title": "Cats"})[0], 400)
         self.assertEqual(self.ask("/api/method/job", {"shots": "x", "line": 1, "job": "her"})[0], 400)

@@ -9,7 +9,7 @@ const MP_SHAPE = { story: "a little story", explainer: "an explainer", list: "a 
 // the set the method picked itself (not yours): it goes when the staging changes, so the new staging picks its own place
 const mpOwnSet = (ep, stagings) => !!ep.set && ep.staging !== "on_location" && !(stagings[ep.staging] || []).includes(ep.set);
 
-/* o = {ep, root, id(), undoPoint(), redraw(), redirect(): the script directed again} */
+/* o = {ep, root, id(), undoPoint(what), redraw(), redirect(point): the script directed again (point: it takes the undo point)} */
 function methodPanel(o) {
   const ep = o.ep;
   let info = null;                                   // GET /api/method[/<id>]
@@ -46,10 +46,9 @@ function methodPanel(o) {
       if (!ep.shots.includes(s)) return toast("That clip is gone, so nothing changed", true);
       const got = r.shots[0];
       o.undoPoint();
-      s.job = got.job;
+      for (const k of ["job", "job_mine", "job_cam", "camera"]) if (k in got) s[k] = got[k]; else if (k !== "camera") delete s[k];
       if (!got.visual) delete s.visual;
       else if (!s.visual) s.visual = got.visual;     // (one you have stays as it is, a drawing on its way too)
-      if (got.camera) s.camera = got.camera;
       o.redraw();
       toast(r.note || `Clip ${i + 1}: ${info.jobs[got.job] || got.job}`, !!r.note);
     } finally { el.disabled = false; paint(); }
@@ -59,10 +58,11 @@ function methodPanel(o) {
     if (!st || st === ep.staging) return;
     if (!(await uiConfirm(`Film it ${MP_STAGING[st]}? The shots are made again from the script, with its own places and cameras. That means a full re-render. ↩ Undo brings the old shots back.`,
       { title: "Staging", ok: "🎬 Direct it again" }))) { el.value = ep.staging || ""; return; }
+    o.undoPoint("direct");                           // before anything changes: Undo brings the staging, place and shots back
     if (!mpOwnSet(ep, info.stagings)) { delete ep.set; delete ep.start; }
     ep.staging = st;
     el.disabled = true;
-    try { await o.redirect(); } catch (e) {
+    try { await o.redirect(false); } catch (e) {
       for (const k of Object.keys(was)) if (was[k] === undefined) delete ep[k]; else ep[k] = was[k];
       throw e;
     } finally { el.disabled = false; paint(); }
