@@ -422,5 +422,29 @@ class After(unittest.TestCase):
             self.assertEqual(list(review.fix_plan(ep, [{"kind": kind, "shots": [1, 2]}])), [1])
 
 
+class Monitor(unittest.TestCase):
+    """Part 5: in the Desk Corner the monitor at her side is the screen; everywhere else monitors stay what they were."""
+    def test_desk_corner(self):
+        for n in range(4):
+            with self.subTest(variant=n):
+                s = visuals.surface_of(place("r_desk_corner", n))
+                self.assertEqual((s["style"], s["hide"][0]), ("screen", "st_monitor"))
+                self.assertAlmostEqual(s["w"], 0.9, delta=0.05)                # the 0.55 x 0.31 m screen at scale 1.6
+                self.assertAlmostEqual(s["h"], 0.5, delta=0.05)
+
+    def test_nowhere_else(self):
+        import ready_sets as RS
+        plain = {k: v for k, v in visuals.SURFACES.items() if k != "st_monitor"}
+        for pid in RS.PLACES:
+            if pid == "r_desk_corner":
+                continue
+            rec = RS.recipe(pid)
+            with mock.patch.object(visuals, "SURFACES", plain):
+                before = visuals.surface_of(copy.deepcopy(rec))
+            self.assertEqual(visuals.surface_of(rec), before, pid)
+        self.assertTrue(any(p["kind"].startswith("st_monitor") for p in RS.recipe("r_office")["props"]))
+        self.assertIsNone(visuals.surface_of(dict(RS.recipe("r_desk_corner"), theme="ready:r_office")))
+
+
 if __name__ == "__main__":
     unittest.main()

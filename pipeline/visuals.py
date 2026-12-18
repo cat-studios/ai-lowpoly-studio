@@ -385,11 +385,12 @@ def _word_at(word, shots):
     return None
 
 
-# a place's own board or screen, by the prop's kind (TVs and monitors: later). A blackboard only counts in a classroom: made
-# shops have theirs full of prices
+# a place's own board or screen, by the prop's kind (TVs: later). A blackboard only counts in a classroom: made shops have theirs
+# full of prices. A monitor only at the Desk (part 5): old home / office videos keep their pictures where they were
 SURFACES = {"base_board_": "chalk", "base_whiteboard_": "marker", "st_whiteboard_stand": "marker", "st_projector_screen": "screen",
-            "st_stage_screen": "screen"}
+            "st_stage_screen": "screen", "st_monitor": "screen"}
 CLASSROOMS = ("ready:r_classroom", "base:classroom")
+DESK_PLACES = ("ready:r_desk_corner",)
 TALKING = ("waist", "medium", "closeup", "wide")         # the default cameras: these make way for the board
 # she isn't standing there talking: filmed as it is
 BUSY_BODY = {"walk_to", "run_to", "sneak_to", "trip", "fall", "float", "float_up", "land", "sit", "lie_down", "kneel", "kneel_place",
@@ -405,7 +406,8 @@ def surface_of(recipe):
         style = next((v for name, v in SURFACES.items() if kind.startswith(name)), None)
         parts = ((recipe.get("custom_props") or {}).get(kind) or {}).get("parts") or []
         flat = [q for q in parts if q.get("shape") == "box" and not any(q.get("rot") or ())]
-        if not style or not flat or math.cos(rot) < 0.8 or style == "chalk" and recipe.get("theme") not in CLASSROOMS:
+        if not style or not flat or math.cos(rot) < 0.8 or style == "chalk" and recipe.get("theme") not in CLASSROOMS \
+                or kind.startswith("st_monitor") and recipe.get("theme") not in DESK_PLACES:
             continue
         area = lambda q: q["size"][0] * q["size"][2]                                             # noqa: E731
         front = lambda q: q["pos"][1] - max(0.01, q["size"][1] / 2)       # as blender_sets.p_custom builds it   # noqa: E731
