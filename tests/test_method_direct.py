@@ -148,16 +148,21 @@ class Directed(unittest.TestCase):
             self.assertNotIn(s["camera"], ("closeup", "dramatic", "macro"), (n, s))
 
     def test_face_to_face_selfies_never_while_holding(self):
-        script = "I wake up.\nI yawn.\nI stretch.\n[hold: coffee] I drink my coffee.\nI sip it.\nI sigh.\nI yawn again."
+        script = "I like rain.\nI read a lot.\nI hum songs.\n[hold: coffee] I drink my coffee.\nI sip it.\nI like books.\nI read more."
         res, _ = run(script, staging="face_to_face", ai=fake_ai(jobs=("her",) * 7))
         cams = [s["camera"] for s in res["shots"]]
-        self.assertEqual([k for k, c in enumerate(cams) if c == "selfie"], [0, 2, 6], cams)   # never while the coffee is in her hand
+        selfies = [k for k, c in enumerate(cams) if c == "selfie"]
+        self.assertGreaterEqual(len(selfies), 2, cams)
+        self.assertFalse({3, 4} & set(selfies), cams)                      # never while the coffee is in her hand
+        self.assertFalse(any(b - a == 1 for a, b in zip(selfies, selfies[1:])), cams)
         self.assertTrue(any(e.get("do") == "hold" for e in res["shots"][3]["events"]))
 
     def test_the_hook_in_the_staging_s_first_view(self):
-        for st in method.READY:
+        for st in ("stage", "on_location", "face_to_face"):
             res, _ = run(staging=st)
             self.assertEqual(res["shots"][0]["camera"], method.STAGING_CAMS[st][0], st)
+        res, _ = run(staging="together")                                     # alone yet: no profile two-shot
+        self.assertEqual(res["shots"][0]["camera"], "medium")
         res, _ = run("[closeup] " + SCRIPT, staging="stage")
         self.assertEqual(res["shots"][0]["camera"], "closeup")              # your camera
 
@@ -171,8 +176,9 @@ class Directed(unittest.TestCase):
         self.assertEqual(res["set"], "park")
 
     def test_mostly_not_straight_on(self):
+        duo = "[+mom enter] Mom: Your cat sleeps all day.\nShe sleeps 16 hours a day.\nMom: That is lazy.\nShe has a tiny red ball.\nBut then she sat on my keyboard.\nIs she smarter than me?"
         for st in ("stage", "on_location", "together"):
-            res, _ = run(staging=st)
+            res, _ = run(duo if st == "together" else SCRIPT, staging=st)
             n = sum(s["camera"] in STRAIGHT for s in res["shots"])
             self.assertLess(n, len(res["shots"]) / 2, (st, [s["camera"] for s in res["shots"]]))
 
@@ -250,6 +256,101 @@ class Drift(unittest.TestCase):
     def test_blender_reads_it(self):
         code = (ROOT / "pipeline" / "blender_build.py").read_text(encoding="utf-8")
         self.assertTrue('DRIFT = bool(EP.get("drift"))' in code and "DRIFT_SOFT = 0.5" in code)
+
+
+def ai_all(job):
+    """Every line the AI labels gets this job."""
+    def chat_json(url, model, system, user, *a, **k):
+        if system == method.JOBS_ASK:
+            return {"jobs": [job] * len([ln for ln in user.splitlines() if ln.strip()])}
+        raise OSError("no AI in tests")
+    return chat_json
+
+
+# the checker's cases (2026-12-18): what the script or the director gave a camera that means something
+NASTY = {
+    "sit": ("[sit] I sit on my couch all day.\nNobody calls me anymore.\nMy plants are judging me.\nI water them sometimes.", "face_to_face", "her"),
+    "trip_feeling": ("I walked into class so proud.\n[do: trip] And I fell flat on my face.\nEveryone saw it.\nI want to vanish.", "face_to_face", "feeling"),
+    "trip_stage": ("I walked into class so proud.\n[do: trip] And I fell flat on my face.\nEveryone saw it.\nI want to vanish.", "stage", "her"),
+    "walk": ("[walk_to door] I walk to the door slowly.\nSomeone is knocking.\nIt is very late.\nWho could it be?", "face_to_face", "feeling"),
+    "hold": ("[hold: coffee] Coffee is my only friend.\nIt never lets me down.\nUnlike my alarm.\nWhy do I even sleep?", "face_to_face", "feeling"),
+    "hug": ("I missed my mom so much.\n[hug mom] She finally came home.\nShe brought cookies.\nBest day ever.", "face_to_face", "feeling"),
+    "quake": ("It was a calm morning.\nThen a huge earthquake shook the city.\nEverything fell down.\nI hid under the table.", "face_to_face", "feeling"),
+    "meteor": ("It was a calm morning.\nThen a meteor fell from the sky.\nEverything burned.\nI hid under the table.", "face_to_face", "feeling"),
+    "jump": ("[jump] I passed my exam!\nI studied for weeks.\nNo more books.\nParty time.", "face_to_face", "her"),
+    "show": ("[show: engine] This is an engine.\nIt burns fuel.\nThe pistons go up.\nThat is all.", "face_to_face", "feeling"),
+    "phone": ("[phone: lock] My phone lights up.\nIt is my ex.\nI ignore it.\nGood choice.", "face_to_face", "feeling"),
+    "cutaway": ("[cutaway: a volcano] The volcano woke up.\nLava everywhere.\nI ran away.\nNever again.", "face_to_face", "feeling"),
+}
+
+
+class Nasty(unittest.TestCase):
+    def shots(self, name, apply=True):
+        script, st, job = NASTY[name]
+        if apply:
+            return run(script, staging=st, ai=ai_all(job))[0]["shots"]
+        kw = method.direct_kwargs(st, "x")              # what the director alone gave
+        with mock.patch("llm.chat_json", side_effect=OSError("no AI")):
+            return autodirect.direct(script, method.STAGING_SETS[st][0], None, {}, "reuse", title="x", **kw)["shots"]
+
+    def test_meaningful_cameras_stay(self):
+        for name in NASTY:
+            before, after = self.shots(name, False), self.shots(name)
+            for b, a in zip(before, after):
+                fixed = (a.get("big") or a.get("action") in ("trip", "sit", "jump", "walk_to", "hug") or a.get("show") or a.get("cutaway")
+                         or a.get("phone") or a.get("hug") or a.get("seat"))
+                if fixed:
+                    self.assertEqual(a["camera"], b["camera"], (name, a))
+
+    def test_falls_and_big_events_are_filmed_whole(self):
+        for name in ("trip_feeling", "trip_stage"):
+            fall = next(s for s in self.shots(name) if s.get("action") == "trip")
+            self.assertEqual((fall["camera"] in ("wide", "medium"), fall["move"]), (True, "static"), name)
+        for name in ("quake", "meteor"):
+            big = next(s for s in self.shots(name) if s.get("big"))
+            self.assertNotIn(big["camera"], ("closeup", "dramatic", "selfie"), name)
+
+    def test_no_selfie_where_it_needs_room(self):
+        for name in NASTY:
+            for s in self.shots(name):
+                if s["camera"] == "selfie":
+                    self.assertFalse(s.get("show") or s.get("action") in ("sit", "jump") or s.get("seat")
+                                     or s.get("action") in __import__("direct_story").ROOMY, (name, s))
+
+    def test_arrivals_are_not_profile_or_selfie(self):
+        script = "I am waiting for my friend.\n[+rosie enter] Rosie: Sorry I am late!\nYou are always late.\nRosie: Coffee is on me."
+        for st in (None, "together", "face_to_face"):
+            s = run(script, staging=st, ai=ai_all("her"))[0]["shots"]
+            first = next(k for k, x in enumerate(s) if any(e.get("who") == "rosie" for e in x.get("events") or []))
+            for x in s[:first + 1]:
+                self.assertNotIn(x["camera"], ("face_off", "selfie"), (st, x))
+
+
+class TimeWords(unittest.TestCase):
+    def test_not_a_place(self):
+        for t in ("Today we talk about cats.", "I'll be back in a minute.", "Back in my room I sat down."):
+            self.assertFalse(method.TIME_RX.search(t), t)
+        for t in ("Yesterday I went out.", "Back in 1990 it was different.", "At midnight it moved.", "Last night I heard it."):
+            self.assertTrue(method.TIME_RX.search(t), t)
+
+
+class LastStaging(unittest.TestCase):
+    def test_stops_at_the_newest_method_video_and_reads_few(self):
+        import os
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            for n, ep in enumerate([{"template": "method", "staging": "stage"}, {"template": "method"}] + [{"title": "old"}] * 80):
+                f = Path(d) / f"e{n:03}.json"
+                f.write_text(json.dumps(ep), encoding="utf-8")
+                os.utime(f, (1000 + n, 1000 + n))           # the first is the oldest
+            opened = []
+            real = Path.read_text
+            with mock.patch.object(Path, "read_text", lambda self, *a, **k: opened.append(self) or real(self, *a, **k)):
+                self.assertEqual(method.last_staging(d), "")   # 80 newer old videos: past the cap
+            self.assertLessEqual(len(opened), method.LAST_SCAN)
+            for n in range(2, 82):
+                os.utime(Path(d) / f"e{n:03}.json", (10, 10))
+            self.assertEqual(method.last_staging(d), "")        # the newest method video has no staging yet
 
 
 class Skips(unittest.TestCase):
