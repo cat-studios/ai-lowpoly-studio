@@ -77,9 +77,10 @@ def _made(path):
     return f"{at.tm_year - (int(m.group(1)[:2]) > at.tm_mon)}{m.group(1)}", int(m.group(2))
 
 
-def recent_videos(n=40, folder=None, auto=False):
+def recent_videos(n=40, folder=None, auto=False, what=None):
     """(kind, Big sentence text?) of the newest videos made from ideas (batch / idle), newest first. A video is saved when
-    its render is queued, so the ones still waiting count too. auto: only those made without you, not ideas you picked."""
+    its render is queued, so the ones still waiting count too. auto: only those made without you, not ideas you picked.
+    what(episode): something else of each instead."""
     out = []
     files = sorted((folder or ROOT / "episodes").glob("*.json"), key=_made, reverse=True)
     for f in files[:n * 3]:
@@ -88,7 +89,7 @@ def recent_videos(n=40, folder=None, auto=False):
         except Exception:
             continue
         if ep.get("idle") or ep.get("batch") and (not auto or ep["batch"].get("auto")):
-            out.append((ep.get("template") or "what_if", (ep.get("captions") or {}).get("style") == "build"))
+            out.append(what(ep) if what else (ep.get("template") or "what_if", (ep.get("captions") or {}).get("style") == "build"))
         if len(out) >= n:
             break
     return out
@@ -137,14 +138,36 @@ def next_kind(kinds, recent, rng=random):
     return rng.choice([k for k in kinds if recent.count(k) == low])
 
 
-def pick_kind(kinds, recent, rng=random):
-    """A random video's kind: one the numbers favour (learn.choose), else / while exploring the least used lately."""
+def pick_kind(kinds, recent, rng=random, dim="kind"):
+    """A random video's kind (or another trait: dim): one the numbers favour (learn.choose), else / while exploring the
+    least used lately."""
     try:
         import learn
-        return learn.choose("kind", kinds, rng=rng, fallback=lambda opts: next_kind(opts, recent, rng)) \
+        return learn.choose(dim, kinds, rng=rng, fallback=lambda opts: next_kind(opts, recent, rng)) \
             or next_kind(kinds, recent, rng)
     except Exception:
         return next_kind(kinds, recent, rng)
+
+
+def recent_stagings(folder=None):
+    """The stagings of the newest method videos made without you, newest first."""
+    return [st for k, st in recent_videos(folder=folder, auto=True, what=lambda ep: (ep.get("template"), ep.get("staging")))
+            if k == "method" and st]
+
+
+def wants_method(recent):
+    """The method for the next video made without you? Only once you approved enough method videos (method.ready), then
+    when fewer than half of the last 10 were method ones (recent: kinds, newest first): half and half."""
+    import method
+    last = list(recent)[:10]
+    return last.count("method") * 2 < max(len(last), 1) and method.ready()
+
+
+def next_staging(recent, rng=random):
+    """The staging auto-make asks the next method video for (method.stage takes it when it fits): one the numbers favour,
+    else the least used lately (recent: recent_stagings). Together comes with a co-star, never asked for."""
+    import method
+    return pick_kind([st for st in method.READY if st != "together"], recent, rng, "staging")
 
 
 # Which kinds make sense for a topic, by plain rules: the kind its idea came with, a few that work for anything of that
