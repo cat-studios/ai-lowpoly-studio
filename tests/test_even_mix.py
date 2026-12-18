@@ -96,7 +96,7 @@ class Spread(unittest.TestCase):
     def test_the_kind_comes_first_then_a_topic_that_suits_it(self):
         ideas = [{"id": "sofa", **item("Cuddling couples", template="mini_story")}, {"id": "rock", **item("space rock")},
                  {"id": "war", **item("War story", template="mini_story")}]
-        made = [k for k in templates.TEMPLATES if k not in ("couch_date", "duo_vibe", "how_it_works", "quick_facts")] * 2
+        made = [k for k in templates.TEMPLATES if k not in ("couch_date", "duo_vibe", "how_it_works", "quick_facts", *templates.INTERNAL)] * 2
         with mock.patch.object(learn, "model", return_value=OFF):
             got = {i["template"]: i for i in weekly.pick({"ideas": ideas}, 4, made, rng=random.Random(1))}
         self.assertEqual(set(got), {"couch_date", "duo_vibe", "how_it_works", "quick_facts"})     # the four never made
@@ -150,7 +150,7 @@ class Spread(unittest.TestCase):
         def kinds(ids, **plan):
             with mock.patch.object(autopick, "co_star_ids", return_value=ids), mock.patch.object(weekly, "regulars", return_value=[]), \
                     mock.patch.object(learn, "model", return_value=OFF):
-                made = [k for k in templates.TEMPLATES if k not in randomvid.NEEDS_CO_STAR]
+                made = [k for k in templates.TEMPLATES if k not in randomvid.NEEDS_CO_STAR | templates.INTERNAL]
                 return weekly.spec_for({"count": 1, **plan}, {"ideas": []}, "b", False, recent=made)["ideas"]
         got = kinds(["rat"])
         self.assertEqual({i["template"] for i in got}, randomvid.NEEDS_CO_STAR)

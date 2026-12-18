@@ -198,7 +198,7 @@ def fitting_kinds(item):
     """The kinds that make sense for a batch item {topic, angle, template, co_stars, regulars}."""
     import randomvid
     import templates
-    own = item.get("template") if item.get("template") in templates.TEMPLATES else templates.DEFAULT
+    own = item.get("template") if item.get("template") in set(templates.TEMPLATES) - templates.INTERNAL else templates.DEFAULT
     if by_hand(item):
         return [own]
     topic = str(item.get("topic") or "")
@@ -212,7 +212,7 @@ def fitting_kinds(item):
         fits &= SERIOUS_FITS
     if not item.get("co_stars"):            # a chat can also be with a regular; a pair needs a main character
         fits -= randomvid.NEEDS_CO_STAR - ({"conversation"} if item.get("regulars") else set())
-    return [k for k in templates.TEMPLATES if k in fits] or ["quick_facts"]
+    return [k for k in templates.TEMPLATES if k in fits - templates.INTERNAL] or ["quick_facts"]
 
 
 def new_set_roll(chance, rng=random):

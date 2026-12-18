@@ -1,0 +1,126 @@
+"""The method (part 4 of "one method", docs/superpowers/plans/2026-12-18-the-method.md): the script decides the style.
+
+Sub-part A, the writer: a video of the internal kind "method" picks its SHAPE from the title (a list, a chat, else the AI:
+a story, an explainer or a fake-out), and the writer writes in that shape. Each shape reuses an old kind underneath
+(SHAPE_KIND: its plan, its one object, its fact rules); its examples are chosen by the shape itself.
+AI down or answering nonsense = "story". Old kinds never come here.
+"""
+import re
+
+import llm
+from llm_lines import _bsplit
+
+SHAPES = ("story", "explainer", "list", "conversation", "fakeout")
+SHAPE_KIND = {"story": "mini_story", "explainer": "how_it_works", "list": "top_five", "conversation": "conversation",
+              "fakeout": "talk_to_you"}
+SHAPE_RULES = {
+    "story": "",                                     # Story mode's rules as they are
+    "explainer": "This is an explainer: claim, what we know, the catch, the verdict - one step a line or two.",
+    "list": "This is a list: number the entries out loud (Number 3: ...); each entry one or two lines; the best one last.",
+    "conversation": "She and the other character talk to each other, not to the camera; they disagree once.",
+    "fakeout": ("This is a fake-out: a sweet or serious set-up, a pause line ('...'), then she breaks it and teases the "
+                "viewer. Optional: [walk_off] at the start of the line before the last - she walks off, comes back and "
+                "something goes wrong; the last line covers it up."),
+}
+# a count at the start of the title: "Top 5 ...", "7 signs ...", "The 3 worst ..." (not "100 years of", "3 am thoughts")
+COUNT = r"(?:[2-9]|1[0-9]|20|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)"
+LIST_RX = re.compile(rf"(?i)^\s*(?:the\s+)?(?:top\s+{COUNT}\b|{COUNT}\s+(?!(?:%|percent|years?|days?|hours?|minutes?|seconds?|"
+                     rf"am|pm|o'?clock|times|a\.?m|p\.?m)\b)[a-z])")
+PICK = ("You choose how a short vertical video tells its title. Reply with JSON only: {\"shape\": one of \"story\" (a small "
+        "story that happens to her), \"explainer\" (a real question answered: claim, what we know, the catch, the verdict), "
+        "\"list\" (numbered entries), \"fakeout\" (a sweet or serious start she breaks to tease the viewer)}.")
+
+PHONE_RX = re.compile(r"(?i)\b(?:(?:smart)?phones?|text(?:s|ed|ing)?|chats?|dms?|messag(?:es?|ing)|group ?chats?)\b")
+DESK_RX = re.compile(r"(?i)\b(?:computers?|desktops?|laptops?|pcs?)\b")
+
+
+def pick_shape(title, others, source, url, model, log=print):
+    """The shape of a method video: a counted title = list, a co-star = conversation, else one AI call (story when it
+    can't say). source: the page it is written from ({title, ...} or None), named to the AI."""
+    t = str(title or "").strip()
+    if LIST_RX.search(t):
+        return "list"
+    if others:
+        return "conversation"
+    page = str((source or {}).get("title") or "").strip()
+    try:
+        got = llm.chat_json(url, model, PICK, f"Title: {t}" + (f"\nWritten from the page: {page[:120]}" if page else ""),
+                            0.2, max_tokens=40)
+        s = got.get("shape") if isinstance(got, dict) else None
+        s = s.strip(" .").lower() if isinstance(s, str) else ""
+        if s in SHAPES and s != "conversation":       # (a chat needs someone to talk with)
+            log(f"  [method] shape: {s}")
+            return s
+    except Exception as exc:
+        log(f"  [method] no shape from the AI ({exc.__class__.__name__}) - a story")
+    return "story"
+
+
+def tools_for(title, shape):
+    """The bracket words this method video may use besides the story's: the phone or desktop when the title is about
+    them, emotes for the shapes told to you or between two, a model for an explainer, the walk-off for a fake-out."""
+    out = []
+    if PHONE_RX.search(str(title or "")):
+        out += ["[phone: lock] / [phone: home] / [phone: call] / [phone: off] (her phone screen fills the picture)",
+                "[texts: <her message> / <the answer>]"]
+    if DESK_RX.search(str(title or "")):
+        out.append("[desktop: on] / [desktop: off] (she is inside a computer screen)")
+    if shape in ("fakeout", "conversation"):
+        out.append("[emote: heart] / [emote: sweat] / [emote: anger] (a little sign over her head)")
+    if shape == "explainer":
+        out.append("[show: <that object's name>] (a model of the one real thing it explains, beside her, once)")
+    if shape == "fakeout":
+        out.append("[walk_off]")
+    return ", ".join(out)
+
+
+def _parts(lines, keep):
+    """The lines with the bracket parts keep(line no, part) says no to taken out (empty brackets and lines go)."""
+    out = []
+    for i, ln in enumerate(lines):
+        ln = re.sub(r"\[([^\]]*)\]", lambda m: (lambda k: f"[{k}]" if k else "")(
+            ", ".join(p.strip() for p in _bsplit(m.group(1)) if p.strip() and keep(i, p.strip()))), ln)
+        ln = re.sub(r"\s{2,}", " ", ln).strip()
+        if ln:
+            out.append(ln)
+    return out
+
+
+def cap_places(lines, most):
+    """At most `most` place changes ([@ ...]) a video: the first ones stay, the rest go (spec: "at most twice a video")."""
+    seen = []
+
+    def keep(i, p):
+        if not p.startswith("@"):
+            return True
+        seen.append(i)
+        return len(seen) <= most
+    return _parts(lines, keep)
+
+
+def drop_word(lines, word):
+    """A bare bracket word out of every line ("[walk_off, sad]" -> "[sad]")."""
+    return _parts(lines, lambda i, p: p.lower() != word)
+
+
+def one_status(lines):
+    """At most one status tag a line (the first)."""
+    had = set()
+
+    def keep(i, p):
+        if not re.match(r"(?i)status\s*:", p):
+            return True
+        if i in had:
+            return False
+        had.add(i)
+        return True
+    return _parts(lines, keep)
+
+
+def keep_shows(lines, known):
+    """An explainer's [show: x] only when the studio has a model of x (known(x) -> slug or ""): better nothing than wrong."""
+    def keep(i, p):
+        m = re.match(r"(?i)show\s*:\s*(.*)$", p)
+        thing = re.sub(r"(?i)[\s_]+(?:open|opened|inside|closed|part)\b.*$", "", m.group(1)).strip() if m else ""
+        return not m or thing.lower() in ("off", "none", "away", "hide") or bool(known(thing))
+    return _parts(lines, keep)
