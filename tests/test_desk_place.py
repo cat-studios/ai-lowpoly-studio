@@ -90,7 +90,15 @@ class Place(unittest.TestCase):
         reach = abs(mon["pos"][0] - desk["pos"][0]) + base["size"][0] / 2 * mon["scale"]
         self.assertLessEqual(reach, max(abs(p["pos"][0]) + p["size"][0] / 2 for p in dd["parts"]))
         import visuals
-        self.assertEqual(visuals.surface_of(self.rec)["hide"][0], mon["kind"])
+        s = visuals.surface_of(self.rec)
+        self.assertEqual(s["hide"][0], mon["kind"])
+        # a clear gap beside her (shoulder ~0.22 m) in the front view: the screen's near edge well out to the side
+        self.assertGreaterEqual(abs(mon["pos"][0]) - s["w"] / 2 * math.cos(mon["rot"]), 0.45)
+
+    def test_nothing_in_front_of_her(self):
+        for k in ("mug", "desk_lamp", "notebook"):
+            p, = self.props(k)
+            self.assertGreaterEqual(abs(p["pos"][0]), 0.4, k)
 
     def test_desk_things(self):
         for k in ("keyboard", "mug", "notebook", "desk_lamp", "sticky_notes"):
