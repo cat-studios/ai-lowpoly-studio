@@ -280,7 +280,7 @@ function scriptPanel(o) {
     if (r.captions) ep.captions = { ...((META.settings || {}).captions || {}), ...(ep.captions || {}), ...r.captions };   // (all of them: remember_look keeps a video's own)     // the Void: quiet, plain captions (Text can tick Big sentence text again)
     o.directed();
     autoCheck();
-    toast(`${r.captions ? "The Void: plain white captions, no pictures or extras. " : ""}${ep.shots.length} shots - 👀 Storyboard for a quick look, 🎬 Render when it's right${lost ? `. ${lost} picture${lost === 1 ? "" : "s"} left out: the line changed` : ""}`);
+    toast(`${(r.captions || {}).style === "phrase" ? "The Void: plain white captions, no pictures or extras. " : ""}${ep.shots.length} shots - 👀 Storyboard for a quick look, 🎬 Render when it's right${lost ? `. ${lost} picture${lost === 1 ? "" : "s"} left out: the line changed` : ""}`);
   };
   const stopAuto = (job = S.autoJob) => { if (job) api("POST", `/api/jobs/${job.id}/stop`).catch(() => {}); S.autoJob = null; };
   // a directed video that states facts is checked by itself, in the background: the shots as they are now, nothing is saved
