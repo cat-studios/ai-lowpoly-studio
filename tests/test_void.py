@@ -248,6 +248,10 @@ class Checked(unittest.TestCase):
         run_episode.stuck_walks(wide, log=lambda *a: None)
         self.assertEqual(narrow["shots"], [{"line": "A."}, {"line": "B."}])
         self.assertEqual(len(wide["shots"]), 3)
+        game = ep([10.0, 8.0])
+        game["set_recipe"]["map"] = "maps/x.bsp"                 # a game map: its walls only Blender knows
+        run_episode.stuck_walks(game, log=lambda *a: None)
+        self.assertEqual(game["shots"], [{"line": "A."}, {"line": "B."}])
 
     def test_things_beside_her_go_with_the_place(self):
         cast = {"cake": {"type": "thing"}, "cup": {"type": "thing"}, "mom": {"type": "person"}, "box": {"type": "thing"}}
