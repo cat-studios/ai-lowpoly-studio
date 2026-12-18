@@ -478,33 +478,58 @@ def void(shots, jobs, shape, staging):
     if k is None:
         k = next((i + 1 for i in range(len(shots) - 1) if re.search(r"(?:\.\.\.|…)\W*$", _said(shots[i].get("line")))),
                  None)
-    text = _said(shots[k].get("line")) if k is not None else ""
-    if not text or shots[k].get("speaker") or shots[k].get("cutaway"):
+    # her own line (not a phone or desktop screen) with no seat on it or after it (it would vanish under her): that one
+    # or the next that is, else none
+    k = None if k is None else next((i for i in range(k, len(shots)) if _said(shots[i].get("line")) and not (
+        shots[i].get("speaker") or shots[i].get("cutaway") or shots[i].get("phone") or shots[i].get("desk")
+        or any(_seated(s) for s in shots[i:]))), None)
+    if k is None:
         return False
+    text = _said(shots[k].get("line"))
     m = sentence_text.TURN_RX.search(text)
     shots[k]["void"] = {"share": round(len(text[:m.start(1)].split()) / len(text.split()), 3) if m else 0.0}
     shots[k].pop("light", None)                      # (the twist's light: the Void brings its own on the word)
     for s in shots:
         s.pop("visual", None)
         s.pop("hud", None)
-    for s in shots[k + 1:]:
+    for s in shots[k + 1:]:                          # the Void to the end, in the void line's own Blender pass
         s["light"] = "stage"
-        s.pop("set", None)
+        if shots[k].get("set"):
+            s["set"] = shots[k]["set"]
+        else:
+            s.pop("set", None)
     return True
+
+
+SEATED = ("sit", "lie_down")                    # (a seat or a bed under her)
+
+
+def _seated(s):
+    return bool(s.get("seat")) or s.get("action") in SEATED
+
+
+def _falls(s):
+    return s.get("action") == "trip" or any(e.get("do") == "trip" for e in s.get("events") or [])
 
 
 def walk_off(shots):
     """A fake-out's [walk_off] (once, never on the last line): she says the line and walks off (blender_void), an empty
     shot of EMPTY_S, and she walks back in on the next line; all three wide and still, so she really leaves the frame.
-    Not on a fall, a cutaway, or when the next line is someone else's."""
+    Not on a fall (hers or on the way back), a seat, a hug, while she holds something, a cutaway, or when the next line
+    is someone else's."""
     k = next((i for i, s in enumerate(shots) if s.get("walk_off")), None)
     for s in shots[k + 1:] if k is not None else ():
         s.pop("walk_off", None)
     if k is None:
         return
     a, b = shots[k], shots[k + 1] if k + 1 < len(shots) else None
-    falls = a.get("action") == "trip" or any(e.get("do") == "trip" for e in a.get("events") or [])
-    if b is None or falls or a.get("speaker") or b.get("speaker") or a.get("cutaway") or b.get("cutaway"):
+    held = set()                                     # what she holds by the end of that line (as apply counts it)
+    for s in shots[:k + 1]:
+        for e in s.get("events") or []:
+            (held.add if e.get("do") == "hold" else held.discard)(e.get("who"))
+    hugs = a.get("hug") or a.get("kiss") or a.get("action") in ("hug", "kiss", "hug_you")
+    if b is None or _falls(a) or _falls(b) or _seated(a) or hugs or held or a.get("speaker") or b.get("speaker") \
+            or a.get("cutaway") or b.get("cutaway"):
         a.pop("walk_off")
         return
     for s in (a, b):

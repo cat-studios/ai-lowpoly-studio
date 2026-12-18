@@ -67,10 +67,13 @@ class Planned(unittest.TestCase):
         self.assertFalse(method.void(plain, ["her"] * 3, "fakeout", "face_to_face"))     # (no turn, no pause: none)
         self.assertFalse(method.void(plain, ["her"] * 2, "fakeout", "face_to_face"))     # (jobs that don't fit: none)
 
-    def test_never_on_someone_elses_line_or_a_cutaway(self):
+    def test_never_on_someone_elses_line_or_a_cutaway_the_next(self):
         for extra in ({"speaker": "rosie"}, {"cutaway": "cake"}):
             shots = [{"line": "One..."}, {"line": "But no.", **extra}, {"line": "Two."}]
-            self.assertFalse(method.void(shots, ["her", "twist", "her"], "fakeout", "face_to_face"), extra)
+            self.assertTrue(method.void(shots, ["her", "twist", "her"], "fakeout", "face_to_face"), extra)
+            self.assertEqual([k for k, s in enumerate(shots) if s.get("void")], [2], extra)     # her next line
+        shots = [{"line": "One..."}, {"line": "But no.", "speaker": "rosie"}]
+        self.assertFalse(method.void(shots, ["her", "twist"], "fakeout", "face_to_face"))     # (none left: none)
 
     def test_void_is_in_the_picture_key(self):
         self.assertFalse({"void", "void_t", "empty", "walk_off", "walk_in"} & run_episode.SHOT_SKIP)
@@ -184,6 +187,73 @@ class InBlender(unittest.TestCase):
         self.assertEqual((fx["shape"], fx["n"], fx["vel"], fx["size"], fx["unlit"]),
                          ("ico", 40, (0, 0, 0.05), (0.02,) * 3, True))
         self.assertNotIn(BV.SPECKS, blender_fx.ALIASES.values())
+
+
+class Checked(unittest.TestCase):
+    """The checker's findings (2026-12-18)."""
+    TW = ["her", "her", "twist", "her", "her"]
+
+    def shots(self, **at):
+        out = [{"line": "One."}, {"line": "Two..."}, {"line": "But no."}, {"line": "Three."}, {"line": "Four."}]
+        for k, extra in at.items():
+            out[int(k[1:])].update(extra)
+        return out
+
+    def test_no_end_bookend_after_the_void(self):
+        ep = {"set": "cafe", "home_bookend": "end", "shots": [{"line": "Hi."}, {"line": "But no.", "void": {"share": 0}}]}
+        self.assertEqual(run_episode.home_bookends(ep, {}), 0)
+        ep["shots"][1].pop("void")
+        self.assertEqual(run_episode.home_bookends(ep, {}), 1)
+
+    def test_the_void_keeps_its_own_place(self):
+        s = self.shots(s2={"set": "park"}, s3={"set": "cafe"})
+        method.void(s, self.TW, "fakeout", "face_to_face")
+        self.assertEqual([x.get("set") for x in s[2:]], ["park", "park", "park"])
+
+    def test_not_on_a_phone_or_desktop_line(self):
+        for extra in ({"phone": "lock"}, {"desk": "on"}):
+            s = self.shots(s2=extra)
+            self.assertTrue(method.void(s, self.TW, "fakeout", "face_to_face"))
+            self.assertEqual([k for k, x in enumerate(s) if x.get("void")], [3], extra)    # the next free line
+
+    def test_never_on_or_before_a_seat(self):
+        s = self.shots(s4={"seat": "sofa"})
+        self.assertFalse(method.void(s, self.TW, "fakeout", "face_to_face"))          # (the last line sits: none)
+        s = self.shots(s3={"seat": "sofa"})
+        self.assertTrue(method.void(s, self.TW, "fakeout", "face_to_face"))
+        self.assertEqual([k for k, x in enumerate(s) if x.get("void")], [4])         # after the seat
+        s = self.shots(s2={"action": "sit"})
+        self.assertTrue(method.void(s, self.TW, "fakeout", "face_to_face"))
+        self.assertEqual([k for k, x in enumerate(s) if x.get("void")], [3])
+
+    def test_walk_off_not_on_a_seat_hug_held_thing_or_a_fall_back(self):
+        cases = (({"seat": "sofa"}, {}), ({"hug": "mom"}, {}), ({"action": "kiss"}, {}), ({}, {"action": "trip"}),
+                 ({"events": [{"who": "cup", "do": "hold"}]}, {}))
+        for a, b in cases:
+            shots = [{"line": "A.", "walk_off": True, **a}, {"line": "B.", **b}]
+            method.walk_off(shots)
+            self.assertEqual(len(shots), 2, (a, b))
+        put_down = [{"line": "Z.", "events": [{"who": "cup", "do": "hold"}]},
+                    {"line": "A.", "walk_off": True, "events": [{"who": "cup", "do": "drop"}]}, {"line": "B."}]
+        method.walk_off(put_down)
+        self.assertEqual(len(put_down), 4)
+
+    def test_no_way_out_is_known_before_the_timing(self):
+        def ep(room):
+            return {"set": "x", "start": "center", "set_recipe": {"indoor": True, "room": room, "marks": {"center": [0, 0]}},
+                    "shots": [{"line": "A.", "walk_off": True}, {"line": "", "empty": True},
+                              {"line": "B.", "walk_in": True}]}
+        narrow, wide = ep([5.0, 8.0]), ep([10.0, 8.0])
+        run_episode.stuck_walks(narrow, log=lambda *a: None)
+        run_episode.stuck_walks(wide, log=lambda *a: None)
+        self.assertEqual(narrow["shots"], [{"line": "A."}, {"line": "B."}])
+        self.assertEqual(len(wide["shots"]), 3)
+
+    def test_things_beside_her_go_with_the_place(self):
+        cast = {"cake": {"type": "thing"}, "cup": {"type": "thing"}, "mom": {"type": "person"}, "box": {"type": "thing"}}
+        shots = [{"events": [{"who": "cake", "do": "appear"}, {"who": "cup", "do": "hold"}]}, {"void_t": 1.0},
+                 {}, {"events": [{"who": "box", "do": "appear"}]}]
+        self.assertEqual(BV.thing_plan(shots, cast, 1), {"cake": None, "box": 3})
 
 
 class NoCat(unittest.TestCase):
