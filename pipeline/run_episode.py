@@ -1302,7 +1302,9 @@ FACE_AT = {
     "pov": (0.31, 0.34, 0.53), "fisheye": (0.33, 0.38, 0.62), "dutch": (0.37, 0.41, 0.58), "worm": (0.41, 0.43, 0.56),
     "face_off": (0.34, 0.37, 0.58), "lead": (0.14, 0.21, 0.61),
     "top": (0.18, 0.24, 0.51), "tiny": (0.38, 0.39, 0.48),
+    "desk_front": (0.29, 0.31, 0.39), "desk_close": (0.15, 0.21, 0.38),     # framed on her seated head: no drop for sitting
 }
+DESK_CAMS = ("desk_front", "desk_close")
 SITS = {"kneel", "kneel_place", "sit", "lie_down", "squat", "trip"}                  # her head gets lower
 SUBJECT_AT = (0.0, 0.335, 0.335, 1.0, 0.6)      # a cutaway: the middle is what the shot is about
 FACE_GAP = (0.02, 0.012)                        # the clear strip round a face (shares of the width / height)
@@ -1362,7 +1364,7 @@ def text_boxes(ep, shots, timing, pictures=None):
             steps, near = _steps(faces, fps)
         else:
             ears, top, chin = FACE_AT.get(s.get("camera"), FACE_AT["closeup"])
-            down = 0.27 if s.get("action") in SITS or s.get("seat") else 0
+            down = 0.27 if (s.get("action") in SITS or s.get("seat")) and s.get("camera") not in DESK_CAMS else 0
             faces, steps, near = [] if cut else [(0.0, 0.0, ears, top, 1.0, chin + down)], [0.0], b - a
         if cut and not faces:
             full(SUBJECT_AT[1], SUBJECT_AT[4])
@@ -3314,8 +3316,8 @@ def furniture_poses(ep, log=print):
     couch = {"sofa", "couch", "loveseat", "settee", "bench", "bed"}
     moved = 0
     for s in ep["shots"]:                             # a couch date where there's no sofa (a supermarket, a pirate
-        if not s.get("seat") or s.get("cutaway"):     # ship - 2026-12-06): it moves to the living room
-            continue
+        if not s.get("seat") or s.get("seat") == "desk" or s.get("cutaway"):     # ship - 2026-12-06): it moves to
+            continue                                                         # the living room; the Desk has its chair
         sid = s.get("set") or ep.get("set", "cafe")
         if sid not in have:
             have[sid] = set_furniture(sid)
