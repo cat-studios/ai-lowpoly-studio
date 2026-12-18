@@ -4950,3 +4950,17 @@ frame on her side, else the other, 0.4 m inside walls / furniture / map walls. S
 word, specks drift, the empty stage empty. Checker found the end bookend in her lit room after the Void, the old place coming
 back in a second pass, sitting on nothing, silent stand-stills: fixed. 60 production episodes identical; old videos re-render
 once (Blender files changed). 2,087 tests.
+
+## The method, sub-part E: the editor (2026-12-18)
+
+`method.apply_job` changes a clip's job (number / comparison / thing look for a picture for that line, feeling = close-up and back
+to the earlier camera `job_cam` when changed again, her drops the picture; talk / place / twist / question shown, not changeable;
+Void videos get no picture and no "Add a picture"). Hand-set jobs are `job_mine` and survive directing again; a picture follows its
+line's final job. `web/method_web.py` `/api/method` (page memory only: UNSAVED / 409 rules apply). `web/js/method.js`: per-clip
+panel, staging select (asks, re-directs; Undo restores shots, cast, staging, set, start, drift, neon, captions), shape, the Void's
+quiet-captions note, **Good method video** with "N of 3" (also in More). Approvals in `output/method_ok.json` (gitignored,
+write_json / read_json), `READY_AFTER = 3`; only a method video with a staging, rendered after `since` (first read of the file),
+still existing; `ok` a real boolean; only the page calls it. Script panel: the method by default, 21 kinds under "Advanced: force a
+kind"; picking an idea no longer forces a guessed kind (weekly keeps `by_hand`). Removed: `/api/ai/kind`, `autopick.kind_for_title`
+(✨ Auto) and their tests. Checker found Undo not restoring the staging, hand-set jobs lost, approvals of not-really-method videos:
+fixed. 2,103 tests.
