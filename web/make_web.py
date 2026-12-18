@@ -212,10 +212,6 @@ def handle(h, method, parts):
                 chosen = "auto"            # (a method video's place comes with its staging, when it's directed)
             return h.send_json({"lines": lines, "script": "\n".join(lines), "model": model, "set": chosen,
                                    "hook_style": hook_style, "cta": cta, "read": story_editor.LAST.read, **verdict})
-        if arg == "kind":                 # ✨ Auto kind of video: rules on the title, else the AI
-            import autopick
-            kind, why = autopick.kind_for_title(b.get("title"), bool(b.get("co_stars")), o)
-            return h.send_json({"template": kind, "why": why})
         if arg == "titles":
             tpl = templates.get(b.get("template")) if b.get("template") else None
             titles = llm.generate_titles(o["url"], model, char, b.get("theme", ""), int(b.get("count", 8)),

@@ -160,7 +160,7 @@ class Box(unittest.TestCase):
     def test_the_ideas_page_is_back_for_a_factual_kind(self):
         lore, fact, auto, directed, other, gone = js("""
             META.catalog.templates = [{ id: "fake_lore", made_up: true }, { id: "pov", made_up: true }, { id: "what_if", made_up: false }];
-            say["/api/ai/script"] = (b) => ({ script: "Hi", source: b.source }); say["/api/ai/kind"] = { template: "what_if", why: "" };
+            say["/api/ai/script"] = (b) => ({ script: "Hi", source: b.source });
             const it = { id: "i", topic: "t", source: "nasa", url: "https://a.b/1" }, out = [];
             const sent = () => asked.filter((a) => a[0] === "/api/ai/script").at(-1)[1].source;
             const go = async () => { const x = panel({ template: "fake_lore" }); x.p.useIdea(it); await x.p.settled(); await x.press("write"); return x; };
