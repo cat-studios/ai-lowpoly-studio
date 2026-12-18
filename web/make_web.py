@@ -184,7 +184,8 @@ def handle(h, method, parts):
                                         story_tools=tpl.get("story_tools") or "",
                                         kind=b.get("template") or "",
                                         drafts=int((cfg.get("story") or {}).get("drafts", 4)), report=verdict,
-                                        source=given_source(b.get("source")))
+                                        source=given_source(b.get("source")),
+                                        sentences=(b.get("caption_style") or (cfg.get("captions") or {}).get("style")) == "build")
             import igreply
             cta = igreply.resolve_cta(b.get("cta"), b.get("title") or "")
             if cta:                       # the keyword ending ("Comment VOLCANO and I'll send you the wallpaper!")

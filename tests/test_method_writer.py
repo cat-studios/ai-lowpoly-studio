@@ -149,10 +149,10 @@ class Shapes(unittest.TestCase):
     def test_old_kinds_never_see_the_method(self):
         for kind in ("mini_story", "top_five", "how_it_works"):
             for story in (True, False):
-                out, sent, report = write("Top 5 weirdest cat facts", kind=kind, story=story)
+                out, sent, report = write("Top 5 weirdest cat facts", kind=kind, story=story, sentences=True)
                 said = "\n".join(s + u for s, u in sent)
                 self.assertNotIn("shape", report)
-                for text in (*filter(None, method.SHAPE_RULES.values()), grounded.LIST_NO_SOURCE,
+                for text in (*filter(None, method.SHAPE_RULES.values()), grounded.LIST_NO_SOURCE, llm_lines.STATUS_NOTE,
                              method.PICK):
                     self.assertNotIn(text, said, (kind, story))
         for kind in templates.TEMPLATES:
@@ -162,18 +162,43 @@ class Shapes(unittest.TestCase):
         self.assertEqual({e["id"] for e in examples.pick("list", "Top 3 naps", 2)}, {"worst_naps", "roommate_leftovers"})
 
 
+class Status(unittest.TestCase):
+    TAG = "[status: <WORD> 1 ok / <WORD> 2 ok]"
+
+    def test_with_big_sentence_text(self):
+        draft = ["[status: NAP 1 ok, status: NAP 2 ok] Number 3: the bathtub.", *DRAFT[1:]]
+        out, sent, _ = write("Top 3 worst places to nap", draft=draft, sentences=True)
+        self.assertIn(self.TAG, systems(sent))
+        self.assertEqual(out[0], "[status: NAP 1 ok] Number 3: the bathtub.")          # one a line
+
+    def test_without_it_or_switched_off(self):
+        draft = ["[status: NAP 1 ok, happy] Number 3: the bathtub.", *DRAFT[1:]]
+        for kw, off in (({}, ()), ({"sentences": True}, ("status",))):
+            out, sent, _ = write("Top 3 worst places to nap", draft=draft, off=off, **kw)
+            asked = [s + u for s, u in sent if s.startswith("You write short scripts")]        # (not the drafts judged)
+            self.assertTrue(asked)
+            self.assertNotIn(self.TAG, "\n".join(asked))
+            if not off:                    # (switched off in Settings: listed with the others never to write, as always)
+                self.assertNotIn("status", "\n".join(asked).lower())
+            self.assertEqual(out[0], "[happy] Number 3: the bathtub.")
+
+
 class Asked(unittest.TestCase):
     def test_the_page_gets_the_shape(self):
         import make_web
 
-        def gen(*a, report, kind, **k):
+        def gen(*a, report, kind, sentences, **k):
             report["shape"] = "list" if kind == "method" else None
+            gen.sentences = sentences
             return ["Hi."]
-        h = mock.Mock(**{"body_json.return_value": {"title": "Top 3 naps", "set": "cafe", "template": "method"}})
-        with mock.patch.object(make_web.llm, "generate_script", side_effect=gen), \
-                mock.patch.object(make_web.S, "load_character", return_value={"name": "Lavender"}):
-            make_web.handle(h, "POST", ["ai", "script"])
-        self.assertEqual(h.send_json.call_args[0][0]["shape"], "list")
+        for style, build in (("build", True), ("phrase", False)):
+            h = mock.Mock(**{"body_json.return_value": {"title": "Top 3 naps", "set": "cafe", "template": "method",
+                                                        "caption_style": style}})
+            with mock.patch.object(make_web.llm, "generate_script", side_effect=gen), \
+                    mock.patch.object(make_web.S, "load_character", return_value={"name": "Lavender"}):
+                make_web.handle(h, "POST", ["ai", "script"])
+            self.assertEqual(h.send_json.call_args[0][0]["shape"], "list")
+            self.assertEqual(gen.sentences, build)
 
 
 if __name__ == "__main__":
