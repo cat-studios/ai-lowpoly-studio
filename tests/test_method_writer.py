@@ -73,6 +73,19 @@ class Shapes(unittest.TestCase):
         self.assertEqual(report["shape"], "explainer")
         self.assertIn(grounded.GUESS, said)
         self.assertNotIn(method.SHAPE_RULES["explainer"], said)
+        self.assertNotIn("[show:", systems(sent))                    # a guess has no model and no verdict examples
+        with mock.patch.object(examples, "note", return_value="") as note:
+            write("Why is the sky blue?", "explainer")
+        self.assertEqual(note.call_args[0][0], "mini_story")
+
+    def test_the_ideas_page_only_for_facts(self):
+        src = {"url": "", "title": "Beach", "text": "Beaches have sand. Gulls steal chips."}
+        for shape, idea, used in (("story", True, False), ("fakeout", True, False), ("story", False, True),
+                                  ("explainer", True, True), ("list", True, True)):
+            title = "Top 3 beach mistakes" if shape == "list" else "A day at the beach"
+            out, sent, report = write(title, shape, src=src, source_idea=idea)
+            self.assertEqual(report["source"] is not None, used, (shape, idea))
+            self.assertEqual("Gulls steal chips" in "\n".join(u for _, u in sent), used, (shape, idea))
 
     def test_a_story_is_made_up(self):
         for shape in ("story", "fakeout"):
@@ -95,8 +108,28 @@ class Shapes(unittest.TestCase):
         self.assertEqual(d["expression"] if "expression" in d else d.get("action"), "sad")
 
     def test_walk_off_is_a_known_word_others_still_go(self):
-        out, _ = llm_lines.tidy_writer_lines(["[walk_off] Back in a sec.", "[runaway_off, happy] Hi there."], {"name": "Lavender"})
+        lines = ["[walk_off] Back in a sec.", "[runaway_off, happy] Hi there."]
+        out, _ = llm_lines.tidy_writer_lines(lines, {"name": "Lavender"}, bare=("walk_off",))
         self.assertEqual(out, ["[walk_off] Back in a sec.", "[happy] Hi there."])
+        self.assertEqual(llm_lines.tidy_writer_lines(lines, {"name": "Lavender"})[0], ["Back in a sec.", "[happy] Hi there."])
+
+    def test_old_kinds_never_see_a_walk_off(self):
+        draft = DRAFT[:5] + ["[walk_off] That was not me."]
+        out, sent, _ = write("A day at the beach", kind="mini_story", draft=draft)
+        self.assertNotIn("walk_off", "\n".join(s + u for s, u in sent))          # (the judge and editor never see it)
+        import make_web
+        shots = lambda tpl: make_web.direct_script({"script": "[walk_off] Bye.\nHi.", "set": "cafe", "template": tpl}, "reuse", True)[0]["shots"]  # noqa: E731
+        self.assertTrue(any(s.get("walk_off") for s in shots("method")))
+        self.assertFalse(any("walk_off" in s for s in shots("mini_story")))
+
+    def test_make_it_better_keeps_a_fakeouts_walk_off(self):
+        import script_fix
+        lines = ["[closeup] Hi there you.", "[sad] Sleep well...", "[walk_off] Hang on a sec.", "[happy] Oops, sorry."]
+        for bare, kept in (((), False), (("walk_off",), True)):
+            with mock.patch.object(W.llm, "chat", return_value="\n".join(lines)), \
+                    mock.patch.object(script_fix.story_editor, "read", return_value=None):
+                out = script_fix.improve("u", "m", "A note", lines, "shorter", {"name": "Lavender"}, bare=bare)
+            self.assertEqual(any("walk_off" in ln for ln in out), kept)
 
     def test_walk_off_only_in_a_fakeout(self):
         draft = DRAFT[:5] + ["[walk_off] That was not me."]

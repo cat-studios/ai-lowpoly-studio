@@ -750,8 +750,9 @@ def carry_speakers(lines, beats, others):
     return out
 
 
-def _draft(url, model, system, user, temperature, lines, others, character):
-    """One draft: the model's answer -> cleaned lines (labels, co-star names) -> tidied. (lines, slips)."""
+def _draft(url, model, system, user, temperature, lines, others, character, bare=()):
+    """One draft: the model's answer -> cleaned lines (labels, co-star names) -> tidied. (lines, slips).
+    bare: more bare bracket words it may keep (tidy_writer_lines)."""
     text = llm.chat(url, model, system, user, temperature)
     alias = {a.lower(): o["name"] for o in others for a in (o.get("aliases") or []) + [o["name"]]}
     out = []
@@ -765,7 +766,7 @@ def _draft(url, model, system, user, temperature, lines, others, character):
         out.append(line)
     out = out[: int(lines) + 2 + len(others) * 2]
     out = their_sounds(out, others)
-    return tidy_writer_lines(out, character, people=[*alias, *(o["name"] for o in others)])
+    return tidy_writer_lines(out, character, people=[*alias, *(o["name"] for o in others)], bare=bare)
 
 
 def their_sounds(lines, others):
@@ -888,14 +889,15 @@ def story_script(url, model, title, character, set_info, lines, tone, extra, oth
             + "Write the script now.")
     # several drafts (a little warmer and cooler around the asked temperature), the model picks the best in pairs
     temps = [temperature, max(0.3, temperature - 0.15), min(1.2, temperature + 0.1), temperature][:max(1, int(drafts))]
-    outs = [_draft(url, model, system, user, tp, lines, others, character)[0] for tp in temps]
+    bare = ("walk_off",) if "[walk_off]" in tools else ()       # (a method fake-out's)
+    outs = [_draft(url, model, system, user, tp, lines, others, character, bare)[0] for tp in temps]
     talk = [d for d in outs if len(d) >= max(3, int(lines * 0.6)) and not silent(d, others)]
     outs = talk or outs                        # a co-star who was asked for and says nothing isn't in the video
     out = best_draft(url, model, title, outs, lines, log) if len(outs) > 1 else outs[0]
     if len(out) < max(3, int(lines * 0.6)):
         log(f"  [writer] only {len(out)} of {lines} lines - writing it once more")
         again, _ = _draft(url, model, system, user + f"\nWrite ALL {int(lines)} lines.", temperature, lines, others,
-                          character)
+                          character, bare)
         out = again if len(again) > len(out) else out
     if not out:
         raise RuntimeError("The model returned no usable lines - try again or pick another model.")
@@ -905,7 +907,7 @@ def story_script(url, model, title, character, set_info, lines, tone, extra, oth
         new = _draft(url, model, system, user + "\nYour last draft:\n" + "\n".join(now) + "\n\nA script editor read "
                       f"it and found:\n{notes}\nWrite the whole script again and fix that: keep the lines that work, make "
                       "every line follow from the one before, and end the SAME problem it starts with.",
-                      temperature, lines, others, character)[0]
+                      temperature, lines, others, character, bare)[0]
         return [] if set(silent(new, others)) - set(silent(now, others)) else new      # it lost a co-star's lines
 
     out, verdict = SE.edit(url, model, title, out, rewrite, chain, log)
@@ -937,7 +939,8 @@ def examples_note(kind, title, others):
 def generate_script(url, model, title, character, set_info, lines=6, tone="funny", extra="", temperature=0.85,
                     others=None, polish=True, scenes="auto", explain=False, brainrot=None, hook_style=None,
                     steps=True, facts_first=True, visual=True, game=True, extras=None, story=False, story_tools="",
-                    kind="", drafts=4, log=print, report=None, source=None, sentences=False):
+                    kind="", drafts=4, log=print, report=None, source=None, sentences=False,
+                    source_idea=False):
     """report: a dict that gets "weak" + "why" when Story mode's script editor still isn't happy with the script, and "source" =
     the {"url", "title", "text"} it was written from (None: nothing was found, or a made-up kind).
     source: such a one to write from, in any kind of video (source.read); without it Wikipedia is asked (facts_first).
@@ -952,7 +955,9 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
     game: plan one game, the ending first and an over-the-top middle, then a cold read before the review
     (templates.wants_game: off for the list kinds).
     kind "method": the script picks its shape (method.py, report["shape"]); an old kind underneath decides the rest.
-    sentences: the video has Big sentence text (captions "build") - a method video may then use a status tag."""
+    sentences: the video has Big sentence text (captions "build") - a method video may then use a status tag.
+    source_idea: the source is the idea's own page (or one the writer found), not one the user gave: a method story,
+    chat or fake-out isn't written from it (as a made-up kind: batch.page_of)."""
     if hook_style not in HOOK_STYLES:
         hook_style = pick_hook_style()
     if brainrot:
@@ -965,11 +970,11 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
     if off:
         extra = (extra + " Never write these on-screen extras (they're switched off): "
                  + ", ".join(f"[{k}:]" for k in sorted(off)) + ".").strip()
-    shape, own_rules = "", ""              # (a method video's examples are its shape's)
+    shape, own_rules, shape_examples = "", "", ""          # (a method video's examples are its shape's)
     if kind == "method":                   # the method: the script picks its shape, an old kind underneath does the rest
         import method
         import templates
-        shape = method.pick_shape(title, others, source, url, model, log)
+        shape = shape_examples = method.pick_shape(title, others, source, url, model, log)
         kind, own_rules = method.SHAPE_KIND[shape], method.SHAPE_RULES[shape]
         extra = " ".join(x for x in (own_rules, extra) if x)
         facts_first, game, explain = shape in ("explainer", "list"), templates.wants_game(kind), shape == "explainer"
@@ -980,6 +985,9 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
             off = off | {"status"}         # (after the note above: never mentioned, only dropped)
         if report is not None:
             report["shape"] = shape
+        import factcheck
+        if source_idea and shape not in factcheck.METHOD_SHAPES:
+            source = None
     import factcheck
     import grounded
     facts, check, src = "", None, dict(source or {})        # check: what the finished lines are held against
@@ -995,6 +1003,8 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
         if guess:
             import templates
             extra, kind, game, explain = extra.replace(own_rules or templates.get(kind)["script"], grounded.GUESS), "mini_story", "chain", False
+            if shape:                      # a guess: no model to show, no explainer examples with their verdicts
+                story_tools, shape_examples = method.tools_for(title, "story"), ""
         if shape == "list":                # a method list: well-known facts, every claim checked before it renders (factcheck)
             check, extra = " ", (grounded.LIST_NO_SOURCE + " " + extra).strip()
         else:
@@ -1006,8 +1016,9 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
         return _shaped(story_script(url, model, title, character, set_info, lines, tone, extra, others, scenes, facts,
                                     hook_style, off | (set(templates.HUD_EXTRAS) - set(extras or ())), temperature, log,
                                     tools=story_tools, kind=kind, drafts=drafts, report=report, check=check,
-                                    example_kind=shape), shape)
+                                    example_kind=shape_examples), shape)
     system = writer_system(title, tone, extra, scenes, explain, others, hook_style)
+    bare = ("walk_off",) if shape == "fakeout" else ()
     plan = None
     if steps:
         plan = plan_script(url, model, title, character, lines, tone, extra, facts, others=others, visual=visual,
@@ -1029,7 +1040,7 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
     user = (
         f"Video title: {title}\n"
         f"Character: {character.get('name', 'the character')}. {character.get('about', '')} {bits_note(character)}\n"
-        + name_rule(character) + "\n" + examples_note(shape or kind, title, others)
+        + name_rule(character) + "\n" + examples_note(shape_examples or kind, title, others)
         + ("Other main characters in this video (they talk too - give each of them a few lines, reacting to and "
            "talking with the main character). Start each of their lines with EXACTLY the name shown here and a "
            "colon, even if the description calls them something else:\n"
@@ -1065,7 +1076,7 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
     temps = (temperature, max(0.5, temperature - 0.25)) if steps else (temperature,)
     for t in temps:
         try:
-            got, bad = _draft(url, model, system, user, t, lines, others, character)
+            got, bad = _draft(url, model, system, user, t, lines, others, character, bare)
             got = carry_speakers(got, beats, others)
         except Exception as exc:
             if not drafts and t == temps[-1]:
@@ -1082,7 +1093,7 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
         log(f"  [writer] only {len(drafts[0][1])} of {lines} lines - writing it once more")
         try:
             got, bad = _draft(url, model, system, user + f"\nWrite ALL {int(lines)} lines.", temperature, lines,
-                              others, character)
+                              others, character, bare)
             got = carry_speakers(got, beats, others)
             if got:
                 drafts.append((score_script(got, bad, title, beats, lines), got, bad))
@@ -1112,11 +1123,11 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
                                      notes=notes, guess=grounded.GUESS in extra)
         if n_fixed:
             log(f"  [writer] the check rewrote {n_fixed} weak line(s)")
-        out, _ = tidy_writer_lines(out, character)
+        out, _ = tidy_writer_lines(out, character, bare=bare)
         out = first_person(out, character.get("name") or "")
     elif polish:
         out = polish_script(url, model, title, out, tone)
-        out, _ = tidy_writer_lines(out, character)
+        out, _ = tidy_writer_lines(out, character, bare=bare)
     out = limit_nya(fix_self_names(out, character))
     if check is not None:
         out, _ = grounded.fix(url, model, out, check, log, title, _people(character, others, extra))
@@ -1128,13 +1139,11 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
 
 
 def _shaped(lines, shape):
-    """The finished script in its method shape (shape "" = an old kind: only a [walk_off] goes, as it always did):
+    """The finished script in its method shape (shape "" = an old kind: as it is):
     two place changes at most, one status tag a line, an explainer's model only when the studio has one."""
-    import method
-    if shape != "fakeout":
-        lines = method.drop_word(lines, "walk_off")
     if not shape:
         return lines
+    import method
     lines = method.one_status(method.cap_places(lines, 2))
     if shape == "explainer":
         import story_editor

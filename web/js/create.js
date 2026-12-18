@@ -326,7 +326,7 @@ function scriptPanel(o) {
         const r = await api("POST", "/api/ai/script", { title: ep.title, set: "auto", scene_policy: "reuse", character: ep.character || "",
           model: CS.model, lines: lo + Math.floor(Math.random() * (hi - lo + 1)), tone: S.tone || t.tone || "funny",
           extra: [S.topic && `The video's angle: ${S.topic}.`, S.note].filter(Boolean).join(" "),   // the idea it came from
-          co_stars: ep.co_stars || [], regulars: S.regulars, template: ep.template, scenes: S.places, brainrot: brainrotOn(), source: sent, caption_style: (ep.captions || {}).style || "",
+          co_stars: ep.co_stars || [], regulars: S.regulars, template: ep.template, scenes: S.places, brainrot: brainrotOn(), source: sent, source_idea: !!idea, caption_style: (ep.captions || {}).style || "",
           cta: ep.cta ? { word: ep.cta.word, gift: ep.cta.gift, message: ep.cta.message } : null });
         ep.script = r.script;
         const now = source();                // what it was really written from; another one given meanwhile stays
@@ -340,7 +340,7 @@ function scriptPanel(o) {
         if (r.shape) ep.shape = r.shape; else delete ep.shape;       // a method video's shape (method.py)
         if (r.cta && ep.cta) ep.cta.word = r.cta.word;
         S.facts = S.check = null; S.readNote = "";
-        if (unused && S.turn === turn) {
+        if ((unused || (idea && sent && !r.source)) && S.turn === turn) {      // (a method story isn't written from the idea's page)
           S.given = S.read = S.ideaUrl = "";
           S.kept = { ...mine, idea };
         }
@@ -360,7 +360,8 @@ function scriptPanel(o) {
       const w = S.wrote, used = w && !(tpl().made_up && (w.idea || w.how === "found")) ? w : null;       // (not one that only stands in the box)
       await busy(b, "🪄 Rewriting…", async () => {
         const r = await api("POST", "/api/ai/fix", { title: ep.title, script: ep.script, note: S.fix, character: ep.character || "",
-          co_stars: ep.co_stars || [], model: CS.model, template: ep.template || "", source: used });
+          co_stars: ep.co_stars || [], model: CS.model, template: ep.template || "", source: used,
+          shape: ep.shape || "", source_idea: !!(used && (used.idea || used.how === "found")) });
         o.undoPoint(true);
         ep.script = r.script; S.facts = S.check = null; S.fix = "";
         if (ep.shots.length) {

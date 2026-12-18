@@ -447,7 +447,6 @@ KEYED = {"cutaway", "cut", "show", "sfx", "meter", "count", "tag", "label", "bub
          "heading", "section", "chapter", "battery", "arrow", "pov", "emote", "dialog", "popup", "alert", "pattern",
          "world", "card", "hold", "sign", "frame", "portrait", "phone", "texts", "text", "texting", "messages", "message",
          "hp", "health", "healthbar", "risk", "gauge", "dial", "magnify", "zoom", "hat", "search", "google", "status"}
-BARE = {"walk_off"}       # bare words that aren't cameras, moods or actions (a method fake-out: she walks off and back)
 # a method video with Big sentence text (llm_writer.generate_script): the status tag beside it (overlays "status")
 STATUS_NOTE = ("[status: <WORD> 1 ok / <WORD> 2 ok] (a small tag that ticks off what she counts or lists, short capital "
                "words, at most one a line)")
@@ -507,8 +506,6 @@ def _bracket_ok(tok, vocab):
     w = re.sub(r"\s+", "_", low)
     if w in vocab:
         return vocab[w]
-    if w in BARE:
-        return w
     import difflib
     near = difflib.get_close_matches(w, list(catalog.CAMERAS), n=1, cutoff=0.75)   # closet, hight, closed
     return near[0] if near else None
@@ -699,7 +696,7 @@ def tidy_glitches(lines, her="", people=()):
     return out
 
 
-def tidy_writer_lines(lines, character=None, people=()):
+def tidy_writer_lines(lines, character=None, people=(), bare=()):
     """The AI writer's lines, tidied: only known words in the brackets (typos of camera names mapped), directions
     taken out of the spoken words (+name verb into the brackets), stray quotes, "the X says" tails, empty lines and
     lines that narrate her in the third person dropped. Returns (lines, how many lines needed fixing or went)."""
@@ -712,6 +709,7 @@ def tidy_writer_lines(lines, character=None, people=()):
              + list(catalog.PARTICLES) + list(catalog.MOVES) + list(catalog.CAST_VERBS)}
     vocab.update({k: v for k, v in {**catalog.LIGHT_ALIASES, **catalog.PARTICLE_ALIASES, **extra}.items()
                   if isinstance(v, str)})
+    vocab.update({w: w for w in bare})          # more bare words this script may use ("walk_off": a method fake-out)
     name = str((character or {}).get("name") or "").strip()
     # her name (or "she") then a verb: "Lavender zooms over...", "Lavender found a line" - not "Lavender's tail" / "is"
     third = re.compile(rf"^(?:{re.escape(name)}\s+(?!is\b|was\b|and\b|or\b)[a-z]+(?:s|ed)?|(?:the catgirl|our catgirl|she)"
