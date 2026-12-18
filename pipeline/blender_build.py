@@ -3787,6 +3787,24 @@ def a_shush(p, t, T, seg):
     put(p, keyed(t, [(0.0, REST), (0.25, via), (0.45, shh), (d, shh), (d + 0.3, {**shh, **via})]), e)
 
 
+# the Desk's gossip mood (part 5): a hand cupped beside her mouth - in front of it read as a gasp - leaning in to you, a
+# side-eye to check nobody listens, for the first half of the line; then back to talking
+GOSSIP_HAND = (-1.4, 0.6, 0.3, 2.3)          # (arm, raise, rot, elbow): at her cheek, the elbow out (picked from 4 at 540x960)
+GOSSIP_EYES = 0.24                             # the eyes to her left (the hand is on her right), held
+
+
+def a_gossip_lean(p, t, T, seg):
+    """Gossip: leans in with a hand beside her mouth and a side-eye, as if telling you a secret; then settles."""
+    v = vary(seg)
+    k = settle(t, max(1.2, 0.5 * T) + 0.3 * v[3], 0.45)
+    e = env(t, T, seg, 0.12) * k
+    rest(p, t, T, seg, k)
+    via = arm("R", (-1.3, 0.35, -0.6, 1.8))
+    cup = {**arm("R", GOSSIP_HAND), "lean": 0.1, "tilt": -0.1, "turn": -0.08, "nod": 0.05}
+    put(p, keyed(t, [(0.0, REST), (0.25, via), (0.45, cup)]), e)
+    p["eye_side"] = p.get("eye_side", 0.0) + GOSSIP_EYES * smooth(min(1.0, max(0.0, (t - 0.35) / 0.1))) * e
+
+
 def a_tightrope(p, t, T, seg):
     """Tightrope: arms straight out to the sides, one foot in front of the other, wobbling to keep her balance."""
     v = vary(seg)
@@ -4142,7 +4160,7 @@ ANIMS = {
     "high_five": a_high_five, "huff": a_huff, "point_self": a_point_self, "shimmy": a_shimmy, "lift_weights": a_lift_weights, "shoot_hoop": a_shoot_hoop, "air_violin": a_air_violin, "dab": a_dab, "headbang": a_headbang, "gorilla": a_gorilla,
     "stinky": a_stinky, "jog": a_jog, "hula_hoop": a_hula_hoop, "shush": a_shush, "tightrope": a_tightrope, "ballet": a_ballet, "macarena": a_macarena, "dig": a_dig, "itchy": a_itchy, "air_piano": a_air_piano, "raise_roof": a_raise_roof, "superhero": a_superhero, "pom_poms": a_pom_poms, "tennis": a_tennis, "peekaboo": a_peekaboo,
     "finger_poke": a_finger_poke, "belly_laugh": a_belly_laugh, "loser_l": a_loser_l, "trip": a_trip,
-    "dust_off": a_dust_off,
+    "dust_off": a_dust_off, "gossip_lean": a_gossip_lean,
 }
 
 # animations as data (pipeline/animlib.py: the pose vocabulary + assets/anims/*.json): played like the ones above
@@ -4191,7 +4209,7 @@ ANIM_EXPR = {"surprised": "surprised", "sad": "sad", "angry": "angry", "laugh": 
              "jumping_jacks": "happy", "karate_chop": "angry",
              "hammer": "angry", "throw": "happy", "bow_arrow": "smug", "fishing": "happy", "sprinkler": "happy", "drive": "happy", "ride_horse": "happy", "peekaboo": "happy",
              "high_five": "happy", "huff": "angry", "point_self": "surprised", "shimmy": "happy", "lift_weights": "happy", "shoot_hoop": "surprised", "dab": "smug", "headbang": "happy", "gorilla": "angry",
-             "stinky": "angry", "hula_hoop": "happy", "shush": "smug", "tightrope": "scared", "ballet": "happy", "macarena": "happy", "itchy": "angry", "air_piano": "happy", "raise_roof": "happy", "superhero": "smug", "pom_poms": "happy", "tennis": "smug",
+             "stinky": "angry", "hula_hoop": "happy", "shush": "smug", "gossip_lean": "smug", "tightrope": "scared", "ballet": "happy", "macarena": "happy", "itchy": "angry", "air_piano": "happy", "raise_roof": "happy", "superhero": "smug", "pom_poms": "happy", "tennis": "smug",
              "finger_poke": "blush", "belly_laugh": "happy", "loser_l": "smug", "trip": "surprised"}
 EXPRESSIONS = {
     "neutral":   dict(eye=[1.0, 1.0], brow=0.0, brow_up=0.0, mouth=[1.0, 1.0]),
@@ -5473,7 +5491,7 @@ RIGHT_ARM_ANIMS = {"wave", "point", "celebrate", "clap", "blow_kiss", "facepalm"
                    "hammer", "throw", "bow_arrow", "fishing", "sprinkler", "drive", "ride_horse", "arm_circles", "bunny_hop", "peekaboo",
                    "high_five", "huff", "point_self", "shimmy", "lift_weights", "shoot_hoop", "air_violin", "dab", "headbang", "gorilla",
                    "stinky", "jog", "hula_hoop", "shush", "tightrope", "ballet", "macarena", "dig", "itchy", "air_piano", "raise_roof", "superhero", "pom_poms", "tennis",
-                   "finger_poke", "belly_laugh", "loser_l", "trip", "dust_off"}
+                   "finger_poke", "belly_laugh", "loser_l", "trip", "dust_off", "gossip_lean"}
 
 
 def selfie_pose(p, t, seg):

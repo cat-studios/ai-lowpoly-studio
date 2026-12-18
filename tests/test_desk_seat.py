@@ -1,5 +1,5 @@
 """Part 5 Desk, sub-part B: she sits at the desk (shot seat "desk") with her hands on it and gestures over it, filmed by
-two desk cameras of its own; Nothing else changes: couch shots, other cameras, other places.
+two desk cameras of its own; the gossip lean. Nothing else changes: couch shots, other cameras, other places.
 python -m unittest discover tests"""
 import ast
 import contextlib
@@ -210,6 +210,21 @@ class Board(unittest.TestCase):
         self.assertFalse(visuals._on_camera({"camera": "side", "seat": "desk"}))
         self.assertTrue(visuals._on_camera({"camera": "desk_front", "seat": "desk"}))
         self.assertFalse(visuals._on_camera({"camera": "desk_front", "seat": "desk", "cutaway": "x"}))
+
+
+class Gossip(unittest.TestCase):
+    def test_hand_beside_her_mouth_not_in_front(self):
+        hand, mouth = value("GOSSIP_HAND"), animlib.ARM["hand_at_mouth"]
+        self.assertGreaterEqual(hand[1] - mouth[1], 0.25)              # the elbow out: the hand at her cheek, cupped
+        self.assertGreater(value("GOSSIP_EYES"), 0.15)                 # a side-eye
+
+    def test_a_built_in_gesture(self):
+        self.assertIn("gossip_lean", catalog.ANIMS)
+        self.assertIn("gossip_lean", catalog.BUILTIN_ANIMS)
+        self.assertIn('"gossip_lean": a_gossip_lean', SRC)
+        for w in ("gossip", "gossiping", "lean_in"):
+            self.assertEqual(catalog.builtin_for(w), "gossip_lean", w)
+        self.assertIn("whisper", animlib.NOT_ACTIONS)                  # a voice direction: still nothing for the body
 
 
 if __name__ == "__main__":
