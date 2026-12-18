@@ -1759,6 +1759,18 @@ EXTRA = {
 for _pid, _more in EXTRA.items():
     PLACES[_pid]["things"] = PLACES[_pid]["things"] + _more
 
+# The method's neon night (method.neon_for, add_neon): where a shop sign hangs, placed by hand from the 540x960 stills -
+# [x, z] = the sign's middle on the back wall (outside: [x, z, y] on a shop front across the street). Beside the middle
+# where she stands, over nothing on or against the wall. Only places where a sign belongs (wall_pictures.neon_fits);
+# not the ones that have their own neon already (arcade, pub, nightclub, bowling), not the cinema's curtains.
+NEON_SPOTS = {"r_bakery": [-2.7, 2.6], "r_ice_cream_parlour": [1.6, 3.4], "r_pizzeria": [-3.0, 2.5],
+              "r_fast_food": [2.6, 2.7], "r_toy_shop": [-2.4, 2.5], "r_flower_shop": [-1.9, 2.6],
+              "r_boutique": [2.3, 2.8], "r_bookstore": [2.6, 2.75], "r_pet_shop": [2.4, 2.4], "r_salon": [2.4, 2.6],
+              "r_sushi_bar": [-2.4, 3.5], "r_laundromat": [-2.2, 2.2], "r_city_street": [3.0, 2.85, 9.6]}
+for _pid, _spot in NEON_SPOTS.items():
+    PLACES[_pid]["neon_spot"] = _spot
+NEON_SIZE = (1.5, 0.55)                  # the sign's dark panel, metres (blender_sets.neon_sign)
+
 
 # --------------------------------------------------------------------------- building a recipe
 def _stock_key(kind, v):
@@ -1934,6 +1946,8 @@ def vary(rec, n):
             k2 = {"left": "right", "right": "left"}.get(k, k)
             marks[k2] = [round(-v[0], 3), v[1]]
         rec["marks"] = marks
+        if rec.get("neon_sign"):
+            rec["neon_sign"]["spot"][0] = -rec["neon_sign"]["spot"][0]
         for k, d in list((rec.get("custom_props") or {}).items() if not rec.get("fixed_colours") else ()):
             sid = (d or {}).get("stock")
             vs = (SPm.STOCK.get(sid) or {}).get("variants") or []
@@ -1947,6 +1961,27 @@ def vary(rec, n):
         for key in ("wall", "trim"):
             if isinstance(pal.get(key), str) and pal[key].startswith("#"):
                 pal[key] = _hue(pal[key], deg, 1.05)
+    return rec
+
+
+def neon_y(rec, spot):
+    """How far back a neon sign hangs: just off the back wall (outside: the spot's own y)."""
+    return float(spot[2]) if len(spot) > 2 else round(HD - 0.1, 3)
+
+
+def add_neon(rec, neon):
+    """A ready place's night version with a glowing sign (method.neon_for's {text, colour, spot}): the night light,
+    the windows dark outside, the sign as rec["neon_sign"] (not "neon": made sets use that word for their pictures).
+    Before vary(), which mirrors the sign with the place."""
+    spot = [float(v) for v in neon["spot"]]
+    rec.update(light="night", night=True)
+    rec["neon_sign"] = {"text": str(neon["text"]), "colour": str(neon["colour"]),
+                        "spot": [spot[0], neon_y(rec, spot), spot[1]]}
+    p = PLACES.get(rec.get("id")) or {}
+    for wname, x in p.get("walls") or []:
+        key = f"base_{wname}_{'l' if x < 0 else 'r'}{abs(round(x * 10))}"
+        if wname == "window" and key in rec.get("custom_props", {}):     # (the only wall piece with a night look)
+            rec["custom_props"][key]["parts"] = SB.w_window(dict(p["palette"]), None, True)[0]
     return rec
 
 

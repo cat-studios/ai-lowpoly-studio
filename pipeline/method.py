@@ -429,6 +429,9 @@ def finish(res, st, title, ollama, log=print):
     apply(shots, jobs, st["staging"], title, res.get("cast"))
     drift(shots, st["staging"], bool(st["kwargs"].get("calm")))
     res.update(staging=st["staging"], staging_scores=st["scores"], shape=st["shape"], drift=True)
+    neon = neon_for(st["set"], title, "\n".join(st["lines"])) if st["staging"] in ("on_location", "together") else None
+    if neon:                                         # a night version with a glowing sign (ready_sets.add_neon)
+        res["neon"] = neon
 
 
 # ---- the slow, always-moving camera ----
@@ -468,3 +471,72 @@ def measure(eps):
         if a.get("staging") == b.get("staging") and max((sc.get(st, 0) for st in READY if st != b.get("staging")), default=0) > 0:
             repeats += 1
     return {"straight": round(straight, 3), "stagings": len({ep.get("staging") for ep in eps} - {None}), "repeats": repeats}
+
+
+# ---- neon night places (sub-part C): a ready place where a sign belongs, at night with a glowing sign of our own ----
+
+# our own cat puns and made-up shop names, by the place's name (the first key found in it wins: "sushi" before "bar",
+# "toy" / "book" / "pet" before "shop"); never a brand, never the topic's own words (sign_words)
+NEON_SIGNS = {
+    "bakery": ("PURRFECT BUNS", "WHISKER ROLLS", "KNEAD MORE", "CRUMB CORNER", "LOAF CAT"),
+    "ice cream": ("SCOOP MEOW", "PAWSICLES", "COLD WHISKERS", "TWO SCOOPS"),
+    "pizzeria": ("SLICE OF NINE", "HOT SLICES", "MOZZ MEOW", "PAWS AND CRUST"),
+    "diner": ("FRY ME A RIVER", "THE GREASY PAW", "EATS", "ALL NIGHT EATS"),
+    "toy": ("TOY BOX", "PLAY MEOW", "YARN AND MORE"),
+    "flower": ("PETAL PAWS", "BLOOM ROOM", "FRESH STEMS"),
+    "boutique": ("PURR COUTURE", "THREADS", "CAT WALK"),
+    "book": ("PAGE TURNER", "TALL TAILS", "READ MEOW"),
+    "pet": ("PAWS INN", "WHISKER WORLD", "GOOD BOY GOODS"),
+    "salon": ("SHEAR MAGIC", "MANE EVENT", "FUR AND FRINGE"),
+    "sushi": ("MAKI MEOW", "ROLL WITH IT", "FISH FIRST"),
+    "laundromat": ("SPIN CYCLE", "SUDS CITY", "CLEAN PAWS"),
+    "cafe": ("CUPPA PURR", "BEAN THERE", "MEOWCHA"),
+    "bar": ("LAST CALL", "THE TIPSY TAIL", "HAPPY HOUR"),
+    "arcade": ("HIGH SCORE", "INSERT COIN", "EXTRA LIVES"),
+    "shop": ("NINE LIVES", "SHOP CAT", "BITS AND BOBS"),
+    "street": ("NIGHT OWL", "ALLEY CATS", "NINE LIVES", "MOTEL"),
+    "_spooky": ("OPEN LATE",),
+    "_any": ("OPEN", "NINE LIVES", "MEOW", "OPEN LATE"),
+}
+NEON_COLOURS = ("#ff3fa4", "#3ff0ff", "#b04dff", "#ffb13f", "#47ff8a")
+SPOOKY_RX = re.compile(r"(?i)\b(?:spooky|haunted|creepy|silence|ghosts?|horror|halloween|scary|cursed|eerie)\b")
+NIGHT_RX = re.compile(r"(?i)\b(?:nights?|tonight|midnight|nighttime|after dark)\b")
+
+
+def _hash(text):
+    import hashlib
+    return int(hashlib.md5(str(text or "").encode("utf-8")).hexdigest(), 16)
+
+
+def sign_words(place, title):
+    """The sign's words for a place (its name): spooky title = "OPEN LATE", else the place's own list (none: _any),
+    one picked by the title's hash; a sign that shares a word with the title is skipped (never the topic's words)."""
+    said = set(re.findall(r"[a-z']+", str(title or "").lower()))
+    low = str(place or "").lower()
+    key = "_spooky" if SPOOKY_RX.search(str(title or "")) else next(
+        (k for k in NEON_SIGNS if not k.startswith("_") and re.search(rf"\b{k}", low)), "_any")
+    for signs in (NEON_SIGNS[key], NEON_SIGNS["_any"]):
+        ok = [w for w in signs if not set(w.lower().split()) & said]
+        if ok:
+            return ok[_hash(title) % len(ok)]
+    return "OPEN"
+
+
+def neon_for(place_id, title, script):
+    """{text, colour, spot} when this video is at night with a sign, else None: only a ready place (not your edited copy)
+    with a hand-placed spot where a sign belongs; at night when the script says so or the title is spooky, else 1 in 3
+    by the title's hash."""
+    import ready_sets
+    import setgen
+    import wall_pictures
+    p = ready_sets.PLACES.get(place_id)
+    if not p or not p.get("neon_spot") or not wall_pictures.neon_fits(p["name"], night=True):
+        return None
+    path = setgen.recipe_path(place_id)
+    if not path or path.parent != setgen.READY_DIR:
+        return None
+    h = _hash(title)
+    if not (NIGHT_RX.search(str(script or "")) or SPOOKY_RX.search(str(title or "")) or h % 3 == 0):
+        return None
+    return {"text": sign_words(p["name"], title), "colour": NEON_COLOURS[h // 3 % len(NEON_COLOURS)],
+            "spot": list(p["neon_spot"])}
