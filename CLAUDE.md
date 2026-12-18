@@ -249,7 +249,7 @@ python -m unittest discover tests                 # before every push
 - Options in Settings -> Look: `dof`, `glide`, `soft_light`. A cutaway hides her; a thing she isn't in must set `cutaway`.
 
 ## Captions and overlays
-- `run_episode.CAPTION_STYLES`: phrase (default), pixel, boxed, highlight, gradient, game, build. `phrase_chunks` breaks at pauses,
+- `run_episode.CAPTION_STYLES`: phrase (default), pixel, boxed, highlight, gradient, game, build, desk. `phrase_chunks` breaks at pauses,
   `fit_chunks` splits instead of shrinking, `word_starts` = word times from the voice. A kind's `caption_style` applies at the first
   render. Key words bigger (`captions.word_sizes`), hook word pops. Small caption
   styles stay at 0.042 H or more (smaller was unreadable on a phone).
