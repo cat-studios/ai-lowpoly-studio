@@ -5016,3 +5016,19 @@ half the frame), so a picture / count-up line at the desk cuts to the monitor al
 `monitor: True`, she is a voice-over, review skips her-missing; a second in a row 1.2x further back). `gossip_lean` (166th
 animation, smug): leans in, hand beside her mouth, side-eye, settles; clipcheck clean. Checker built 9 production episodes
 with old and new code: byte-identical (incl. couch seats, a method video, boards). 2,166 tests.
+
+## Part 5 Desk, sub-part C: the method picks Desk (2026-12-19)
+
+Desk is a fifth staging (`method.READY`). Score 3 per card + 1 for an explainer + 2, and 0 when no line says a number that is
+in the source (Q2); the page and auto-make send the source to /api/autodirect (a story from an idea's page or a found source
+doesn't count). Your own place = 0 (her chair is only in Desk Corner). At the desk: seated, no walks or place changes,
+`desk_close` / `desk_front` (a held thing gets the wider one), twist light "lamp", left out of the straight-on measure.
+`pipeline/desk.py` `plan`: mood calm / gossip (AI with the script; `autopick.SERIOUS` + desk-only serious words always calm;
+lines naming a person, also single names, calm: Q9; a lean gets the smug face), cards (a number she says that the source has,
+unit checked against the line, words read right: "five million" -> 5,000,000; source = site name), ticker 3-5 phrases copied
+from her lines (none with the AI off or translated; `desk.translated` clears ticker and meanings on a remix to another
+language), label "<Name> NEWS". `desk_news` copied in batch.py and create.js. Auto-make asks for desk only for ideas with a page
+(60 picks without: 20/20/20, desk never; with pages: even, no repeats). At rest her hands lie flat on the desk; the seated
+talking-hand lift is off at the desk (couch shots identical). C3 with hand-written stand-in answers: Desk picked when it fits,
+never twice in a row; straight-on 0.553. Checker fixed: "5e+06" cards, desk asked 58 / 60 without sources, translated tickers,
+serious gossip, single names. 60 production episodes directed identically. 2,203 tests.
