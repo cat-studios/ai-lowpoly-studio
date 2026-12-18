@@ -134,7 +134,7 @@ python -m unittest discover tests                 # before every push
 ## Script brackets (vocabulary in `catalog.py`, parsed by `direct_lines.parse_directions`)
 - `[camera, move, expression, action mark]` at the line's start. Cameras: wide medium waist closeup side low high dramatic back
   lead macro tiny silhouette selfie pov fisheye face_off dutch worm top. Moves: static glide push_in pull_out orbit follow shake.
-  Expressions: neutral happy surprised angry sad smug scared wink blush eyeroll. 165 built-in animations (`BUILTIN_ANIMS`),
+  Expressions: neutral happy surprised angry sad smug scared wink blush eyeroll. 166 built-in animations (`BUILTIN_ANIMS`),
   `[do:word]` for any action. Light: day sunset night dawn stage lamp rays backstage. Weather / effects: `blender_fx.FX`.
 - `Name: ...` = that co-star / cast person speaks. `[+name verb from_left]` brings someone / something on: enter exit crash_in
   fall fly_by appear vanish bounce spin shake hold grow shrink fling tip_over (+ any animation for people), styles `ghost` /

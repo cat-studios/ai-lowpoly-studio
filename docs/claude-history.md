@@ -5002,3 +5002,17 @@ itself moved; "mug", "poster", "keyboard", "notebook", "nook", "newsdesk" alone 
 production script uses them alone). "cosy" is a stop word like "cozy" (a bare "cosy" no longer picks Ski Lodge). Other places'
 recipes and boards identical; catalog.py changed, so old videos redraw their frames once. `visuals._on_camera` refuses seated
 shots: B / C must handle the seated desk board. 2,138 tests.
+
+## Part 5 Desk, sub-part B: seated at the desk (2026-12-19)
+
+Shot `seat: "desk"` puts her on Desk Corner's office chair through the couch path (`furniture_poses` leaves it alone; no chair,
+e.g. the Void = no desk seat; co-stars stand 0.95 m beside her chair on the side away from the monitor). At rest her hands lie
+on the desk (`blender_build.DESK_ARMS`); `desk_hands` runs after the springs and pushes hands (fingertips counted, ~8 cm hand)
+out of the desk top the shortest way, eased (`DESK_STEP`); raised arms and pats left alone. 7 seated gestures: max jump 26.6 ->
+15.2 cm a frame, 25 frames of 1-2 frame finger grazes (<= 2.5 cm by the shortest way out). Cameras: `desk_close` (main) and
+`desk_front` (same axis, 32 mm), chin <= 0.39 of the frame, matching `FACE_AT` rows; old CAMS / HEADROOM / FACE_AT locked by
+checksums in the tests. Ruling (mine, after three tries): the her + monitor two-shot never framed well in 9:16 (desk end filled
+half the frame), so a picture / count-up line at the desk cuts to the monitor alone from its cue word (`camera "screen"`,
+`monitor: True`, she is a voice-over, review skips her-missing; a second in a row 1.2x further back). `gossip_lean` (166th
+animation, smug): leans in, hand beside her mouth, side-eye, settles; clipcheck clean. Checker built 9 production episodes
+with old and new code: byte-identical (incl. couch seats, a method video, boards). 2,166 tests.
