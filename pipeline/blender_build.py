@@ -5765,6 +5765,9 @@ first_cam = None
 # camera options from the look (run_episode copies them in): background blur, a slow slide instead of standing still
 DOF = bool(EP.get("dof"))
 GLIDE = bool(EP.get("glide"))
+# a method video (method.drift): every line moves slowly - a still camera glides, an orbit or push-in goes half as far
+DRIFT = bool(EP.get("drift"))
+DRIFT_SOFT = 0.5
 # f-stop by camera: the closer the shot, the softer the background (renders are small - wide open to show at all)
 FSTOPS = {"closeup": 1.2, "macro": 1.0, "dramatic": 1.2, "fisheye": 2.0, "selfie": 1.4, "pov": 1.4,
           "medium": 1.8, "waist": 1.6, "side": 1.8, "low": 1.8, "high": 2.2, "lead": 1.8, "back": 1.8, "face_off": 1.6,
@@ -6086,7 +6089,8 @@ for si, shot in enumerate(SHOTS):
         con.track_axis, con.up_axis = "TRACK_NEGATIVE_Z", "UP_Y"
     move = "static" if board or arrives else shot.get("move", "static")
     glide_k = 1.0
-    if move == "static" and GLIDE and not cut and not board and not arrives and name != "pov":
+    falls = shot.get("action") == "trip" or any(e.get("do") == "trip" for e in shot.get("events") or [])
+    if move == "static" and (GLIDE or DRIFT and not falls) and not cut and not board and not arrives and name != "pov":
         move = "glide"
         # the slide's two ends checked like the still spot (a prop, a tree, a cast member, a map wall): a shorter slide,
         # else none (2026-12-05: a glide could pass right by a prop)
@@ -6116,7 +6120,7 @@ for si, shot in enumerate(SHOTS):
             t = center if both else loc_of[fr]
             return not _view_blocked(center + o, t, fr) and not _behind_seat(o, seat_front)
         IN_SHOT[:] = [Vector((m_.x, m_.y, 0.0)) for m_ in mids] if both else []
-        for orbit_a in (0.6, 0.4, 0.2, 0.0):
+        for orbit_a in [a * (DRIFT_SOFT if DRIFT else 1) for a in (0.6, 0.4, 0.2, 0.0)]:
             if orbit_a and all(way_clear(Vector((off.x * math.cos(a) - off.y * math.sin(a),
                                                  off.x * math.sin(a) + off.y * math.cos(a), off.z)), round(lerp(f0, f1, u)))
                                for u in (k / 12 for k in range(13)) for a in [lerp(-orbit_a, orbit_a, u)]):
@@ -6126,7 +6130,7 @@ for si, shot in enumerate(SHOTS):
             move = "push_in" if way_clear(far, f0) and (MAP_BVH is None or (_wall_clear(
                 [(center, loc_of[f0], f0)], far) - far).length < 0.05) else "static"
         IN_SHOT[:] = []
-        if orbit_a < 0.6:
+        if orbit_a < 0.6 * (DRIFT_SOFT if DRIFT else 1):
             print(f"[cam] shot {si + 1} ({name}): the orbit is " + ("shorter" if orbit_a else f"a {move}") + " - something in the way")
     if name == "pov" and move in ("static", "shake") and not cut:
         pat = SP.get("pat", {})
@@ -6170,7 +6174,7 @@ for si, shot in enumerate(SHOTS):
             o = off.copy()
             base = center
             if move == "push_in":
-                o *= lerp(1.3, 0.9, smooth(u))
+                o *= lerp(1.3, 0.9, smooth(u)) if not DRIFT else lerp(1 + 0.3 * DRIFT_SOFT, 1 - 0.1 * DRIFT_SOFT, smooth(u))
             elif move == "pull_out":
                 o *= lerp(0.8, 1.3, smooth(u))
             elif move == "orbit":

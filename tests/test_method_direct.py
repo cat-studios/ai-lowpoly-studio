@@ -196,6 +196,45 @@ class Directed(unittest.TestCase):
         self.assertFalse(any("job" in s or "visual" in s for s in res["shots"]))
 
 
+class Drift(unittest.TestCase):
+    def test_one_slow_move_a_line(self):
+        script = SCRIPT.replace("She has a tiny", "[walk_to] She has a tiny").replace("But then", "[trip] But then")
+        for st in method.READY:
+            res, _ = run(script, staging=st)
+            self.assertIs(res["drift"], True)
+            for s in res["shots"]:
+                want = ("static" if s.get("action") == "trip" else "follow" if s.get("action") == "walk_to"
+                        else "push_in" if s["job"] == "question" else None)
+                if want:
+                    self.assertEqual(s["move"], want, (st, s))
+                else:
+                    self.assertIn(s["move"], method.DRIFTS[st], (st, s))
+            moves = [s["move"] for s in res["shots"] if s["job"] in ("her", "number", "thing", "comparison")]
+            self.assertNotIn("static", moves)
+            self.assertNotIn("shake", moves)
+
+    def test_in_turn(self):
+        shots = [{"line": "a"}, {"line": "b", "cutaway": "a cat"}, {"line": "c"}, {"line": "d"}]
+        method.drift(shots, "on_location")
+        self.assertEqual([s.get("move") for s in shots], ["orbit", None, "glide", "follow"])
+        method.drift(shots, "on_location", calm=True)              # a serious video: no orbiting
+        self.assertEqual([s.get("move") for s in shots], ["glide", None, "follow", "glide"])
+
+    def test_a_quake_still_shakes(self):
+        shots = [{"line": "a", "move": "shake", "big": "quake"}, {"line": "b", "move": "shake"}]
+        method.drift(shots, "stage")
+        self.assertEqual([s["move"] for s in shots], ["shake", "glide"])
+
+    def test_old_videos_have_no_drift(self):
+        with mock.patch("llm.chat_json", fake_ai()), mock.patch.object(make_web.S, "load_character", return_value={}):
+            res = make_web.direct_script({"script": SCRIPT, "set": "cafe", "title": "x", "template": "what_if"}, "reuse", True)[0]
+        self.assertNotIn("drift", res)
+
+    def test_blender_reads_it(self):
+        code = (ROOT / "pipeline" / "blender_build.py").read_text(encoding="utf-8")
+        self.assertTrue('DRIFT = bool(EP.get("drift"))' in code and "DRIFT_SOFT = 0.5" in code)
+
+
 class Skips(unittest.TestCase):
     def test_text_only_fields(self):
         self.assertIn("job", run_episode.SHOT_SKIP)

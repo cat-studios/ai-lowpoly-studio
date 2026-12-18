@@ -397,4 +397,29 @@ def finish(res, st, title, ollama, log=print):
     except Exception as exc:                         # better nothing than a crash: no pictures
         log(f"  [method] no pictures ({exc.__class__.__name__})")
     apply(shots, jobs, st["staging"], title, res.get("cast"))
-    res.update(staging=st["staging"], staging_scores=st["scores"], shape=st["shape"])
+    drift(shots, st["staging"], bool(st["kwargs"].get("calm")))
+    res.update(staging=st["staging"], staging_scores=st["scores"], shape=st["shape"], drift=True)
+
+
+# ---- the slow, always-moving camera ----
+
+DRIFTS = {"stage": ("glide",), "on_location": ("orbit", "glide", "follow"), "face_to_face": ("push_in", "glide"),
+          "together": ("orbit", "glide")}
+
+
+def drift(shots, staging, calm=False):
+    """One slow move a line, the staging's in turn: never a still or shaking camera. A walk is followed, a fall filmed
+    still (direct_story.trips), the last question pushes in, a big event's shake stays; calm = no orbiting."""
+    cyc = [m for m in DRIFTS.get(staging, ("glide",)) if not (calm and m == "orbit")] or ["glide"]
+    n = 0
+    for s in shots:
+        if s.get("cutaway"):
+            continue
+        fall = s.get("action") == "trip" or any(e.get("do") == "trip" for e in s.get("events") or [])
+        if fall:
+            s["move"] = "static"
+        elif _walks(s):
+            s["move"] = "follow"
+        elif not (s.get("job") == "question" and s.get("move") == "push_in" or s.get("big") and s.get("move") == "shake"):
+            s["move"] = cyc[n % len(cyc)]
+        n += 1
