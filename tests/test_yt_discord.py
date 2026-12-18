@@ -12,6 +12,12 @@ sys.path.insert(0, str(ROOT / "pipeline"))
 sys.path.insert(0, str(ROOT / "web"))
 import settings as S  # noqa: E402
 import ytpost  # noqa: E402
+import method  # noqa: E402
+
+# tests never read your "Good method video" approvals (output/method_ok.json): a file that isn't there
+_NO_OK = mock.patch.object(method, "OK_FILE", Path(__file__).resolve().parent / "_none" / "method_ok.json")
+setUpModule, tearDownModule = _NO_OK.start, _NO_OK.stop
+
 
 HOOK = "https://discord.com/api/webhooks/123456/abcDEF-token"
 CFG = {"client_id": "c", "client_secret": "s", "refresh_token": "r", "discord": True, "discord_webhook": HOOK}

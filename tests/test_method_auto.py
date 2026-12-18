@@ -19,6 +19,11 @@ import method  # noqa: E402
 import templates  # noqa: E402
 import weekly  # noqa: E402
 
+# tests never read your "Good method video" approvals (output/method_ok.json): a file that isn't there
+_NO_OK = mock.patch.object(method, "OK_FILE", Path(__file__).resolve().parent / "_none" / "method_ok.json")
+setUpModule, tearDownModule = _NO_OK.start, _NO_OK.stop
+
+
 OFF = ({}, 0, False)            # learning has no say
 OLD = [k for k in templates.TEMPLATES if k not in templates.INTERNAL]
 
@@ -31,7 +36,7 @@ def picks(n, recent, rng, stagings=()):
     """n picks one after another, as rounds of auto-make make them (each round sees the ones before)."""
     recent, stagings, out = list(recent), list(stagings), []
     for _ in range(n):
-        it = weekly.pick({"ideas": []}, 1, recent, OLD, rng=rng, stagings=stagings)[0]
+        it = weekly.pick({"ideas": []}, 1, recent, OLD, rng=rng, stagings=stagings, made=recent)[0]
         out.append(it)
         recent.insert(0, it["template"])
         if it.get("staging"):
@@ -67,8 +72,8 @@ class Gate(unittest.TestCase):
         with ready(True), mock.patch.object(learn, "model", return_value=OFF), \
                 mock.patch.object(autopick, "recent_stagings", return_value=[]):
             got = picks(40, OLD[:10], random.Random(2))
-            self.assertEqual(weekly.pick({"ideas": []}, 1, ["method"] * 3 + OLD[:7], OLD)[0]["template"], "method")
-            self.assertNotEqual(weekly.pick({"ideas": []}, 1, ["method"] * 5 + OLD[:5], OLD)[0]["template"], "method")
+            self.assertEqual(weekly.pick({"ideas": []}, 1, [], OLD, made=["method"] * 3 + OLD[:7])[0]["template"], "method")
+            self.assertNotEqual(weekly.pick({"ideas": []}, 1, [], OLD, made=["method"] * 5 + OLD[:5])[0]["template"], "method")
         kinds = Counter(i["template"] for i in got)
         self.assertEqual(kinds["method"], 20)
         old = [c for k, c in kinds.items() if k != "method"]
@@ -77,6 +82,19 @@ class Gate(unittest.TestCase):
         self.assertEqual(set(st), {"stage", "on_location", "face_to_face"})  # together comes with a co-star
         self.assertLessEqual(max(st.values()), 2 * min(st.values()))
         self.assertFalse(any("staging" in i for i in got if i["template"] != "method"))
+
+    def test_the_half_counts_only_videos_made_without_you(self):
+        auto = [("pov", False)] * 5 + [("method", False)] * 5      # newest first
+        with ready(True), mock.patch.object(learn, "model", return_value=OFF), \
+                mock.patch.object(autopick, "recent_stagings", return_value=[]), \
+                mock.patch.object(autopick, "recent_videos", return_value=auto) as rv:
+            got = weekly.pick({"ideas": []}, 4, ["what_if"] * 10, OLD)        # (recent: hand-picked ideas too)
+        rv.assert_called_once_with(auto=True)
+        self.assertEqual([i["template"] == "method" for i in got], [False, True, True, True])
+
+    def test_no_brain_rot_on_method_videos(self):
+        got = weekly.roll_brainrot([{"template": "method"}, {"template": "pov"}], 100)
+        self.assertEqual([bool(i.get("brainrot")) for i in got], [False, True])
 
     def test_your_ideas_keep_their_kind(self):
         db = {"ideas": [{"id": "a", "topic": "cats", "template": "pov", "source": "mine"}]}

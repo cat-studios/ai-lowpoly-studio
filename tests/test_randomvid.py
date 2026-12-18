@@ -13,6 +13,12 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "pipeline"))
 import batch  # noqa: E402
 import randomvid  # noqa: E402
+import method  # noqa: E402
+
+# tests never read your "Good method video" approvals (output/method_ok.json): a file that isn't there
+_NO_OK = mock.patch.object(method, "OK_FILE", Path(__file__).resolve().parent / "_none" / "method_ok.json")
+setUpModule, tearDownModule = _NO_OK.start, _NO_OK.stop
+
 
 
 class Cards(unittest.TestCase):

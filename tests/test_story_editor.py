@@ -12,6 +12,12 @@ import batch  # noqa: E402
 import llm  # noqa: E402
 import llm_lines  # noqa: E402
 import story_editor as E  # noqa: E402
+import method  # noqa: E402
+
+# tests never read your "Good method video" approvals (output/method_ok.json): a file that isn't there
+_NO_OK = mock.patch.object(method, "OK_FILE", Path(__file__).resolve().parent / "_none" / "method_ok.json")
+setUpModule, tearDownModule = _NO_OK.start, _NO_OK.stop
+
 
 quiet = lambda *_: None  # noqa: E731
 LINES = ["My toaster hates me.", "So I bought it flowers.", "The toaster burned them.", "Now we're in therapy."]
