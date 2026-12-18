@@ -3691,6 +3691,8 @@ def main():
         ep["render_res"], ep["fps"] = list(PREVIEW[args.preview]["res"]), PREVIEW[args.preview]["fps"]
         preview_sets(ep)
     resolve_scenes(ep, None if args.preview or args.no_keyword else args.episode)
+    import desk
+    desk.calm_if_serious(ep)                  # a Desk video whose topic turned serious: told calm (the file stays as it is)
     real_sounds(ep, ffmpeg)
     if home_bookends(ep, cfg):
         print("  her room: a short shot there at the " + ("start and end" if sum(1 for s in ep["shots"] if s.get("bookend")) > 1

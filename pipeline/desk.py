@@ -257,6 +257,20 @@ def retune(shots, the_mood, title, source):
          (source or {}).get("text") or "")
 
 
+def calm_if_serious(ep, log=print):
+    """The render's last guard: a gossipy Desk video whose title or lines are serious by now (edited after directing) is
+    told calm, in memory only (the episode file stays as it is). True when it was."""
+    news = ep.get("desk_news")
+    shots = ep.get("shots") or []
+    if not isinstance(news, dict) or news.get("mood") != "gossip" or \
+            not serious(ep.get("title") or "", "\n".join(_said(s.get("line")) for s in shots)):
+        return False
+    retune(shots, "calm", ep.get("title") or "", ep.get("source") if isinstance(ep.get("source"), dict) else None)
+    news["mood"] = "calm"
+    log("  [desk] the topic is serious now: told calm (the episode file is unchanged)")
+    return True
+
+
 TICKER_CHARS = 40                                    # a typed phrase: longer ones crowd the strip
 
 

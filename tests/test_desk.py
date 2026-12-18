@@ -460,6 +460,23 @@ class Editor(unittest.TestCase):
         desk.retune(shots, "calm", "Planets far away", PLANETS)
         self.assertEqual(shots[lean]["expression"], "happy")
 
+    def test_the_render_tells_a_serious_topic_calm(self):
+        news, shots, _ = plan(GOOD)
+        ep = {"title": "Planets far away", "desk_news": news, "shots": shots, "source": PLANETS}
+        self.assertFalse(desk.calm_if_serious(ep, log=lambda *a: None))                   # not serious: as planned
+        self.assertTrue(any(s.get("action") == "gossip_lean" for s in shots))
+        ep["title"] = "War in the asteroid belt"                                            # only the title edited
+        said = []
+        self.assertTrue(desk.calm_if_serious(ep, log=said.append))
+        self.assertEqual(ep["desk_news"]["mood"], "calm")
+        self.assertFalse(any(s.get("action") == "gossip_lean" for s in shots))
+        self.assertTrue(all(s["voice"] == method.CALM_VOICE for s in shots))
+        self.assertEqual(len(said), 1)
+        self.assertFalse(desk.calm_if_serious({"title": "War", "shots": []}, log=lambda *a: None))   # not a Desk video
+        src = (ROOT / "pipeline" / "run_episode.py").read_text(encoding="utf-8")
+        at = src.index("    resolve_scenes(ep, None if args.preview")
+        self.assertIn("desk.calm_if_serious(ep)", src[at:at + 400])                      # before voices and Blender
+
     def test_a_voice_of_your_own_stays(self):
         _, shots, _ = plan({**GOOD, "mood": "calm"})
         shots[0]["voice"] = {"rate": "+5%"}
