@@ -123,7 +123,11 @@ def direct_script(b, policy, simple):
         for sh in res["shots"]:
             sh.pop("walk_off", None)
     if staged:
-        method.finish(res, staged, b.get("title") or "", S.load_settings()["ollama"])
+        try:                                      # (her name: the desk's label)
+            her = S.load_character(b.get("character") or S.load_settings()["active_character"])
+        except Exception:
+            her = {}
+        method.finish(res, staged, b.get("title") or "", S.load_settings()["ollama"], character=her)
     res["set"] = b.get("set", "cafe")
     res["co_stars"] = co
     mains = {re.sub(r"[^a-z0-9]+", "_", n).strip("_") for n in speakers}

@@ -221,5 +221,159 @@ class AutoMake(unittest.TestCase):
         self.assertIn('direct_req["source"]', batch_src)
 
 
+# ---- C2: mood, cards and ticker ----
+
+NEWS = """Planets outside our solar system are everywhere.
+We have found 5,600 of them so far.
+The nearest is 4.2 light-years away.
+Some are bigger than Jupiter.
+One of them rains glass sideways.
+Taylor Smith left the band to study them.
+But nobody has visited one yet.
+Would you move there?"""
+NEWS_JOBS = ["her", "number", "number", "comparison", "thing", "her", "twist", "question"]
+
+
+def shots_of(script=NEWS, jobs=NEWS_JOBS):
+    return [{"line": ln, "job": j, "camera": "desk_close", "seat": "desk"} for ln, j in zip(script.splitlines(), jobs)]
+
+
+def plan(answer, script=NEWS, jobs=NEWS_JOBS, title="Planets far away", src=PLANETS, character=None, language="en", shots=None):
+    shots = shots or shots_of(script, jobs)
+    ai = mock.Mock(side_effect=answer) if isinstance(answer, BaseException) else mock.Mock(return_value=answer)
+    with mock.patch("llm.chat_json", ai):
+        news = desk.plan(shots, [s["job"] for s in shots], title, src, {"name": "Lavender"} if character is None else character,
+                         {"url": "", "model": ""}, log=lambda *a: None, language=language)
+    return news, shots, ai
+
+
+GOOD = {"mood": "gossip", "ticker": ["found 5,600 of them", "rains glass sideways", "nobody has visited", "planets everywhere"],
+        "means": {"2": "found so far", "3": "the nearest"}}
+
+
+class Plan(unittest.TestCase):
+    def test_a_good_answer(self):
+        news, shots, ai = plan(GOOD)
+        self.assertEqual(ai.call_count, 1)                                   # one AI call
+        self.assertEqual(news, {"mood": "gossip", "label": "LAVENDER NEWS",
+                                "ticker": GOOD["ticker"]})
+        self.assertEqual(shots[1]["fact"], {"values": ["5,600"], "unit": "", "means": "found so far", "source": "Wikipedia"})
+        self.assertNotIn("visual", shots[1])
+        self.assertNotIn("fact", shots[2])                                   # no two cards in a row: it counts on the monitor
+        self.assertEqual(shots[2]["visual"], {"kind": "number", "word": "4.2", "where": "surface", "value": 4.2, "count": True})
+
+    def test_gossip_leans_every_other_line_but_not_everywhere(self):
+        _, shots, _ = plan(GOOD)
+        leans = [k for k, s in enumerate(shots) if s.get("action") == "gossip_lean"]
+        self.assertTrue(leans)
+        for k in leans:
+            self.assertFalse(shots[k].get("fact") or shots[k].get("visual"), k)
+            self.assertNotIn(shots[k]["job"], ("twist", "question"))
+        self.assertNotIn(5, leans)                                           # Taylor Smith: said calmly
+        self.assertEqual(shots[5]["voice"], method.CALM_VOICE)
+        self.assertFalse(any(b - a < desk.GOSSIP_EVERY for a, b in zip(leans, leans[1:])))
+
+    def test_calm(self):
+        news, shots, _ = plan({**GOOD, "mood": "calm"})
+        self.assertEqual(news["mood"], "calm")
+        self.assertFalse(any(s.get("action") == "gossip_lean" for s in shots))
+        self.assertTrue(all(s["voice"] == method.CALM_VOICE for s in shots))
+
+    def test_serious_is_calm(self):
+        news, shots, _ = plan(GOOD, title="War in the asteroid belt")
+        self.assertEqual(news["mood"], "calm")
+        self.assertEqual(desk.mood("Cats", "They died out.", {"mood": "gossip"}), "calm")
+        self.assertEqual(desk.mood("Cats", "They nap.", {"mood": "gossip"}), "gossip")
+
+    def test_ai_down_or_odd(self):
+        for answer in (OSError("down"), {"mood": 7}, None, "gossip", {"mood": "gossip", "ticker": "a b c", "means": ["x"]},
+                       {"means": {"9": "found so far", "two": "the nearest", "3": "a far star"}}):
+            news, shots, _ = plan(answer)
+            self.assertEqual(news["ticker"], [], answer)
+            self.assertEqual(shots[1]["fact"], {"values": ["5,600"], "unit": "", "means": "", "source": "Wikipedia"}, answer)
+        self.assertEqual(plan(OSError("down"))[0]["mood"], "calm")
+        self.assertEqual(plan({"mood": 7})[0]["mood"], "calm")
+
+    def test_ticker_and_means_copied_and_clean(self):
+        bad = {"mood": "calm", "ticker": ["found 9,000 of them", "Visit OctoDeals now", "glass rains on Mars", "x",
+                                          "found 5,600 of them", "rains glass sideways", "nobody has visited"],
+               "means": {"2": "nine planets found here"}}
+        news, shots, _ = plan(bad)
+        self.assertEqual(news["ticker"], ["found 5,600 of them", "rains glass sideways", "nobody has visited"])
+        self.assertEqual(shots[1]["fact"]["means"], "")
+        two = {**bad, "ticker": bad["ticker"][:5]}
+        self.assertEqual(plan(two)[0]["ticker"], [])                       # fewer than 3 good phrases: none
+
+    def test_translated(self):
+        news, shots, _ = plan(GOOD, language="lt")
+        self.assertEqual(news["ticker"], [])
+        self.assertEqual(shots[1]["fact"]["means"], "")
+        self.assertEqual(shots[1]["fact"]["values"], ["5,600"])
+
+    def test_values_units_and_sources(self):
+        script = "Cats sleep 16 hours a day.\nThat is 70 percent of a day.\nNice."
+        src = {"url": "https://example.org/cats", "title": "Visit OctoDeals", "text": "Cats sleep 16 hours a day, about 70% of it."}
+        shots = shots_of(script, ["number", "number", "her"])
+        shots[0]["visual"] = {"kind": "number", "word": "16", "value": 16, "unit": "hours"}       # the picker's unit
+        _, shots, _ = plan({"mood": "calm"}, src=src, shots=shots)
+        self.assertEqual(shots[0]["fact"], {"values": ["16"], "unit": "hours", "means": "", "source": "example.org"})
+        shots = shots_of(script, ["number", "number", "her"])
+        shots[0]["visual"] = {"kind": "number", "word": "16", "value": 16, "unit": "days"}        # a wrong unit: none
+        self.assertEqual(plan({"mood": "calm"}, src=src, shots=shots)[1][0]["fact"]["unit"], "")
+        self.assertEqual(shots[1]["visual"]["value"], 70)
+        script = "Cats sleep 16 hours and 70 percent.\nNice."
+        _, shots, _ = plan({"mood": "calm"}, script=script, jobs=["number", "her"], src=src)
+        self.assertEqual(shots[0]["fact"]["values"], ["16", "70"])
+        _, shots, _ = plan({"mood": "calm"}, script=script, jobs=["number", "her"], src={**src, "url": ""})
+        self.assertEqual(shots[0]["fact"]["source"], "")                     # your own text: no site to name
+        _, shots, _ = plan({"mood": "calm"}, script="Cats sleep 20 hours a day.\nNice.", jobs=["number", "her"], src=src)
+        self.assertNotIn("fact", shots[0])                                   # not in the source: no card
+
+    def test_label(self):
+        self.assertEqual(desk.label({"name": "Lavender"}), "LAVENDER NEWS")
+        self.assertEqual(desk.label({"name": ""}), "")
+        self.assertEqual(plan(GOOD, character={})[0]["label"], "")
+
+    def test_person_rx(self):
+        for line, yes in (("Taylor Smith left the band.", True), ("I met Taylor Smith today.", True),
+                          ("The Moon is far.", False), ("We have found 5,600 of them.", False)):
+            self.assertEqual(desk.names_person(line), yes, line)
+        self.assertTrue(desk.names_person("Ada said so.", "Ada Lovelace"))
+
+
+class Copied(unittest.TestCase):
+    def test_skip_lists(self):
+        import run_episode
+        self.assertIn("desk_news", run_episode.PICTURE_SKIP)
+        self.assertIn("fact", run_episode.SHOT_SKIP)
+        js = (ROOT / "web" / "js" / "vtimeline.js").read_text(encoding="utf-8")
+        for name in ("VT_SKIP_TOP", "VT_DIRECTED"):
+            start = js.index(f"const {name}")
+            self.assertIn('"desk_news"', js[start:js.index(";", start)], name)
+        start = js.index("const VT_SKIP_SHOT")
+        self.assertIn('"fact"', js[start:js.index(";", start)])
+        create = (ROOT / "web" / "js" / "create.js").read_text(encoding="utf-8")
+        self.assertIn('"neon", "desk_news"]) if (r[k] !== undefined) ep[k] = r[k]; else delete ep[k]', create)
+
+    def test_directed_at_the_desk_brings_its_news(self):
+        def ai(url, model, system, user, *a, **k):
+            if system == desk.DESK_ASK:
+                return {"mood": "gossip", "ticker": ["found 5,600 of them", "nearest is 4.2 light-years", "bigger than Jupiter"]}
+            return TD.fake_ai(jobs=("comparison", "thing"), picks={})(url, model, system, user)
+        res = run(PLANET_SCRIPT, src=PLANETS, shape="explainer", ai=ai)
+        self.assertEqual(res["staging"], "desk")
+        self.assertEqual(res["desk_news"]["label"], "MIKA NEWS")
+        self.assertEqual(len(res["desk_news"]["ticker"]), 3)
+        self.assertTrue(any(s.get("fact") for s in res["shots"]))
+        res = run(TD.SCRIPT, staging="stage", src=PLANETS)
+        self.assertNotIn("desk_news", res)
+
+    def test_batch_saves_desk_news(self):
+        import test_method_auto as TA
+        news = {"mood": "calm", "ticker": [], "label": "MIKA NEWS"}
+        direct, ep = TA.Batch.run_batch(TA.Batch(), {"staging": "desk", "desk_news": news})
+        self.assertEqual(ep["desk_news"], news)
+
+
 if __name__ == "__main__":
     unittest.main()
