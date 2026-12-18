@@ -4977,3 +4977,15 @@ learned lifts have `staging` ("-" = not method). Proof: 50 auto-make rounds (and
 identical to 00665e9 before the gate; after: about half method, stagings spread 51 / 46 / 40. Ten picker test modules point
 `method.OK_FILE` at a missing file (six failed with a real approval file). Pick several keeps each idea's own kind. 2,123 tests.
 Part 4 done; not run: a real method video in production, the ten topics with the real writer (Roman telescope check).
+
+## First method test video: two fixes (2026-12-19)
+
+Production episode `method_test_cats_tables` (explainer, stage, source Wikipedia "Cat behavior"): 36.3 s, -14.5 LUFS, board
+word and picture on cue fine. Two problems, fixed with the user's yes: (1) "A study showed we're just perfecting our reflexes!"
+passed because `grounded.problems` let any study line through when the source named any study. Now `grounded._backed`: a
+study / research / scientists line needs a source sentence with a research word sharing a topic word (`batch._stems`, plus
+`FILLER` stop words: they, time, people...). Production, 38 episodes with a source: 2 lines flagged (that one and a flamingo
+"scientists realized why they eat so much"), 9 real study lines kept. (2) The stage staging's first shot was "side": `method.apply`
+replaced the hook and `drift` turned its push-in into a glide (a `[surprised]` first line also blocks autodirect's hook). Now on
+stage a first line with no asked camera, walk or other speaker is closeup + push_in (`_hook`, only that one keeps its push-in).
+Other stagings open on their own first camera on purpose. Line 3's far "low" camera is the stage cycle's design, left.
