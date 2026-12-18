@@ -5384,6 +5384,16 @@ def _primary_end_at(si):
 CLOSE_PAIR = any(sh.get("pair") or sh.get("camera") == "face_off" for sh in SHOTS)   # (profile two-shots too)
 PAIR_GAP = 0.8
 
+DESK_GUEST_GAP = 0.95         # m: a co-star at the desk stands this far beside her, on the side away from the monitor
+
+
+def desk_guest_spot(her_at):
+    """Where a co-star stands while she sits at the desk: level with her on her free side, beside her chair behind the desk
+    (behind the monitor only their ears showed; further out, the wide shot cut them in half)."""
+    side = 1 if MONITOR_X is not None and MONITOR_X < her_at.x else -1
+    return Vector((her_at.x + side * DESK_GUEST_GAP, her_at.y, 0.0))
+
+
 for k, co in enumerate(CO_STARS):
     start = co.get("start")
     if start in MARKS:
@@ -5398,6 +5408,8 @@ for k, co in enumerate(CO_STARS):
         side = (-1 if her_at.x > 0.5 else 1) * (1 if k % 2 == 0 else -1)
         gap, back = (PAIR_GAP, 0.1) if CLOSE_PAIR else (1.3, 0.4)
         spot = Vector((*_clear_of((her_at.x + gap * side, her_at.y + back)), 0.0))
+        if SHOTS and SHOTS[first].get("seat") == "desk":
+            spot = desk_guest_spot(her_at)       # (not _clear_of: the desk's round stand-in pushed them 1.5 m off)
         if come is not None:
             spot = enter_spot(spot, her_at, side, gap, back, come, co["id"])
     home = STROLL_HOME.get(PRIMARY)
