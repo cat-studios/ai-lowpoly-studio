@@ -309,7 +309,7 @@ def main(spec_path):
             "script": r["script"], "set": set_id, "start": start, "cast": {}, "co_stars": co, "beat_words": 4,
             "brainrot": br_on,                       # the server uses brain rot mode's own cutting
             "beat_sets": [], "cast_ai": True, "scene_ai": True, "character": spec.get("character") or "",
-            "title": title, "scene_policy": policy, "template": tpl_id}
+            "title": title, "scene_policy": policy, "template": tpl_id, "shape": r.get("shape") or ""}
         d = call(base, "POST", "/api/autodirect", direct_req)
         script = r["script"]
         eid = f"{slug(title)[:40]}_{stamp}{i}"
@@ -330,6 +330,7 @@ def main(spec_path):
                         **({"auto": True} if best else {})}}      # the Videos page's 🎬 Batch pill
         if src:
             ep["source"] = src
+        ep.update({k: d[k] for k in ("shape", "staging", "staging_scores", "drift") if k in d})     # a method video's
         co = d.get("co_stars") or co             # + your characters the script names ("Rosie: ...")
         if co:
             ep["co_stars"] = co                    # run_episode loads their profiles (resolve_co_stars)

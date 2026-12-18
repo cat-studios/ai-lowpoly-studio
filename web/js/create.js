@@ -261,7 +261,7 @@ function scriptPanel(o) {
   const makeShots = async (point = true) => {       // the script -> shots; point = false: the caller took the undo point
     const r = await api("POST", "/api/autodirect", { script: ep.script, set: ep.set || "auto", start: ep.start, cast: {},
       co_stars: ep.co_stars || [], beat_words: 4, brainrot: brainrotOn(), beat_sets: [], cast_ai: true, character: ep.character || "",
-      scene_ai: true, title: ep.title, scene_policy: "reuse", template: ep.template || "" });
+      scene_ai: true, title: ep.title, scene_policy: "reuse", template: ep.template || "", shape: ep.shape || "", staging: ep.staging || "" });
     if (point) o.undoPoint();
     const old = ep.shots, had = vzRuns(old).filter(([a]) => old[a].visual).length;
     ep.shots = r.shots; ep.start = r.start;
@@ -272,6 +272,7 @@ function scriptPanel(o) {
     for (const id of S.regulars) if (cast[id]) Object.assign(cast[id], { type: "person", actor: id });   // played by their own actor
     if (Object.keys(cast).length) ep.cast = cast; else delete ep.cast;
     if (brainrotOn()) ep.brainrot = true; else delete ep.brainrot;
+    for (const k of ["staging", "staging_scores", "drift"]) if (r[k] !== undefined) ep[k] = r[k]; else delete ep[k];   // a method video's (method.py)
     o.directed();
     autoCheck();
     toast(`${ep.shots.length} shots - 👀 Storyboard for a quick look, 🎬 Render when it's right${lost ? `. ${lost} picture${lost === 1 ? "" : "s"} left out: the line changed` : ""}`);
@@ -338,6 +339,7 @@ function scriptPanel(o) {
         if (r.set) ep.set = r.set;
         if (r.hook_style) ep.hook_style = r.hook_style;              // the opening the writer was asked for (📊 Stats)
         if (r.shape) ep.shape = r.shape; else delete ep.shape;       // a method video's shape (method.py)
+        delete ep.staging;                                            // a new script: its staging is picked again
         if (r.cta && ep.cta) ep.cta.word = r.cta.word;
         S.facts = S.check = null; S.readNote = "";
         if ((unused || (idea && sent && !r.source)) && S.turn === turn) {      // (a method story isn't written from the idea's page)

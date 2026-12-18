@@ -94,7 +94,12 @@ def direct_script(b, policy, simple):
         except Exception:
             pass
     pace = templates.pacing(b.get("template"), beats_on=bool(int(b.get("beat_words", 4) or 0)))
-    if simple:                                  # Story mode: only what the script asks
+    staged = None
+    if b.get("template") == "method":           # the method: a job per line, one staging, its set and cameras
+        import method
+        staged = method.stage(b, speakers, S.load_settings()["ollama"], policy)
+        b, pace = {**b, "set": staged["set"]}, staged["kwargs"]
+    elif simple:                                  # Story mode: only what the script asks
         pace.update(simple=True, teaser=False, deadpan=False, move_every=0)
     if b.get("brainrot") and pace.get("beat_words"):    # 🧠 brain rot mode: its own (faster) cutting
         br = S.load_settings().get("brainrot") or {}
@@ -116,6 +121,8 @@ def direct_script(b, policy, simple):
     if b.get("template") != "method":           # (a method fake-out's walk-off; other kinds never had one)
         for sh in res["shots"]:
             sh.pop("walk_off", None)
+    if staged:
+        method.finish(res, staged, b.get("title") or "", S.load_settings()["ollama"])
     res["set"] = b.get("set", "cafe")
     res["co_stars"] = co
     mains = {re.sub(r"[^a-z0-9]+", "_", n).strip("_") for n in speakers}
@@ -201,6 +208,8 @@ def handle(h, method, parts):
             cta = igreply.resolve_cta(b.get("cta"), b.get("title") or "")
             if cta:                       # the keyword ending ("Comment VOLCANO and I'll send you the wallpaper!")
                 lines = lines + [igreply.cta_line(cta)]
+            if b.get("template") == "method" and b.get("set") == "auto":
+                chosen = "auto"            # (a method video's place comes with its staging, when it's directed)
             return h.send_json({"lines": lines, "script": "\n".join(lines), "model": model, "set": chosen,
                                    "hook_style": hook_style, "cta": cta, "read": story_editor.LAST.read, **verdict})
         if arg == "kind":                 # ✨ Auto kind of video: rules on the title, else the AI
@@ -236,7 +245,7 @@ def handle(h, method, parts):
     if head == "autodirect" and method == "POST":
         b = h.body_json()
         policy = "new" if b.get("scene_policy") == "new" else "reuse"
-        if b.get("set") == "auto":                 # pick where it starts from the title
+        if b.get("set") == "auto" and b.get("template") != "method":   # pick where it starts from the title (the method: its staging)
             b["set"], _place = autodirect.auto_set(b.get("title"), policy, template=b.get("template"))
         res, pace, co = direct_script(b, policy, (S.load_settings().get("story") or {}).get("simple", True))
         if pace.get("simple") or pace.get("camera") == "pov":
