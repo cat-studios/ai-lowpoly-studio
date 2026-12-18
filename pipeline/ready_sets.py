@@ -1733,10 +1733,10 @@ PLACES["r_desk_corner"] = dict(
     palette=dict(floor=["#8a6248", "#7a5438"], wall="#3a3a5c", trim="#24243a", accent="#ff8fc8",
                  fog="#1e2238", light="#ffd9a8"),
     walls=[("city_window", -1.8)],
-    things=[T("desk", 0.0, 1.9, v="white", mark="desk"), T("office_chair", 0.0, 2.55, v="black"),
+    things=[T("desk", 0.0, 1.9, v="white_panel", mark="desk"), T("office_chair", 0.0, 2.55, v="black"),
             on("keyboard", "desk", 0.0, 1.72), on("mug", "desk", -0.52, 1.75, v="coral"),
             on("notebook", "desk", -0.28, 1.8, v="blue"), on("desk_lamp", "desk", -0.55, 2.1, v="black"),
-            on("monitor", "desk", 0.6, 2.08, rot=-30, s=1.6),
+            on("monitor", "desk", 0.45, 2.08, v="off", rot=-30, s=1.6),
             W("sticky_notes", -1.75, 1.2), W("poster", 1.2, 1.8, v="stars"), W("poster", 2.05, 1.8, v="planet")],
 )
 
@@ -1973,7 +1973,8 @@ def vary(rec, n):
         for k, d in list((rec.get("custom_props") or {}).items() if not rec.get("fixed_colours") else ()):
             sid = (d or {}).get("stock")
             vs = (SPm.STOCK.get(sid) or {}).get("variants") or []
-            if sid and len(vs) > 1 and not k.startswith(("souv", "base_")):
+            if sid and len(vs) > 1 and not k.startswith(("souv", "base_")) \
+                    and d.get("variant") not in SPm.PLACE_ONLY.get(sid, ()):
                 cur = d.get("variant") if d.get("variant") in vs else vs[0]
                 rec["custom_props"][k] = SPm.stock_def(sid, d.get("kind") or sid, d.get("looks", ""),
                                                        vs[(vs.index(cur) + 1) % len(vs)])

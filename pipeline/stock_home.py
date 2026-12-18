@@ -256,10 +256,13 @@ def b_radiator(v):
 
 
 def b_desk(v):
-    c = _c(v, {"white": P["white"], "dark": P["wood_d"]}, P["wood"])
-    return [box(0, 0, .75, 1.4, .7, .05, c, main=True), box(-.5, 0, .37, .4, .66, .72, c, main=True),
-            box(-.5, -.335, .55, .32, .01, .02, P["dark"]), box(-.5, -.335, .25, .32, .01, .02, P["dark"]),
-            box(.66, 0, .37, .06, .66, .72, c, main=True)]
+    c = _c(str(v or "").removesuffix("_panel"), {"white": P["white"], "dark": P["wood_d"]}, P["wood"])
+    out = [box(0, 0, .75, 1.4, .7, .05, c, main=True), box(-.5, 0, .37, .4, .66, .72, c, main=True),
+           box(-.5, -.335, .55, .32, .01, .02, P["dark"]), box(-.5, -.335, .25, .32, .01, .02, P["dark"]),
+           box(.66, 0, .37, .06, .66, .72, c, main=True)]
+    if str(v or "").endswith("_panel"):      # the Desk Corner: closed in front, a seated front camera saw under it
+        out.append(box(.165, -.32, .42, .93, .02, .62, c, main=True))
+    return out
 
 
 def b_office_chair(v):

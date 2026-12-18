@@ -63,6 +63,35 @@ class Place(unittest.TestCase):
         self.assertGreaterEqual(math.cos(mon["rot"]), 0.8)             # visuals.surface_of's limit
         self.assertAlmostEqual(mon["scale"], 1.6)
 
+    def defs(self, kind):
+        return [d for k, d in self.rec["custom_props"].items() if k.split("__")[0] == f"st_{kind}"]
+
+    def test_desk_closed_in_front(self):
+        """A seated front camera looked under the desk at her legs: a front panel, only here."""
+        for n in range(4):
+            d, = [d for k, d in RS.vary(RS.recipe(PID), n)["custom_props"].items() if k.split("__")[0] == "st_desk"]
+            front = min(p["pos"][1] - p["size"][1] / 2 for p in d["parts"])
+            panel = [p for p in d["parts"] if p["pos"][1] - p["size"][1] / 2 < front + 0.05 and p["size"][2] > 0.5
+                     and abs(p["pos"][0]) < p["size"][0] / 2]
+            self.assertTrue(panel, n)
+        import stock_props as SP
+        plain = SP.stock_def("desk", "desk", "", "white")
+        self.assertEqual(len(plain["parts"]), 5)                                  # other places: the open desk
+        self.assertNotIn("white_panel", SP.STOCK["desk"]["variants"])           # never picked or cycled
+        self.assertEqual(SP.pick_variant("desk", "desk", "white panel desk"), "white")
+
+    def test_monitor_off_and_on_the_desk(self):
+        mon, = self.props("monitor")
+        desk, = self.props("desk")
+        md, = self.defs("monitor")
+        dd, = self.defs("desk")
+        self.assertFalse(any(p.get("glow") for p in md["parts"]))               # a dark screen, not bright blue
+        base = min(md["parts"], key=lambda p: p["pos"][2])
+        reach = abs(mon["pos"][0] - desk["pos"][0]) + base["size"][0] / 2 * mon["scale"]
+        self.assertLessEqual(reach, max(abs(p["pos"][0]) + p["size"][0] / 2 for p in dd["parts"]))
+        import visuals
+        self.assertEqual(visuals.surface_of(self.rec)["hide"][0], mon["kind"])
+
     def test_desk_things(self):
         for k in ("keyboard", "mug", "notebook", "desk_lamp", "sticky_notes"):
             self.assertTrue(self.props(k), k)
@@ -82,6 +111,9 @@ class Place(unittest.TestCase):
 
 
 class Words(unittest.TestCase):
+    def test_cosy_is_no_place_word(self):
+        self.assertEqual(DP._words("cosy cozy"), set())
+
     def test_takes_nothing_from_other_places(self):
         before, after = _sets(False), _sets(True)
         queries = {"news", "anchor", "news anchor", "desk", "office", "my desk", "at my desk", "computer desk",

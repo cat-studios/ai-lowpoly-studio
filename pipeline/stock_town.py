@@ -345,9 +345,10 @@ def b_bakery_bread_shelf(v):
 
 # --------------------------------------------------------------------------- office / school
 def b_monitor(v):
+    off = v == "off"                         # the Desk Corner's: dark until a picture comes on it
     return [box(0, 0, .01, .24, .18, .02, P["dark"]), box(0, .03, .12, .05, .04, .22, P["dark"]),
-            box(0, 0, .32, .6, .04, .36, P["dark"], main=True), box(0, -.021, .32, .55, .004, .31, P["screen"],
-                                                                     glow=True)]
+            box(0, 0, .32, .6, .04, .36, P["dark"], main=True),
+            box(0, -.021, .32, .55, .004, .31, "#141a2a" if off else P["screen"], glow=not off)]
 
 
 def b_keyboard(v):
