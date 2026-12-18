@@ -4934,3 +4934,19 @@ Removed as brand-like: NINE LIVES, THREADS, NIGHT OWL, GOOD BOY GOODS, ALLEY CAT
 (checked by memory, not online); street fallback "MOTEL". Stills (540x960, no VHS chain): bakery "KNEAD MORE" purple, street green
 sign, diner "FRY ME / A RIVER" cyan; interiors read as evening, the sign shows fully only in wide / angled shots. embed_set of 214
 production episodes identical. 2,058 tests.
+
+## The method, sub-part D: the Void (2026-12-18)
+
+`method.void()`: a fake-out filmed face to face gets one `void: {share}` on the twist line's turn word or the line after a set-up
+ending in "..."; never on someone else's line, a cutaway, phone or desktop (moves to her next free line); a seat on or before it
+moves it, a seat after it = no Void. The video goes quiet (`captions.style` phrase, her other caption settings kept; no pictures
+or extras), shots after the Void get the stage light and keep the Void line's set; no end bookend; her cat stays out.
+`method.walk_off()`: `[walk_off]` -> three wide, still shots (walk-off line, 1.0 s empty, the line she walks back on);
+`run_episode.hold_walks` gives each walk 2.4 s, `place_void` turns the share into `void_t` from the spoken words (translations
+too), `stuck_walks` drops a walk-off with no way out (walls known before Blender; never in game maps) and on seat / hug / held
+thing / a fall. `pipeline/blender_void.py`: from the void frame the set, lights (but the sun), things beside her and fire hide;
+sun and sky on the "stage" key, a spotlight, `void_specks` (drifting, not `specks`' falling cubes). Off mark beside the wide
+frame on her side, else the other, 0.4 m inside walls / furniture / map walls. Stills (home, 540x960): the place gone on the
+word, specks drift, the empty stage empty. Checker found the end bookend in her lit room after the Void, the old place coming
+back in a second pass, sitting on nothing, silent stand-stills: fixed. 60 production episodes identical; old videos re-render
+once (Blender files changed). 2,087 tests.

@@ -452,6 +452,10 @@ keep their usual cameras. A video never repeats the staging of the method video 
 On location and together videos in 12 shops, cafés, diners and the city street can be at **night with a neon sign**:
 when the script says night or the topic is spooky, else about 1 in 3. The sign is our own cat pun or made-up shop name
 ("KNEAD MORE", "FRY ME A RIVER"), never a brand or the video's own words. A `[day]`, `[sunset]` or `[dawn]` keeps the day.
+A **fake-out** filmed face to face can use **the Void**: on her twist word the place is gone (black, a few drifting
+specks, one spotlight on her) and she carries on. A `[walk_off]` at the start of the line before the last makes her walk
+out of the picture, a second of nothing, then she walks back in. A Void video is quiet: plain white captions, no big
+words, pictures or extras (you can tick Big sentence text again in the editor), and no room bookend at the end.
 
 ### How the AI writer plans a story (one game, one turn)
 
