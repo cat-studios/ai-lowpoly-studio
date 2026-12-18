@@ -4886,3 +4886,18 @@ shot-list / cast editors (`editors.js`, `speakerPicker`), `cw-` / `mw-` popup st
 the auto-make quiet wait (`ACTIVITY`, `counts_as_use`, `idle.minutes`, the `X-Studio-Job` header) and `/api/idle/run`, `/api/scenes/plan` +
 `plan_scenes`, `talk_at`, `hyperphone._js`, `kind_order`, `lump_version`, `sparkle()`, props "draw missing pictures"; five `calLocal` copies -> one
 in `core.js`. Production settings still hold `idle.minutes` / `per_day`: nothing reads them. A second agent checked all 68 names and the pages.
+
+## The method, sub-part A: the writer (2026-12-18)
+
+The user approved the part 4 plan ("Do all 9 go go"). Sub-part A: `pipeline/method.py` (five shapes, `SHAPE_KIND`, `SHAPE_RULES`,
+`pick_shape`: "top N" or N >= 2 + a list noun or "The N <...est> X" = list without AI, a co-star = conversation, else one AI call,
+anything wrong = story; catch: any "-est" word counts, "The 3 forest walks" is a list). `templates.TEMPLATES["method"]`,
+`INTERNAL = {"method"}`, skipped by `weekly` / `autopick` / `test_even_mix`. `generate_script(kind="method")` returns the shape;
+facts by shape (Decision 5): explainer / list use the idea's page or Wikipedia (`factcheck.applies` for both), story /
+conversation / fakeout drop a page marked `source_idea` (page, Make it better, batch). A GUESS explainer gets mini_story's examples
+and no `[show:]`. `cap_places` keeps two place changes; `[walk_off]` survives cleanup only in method fake-outs. Six own example
+scripts in `starters.json` (explainer, list, fakeout x2). `STATUS_NOTE` only for method videos with Big sentence text and the
+status tag on; at most one `[status:]` a line. Fake-out pause = "..." at the end of the set-up line (a "..." line is cleaned
+away). `shape` in `PICTURE_SKIP` / `VT_SKIP_TOP`. Proof: 150 + 45 production episodes directed, 1,600 scripts parsed and
+cleaned, writer / judge / editor prompts of all 21 kinds: identical to a74358e. Checker found the idea-page leak, loose list
+titles, the GUESS explainer and a Make it better crash: fixed. 1,989 tests.
