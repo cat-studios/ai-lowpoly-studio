@@ -119,8 +119,9 @@ def _keys(info, f_from):
     return sorted({f_from} | {f for i in info for f in (i["f0"], i["f0"] + i["n"] - 1) if f >= f_from})
 
 
-def _hide_from(B, objs, f_from):
-    """objs as they were until f_from - 1, hidden from f_from on (over the keys rooms, lamps and windows put there)."""
+def _hide_from(B, objs, f_from, until=None):
+    """objs as they were until f_from - 1, hidden from f_from on (over the keys rooms, lamps and windows put there);
+    until: seen again from that frame."""
     if f_from > 1:
         B.scene.frame_set(f_from - 1)
         for o in objs:
@@ -129,7 +130,37 @@ def _hide_from(B, objs, f_from):
     for o in objs:
         o.hide_render = True
         for f in _keys(B.shot_info, f_from):
-            o.keyframe_insert("hide_render", frame=f)
+            if until is None or f < until:
+                o.keyframe_insert("hide_render", frame=f)
+        if until is not None:
+            o.hide_render = False
+            o.keyframe_insert("hide_render", frame=until)
+
+
+def thing_plan(shots, cast, k):
+    """{thing: the shot it's back in (None = never)} for the cast things that stand on the stage when shot k loses its
+    place: not the ones she holds then (they stay in her hand); one whose line comes again later is back from there."""
+    held = set()
+    for s in shots[:k + 1]:
+        for e in s.get("events") or []:
+            (held.add if e.get("do") == "hold" else held.discard)(e.get("who"))
+    out = {}
+    for who, info in (cast or {}).items():
+        if isinstance(info, dict) and info.get("type") == "thing" and who not in held:
+            out[who] = next((j for j in range(k + 1, len(shots)) if any(e.get("who") == who
+                                                                       for e in shots[j].get("events") or [])), None)
+    return out
+
+
+def _things(B, vf):
+    """[(objects, frame it's back or None)] of the cast things thing_plan hides."""
+    k = next((i for i, s in enumerate(B.SHOTS) if s.get("void_t") is not None), None)
+    out = []
+    for who, back in thing_plan(B.SHOTS, B.EP.get("cast"), k).items() if k is not None else ():
+        root = B.bpy.data.objects.get(f"cast_{who}")
+        if root is not None:
+            out.append(([root, *root.children_recursive], B.shot_info[back]["f0"] if back is not None else None))
+    return out
 
 
 def apply(B):
@@ -146,7 +177,10 @@ def apply(B):
                 and not (o.type == "LIGHT" and o.name.startswith("sun"))]
         gone += [o for o in bpy.data.objects if o.type == "LIGHT" and o not in gone
                  and not o.name.startswith(("sun", "stage_light"))]
+        gone += [o for o in bpy.data.objects if o.name.startswith(("flame_", "fire_spot")) and o not in gone]   # [fire:]
         _hide_from(B, gone, vf)
+        for objs, back in _things(B, vf):            # things beside her: gone with the place, until their line again
+            _hide_from(B, objs, vf, back)
         B.scene.frame_set(max(1, vf - 1))
         for o in spots:
             n = int(o.name[len("stage_light"):] or 0)

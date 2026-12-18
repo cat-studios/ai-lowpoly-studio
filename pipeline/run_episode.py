@@ -3041,7 +3041,7 @@ def home_bookends(ep, cfg):
             shots[1]["set"] = ep.get("set", "cafe")
         shots[1].setdefault("start", ep.get("start"))     # the video's own first place keeps its start mark
         added += 1
-    if mode in ("end", "both"):
+    if mode in ("end", "both") and not any(s.get("void") for s in shots):     # (the Void: nothing after it but the dark)
         shots.append({**base, "camera": "medium", "move": "static", "action": "wave", "duration": BOOKEND_S["end"]})
         added += 1
     return added
@@ -3093,6 +3093,33 @@ def hold_falls(shots):
         last = line is None or i + 1 == len(shots) or shots[i + 1].get("beat_group") != line
         if last and 0 < run < TRIP_S:
             s["duration"] = round(dur + TRIP_S - run, 3)
+
+
+def stuck_walks(ep, log=print):
+    """A walk off with no way out of the frame in its place (blender_void.off_mark: the room's side walls, the things
+    along them) goes before the timing: no line held for a walk that can't happen. Where she stands: the mark she last
+    walked to, else the start mark. (A game map's walls are only known in Blender: there she'd stay put.)"""
+    import catalog
+    shots = ep.get("shots") or []
+    k = next((i for i, s in enumerate(shots) if s.get("walk_off")), None)
+    if k is None or k + 1 >= len(shots) or not shots[k + 1].get("empty") \
+            or (shots[k].get("set") or ep.get("set")) != ep.get("set"):
+        return
+    rec = ep.get("set_recipe") or {}
+    marks = rec.get("marks") or (catalog.SETS.get(ep.get("set")) or {}).get("marks") or {}
+    at = next((s["to"] for s in reversed(shots[:k + 1]) if s.get("action") in catalog.MOVE_ANIMS and s.get("to")),
+              ep.get("start") or "center")
+    her = at if isinstance(at, (list, tuple)) else marks.get(at) or (0.0, 0.0)
+    room = rec.get("room") if rec.get("indoor") and not rec.get("map") else None
+    blocks = [(p["pos"][0] - 0.6 * p.get("scale", 1.0), p["pos"][0] + 0.6 * p.get("scale", 1.0),
+               p["pos"][1] - 0.6 * p.get("scale", 1.0), p["pos"][1] + 0.6 * p.get("scale", 1.0))
+              for p in (rec.get("surround") or {}).get("props") or [] if p.get("pos")]
+    if blender_void.off_mark((float(her[0]), float(her[1])), float(room[0]) / 2 if room else 0.0, blocks):
+        return
+    shots[k].pop("walk_off")
+    shots.pop(k + 1)
+    shots[k + 1].pop("walk_in", None)
+    log(f"  the walk off on line {k + 1}: no way out of the frame here - she stays")
 
 
 def hold_walks(shots):
@@ -3629,6 +3656,7 @@ def main():
     import pet
     pet.add_to_episode(ep, cfg)               # her cat, only in her room (Settings -> Sets, props & her room)
     embed_set(ep)
+    stuck_walks(ep)                           # a method fake-out's walk off that can't leave the frame here
     if any(h.get("kind") in overlays.HEAD_KINDS for s in ep["shots"] for h in s.get("hud") or []):
         ep["_head_track"] = True              # Blender writes where the heads are on screen (HP bar, risk dial)
     resolve_cutaways(ep)
