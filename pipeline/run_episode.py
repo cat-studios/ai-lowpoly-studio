@@ -3098,7 +3098,7 @@ def hold_falls(shots):
 def stuck_walks(ep, log=print):
     """A walk off with no way out of the frame in its place (blender_void.off_mark: the room's side walls, the things
     along them) goes before the timing: no line held for a walk that can't happen. Where she stands: the mark she last
-    walked to, else the start mark. (A game map's walls are only known in Blender: there she'd stay put.)"""
+    walked to, else the start mark. Never on a game map: its walls are only known in Blender."""
     import catalog
     shots = ep.get("shots") or []
     k = next((i for i, s in enumerate(shots) if s.get("walk_off")), None)
@@ -3114,8 +3114,9 @@ def stuck_walks(ep, log=print):
     blocks = [(p["pos"][0] - 0.6 * p.get("scale", 1.0), p["pos"][0] + 0.6 * p.get("scale", 1.0),
                p["pos"][1] - 0.6 * p.get("scale", 1.0), p["pos"][1] + 0.6 * p.get("scale", 1.0))
               for p in (rec.get("surround") or {}).get("props") or [] if p.get("pos")]
-    if blender_void.off_mark((float(her[0]), float(her[1])), float(room[0]) / 2 if room else 0.0, blocks):
-        return
+    if not rec.get("map") and blender_void.off_mark((float(her[0]), float(her[1])), float(room[0]) / 2 if room else 0.0,
+                                                    blocks):
+        return                                # (a game map's walls are only known in Blender: no walk off there)
     shots[k].pop("walk_off")
     shots.pop(k + 1)
     shots[k + 1].pop("walk_in", None)
