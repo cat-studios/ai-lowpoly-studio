@@ -4989,3 +4989,16 @@ study / research / scientists line needs a source sentence with a research word 
 replaced the hook and `drift` turned its push-in into a glide (a `[surprised]` first line also blocks autodirect's hook). Now on
 stage a first line with no asked camera, walk or other speaker is closeup + push_in (`_hook`, only that one keeps its push-in).
 Other stagings open on their own first camera on purpose. Line 3's far "low" camera is the stage cycle's design, left.
+
+## Part 5 Desk, sub-part A: Desk Corner (2026-12-19)
+
+`r_desk_corner` (place 116, full_rooms kind "study"): night room, a 2.2 m desk with a front panel (its own variant: a seated
+front camera never sees under it), office chair, keyboard, mug, notebook, lamp at |x| >= 0.45, sticky notes on the wall, two
+posters, a city window (`set_bases.w_window(city=True)`), the monitor at x = 0.85 on the desk, dark when empty (own variant),
+scale 1.6, turned to the room, ~0.3 m clear of her shoulder. Its monitor is a picture board only here (`visuals.SURFACES
+["st_monitor"]`, `DESK_PLACES`, ~0.92 x 0.52 m). Matching: a place's `weak` words ("desk corner") count only beside its own
+words, so "desk" / "anchor" still give the Office / Newsroom; checker matched 1,956 real place queries: only "Desk Corner"
+itself moved; "mug", "poster", "keyboard", "notebook", "nook", "newsdesk" alone now give it instead of a new set (no
+production script uses them alone). "cosy" is a stop word like "cozy" (a bare "cosy" no longer picks Ski Lodge). Other places'
+recipes and boards identical; catalog.py changed, so old videos redraw their frames once. `visuals._on_camera` refuses seated
+shots: B / C must handle the seated desk board. 2,138 tests.
