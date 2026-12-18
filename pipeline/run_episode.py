@@ -824,7 +824,7 @@ def picture_data(ep):
 
 def place_recipe(ep, sid):
     """A place the way segment_episode gives it to Blender (None = built in code)."""
-    sub = {k: ep[k] for k in ("title", "set_variant") if k in ep}
+    sub = {k: ep[k] for k in ("title", "set_variant", "neon") if k in ep}
     sub["set"] = sid
     embed_set(sub)
     return sub.get("set_recipe")
@@ -3343,7 +3343,8 @@ def embed_set(ep):
     if recipe.get("ready") and sid != "home" and path.parent != ROOT / "sets":
         import ready_sets
         cfg_sets = S.load_settings().get("sets") or {}
-        if isinstance(ep.get("neon"), dict):      # a method video's night with a glowing sign (method.neon_for)
+        if isinstance(ep.get("neon"), dict) and ep["neon"].get("place") == sid:   # a method video's night with a sign
+            # (method.neon_for), only in the place it was made for: segment_episode copies "neon" to every place
             ready_sets.add_neon(recipe, ep["neon"])
         n = ep.get("set_variant")
         if n is None and cfg_sets.get("ready_variants", True):

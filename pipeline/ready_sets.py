@@ -1763,15 +1763,15 @@ for _pid, _more in EXTRA.items():
 # [x, z] = the sign's middle on the back wall (outside: [x, z, y] on a shop front across the street). Beside the middle
 # where she stands, whole in the wide shot (|x| <= 2: at 2.7 the wide shot cut it), over nothing on or against the wall.
 # Only places where a sign belongs (wall_pictures.neon_fits); not the ones that have their own neon already (arcade,
-# pub, nightclub, bowling), not the cinema's curtains.
-NEON_SPOTS = {"r_bakery": [-2.0, 2.6], "r_ice_cream_parlour": [1.6, 3.4], "r_pizzeria": [-1.9, 3.7],
+# pub, nightclub, bowling, the ice cream parlour's heart), not the cinema's curtains.
+NEON_SPOTS = {"r_bakery": [-2.0, 2.6], "r_pizzeria": [-1.9, 3.7],
               "r_fast_food": [2.0, 2.7], "r_toy_shop": [-2.0, 2.5], "r_flower_shop": [-1.9, 2.6],
               "r_boutique": [2.0, 2.8], "r_bookstore": [2.0, 2.75], "r_pet_shop": [2.0, 2.4], "r_salon": [2.0, 2.6],
               "r_sushi_bar": [-2.0, 3.5], "r_laundromat": [-2.0, 2.2], "r_city_street": [3.0, 2.85, 9.6]}
 for _pid, _spot in NEON_SPOTS.items():
     PLACES[_pid]["neon_spot"] = _spot
-NEON_SIZE = (1.5, 0.55)
-NIGHT_FOG = "#1e2238"                  # the sign's dark panel, metres (blender_sets.neon_sign)
+NEON_SIZE = (1.5, 0.55)                # the sign's dark panel, metres (blender_sets.neon_sign)
+NIGHT_FOG = "#1e2238"
 
 
 # --------------------------------------------------------------------------- building a recipe
