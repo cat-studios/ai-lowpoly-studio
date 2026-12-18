@@ -1932,6 +1932,7 @@ def seated(p, t, T, seg, hip):
     if seg["anim"] in SEAT_REST:
         for side in "LR":
             _arm_to(p, side, DESK_ARMS if a.get("_desk") else SEAT_ARMS, 1.0)
+        p["desk_rest"] = bool(a.get("_desk"))   # at the desk her hands stay on it while she talks (gestures: a line asks)
     look = float(a.get("_look") or 0.0)
     if look:
         p["turn"] += look * smooth(min(1.0, t / 0.35))
@@ -4491,7 +4492,7 @@ def secondary(p, tg, talk_t, words=None, loud=None):
             p["nod"] += 0.03 * math.sin(talk_t * 7) + 0.06 * beat
         p["mouth"][1] = min(p["mouth"][1], 1.2) * (1.0 + 2.2 * p["talk_amt"])     # (the plain body's mouth)
         p["tilt"] += 0.04 * wob(talk_t, 1.7, 2.0)
-        if p.get("calm"):
+        if p.get("calm") and not p.get("desk_rest"):
             s = p.get("gesture_side", "R")
             o = "L" if s == "R" else "R"
             k = p.get("gesture_scale", 1.0)         # selfie: the lens is an arm's length away - small gestures
