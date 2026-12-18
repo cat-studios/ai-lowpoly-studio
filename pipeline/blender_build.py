@@ -1763,7 +1763,7 @@ OFF_GROUND = {"jump", "bunny_hop", "float_up", "float", "fall", "land", "jumping
 # close cameras look a little lower, so she sits higher in the frame: her head began at 40 % of it under bare wall / sky
 HEADROOM = {"waist": -0.07, "closeup": -0.07, "dramatic": -0.06, "selfie": -0.07, "pov": -0.06,     # lens shift (share of the height)
             "desk_front": -0.15, "desk_close": -0.2}    # at the desk her face in the top 40 %: a fact card goes under it
-SIDE_SHIFT = {"desk_front": 0.15}      # ... to the side (share of the longer side): her on the left, all of the monitor on the right
+SIDE_SHIFT = {"desk_front": 0.18}      # ... to the side (share of the longer side): her on the left, all of the monitor on the right
 
 
 def a_sit(p, t, T, seg):
@@ -3787,22 +3787,28 @@ def a_shush(p, t, T, seg):
     put(p, keyed(t, [(0.0, REST), (0.25, via), (0.45, shh), (d, shh), (d + 0.3, {**shh, **via})]), e)
 
 
-# the Desk's gossip mood (part 5): a hand cupped beside her mouth - in front of it read as a gasp - leaning in to you, a
-# side-eye to check nobody listens, for the first half of the line; then back to talking
-GOSSIP_HAND = (-1.4, 0.6, 0.3, 2.3)          # (arm, raise, rot, elbow): at her cheek, the elbow out (picked from 4 at 540x960)
-GOSSIP_EYES = 0.24                             # the eyes to her left (the hand is on her right), held
+# the Desk's gossip mood (part 5): a hand beside her mouth - in front of it read as a gasp - leaning in to you, a
+# side-eye to check nobody listens, for the first half of the line; then back to talking. The hand on the monitor's side:
+# desk_front films her from the other one, and a near hand covered her face
+GOSSIP_HAND = (-1.5, 0.5, 0.3, 2.35)          # (arm, raise, rot, elbow): beside her mouth, the elbow out (picked at 540x960)
+GOSSIP_EYES = 0.24                             # the eyes to the other side, held
+MONITOR_X = next((float(p_["pos"][0]) for p_ in (EP.get("set_recipe") or {}).get("props") or []
+                  if str(p_.get("kind", "")).startswith("st_monitor")), None)
 
 
 def a_gossip_lean(p, t, T, seg):
     """Gossip: leans in with a hand beside her mouth and a side-eye, as if telling you a secret; then settles."""
     v = vary(seg)
+    hand = "L" if MONITOR_X is None or MONITOR_X >= seg["p0"].x else "R"
+    sg = 1 if hand == "L" else -1
     k = settle(t, max(1.2, 0.5 * T) + 0.3 * v[3], 0.45)
     e = env(t, T, seg, 0.12) * k
     rest(p, t, T, seg, k)
-    via = arm("R", (-1.3, 0.35, -0.6, 1.8))
-    cup = {**arm("R", GOSSIP_HAND), "lean": 0.1, "tilt": -0.1, "turn": -0.08, "nod": 0.05}
+    via = arm(hand, (-1.3, 0.35, -0.6, 1.8))
+    cup = {**arm(hand, GOSSIP_HAND), "lean": 0.1, "tilt": 0.1 * sg, "turn": 0.08 * sg, "nod": 0.05}
     put(p, keyed(t, [(0.0, REST), (0.25, via), (0.45, cup)]), e)
-    p["eye_side"] = p.get("eye_side", 0.0) + GOSSIP_EYES * smooth(min(1.0, max(0.0, (t - 0.35) / 0.1))) * e
+    p["gesture_side"] = "R" if hand == "L" else "L"          # she talks with the other one
+    p["eye_side"] = p.get("eye_side", 0.0) - sg * GOSSIP_EYES * smooth(min(1.0, max(0.0, (t - 0.35) / 0.1))) * e
 
 
 def a_tightrope(p, t, T, seg):
@@ -4944,7 +4950,7 @@ CAMS = {
     #                                                                1.6 m / 12 cm it did (dev storyboard, 2026-12-05)
     "top":      ((0.0, -0.55, 3.2),          "body", 24),     # close, looking straight down on her
     # the Desk (part 5, method staging "desk"): seated behind it, never from the monitor's side (+x: it hid her face)
-    "desk_front": ((-0.9, -3.0, 2.4),        "head", 26),     # her and all of the monitor beside her (SIDE_SHIFT)
+    "desk_front": ((-1.7, -1.6, 1.55),        "head", 22),     # her and all of the monitor beside her (SIDE_SHIFT)
     "desk_close": ((0.0, -2.0, 1.4),         "head", 40),     # her, the desk's edge under her hands
 }
 
@@ -5836,6 +5842,7 @@ POV_TURN = 0.35                      # seconds your head takes to turn to whoeve
 pov_aim, POV_PAIR = None, {}         # what the last POV shot looked at; speaker -> the middle between them and her
 pov_last = None                      # the last POV shot: her height only carries over from the shot right before
 SHOT_CAMS = []
+DESK_CAMS = ("desk_front", "desk_close")
 CAM_POS = {}         # frame -> camera position (particles fill the space the camera sees)
 for si, shot in enumerate(SHOTS):
     name = shot.get("camera", "medium")
@@ -5862,6 +5869,9 @@ for si, shot in enumerate(SHOTS):
         SP = TRACKS[PRIMARY]
     loc_of = SP["loc"]
     off = Vector(off) * float(shot.get("zoom", 1.0)) * SP["cam_scale"]
+    flip = name in SIDE_SHIFT and MONITOR_X is not None and MONITOR_X < loc_of[shot_info[si]["f0"]].x
+    if flip:                                 # a mirrored Desk Corner: the monitor on her other side, so the camera too
+        off = Vector((-off.x, off.y, off.z))
     if aim == "head" and SP.get("head_dist", 1.0) != 1.0:      # a bigger head: same framing from further back
         off = Vector((off.x * SP["head_dist"], off.y * SP["head_dist"], off.z))
     f0, n = shot_info[si]["f0"], shot_info[si]["n"]
@@ -6066,7 +6076,7 @@ for si, shot in enumerate(SHOTS):
         lens = v_["lens"]
         aim_obj = empty(f"board{si}", None, (*blender_visuals.out_of(board, v_["u"], her[1]), v_["z"]))
         print(f"[cam] shot {si + 1}: the {board['style']} surface and whoever speaks, {v_['n']:.1f} m off, {lens:.0f} mm")
-    if not cut and not board and OBST:
+    if not cut and not board and OBST and name not in DESK_CAMS:     # (the desk cameras are framed on that place)
         # furniture between the camera and the speaker (the post office counter filled half a side shot): swing the
         # camera round her to the nearest clear angle
         fm = (f0 + f1) // 2
@@ -6123,7 +6133,7 @@ for si, shot in enumerate(SHOTS):
         if board:
             cd.shift_x = -v_["side"] * 9 / 16        # (both in shares of the longer side)
         elif name in SIDE_SHIFT:
-            cd.shift_x = SIDE_SHIFT[name]
+            cd.shift_x = -SIDE_SHIFT[name] if flip else SIDE_SHIFT[name]
     cd.clip_start, cd.clip_end = 0.05, 300
     if DOF and not board:
         try:
