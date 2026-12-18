@@ -5032,3 +5032,17 @@ language), label "<Name> NEWS". `desk_news` copied in batch.py and create.js. Au
 talking-hand lift is off at the desk (couch shots identical). C3 with hand-written stand-in answers: Desk picked when it fits,
 never twice in a row; straight-on 0.553. Checker fixed: "5e+06" cards, desk asked 58 / 60 without sources, translated tickers,
 serious gossip, single names. 60 production episodes directed identically. 2,203 tests.
+
+## Part 5 Desk, sub-part D: on screen (2026-12-19)
+
+`desk.py` draws the "<Name> NEWS" label (0.042 H; too wide = her name, else dropped; from the end of the title card; gives way
+to phone banners and a top-corner watermark), fact cards (`card_of`, band 0.47-0.635, solid dark box, rows 0.012 / 0.088 /
+0.127: value, meaning copied from her line, "SOURCE: <site>"), a see-through ticker strip, all as ASS at render size (pixel
+look kept). At render each card is checked again (number said in its own line, in the source, unit beside it; word units only
+in English, symbols like % always), left out with a log line when her chin is below `DESK_CHIN` 0.45, a picture / cutaway /
+monitor / explainer shares its line or time is short (min 0.8 s, ends where the next picture starts). Two numbers that don't fit
+= one; nothing under 0.032 H. `CAPTION_STYLES["desk"]`: one row of 2-4 words, box bottom at 0.75, numbers #ffd05a, no big word,
+overlays or sound words; set by `method.finish` (replaces auto-made Big sentence text); Big sentence text ticked by hand wins
+and drops cards, ticker and label. `build/desk.json` -> `review.desk_issues` (a card not shown = warn, ticker dropped = info).
+Editor style list offers "desk" for Desk videos. Captions of 240 production episodes byte-identical in every other style.
+Still: scratchpad deskD\still2. 2,228 tests.
