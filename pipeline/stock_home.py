@@ -257,11 +257,13 @@ def b_radiator(v):
 
 def b_desk(v):
     c = _c(str(v or "").removesuffix("_panel"), {"white": P["white"], "dark": P["wood_d"]}, P["wood"])
-    out = [box(0, 0, .75, 1.4, .7, .05, c, main=True), box(-.5, 0, .37, .4, .66, .72, c, main=True),
-           box(-.5, -.335, .55, .32, .01, .02, P["dark"]), box(-.5, -.335, .25, .32, .01, .02, P["dark"]),
-           box(.66, 0, .37, .06, .66, .72, c, main=True)]
-    if str(v or "").endswith("_panel"):      # the Desk Corner: closed in front, a seated front camera saw under it
-        out.append(box(.165, -.32, .42, .93, .02, .62, c, main=True))
+    panel = str(v or "").endswith("_panel")  # the Desk Corner's: 2.2 m wide (the monitor well beside her), closed in front
+    hw, dx = (1.1, -.4) if panel else (.7, 0)
+    out = [box(0, 0, .75, hw * 2, .7, .05, c, main=True), box(-.5 + dx, 0, .37, .4, .66, .72, c, main=True),
+           box(-.5 + dx, -.335, .55, .32, .01, .02, P["dark"]), box(-.5 + dx, -.335, .25, .32, .01, .02, P["dark"]),
+           box(1.06 if panel else .66, 0, .37, .06, .66, .72, c, main=True)]
+    if panel:                                # (a seated front camera saw under it)
+        out.append(box((dx - .3 + hw - .07) / 2, -.32, .42, hw - .07 - (dx - .3), .02, .62, c, main=True))
     return out
 
 
