@@ -64,18 +64,24 @@ def list_videos():
                                                         "status": it["status"]})
     except Exception:
         waiting = {}
+    try:                                         # ✅ "Good method video" (pipeline/method.py)
+        import method
+        good = set(method.approved(SV.OUTPUT / "method_ok.json"))
+    except Exception:
+        good = set()
     for v in sorted(SV.OUTPUT.glob("*.mp4"), key=lambda p: p.stat().st_mtime, reverse=True):
         if v.stem.endswith("_nokw") and v.with_name(v.stem[:-5] + ".mp4").exists():
             continue                          # the copy without the comment keyword belongs to its video (a chip)
         sheet = v.with_name(v.stem + "_shots.png")
         ep = by_slug.get(v.stem)
         title, series, batch = "", None, None
-        variation = remix = None
+        variation = remix = made_how = None
         if ep:
             try:
                 e = json.loads((SV.EPISODES / f"{ep}.json").read_text(encoding="utf-8-sig"))
                 title, series, batch = e.get("title", ""), e.get("series"), e.get("batch")
                 variation, remix = e.get("variation_of"), e.get("remix")
+                made_how = e.get("template")
             except Exception:
                 pass
         cover = v.with_name(v.stem + "_cover.jpg")
@@ -89,6 +95,7 @@ def list_videos():
                     "batch": batch if isinstance(batch, dict) else None,
                     "variation": variation if isinstance(variation, dict) else None,
                     "remix": remix if isinstance(remix, dict) else None,
+                    "method": (ep in good) if made_how == "method" else None,      # a method video: approved?
                     "cover": f"/media/{cover.name}?v={int(cover.stat().st_mtime)}" if cover.exists() else None,
                     "cover_b": (f"/media/{v.stem}_cover_b.jpg?v={int(v.with_name(v.stem + '_cover_b.jpg').stat().st_mtime)}"
                                 if v.with_name(v.stem + "_cover_b.jpg").exists() else None),

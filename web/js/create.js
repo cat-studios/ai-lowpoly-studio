@@ -83,7 +83,8 @@ const SP_LEN = { short: ["Short", "about 20 s", 4, 5], medium: ["Medium", "the k
 const SP_PLACES = { auto: "Let the AI decide", stay: "One place", move: "A little journey (1-3 places)" };
 function scriptPanel(o) {
   const ep = o.ep;
-  const S = { autoKind: !ep.template, kindWhy: "", topic: o.topic || "", length: "medium", tone: "", places: "auto",
+  // autoKind = the method (the default, Q1 of the method plan): the script decides the style; Advanced forces one of the old kinds
+  const S = { autoKind: !ep.template || ep.template === "method", topic: o.topic || "", length: "medium", tone: "", places: "auto",
     note: "", regulars: [], regs: null, facts: null, fix: "",
     check: null,                     // the fact check whose answer is still wanted
     checked: "", autoJob: null,      // the script S.facts is about; the automatic check that is waiting or running
@@ -203,10 +204,10 @@ function scriptPanel(o) {
   const html = () => {
     if (ep.source !== known) { fillBox(); S.turn++; S.reading = S.facts = S.check = null; S.readError = S.readNote = ""; }      // ↩ Undo
     const cat = META.catalog, others = META.characters.filter((c) => c !== star());
-    const kinds = [["", "✨ Auto - picked from the title"], ...tpls().map((t) => [t.id, `${t.icon || ""} ${t.name}`])];
+    const kinds = [["", "✨ The method - the script decides"], ...tpls().filter((t) => t.id !== "method").map((t) => [t.id, `${t.icon || ""} ${t.name}`])];
     return `<div class="sp">
-      <label class="sp-l">Kind of video <select data-sp="kind">${opts(kinds, S.autoKind ? "" : ep.template)}</select></label>
-      ${S.autoKind && ep.template ? `<p class="muted small sp-why">✨ ${esc(`${tpl().icon || ""} ${tpl().name || ep.template}`)} - ${esc(S.kindWhy || "picked from the title")}</p>` : ""}
+      <details class="sp-adv" ${S.autoKind ? "" : "open"}><summary class="muted small">Advanced: force a kind</summary>
+        <label class="sp-l">Kind of video <select data-sp="kind">${opts(kinds, S.autoKind ? "" : ep.template)}</select></label></details>
       ${S.topic ? `<p class="sp-idea small">💡 From the idea: <b>${esc(S.topic)}</b> <span class="muted">- the script follows it</span>
         <button class="ghost small-btn" data-sp="noidea" title="Don't use this idea">✕</button></p>` : ""}
       ${META.characters.length > 1 ? `<label class="sp-l">Starring <select data-sp="star">${opts(META.characters.map((c) => [c, titleCase(c)]), star())}</select></label>` : ""}
@@ -246,10 +247,8 @@ function scriptPanel(o) {
       <div class="inline-job" id="sp-job"></div><div id="sp-facts">${factsHtml()}</div></div>`;
   };
 
-  const kindFromTitle = async () => {        // ✨ Auto: the kind from the title (rules first, then the AI)
-    if (!S.autoKind) return;
-    const r = await api("POST", "/api/ai/kind", { title: ep.title, co_stars: ep.co_stars || [] });
-    ep.template = r.template; S.kindWhy = r.why;
+  const kindFromTitle = async () => {        // the method unless a kind is forced (it picks its own shape from the title)
+    if (S.autoKind) ep.template = "method";
   };
   const needTitle = () => {
     ep.title = (titleBox()?.value || ep.title || "").trim();
@@ -415,7 +414,7 @@ function scriptPanel(o) {
     };
     box.onchange = (e) => {
       const el = e.target, k = el.dataset.sp;
-      if (k === "kind") { S.autoKind = !el.value; if (el.value) { ep.template = el.value; pageBack(); } o.redraw(); }
+      if (k === "kind") { S.autoKind = !el.value; ep.template = el.value || "method"; pageBack(); o.redraw(); }
       else if (k === "star") { if (el.value === META.settings.active_character) delete ep.character; else ep.character = el.value;
         ep.co_stars = (ep.co_stars || []).filter((c) => c !== el.value); o.redraw(); }
       else if (k === "source") { if (el.value.trim() !== S.read) readSource(el.value); }
@@ -439,10 +438,9 @@ function scriptPanel(o) {
       if (act[b.dataset.sp]) await act[b.dataset.sp](b);
     });
   };
-  // an idea picked for this video (the 🎲 by the title): its topic, its kind, and it's marked used on save
+  // an idea picked for this video (the 🎲 by the title): its topic (not its kind: the method is the default), marked used on save
   const useIdea = (it) => {
     S.topic = it.topic + (it.angle ? ` - ${it.angle}` : "");
-    if (it.template && S.autoKind) { S.autoKind = false; ep.template = it.template; }
     ep.idea = it.id;
     useIdeaPage(ideaPage(it));
     o.redraw();
@@ -460,5 +458,5 @@ function scriptPanel(o) {
   if (o.link) useIdeaPage(o.link);
   // typed here, but not (yet) in the video itself
   const typed = () => [S.note, S.fix, S.given.trim() === S.ideaUrl ? "" : S.given];
-  return { html, bind, useIdea, suggest, settled, typed };
+  return { html, bind, useIdea, suggest, settled, typed, redirect: () => makeShots() };
 }

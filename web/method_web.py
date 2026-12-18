@@ -2,7 +2,7 @@
 The method in the editor (pipeline/method.py, sub-part E): a clip's job changed by hand, and the "Good method video" button.
 
 Mounted by web/server.py under /api/method:
-  GET  /api/method            -> {approved, needed, ready, stagings: {id: [its own places]}}
+  GET  /api/method            -> {approved, needed, ready, stagings: {id: [its own places]}, jobs: {job: label}, changeable}
   GET  /api/method/<id>       -> the same + {ok: this one is approved, can: it may be, why: else why not}
   POST /api/method/job        {shots, line, job, title, captions} -> {shots: [that line's shot], note}; writes nothing
                               (the editor keeps it until you save: the unsaved-work and base rules apply)
@@ -34,7 +34,8 @@ def _video(eid):
 
 def counts(ok):
     return {"approved": len(ok), "needed": method.READY_AFTER, "ready": len(ok) >= method.READY_AFTER,
-            "stagings": {st: list(method.STAGING_SETS.get(st, ())) for st in method.READY}}
+            "stagings": {st: list(method.STAGING_SETS.get(st, ())) for st in method.READY},
+            "jobs": method.JOB_TEXT, "changeable": list(method.CHANGEABLE)}
 
 
 def one(eid):
