@@ -319,3 +319,19 @@ class DeskHands(unittest.TestCase):
             before = dict(p)
             self.ns["desk_hands"](p, {})
             self.assertEqual(p, before)
+
+
+class DeskGuest(unittest.TestCase):
+    """A co-star at the desk stands on her free side, off the desk's end - never behind the monitor."""
+
+    def spot(self, monitor_x):
+        ns = blender({"desk_guest_spot", "DESK_GUEST_GAP"}, MONITOR_X=monitor_x)
+        return ns["desk_guest_spot"](V((0.0, 2.5, 0.0)))
+
+    def test_away_from_the_monitor(self):
+        for mx in (0.85, -0.85):                                       # the place mirrored too
+            s = self.spot(mx)
+            self.assertLess(s.x * mx, 0)
+            self.assertGreaterEqual(abs(s.x), 0.8)                     # outside the desk cameras' view of her
+            self.assertLessEqual(abs(s.x), 1.1)                        # ... but in the wide shot
+            self.assertAlmostEqual(s.y, 2.5)                           # level with her, behind the desk (its back 2.26)
