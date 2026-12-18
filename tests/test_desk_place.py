@@ -99,7 +99,7 @@ class Place(unittest.TestCase):
         for k in ("mug", "desk_lamp", "notebook"):
             p, = self.props(k)
             self.assertGreaterEqual(abs(p["pos"][0]), 0.4, k)
-            self.assertGreater(p["pos"][0] * self.props("monitor")[0]["pos"][0], 0, k)   # desk_front films the other side
+            self.assertGreater(p["pos"][0] * self.props("monitor")[0]["pos"][0], 0, k)   # out of desk_close, the monitor shot sees them
 
     def test_desk_things(self):
         for k in ("keyboard", "mug", "notebook", "desk_lamp", "sticky_notes"):

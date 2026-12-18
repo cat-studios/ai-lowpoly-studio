@@ -1762,8 +1762,8 @@ JUMP_CAM_Z = 2.2        # ... while she's off the ground: the close cameras look
 OFF_GROUND = {"jump", "bunny_hop", "float_up", "float", "fall", "land", "jumping_jacks", "jump_rope", "kick"}
 # close cameras look a little lower, so she sits higher in the frame: her head began at 40 % of it under bare wall / sky
 HEADROOM = {"waist": -0.07, "closeup": -0.07, "dramatic": -0.06, "selfie": -0.07, "pov": -0.06,     # lens shift (share of the height)
-            "desk_front": -0.15, "desk_close": -0.2}    # at the desk her face in the top 40 %: a fact card goes under it
-SIDE_SHIFT = {"desk_front": 0.12}      # ... to the side (share of the longer side): her on the left, all of the monitor on the right
+            "desk_front": -0.19, "desk_close": -0.2}    # at the desk her face in the top 40 %: a fact card goes under it
+MONITOR_FILL, MONITOR_LENS = 0.85, 35   # the Desk's monitor shot: the screen this share of the frame's width, this lens
 
 
 def a_sit(p, t, T, seg):
@@ -3788,8 +3788,8 @@ def a_shush(p, t, T, seg):
 
 
 # the Desk's gossip mood (part 5): a hand beside her mouth - in front of it read as a gasp - leaning in to you, a
-# side-eye to check nobody listens, for the first half of the line; then back to talking. The hand on the monitor's side:
-# desk_front films her from the other one, and a near hand covered her face
+# side-eye to check nobody listens, for the first half of the line; then back to talking. The hand on the monitor's side,
+# so the other one is free to talk
 GOSSIP_HAND = (-1.5, 0.5, 0.3, 2.35)          # (arm, raise, rot, elbow): beside her mouth, the elbow out (picked at 540x960)
 GOSSIP_EYES = 0.24                             # the eyes to the other side, held
 MONITOR_X = next((float(p_["pos"][0]) for p_ in (EP.get("set_recipe") or {}).get("props") or []
@@ -4950,7 +4950,7 @@ CAMS = {
     #                                                                1.6 m / 12 cm it did (dev storyboard, 2026-12-05)
     "top":      ((0.0, -0.55, 3.2),          "body", 24),     # close, looking straight down on her
     # the Desk (part 5, method staging "desk"): seated behind it, never from the monitor's side (+x: it hid her face)
-    "desk_front": ((-2.7, -1.6, 1.4),        "head", 29),     # her and all of the monitor beside her (SIDE_SHIFT)
+    "desk_front": ((0.0, -2.0, 1.4),         "head", 32),     # the same, a little wider (a second talking angle)
     "desk_close": ((0.0, -2.0, 1.4),         "head", 40),     # her, the desk's edge under her hands
 }
 
@@ -5869,9 +5869,6 @@ for si, shot in enumerate(SHOTS):
         SP = TRACKS[PRIMARY]
     loc_of = SP["loc"]
     off = Vector(off) * float(shot.get("zoom", 1.0)) * SP["cam_scale"]
-    flip = name in SIDE_SHIFT and MONITOR_X is not None and MONITOR_X < loc_of[shot_info[si]["f0"]].x
-    if flip:                                 # a mirrored Desk Corner: the monitor on her other side, so the camera too
-        off = Vector((-off.x, off.y, off.z))
     if aim == "head" and SP.get("head_dist", 1.0) != 1.0:      # a bigger head: same framing from further back
         off = Vector((off.x * SP["head_dist"], off.y * SP["head_dist"], off.z))
     f0, n = shot_info[si]["f0"], shot_info[si]["n"]
@@ -6052,7 +6049,15 @@ for si, shot in enumerate(SHOTS):
         here = space[0 if off.x > 0 else 1]
         if here < 2.5 and max(space) > here:
             off = Vector((-off.x, off.y, off.z))
-    if board:
+    if board and shot.get("monitor"):          # the Desk's monitor alone, straight on and level; she talks over it
+        import blender_visuals
+        wide = board["w"] / MONITOR_FILL
+        d = MONITOR_LENS * wide / (36 * blender_visuals.FRAME)
+        center, off = Vector((*blender_visuals.out_of(board, 0.0, d), 0.0)), Vector((0.0, 0.0, board["pos"][2]))
+        v_, lens = {"shift": 0.0, "side": 0.0}, MONITOR_LENS
+        aim_obj = empty(f"board{si}", None, (*blender_visuals.out_of(board, 0.0, 0.0), board["pos"][2]))
+        print(f"[cam] shot {si + 1}: the monitor, {d:.1f} m off")
+    elif board:
         import blender_visuals
         fm, far = (f0 + f1) // 2, 11.0
         scene.frame_set(fm)
@@ -6132,8 +6137,6 @@ for si, shot in enumerate(SHOTS):
         cd.shift_y = v_["shift"] if board else HEADROOM.get(name, 0.0)
         if board:
             cd.shift_x = -v_["side"] * 9 / 16        # (both in shares of the longer side)
-        elif name in SIDE_SHIFT:
-            cd.shift_x = -SIDE_SHIFT[name] if flip else SIDE_SHIFT[name]
     cd.clip_start, cd.clip_end = 0.05, 300
     if DOF and not board:
         try:

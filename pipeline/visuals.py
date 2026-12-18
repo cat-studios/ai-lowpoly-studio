@@ -392,7 +392,7 @@ SURFACES = {"base_board_": "chalk", "base_whiteboard_": "marker", "st_whiteboard
 CLASSROOMS = ("ready:r_classroom", "base:classroom")
 DESK_PLACES = ("ready:r_desk_corner",)
 TALKING = ("waist", "medium", "closeup", "wide")         # the default cameras: these make way for the board
-DESK_CAMS = ("desk_front", "desk_close")                # seated at the Desk: the monitor beside her is the board (desk_front)
+DESK_CAMS = ("desk_front", "desk_close")                # seated at the Desk: the monitor beside her is the board
 # she isn't standing there talking: filmed as it is
 BUSY_BODY = {"walk_to", "run_to", "sneak_to", "trip", "fall", "float", "float_up", "land", "sit", "lie_down", "kneel", "kneel_place",
              "squat", "hug", "hug_you", "kiss"}
@@ -479,9 +479,9 @@ def film(shots):
         full = held or any(_busy(s) or s.get("events") or s.get("fire") or s.get("big") or direct_story._special_cam(s) for s in beats)
         surface = next((s["visual_on"]["surface"] for s in beats if (s.get("visual_on") or {}).get("surface")), None)
         for s in filter(_on_camera, beats):
-            if s.get("seat") == "desk":              # seated: the front camera sees her and the monitor, no pointing
+            if s.get("seat") == "desk":              # seated: the line cuts to the monitor alone, she's a voice-over
                 if surface:
-                    s.update(camera="desk_front", move="static")
+                    s.update(camera="screen", move="static", monitor=True)
                 continue
             if surface:
                 s.update(camera="screen", move="static")
@@ -491,7 +491,7 @@ def film(shots):
             elif run > 1 and not full and not beats[0].get("visual") and not _acts(s) & set(direct_story.ROOMY):
                 s["camera"] = "closeup"
         for s in beats if surface else []:
-            if s.get("visual_on", {}).get("pop") and s["camera"] == "screen" and s.get("speaker") in (None, "", "main") \
+            if s.get("visual_on", {}).get("pop") and s["camera"] == "screen" and not s.get("monitor") and s.get("speaker") in (None, "", "main") \
                     and _acts(s) == {"idle"}:
                 x, y, z = surface["pos"]
                 low = z - surface["h"] / 2           # beside a low one her arm would lie over the picture: to its foot

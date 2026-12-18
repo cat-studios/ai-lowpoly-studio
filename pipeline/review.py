@@ -309,8 +309,8 @@ def picture_issues(ep, timing, build, ffmpeg, ollama, out, log=print):
     fps = float(timing["fps"])
     todo = []
     for k, (s, t) in enumerate(zip(ep["shots"], timing["shots"])):
-        if not t or s.get("cutaway") or any(e.get("cutaway") for e in s.get("events") or []):
-            continue
+        if not t or s.get("cutaway") or s.get("monitor") or any(e.get("cutaway") for e in s.get("events") or []):
+            continue                   # (a monitor shot at the Desk: only the screen, she talks over it)
         if not shows_her(s, ep):
             continue                   # someone else's line, filmed on them (5 of 60 checks flagged those, 2026-12-05)
         f = frames / f"f_{t['f0'] + max(0, t['n'] // 2):04d}.png"

@@ -153,16 +153,14 @@ class Cameras(unittest.TestCase):
             with self.subTest(c):
                 off, aim, lens = cams[c]
                 self.assertGreaterEqual(off[2], value("SEAT_CAM_Z"))   # never under the seated limit
-                self.assertLessEqual(off[0], 0.0)                     # never from the monitor's side: it covers her face
+                self.assertEqual(off[0], 0.0)                         # straight in front, the monitor out of the way
                 self.assertIn(c, head)
                 self.assertLessEqual(R.FACE_AT[c][2], 0.40)           # her chin in the top 40 %: room for the card below
-        self.assertGreater(value("SIDE_SHIFT")["desk_front"], 0)       # her to the left, the monitor to the right
 
     def test_old_cameras_unchanged(self):
         self.assertEqual(digest(value("CAMS"), self.DESK), OLD["CAMS"])
         self.assertEqual(digest(value("HEADROOM"), self.DESK), OLD["HEADROOM"])
         self.assertEqual(digest(R.FACE_AT, self.DESK), OLD["FACE_AT"])
-        self.assertEqual(set(value("SIDE_SHIFT")), {"desk_front"})
 
     def test_not_a_script_camera(self):
         for c in self.DESK:
@@ -179,7 +177,7 @@ class Cameras(unittest.TestCase):
 
 
 class Board(unittest.TestCase):
-    """The monitor beside her is the picture board at the desk: the front desk camera shows her and all of it."""
+    """The monitor beside her is the picture board at the desk: the line cuts to the monitor alone, she's a voice-over."""
     END = {"kind": "words", "text": "the end", "word": "end", "where": "auto"}
 
     def made(self, seat="desk", camera="desk_close", sid="r_desk_corner"):
@@ -195,11 +193,13 @@ class Board(unittest.TestCase):
         s = self.made()
         self.assertEqual(s["visual_on"]["place"], "surface")
         self.assertTrue(s["visual_on"]["surface"]["hide"][0].startswith("st_monitor"))
-        self.assertEqual((s["camera"], s["action"], s["move"]), ("desk_front", "idle", "static"))   # seated: no pointing
+        self.assertEqual((s["camera"], s["action"], s["move"], s["monitor"]), ("screen", "idle", "static", True))   # no pointing
+        self.assertNotIn("aside", s)
 
     def test_other_seats_still_float(self):
         s = self.made(seat="chair", camera="waist")
         self.assertEqual((s["visual_on"]["place"], s["camera"]), ("float", "waist"))
+        self.assertNotIn("monitor", s)
 
     def test_a_desk_seat_elsewhere_floats(self):
         s = self.made(sid="r_classroom")                              # only the monitor is beside her
@@ -229,3 +229,15 @@ class Gossip(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MonitorShot(unittest.TestCase):
+    """A monitor shot doesn't show her: the picture check doesn't look for her there."""
+
+    def test_review_skips_it(self):
+        import review
+        src = Path(review.__file__).read_text(encoding="utf-8")
+        self.assertIn('s.get("monitor")', src)
+
+    def test_not_text_only(self):
+        self.assertNotIn("monitor", R.SHOT_SKIP)                     # it changes the frames
