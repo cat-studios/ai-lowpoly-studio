@@ -231,6 +231,151 @@ def _unit(shot, said, n):
     return ""
 
 
+def card_of(ep, shot):
+    """A shot's fact card as it may be drawn now, or (None, why): checked again at render (the line may have been edited).
+    Its numbers from the line as said now, its meaning only when still copied from that line, the site from the source."""
+    f, src = shot.get("fact"), ep.get("source") if isinstance(ep.get("source"), dict) else {}
+    if not isinstance(f, dict):
+        return None, ""
+    text, title = src.get("text") or "", ep.get("title") or ""
+    line = shot.get("line_src") or shot.get("line") or ""          # (a translated video: the English it was planned on)
+    nums = backed(line, text, title)
+    said = _said(line)
+    values = _values(said, nums) if nums else []
+    if not values:
+        return None, "its number isn't said in the line or isn't in the source"
+    unit = f.get("unit") if isinstance(f.get("unit"), str) and f["unit"].strip() and PLAIN.fullmatch(f["unit"]) \
+        and visuals._unit_ok(f["unit"], nums[0], said) else ""
+    english = (ep.get("language") or "en") == "en"
+    means = _copied(f.get("means"), said, text, title, (1, MEANS_WORDS)) if english else ""
+    return {"values": values, "unit": unit.strip(), "means": means, "source": site(src)}, ""
+
+
+# ---- sub-part D: on screen. Fixed bands (shares of the height), drawn at render size like the captions ----
+
+DESK_CHIN = 0.45                                     # a card only on shots whose chin is above this (the card's top: 0.47)
+TICKER_SPEED = 0.08                                  # widths a second
+CARD_MIN = 1.2                                       # seconds
+CARD_COLOUR, NUMBER_COLOUR, GREY = "#101018", "#ffd05a", "#a0a0b0"
+BOX_ALPHA = "&H33&"                                  # the dark boxes: 80 % opaque
+BAND = {"label": (0.035, 0.07), "card": (0.47, 0.62), "captions": (0.645, 0.75), "ticker": (0.855, 0.9)}
+MARK = {"bottom": (0.94, 0.975), "top": (0.025, 0.06), "under-captions": (0.76, 0.795)}   # run_episode's Mark style
+LABEL_LOW = (0.075, 0.11)                            # under a watermark in a top corner
+
+
+def bands(res, brand):
+    """{name: (top, bottom, left, right)} in shares of the frame: label, card, captions, ticker, watermark."""
+    corner = str((brand or {}).get("watermark_corner") or "bottom-right")
+    out = {k: (*v, 0.0, 1.0) for k, v in BAND.items()}
+    if (brand or {}).get("watermark"):
+        where = "under-captions" if corner == "under-captions" else "top" if corner.startswith("top") else "bottom"
+        out["watermark"] = (*MARK[where], 0.0, 1.0)
+        if where == "top":
+            out["label"] = (*LABEL_LOW, 0.0, 1.0)
+    return out
+
+
+def _esc(s):
+    return str(s).replace("\\", "").replace("{", "(").replace("}", ")").replace("\n", " ")
+
+
+def _col(hexs):
+    h = hexs.lstrip("#")
+    return f"&H00{h[4:6]}{h[2:4]}{h[0:2]}&".upper()
+
+
+def _fit(text, size, width, H):
+    """A font size (pixels) for one row of text: `size` of the height, smaller when it's wider than `width` pixels."""
+    return max(4, min(round(H * size), int(width / (0.68 * max(1, len(text))))))
+
+
+def _box(layer, a, b, x, y, w, h, fade=""):
+    import overlays
+    return (f"Dialogue: {layer},{overlays._t(a)},{overlays._t(b)},Hud,,0,0,0,,{{\\an7\\pos({x},{y})\\p1\\bord0\\shad0"
+            f"\\c{_col(CARD_COLOUR)}\\1a{BOX_ALPHA}{fade}}}{overlays._rect(w, h)}")
+
+
+def _number_at(shot):
+    """Seconds into the line (after its lead) where the card's first number is said: the voice's word times, else
+    spread by length."""
+    import sentence_text
+    line = str(shot.get("line") or "")
+    words = list(re.finditer(r"\S+", line))
+    nums = [a for _, a, _ in visuals._numbers(line.lower())]
+    k = next((i for i, w in enumerate(words) if nums and w.start() <= nums[0] < w.end() + 1), 0)
+    wt = sentence_text.word_times(shot, len(words))
+    if wt:
+        return float(wt[k])
+    return float(shot.get("talk") or 0) * (words[k].start() / max(1, len(line)) if words else 0)
+
+
+def ass_lines(ep, shots, timing, res, brand, span, chins, lead=0.0):
+    """The Desk's own ASS events -> (lines, report). span = (from, to) seconds: after the title card, before the end card.
+    chins[k] = the lowest chin on shot k (shares of the height; 1.0 = not known: no card). report = {"cards": {shot:
+    "shown" or why not}, "ticker": drawn?} for the check (review.desk_issues)."""
+    import overlays
+    W, H = res
+    fps, (t_from, t_to) = timing["fps"], span
+    news = ep.get("desk_news") if isinstance(ep.get("desk_news"), dict) else {}
+    english = (ep.get("language") or "en") == "en"
+    band = bands(res, brand)
+    out, report = [], {"cards": {}, "ticker": False}
+    if t_to - t_from < 0.5:
+        return out, report
+    a, b = overlays._t(t_from), overlays._t(t_to)
+    label = news.get("label") if isinstance(news.get("label"), str) else ""
+    if label.strip() and PLAIN.fullmatch(label):
+        fs = _fit(label, 0.03, W * 0.6, H)
+        out.append(f"Dialogue: 30,{a},{b},Tag,,0,0,0,,{{\\an7\\pos({round(W * 0.04)},{round(H * band['label'][0]) + 2})\\fs{fs}"
+                   f"\\3c{_col(CARD_COLOUR)}\\q2}}{_esc(label.strip().upper())}")
+    for k, s in enumerate(shots):                    # the fact cards
+        if not isinstance(s.get("fact"), dict):
+            continue
+        card, why = card_of(ep, s)
+        g, last = s.get("beat_group"), k
+        while g is not None and last + 1 < len(shots) and shots[last + 1].get("beat_group") == g:
+            last += 1
+        if card:
+            tm = timing["shots"][k]
+            t0 = max(t_from, (tm["f0"] - 1) / fps + float(s.get("lead", lead)) + _number_at(s))
+            t1 = min(t_to, max((timing["shots"][last]["f0"] - 1 + timing["shots"][last]["n"]) / fps, t0 + CARD_MIN))
+            on = [j for j in range(k, len(shots)) if (timing["shots"][j]["f0"] - 1) / fps < t1]
+            if any(shots[j].get(x) for j in on for x in ("visual", "visual_on", "cutaway", "monitor", "phone", "desk", "show")):
+                card, why = None, "a picture or another big thing shares its line"
+            elif max(chins[j] for j in on) > DESK_CHIN:
+                card, why = None, "no room above her chin"
+            elif t1 - t0 < CARD_MIN:
+                card, why = None, "too little time before the end"
+        report["cards"][str(k)] = "shown" if card else why
+        if not card:
+            print(f"  [desk] fact card on clip {k + 1} left out: {why}")
+            continue
+        ta, tb, fade = overlays._t(t0), overlays._t(t1), "\\fad(120,120)"
+        top, bot = (round(H * v) for v in band["card"][:2])
+        out.append(_box(31, t0, t1, round(W * 0.08), top, round(W * 0.84), bot - top, fade))
+        sep = "" if card["unit"] in ("%",) else " "
+        big = " / ".join(card["values"]) + (sep + card["unit"].upper() if card["unit"] else "")
+        rows = [(big, 0.075, NUMBER_COLOUR, 0.01), (card["means"], 0.034, "#ffffff", 0.085),
+                ("SOURCE: " + card["source"].upper() if card["source"] else "", 0.024, GREY, 0.122)]
+        for text, size, colour, dy in rows:
+            if text:
+                fs = _fit(text, size, W * 0.78, H)
+                out.append(f"Dialogue: 32,{ta},{tb},Hud,,0,0,0,,{{\\an8\\pos({W // 2},{top + round(H * dy)})\\fs{fs}"
+                           f"\\c{_col(colour)}\\bord0\\shad0\\q2{fade}}}{_esc(text)}")
+    phrases = [p.strip() for p in news.get("ticker") or [] if isinstance(p, str) and p.strip() and PLAIN.fullmatch(p)]
+    if phrases and english:                          # the ticker, right to left all the video long
+        top, bot = (round(H * v) for v in band["ticker"][:2])
+        fs = max(4, round(H * 0.028))
+        unit = "  /  ".join(phrases).upper() + "  /  "
+        dist = TICKER_SPEED * W * (t_to - t_from)
+        reps = int((dist + W) / (0.68 * fs * len(unit))) + 2
+        out.append(_box(28, t_from, t_to, 0, top, W, bot - top))
+        out.append(f"Dialogue: 29,{a},{b},Hud,,0,0,0,,{{\\an4\\q2\\move({W},{(top + bot) // 2},{round(W - dist)},"
+                   f"{(top + bot) // 2})\\fs{fs}\\bord0\\shad0}}{_esc(unit * reps)}")
+        report["ticker"] = True
+    return out, report
+
+
 def translated(ep):
     """A Desk video in another language: her words aren't the English ones the ticker and the card meanings copy, so
     those go (the numbers and the site stay). run_episode does it again at render (D)."""

@@ -1077,6 +1077,10 @@ CAPTION_STYLES = {
              "mark_under": True},
     # whole sentences that build up word by word, one big last word (2026-12-15): placed and drawn by sentence_text
     "build": {"uppercase": False},
+    # part 5 Desk (desk.py; method.finish sets it): 2-4 words in a dark box at her chest, numbers in colour, no big word,
+    # no game overlays or sound words (her label, fact cards and the ticker have the frame)
+    "desk": {"uppercase": False, "group": 4, "cycle": [], "size": 0.042, "position": 0.25, "box": True,
+             "color": "#ffffff", "numbers": "#ffd05a", "hook_pop": False, "hud": False},
 }
 
 
@@ -1312,6 +1316,24 @@ HUD_AT = {"label": (0.41, 0.53), "arrow": (0.3, 0.45), "dialog": (0.14, 0.42)}  
 PHONE_TO = {"lock": 0.58, "home": 0.58, "call": 0.11}                                # a phone screen fills this much
 
 
+def shot_chin(s, tm):
+    """The lowest chin on a shot (share of the height): Blender's measured faces, else by its camera (FACE_AT, a seated
+    drop off the desk cameras); 1.0 when the camera isn't known (the Desk's card then stays off: better nothing)."""
+    if "face" in tm:
+        return max((box[-1] for pts in tm["face"].values() for _fr, *box in pts), default=0.0)
+    if s.get("camera") not in FACE_AT:
+        return 1.0
+    down = 0.27 if (s.get("action") in SITS or s.get("seat")) and s.get("camera") not in DESK_CAMS else 0
+    return FACE_AT[s["camera"]][2] + down
+
+
+def number_words(text):
+    """Indexes of the words of a caption line (split on spaces) that say a number ("5,600", "five million")."""
+    import visuals
+    spans = [(a, b) for _, a, b in visuals._numbers(text.lower())]
+    return {k for k, w in enumerate(re.finditer(r"\S+", text)) if any(a < w.end() and w.start() < b for a, b in spans)}
+
+
 def _bulge(x, y):
     """Where a point of Blender's fisheye picture ends up after fisheye_filters (shares of the frame)."""
     k1, k2, zoom = FISHEYE
@@ -1508,7 +1530,8 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
     """stickers: [(WORD, seconds)] comic sound words (overlays.sound_stickers); the shots' "hud" overlays too."""
     cap = episode_caption_look(ep, cap)
     build = sentence_text.is_on(cap)
-    if build:
+    desk_on = cap.get("style") == "desk"                     # part 5 Desk: its label, cards and ticker (desk.ass_lines)
+    if build or desk_on:
         stickers = ()                                        # no comic sound words beside whole sentences
     fps = timing["fps"]
     font = cap["font"].replace(",", " ")
@@ -1605,7 +1628,7 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
         if on_screen[si] == "call":
             low = round(res[1] * 0.17) if cap["position"] < 0.17 else 0
         else:
-            low = round(res[1] * 0.15) if shot.get("camera") in CLOSE_CAPTION_CAMS else 0
+            low = round(res[1] * 0.15) if shot.get("camera") in CLOSE_CAPTION_CAMS and not desk_on else 0
         if cap["mode"] == "line":
             end = min(shot_end, start + shot["talk"] + 0.4)
             lines.append(f"Dialogue: 0,{ass_time(start)},{ass_time(end)},Caption,,0,0,{low},,"
@@ -1621,7 +1644,9 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
         marks = highlight_marks(words, cap.get("highlight_words"))       # 🧠 brain rot: the bank's words pop
         hl = ass_color(cap.get("highlight_color"), "#ffe14d")
         chunks = phrase_chunks(ass_text(up(shot["line"])).split(), grp)
-        if not cap.get("box") and not cap.get("key"):      # (those wrap onto a second row instead)
+        numk = number_words(ass_text(up(shot["line"]))) if cap.get("numbers") else set()
+        # (box and key styles wrap onto a second row instead; the desk's band holds one row)
+        if desk_on or not cap.get("box") and not cap.get("key"):
             chunks = fit_chunks(words, chunks, res[0] * 0.92 / (0.68 * max(4, round(res[1] * cap["size"])) * FIT))
         if cap.get("key"):             # highlight style: one key word per group in yellow (not a bigger pop)
             keys = {key_word(words, list(c)) for c in chunks}
@@ -1665,6 +1690,8 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
                     parts.append("{\\c" + hl + "&}" + words[k])
                 elif k in keys:
                     parts.append("{\\c" + hl + "&}" + words[k] + "{\\c" + ass_color(cap.get("color"), "#ffffff") + "&}")
+                elif k in numk:        # the desk: numbers in their colour
+                    parts.append("{\\c" + ass_color(cap["numbers"]) + "&}" + words[k] + "{\\c" + ass_color(cap.get("color")) + "&}")
                 elif factor[k] != 1.0:   # sized by importance: the key word bigger + highlighted, small words smaller
                     fs = max(4, round(gbase * factor[k]))
                     c = hl if factor[k] > 1 else col
@@ -1709,6 +1736,16 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
                                                 cap.get("title_color2") or "#f0e060"),
                                  text_low=text_low, no_tag=no_tag, font=font,
                                  faces=faces if build else (), pictures=pictures)
+    report = path.with_name("desk.json")                      # what the Desk drew, for the check (review.desk_issues)
+    if desk_on:
+        import desk
+        end = total - float(brand.get("end_seconds", 2.0)) if brand.get("end_text") else total
+        more, got = desk.ass_lines(ep, shots, timing, res, brand, (title_end, end),
+                                   [shot_chin(s, tm) for s, tm in zip(shots, timing["shots"])], AUDIO_LEAD)
+        lines += more
+        report.write_text(json.dumps(got), encoding="utf-8")
+    else:
+        report.unlink(missing_ok=True)
     calls = [sp for sp in phone.spans(shots, timing["shots"], fps) if sp["screen"] == "call"]
     if brand.get("watermark"):
         for sp in calls:                       # (in a corner its End call button covered the name)
@@ -1722,7 +1759,7 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
             for si, (shot, tm) in enumerate(zip(shots, timing["shots"])):
                 if on_screen[si] == "call":
                     continue
-                low = round(res[1] * 0.15) if shot.get("camera") in CLOSE_CAPTION_CAMS else 0
+                low = round(res[1] * 0.15) if shot.get("camera") in CLOSE_CAPTION_CAMS and not desk_on else 0
                 y = res[1] - (low or round(res[1] * cap["position"])) + round(res[1] * 0.014)
                 a, b = (tm["f0"] - 1) / fps, (tm["f0"] - 1 + tm["n"]) / fps
                 lines.append(f"Dialogue: 2,{ass_time(a)},{ass_time(b)},Mark,,0,0,0,,"

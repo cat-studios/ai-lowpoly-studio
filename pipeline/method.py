@@ -274,6 +274,7 @@ STAGING_CAMS = {"stage": ("side", "waist", "low", "wide"), "on_location": ("wide
                 "desk": ("desk_close", "desk_front")}   # seated, her face in the top 40 % (blender_build CAMS)
 # (the selfie view is put on by apply, where nothing is held: in direct's cycle it made no_close_holds drop a [hold:])
 STRAIGHT = ("waist", "medium", "closeup", "desk_close", "desk_front")      # the straight-on views: the exception, except face to face
+DESK_CAPTIONS = {"style": "desk"}                    # run_episode.CAPTION_STYLES["desk"]: her label, cards, ticker beside it
 FRONT_ON = ("desk",)                                 # filmed from the front by design: left out of measure's share
 TWIST_LIGHT = {"stage": "stage", "face_to_face": "stage", "desk": "lamp"}         # the others: "sunset"
 CALM_VOICE = {"rate": "-12%", "exaggeration": 0.3, "cfg_weight": 0.3}       # = Deep theory's slower, calmer voice
@@ -492,6 +493,7 @@ def finish(res, st, title, ollama, log=print, character=None):
     walk_off(shots)
     if st["staging"] == "desk":
         import desk
+        res["captions"] = dict(DESK_CAPTIONS)        # (Q5) over Big sentence text; your own tick in the editor wins
         res["desk_news"] = desk.plan(shots, jobs, title, st.get("source"), character, ollama, log, st.get("language") or "en")
     res.update(staging=st["staging"], staging_scores=st["scores"], shape=st["shape"], drift=True)
     neon = neon_for(st["set"], title, "\n".join(st["lines"])) if st["staging"] in ("on_location", "together") else None
