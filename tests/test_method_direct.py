@@ -158,9 +158,13 @@ class Directed(unittest.TestCase):
         self.assertTrue(any(e.get("do") == "hold" for e in res["shots"][3]["events"]))
 
     def test_the_hook_in_the_staging_s_first_view(self):
-        for st in ("stage", "on_location", "face_to_face"):
+        for st in ("on_location", "face_to_face"):
             res, _ = run(staging=st)
             self.assertEqual(res["shots"][0]["camera"], method.STAGING_CAMS[st][0], st)
+        for script in (SCRIPT, "[surprised] " + SCRIPT):                     # on stage: the hook close-up, pushing in
+            res, _ = run(script, staging="stage")
+            self.assertEqual((res["shots"][0]["camera"], res["shots"][0]["move"]), ("closeup", "push_in"), script)
+            self.assertEqual(res["shots"][1]["move"], "glide")
         res, _ = run(staging="together")                                     # alone yet: no profile two-shot
         self.assertEqual(res["shots"][0]["camera"], "medium")
         res, _ = run("[closeup] " + SCRIPT, staging="stage")
@@ -179,7 +183,7 @@ class Directed(unittest.TestCase):
         duo = "[+mom enter] Mom: Your cat sleeps all day.\nShe sleeps 16 hours a day.\nMom: That is lazy.\nShe has a tiny red ball.\nBut then she sat on my keyboard.\nIs she smarter than me?"
         for st in ("stage", "on_location", "together"):
             res, _ = run(duo if st == "together" else SCRIPT, staging=st)
-            n = sum(s["camera"] in STRAIGHT for s in res["shots"])
+            n = sum(s["camera"] in STRAIGHT for s in res["shots"][st == "stage":])      # (the stage's hook is a close-up)
             self.assertLess(n, len(res["shots"]) / 2, (st, [s["camera"] for s in res["shots"]]))
 
     def test_talk_is_a_two_shot(self):
@@ -227,7 +231,7 @@ class Drift(unittest.TestCase):
             self.assertIs(res["drift"], True)
             for s in res["shots"]:
                 want = ("static" if s.get("action") == "trip" else "follow" if s.get("action") == "walk_to"
-                        else "push_in" if s["job"] == "question" else None)
+                        else "push_in" if s["job"] == "question" or st == "stage" and s is res["shots"][0] else None)
                 if want:
                     self.assertEqual(s["move"], want, (st, s))
                 else:
