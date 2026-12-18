@@ -449,7 +449,8 @@ def stage(b, speakers, ollama, policy="reuse", log=print, source=None):
     mine = b.get("mine") if isinstance(b.get("mine"), dict) else {}        # jobs you set by hand: {line: job}
     return {"mine": {_norm(_said(k)): v for k, v in mine.items() if isinstance(k, str)},
             "lines": lines, "jobs": jobs, "asked": asked, "scores": scores, "staging": staging, "shape": shape,
-            "set": set_id, "kwargs": direct_kwargs(staging, b.get("title") or ""), "fresh": fresh}
+            "set": set_id, "kwargs": direct_kwargs(staging, b.get("title") or ""), "fresh": fresh,
+            "source": source if text else None}
 
 
 def per_shot(shots, st):
@@ -473,9 +474,9 @@ def per_shot(shots, st):
     return jobs
 
 
-def finish(res, st, title, ollama, log=print):
+def finish(res, st, title, ollama, log=print, character=None):
     """After directing: the jobs on the shots, pictures for numbers, comparisons and things (the first time), the
-    staging's views."""
+    staging's views; at the desk her mood, the fact cards and the ticker (desk.plan; character = her profile: the label)."""
     shots = res["shots"]
     jobs = mine_jobs(shots, per_shot(shots, st), st.get("mine"))
     try:                                             # (directed again, a remix: the pictures you have stay as they are)
@@ -489,6 +490,9 @@ def finish(res, st, title, ollama, log=print):
         res["captions"] = {"style": "phrase"}        # quiet: plain white captions (the editor can tick Big sentence text again)
         log("  [method] the Void on line " + str(next(k for k, s in enumerate(shots) if s.get("void")) + 1))
     walk_off(shots)
+    if st["staging"] == "desk":
+        import desk
+        res["desk_news"] = desk.plan(shots, jobs, title, st.get("source"), character, ollama, log)
     res.update(staging=st["staging"], staging_scores=st["scores"], shape=st["shape"], drift=True)
     neon = neon_for(st["set"], title, "\n".join(st["lines"])) if st["staging"] in ("on_location", "together") else None
     if neon:                                         # a night version with a glowing sign (ready_sets.add_neon)
