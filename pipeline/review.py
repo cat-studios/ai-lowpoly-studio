@@ -64,6 +64,22 @@ def visual_issues(ep, timing, out):
                "Give the picture another place, or that clip another camera.")
 
 
+def desk_issues(ep, build, out):
+    """Part 5 Desk: a planned fact card that wasn't drawn (build/desk.json from write_captions: its number no longer said
+    or backed, no room above her chin, a picture on its line), and a ticker that was planned but not shown."""
+    p = Path(build) / "desk.json"
+    if not p.exists():
+        return
+    got = json.loads(p.read_text(encoding="utf-8"))
+    cards = got.get("cards") or {}
+    lost = {int(k): why for k, why in cards.items() if why != "shown" and int(k) < len(ep.get("shots") or [])}
+    if lost:
+        _issue(out, "warn", f"{len(lost)} fact card(s) weren't shown: " + "; ".join(sorted(set(lost.values()))),
+               [k + 1 for k in lost], "Say the number as the source has it, or give that line a closer camera.")
+    if ((ep.get("desk_news") or {}).get("ticker") and not got.get("ticker")) and ep.get("shots"):
+        _issue(out, "info", "The ticker wasn't shown (a translated video, or its phrases had brackets or links)")
+
+
 def cast_issues(ep, build, out):
     cast = ep.get("cast") or {}
     weak = []
@@ -447,7 +463,7 @@ def check(ep, timing, build, mp4, cfg, requested=(), ffmpeg="ffmpeg", log=print)
     out = []
     res = {"time": time.time(), "issues": out}
     for fn, args in ((cutaway_issues, (ep, timing, list(requested), out)), (visual_issues, (ep, timing, out)),
-                     (cast_issues, (ep, build, out)),
+                     (cast_issues, (ep, build, out)), (desk_issues, (ep, build, out)),
                      (sound_issues, (ep, timing, cfg, out)), (stream_issues, (mp4, out)),
                      (dead_air_issues, (ep, timing, mp4, ffmpeg, out)),
                      (fact_issues, (ep, build, out)), (pace_issues, (ep, timing, cfg, out, res)),
