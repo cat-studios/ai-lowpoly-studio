@@ -136,6 +136,23 @@ class Seat(unittest.TestCase):
         self.assertEqual(arms("wave", _desk=True), (0.3, 0.3, 0.3, 0.3))   # a gesture plays over the desk
         self.assertNotEqual(ns["DESK_ARMS"], ns["SEAT_ARMS"])
 
+    def test_talking_at_the_desk_rest_keeps_the_hands_down(self):
+        # (C check, 2026-12-19: secondary's talking hands lifted a forearm off the desk on every line)
+        import random
+        ns = blender({"seated", "_arm_to", "SEAT_ARMS", "DESK_ARMS", "SEAT_REST", "SEAT_HIP", "SIT_KNEES_IN", "SIT_LEGS_SIDE",
+                      "secondary", "wob", "mouth_at", "beat_at", "stress_beats", "STRESS_SKIP", "_STRESS",
+                      "default_pose", "VISEMES"},
+                     lerp=lambda a, b, u: a + (b - a) * u, smooth=lambda u: u, random=random, blinking=lambda tg: 0.0, Vector=lambda xyz=(0, 0, 0): V(xyz))
+
+        def hands(anim, **a):
+            p = ns["default_pose"]()
+            ns["seated"](p, 1.0, 2.0, {"anim": anim, "a": {"_seat": 0.53, **a}}, 0.8)
+            ns["secondary"](p, 3.0, 0.7)
+            return tuple(round(p[k + s], 6) for s in "LR" for k in ("arm", "raise", "elbow"))
+        rest = tuple(v for _ in "LR" for v in (ns["DESK_ARMS"][0], ns["DESK_ARMS"][1], ns["DESK_ARMS"][3]))
+        self.assertEqual(hands("idle", _desk=True), rest)
+        self.assertNotEqual(hands("idle"), tuple(v for _ in "LR" for v in (ns["SEAT_ARMS"][0], ns["SEAT_ARMS"][1], ns["SEAT_ARMS"][3])))  # a sofa: talking hands as before
+
 
 class Furniture(unittest.TestCase):
     def poses(self, seat):
