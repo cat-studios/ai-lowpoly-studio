@@ -244,23 +244,31 @@ def card_of(ep, shot):
     values = _values(said, nums) if nums else []
     if not values:
         return None, "its number isn't said in the line or isn't in the source"
-    unit = f.get("unit") if isinstance(f.get("unit"), str) and f["unit"].strip() and PLAIN.fullmatch(f["unit"]) \
-        and visuals._unit_ok(f["unit"], nums[0], said) else ""
     english = (ep.get("language") or "en") == "en"
+    unit = f.get("unit").strip() if isinstance(f.get("unit"), str) and f["unit"].strip() and PLAIN.fullmatch(f["unit"]) \
+        and visuals._unit_ok(f["unit"], nums[0], said) else ""
+    if not english and re.search(r"[A-Za-z]", unit):      # an English word on a card in another language: only symbols
+        unit = ""
     means = _copied(f.get("means"), said, text, title, (1, MEANS_WORDS)) if english else ""
-    return {"values": values, "unit": unit.strip(), "means": means, "source": site(src)}, ""
+    return {"values": values, "unit": unit, "means": means, "source": site(src)}, ""
 
 
 # ---- sub-part D: on screen. Fixed bands (shares of the height), drawn at render size like the captions ----
 
 DESK_CHIN = 0.45                                     # a card only on shots whose chin is above this (the card's top: 0.47)
 TICKER_SPEED = 0.08                                  # widths a second
-CARD_MIN = 1.2                                       # seconds
+CARD_MIN = 1.2                                       # seconds; CARD_CUT when the next line's picture cuts it short
+CARD_CUT = 0.8
+MIN_TEXT = 0.032                                     # no Desk text smaller (shares of the height): readable on a phone
+LABEL_SIZE = 0.042                                   # (the small caption styles' floor); too wide = her name, else none
+VALUE_SIZE, VALUE_MIN = 0.075, 0.05                  # two numbers too wide for VALUE_MIN: the first one alone
 CARD_COLOUR, NUMBER_COLOUR, GREY = "#101018", "#ffd05a", "#a0a0b0"
-BOX_ALPHA = "&H33&"                                  # the dark boxes: 80 % opaque
-BAND = {"label": (0.035, 0.07), "card": (0.47, 0.62), "captions": (0.645, 0.75), "ticker": (0.855, 0.9)}
+CARD_ALPHA, STRIP_ALPHA = "&H00&", "&H33&"           # the card is solid (her arms showed through), the ticker strip 80 %
+BAND = {"label": (0.025, 0.08), "card": (0.47, 0.635), "captions": (0.645, 0.75), "ticker": (0.853, 0.9)}
+ROWS = (0.012, 0.088, 0.127)                         # the card's rows: number, meaning, source (from its top)
 MARK = {"bottom": (0.94, 0.975), "top": (0.025, 0.06), "under-captions": (0.76, 0.795)}   # run_episode's Mark style
-LABEL_LOW = (0.075, 0.11)                            # under a watermark in a top corner
+LABEL_LOW = (0.07, 0.125)                            # under a watermark in a top corner
+BIG = ("visual", "visual_on", "cutaway", "monitor", "phone", "desk", "show")       # one big thing at a time
 
 
 def bands(res, brand):
@@ -284,15 +292,17 @@ def _col(hexs):
     return f"&H00{h[4:6]}{h[2:4]}{h[0:2]}&".upper()
 
 
-def _fit(text, size, width, H):
-    """A font size (pixels) for one row of text: `size` of the height, smaller when it's wider than `width` pixels."""
-    return max(4, min(round(H * size), int(width / (0.68 * max(1, len(text))))))
+def _fit(text, size, width, H, least=MIN_TEXT):
+    """A font size (pixels) for one row of text: `size` of the height, smaller when it's wider than `width` pixels;
+    0 when it would have to go under `least` of the height (then it isn't drawn)."""
+    fs = min(round(H * size), int(width / (0.68 * max(1, len(text)))))
+    return fs if fs >= max(4, round(H * least)) else 0
 
 
-def _box(layer, a, b, x, y, w, h, fade=""):
+def _box(layer, a, b, x, y, w, h, alpha, fade=""):
     import overlays
     return (f"Dialogue: {layer},{overlays._t(a)},{overlays._t(b)},Hud,,0,0,0,,{{\\an7\\pos({x},{y})\\p1\\bord0\\shad0"
-            f"\\c{_col(CARD_COLOUR)}\\1a{BOX_ALPHA}{fade}}}{overlays._rect(w, h)}")
+            f"\\c{_col(CARD_COLOUR)}\\1a{alpha}{fade}}}{overlays._rect(w, h)}")
 
 
 def _number_at(shot):
@@ -309,11 +319,29 @@ def _number_at(shot):
     return float(shot.get("talk") or 0) * (words[k].start() / max(1, len(line)) if words else 0)
 
 
+def _label(label, W, H):
+    """(text, font size) of her label: "<NAME> NEWS", her name alone when that's too wide, ("", 0) when even that is."""
+    for text in (label, label.rsplit(" NEWS", 1)[0] if label.endswith(" NEWS") else ""):
+        fs = _fit(text, LABEL_SIZE, W * 0.9, H, LABEL_SIZE)
+        if text and fs:
+            return text, fs
+    return "", 0
+
+
+def _gaps(a, b, busy):
+    """The parts of (a, b) outside the busy spans."""
+    out = [(a, b)]
+    for x, y in busy:
+        out = [p for s, e in out for p in ((s, min(e, x)), (max(s, y), e)) if p[1] - p[0] > 0.05]
+    return out
+
+
 def ass_lines(ep, shots, timing, res, brand, span, chins, lead=0.0):
     """The Desk's own ASS events -> (lines, report). span = (from, to) seconds: after the title card, before the end card.
     chins[k] = the lowest chin on shot k (shares of the height; 1.0 = not known: no card). report = {"cards": {shot:
     "shown" or why not}, "ticker": drawn?} for the check (review.desk_issues)."""
     import overlays
+    import phone
     W, H = res
     fps, (t_from, t_to) = timing["fps"], span
     news = ep.get("desk_news") if isinstance(ep.get("desk_news"), dict) else {}
@@ -323,11 +351,12 @@ def ass_lines(ep, shots, timing, res, brand, span, chins, lead=0.0):
     if t_to - t_from < 0.5:
         return out, report
     a, b = overlays._t(t_from), overlays._t(t_to)
-    label = news.get("label") if isinstance(news.get("label"), str) else ""
-    if label.strip() and PLAIN.fullmatch(label):
-        fs = _fit(label, 0.03, W * 0.6, H)
-        out.append(f"Dialogue: 30,{a},{b},Tag,,0,0,0,,{{\\an7\\pos({round(W * 0.04)},{round(H * band['label'][0]) + 2})\\fs{fs}"
-                   f"\\3c{_col(CARD_COLOUR)}\\q2}}{_esc(label.strip().upper())}")
+    label = news.get("label").strip().upper() if isinstance(news.get("label"), str) else ""
+    text, fs = _label(label, W, H) if label and PLAIN.fullmatch(label) else ("", 0)
+    banners = [(t, t + phone.BANNER_S) for t, _ in phone.text_times(shots, timing["shots"], fps)]   # her texts drop in there
+    for x, y in _gaps(t_from, t_to, banners) if text else ():
+        out.append(f"Dialogue: 30,{overlays._t(x)},{overlays._t(y)},Tag,,0,0,0,,{{\\an7\\pos({round(W * 0.04)},"
+                   f"{round(H * band['label'][0]) + 2})\\fs{fs}\\3c{_col(CARD_COLOUR)}\\q2}}{_esc(text)}")
     for k, s in enumerate(shots):                    # the fact cards
         if not isinstance(s.get("fact"), dict):
             continue
@@ -336,15 +365,18 @@ def ass_lines(ep, shots, timing, res, brand, span, chins, lead=0.0):
         while g is not None and last + 1 < len(shots) and shots[last + 1].get("beat_group") == g:
             last += 1
         if card:
-            tm = timing["shots"][k]
-            t0 = max(t_from, (tm["f0"] - 1) / fps + float(s.get("lead", lead)) + _number_at(s))
-            t1 = min(t_to, max((timing["shots"][last]["f0"] - 1 + timing["shots"][last]["n"]) / fps, t0 + CARD_MIN))
-            on = [j for j in range(k, len(shots)) if (timing["shots"][j]["f0"] - 1) / fps < t1]
-            if any(shots[j].get(x) for j in on for x in ("visual", "visual_on", "cutaway", "monitor", "phone", "desk", "show")):
+            start = lambda j: (timing["shots"][j]["f0"] - 1) / fps                       # noqa: E731
+            t0 = max(t_from, start(k) + float(s.get("lead", lead)) + _number_at(s))
+            nxt = next((j for j in range(last + 1, len(shots)) if any(shots[j].get(x) for x in BIG)), None)
+            cut = t_to if nxt is None else min(t_to, start(nxt) + float((shots[nxt].get("visual_on") or {}).get(
+                "t0", shots[nxt].get("lead", lead))))                    # the next big thing comes: the card goes
+            t1 = min(cut, max(start(last) + timing["shots"][last]["n"] / fps, t0 + CARD_MIN))
+            on = [j for j in range(k, len(shots)) if start(j) < t1]
+            if any(shots[j].get(x) for j in range(k, last + 1) for x in BIG):
                 card, why = None, "a picture or another big thing shares its line"
             elif max(chins[j] for j in on) > DESK_CHIN:
                 card, why = None, "no room above her chin"
-            elif t1 - t0 < CARD_MIN:
+            elif t1 - t0 < (CARD_CUT if t1 >= cut - 1e-6 and nxt is not None else CARD_MIN):
                 card, why = None, "too little time before the end"
         report["cards"][str(k)] = "shown" if card else why
         if not card:
@@ -352,24 +384,29 @@ def ass_lines(ep, shots, timing, res, brand, span, chins, lead=0.0):
             continue
         ta, tb, fade = overlays._t(t0), overlays._t(t1), "\\fad(120,120)"
         top, bot = (round(H * v) for v in band["card"][:2])
-        out.append(_box(31, t0, t1, round(W * 0.08), top, round(W * 0.84), bot - top, fade))
-        sep = "" if card["unit"] in ("%",) else " "
-        big = " / ".join(card["values"]) + (sep + card["unit"].upper() if card["unit"] else "")
-        rows = [(big, 0.075, NUMBER_COLOUR, 0.01), (card["means"], 0.034, "#ffffff", 0.085),
-                ("SOURCE: " + card["source"].upper() if card["source"] else "", 0.024, GREY, 0.122)]
-        for text, size, colour, dy in rows:
-            if text:
-                fs = _fit(text, size, W * 0.78, H)
+        out.append(_box(31, t0, t1, round(W * 0.08), top, round(W * 0.84), bot - top, CARD_ALPHA, fade))
+        tail = ("" if card["unit"] in ("%",) else " ") + card["unit"].upper() if card["unit"] else ""
+        big = next(((v, f) for v in (" / ".join(card["values"]) + tail, card["values"][0] + tail)
+                    for f in [_fit(v, VALUE_SIZE, W * 0.78, H, VALUE_MIN)] if f), (card["values"][0] + tail, 0))
+        site_ = card["source"].upper()
+        where = next(((v, f) for v in ("SOURCE: " + site_, site_) if site_ for f in [_fit(v, MIN_TEXT, W * 0.78, H)] if f),
+                     ("", 0))
+        rows = [(*big, NUMBER_COLOUR), (card["means"], _fit(card["means"], 0.034, W * 0.78, H), "#ffffff"),
+                (*where, GREY)]
+        if not big[1]:                               # (a single number always fits: the floor is just a guard)
+            rows[0] = (big[0], _fit(big[0], VALUE_SIZE, W * 0.78, H, 0), NUMBER_COLOUR)
+        for (text, fs, colour), dy in zip(rows, ROWS):
+            if text and fs:
                 out.append(f"Dialogue: 32,{ta},{tb},Hud,,0,0,0,,{{\\an8\\pos({W // 2},{top + round(H * dy)})\\fs{fs}"
                            f"\\c{_col(colour)}\\bord0\\shad0\\q2{fade}}}{_esc(text)}")
     phrases = [p.strip() for p in news.get("ticker") or [] if isinstance(p, str) and p.strip() and PLAIN.fullmatch(p)]
     if phrases and english:                          # the ticker, right to left all the video long
         top, bot = (round(H * v) for v in band["ticker"][:2])
-        fs = max(4, round(H * 0.028))
+        fs = max(4, round(H * MIN_TEXT))
         unit = "  /  ".join(phrases).upper() + "  /  "
         dist = TICKER_SPEED * W * (t_to - t_from)
         reps = int((dist + W) / (0.68 * fs * len(unit))) + 2
-        out.append(_box(28, t_from, t_to, 0, top, W, bot - top))
+        out.append(_box(28, t_from, t_to, 0, top, W, bot - top, STRIP_ALPHA))
         out.append(f"Dialogue: 29,{a},{b},Hud,,0,0,0,,{{\\an4\\q2\\move({W},{(top + bot) // 2},{round(W - dist)},"
                    f"{(top + bot) // 2})\\fs{fs}\\bord0\\shad0}}{_esc(unit * reps)}")
         report["ticker"] = True

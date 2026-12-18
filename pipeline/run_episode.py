@@ -1631,8 +1631,11 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
             low = round(res[1] * 0.15) if shot.get("camera") in CLOSE_CAPTION_CAMS and not desk_on else 0
         if cap["mode"] == "line":
             end = min(shot_end, start + shot["talk"] + 0.4)
-            lines.append(f"Dialogue: 0,{ass_time(start)},{ass_time(end)},Caption,,0,0,{low},,"
-                         f"{fx}{' '.join(w for w in cw(shot['line']) if w)}")
+            text = ' '.join(w for w in cw(shot['line']) if w)
+            if desk_on:                # one row, smaller if need be: a second one would go up into the fact card
+                fs = min(round(res[1] * cap["size"]), int(res[0] * 0.92 / (0.68 * max(1, len(text)))))
+                text = f"{{\\q2\\fs{max(4, fs)}}}{text}"
+            lines.append(f"Dialogue: 0,{ass_time(start)},{ass_time(end)},Caption,,0,0,{low},,{fx}{text}")
             continue
         # a few words at a time (cap "group"), each word in the next colour of cap "cycle", timed by word length
         words = cw(shot["line"])

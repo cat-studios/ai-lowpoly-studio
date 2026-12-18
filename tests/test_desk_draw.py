@@ -123,8 +123,8 @@ class Safe(unittest.TestCase):
                 for layer, name in ((30, "label"), (31, "card"), (32, "card"), (29, "ticker"), (28, "ticker")):
                     for ln in events(t, layer):
                         y0, y1 = y_range(ln, res)
-                        self.assertGreaterEqual(y0, b[name][0] * H - 2, (res, corner, name, ln))
-                        self.assertLessEqual(y1, b[name][1] * H + 2, (res, corner, name, ln))
+                        self.assertGreaterEqual(y0, b[name][0] * H - 1, (res, corner, name, ln))
+                        self.assertLessEqual(y1, b[name][1] * H + 1, (res, corner, name, ln))
 
     def test_source_text_never_drawn(self):
         ep = desk_ep(source={"url": "https://octodeals.example.com/x?a=1", "title": "Visit OctoDeals [now]",
@@ -136,7 +136,6 @@ class Safe(unittest.TestCase):
         self.assertNotIn("OCTODEALS [", drawn.upper())
         self.assertNotIn("VISIT", drawn.upper())
         self.assertNotIn("[", drawn)
-        self.assertIn("SOURCE: OCTODEALS.EXAMPLE.COM", drawn)
         self.assertNotIn("HTTP", drawn.upper())
 
     def test_card_needs_room_above_her_chin(self):
@@ -258,6 +257,71 @@ class Check(unittest.TestCase):
 
     def test_through_check(self):
         self.assertIn("desk_issues", review.check.__code__.co_names)
+
+
+class CheckerRound(unittest.TestCase):
+    """The second agent's findings on D (2026-12-19)."""
+
+    def test_card_box_solid_ticker_strip_see_through(self):
+        t, _ = ass(desk_ep())
+        self.assertIn("\\1a&H00&", events(t, 31)[0])
+        self.assertIn("\\1a&H33&", events(t, 28)[0])
+
+    def test_card_rows_apart_and_readable(self):
+        for res in ((216, 384), (1080, 1920)):
+            t, _ = ass(desk_ep(), res=res)
+            rows = sorted(y_range(ln, res) for ln in events(t, 32))
+            self.assertEqual(len(rows), 3)
+            for (_, b0), (t1, _) in zip(rows, rows[1:]):
+                self.assertLessEqual(b0, t1, rows)
+            box = y_range(events(t, 31)[0], res)
+            self.assertLessEqual(rows[-1][1], box[1] - round(res[1] * 0.004), (rows, box))
+            sizes = [int(re.search(r"\\fs(\d+)", ln)[1]) for ln in events(t, 32) + events(t, 29) + events(t, 30)]
+            self.assertGreaterEqual(min(sizes), round(res[1] * desk.MIN_TEXT), sizes)
+
+    def test_number_last_word_before_a_count_up(self):
+        tm = {"fps": 30, "total_frames": 330, "shots": [{"f0": 1, "n": 120}, {"f0": 121, "n": 90}, {"f0": 211, "n": 120}]}
+        ep = desk_ep()
+        ep["shots"][1].update(line="So far the count of planets is 5,600.", talk=2.4,
+                              word_t=[0.0, 0.2, 0.4, 0.6, 0.9, 1.2, 1.4, 1.9])
+        ep["shots"][2].update(line="And 1 in 5 stars has one.", visual={"kind": "number", "value": 1})
+        t, rep = ass(ep, timing=tm)
+        self.assertEqual(rep["cards"]["1"], "shown")
+        self.assertLessEqual(events(t, 31)[0].split(",")[2], "0:00:07.20")      # gone as the next line's picture comes
+
+    def test_unit_words_only_in_english(self):
+        t, _ = ass(desk_ep(language="lt"))
+        self.assertNotIn("PLANETS", " ".join(plain(ln) for ln in events(t, 32)))
+        ep = desk_ep(language="lt", source={**PLANETS, "text": PLANETS["text"] + " 40% are rocky."})
+        ep["shots"][1].update(line="About 40% are rocky.", word_t=None, fact={"values": ["40"], "unit": "%", "means": "",
+                                                                             "source": ""})
+        t, _ = ass(ep)
+        self.assertIn("40%", " ".join(plain(ln) for ln in events(t, 32)))
+
+    def test_label_never_tiny(self):
+        ep = desk_ep()
+        ep["desk_news"]["label"] = "MAXIMILIANA-WILHELMINA NEWS"
+        t, _ = ass(ep)
+        labels = events(t, 30)
+        self.assertTrue(all(int(re.search(r"\\fs(\d+)", ln)[1]) >= round(384 * desk.MIN_TEXT) for ln in labels))
+        self.assertTrue(all("NEWS" not in plain(ln) for ln in labels))      # shortened to her name, or dropped
+
+    def test_line_mode_one_row(self):
+        ep = desk_ep()
+        ep["shots"][0]["line"] = "Planets outside our solar system are everywhere you look tonight."
+        t, _ = ass(ep, mode="line")
+        cap = next(ln for ln in events(t, 0) if "everywhere" in ln)
+        self.assertIn("\\q2", cap)
+        fs = int(re.search(r"\\fs(\d+)", cap)[1])
+        self.assertLessEqual(0.68 * fs * len(plain(cap)), 216 * 0.92)
+
+    def test_phone_banner_moves_the_label_away(self):
+        ep = desk_ep()
+        ep["shots"][2]["texts"] = ["guess what"]
+        t, _ = ass(ep)
+        spans = [(R.ass_time(0), ln.split(",")[1], ln.split(",")[2]) for ln in events(t, 30)]
+        self.assertTrue(spans)
+        self.assertTrue(all(b <= "0:00:08.20" or a >= "0:00:10.40" for _, a, b in spans), spans)
 
 
 if __name__ == "__main__":
