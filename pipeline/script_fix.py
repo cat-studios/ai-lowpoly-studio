@@ -157,9 +157,10 @@ def _directions(url, model, lines, character, log):
 
 
 def improve(url, model, title, lines, note, character, others=None, tone="", log=print, chain=True, temperature=0.7,
-            source=""):
+            source="", bare=()):
     """The whole script rewritten with the note. chain=False: a list kind, its entries don't follow from each other.
-    source: the text the script was written from; the new one says only what is in it (grounded.fix)."""
+    source: the text the script was written from; the new one says only what is in it (grounded.fix).
+    bare: more bare bracket words it may keep (a method fake-out's "walk_off")."""
     lines, others = [ln.strip() for ln in lines if ln.strip()], others or []
     keyword = [lines.pop()] if lines and KEYWORD_LINE.match(lines[-1]) else []
     if not lines:
@@ -190,7 +191,7 @@ def improve(url, model, title, lines, note, character, others=None, tone="", log
                if others else "")
             + grounded.note(grounded.Picked(source), "")
             + "The script:\n" + "\n".join(shown) + f"\n\nWhat's wrong with it:\n{note}\n\nThe fixed script:")
-    out, _ = LW._draft(url, model, system, user, temperature, len(lines) + 2, others, character)
+    out, _ = LW._draft(url, model, system, user, temperature, len(lines) + 2, others, character, bare)
     while out and keyword and KEYWORD_LINE.match(out[-1]):      # its own copy of the keyword line
         out.pop()
     if len(out) < len(lines) * 0.6:

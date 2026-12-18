@@ -22,10 +22,12 @@ SHAPE_RULES = {
                 "she breaks it and teases the viewer. Optional: [walk_off] at the start of the line before the last - she walks off, comes back and "
                 "something goes wrong; the last line covers it up."),
 }
-# a count at the start of the title: "Top 5 ...", "7 signs ...", "The 3 worst ..." (not "100 years of", "3 am thoughts")
-COUNT = r"(?:[2-9]|1[0-9]|20|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)"
-LIST_RX = re.compile(rf"(?i)^\s*(?:the\s+)?(?:top\s+{COUNT}\b|{COUNT}\s+(?!(?:%|percent|years?|days?|hours?|minutes?|seconds?|"
-                     rf"am|pm|o'?clock|times|a\.?m|p\.?m)\b)[a-z])")
+# a list title: "Top 25 snacks", "7 signs your cat ...", "The 3 worst places to nap" - a count and a list word; a number
+# in a name ("12 Angry Men", "3 Body Problem", "Three Little Pigs retold") is the AI's to judge
+COUNT = r"(?:\d{1,3}|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty)"
+LIST_NOUN = (r"(?:signs?|reasons?|things?|ways?|facts?|tips?|tricks?|hacks?|mistakes?|myths?|habits?|places?|rules?|secrets?|"
+             r"lies|types?|kinds?|times|questions?|ideas?|steps?|lessons?|excuses?|red flags?|snacks?|foods?|games?|words?)")
+LIST_RX = re.compile(rf"(?i)^\s*(?:the\s+)?(?:top\s+{COUNT}\b|{COUNT}\s+(?:[a-z'-]+\s+){{0,2}}?{LIST_NOUN}\b)")
 PICK = ("You choose how a short vertical video tells its title. Reply with JSON only: {\"shape\": one of \"story\" (a small "
         "story that happens to her), \"explainer\" (a real question answered: claim, what we know, the catch, the verdict), "
         "\"list\" (numbered entries), \"fakeout\" (a sweet or serious start she breaks to tease the viewer)}.")
@@ -102,11 +104,6 @@ def cap_places(lines, most):
         seen.append(i)
         return len(seen) <= most
     return _parts(lines, keep)
-
-
-def drop_word(lines, word):
-    """A bare bracket word out of every line ("[walk_off, sad]" -> "[sad]")."""
-    return _parts(lines, lambda i, p: p.lower() != word)
 
 
 def one_status(lines):

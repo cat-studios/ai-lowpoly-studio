@@ -36,6 +36,12 @@ def given_source(src):
             "title": " ".join(src.get("title", "").split())[:200], "text": text} if text else None
 
 
+def method_drops(b):
+    """A method story, chat or fake-out isn't rewritten from the idea's page (only from one the user gave)."""
+    import factcheck
+    return bool(b.get("source_idea")) and b.get("template") == "method" and b.get("shape") not in factcheck.METHOD_SHAPES
+
+
 MAX_CHECK = 500_000                             # characters: a source is at most 20,000, a script a few hundred words
 
 
@@ -107,6 +113,9 @@ def direct_script(b, policy, simple):
     while b.get("brainrot") and len(res["shots"]) > MAX_BRAINROT_SHOTS and 0 < pace.get("beat_words", 0) < 4:
         pace["beat_words"] += 1
         res = run_direct()
+    if b.get("template") != "method":           # (a method fake-out's walk-off; other kinds never had one)
+        for sh in res["shots"]:
+            sh.pop("walk_off", None)
     res["set"] = b.get("set", "cafe")
     res["co_stars"] = co
     mains = {re.sub(r"[^a-z0-9]+", "_", n).strip("_") for n in speakers}
@@ -138,7 +147,8 @@ def handle(h, method, parts):
             lines = script_fix.improve(o["url"], model, b.get("title") or "", str(b.get("script") or "").splitlines(),
                                        b.get("note"), char, others, templates.get(b.get("template"))["tone"],
                                        chain=bool(templates.wants_game(b.get("template"))), temperature=o["temperature"],
-                                       source=(given_source(b.get("source")) or {}).get("text", ""))
+                                       source=(None if method_drops(b) else given_source(b.get("source")) or {}).get("text", ""),
+                                       bare=("walk_off",) if b.get("template") == "method" and b.get("shape") == "fakeout" else ())
             return h.send_json({"lines": lines, "script": "\n".join(lines)})
         if arg == "source":               # a link or pasted text -> what the script is written from
             try:
@@ -185,7 +195,8 @@ def handle(h, method, parts):
                                         kind=b.get("template") or "",
                                         drafts=int((cfg.get("story") or {}).get("drafts", 4)), report=verdict,
                                         source=given_source(b.get("source")),
-                                        sentences=(b.get("caption_style") or (cfg.get("captions") or {}).get("style")) == "build")
+                                        sentences=(b.get("caption_style") or (cfg.get("captions") or {}).get("style")) == "build",
+                                        source_idea=bool(b.get("source_idea")))
             import igreply
             cta = igreply.resolve_cta(b.get("cta"), b.get("title") or "")
             if cta:                       # the keyword ending ("Comment VOLCANO and I'll send you the wallpaper!")

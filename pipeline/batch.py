@@ -261,6 +261,7 @@ def main(spec_path):
             "model": model, "lines": random.randint(lo, hi), "tone": rnd["tone"] if rnd else "", "co_stars": co,
             "template": tpl_id, "regulars": regs, "extra": extra.strip(),
             "source": given,
+            "source_idea": bool(given and (given.get("idea") or given.get("how") == "found")),     # (a method story: not from it)
             "brainrot": br_on,                       # the server picks the words from the bank
             "cta": "auto"})                          # a comment keyword when Settings -> 📸 Instagram says so
         src = r.get("source")                        # what it was really written from; another one than given = found by the writer
