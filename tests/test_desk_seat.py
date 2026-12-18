@@ -281,7 +281,7 @@ class DeskHands(unittest.TestCase):
     """Hands go over the desk top, never through it, and never jump there."""
 
     def setUp(self):
-        self.ns = blender({"desk_hands", "ARM_LEN", "DESK_REACH", "DESK_DROP", "DESK_STEP"}, FPS=30)
+        self.ns = blender({"desk_hands", "ARM_LEN", "DESK_REACH", "DESK_DROP", "DESK_STEP", "HAND_LEN"}, FPS=30)
 
     def pose(self, arm, elbow, raise_=0.1):
         return {f"{c}{s}": v for s in "LR" for c, v in (("arm", arm), ("elbow", elbow), ("raise", raise_), ("rot", 0.2))}
@@ -297,20 +297,21 @@ class DeskHands(unittest.TestCase):
     def inside(self, a, e):
         ns = self.ns
         a = -a
-        return (ns["ARM_LEN"] * (math.sin(a) + math.sin(a + e)) > ns["DESK_REACH"] + 1e-6
-                and ns["ARM_LEN"] * (math.cos(a) + math.cos(a + e)) > ns["DESK_DROP"] + 1e-6)
+        k, k2 = ns["ARM_LEN"], ns["ARM_LEN"] + ns["HAND_LEN"]       # fingertips count
+        return (k * math.sin(a) + k2 * math.sin(a + e) > ns["DESK_REACH"] + 1e-6
+                and k * math.cos(a) + k2 * math.cos(a + e) > ns["DESK_DROP"] + 1e-6)
 
     def test_hardly_ever_inside(self):
         for e in (0.3, 0.9):                                           # into it from behind, from above
             out = self.run_sweep([-0.2 - k * 0.02 for k in range(60)] + [-1.4] * 10, e)
-            self.assertLessEqual(sum(self.inside(a, e_) for a, e_ in out), 3, e)
+            self.assertLessEqual(sum(self.inside(a, e_) for a, e_ in out), 6, e)    # (while the push catches up)
             self.assertFalse(self.inside(*out[-1]))
 
     def test_no_pops(self):
         arms = [-0.2 - k * 0.02 for k in range(60)] + [-1.4 + k * 0.02 for k in range(60)]
         out = self.run_sweep(arms)
         for (a0, e0), (a1, e1) in zip(out, out[1:]):
-            self.assertLess(max(abs(a1 - a0), abs(e1 - e0)), 0.02 + 3.0 / 30 + 1e-6)
+            self.assertLess(max(abs(a1 - a0), abs(e1 - e0)), 0.02 + self.ns["DESK_STEP"] / 30 + 1e-6)
 
     def test_raised_arms_left_alone(self):
         for r in (1.6, 2.25):                                          # out to the side, a pat on someone's head
