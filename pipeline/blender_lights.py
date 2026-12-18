@@ -73,7 +73,7 @@ def build(B):
     shots, info = B.SHOTS, B.shot_info
     cur = current_lights(shots, B.LIGHT_KEYS)
     lights = practicals(B.EP.get("set_recipe"))
-    used = [k for k in lights if k in cur]
+    used = [k for k in lights if k in cur or k == "stage" and getattr(B, "VOID_F", None)]   # (the Void: blender_void keys it)
     if not used:
         return
     track = sorted(B.char_loc.items())

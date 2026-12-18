@@ -346,6 +346,7 @@ elif EP.get("set_recipe"):            # generated set (sets/<id>.json), embedded
     blender_rooms.build(types.SimpleNamespace(bpy=bpy, EP=EP, empty=empty, scene=scene))
 else:
     raise SystemExit(f"Unknown set '{EP.get('set')}'. Built-in: {', '.join(SETS)}; generated sets live in sets/")
+SET_OBJS = [o.name for o in scene.objects]     # the place, as built: the Void hides it (blender_void)
 
 
 # --------------------------------------------------------------------------- character
@@ -5036,6 +5037,9 @@ def way_at(way, u):
     return way[-1]
 
 
+WALK_OFF = {}         # a fake-out's walk off (blender_void.walk_acts): "home" = where she stood, "ok" = she could go
+
+
 def build_track(who, start_pos):
     """One character's segments for every shot. The speaker plays the shot's actions (and talks); the others
     idle - or play the shot's "listen" anim - and are turned towards the speaker by fix_faces()."""
@@ -5096,6 +5100,9 @@ def build_track(who, start_pos):
                 acts = [{"anim": "run_to" if way_len(way) / (took - ENTER_TURN) > 2.2 else "walk_to", "to": [pos.x, pos.y],
                          "duration": took, "_in": True}] + acts
                 pos = Vector((*way[0], 0.0))
+        if who == PRIMARY and speaks and (shot.get("walk_off") or shot.get("walk_in")) and not shot.get("cutaway"):
+            import blender_void          # a method fake-out: out of the frame and back
+            acts = blender_void.walk_acts(types.SimpleNamespace(**globals()), shot, acts, pos)
         fixed = sum(a.get("duration", 0) for a in acts)
         free = [a for a in acts if "duration" not in a]
         each = max(0.4, (want - fixed) / len(free)) if free else 0.0
@@ -5552,8 +5559,8 @@ for who, tr in TRACKS.items():
                 R.write(p, fr)
             else:
                 write_pose(R, p, fr)
-            if HAS_CUTAWAY or any(entrance(x, who) for x in SHOTS):
-                gone = _is_cutaway(shot) or s.get("_away")
+            if HAS_CUTAWAY or WALK_OFF.get("ok") or any(entrance(x, who) for x in SHOTS):
+                gone = _is_cutaway(shot) or s.get("_away") or (shot.get("empty") and WALK_OFF.get("ok") and who == PRIMARY)
                 R.root.scale = (1e-4,) * 3 if gone else (1.0, 1.0, 1.0)
                 R.root.keyframe_insert("scale", frame=fr)
                 if gone:
@@ -5567,6 +5574,9 @@ for who, tr in TRACKS.items():
             if "fall" in p:
                 tr.setdefault("fall", {})[fr] = p["fall"]
 char_loc = TRACKS[PRIMARY]["loc"]
+import blender_void  # noqa: E402  (the Void: the frame the place goes on a fake-out's turn word, None = never)
+VOID_F = blender_void.void_frame(SHOTS, shot_info, FPS)
+FX_FROM = {blender_void.SPECKS: VOID_F} if VOID_F else {}
 
 
 # --------------------------------------------------------------------------- sets with no ground
@@ -5881,6 +5891,10 @@ for si, shot in enumerate(SHOTS):
         center.z = 0.0                       # (pov_up below does it)
     aim_obj = (srig.aim_head if aim == "head" else
                getattr(srig, "aim_chest", None) or srig.aim_head if aim == "chest" else srig.aim_body)
+    if WALK_OFF.get("home") is not None and (shot.get("walk_off") or shot.get("empty") or shot.get("walk_in")) \
+            and not _is_cutaway(shot):           # her walk off, the empty stage, her way back: where she stood, held
+        center = Vector((WALK_OFF["home"].x, WALK_OFF["home"].y, 0.0))
+        aim_obj = empty(f"home{si}", None, (center.x, center.y, 0.9))
     on_stage = [t_ for t_ in TRACKS.values() if t_["loc"][f0].z > -10]      # (a co-star who comes on later isn't)
     came = [p for (w, k), p in ENTER_SPOT.items() if k == si]
     arrives = bool(came) and name in ENTER_CAMS
@@ -6255,6 +6269,8 @@ _sun = bpy.data.objects.get("sun")
 _lk = [(shot_info[si]["f0"], None if LIGHT_KEYS[s["light"]] is None else
         (*LIGHT_KEYS[s["light"]], SKY_TOP.get(s["light"], LIGHT_KEYS[s["light"]][3])))
        for si, s in enumerate(SHOTS) if s.get("light") in LIGHT_KEYS]
+if VOID_F:                            # the Void: the stage light from its word on (the shots after it are "stage" too)
+    _lk = sorted(_lk + [(VOID_F, (*LIGHT_KEYS["stage"], LIGHT_KEYS["stage"][3]))], key=lambda x: x[0])
 if _sun is not None and _lk and "WORLD_NODES" in globals():
     _ld = _sun.data
     _amb, _lo, _hi = WORLD_NODES
@@ -6351,6 +6367,8 @@ if EP.get("soft_light"):
             setattr(scene.eevee, _k, _v)
         except Exception:
             pass
+
+blender_void.apply(_types.SimpleNamespace(**globals()))     # the Void: the place gone, the spotlight (last: it keys over the others)
 
 # --------------------------------------------------------------------------- render settings
 r = scene.render
