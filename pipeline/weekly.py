@@ -47,11 +47,13 @@ def due(plan, st, now=None):
 PREFER_SOURCES = ("reddit",)      # idea sources used before the others (pick, ideas.fresh)
 
 
-def pick(db, n, recent=(), kinds=None, used=(), rng=random):
+def pick(db, n, recent=(), kinds=None, used=(), rng=random, stagings=None):
     """n batch items: your own and starred ideas first (your kind stays; an idea's own only when it fits best), then the
     kind made least lately (recent: kinds, newest first) and an unused idea that suits THAT kind - Reddit's before the rest
     (far more unique ideas, the user, 2026-12-07), newest first - or, when none does, a topic of the kind's own. Topic first
-    left the light kinds out: the news is rarely about a sofa (2026-12-16). used: autopick.used_topics()."""
+    left the light kinds out: the news is rarely about a sofa (2026-12-16). used: autopick.used_topics().
+    Once you approved enough method videos, every second one is a method video (autopick.wants_method) on the newest
+    idea, asking for the staging used least lately (stagings: autopick.recent_stagings(), read when first needed)."""
     import autopick
     import randomvid
     import templates
@@ -73,11 +75,17 @@ def pick(db, n, recent=(), kinds=None, used=(), rng=random):
         if it.get("starred") or autopick.by_hand(it):
             left.pop(0)
             kind = autopick.pick_kind([k for k in fits if k in kinds] or fits, recent, rng)
+        elif autopick.wants_method(recent):
+            kind, stagings = "method", autopick.recent_stagings() if stagings is None else list(stagings)
+            it = left.pop(0)[0] if left else {"topic": randomvid.topic_for(kind, [t for k, t in used if k == kind], rng)}
+            it = {**it, "staging": autopick.next_staging(stagings, rng)}
+            stagings.insert(0, it["staging"])
         else:
             kind = autopick.pick_kind(kinds, recent, rng)
             at = next((i for i, (_, f) in enumerate(left) if kind in f), None)
             it = {"topic": randomvid.topic_for(kind, [t for k, t in used if k == kind], rng)} if at is None else left.pop(at)[0]
-        out.append({**{k: it.get(k) for k in ("id", "topic", "angle", "titles", "trend", "starred", "source", "url")}, "template": kind})
+        out.append({**{k: it.get(k) for k in ("id", "topic", "angle", "titles", "trend", "starred", "source", "url")}, "template": kind,
+                    **({"staging": it["staging"]} if kind == "method" else {})})
         recent.insert(0, kind)
     return out
 
@@ -128,7 +136,7 @@ def spec_for(plan, db, base, postiz_on, recent=()):
     items = pick(db, min(10, count * story_editor.CANDIDATES), recent, [k for k in templates.TEMPLATES if k not in alone | templates.INTERNAL],
                  autopick.used_topics())
     for it in items:         # 🌙 auto-make: in a random place, mood and time - before the guests, who may suit the place
-        if not autopick.by_hand(it) and it["template"] not in randomvid.NEEDS_CO_STAR \
+        if not autopick.by_hand(it) and it["template"] not in randomvid.NEEDS_CO_STAR | {"method"} \
                 and random.random() * 100 < float(plan.get("random_chance") or 0):
             it["random"] = randomvid.item()["random"]
     autopick.plan_items(items, regs, guests, plan.get("new_set_chance", 30), co_star_chance=co, co_stars=ids)

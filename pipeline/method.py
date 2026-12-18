@@ -379,8 +379,10 @@ def stage(b, speakers, ollama, policy="reuse", log=print):
     staging = b.get("staging")
     fresh = staging not in READY                     # directed the first time (again: the page keeps its pictures)
     if fresh:
-        voices = {_speaker(ln, names) for ln in lines if _said(ln)}
-        staging = pick_staging(scores, last_staging(), len(voices))
+        voices, last, want = {_speaker(ln, names) for ln in lines if _said(ln)}, last_staging(), b.get("want_staging")
+        # auto-make's even spread (autopick.next_staging): taken when it fits at all, never twice in a row or alone together
+        fits = want in READY and want not in ("together", last) and len(voices) < 2 and scores.get(want, 0) > 0
+        staging = want if fits else pick_staging(scores, last, len(voices))
     set_id = b.get("set")
     if not set_id or set_id == "auto":
         sets = catalog.all_sets()
@@ -624,8 +626,8 @@ def since(path=None):
 
 
 def ready(path=None):
-    """Enough method videos approved for auto-make to use the method."""
-    return len(approved(path)) >= READY_AFTER
+    """Enough method videos approved for auto-make to use the method (no file yet = none, and auto-make doesn't start one)."""
+    return Path(path or OK_FILE).is_file() and len(approved(path)) >= READY_AFTER
 
 
 def approve(eid, ok, ep, made_at, path=None):
