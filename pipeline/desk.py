@@ -227,7 +227,9 @@ def _act(shots, hers, jobs, the_mood, src_title, text):
         if jobs[k] in ("twist", "question") or s.get("fact") or s.get("visual"):
             continue
         if m % GOSSIP_EVERY == 1 and (s.get("action") or "idle") == "idle":
-            s.update(action="gossip_lean", expression="smug")     # (the director's "neutral" hid the side-eye)
+            s["action"] = "gossip_lean"
+            if s.get("expression") in (None, "", "neutral"):     # (the director's "neutral" hid the side-eye; another face stays)
+                s["expression"] = "smug"
         m += 1
 
 
@@ -255,12 +257,12 @@ def retune(shots, the_mood, title, source):
          (source or {}).get("text") or "")
 
 
-TICKER_TYPED_WORDS = 12
+TICKER_CHARS = 40                                    # a typed phrase: longer ones crowd the strip
 
 
 def typed_ticker(phrases):
     """Ticker phrases typed in the editor, shown as typed (like a picture made by hand): only what the ticker can draw
-    (PLAIN), at most TICKER[1] phrases of TICKER_TYPED_WORDS words; empty ones dropped. Else ValueError."""
+    (PLAIN), at most TICKER[1] phrases of TICKER_CHARS characters; empty ones dropped. Else ValueError."""
     if not isinstance(phrases, list) or len(phrases) > TICKER[1]:
         raise ValueError(f"the ticker takes a list of at most {TICKER[1]} phrases")
     out = []
@@ -270,8 +272,8 @@ def typed_ticker(phrases):
         p = " ".join(p.split())
         if not p:
             continue
-        if not PLAIN.fullmatch(p) or len(p.split()) > TICKER_TYPED_WORDS:
-            raise ValueError(f"\"{p[:40]}\": letters, numbers and , . ' % $ - only, at most {TICKER_TYPED_WORDS} words")
+        if not PLAIN.fullmatch(p) or len(p) > TICKER_CHARS:
+            raise ValueError(f"\"{p[:TICKER_CHARS]}\": letters, numbers and , . ' % $ - only, at most {TICKER_CHARS} characters")
         out.append(p)
     return out
 

@@ -446,6 +446,20 @@ class Editor(unittest.TestCase):
         self.assertEqual(shots, fresh)                                       # = planned gossip in the first place
         self.assertEqual([s["line"] for s in shots], words)
 
+    def test_the_directors_faces_stay(self):
+        _, shots, _ = plan(GOOD)
+        lean = next(k for k, s in enumerate(shots) if s.get("action") == "gossip_lean")
+        other = next(k for k, s in enumerate(shots) if k != lean and not s.get("action"))
+        shots[other]["expression"] = "smug"                                  # the director's own smug, not a lean
+        desk.retune(shots, "calm", "Planets far away", PLANETS)
+        self.assertEqual(shots[other]["expression"], "smug")
+        self.assertNotIn("expression", shots[lean])
+        shots[lean]["expression"] = "happy"
+        desk.retune(shots, "gossip", "Planets far away", PLANETS)
+        self.assertEqual((shots[lean]["action"], shots[lean]["expression"]), ("gossip_lean", "happy"))   # not "neutral" / none
+        desk.retune(shots, "calm", "Planets far away", PLANETS)
+        self.assertEqual(shots[lean]["expression"], "happy")
+
     def test_a_voice_of_your_own_stays(self):
         _, shots, _ = plan({**GOOD, "mood": "calm"})
         shots[0]["voice"] = {"rate": "+5%"}
@@ -462,7 +476,8 @@ class Editor(unittest.TestCase):
         self.assertEqual(desk.typed_ticker(["  Glass   rain on WASP-76b ", "", "5,600 planets"]),
                          ["Glass rain on WASP-76b", "5,600 planets"])
         self.assertEqual(desk.typed_ticker([]), [])
-        for bad in (["see [this]"], ["a <b>"], "a b c", [7], ["x"] * (desk.TICKER[1] + 1), ["word " * 13]):
+        self.assertEqual(desk.typed_ticker(["x" * desk.TICKER_CHARS]), ["x" * desk.TICKER_CHARS])
+        for bad in (["see [this]"], ["a <b>"], "a b c", [7], ["x"] * (desk.TICKER[1] + 1), ["x" * (desk.TICKER_CHARS + 1)]):
             with self.assertRaises(ValueError, msg=bad):
                 desk.typed_ticker(bad)
 

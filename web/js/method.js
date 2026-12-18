@@ -18,23 +18,40 @@ function methodPanel(o) {
   const ep = o.ep;
   let info = null;                                   // GET /api/method[/<id>]
   let serious = { key: null, on: false };            // a Desk video: is its topic serious (calm only)? asked once per title + lines
+  let calmed = false;                                // it turned serious while gossipy: made calm by itself (said in the panel)
   const deskAsk = (more) => api("POST", "/api/method/desk", { shots: mpShots(ep), title: ep.title, source: ep.source || null,
     desk_news: ep.desk_news || {}, ...more });
   const askSerious = () => {
     const key = JSON.stringify([ep.title, ep.shots.map((s) => s.line || "")]);
     if (serious.key === key) return;
     serious = { key, on: false };
-    deskAsk({}).then((r) => { if (serious.key === key) { serious.on = r.serious; paint(); } }, () => {});
+    deskAsk({}).then((r) => {
+      if (serious.key !== key) return;
+      serious.on = r.serious;
+      if (r.serious && (ep.desk_news || {}).mood === "gossip") return calm();
+      paint();
+    }, () => {});
   };
+  const calm = guard(async () => {                   // a serious topic is always told calm: the acting planned again
+    const before = ep.shots.slice(), r = await deskAsk({ mood: "calm" });
+    if (!same(before)) return;
+    o.undoPoint("desk");
+    applyMood(r, before);
+    calmed = true;
+    o.redraw();
+    toast("The topic is serious now, so she tells it calm: full re-render");
+  });
   const deskHtml = (i) => {
     if (ep.staging !== "desk") return "";
     askSerious();
     const n = ep.desk_news || {}, f = ep.shots[i].fact, english = (ep.language || "en") === "en";
     const moods = serious.on ? ["calm"] : ["calm", "gossip"];
     const ticker = (n.ticker || []).filter((p) => typeof p === "string");
+    const paged = !!(ep.source && typeof ep.source.text === "string" && ep.source.text.trim());
     const unit = f && f.unit ? (f.unit === "%" ? "%" : ` ${f.unit}`).toUpperCase() : "";
     return `<div class="row"><label>Her mood<select data-mp="mood">${options(moods, n.mood || "calm", MP_MOOD)}</select></label></div>
-      <p class="muted small mp-note">${serious.on ? "A serious topic is always told calm. " : ""}The mood changes how she acts and sounds, never her words: full re-render.
+      ${paged ? "" : '<p class="muted small mp-note">No page: no fact cards, only her label (and a ticker if you type one or the AI picked one). Give the script a page in ✍ Script and direct it again for cards.</p>'}
+      <p class="muted small mp-note">${calmed ? "The topic turned serious, so her mood was set to calm. " : serious.on ? "A serious topic is always told calm. " : ""}The mood changes how she acts and sounds, never her words: full re-render.
         ${n.label ? `Label: ${esc(n.label)} (from her Name box).` : "No label: her Name box is empty."}</p>
       <div class="mp-desk"><span>📰 Ticker: ${!english ? '<span class="muted">none in a translated video</span>'
         : ticker.length ? esc(ticker.join(" / ")) : '<span class="muted">none</span>'}</span>${english ? '<button data-mp="ticker">✏ Ticker</button>' : ""}</div>
@@ -95,6 +112,10 @@ function methodPanel(o) {
       throw e;
     } finally { el.disabled = false; paint(); }
   };
+  const applyMood = (r, before) => {
+    r.shots.forEach((got, k) => { for (const key of ["action", "expression", "voice"]) if (key in got) before[k][key] = got[key]; else delete before[k][key]; });
+    ep.desk_news = r.desk_news;
+  };
   const same = (before) => before.length === ep.shots.length && before.every((x, k) => x === ep.shots[k]);
   const setMood = async (el) => {
     const before = ep.shots.slice(), was = (ep.desk_news || {}).mood || "calm";
@@ -103,8 +124,8 @@ function methodPanel(o) {
       const r = await deskAsk({ mood: el.value });
       if (!same(before)) return toast("The clips changed meanwhile, so nothing changed", true);
       o.undoPoint("desk");
-      r.shots.forEach((got, k) => { for (const key of ["action", "expression", "voice"]) if (key in got) before[k][key] = got[key]; else delete before[k][key]; });
-      ep.desk_news = r.desk_news;
+      applyMood(r, before);
+      calmed = false;
       o.redraw();
       toast(`${MP_MOOD[r.desk_news.mood]}: full re-render`);
     } catch (e) { el.value = was; throw e; } finally { el.disabled = false; paint(); }
