@@ -1761,7 +1761,9 @@ SEAT_CAM_Z = 1.15       # m: the lowest a camera goes while she sits (x her came
 JUMP_CAM_Z = 2.2        # ... while she's off the ground: the close cameras looked up her skirt (production 2026-12-15)
 OFF_GROUND = {"jump", "bunny_hop", "float_up", "float", "fall", "land", "jumping_jacks", "jump_rope", "kick"}
 # close cameras look a little lower, so she sits higher in the frame: her head began at 40 % of it under bare wall / sky
-HEADROOM = {"waist": -0.07, "closeup": -0.07, "dramatic": -0.06, "selfie": -0.07, "pov": -0.06}      # lens shift (share of the height)
+HEADROOM = {"waist": -0.07, "closeup": -0.07, "dramatic": -0.06, "selfie": -0.07, "pov": -0.06,     # lens shift (share of the height)
+            "desk_front": -0.15, "desk_close": -0.2}    # at the desk her face in the top 40 %: a fact card goes under it
+SIDE_SHIFT = {"desk_front": 0.15}      # ... to the side (share of the longer side): her on the left, all of the monitor on the right
 
 
 def a_sit(p, t, T, seg):
@@ -1880,6 +1882,7 @@ def a_kneel_place(p, t, T, seg):
 # left, the +x side when I face the camera - head "turn" and chest "twist" > 0 also go that way).
 SEAT_HIP = 0.12          # the hip joint sits this far above the seat (0.09 sank her thighs 3.5 cm into a couch, 2026-12-15)
 SEAT_ARMS = (-0.62, 0.1, 0.25, 0.95)           # hands resting in the lap (arm, raise, rot, elbow)
+DESK_ARMS = (-0.6, 0.1, 0.25, 0.65)            # at the desk (shot seat "desk"): hands on it, wrists ~5 cm over the top
 SEAT_REST = {"idle", "turn", "nod", "shake_head", "look_around", "listen"}
 TOUCH_ARMS = {           # the near arm (towards the other one): (arm, raise, rot, elbow)
     "pat":        (-0.45, 2.25, 0.0, 0.65),    # up and over onto their head
@@ -1926,13 +1929,31 @@ def seated(p, t, T, seg, hip):
     p["lean"] -= 0.05
     if seg["anim"] in SEAT_REST:
         for side in "LR":
-            _arm_to(p, side, SEAT_ARMS, 1.0)
+            _arm_to(p, side, DESK_ARMS if a.get("_desk") else SEAT_ARMS, 1.0)
     look = float(a.get("_look") or 0.0)
     if look:
         p["turn"] += look * smooth(min(1.0, t / 0.35))
         p["twist"] += 0.25 * look * smooth(min(1.0, t / 0.35))
     p["tail_lift"] = -0.6
     p["calm"] = True
+
+
+# her arm seen from the side (measured on her model at Desk Corner, 2026-12-19): shoulder to elbow to wrist ARM_LEN each,
+# "arm" swings it forward, "elbow" bends the forearm on up. The desk's back edge is DESK_REACH in front of her shoulder and
+# its top DESK_DROP under it: a wrist further out than the edge must stay over the top
+ARM_LEN, DESK_REACH, DESK_DROP = 0.24, 0.17, 0.28
+
+
+def desk_hands(p):
+    """At the desk a gesture plays over it, never down through its top: a hand that would go into it is taken part of the
+    way to resting on it (DESK_ARMS)."""
+    def inside(a, e):
+        return (ARM_LEN * (math.sin(a) + math.sin(a + e)) > DESK_REACH
+                and ARM_LEN * (math.cos(a) + math.cos(a + e)) > DESK_DROP)
+    for side in "LR":
+        a, e = -p["arm" + side], p["elbow" + side]
+        w = next((w for w in (0.0, 0.25, 0.5, 0.75) if not inside(lerp(a, -DESK_ARMS[0], w), lerp(e, DESK_ARMS[3], w))), 1.0)
+        p["arm" + side], p["elbow" + side] = lerp(p["arm" + side], DESK_ARMS[0], w), lerp(e, DESK_ARMS[3], w)
 
 
 def a_touch(p, t, T, seg):
@@ -4790,7 +4811,7 @@ def seat_place(kind, near, only=None, facing=False):
     """(centre, yaw, seat height, half its width) of the seat nearest `near`: a set prop whose name has a seat
     word ("sofa", "imp_pink_couch", "comfy_bed_pc", "st_office_chair__blue"), the asked-for word first. None of them:
     the floor where she is - or None with `only` (just those words: a sit / lie down shot's "on")."""
-    words = list(only) if only else [w for w in [str(kind or "")] + list(SEAT_H) if w in SEAT_H]
+    words = list(only) if only else ["chair"] if kind == "desk" else [w for w in [str(kind or "")] + list(SEAT_H) if w in SEAT_H]
     if not EP.get("set_recipe") and EP.get("set") in BUILTIN_THINGS:     # the built-in park's bench
         for w in words:
             if w in BUILTIN_THINGS[EP["set"]] and w in BUILTIN_SEAT:
@@ -4850,7 +4871,7 @@ def seat_act(who, si, shot, speaks, acts, pos):
         look = 0.55 * (1 if order.index(talker) > i else -1)
     elif speaks and shot.get("talk_to") in order and side is not None:
         look = 0.3 * side
-    a = {"_seat": h, "_yaw": yaw0, "_side": side, "_look": look}
+    a = {"_seat": h, "_yaw": yaw0, "_side": side, "_look": look, **({"_desk": True} if shot["seat"] == "desk" else {})}
     if kiss and who in (kiss, talker):
         a.update(anim="kiss", expression="kiss", _look=0.0)
     elif touch.get("by") == who and side is not None:
@@ -4904,6 +4925,9 @@ CAMS = {
     #                                                                (3.2 m) that it never looks up her skirt: from
     #                                                                1.6 m / 12 cm it did (dev storyboard, 2026-12-05)
     "top":      ((0.0, -0.55, 3.2),          "body", 24),     # close, looking straight down on her
+    # the Desk (part 5, method staging "desk"): seated behind it, never from the monitor's side (+x: it hid her face)
+    "desk_front": ((-0.9, -3.0, 2.4),        "head", 26),     # her and all of the monitor beside her (SIDE_SHIFT)
+    "desk_close": ((0.0, -2.0, 1.4),         "head", 40),     # her, the desk's edge under her hands
 }
 
 
@@ -5549,6 +5573,8 @@ for who, tr in TRACKS.items():
                 SM = Smoother()                  # on her feet at the cut: the springs would peel her off the floor
             was_down = bool(p.get("pitch"))
             SM.apply(p, s)
+            if s["a"].get("_desk"):              # after the springs: a crossfade between two gestures passed through it
+                desk_hands(p)
             if who == PRIMARY:
                 p["hat"] = shot.get("hat")
             if who == PRIMARY and shot.get("emote"):
@@ -6078,6 +6104,8 @@ for si, shot in enumerate(SHOTS):
         cd.shift_y = v_["shift"] if board else HEADROOM.get(name, 0.0)
         if board:
             cd.shift_x = -v_["side"] * 9 / 16        # (both in shares of the longer side)
+        elif name in SIDE_SHIFT:
+            cd.shift_x = SIDE_SHIFT[name]
     cd.clip_start, cd.clip_end = 0.05, 300
     if DOF and not board:
         try:

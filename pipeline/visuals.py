@@ -392,6 +392,7 @@ SURFACES = {"base_board_": "chalk", "base_whiteboard_": "marker", "st_whiteboard
 CLASSROOMS = ("ready:r_classroom", "base:classroom")
 DESK_PLACES = ("ready:r_desk_corner",)
 TALKING = ("waist", "medium", "closeup", "wide")         # the default cameras: these make way for the board
+DESK_CAMS = ("desk_front", "desk_close")                # seated at the Desk: the monitor beside her is the board (desk_front)
 # she isn't standing there talking: filmed as it is
 BUSY_BODY = {"walk_to", "run_to", "sneak_to", "trip", "fall", "float", "float_up", "land", "sit", "lie_down", "kneel", "kneel_place",
              "squat", "hug", "hug_you", "kiss"}
@@ -435,7 +436,11 @@ def _acts(shot):
 
 
 def _on_camera(shot):
-    """May the camera of this shot turn to the board? Not a camera chosen on purpose, two people, a walk, a fall or a seat."""
+    """May the camera of this shot turn to the board? Not a camera chosen on purpose, two people, a walk, a fall or a seat -
+    except her chair at the Desk."""
+    if shot.get("seat") == "desk":
+        return shot.get("camera") in TALKING + DESK_CAMS and not shot.get("cutaway") and not any(
+            e.get("cutaway") for e in shot.get("events") or [])
     return shot.get("camera", "medium") in TALKING and not any(shot.get(f) for f in (
         "both", "pair", "stroll", "seat", "hug", "kiss", "cutaway", "to")) and not _acts(shot) & BUSY_BODY \
         and not any(e.get("cutaway") or e.get("do") == "trip" for e in shot.get("events") or [])
@@ -457,8 +462,8 @@ def surfaces(ep, recipe_of, log=print, title=(0, 0)):
         except (SystemExit, Exception) as exc:
             log(f"[pictures] shot {a + 1}: its place can't be looked at ({exc.__class__.__name__}), so it floats")
             continue
-        if surface:
-            out[a] = surface
+        if surface and (surface["hide"][0].startswith("st_monitor") or not any(s.get("seat") == "desk" for s in seen)):
+            out[a] = surface                         # (at a desk only a monitor is beside her)
     return out
 
 
@@ -474,6 +479,10 @@ def film(shots):
         full = held or any(_busy(s) or s.get("events") or s.get("fire") or s.get("big") or direct_story._special_cam(s) for s in beats)
         surface = next((s["visual_on"]["surface"] for s in beats if (s.get("visual_on") or {}).get("surface")), None)
         for s in filter(_on_camera, beats):
+            if s.get("seat") == "desk":              # seated: the front camera sees her and the monitor, no pointing
+                if surface:
+                    s.update(camera="desk_front", move="static")
+                continue
             if surface:
                 s.update(camera="screen", move="static")
                 s.pop("talk_to", None)               # turned to a guest, we'd see the back of her head

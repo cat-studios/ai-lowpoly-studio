@@ -1,0 +1,216 @@
+"""Part 5 Desk, sub-part B: she sits at the desk (shot seat "desk") with her hands on it and gestures over it, filmed by
+two desk cameras of its own; Nothing else changes: couch shots, other cameras, other places.
+python -m unittest discover tests"""
+import ast
+import contextlib
+import copy
+import hashlib
+import io
+import math
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "pipeline"))
+import animlib  # noqa: E402
+import catalog  # noqa: E402
+import ready_sets as RS  # noqa: E402
+import run_episode as R  # noqa: E402
+import visuals  # noqa: E402
+
+SRC = (ROOT / "pipeline" / "blender_build.py").read_text(encoding="utf-8")
+TREE = ast.parse(SRC)
+
+
+class V(tuple):
+    """Just enough of mathutils.Vector for the seat code."""
+    def __new__(cls, xyz):
+        return super().__new__(cls, (float(v) for v in xyz))
+
+    x, y, z = (property(lambda s, i=i: s[i]) for i in range(3))
+
+    def __add__(self, o):
+        return V(a + b for a, b in zip(self, o))
+
+    def __sub__(self, o):
+        return V(a - b for a, b in zip(self, o))
+
+    def __mul__(self, k):
+        return V(a * k for a in self)
+
+    @property
+    def length(self):
+        return math.sqrt(sum(a * a for a in self))
+
+    def copy(self):
+        return V(self)
+
+
+def blender(names, **ns):
+    """These top-level names of blender_build, run outside Blender."""
+    def wanted(n):
+        if isinstance(n, ast.FunctionDef):
+            return n.name in names
+        return isinstance(n, ast.Assign) and bool(names & {x.id for x in ast.walk(n.targets[0]) if isinstance(x, ast.Name)})
+    ns = {"math": math, "Vector": V, "animlib": animlib, **ns}
+    exec(compile(ast.Module([n for n in TREE.body if wanted(n)], []), "blender_build", "exec"), ns)
+    return ns
+
+
+def value(name):
+    """A top-level constant of blender_build."""
+    return blender({name})[name]
+
+
+def digest(d, skip=()):
+    return hashlib.md5(repr(sorted((k, v) for k, v in d.items() if k not in skip)).encode()).hexdigest()
+
+
+SEATING = {"SEAT_H", "BUILTIN_SEAT", "SEAT_HALF", "NOT_SEAT", "SEAT_AWAY", "SEAT_FRONT", "KNEE_PAST", "seat_top", "seat_edge",
+           "seat_fwd", "seat_place", "seat_act", "SEAT_SLOT", "KISS_SLOT", "CUDDLE_SLOT", "MOVE_ANIMS", "LAP_UP", "LAP_FWD",
+           "LAP_TURN", "LAP_SIDE"}
+
+
+def desk_corner():
+    ep = {"set": "r_desk_corner", "title": "", "set_variant": 0}
+    with contextlib.redirect_stdout(io.StringIO()):
+        R.embed_set(ep)
+    return ep["set_recipe"]
+
+
+def seating(recipe, shots):
+    return blender(SEATING, EP={"set_recipe": recipe}, BUILTIN_THINGS={}, SHOTS=shots, SEATS={}, SEAT_ORDER=["main"],
+                   entrance=lambda s, w: None, stands_in=lambda si, w: False, speaker_of=lambda s: "main")
+
+
+class Seat(unittest.TestCase):
+    def test_the_desk_chair(self):
+        ns = seating(desk_corner(), [])
+        c, yaw, h, half = ns["seat_place"]("desk", V((0, 0, 0)))[:4]
+        chair = next(p for p in desk_corner()["props"] if p["kind"].startswith("st_office_chair"))
+        self.assertEqual((round(c.x, 3), round(c.y, 3)), tuple(chair["pos"]))
+        self.assertEqual(yaw, 0.0)                                    # facing the room
+        self.assertAlmostEqual(h, 0.53, places=2)
+
+    def test_a_desk_shot_sits_with_its_hands_on_the_desk(self):
+        shot = {"seat": "desk", "action": "nod", "line": "Hi"}
+        ns = seating(desk_corner(), [shot])
+        a, spot = ns["seat_act"]("main", 0, shot, True, [{"anim": "nod"}], V((0, 0, 0)))
+        self.assertEqual((a["anim"], a["_desk"], a["_seat"] > 0.5), ("nod", True, True))
+        self.assertAlmostEqual(spot.y, 2.55 - 0.05)                   # hips just in front of the chair's middle
+
+    def test_a_couch_shot_is_as_before(self):
+        shot = {"seat": "sofa", "action": "idle", "line": "Hi"}
+        rec = {"props": [{"kind": "sofa", "pos": [0.5, 2.0], "rot": 0.0}]}
+        ns = seating(rec, [shot])
+        a, spot = ns["seat_act"]("main", 0, shot, True, [{"anim": "idle"}], V((0, 0, 0)))
+        self.assertEqual(a, {"_seat": 0.58, "_yaw": 0.0, "_side": None, "_look": 0.0, "anim": "idle"})
+        self.assertEqual((round(spot.x, 3), round(spot.y, 3)), (0.5, 1.95))
+        self.assertEqual(ns["seat_place"]("sofa", V((0, 0, 0)))[:3], (V((0.5, 2.0, 0)), 0.0, 0.58))
+
+    def test_hands_on_the_desk_only_at_rest(self):
+        ns = blender({"seated", "_arm_to", "SEAT_ARMS", "DESK_ARMS", "SEAT_REST", "SEAT_HIP", "SIT_KNEES_IN", "SIT_LEGS_SIDE"},
+                     lerp=lambda a, b, u: a + (b - a) * u, smooth=lambda u: u)
+
+        def arms(anim, **a):
+            p = {"bob": 0.0, "lean": 0.0, "turn": 0.0, "twist": 0.0, "armL": 0.3, "raiseL": 0.3, "rotL": 0.3, "elbowL": 0.3}
+            ns["seated"](p, 1.0, 2.0, {"anim": anim, "a": {"_seat": 0.53, **a}}, 0.8)
+            return tuple(round(p[k + "L"], 6) for k in ("arm", "raise", "rot", "elbow"))
+        self.assertEqual(arms("idle", _desk=True), ns["DESK_ARMS"])
+        self.assertEqual(arms("idle"), ns["SEAT_ARMS"])                # a sofa: in her lap, as before
+        self.assertEqual(arms("wave", _desk=True), (0.3, 0.3, 0.3, 0.3))   # a gesture plays over the desk
+        self.assertNotEqual(ns["DESK_ARMS"], ns["SEAT_ARMS"])
+
+
+class Furniture(unittest.TestCase):
+    def poses(self, seat):
+        ep = {"set": "r_desk_corner", "shots": [{"line": "Hi", "seat": seat, "action": "idle"}]}
+        R.embed_set(ep)
+        with contextlib.redirect_stdout(io.StringIO()):
+            R.furniture_poses(ep, log=lambda m: None)
+        return ep
+
+    def test_the_desk_stays_where_it_is(self):
+        ep = self.poses("desk")
+        self.assertEqual((ep["set"], ep["shots"][0].get("set", ep["set"])), ("r_desk_corner", "r_desk_corner"))
+
+    def test_a_couch_date_without_a_sofa_still_moves(self):
+        self.assertEqual(self.poses("sofa")["set"], R.COUCH_SET)
+
+
+# the camera tables before the desk (md5 of their other entries)
+OLD = {"CAMS": "a47b59310ec05b4ec33e0b5aab53bf7a", "HEADROOM": "b998c99ba5bb5474ed5e5ebf67787fac",
+       "FACE_AT": "d67f981847ce66cd7dec130424c43b1a"}
+
+
+class Cameras(unittest.TestCase):
+    DESK = ("desk_front", "desk_close")
+
+    def test_desk_cameras_exist(self):
+        cams, head = value("CAMS"), value("HEADROOM")
+        for c in self.DESK:
+            with self.subTest(c):
+                off, aim, lens = cams[c]
+                self.assertGreaterEqual(off[2], value("SEAT_CAM_Z"))   # never under the seated limit
+                self.assertLessEqual(off[0], 0.0)                     # never from the monitor's side: it covers her face
+                self.assertIn(c, head)
+                self.assertLessEqual(R.FACE_AT[c][2], 0.40)           # her chin in the top 40 %: room for the card below
+        self.assertGreater(value("SIDE_SHIFT")["desk_front"], 0)       # her to the left, the monitor to the right
+
+    def test_old_cameras_unchanged(self):
+        self.assertEqual(digest(value("CAMS"), self.DESK), OLD["CAMS"])
+        self.assertEqual(digest(value("HEADROOM"), self.DESK), OLD["HEADROOM"])
+        self.assertEqual(digest(R.FACE_AT, self.DESK), OLD["FACE_AT"])
+        self.assertEqual(set(value("SIDE_SHIFT")), {"desk_front"})
+
+    def test_not_a_script_camera(self):
+        for c in self.DESK:
+            self.assertNotIn(c, catalog.CAMERAS)
+
+    def test_no_seated_drop_on_the_desk_cameras(self):
+        def chin(**s):
+            shot = {"line": "hi", "camera": "desk_close", "action": "idle", **s}
+            box = R.text_boxes({"shots": [shot]}, [shot], {"fps": 30, "shots": [{"f0": 1, "n": 30}]})
+            return round(box[0][6], 3)
+        self.assertEqual(chin(seat="desk"), round(R.FACE_AT["desk_close"][2] + R.FACE_GAP[1], 3))
+        self.assertGreater(chin(seat="sofa", camera="closeup"), R.FACE_AT["closeup"][2] + 0.27)
+
+
+
+class Board(unittest.TestCase):
+    """The monitor beside her is the picture board at the desk: the front desk camera shows her and all of it."""
+    END = {"kind": "words", "text": "the end", "word": "end", "where": "auto"}
+
+    def made(self, seat="desk", camera="desk_close", sid="r_desk_corner"):
+        shots = [{"line": "this is the end", "camera": camera, "beat_group": 1, "action": "idle", "seat": seat, "lead": 0.0,
+                  "talk": 1.2, "duration": 1.5, "visual": dict(self.END)}]
+        ep = {"title": "", "set": sid, "set_variant": 0, "start": "center", "shots": copy.deepcopy(shots)}
+        with contextlib.redirect_stdout(io.StringIO()):
+            R.embed_set(ep)
+            R.make_visuals(ep, log=lambda m: None)
+        return ep["shots"][0]
+
+    def test_seated_at_the_desk_the_monitor_shows_it(self):
+        s = self.made()
+        self.assertEqual(s["visual_on"]["place"], "surface")
+        self.assertTrue(s["visual_on"]["surface"]["hide"][0].startswith("st_monitor"))
+        self.assertEqual((s["camera"], s["action"], s["move"]), ("desk_front", "idle", "static"))   # seated: no pointing
+
+    def test_other_seats_still_float(self):
+        s = self.made(seat="chair", camera="waist")
+        self.assertEqual((s["visual_on"]["place"], s["camera"]), ("float", "waist"))
+
+    def test_a_desk_seat_elsewhere_floats(self):
+        s = self.made(sid="r_classroom")                              # only the monitor is beside her
+        self.assertEqual((s["visual_on"]["place"], s["camera"]), ("float", "desk_close"))
+
+    def test_on_camera_rules_for_everyone_else(self):
+        self.assertFalse(visuals._on_camera({"camera": "waist", "seat": "sofa"}))
+        self.assertFalse(visuals._on_camera({"camera": "side", "seat": "desk"}))
+        self.assertTrue(visuals._on_camera({"camera": "desk_front", "seat": "desk"}))
+        self.assertFalse(visuals._on_camera({"camera": "desk_front", "seat": "desk", "cutaway": "x"}))
+
+
+if __name__ == "__main__":
+    unittest.main()
