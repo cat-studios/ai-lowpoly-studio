@@ -273,9 +273,10 @@ function scriptPanel(o) {
     if (Object.keys(cast).length) ep.cast = cast; else delete ep.cast;
     if (brainrotOn()) ep.brainrot = true; else delete ep.brainrot;
     for (const k of ["staging", "staging_scores", "drift", "neon"]) if (r[k] !== undefined) ep[k] = r[k]; else delete ep[k];   // a method video's (method.py)
+    if (r.captions) ep.captions = { ...(ep.captions || {}), ...r.captions };     // the Void: quiet, plain captions (Text can tick Big sentence text again)
     o.directed();
     autoCheck();
-    toast(`${ep.shots.length} shots - 👀 Storyboard for a quick look, 🎬 Render when it's right${lost ? `. ${lost} picture${lost === 1 ? "" : "s"} left out: the line changed` : ""}`);
+    toast(`${r.captions ? "The Void: plain white captions, no pictures or extras. " : ""}${ep.shots.length} shots - 👀 Storyboard for a quick look, 🎬 Render when it's right${lost ? `. ${lost} picture${lost === 1 ? "" : "s"} left out: the line changed` : ""}`);
   };
   const stopAuto = (job = S.autoJob) => { if (job) api("POST", `/api/jobs/${job.id}/stop`).catch(() => {}); S.autoJob = null; };
   // a directed video that states facts is checked by itself, in the background: the shots as they are now, nothing is saved

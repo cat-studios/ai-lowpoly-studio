@@ -31,6 +31,7 @@ import sfx as sfxlib  # noqa: E402
 import overlays  # noqa: E402
 import sentence_text  # noqa: E402
 import transitions  # noqa: E402
+import blender_void  # noqa: E402  (the Void's walk length; no Blender needed)
 import propwords as PW  # noqa: E402
 import visual_plan as VP  # noqa: E402
 from sentence_text import TURN_RX, turn_line  # noqa: E402,F401  (found there; used here for the riser)
@@ -3094,6 +3095,30 @@ def hold_falls(shots):
             s["duration"] = round(dur + TRIP_S - run, 3)
 
 
+def hold_walks(shots):
+    """A method fake-out's walk off (blender_void): her line runs on while she walks out, and on the line she comes back
+    her voice waits until she's in."""
+    W = blender_void.WALK_S
+    for s in shots:
+        if s.get("walk_off") or s.get("walk_in"):
+            s["duration"] = round(float(s.get("duration", 2.0)) + W, 3)
+        if s.get("walk_in"):
+            s["lead"] = round(float(s.get("lead") or 0.0) + W, 3)
+
+
+def place_void(shots):
+    """The Void's moment (shot "void" {share}) in seconds from its shot's start, "void_t": the word at that share of the
+    line as it is said (a translation too), from the voice's word times, else spread over the talk."""
+    for s in shots:
+        if not isinstance(s.get("void"), dict):
+            continue
+        words = re.sub(r"\[[^\]]*\]", "", str(s.get("line") or "")).split()
+        share = min(1.0, max(0.0, float(s["void"].get("share") or 0.0)))
+        wt = sentence_text.word_times(s, len(words)) if words else None
+        at = wt[min(len(words) - 1, int(share * len(words) + 0.5))] if wt else share * float(s.get("talk") or 0.0)
+        s["void_t"] = round(float(s.get("lead") or 0.0) + at, 3)
+
+
 def measured(tm):
     """What Blender measured in a shot (relative frames: no offset), for the timing.json of several scenes."""
     return {h: tm[h] for h in ("head", "face", "land", "visual") if h in tm}
@@ -3740,6 +3765,8 @@ def main():
     share_mouth(ep["shots"], wavs, groups)
     hold_falls(ep["shots"])
     hold_arrivals(ep["shots"])
+    hold_walks(ep["shots"])
+    place_void(ep["shots"])
     make_visuals(ep, None if args.preview or args.no_keyword or args.no_render or args.redo_shots else args.episode,
                  title=title_time(ep, cfg))
     ep["audio_lead"] = AUDIO_LEAD
