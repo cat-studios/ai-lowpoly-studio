@@ -691,7 +691,7 @@ async function editorPage(id, root, preset) {
   const choicesFor = (obj, k) => {
     if (obj === "look" && k === "tint") return META.tints;
     if (obj === "captions" && k === "mode") return VE_MODES;
-    if (obj === "captions" && k === "style") return ["phrase", "pixel", "boxed", "highlight", "gradient", "game", "build"];
+    if (obj === "captions" && k === "style") return ["phrase", "pixel", "boxed", "highlight", "gradient", "game", "build", ...(ep.staging === "desk" ? ["desk"] : [])];   // desk: a Desk video's own (run_episode CAPTION_STYLES)
     if (obj === "captions" && k === "effect") return META.effects;
     if (obj === "captions" && k === "font" && fontNames.length) return fontNames;
     if (obj === "branding" && k === "watermark_corner") return VE_CORNERS;
