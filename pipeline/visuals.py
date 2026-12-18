@@ -480,8 +480,8 @@ def film(shots):
         surface = next((s["visual_on"]["surface"] for s in beats if (s.get("visual_on") or {}).get("surface")), None)
         for s in filter(_on_camera, beats):
             if s.get("seat") == "desk":              # seated: the line cuts to the monitor alone, she's a voice-over
-                if surface:
-                    s.update(camera="screen", move="static", monitor=True)
+                if (s.get("visual_on") or {}).get("surface"):    # from its word on: the beats before stay on her
+                    s.update(camera="screen", move="static", monitor=True, **({"aside": True} if run % 2 else {}))   # (aside: a step further back)
                 continue
             if surface:
                 s.update(camera="screen", move="static")
