@@ -314,7 +314,8 @@ python -m unittest discover tests                 # before every push
 - **Ready places**: 115 (`ready_sets.PLACES`, checked in at `assets/ready_sets/`), hand-placed with stock props, mirrored / recoloured per
   video (`vary`, not when `fixed_colours`). An edit saves your copy in `sets/`; delete only hides. `missed_places` counts what videos
   asked for. Theatre Stage (`r_theatre_stage`): a big screen for pictures, own `marks`, `footlights`, `stage_lights`;
-  cameras look over its seats (`AUDIENCE`). `cafe` / `park` are code (`set_cafe`, `set_park`); ids stay for old videos.
+  cameras look over its seats (`AUDIENCE`). `cafe` / `park` are code; ids stay. 12 have a `NEON_SPOTS` sign spot: method night
+  (`method.neon_for` -> `add_neon`, only its own place).
 - **Made sets** (`make_set.create_set`): style `base` (hand-built `set_bases`, default), palette, judged, classic. AI layout -> coherent
   (`llm.make_coherent`) -> new props (max 4) -> view filled (`fill_view`) -> judged blind (`judge_picture`, `SET_PASS`) -> textures ->
   preview. A new set never overwrites another id; `--replace` backs up to `sets/.trash`.
@@ -491,6 +492,6 @@ videos, posting), a `<page>_web.py` for each other page, `cloud_web.py` (OpenRou
 - **No live / real run on record**: Instagram token renewal, Instagram music, the Discord webhook, YouTube Analytics numbers,
   ElevenLabs, MDL converters on real game files, a real `.bsp` map, the weekly plan firing by itself, starter sets and the regenerate
   popup from the browser, resuming after a real reboot.
-- **Next** (the one-method plan): the method, desk, Case File, props that act. Part 4 is built in steps A-F (plan 2026-12-18); A (the writer), B (staging) done.
+- **Next** (the one-method plan): the method, desk, Case File, props that act. Part 4 is built in steps A-F (plan 2026-12-18); A-C done.
 - The local model still writes odd jokes and wrong facts (15 of 164 fact verdicts wrong); Lithuanian needs a human check. The picture check sometimes fails: the
   model repeats itself ("token repeat limit").

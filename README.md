@@ -449,6 +449,9 @@ Each method video then gets one **staging**: on the theatre stage (things, numbe
 happens somewhere, at most two places), face to face (feelings, jokes, talking to you) or together (two characters talk).
 Each has its own cameras; the camera drifts slowly through every line, one camera a line. Falls, big events and arrivals
 keep their usual cameras. A video never repeats the staging of the method video before it.
+On location and together videos in 12 shops, cafés, diners and the city street can be at **night with a neon sign**:
+when the script says night or the topic is spooky, else about 1 in 3. The sign is our own cat pun or made-up shop name
+("KNEAD MORE", "FRY ME A RIVER"), never a brand or the video's own words. A `[day]`, `[sunset]` or `[dawn]` keeps the day.
 
 ### How the AI writer plans a story (one game, one turn)
 
