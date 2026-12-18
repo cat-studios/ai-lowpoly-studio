@@ -266,6 +266,7 @@ class Plan(unittest.TestCase):
         _, shots, _ = plan(GOOD)
         leans = [k for k, s in enumerate(shots) if s.get("action") == "gossip_lean"]
         self.assertTrue(leans)
+        self.assertTrue(all(shots[k]["expression"] == "smug" for k in leans))
         for k in leans:
             self.assertFalse(shots[k].get("fact") or shots[k].get("visual"), k)
             self.assertNotIn(shots[k]["job"], ("twist", "question"))

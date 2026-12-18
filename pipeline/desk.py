@@ -170,7 +170,7 @@ def plan(shots, jobs, title, source, character, ollama, log=print, language="en"
         if jobs[k] in ("twist", "question") or s.get("fact") or s.get("visual"):
             continue
         if m % GOSSIP_EVERY == 1 and (s.get("action") or "idle") == "idle":
-            s["action"] = "gossip_lean"
+            s.update(action="gossip_lean", expression="smug")     # (the director's "neutral" hid the side-eye)
         m += 1
     log(f"  [desk] {the_mood}, {sum(bool(shots[k].get('fact')) for k in hers)} card(s), ticker {len(ticker)}")
     return {"mood": the_mood, "ticker": ticker, "label": label(character)}
