@@ -1302,7 +1302,7 @@ FACE_AT = {
     "pov": (0.31, 0.34, 0.53), "fisheye": (0.33, 0.38, 0.62), "dutch": (0.37, 0.41, 0.58), "worm": (0.41, 0.43, 0.56),
     "face_off": (0.34, 0.37, 0.58), "lead": (0.14, 0.21, 0.61),
     "top": (0.18, 0.24, 0.51), "tiny": (0.38, 0.39, 0.48),
-    "desk_front": (0.29, 0.31, 0.39), "desk_close": (0.15, 0.21, 0.38),     # framed on her seated head: no drop for sitting
+    "desk_front": (0.19, 0.24, 0.39), "desk_close": (0.15, 0.21, 0.38),     # framed on her seated head: no drop for sitting
 }
 DESK_CAMS = ("desk_front", "desk_close")
 SITS = {"kneel", "kneel_place", "sit", "lie_down", "squat", "trip"}                  # her head gets lower
