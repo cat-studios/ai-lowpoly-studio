@@ -311,7 +311,7 @@ python -m unittest discover tests                 # before every push
 - History: 1,000 stock props; Model categories by hand; A toaster; Explainer objects.
 
 ## Sets and lights
-- **Ready places**: 115 (`ready_sets.PLACES`, checked in at `assets/ready_sets/`), hand-placed with stock props, mirrored / recoloured per
+- **Ready places**: 116 (`ready_sets.PLACES`, checked in at `assets/ready_sets/`), hand-placed with stock props, mirrored / recoloured per
   video (`vary`, not when `fixed_colours`). An edit saves your copy in `sets/`; delete only hides. `missed_places` counts what videos
   asked for. Theatre Stage (`r_theatre_stage`): a big screen for pictures, own `marks`, `footlights`, `stage_lights`;
   cameras look over its seats (`AUDIENCE`). `cafe` / `park` are code; ids stay. 12 have a `NEON_SPOTS` sign spot: method night
