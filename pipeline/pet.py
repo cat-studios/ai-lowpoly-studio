@@ -150,6 +150,8 @@ def add_to_episode(ep, cfg, log=print):
     c = config(cfg)
     if not c.get("on") or ep.get("pet") is False or ep.get("desktop"):
         return 0
+    if any(s.get("void") for s in ep.get("shots") or []):
+        return 0                                  # the Void (method.void): her room is gone, the cat would float in it
     shots = ep.get("shots") or []
     cur, home = ep.get("set"), []
     for s in shots:

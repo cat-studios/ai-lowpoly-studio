@@ -428,6 +428,10 @@ def finish(res, st, title, ollama, log=print):
         log(f"  [method] no pictures ({exc.__class__.__name__})")
     apply(shots, jobs, st["staging"], title, res.get("cast"))
     drift(shots, st["staging"], bool(st["kwargs"].get("calm")))
+    if void(shots, jobs, st["shape"], st["staging"]):
+        res["captions"] = {"style": "phrase"}        # quiet: plain white captions (the editor can tick Big sentence text again)
+        log("  [method] the Void on line " + str(next(k for k, s in enumerate(shots) if s.get("void")) + 1))
+    walk_off(shots)
     res.update(staging=st["staging"], staging_scores=st["scores"], shape=st["shape"], drift=True)
     neon = neon_for(st["set"], title, "\n".join(st["lines"])) if st["staging"] in ("on_location", "together") else None
     if neon:                                         # a night version with a glowing sign (ready_sets.add_neon)
@@ -456,6 +460,59 @@ def drift(shots, staging, calm=False):
         elif not (s.get("job") == "question" and s.get("move") == "push_in" or s.get("big") and s.get("move") == "shake"):
             s["move"] = cyc[n % len(cyc)]
         n += 1
+
+
+# ---- the Void (sub-part D): on one word the place is gone, black, one spotlight, and she carries on ----
+
+EMPTY_S = 1.0                                        # seconds of the empty stage while she's off
+
+
+def void(shots, jobs, shape, staging):
+    """A fake-out told face to face loses its place on its turn word, once: on the twist line (else the line after the
+    one that ends on a pause "..."), shot "void" {share: the turn word's place in the line}; run_episode turns it into
+    seconds of the words said (a translation too), blender_void hides the place there. From then on it's the Void:
+    the stage light, no other place; the whole video is quiet (no pictures, no extras). True when it's planned."""
+    if shape != "fakeout" or staging != "face_to_face" or len(jobs) != len(shots):
+        return False
+    k = next((i for i, j in enumerate(jobs) if j == "twist"), None)
+    if k is None:
+        k = next((i + 1 for i in range(len(shots) - 1) if re.search(r"(?:\.\.\.|…)\W*$", _said(shots[i].get("line")))),
+                 None)
+    text = _said(shots[k].get("line")) if k is not None else ""
+    if not text or shots[k].get("speaker") or shots[k].get("cutaway"):
+        return False
+    m = sentence_text.TURN_RX.search(text)
+    shots[k]["void"] = {"share": round(len(text[:m.start(1)].split()) / len(text.split()), 3) if m else 0.0}
+    shots[k].pop("light", None)                      # (the twist's light: the Void brings its own on the word)
+    for s in shots:
+        s.pop("visual", None)
+        s.pop("hud", None)
+    for s in shots[k + 1:]:
+        s["light"] = "stage"
+        s.pop("set", None)
+    return True
+
+
+def walk_off(shots):
+    """A fake-out's [walk_off] (once, never on the last line): she says the line and walks off (blender_void), an empty
+    shot of EMPTY_S, and she walks back in on the next line; all three wide and still, so she really leaves the frame.
+    Not on a fall, a cutaway, or when the next line is someone else's."""
+    k = next((i for i, s in enumerate(shots) if s.get("walk_off")), None)
+    for s in shots[k + 1:] if k is not None else ():
+        s.pop("walk_off", None)
+    if k is None:
+        return
+    a, b = shots[k], shots[k + 1] if k + 1 < len(shots) else None
+    falls = a.get("action") == "trip" or any(e.get("do") == "trip" for e in a.get("events") or [])
+    if b is None or falls or a.get("speaker") or b.get("speaker") or a.get("cutaway") or b.get("cutaway"):
+        a.pop("walk_off")
+        return
+    for s in (a, b):
+        s.update(camera="wide", move="static")
+        s.pop("zoom", None)
+    b["walk_in"] = True
+    shots.insert(k + 1, {"line": "", "empty": True, "duration": EMPTY_S, "camera": "wide", "move": "static",
+                         **({"set": a["set"]} if a.get("set") else {})})
 
 
 # ---- the measure (spec "Why", 2): ten videos in a row don't look like one style ----

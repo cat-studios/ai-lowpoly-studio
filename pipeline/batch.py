@@ -339,6 +339,8 @@ def main(spec_path):
         if best and not br_on and facts_cfg["captions"].get("mode") != "off" \
                 and autopick.wants_sentences(tpl_id, autopick.recent_videos(auto=True)):
             ep["captions"] = {**facts_cfg["captions"], "style": "build"}   # all of them: server.remember_look leaves a video's own alone
+        if d.get("captions"):                       # the Void (method.void): quiet, plain captions
+            ep["captions"] = {**facts_cfg["captions"], **d["captions"]}
         if spec.get("calendar"):                    # auto-make: on the post calendar once it's rendered
             ep["to_calendar"] = spec["calendar"]    # (schedule_web.after_render, the next free time slot)
             ep["calendar_skip_warn"] = bool(spec.get("calendar_skip_warn", True))
