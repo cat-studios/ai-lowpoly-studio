@@ -86,5 +86,60 @@ class AutoPick(unittest.TestCase):
             self.assertEqual(autopick.pick_kind(["what_if", "top_five"], ["top_five"]), "what_if")
 
 
+# ---- stagings (the method, sub-part F) ----
+import json  # noqa: E402
+import tempfile  # noqa: E402
+from collections import Counter  # noqa: E402
+import method  # noqa: E402
+import stats  # noqa: E402
+OFF = ({}, 0, False)
+
+
+def srow(kind, views, staging=None):
+    r = {"template": kind, "views": views, "likes": 0, "hook_style": "question", "seconds": 40}
+    if staging:
+        r["staging"] = staging
+    return r
+
+
+class Learning(unittest.TestCase):
+    def test_stagings_are_a_trait(self):
+        self.assertIn("staging", learn.DIMS)
+        self.assertEqual(learn.traits(srow("what_if", 5))["staging"], "-")          # an old video
+        rows = [srow("method", 5000 + i, "stage") for i in range(5)] + [srow("method", 10 + i, "on_location") for i in range(5)]
+        lf, _ = learn.lifts(rows)
+        self.assertGreater(lf["staging"]["stage"]["lift"], 1.2)
+        self.assertLess(lf["staging"]["on_location"]["lift"], 0.8)
+
+    def test_stats_rows_and_averages(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "episodes").mkdir()
+            (Path(d) / "episodes" / "m.json").write_text(json.dumps({"template": "method", "staging": "stage"}), encoding="utf-8")
+            (Path(d) / "episodes" / "o.json").write_text(json.dumps({"template": "pov"}), encoding="utf-8")
+            with mock.patch.object(stats, "ROOT", Path(d)):
+                self.assertEqual(stats.facts("m")["staging"], "stage")
+                self.assertEqual(stats.facts("o")["staging"], "-")
+                with mock.patch.object(stats, "load", return_value={"videos": {"m": {"views": 9}, "o": {"views": 3}}}), \
+                        mock.patch.object(stats, "keyword_counts", return_value={}):
+                    by = stats.summary()["by"]["staging"]
+        self.assertEqual({e["value"] for e in by}, {"stage", "-"})
+
+    def test_learning_picks_the_wish_only_when_on(self):
+        opts = ("stage", "on_location", "face_to_face")
+        rows = [srow("method", 5000 + i, "on_location") for i in range(6)] + [srow("method", 10 + i, "stage") for i in range(6)]
+        with mock.patch.object(learn, "cfg", return_value={"on": True, "explore": 0, "min_videos": 6}):
+            m = learn.model(rows)
+        with mock.patch.object(learn, "model", return_value=m), mock.patch.object(learn, "cfg", return_value={"on": True, "explore": 0, "min_videos": 6}):
+            got = Counter(autopick.next_staging([], random.Random(n)) for n in range(200))
+        self.assertGreater(got["on_location"], got["stage"] * 3)
+        self.assertNotIn("together", got)
+        with mock.patch.object(learn, "model", return_value=OFF):
+            self.assertEqual(autopick.next_staging(["stage", "on_location"], random.Random(1)), "face_to_face")
+
+    def test_hand_made_staging_never_learned(self):
+        with mock.patch.object(learn, "choose", side_effect=AssertionError("learning asked")):
+            self.assertEqual(method.pick_staging({"stage": 4, "on_location": 1, "face_to_face": 1}, "", 1), "stage")
+
+
 if __name__ == "__main__":
     unittest.main()
