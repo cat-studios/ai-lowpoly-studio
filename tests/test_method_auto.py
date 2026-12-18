@@ -79,7 +79,8 @@ class Gate(unittest.TestCase):
         old = [c for k, c in kinds.items() if k != "method"]
         self.assertLessEqual(max(old), 2 * min(old))                      # the old half: today's even mix
         st = Counter(i["staging"] for i in got if i["template"] == "method")
-        self.assertEqual(set(st), {"stage", "on_location", "face_to_face"})  # together comes with a co-star
+        self.assertEqual(set(st), {"stage", "on_location", "face_to_face", "desk"})  # together comes with a co-star
+        # (a desk wish without a source is dropped by method.stage: tests/test_desk.py)
         self.assertLessEqual(max(st.values()), 2 * min(st.values()))
         self.assertFalse(any("staging" in i for i in got if i["template"] != "method"))
 

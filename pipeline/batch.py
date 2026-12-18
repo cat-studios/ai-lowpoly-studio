@@ -312,6 +312,9 @@ def main(spec_path):
             "title": title, "scene_policy": policy, "template": tpl_id, "shape": r.get("shape") or ""}
         if tpl_id == "method" and idea.get("staging"):
             direct_req["want_staging"] = idea["staging"]     # auto-make's spread (weekly.pick): taken when it fits
+        if tpl_id == "method" and r.get("source"):           # its numbers may bring the desk (method.stage)
+            direct_req["source"] = r["source"]
+            direct_req["source_idea"] = bool(r["source"].get("idea") or r["source"].get("how") == "found")
         d = call(base, "POST", "/api/autodirect", direct_req)
         script = r["script"]
         eid = f"{slug(title)[:40]}_{stamp}{i}"

@@ -4,7 +4,7 @@
    the script again) and shape, the Void's quiet captions, and the "Good method video" button (3 approved: auto-make may use it).
    Changes stay on the page until you save, like any other edit. */
 
-const MP_STAGING = { stage: "Stage", on_location: "On location", face_to_face: "Face to face", together: "Together" };
+const MP_STAGING = { stage: "Stage", on_location: "On location", face_to_face: "Face to face", together: "Together", desk: "Desk" };
 const MP_SHAPE = { story: "a little story", explainer: "an explainer", list: "a list", conversation: "a chat between two", fakeout: "a fake-out" };
 // the set the method picked itself (not yours): it goes when the staging changes, so the new staging picks its own place
 const mpOwnSet = (ep, stagings) => !!ep.set && ep.staging !== "on_location" && !(stagings[ep.staging] || []).includes(ep.set);

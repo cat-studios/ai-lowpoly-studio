@@ -97,7 +97,8 @@ def direct_script(b, policy, simple):
     staged = None
     if b.get("template") == "method":           # the method: a job per line, one staging, its set and cameras
         import method
-        staged = method.stage(b, speakers, S.load_settings()["ollama"], policy)
+        staged = method.stage(b, speakers, S.load_settings()["ollama"], policy,     # (its source's numbers: the desk)
+                              source=None if method_drops(b) else given_source(b.get("source")))
         b, pace = {**b, "set": staged["set"]}, staged["kwargs"]
     elif simple:                                  # Story mode: only what the script asks
         pace.update(simple=True, teaser=False, deadpan=False, move_every=0)

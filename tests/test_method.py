@@ -150,14 +150,14 @@ class Jobs(unittest.TestCase):
 
 class Staging(unittest.TestCase):
     def test_weights_and_score(self):
-        self.assertEqual(method.READY, ("stage", "on_location", "face_to_face", "together"))
+        self.assertEqual(method.READY, ("stage", "on_location", "face_to_face", "together", "desk"))
         sc = method.score(["number", "thing", "place", "her"], "story")
-        self.assertEqual(sc, {"stage": 4, "on_location": 5, "face_to_face": 1, "together": 0, "desk": 2})
+        self.assertEqual(sc, {"stage": 4, "on_location": 5, "face_to_face": 1, "together": 0, "desk": 0})   # (no cards: tests/test_desk.py)
         self.assertEqual(method.score([], "fakeout")["face_to_face"], 4)
 
     def test_pick(self):
-        sc = {"stage": 4, "on_location": 5, "face_to_face": 1, "together": 0, "desk": 9}
-        self.assertEqual(method.pick_staging(sc, "", 1), "on_location")          # never the desk (part 5)
+        sc = {"stage": 4, "on_location": 5, "face_to_face": 1, "together": 0, "desk": 0}
+        self.assertEqual(method.pick_staging(sc, "", 1), "on_location")          # the desk only with cards (part 5)
         self.assertEqual(method.pick_staging(sc, "on_location", 1), "stage")     # not twice in a row
         # not twice in a row: one speaker's script can always be told on the stage or on location
         self.assertEqual(method.pick_staging({**sc, "stage": 0, "face_to_face": 0}, "on_location", 1), "stage")
