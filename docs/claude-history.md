@@ -4918,3 +4918,19 @@ B4 measure (scripts and AI answers written by the implementer, not the writer): 
 as guessed (euro and Roman went face to face after a stage video). Roman telescope check needs the real writer: not run.
 Checker: 120 old directings identical (60 episodes, Story mode on and off); a fall / meteor camera override and profile shots on
 arrivals found and fixed. Old videos re-render once (blender_build.py changed). 2,033 tests. No Blender build of method videos yet.
+
+## The method, sub-part C: neon nights (2026-12-18)
+
+`method.NEON_SIGNS` (own cat puns / made-up names per place, upper case, <= 16 characters, `ideas.name_problem` clean), `NEON_COLOURS`,
+`sign_words` (no sign sharing a title word: stop words ignored, stems compared), `neon_for` (night when the script says night or the
+title is spooky, else 1 in 3 by a hash of the title; a `[day]` / `[sunset]` / `[dawn]` bracket keeps the day; only On location and
+Together; only ready places with a spot, never the user's edited copy; places with their own neon: arcade, pub, nightclub, bowling,
+ice cream parlour get none). `wall_pictures.NEON_PLACES` + bakery, ice cream, donut, noodle bar, ramen (made sets only, at
+creation). `ready_sets.NEON_SPOTS` on 12 places; `add_neon` = night, dark windows, darker sky haze outdoors; `vary` mirrors the sign;
+`neon` keeps its place id so a multi-place video lights only that place (checker found the main place's sign in the library).
+`blender_sets.neon_sign` = dark panel, words in two even lines, unlit in the colour, one 60 W light. Recipe key `neon_sign` (made sets
+use `neon` as a flag). Spots checked against props and mirrored variants; the plan's "1.2 m from every mark" left no wall.
+Removed as brand-like: NINE LIVES, THREADS, NIGHT OWL, GOOD BOY GOODS, ALLEY CATS, PAWSICLES, ROLL WITH IT, BEAN THERE, MEOWCHA
+(checked by memory, not online); street fallback "MOTEL". Stills (540x960, no VHS chain): bakery "KNEAD MORE" purple, street green
+sign, diner "FRY ME / A RIVER" cyan; interiors read as evening, the sign shows fully only in wide / angled shots. embed_set of 214
+production episodes identical. 2,058 tests.
