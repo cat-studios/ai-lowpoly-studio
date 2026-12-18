@@ -221,15 +221,20 @@ def label(lines, speakers, url, model, log=print):
 
 
 STAGINGS = ("stage", "on_location", "face_to_face", "together", "desk")
-READY = STAGINGS[:4]                                 # the desk comes with part 5
+READY = STAGINGS
+# the desk (part 5) counts cards, not jobs: lines whose number is in the source (desk.backed); none = never the desk
 WEIGHTS = {"stage": {"number": 2, "comparison": 2, "thing": 2}, "on_location": {"place": 3, "shape:story": 2},
            "face_to_face": {"feeling": 2, "question": 1, "her": 1, "shape:fakeout": 4}, "together": {},
-           "desk": {"number": 2, "shape:explainer": 1}}
+           "desk": {"card": 3, "shape:explainer": 1, "source": 2}}
 
 
-def score(jobs, shape):
-    """How well each staging fits: its weights summed over the jobs, plus its bonus for the shape."""
-    return {st: sum(w.get(j, 0) for j in jobs) + w.get(f"shape:{shape}", 0) for st, w in WEIGHTS.items()}
+def score(jobs, shape, cards=0):
+    """How well each staging fits: its weights summed over the jobs, plus its bonus for the shape. The desk: 3 a card,
+    its shape bonus and 2 for having a source at all, 0 without a card."""
+    out = {st: sum(w.get(j, 0) for j in jobs) + w.get(f"shape:{shape}", 0) for st, w in WEIGHTS.items() if st != "desk"}
+    w = WEIGHTS["desk"]
+    out["desk"] = cards * w["card"] + w.get(f"shape:{shape}", 0) + w["source"] if cards else 0
+    return out
 
 
 def pick_staging(scores, last, n_speakers):
@@ -263,11 +268,13 @@ def last_staging(folder=None):
 # ---- the director stages it ----
 
 STAGING_SETS = {"stage": ("r_theatre_stage", "r_classroom", "r_lab"), "face_to_face": ("home",),
-                "together": ("cafe", "r_living_room")}           # on location: the script's place, else the title's
+                "together": ("cafe", "r_living_room"), "desk": ("r_desk_corner",)}   # on location: the script's place, else the title's
 STAGING_CAMS = {"stage": ("side", "waist", "low", "wide"), "on_location": ("wide", "lead", "high", "side", "back"),
-                "face_to_face": ("selfie", "closeup", "waist", "dramatic"), "together": ("face_off", "side", "medium")}
+                "face_to_face": ("selfie", "closeup", "waist", "dramatic"), "together": ("face_off", "side", "medium"),
+                "desk": ("desk_close", "desk_front")}   # seated, her face in the top 40 % (blender_build CAMS)
 # (the selfie view is put on by apply, where nothing is held: in direct's cycle it made no_close_holds drop a [hold:])
-STRAIGHT = ("waist", "medium", "closeup")            # the straight-on views: the exception, except face to face
+STRAIGHT = ("waist", "medium", "closeup", "desk_close", "desk_front")      # the straight-on views: the exception, except face to face
+FRONT_ON = ("desk",)                                 # filmed from the front by design: left out of measure's share
 TWIST_LIGHT = {"stage": "stage", "face_to_face": "stage"}         # the others: "sunset"
 CALM_VOICE = {"rate": "-12%", "exaggeration": 0.3, "cfg_weight": 0.3}       # = Deep theory's slower, calmer voice
 
@@ -301,7 +308,7 @@ def _fixed(s):
                 or s.get("action") in ("trip", *autodirect.JUMPS, *DS.ROOMY, *DS.FRAMED))
 
 
-def apply(shots, jobs, staging, title, cast=None):
+def apply(shots, jobs, staging, title, cast=None, log=print):
     """What each line's job means on screen, after autodirect.direct (jobs: one a shot). Only free shots are re-framed
     (_fixed: a camera the script asked for, a fall, an arrival... keeps its own); a profile two-shot or a selfie never
     where someone arrives, a two-shot not before the other one is there."""
@@ -358,18 +365,56 @@ def apply(shots, jobs, staging, title, cast=None):
                 on.add(e.get("who"))
         on |= {x for x in (s.get("speaker"), s.get("arrive")) if isinstance(x, str) and x}
     DS.frame_holds(shots, cast)                      # a held thing: waist or wider (direct skips it with cams)
+    if staging == "desk":
+        at_desk(shots, cast, log)
     for s in shots:
         s.pop("_set_cam", None)
+
+
+CLOSE_CAMS = ("closeup", "dramatic", "macro", "selfie", "pov", "fisheye")
+
+
+def at_desk(shots, cast, log=print):
+    """The Desk: she stays in her chair at Desk Corner (seat "desk") the whole video: no walks, no other places (a [@ ...]
+    is dropped). Filmed by the desk's two cameras: close-ups (a feeling, the question) desk_close, the rest as directed,
+    a held thing desk_front; a cutaway, a phone or desktop screen keep theirs."""
+    holding, gone = set(), 0
+    for s in shots:
+        held = set(holding)
+        for e in s.get("events") or []:
+            (holding.add if e.get("do") == "hold" and not (cast.get(e.get("who")) or {}).get("magnifier")
+             else holding.discard)(e.get("who"))
+        if s.get("cutaway") or s.get("empty"):
+            continue
+        gone += bool(s.pop("set", None))
+        s.pop("to", None)
+        if _walks(s) or s.get("action") in SEATED:
+            s["action"] = "idle"
+        s["seat"] = "desk"
+        if s.get("phone") or s.get("desk"):
+            continue
+        if held | holding:
+            s["camera"] = "desk_front"
+        elif s.get("camera") not in STAGING_CAMS["desk"]:
+            s["camera"] = "desk_close" if s.get("camera") in CLOSE_CAMS else "desk_front"
+        s.pop("zoom", None)
+    if gone:
+        log(f"  [method] the desk: {gone} place change(s) left out, she stays at her desk")
 
 
 def _norm(text):
     return " ".join(re.findall(r"[a-z0-9]+", str(text or "").lower()))
 
 
-def stage(b, speakers, ollama, policy="reuse", log=print):
+DESK_SETS = ("auto", "r_desk_corner")                # the desk only where her desk is (yours elsewhere: no desk)
+
+
+def stage(b, speakers, ollama, policy="reuse", log=print, source=None):
     """Before directing a method video (b = /api/autodirect's request): every line's job, the staging (kept when the
-    episode has one), its set (yours wins over "auto") and direct's keyword arguments."""
+    episode has one), its set (yours wins over "auto") and direct's keyword arguments. source = what the script was
+    written from ({text, title}, None = nothing): only its numbers bring the desk."""
     import catalog
+    import desk
     import direct_lines
     import direct_places
     lines = [ln.strip() for ln in str(b.get("script") or "").splitlines() if ln.strip()]
@@ -378,7 +423,8 @@ def stage(b, speakers, ollama, policy="reuse", log=print):
     names |= {n.replace(" ", "_") for n in names}
     shape = b.get("shape") if b.get("shape") in SHAPES else "story"
     jobs = label(lines, names, ollama["url"], ollama["model"], log)
-    scores = score(jobs, shape)
+    text = (source or {}).get("text") or "" if (b.get("set") or "auto") in DESK_SETS else ""
+    scores = score(jobs, shape, desk.cards(lines, text, b.get("title") or ""))
     staging = b.get("staging")
     fresh = staging not in READY                     # directed the first time (again: the page keeps its pictures)
     if fresh:
@@ -437,7 +483,7 @@ def finish(res, st, title, ollama, log=print):
             shots[k]["visual"] = v
     except Exception as exc:                         # better nothing than a crash: no pictures
         log(f"  [method] no pictures ({exc.__class__.__name__})")
-    apply(shots, jobs, st["staging"], title, res.get("cast"))
+    apply(shots, jobs, st["staging"], title, res.get("cast"), log)
     drift(shots, st["staging"], bool(st["kwargs"].get("calm")))
     if void(shots, jobs, st["shape"], st["staging"]):
         res["captions"] = {"style": "phrase"}        # quiet: plain white captions (the editor can tick Big sentence text again)
@@ -452,7 +498,7 @@ def finish(res, st, title, ollama, log=print):
 # ---- the slow, always-moving camera ----
 
 DRIFTS = {"stage": ("glide",), "on_location": ("orbit", "glide", "follow"), "face_to_face": ("push_in", "glide"),
-          "together": ("orbit", "glide")}
+          "together": ("orbit", "glide"), "desk": ("push_in", "glide")}
 
 
 def drift(shots, staging, calm=False):
@@ -660,7 +706,7 @@ def approve(eid, ok, ep, made_at, path=None):
 def measure(eps):
     """{straight: the share of straight-on shots (cutaways left out), stagings: how many different ones, repeats: the same
     staging twice in a row while another one fitted (the second video's runner-up scored > 0)}."""
-    shots = [s for ep in eps for s in ep.get("shots") or [] if not s.get("cutaway")]
+    shots = [s for ep in eps if ep.get("staging") not in FRONT_ON for s in ep.get("shots") or [] if not s.get("cutaway")]
     straight = sum(s.get("camera") in STRAIGHT for s in shots) / len(shots) if shots else 0.0
     repeats = 0
     for a, b in zip(eps, eps[1:]):
