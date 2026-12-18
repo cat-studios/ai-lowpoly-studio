@@ -22,12 +22,14 @@ SHAPE_RULES = {
                 "she breaks it and teases the viewer. Optional: [walk_off] at the start of the line before the last - she walks off, comes back and "
                 "something goes wrong; the last line covers it up."),
 }
-# a list title: "Top 25 snacks", "7 signs your cat ...", "The 3 worst places to nap" - a count and a list word; a number
+# a list title: "Top 25 snacks", "7 signs your cat ...", "The 3 worst naps" - a count (2 or more) and a list word or a
+# superlative; a number
 # in a name ("12 Angry Men", "3 Body Problem", "Three Little Pigs retold") is the AI's to judge
-COUNT = r"(?:\d{1,3}|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty)"
+COUNT = r"(?:[2-9]|[1-9]\d{1,2}|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty)"
 LIST_NOUN = (r"(?:signs?|reasons?|things?|ways?|facts?|tips?|tricks?|hacks?|mistakes?|myths?|habits?|places?|rules?|secrets?|"
              r"lies|types?|kinds?|times|questions?|ideas?|steps?|lessons?|excuses?|red flags?|snacks?|foods?|games?|words?)")
-LIST_RX = re.compile(rf"(?i)^\s*(?:the\s+)?(?:top\s+{COUNT}\b|{COUNT}\s+(?:[a-z'-]+\s+){{0,2}}?{LIST_NOUN}\b)")
+LIST_RX = re.compile(rf"(?i)^\s*(?:the\s+)?(?:top\s+{COUNT}\b|{COUNT}\s+(?:[a-z'-]+\s+){{0,2}}?{LIST_NOUN}\b)"
+                     rf"|^\s*the\s+{COUNT}\s+(?:best|worst|most|least|[a-z]{{2,}}est)\s+[a-z]")    # "The 3 worst naps"
 PICK = ("You choose how a short vertical video tells its title. Reply with JSON only: {\"shape\": one of \"story\" (a small "
         "story that happens to her), \"explainer\" (a real question answered: claim, what we know, the catch, the verdict), "
         "\"list\" (numbered entries), \"fakeout\" (a sweet or serious start she breaks to tease the viewer)}.")
