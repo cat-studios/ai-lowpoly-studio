@@ -151,7 +151,7 @@ class Problems(unittest.TestCase):
             self.assertEqual(bad(line, ""), [0], line)                       # no source at all
             for text in ("Research from 2019 is about cats.", "Biologists know it.", "said astronomers", "A professor in Riga",
                          "a scientific paper", "two physicists"):
-                self.assertEqual(bad(line, text.rstrip(".") + " about whole liquid cats, works, naps, yes and more."), [], (line, text))
+                self.assertEqual(bad(line, text.rstrip(".") + " about liquid cats, works, nap and yes."), [], (line, text))
         for line in ("I study at night", "My study is a mess", "Scientist: It's alive!", "Need a study buddy?", "I have to study"):
             self.assertEqual(bad(line), [], line)
 
@@ -163,6 +163,14 @@ class Problems(unittest.TestCase):
                  "Scientists agree!", "Studies show cats knock tables.", "We hunt at dusk."]
         self.assertEqual(grounded.problems(lines, page, title),
                          [(0, "the source has no research about that")])      # (3: only the title's words, any study of them)
+
+    def test_filler_words_back_no_study(self):
+        page = ("Flamingos are pink.\nA 2014 study found that they once made whole groups of people even time the birds.\n"
+                "Recent molecular studies have suggested a relation with grebes.")
+        title = "Why are flamingos pink?"
+        lines = ["But then, scientists realized why they eat so much.", "A study found people waste time on a whole thing.",
+                 "Studies say they really are related to grebes."]
+        self.assertEqual([i for i, _ in grounded.problems(lines, page, title)], [0, 1])
 
     def test_without_a_source_numbers_are_the_storys_own(self):
         self.assertEqual(bad("I ate 400 snacks", ""), [])

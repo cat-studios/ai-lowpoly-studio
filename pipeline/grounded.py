@@ -180,12 +180,19 @@ def _vague(said, text, have):
             if re.search(rf"\b{w}\b", said, re.I) and not re.search(rf"\b{w[:-1]}", text, re.I) and not any(n <= x < n * 1000 for x in have)]
 
 
+# words that are no topic: a fake study shares them with any page ("scientists realized why they eat so much")
+FILLER = ("they them their then than some much many once made make time times whole people even also thing things way ways really "
+          "just very more most only still ever never every each other others something someone everything everyone actually "
+          "always often maybe well back here there were been being because while after before since lot lots kind sort")
+
+
 def _backed(said, text, title):
     """Does a sentence of the source that names research share a topic word of a line that leans on research? Words compared
     by stem (batch._stems), minus the title's (the page's subject is everywhere) and the research words themselves. A line
     with no topic of its own ("Scientists agree!") is backed by any research there."""
     import batch                                          # (batch imports this module)
     want = batch._stems(re.sub(rf"{FAMILY.pattern}|\bscience\b|\baccording to\b|\b{CLAIM}\b", " ", said, flags=re.I))
+    want -= batch._stems(FILLER)
     want = want - batch._stems(title) or want
     return not want or any(want & batch._stems(s) for s in re.split(r"(?<=[.!?])\s+|\n+", text) if FAMILY.search(s))
 

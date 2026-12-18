@@ -165,6 +165,10 @@ class Directed(unittest.TestCase):
             res, _ = run(script, staging="stage")
             self.assertEqual((res["shots"][0]["camera"], res["shots"][0]["move"]), ("closeup", "push_in"), script)
             self.assertEqual(res["shots"][1]["move"], "glide")
+        for first in ("[+rosie enter] Rosie: Hi there, nya.", "[+mom enter] Mom: Your cat is on the table.", "[wide, glide] My cat is a menace."):
+            res, _ = run(first + "\n" + SCRIPT, staging="stage", ai=fake_ai(jobs=("her",) * 7))
+            self.assertNotEqual(res["shots"][0].get("move"), "push_in", first)           # only the hook pushes in
+            self.assertNotIn("_hook", res["shots"][0])
         res, _ = run(staging="together")                                     # alone yet: no profile two-shot
         self.assertEqual(res["shots"][0]["camera"], "medium")
         res, _ = run("[closeup] " + SCRIPT, staging="stage")
