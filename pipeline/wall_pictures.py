@@ -31,7 +31,8 @@ def panel_uv(x, z, picture, panel):
 
 NEON_PLACES = re.compile(r"\b(\w*(?<!work)shop|store|boutique|bar|pub|tavern|\w*club|disco|arcade|game cent(er|re)|"
                          r"diner|caf[eé]|coffee|restaurant|bistro|pizzeria|cinema|movie theat(er|re)|casino|salon|"
-                         r"barber|laundromat|laundrette|motel|karaoke|bowling)s?\b", re.I)
+                         r"barber|laundromat|laundrette|motel|karaoke|bowling|bakery|bakeries|bakehouse|patisserie|donut|"
+                         r"ice cream|noodle bar|ramen)s?\b", re.I)
 NEON_NEVER = re.compile(r"\b(post office|\w*(?<!old )(?<!old-)school|class(es|room)?|vault|medieval|blacksmith|library|"
                         r"hospital|church|museum)s?\b", re.I)               # also when a shop word is there too
 NEON_STREETS = re.compile(r"\b(street|alley|downtown)s?\b", re.I)
