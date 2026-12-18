@@ -42,8 +42,9 @@ def one(eid):
     *_, book = _paths()
     ok = method.approved(book)
     ep, made = _video(eid)
-    why = ("" if ep and ep.get("template") == "method" and made is not None and made >= method.since(book)
+    why = ("" if ep and ep.get("template") == "method" and ep.get("staging") and made is not None and made >= method.since(book)
            else "only a video made with the method can be approved" if not ep or ep.get("template") != "method"
+           else "direct it again with the method first" if not ep.get("staging")
            else "render it first: only method videos made from now on count")
     return {**counts(ok), "ok": eid in ok, "can": not why or eid in ok, "why": why}
 
@@ -62,8 +63,10 @@ def handle(h, verb, parts):
         raise ValueError("send an object")
     if what == "approve":
         eid = str(b.get("id") or "")
+        if not isinstance(b.get("ok"), bool):
+            raise ValueError("ok must be true or false")
         ep, made = _video(eid)
-        method.approve(eid, bool(b.get("ok")), ep, made, book)
+        method.approve(eid, b["ok"], ep, made, book)
         return h.send_json(one(eid))
     shots, line = b.get("shots"), b.get("line")
     if not isinstance(shots, list) or not all(isinstance(s, dict) for s in shots) or not isinstance(line, int):

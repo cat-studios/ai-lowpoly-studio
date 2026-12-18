@@ -986,7 +986,7 @@ async function editorPage(id, root, preset) {
   };
   let VT = null;
   const VZ = visualPanel({ ep, root, same: (fn) => same(fn), redraw: () => draw(root), undoPoint: () => VT.push(), cost: () => showCost(root) });
-  const MP = methodPanel({ ep, root, id: () => id, undoPoint: () => VT.push(), redraw: () => draw(root), redirect: () => SP.redirect() });
+  const MP = methodPanel({ ep, root, id: () => id, undoPoint: (w) => VT.push(w), redraw: () => draw(root), redirect: (point) => SP.redirect(point) });
   const SP = scriptPanel({ ep, root, isNew, topic, link, save: () => save(), id: () => id, redraw: () => draw(root), undoPoint: (withScript) => VT && VT.push(withScript),
     directed: () => {                     // new shots: the old render's times no longer belong to them
       for (const k of Object.keys(TL)) delete TL[k];
