@@ -148,8 +148,9 @@ JOB_TEXT = {                                         # the editor's labels: what
     "her": "her, talking",
 }
 AI_JOBS = ("comparison", "thing", "feeling", "her")
-TIME_RX = re.compile(r"(?i)\b(?:yesterday|tonight|today|tomorrow|this (?:morning|evening|afternoon)|last (?:night|week|month|year|"
-                     r"summer|winter|spring|autumn)|at (?:midnight|noon|dawn|dusk|night)|in (?:the )?(?:1[0-9]|20)\d\ds?|back in|"
+# a time jump ("today", "back in a minute" are no new scene)
+TIME_RX = re.compile(r"(?i)\b(?:yesterday|tonight|tomorrow|this (?:morning|evening|afternoon)|last (?:night|week|month|year|"
+                     r"summer|winter|spring|autumn)|at (?:midnight|noon|dawn|dusk|night)|in (?:the )?(?:1[0-9]|20)\d\ds?|"
                      r"long ago|years ago|once upon a time)\b")
 LABEL_RX = re.compile(r"^\s*(?:\[[^\]]*\]\s*)*([^\[\]:]{1,40}?)\s*:\s*\S")
 ORDINAL_RX = re.compile(r"(?i)^\s*(?:number|no\.?|#)\s*\d+\s*[:.,-]?\s*")      # "Number 3: ..." is a list entry, no figure
@@ -228,30 +229,30 @@ def score(jobs, shape):
 
 
 def pick_staging(scores, last, n_speakers):
-    """Two or more speakers = together; else the best ready one, the second best when the best was the last video's and
-    the second fits at all; nothing fits = face to face."""
+    """Two or more speakers = together; else the best ready one (nothing fits = face to face), never the last video's:
+    then the next best - one speaker's script can always be told on the stage or on location."""
     if n_speakers >= 2:
         return "together"
-    ranked = sorted(READY, key=lambda st: -scores.get(st, 0))
-    if not scores.get(ranked[0], 0):
-        return "face_to_face"
-    if ranked[0] == last and scores.get(ranked[1], 0) > 0:
-        return ranked[1]
-    return ranked[0]
+    ranked = sorted((st for st in READY if st != "together"), key=lambda st: -scores.get(st, 0))
+    best = ranked[0] if scores.get(ranked[0], 0) else "face_to_face"
+    return best if best != last else next(st for st in ranked if st != last)
+
+
+LAST_SCAN = 60                                       # newest videos looked at (production has 1,600+)
 
 
 def last_staging(folder=None):
-    """The staging of the newest video that has one ("" = none yet)."""
+    """The staging of the newest method video among the LAST_SCAN newest ("" = none)."""
     import json
     from pathlib import Path
     folder = Path(folder) if folder else Path(__file__).resolve().parent.parent / "episodes"
-    for f in sorted(folder.glob("*.json"), key=lambda f: f.stat().st_mtime, reverse=True):
+    for f in sorted(folder.glob("*.json"), key=lambda f: f.stat().st_mtime, reverse=True)[:LAST_SCAN]:
         try:
-            st = json.loads(f.read_text(encoding="utf-8-sig")).get("staging")
-        except (OSError, ValueError, AttributeError):
+            ep = json.loads(f.read_text(encoding="utf-8-sig"))
+        except (OSError, ValueError):
             continue
-        if st in STAGINGS:
-            return st
+        if isinstance(ep, dict) and (ep.get("template") == "method" or ep.get("staging")):
+            return ep.get("staging") if ep.get("staging") in STAGINGS else ""
     return ""
 
 
@@ -286,14 +287,25 @@ def _walks(s):
     return s.get("action") in catalog.MOVE_ANIMS
 
 
+def _fixed(s):
+    """A camera that means something, left as the director gave it: direct_story._special_cam (without its camera
+    clause), a fall, a big event, a phone or desktop screen, a jump, a gesture that needs room or its one framing."""
+    import autodirect
+    import direct_story as DS
+    return bool(DS._special_cam({k: v for k, v in s.items() if k != "camera"}) or s.get("big") or s.get("phone")
+                or s.get("desk") or any(e.get("do") == "trip" for e in s.get("events") or [])
+                or s.get("action") in ("trip", *autodirect.JUMPS, *DS.ROOMY, *DS.FRAMED))
+
+
 def apply(shots, jobs, staging, title, cast=None):
-    """What each line's job means on screen, after autodirect.direct (jobs: one a shot). A camera the script asked for
-    (shot "_set_cam", dropped here) always wins; close views never film a walk."""
-    import direct_story
+    """What each line's job means on screen, after autodirect.direct (jobs: one a shot). Only free shots are re-framed
+    (_fixed: a camera the script asked for, a fall, an arrival... keeps its own); a profile two-shot or a selfie never
+    where someone arrives, a two-shot not before the other one is there."""
+    import direct_story as DS
+    cast = cast or {}
     cams = STAGING_CAMS.get(staging, STAGING_CAMS["face_to_face"])
-    free = lambda s: not s.get("_set_cam") and not s.get("cutaway") and not _walks(s)          # noqa: E731
-    if shots and free(shots[0]) and shots[0].get("camera") in STRAIGHT and not any(
-            e.get("do") == "hold" for e in shots[0].get("events") or []):
+    free = lambda s: not _fixed(s)                   # noqa: E731
+    if shots and free(shots[0]) and shots[0].get("camera") in STRAIGHT:
         shots[0]["camera"] = cams[0]                 # the hook in the staging's own first view (it keeps its push-in)
     lit = None                                       # the light in force so far (a light carries on)
     holding = set()                                  # what she holds (as direct_story.frame_holds counts it)
@@ -307,7 +319,7 @@ def apply(shots, jobs, staging, title, cast=None):
             else:
                 holding.discard(e.get("who"))
         if job not in ("feeling", "question", "talk") and k and "selfie" in cams and free(s) and not held | holding \
-                and not s.get("speaker") and not s.get("both"):
+                and not s.get("speaker"):
             if selfies % 2 == 0 and shots[k - 1].get("camera") != "selfie":    # every other one: her phone at arm's length
                 s["camera"] = "selfie"
             selfies += 1
@@ -319,14 +331,26 @@ def apply(shots, jobs, staging, title, cast=None):
             s["camera"], s["move"] = "closeup", "push_in"
         elif job == "talk" and s.get("speaker") and not s.get("cutaway"):
             s["both"] = True                         # both of them, where everyone fits: the profile two-shot
-            if s.get("camera") not in ("face_off", "medium", "wide") and not s.get("_set_cam"):
+            if s.get("camera") != "wide" and not s.get("_set_cam"):
                 s["camera"] = "face_off"
         if job == "twist" and not s.get("light") and k + 1 < len(shots):
             s["light"] = TWIST_LIGHT.get(staging, "sunset")
             if not shots[k + 1].get("light"):
                 shots[k + 1]["light"] = lit or "lights_on"     # = the place's own light again
         lit = s.get("light") if s.get("light") and job != "twist" else lit
-    direct_story.frame_holds(shots, cast or {})      # a held thing: waist or wider (direct skips it with cams)
+    on = set()                                       # the others on stage before this shot
+    for s in shots:
+        comes = DS._arrives(s)
+        if s.get("camera") == "selfie" and comes or s.get("camera") == "face_off" and (comes or not on):
+            if not s.get("_set_cam"):                # (direct's cycle gave these too)
+                s["camera"] = "wide" if comes else "medium"
+        for e in s.get("events") or []:
+            if e.get("do") in ("exit", "vanish"):
+                on.discard(e.get("who"))
+            elif e.get("do") != "hold" and (cast.get(e.get("who")) or {}).get("type") != "thing":
+                on.add(e.get("who"))
+        on |= {x for x in (s.get("speaker"), s.get("arrive")) if isinstance(x, str) and x}
+    DS.frame_holds(shots, cast)                      # a held thing: waist or wider (direct skips it with cams)
     for s in shots:
         s.pop("_set_cam", None)
 

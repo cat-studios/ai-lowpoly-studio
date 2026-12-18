@@ -154,10 +154,13 @@ class Staging(unittest.TestCase):
         sc = {"stage": 4, "on_location": 5, "face_to_face": 1, "together": 0, "desk": 9}
         self.assertEqual(method.pick_staging(sc, "", 1), "on_location")          # never the desk (part 5)
         self.assertEqual(method.pick_staging(sc, "on_location", 1), "stage")     # not twice in a row
-        self.assertEqual(method.pick_staging({**sc, "stage": 0, "face_to_face": 0}, "on_location", 1), "on_location")
+        # not twice in a row: one speaker's script can always be told on the stage or on location
+        self.assertEqual(method.pick_staging({**sc, "stage": 0, "face_to_face": 0}, "on_location", 1), "stage")
+        self.assertEqual(method.pick_staging({"face_to_face": 5}, "face_to_face", 1), "stage")
         self.assertEqual(method.pick_staging(sc, "", 2), "together")
         self.assertEqual(method.pick_staging(dict.fromkeys(sc, 0), "", 1), "face_to_face")
-        self.assertEqual(method.pick_staging(dict.fromkeys(sc, 0), "face_to_face", 1), "face_to_face")
+        self.assertEqual(method.pick_staging(dict.fromkeys(sc, 0), "face_to_face", 1), "stage")
+        self.assertEqual(method.pick_staging(sc, "together", 2), "together")      # two speakers: nothing else
 
     def test_last_staging(self):
         import json
