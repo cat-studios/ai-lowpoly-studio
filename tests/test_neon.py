@@ -68,6 +68,8 @@ class Fits(unittest.TestCase):
             x, z = RS.PLACES[pid]["neon_spot"][:2]
             for m in ("center", "back", "front"):
                 self.assertGreater(abs(x - rec["marks"][m][0]), 1.2, (pid, m))
+            if rec["indoor"]:                                  # whole in the wide shot (the bakery's still)
+                self.assertLessEqual(abs(x) + RS.NEON_SIZE[0] / 2, 2.8, pid)
             sx, sz = RS.NEON_SIZE[0] / 2, RS.NEON_SIZE[1] / 2
             y = RS.neon_y(rec, RS.PLACES[pid]["neon_spot"])
             for p in rec["props"]:
@@ -146,12 +148,27 @@ class Built(unittest.TestCase):
                 self.assertEqual(json.dumps(a, sort_keys=True), json.dumps(b, sort_keys=True))
                 self.assertNotIn("neon_sign", a)
 
+    def test_embed_set(self):
+        ep = {"set": "r_bakery", "title": "Bread", "neon": dict(self.NEON)}
+        run_episode.embed_set(ep)
+        self.assertEqual(ep["set_recipe"]["neon_sign"]["text"], "PURRFECT BUNS")
+        self.assertTrue(ep["set_recipe"]["night"])
+        old = {"set": "r_bakery", "title": "Bread"}
+        run_episode.embed_set(old)
+        self.assertNotIn("neon_sign", old["set_recipe"])
+        self.assertFalse(old["set_recipe"]["night"])
 
     def test_outdoors(self):
         rec = RS.add_neon(RS.recipe("r_city_street"), method.neon_for("r_city_street", "x", "At night."))
         self.assertEqual(rec["light"], "night")
         self.assertGreater(rec["neon_sign"]["spot"][1], 8.0)          # on a shop front across the street
+        self.assertEqual(rec["palette"]["fog"], RS.NIGHT_FOG)
+        self.assertNotEqual(RS.add_neon(RS.recipe("r_bakery"), Built.NEON)["palette"].get("fog"), RS.NIGHT_FOG)
 
+    def test_blender_reads_it(self):
+        src = (ROOT / "pipeline" / "blender_sets.py").read_text(encoding="utf-8")
+        self.assertIn('recipe.get("neon_sign")', src)
+        self.assertIn("def neon_sign(", src)
 
 
 class Directed(unittest.TestCase):
@@ -177,6 +194,9 @@ class Directed(unittest.TestCase):
                                           "template": "mini_story", "cast": {}}, "reuse", True)[0]
         self.assertNotIn("neon", res)
 
+    def test_the_page_and_batch_keep_it(self):
+        self.assertIn('"neon"', (ROOT / "web" / "js" / "create.js").read_text(encoding="utf-8"))
+        self.assertIn('"neon"', (ROOT / "pipeline" / "batch.py").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

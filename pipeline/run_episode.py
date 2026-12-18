@@ -3343,6 +3343,8 @@ def embed_set(ep):
     if recipe.get("ready") and sid != "home" and path.parent != ROOT / "sets":
         import ready_sets
         cfg_sets = S.load_settings().get("sets") or {}
+        if isinstance(ep.get("neon"), dict):      # a method video's night with a glowing sign (method.neon_for)
+            ready_sets.add_neon(recipe, ep["neon"])
         n = ep.get("set_variant")
         if n is None and cfg_sets.get("ready_variants", True):
             n = ready_sets.variant_of(ep.get("title") or "", sid)

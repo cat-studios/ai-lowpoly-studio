@@ -890,6 +890,27 @@ PROP_BUILDERS = {k[2:]: v for k, v in globals().items() if k.startswith("p_") an
 FRONT_APRON = 14.0       # metres of floor in front of an indoor room (the tiny camera is 11 m in front of her)
 
 
+NEON_PANEL = (1.5, 0.04, 0.55)          # = ready_sets.NEON_SIZE (that module isn't imported in Blender)
+
+
+def neon_sign(n):
+    """A shop sign at night: a dark panel at the spot, its words glowing in the sign's colour (sign_text, unlit), one
+    point light of that colour. Named "shop_sign" (a "neon" name would count as a lamp: blender_lights.LAMP_WORDS)."""
+    x, y, z = (float(v) for v in n["spot"])
+    w, d, h = NEON_PANEL
+    root = H.empty("shop_sign", None, (x, y, z))
+    P("cube", "shop_sign_panel", (0, 0, 0), (w / 2, d / 2, h / 2), "#120a20", root)
+    words, text = str(n["text"]).split(), str(n["text"])
+    if len(text) > 7 and len(words) > 1:             # two lines of about the same length ("FRY ME / A RIVER")
+        k = min(range(1, len(words)), key=lambda i: abs(len(" ".join(words[:i])) - len(" ".join(words[i:]))))
+        text = " ".join(words[:k]) + " / " + " ".join(words[k:])
+    o = sign_text(root, {"kind": "shop_sign"}, {"text": text, "w": w * 0.88, "h": h * 0.8, "y": -d / 2 - 0.01,
+                                                "z": 0.0, "color": n["colour"]})
+    if o:
+        o.data.materials[0] = H.mat(n["colour"], True)
+    _glow_light("shop_sign_light", (x, y - 0.6, z), n["colour"], 60.0, 0.5)
+
+
 def _room():
     """Half the room's width and depth (metres) for this set - small rooms are smaller, big halls bigger."""
     w, d = (R or {}).get("room") or [14.0, 12.0]
@@ -1193,5 +1214,7 @@ def build(recipe, helpers):
             root["drift"] = True       # everything floats; falling sets stream it upward (blender_build)
     if recipe.get("contact_shadows") and not recipe.get("air"):
         contact_shadows(roots)
+    if recipe.get("neon_sign"):        # a method video's night version (ready_sets.add_neon)
+        neon_sign(recipe["neon_sign"])
     print(f"[sets] built '{recipe.get('name')}' ({recipe.get('theme')}) with {len(recipe.get('props', []))} props")
     return {k: tuple(v) for k, v in recipe["marks"].items()}
