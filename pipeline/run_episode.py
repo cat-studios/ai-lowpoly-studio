@@ -740,8 +740,9 @@ def size_of(word, is_key):
 # branding, sound effects...): a fingerprint of everything Blender is given. Anything unsure stays in it, so the
 # worst case is a full render, never a stale picture.
 PICTURE_SKIP = {"captions", "branding", "look", "look_preset", "music", "ambience", "translations", "hook_style",
-                "brainrot", "idea", "series", "batch", "remix", "variation_of", "script", "source", "shape"}      # top-level, never in Blender
-SHOT_SKIP = {"sfx", "sfx_auto", "sfx_at", "sfx_volume", "hud", "phone", "texts"}                       # per shot, sound / overlays only
+                "brainrot", "idea", "series", "batch", "remix", "variation_of", "script", "source", "shape",
+                "staging", "staging_scores"}      # top-level, never in Blender
+SHOT_SKIP = {"sfx", "sfx_auto", "sfx_at", "sfx_volume", "hud", "phone", "texts", "job"}                       # per shot, sound / overlays only
 # every blender_*.py is hashed too (a new Blender module - blender_puff, blender_detail - was left out by hand)
 PICTURE_CODE = ["animlib.py", "catalog.py", "setgen.py", "wall_pictures.py"]
 FILE_EXTS = {".blend", ".vrm", ".glb", ".fbx", ".obj", ".mtl", ".png", ".jpg", ".jpeg", ".json"}

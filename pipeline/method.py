@@ -253,3 +253,148 @@ def last_staging(folder=None):
         if st in STAGINGS:
             return st
     return ""
+
+
+# ---- the director stages it ----
+
+STAGING_SETS = {"stage": ("r_theatre_stage", "r_classroom", "r_lab"), "face_to_face": ("home",),
+                "together": ("cafe", "r_living_room")}           # on location: the script's place, else the title's
+STAGING_CAMS = {"stage": ("side", "waist", "low", "wide"), "on_location": ("wide", "lead", "high", "side", "back"),
+                "face_to_face": ("selfie", "closeup", "waist", "dramatic"), "together": ("face_off", "side", "medium")}
+# (the selfie view is put on by apply, where nothing is held: in direct's cycle it made no_close_holds drop a [hold:])
+STRAIGHT = ("waist", "medium", "closeup")            # the straight-on views: the exception, except face to face
+TWIST_LIGHT = {"stage": "stage", "face_to_face": "stage"}         # the others: "sunset"
+CALM_VOICE = {"rate": "-12%", "exaggeration": 0.3, "cfg_weight": 0.3}       # = Deep theory's slower, calmer voice
+
+
+def direct_kwargs(staging, title):
+    """autodirect.direct's keyword arguments for a method video: one shot a line (no re-framing), Story mode, the
+    staging's own cameras; a serious title is calm, with rain when it's out on location."""
+    import autopick
+    import templates
+    kw = {**templates.pacing("method", beats_on=False), "simple": True, "teaser": False, "deadpan": False, "move_every": 0,
+          "cams": [c for c in STAGING_CAMS.get(staging, STAGING_CAMS["face_to_face"]) if c != "selfie"]}
+    if autopick.SERIOUS.search(str(title or "")):
+        kw.update(calm=True, line_voice=dict(CALM_VOICE))
+        if staging == "on_location":
+            kw["weather"] = ["rain"]
+    return kw
+
+
+def _walks(s):
+    import catalog
+    return s.get("action") in catalog.MOVE_ANIMS
+
+
+def apply(shots, jobs, staging, title, cast=None):
+    """What each line's job means on screen, after autodirect.direct (jobs: one a shot). A camera the script asked for
+    (shot "_set_cam", dropped here) always wins; close views never film a walk."""
+    import direct_story
+    cams = STAGING_CAMS.get(staging, STAGING_CAMS["face_to_face"])
+    free = lambda s: not s.get("_set_cam") and not s.get("cutaway") and not _walks(s)          # noqa: E731
+    if shots and staging != "face_to_face" and free(shots[0]) and shots[0].get("camera") in STRAIGHT:
+        shots[0]["camera"] = cams[0]                 # the hook in the staging's own first view (it keeps its push-in)
+    lit = None                                       # the light in force so far (a light carries on)
+    holding, selfies = set(), 0                      # what she holds (as direct_story.frame_holds counts it)
+    for k, (s, job) in enumerate(zip(shots, jobs)):
+        s["job"] = job
+        held = set(holding)                          # (a put-away happens during the shot: still held at its start)
+        for e in s.get("events") or []:
+            if e.get("do") == "hold":
+                holding.add(e.get("who"))
+            else:
+                holding.discard(e.get("who"))
+        if job == "her" and k and "selfie" in cams and free(s) and not held | holding and not s.get("speaker") and not s.get("both"):
+            if selfies % 2 == 0:                     # every other line of hers: her phone at arm's length
+                s["camera"] = "selfie"
+            selfies += 1
+        if job not in ("number", "comparison", "thing"):
+            s.pop("visual", None)
+        if job == "feeling" and free(s):
+            s["camera"] = "closeup"
+        elif job == "question" and k == len(shots) - 1 and free(s):
+            s["camera"], s["move"] = "closeup", "push_in"
+        elif job == "talk" and s.get("speaker") and not s.get("cutaway"):
+            s["both"] = True                         # both of them, where everyone fits: the profile two-shot
+            if s.get("camera") not in ("face_off", "medium", "wide") and not s.get("_set_cam"):
+                s["camera"] = "face_off"
+        if job == "twist" and not s.get("light") and k + 1 < len(shots):
+            s["light"] = TWIST_LIGHT.get(staging, "sunset")
+            if not shots[k + 1].get("light"):
+                shots[k + 1]["light"] = lit or "lights_on"     # = the place's own light again
+        lit = s.get("light") if s.get("light") and job != "twist" else lit
+    direct_story.frame_holds(shots, cast or {})      # a held thing: waist or wider (direct skips it with cams)
+    for s in shots:
+        s.pop("_set_cam", None)
+
+
+def _norm(text):
+    return " ".join(re.findall(r"[a-z0-9]+", str(text or "").lower()))
+
+
+def stage(b, speakers, ollama, policy="reuse", log=print):
+    """Before directing a method video (b = /api/autodirect's request): every line's job, the staging (kept when the
+    episode has one), its set (yours wins over "auto") and direct's keyword arguments."""
+    import catalog
+    import direct_lines
+    import direct_places
+    lines = [ln.strip() for ln in str(b.get("script") or "").splitlines() if ln.strip()]
+    names = {str(n).lower() for n in speakers or ()}
+    names |= {m.replace("_", " ").lower() for ln in lines for m in re.findall(r"\[\s*\+\s*([A-Za-z][\w]*)", ln)}
+    names |= {n.replace(" ", "_") for n in names}
+    shape = b.get("shape") if b.get("shape") in SHAPES else "story"
+    jobs = label(lines, names, ollama["url"], ollama["model"], log)
+    scores = score(jobs, shape)
+    staging = b.get("staging")
+    fresh = staging not in READY                     # directed the first time (again: the page keeps its pictures)
+    if fresh:
+        voices = {_speaker(ln, names) for ln in lines if _said(ln)}
+        staging = pick_staging(scores, last_staging(), len(voices))
+    set_id = b.get("set")
+    if not set_id or set_id == "auto":
+        sets = catalog.all_sets()
+        homes = [s for s in STAGING_SETS.get(staging, ()) if s in sets]
+        if homes:                                    # the least used lately
+            used = direct_places.recent_sets()
+            set_id = min(homes, key=lambda sid: (used.count(sid), homes.index(sid)))
+        else:
+            set_id = direct_places.auto_set(b.get("title"), policy, ollama, log)[0]
+    asked = ["camera" in direct_lines.parse_directions(direct_lines.tidy_line(ln), [])[0] for ln in lines]
+    log(f"  [method] {shape}, staged {staging}: " + ", ".join(jobs))
+    return {"lines": lines, "jobs": jobs, "asked": asked, "scores": scores, "staging": staging, "shape": shape,
+            "set": set_id, "kwargs": direct_kwargs(staging, b.get("title") or ""), "fresh": fresh}
+
+
+def per_shot(shots, st):
+    """The script lines' jobs (and cameras asked) on the shots: in order when there are as many spoken shots as lines,
+    else by the words said; a shot no line matches is her, talking."""
+    said = [_norm(_said(ln)) for ln in st["lines"]]
+    spoken = [k for k, s in enumerate(shots) if _norm(s.get("line"))]
+    talking = [i for i, t in enumerate(said) if t]
+    pick = dict(zip(spoken, talking)) if len(spoken) == len(talking) else {}
+    cur = 0
+    for k in spoken if not pick else ():
+        hit = next((i for i in range(cur, len(said)) if said[i] == _norm(shots[k].get("line"))), None)
+        if hit is not None:
+            pick[k], cur = hit, hit + 1
+    jobs = []
+    for k, s in enumerate(shots):
+        i = pick.get(k)
+        jobs.append(st["jobs"][i] if i is not None else "her")
+        if i is not None and st["asked"][i]:
+            s["_set_cam"] = True
+    return jobs
+
+
+def finish(res, st, title, ollama, log=print):
+    """After directing: the jobs on the shots, pictures for numbers, comparisons and things (the first time), the
+    staging's views."""
+    shots = res["shots"]
+    jobs = per_shot(shots, st)
+    try:                                             # (directed again, a remix: the pictures you have stay as they are)
+        for k, v in (visuals.choose(shots, title, ollama, log) if st["fresh"] else {}).items():
+            shots[k]["visual"] = v
+    except Exception as exc:                         # better nothing than a crash: no pictures
+        log(f"  [method] no pictures ({exc.__class__.__name__})")
+    apply(shots, jobs, st["staging"], title, res.get("cast"))
+    res.update(staging=st["staging"], staging_scores=st["scores"], shape=st["shape"])
