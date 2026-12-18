@@ -146,7 +146,7 @@ python -m unittest discover tests                 # before every push
 - With people: `[hug]`, `[hug mom]`, `[kiss]`, `[pat]` `[poke]` `[cuddle]`; `[emote: heart]` / `[emote: off]`; `[sfx: cat purr]`.
 - Overlays (`overlays.KINDS`): meter / battery, count, label, bubble, sticker, header, arrow, pov, dialog, card, hp, gauge / risk,
   search, status (`[status: NIGHT 1 ok / KISS 77 / 168]`), tag (off). `off` ends one.
-- Screens: `[phone: lock|home|call|off]`, `[texts: a / b]`, `[desktop: on|off]`, `[step_out]`, `[drag]`.
+- Screens: `[phone: lock|home|call|off]`, `[texts: a / b]`, `[desktop: on|off]`, `[step_out]`, `[drag]`, `[walk_off]` (method fake-outs only).
 
 ## Data formats
 - **Episode** `episodes/<id>.json`: `title`, `template` (kind), `script` (the text it was directed from), `set`, `start` (mark),
@@ -195,7 +195,8 @@ python -m unittest discover tests                 # before every push
   (`score_script`), `cold_read`, `review_script`, and all the director's automatic extras.
 - Kinds = `templates.TEMPLATES` (21): title starts, writer rules, tone, lines, director `pacing`, `EXTRAS` (two on-screen extras a
   kind), `LIST_KINDS` (no plan), `CHAIN_KINDS`, `MADE_UP` (no Wikipedia). A kind is content and pacing, never the look. Co-star
-  kinds: `randomvid.NEEDS_CO_STAR`. `autopick.kind_for_title` = ✨ Auto.
+  kinds: `randomvid.NEEDS_CO_STAR`. `autopick.kind_for_title` = ✨ Auto. `method` is `INTERNAL`
+  (`method.py` shapes; an idea's page only for explainer / list).
 - The writer's rules: `llm_lines.writer_system` (`AUDIENCE_RULE`, `SPEECH_RULE`, `MOVES_NOTE`, hook styles). No real example object in a
   prompt: small models copy it (`[show: thing]` too: write `<that object's name>`).
 - Facts (History: Facts and sources): a script is written from a **source**: the user's link / pasted text (`source.read`), an idea's
@@ -489,6 +490,6 @@ videos, posting), a `<page>_web.py` for each other page, `cloud_web.py` (OpenRou
 - **No live / real run on record**: Instagram token renewal, Instagram music, the Discord webhook, YouTube Analytics numbers,
   ElevenLabs, MDL converters on real game files, a real `.bsp` map, the weekly plan firing by itself, starter sets and the regenerate
   popup from the browser, resuming after a real reboot.
-- **Next** (the one-method plan): the method, desk, Case File, props that act. The writer isn't told about `[status:]` yet (part 4).
+- **Next** (the one-method plan): the method, desk, Case File, props that act. Part 4 is built in steps A-F (plan 2026-12-18); A (the writer) done.
 - The local model still writes odd jokes and wrong facts (15 of 164 fact verdicts wrong); Lithuanian needs a human check. The picture check sometimes fails: the
   model repeats itself ("token repeat limit").

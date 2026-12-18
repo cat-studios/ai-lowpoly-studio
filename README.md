@@ -440,6 +440,12 @@ heart; alone she blows you a kiss.
 
 ## Writing scripts
 
+**The method (new, being built):** pick *The method* in the Script panel and the writer chooses the shape itself: a
+little story, an explainer (claim, what we know, the catch, the verdict), a list ("Top 5 ..."), a chat between two
+characters, or a fake-out (a sweet start, then she breaks it and teases you). Lists may use well-known facts without a
+page; every claim is checked against Wikipedia. A story, chat or fake-out is only written from a page you gave yourself.
+With Big sentence text on it may add a status tag (`[status: NIGHT 1 ok]`).
+
 ### How the AI writer plans a story (one game, one turn)
 
 For every kind except the list kinds (Quick facts, Top 5, Myth or fact, This or that, Guess what), the writer now:
