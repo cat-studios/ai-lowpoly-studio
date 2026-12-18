@@ -471,7 +471,7 @@ mood never changes her words. A number she says that the page has gets a **fact 
 instead. Pictures cut to the monitor. A slow **ticker** of her own phrases runs along the bottom, her **label** sits at
 the top ("LAVENDER NEWS" from her Name box; none when it's empty) and the captions are 2-4 words in a dark box at
 her chest. Nothing covers her face. In the editor every clip of a Desk video shows her mood (change it: full
-re-render), the ticker (✏ Ticker: type your own, shown as you type it) and the clip's fact card (🗑 Remove); the
+re-render), the ticker (✏ Ticker: type your own, shown as you type it, in capitals) and the clip's fact card (🗑 Remove); the
 staging can be switched to or from Desk. Ticking Big sentence text yourself leaves out cards, ticker and label.
 
 ### How the AI writer plans a story (one game, one turn)

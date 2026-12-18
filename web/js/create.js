@@ -264,6 +264,8 @@ function scriptPanel(o) {
       language: ep.language || "", source: source(), source_idea: !!(source() && (source().idea || source().how === "found")),   // (a method video: its numbers may bring the desk)
       mine: Object.fromEntries(ep.shots.filter((s) => s.job_mine && s.line).map((s) => [s.line, s.job])) });   // jobs you set by hand stay (method.mine_jobs)
     if (point) o.undoPoint("direct");
+    // the captions before the desk: kept while it's a Desk video (desk_news.style_was), given back when it leaves the desk
+    const styleWas = (ep.captions || {}).style === "desk" ? (ep.desk_news || {}).style_was : (ep.captions || {}).style;
     const old = ep.shots, had = vzRuns(old).filter(([a]) => old[a].visual).length;
     ep.shots = r.shots; ep.start = r.start;
     const lost = had - vzCarry(old, ep.shots);                         // pictures stay with the lines that stayed the same
@@ -278,14 +280,15 @@ function scriptPanel(o) {
     if (brainrotOn()) ep.brainrot = true; else delete ep.brainrot;
     for (const k of ["staging", "staging_scores", "drift", "neon", "desk_news"]) if (r[k] !== undefined) ep[k] = r[k]; else delete ep[k];   // a method video's (method.py)
     if (r.captions) ep.captions = { ...((META.settings || {}).captions || {}), ...(ep.captions || {}), ...r.captions };   // (all of them: remember_look keeps a video's own) the Void's quiet captions, the Desk's
-    else if (ep.staging !== "desk" && ep.captions?.style === "desk") {     // away from the desk: your usual captions again
-      const usual = ((META.settings || {}).captions || {}).style;
-      ep.captions = { ...ep.captions, style: usual && usual !== "desk" ? usual : "phrase" };
+    else if (ep.staging !== "desk" && ep.captions?.style === "desk") {     // away from the desk: its earlier captions, else Settings'
+      const usual = [styleWas, ((META.settings || {}).captions || {}).style].find((x) => x && x !== "desk");
+      ep.captions = { ...ep.captions, style: usual || "phrase" };
     }
+    if (ep.staging === "desk" && ep.desk_news && styleWas && styleWas !== "desk") ep.desk_news.style_was = styleWas;
     o.directed();
     autoCheck();
     const style = (r.captions || {}).style;
-    toast(`${style === "phrase" ? "The Void: plain white captions, no pictures or extras. " : style === "desk" ? "The Desk: she tells it from her desk, with fact cards and her own captions. " : ""}${ep.shots.length} shots - 👀 Storyboard for a quick look, 🎬 Render when it's right${lost ? `. ${lost} picture${lost === 1 ? "" : "s"} left out: the line changed` : ""}`);
+    toast(`${style === "phrase" ? "The Void: plain white captions, no pictures or extras. " : style === "desk" ? `The Desk: she tells it from her desk${source()?.text ? ", with fact cards" : ". No page = no fact cards, only her label"} and her own captions. ` : ""}${ep.shots.length} shots - 👀 Storyboard for a quick look, 🎬 Render when it's right${lost ? `. ${lost} picture${lost === 1 ? "" : "s"} left out: the line changed` : ""}`);
   };
   const stopAuto = (job = S.autoJob) => { if (job) api("POST", `/api/jobs/${job.id}/stop`).catch(() => {}); S.autoJob = null; };
   // a directed video that states facts is checked by itself, in the background: the shots as they are now, nothing is saved
