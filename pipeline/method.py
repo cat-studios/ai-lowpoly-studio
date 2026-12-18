@@ -311,7 +311,7 @@ def apply(shots, jobs, staging, title, cast=None):
     free = lambda s: not _fixed(s)                   # noqa: E731
     if shots and staging == "stage" and free(shots[0]) and not shots[0].get("_set_cam") and not _walks(shots[0]) \
             and not shots[0].get("speaker"):
-        shots[0]["camera"], shots[0]["move"] = "closeup", "push_in"     # the hook, also after a "[surprised]" (direct: an action)
+        shots[0].update(camera="closeup", move="push_in", _hook=True)       # the hook, also after a "[surprised]" (direct: an action)
     elif shots and free(shots[0]) and shots[0].get("camera") in STRAIGHT:
         shots[0]["camera"] = cams[0]                 # the hook in the staging's own first view (it keeps its push-in)
     lit = None                                       # the light in force so far (a light carries on)
@@ -461,6 +461,7 @@ def drift(shots, staging, calm=False):
     cyc = [m for m in DRIFTS.get(staging, ("glide",)) if not (calm and m == "orbit")] or ["glide"]
     n = 0
     for s in shots:
+        hook = s.pop("_hook", None) and s.get("camera") == "closeup"      # (apply's stage hook)
         if s.get("cutaway"):
             continue
         fall = s.get("action") == "trip" or any(e.get("do") == "trip" for e in s.get("events") or [])
@@ -468,7 +469,7 @@ def drift(shots, staging, calm=False):
             s["move"] = "static"
         elif _walks(s):
             s["move"] = "follow"
-        elif not ((s.get("job") == "question" or not n and staging == "stage") and s.get("move") == "push_in"
+        elif not ((s.get("job") == "question" or hook) and s.get("move") == "push_in"
                   or s.get("big") and s.get("move") == "shake"):
             s["move"] = cyc[n % len(cyc)]
         n += 1
