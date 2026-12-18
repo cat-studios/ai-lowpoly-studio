@@ -261,7 +261,7 @@ function scriptPanel(o) {
     const r = await api("POST", "/api/autodirect", { script: ep.script, set: ep.set || "auto", start: ep.start, cast: {},
       co_stars: ep.co_stars || [], beat_words: 4, brainrot: brainrotOn(), beat_sets: [], cast_ai: true, character: ep.character || "",
       scene_ai: true, title: ep.title, scene_policy: "reuse", template: ep.template || "", shape: ep.shape || "", staging: ep.staging || "",
-      source: source(), source_idea: !!(source() && (source().idea || source().how === "found")),   // (a method video: its numbers may bring the desk)
+      language: ep.language || "", source: source(), source_idea: !!(source() && (source().idea || source().how === "found")),   // (a method video: its numbers may bring the desk)
       mine: Object.fromEntries(ep.shots.filter((s) => s.job_mine && s.line).map((s) => [s.line, s.job])) });   // jobs you set by hand stay (method.mine_jobs)
     if (point) o.undoPoint("direct");
     const old = ep.shots, had = vzRuns(old).filter(([a]) => old[a].visual).length;

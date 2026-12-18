@@ -15,6 +15,7 @@ import uuid
 
 import autodirect
 import catalog
+import desk
 import llm
 import settings as S
 import source
@@ -377,6 +378,8 @@ def handle(h, method, parts):
                     catalog.LANGUAGES[v["language"]], dict) else v["language"])
             ep["remix"] = {"group": group, "of": src["remix"]["of"], "what": ", ".join(what) or "copy"}
             ep.pop("translations", None) if v.get("language") else None
+            if ep.get("language") not in (None, "", "en"):      # her words aren't English now: no ticker, no card meanings
+                desk.translated(ep)
             q = SV.EPISODES / f"{p.stem[:50]}_rmx{n}_{SV.stamp()[-6:]}.json"
             q.write_text(json.dumps(ep, indent=2), encoding="utf-8")
             jobs.append(SV.queue_render(q).to_dict())

@@ -60,25 +60,69 @@ def label(character):
     return f"{name.upper()} NEWS" if name else ""
 
 
+# serious for gossip too (beside autopick.SERIOUS): real people's troubles are never spilled like tea
+SERIOUS = re.compile(r"\b(?:rehab|overdos\w*|arrest\w*|jail\w*|bankrupt\w*|crash\w*|lawsuits?|sued|suing|divorc\w*|scandals?|"
+                     r"cancer|funerals?|abus\w*|cheat\w*|affairs?|harass\w*|assault\w*|fired|layoffs?|debts?|addict\w*|"
+                     r"miscarriage|pregnan\w*|illness|sick|hospital\w*|died|dead|death)\b", re.I)
+
+
 def mood(title, script, answer):
     """calm or gossip: a serious title or script is always calm (code, no AI), else the AI's answer, else calm."""
     import autopick
-    if autopick.SERIOUS.search(f"{title or ''}\n{script or ''}"):
+    if autopick.SERIOUS.search(f"{title or ''}\n{script or ''}") or SERIOUS.search(f"{title or ''}\n{script or ''}"):
         return "calm"
     got = answer.get("mood") if isinstance(answer, dict) else None
     return "gossip" if isinstance(got, str) and got.strip().lower() == "gossip" else "calm"
 
 
-def names_person(line, title=""):
+ARTICLES = set("the a an this that these those my our your his her its their".split())     # "the Moon": a thing
+JOINERS = set("so and but then now oh well yes no okay ok also plus or because when if".split())  # before a sentence's first word
+WORD = re.compile(r"[A-Za-z][\w'\u2019]*")
+
+
+def _caps(text):
+    """(capitalised words inside a sentence, capitalised words anywhere, lower-case words) of a text."""
+    mid, caps, low = set(), set(), set()
+    for sentence in re.split(r"(?<=[.!?])\s+|\n+", str(text or "")):
+        for k, w in enumerate(WORD.findall(sentence)):
+            if w[0].isupper():
+                caps.add(w)
+                if k:
+                    mid.add(w)
+            else:
+                low.add(w.lower())
+    return mid, caps, low
+
+
+def names_person(line, title="", text="", script=""):
     """Does a line name a person? Two capitalised words in a row (not just a sentence's first word before a name-like
-    one: "The Moon"), or a word of the source's title when that title is a name ("Ada Lovelace")."""
+    one: "The Moon"), a word of the source's title when that title is a name ("Ada Lovelace"), a capitalised word inside a
+    sentence (not after "the"), or a sentence's first word (after "So", "And"...) that the source or the script has inside
+    a sentence, or the source only capitalised ("Beyonce dumped him"). A false hit only makes that line calm."""
     said = _said(line)
     for m in PAIR.finditer(said):
         if not (m.start() == 0 and m[1].lower() in STARTERS):
             return True
     name = [w for w, _ in PAIR.findall(str(title or ""))] + [w for _, w in PAIR.findall(str(title or ""))]
-    return bool(name) and PAIR.fullmatch(" ".join(str(title).split()[:2])) is not None and any(
-        re.search(rf"\b{re.escape(w)}\b", said) for w in name)
+    if name and PAIR.fullmatch(" ".join(str(title).split()[:2])) and any(re.search(rf"\b{re.escape(w)}\b", said) for w in name):
+        return True
+    src_mid, src_caps, src_low = _caps(text)
+    script_mid, _, script_low = _caps(script)
+    for sentence in re.split(r"(?<=[.!?])\s+", said):
+        first, prev = True, ""
+        for w in WORD.findall(sentence):
+            low = w.lower()
+            cap = w[0].isupper() and not (w == "I" or w.startswith(("I'", "I\u2019")) or len(w) > 1 and w.isupper())
+            if first and low in JOINERS:
+                prev = low
+                continue
+            if cap and prev not in ARTICLES and low not in STARTERS:
+                if not first:
+                    return True
+                if w in src_mid | script_mid or w in src_caps and low not in src_low | script_low:
+                    return True
+            first, prev = False, low
+    return False
 
 
 def site(src):
@@ -111,7 +155,7 @@ def _values(said, nums):
     for n, a, b in visuals._numbers(said.lower()):
         if abs(n) in nums and len(out) < MAX_VALUES:
             got = said[a:b].strip()
-            out.append(got if re.search(r"\d", got) else f"{abs(n):,g}")
+            out.append(got if re.search(r"\d", got) else f"{abs(n):,.0f}" if n == int(n) else f"{abs(n):,g}")
             nums = [x for x in nums if x != abs(n)]
     return out
 
@@ -143,7 +187,8 @@ def plan(shots, jobs, title, source, character, ollama, log=print, language="en"
             continue
         said = _said(s.get("line"))
         if last_card:
-            v = visuals.clean({"kind": "number", "word": _values(said, nums[:1])[0].split()[-1], "value": nums[0],
+            word = next(said[a:b].split()[-1] for n_, a, b in visuals._numbers(said.lower()) if abs(n_) == nums[0])
+            v = visuals.clean({"kind": "number", "word": word, "value": nums[0],    # (the word as said: "seventy")
                                "count": True, "where": "surface", "unit": _unit(s, said, nums[0])}, said)
             if v:
                 s["visual"] = v
@@ -160,10 +205,11 @@ def plan(shots, jobs, title, source, character, ollama, log=print, language="en"
         if got and got not in ticker and len(ticker) < TICKER[1]:
             ticker.append(got)
     ticker = ticker if len(ticker) >= TICKER[0] else []
+    script = "\n".join(_said(shots[k].get("line")) for k in hers)          # where names show up capitalised
     m = 0                                            # the acting: gossip leans every other line that may, calm lines are slower
     for k in hers:
         s = shots[k]
-        person = names_person(s.get("line"), src_title)
+        person = names_person(s.get("line"), src_title, text, script)
         if the_mood == "calm" or person:
             s.setdefault("voice", dict(method.CALM_VOICE))
             continue
@@ -183,3 +229,13 @@ def _unit(shot, said, n):
         if isinstance(unit, str) and unit.strip() and visuals._unit_ok(unit, n, said):
             return unit.strip()
     return ""
+
+
+def translated(ep):
+    """A Desk video in another language: her words aren't the English ones the ticker and the card meanings copy, so
+    those go (the numbers and the site stay). run_episode does it again at render (D)."""
+    if isinstance(ep.get("desk_news"), dict):
+        ep["desk_news"]["ticker"] = []
+    for s in ep.get("shots") or []:
+        if isinstance(s.get("fact"), dict):
+            s["fact"]["means"] = ""

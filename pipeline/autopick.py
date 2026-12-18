@@ -163,11 +163,12 @@ def wants_method(recent):
     return last.count("method") * 2 < max(len(last), 1) and method.ready()
 
 
-def next_staging(recent, rng=random):
+def next_staging(recent, rng=random, sourced=False):
     """The staging auto-make asks the next method video for (method.stage takes it when it fits): one the numbers favour,
-    else the least used lately (recent: recent_stagings). Together comes with a co-star, never asked for."""
+    else the least used lately (recent: recent_stagings). Together comes with a co-star, never asked for; the desk only
+    for an idea with a page of facts (sourced): without one it never fits, and as the least used it was asked for always."""
     import method
-    return pick_kind([st for st in method.READY if st != "together"], recent, rng, "staging")
+    return pick_kind([st for st in method.READY if st != "together" and (sourced or st != "desk")], recent, rng, "staging")
 
 
 # Which kinds make sense for a topic, by plain rules: the kind its idea came with, a few that work for anything of that
