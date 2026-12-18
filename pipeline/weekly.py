@@ -64,7 +64,7 @@ def pick(db, n, recent=(), kinds=None, used=(), rng=random):
             and not name_problem(f"{it.get('topic', '')}. {it.get('angle', '')}", it.get("trend") or "",
                                      subject=it.get("topic", ""))]
     pool.sort(key=lambda it: (it.get("source") not in PREFER_SOURCES, -float(it.get("added") or it.get("time") or 0)))
-    kinds, recent, out = list(kinds or templates.TEMPLATES), list(recent), []
+    kinds, recent, out = list(kinds or [k for k in templates.TEMPLATES if k not in templates.INTERNAL]), list(recent), []
     # (company comes with the kind: plan_items)
     left = [(it, autopick.fitting_kinds({**it, "co_stars": ["any"]})) for it in pool]
     left.sort(key=lambda x: (not x[0].get("starred"), not autopick.by_hand(x[0])))
@@ -125,7 +125,7 @@ def spec_for(plan, db, base, postiz_on, recent=()):
     regs, guests, co = regulars(), plan.get("guest_chance", 40), plan.get("co_star_chance", 25)
     ids = autopick.co_star_ids() if co else []
     alone = set() if ids else randomvid.NEEDS_CO_STAR - ({"conversation"} if regs and guests else set())
-    items = pick(db, min(10, count * story_editor.CANDIDATES), recent, [k for k in templates.TEMPLATES if k not in alone],
+    items = pick(db, min(10, count * story_editor.CANDIDATES), recent, [k for k in templates.TEMPLATES if k not in alone | templates.INTERNAL],
                  autopick.used_topics())
     for it in items:         # 🌙 auto-make: in a random place, mood and time - before the guests, who may suit the place
         if not autopick.by_hand(it) and it["template"] not in randomvid.NEEDS_CO_STAR \

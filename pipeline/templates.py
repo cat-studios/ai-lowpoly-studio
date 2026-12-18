@@ -433,8 +433,23 @@ TEMPLATES = {
         "direct": {"beat_words": 4, "walk_every": 0, "move_every": 0, "wipe_every": 0, "party": True,
                    "teaser": False},
     },
+    # the method (pipeline/method.py): the script decides the style - its shape is picked when it's written
+    "method": {
+        "name": "The method",
+        "icon": "✨",
+        "about": "The script decides the style",
+        "title_starts": [],
+        "title_hint": "",
+        "script": "",
+        "tone": "funny",
+        "lines": (6, 8),
+        "scenes": "move",                  # method.cap_places keeps two place changes at most
+        "direct": {},
+    },
 }
 DEFAULT = "what_if"
+# kinds auto-make, the weekly plan and the topic rules never pick by themselves (only the Script panel forces them)
+INTERNAL = {"method"}
 # twist endings (the user, 2026-11-27, from game-HUD Reels): story kinds end on a line that flips the premise
 TWIST = ("End on a TWIST: the last line flips the whole idea around (who's in charge, who's the pet, what was "
          "really going on) - set it up quietly earlier so it lands.")
