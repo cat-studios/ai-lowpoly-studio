@@ -70,6 +70,10 @@ Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.h
 - `visualPanel(o)` is the block in every clip's panel (`html`, `paint`, `click`, `pick`) and the Choose pictures button (`choose`). Routes: `POST /api/visuals/choose|draw|upload`, `/visualimg/`. [visuals.js:visualPanel]
 - `shot.visual` sits on the first beat of its sentence. `visual._job` marks the one that waits for a drawing, so a result never lands on another or a newer picture. `_job`, `_prev` and `_fail` are never saved: `vzSaved` writes the old picture while its replacement is drawn. After a restart the visual waits for the resumed job. Only Draw it now replaces a drawn or uploaded file; Save keeps it. [visuals.js:vzSettle,vzBare]
 
+### The method (`method.js`)
+
+- `methodPanel(o)` is the method's block in every clip's panel of a method video (`html`, `paint`, `pick`, `click`, `load`): the clip's job, the staging (asks, then directs again), the Void's note, Good method video. A Desk video also shows her mood (calm / gossip, calm only for a serious topic: full re-render), the ticker (✏ Ticker, as typed: quick), her label and the clip's fact card (🗑 Remove: quick). Routes: `/api/method`, `/api/method/job|desk|approve`. Nothing is saved until you save; Undo brings shots and `desk_news` back. [method.js:methodPanel]
+
 ### Pages
 
 | Page | Functions | Main routes |
