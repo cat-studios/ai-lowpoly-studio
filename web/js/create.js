@@ -326,7 +326,7 @@ function scriptPanel(o) {
         const r = await api("POST", "/api/ai/script", { title: ep.title, set: "auto", scene_policy: "reuse", character: ep.character || "",
           model: CS.model, lines: lo + Math.floor(Math.random() * (hi - lo + 1)), tone: S.tone || t.tone || "funny",
           extra: [S.topic && `The video's angle: ${S.topic}.`, S.note].filter(Boolean).join(" "),   // the idea it came from
-          co_stars: ep.co_stars || [], regulars: S.regulars, template: ep.template, scenes: S.places, brainrot: brainrotOn(), source: sent,
+          co_stars: ep.co_stars || [], regulars: S.regulars, template: ep.template, scenes: S.places, brainrot: brainrotOn(), source: sent, caption_style: (ep.captions || {}).style || "",
           cta: ep.cta ? { word: ep.cta.word, gift: ep.cta.gift, message: ep.cta.message } : null });
         ep.script = r.script;
         const now = source();                // what it was really written from; another one given meanwhile stays

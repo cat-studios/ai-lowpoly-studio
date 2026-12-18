@@ -448,6 +448,9 @@ KEYED = {"cutaway", "cut", "show", "sfx", "meter", "count", "tag", "label", "bub
          "world", "card", "hold", "sign", "frame", "portrait", "phone", "texts", "text", "texting", "messages", "message",
          "hp", "health", "healthbar", "risk", "gauge", "dial", "magnify", "zoom", "hat", "search", "google", "status"}
 BARE = {"walk_off"}       # bare words that aren't cameras, moods or actions (a method fake-out: she walks off and back)
+# a method video with Big sentence text (llm_writer.generate_script): the status tag beside it (overlays "status")
+STATUS_NOTE = ("[status: <WORD> 1 ok / <WORD> 2 ok] (a small tag that ticks off what she counts or lists, short capital "
+               "words, at most one a line)")
 PLACEHOLDER = re.compile(r"^<?\s*(?:the |a |an )?(?:thing|things|entry|answer|(?:small )?object|that object's name|item|it|<.*>|\.\.\.)\s*>?$")
 SAY_TAIL = re.compile(r",?\s*(?:the|a|an|his|her)\s+[\w' ]{0,24}?\s+(?:claims?|says?|said|yells?|yelled|shouts?|"
                       r"shouted|whispers?|whispered|asks?|asked|replies|replied)\s*[.!]?\s*$", re.I)

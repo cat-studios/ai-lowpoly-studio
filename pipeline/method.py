@@ -109,6 +109,20 @@ def drop_word(lines, word):
     return _parts(lines, lambda i, p: p.lower() != word)
 
 
+def one_status(lines):
+    """At most one status tag a line (the first)."""
+    had = set()
+
+    def keep(i, p):
+        if not re.match(r"(?i)status\s*:", p):
+            return True
+        if i in had:
+            return False
+        had.add(i)
+        return True
+    return _parts(lines, keep)
+
+
 def keep_shows(lines, known):
     """An explainer's [show: x] only when the studio has a model of x (known(x) -> slug or ""): better nothing than wrong."""
     def keep(i, p):

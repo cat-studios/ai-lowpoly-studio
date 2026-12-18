@@ -16,7 +16,7 @@ import source
 from llm_lines import (  # noqa: F401
     HOOK_STYLES, _LINE_HEAD, _clean_lines, brainrot_rule, fix_self_names, limit_nya, limit_cutaways,
     name_rule, pick_hook_style, tidy_writer_lines, writer_system, off_overlays, drop_off_overlays, hook_rule,
-    AUDIENCE_RULE, MOVES_NOTE, is_explicit)
+    AUDIENCE_RULE, MOVES_NOTE, STATUS_NOTE, is_explicit)
 
 
 # ---- the writer, in steps (2026-11-28, the user: "better writing with only local models or my brother's server").
@@ -937,7 +937,7 @@ def examples_note(kind, title, others):
 def generate_script(url, model, title, character, set_info, lines=6, tone="funny", extra="", temperature=0.85,
                     others=None, polish=True, scenes="auto", explain=False, brainrot=None, hook_style=None,
                     steps=True, facts_first=True, visual=True, game=True, extras=None, story=False, story_tools="",
-                    kind="", drafts=4, log=print, report=None, source=None):
+                    kind="", drafts=4, log=print, report=None, source=None, sentences=False):
     """report: a dict that gets "weak" + "why" when Story mode's script editor still isn't happy with the script, and "source" =
     the {"url", "title", "text"} it was written from (None: nothing was found, or a made-up kind).
     source: such a one to write from, in any kind of video (source.read); without it Wikipedia is asked (facts_first).
@@ -951,7 +951,8 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
     extras: the on-screen extras this kind of video uses (templates.extras) - the other HUD kinds are never written.
     game: plan one game, the ending first and an over-the-top middle, then a cold read before the review
     (templates.wants_game: off for the list kinds).
-    kind "method": the script picks its shape (method.py, report["shape"]); an old kind underneath decides the rest."""
+    kind "method": the script picks its shape (method.py, report["shape"]); an old kind underneath decides the rest.
+    sentences: the video has Big sentence text (captions "build") - a method video may then use a status tag."""
     if hook_style not in HOOK_STYLES:
         hook_style = pick_hook_style()
     if brainrot:
@@ -973,6 +974,10 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
         extra = " ".join(x for x in (own_rules, extra) if x)
         facts_first, game, explain = shape in ("explainer", "list"), templates.wants_game(kind), shape == "explainer"
         story_tools = method.tools_for(title, shape)
+        if sentences and "status" not in off:
+            story_tools = ", ".join(x for x in (story_tools, STATUS_NOTE) if x)
+        else:
+            off = off | {"status"}         # (after the note above: never mentioned, only dropped)
         if report is not None:
             report["shape"] = shape
     import factcheck
@@ -1124,13 +1129,13 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
 
 def _shaped(lines, shape):
     """The finished script in its method shape (shape "" = an old kind: only a [walk_off] goes, as it always did):
-    two place changes at most, an explainer's model only when the studio has one."""
+    two place changes at most, one status tag a line, an explainer's model only when the studio has one."""
     import method
     if shape != "fakeout":
         lines = method.drop_word(lines, "walk_off")
     if not shape:
         return lines
-    lines = method.cap_places(lines, 2)
+    lines = method.one_status(method.cap_places(lines, 2))
     if shape == "explainer":
         import story_editor
         lines = method.keep_shows(lines, story_editor.in_library)
