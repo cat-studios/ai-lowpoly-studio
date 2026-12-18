@@ -1,0 +1,1955 @@
+{
+  "id": "r_desk_corner",
+  "name": "Desk Corner",
+  "description": "A cosy desk corner at night: a desk with a keyboard, a mug and a notebook, a monitor beside it, posters and a window with city lights.",
+  "words": "desk corner newsdesk desk nook",
+  "theme": "ready:r_desk_corner",
+  "style": "ready",
+  "ready": true,
+  "indoor": true,
+  "light": "night",
+  "night": true,
+  "snowy": false,
+  "palette": {
+    "floor": [
+      "#8a6248",
+      "#7a5438"
+    ],
+    "wall": "#3a3a5c",
+    "trim": "#24243a",
+    "accent": "#ff8fc8",
+    "fog": "#1e2238"
+  },
+  "floor": "planks",
+  "fog": [
+    12.0,
+    30.0
+  ],
+  "props": [
+    {
+      "kind": "base_city_window_l18",
+      "pos": [
+        -1.8,
+        3.94
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "base_lamps",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_desk__white",
+      "pos": [
+        0.0,
+        1.9
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_office_chair__black",
+      "pos": [
+        0.0,
+        2.55
+      ],
+      "rot": 0.0,
+      "z": 0.0,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_keyboard",
+      "pos": [
+        0.0,
+        1.72
+      ],
+      "rot": 0.0,
+      "z": 0.78,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_mug__coral",
+      "pos": [
+        -0.52,
+        1.75
+      ],
+      "rot": 0.0,
+      "z": 0.78,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_notebook__blue",
+      "pos": [
+        -0.28,
+        1.8
+      ],
+      "rot": 0.0,
+      "z": 0.78,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_desk_lamp__black",
+      "pos": [
+        -0.55,
+        2.1
+      ],
+      "rot": 0.0,
+      "z": 0.78,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_monitor",
+      "pos": [
+        0.6,
+        2.08
+      ],
+      "rot": -0.5236,
+      "z": 0.78,
+      "scale": 1.6
+    },
+    {
+      "kind": "st_sticky_notes",
+      "pos": [
+        -1.75,
+        3.8
+      ],
+      "rot": 0.0,
+      "z": 1.2,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_poster__stars",
+      "pos": [
+        1.2,
+        3.83
+      ],
+      "rot": 0.0,
+      "z": 1.8,
+      "scale": 1.0
+    },
+    {
+      "kind": "st_poster__planet",
+      "pos": [
+        2.05,
+        3.83
+      ],
+      "rot": 0.0,
+      "z": 1.8,
+      "scale": 1.0
+    }
+  ],
+  "custom_props": {
+    "base_city_window_l18": {
+      "kind": "base_city_window_l18",
+      "name": "base city window l18",
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            2.7
+          ],
+          "size": [
+            2.24,
+            0.06,
+            1.64
+          ],
+          "color": "#ffffff"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -0.04,
+            2.7
+          ],
+          "size": [
+            2.0,
+            0.02,
+            1.4
+          ],
+          "color": "#1b2550",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -0.06,
+            2.7
+          ],
+          "size": [
+            0.06,
+            0.03,
+            1.4
+          ],
+          "color": "#ffffff"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -0.06,
+            2.7
+          ],
+          "size": [
+            2.0,
+            0.03,
+            0.06
+          ],
+          "color": "#ffffff"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            -0.12,
+            1.88
+          ],
+          "size": [
+            2.4,
+            0.24,
+            0.07
+          ],
+          "color": "#ffffff"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.72,
+            -0.045,
+            2.375
+          ],
+          "size": [
+            0.4,
+            0.01,
+            0.75
+          ],
+          "color": "#0e1430",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.832,
+            -0.05,
+            2.225
+          ],
+          "size": [
+            0.06,
+            0.01,
+            0.06
+          ],
+          "color": "#ffd98a",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.72,
+            -0.05,
+            2.562
+          ],
+          "size": [
+            0.06,
+            0.01,
+            0.06
+          ],
+          "color": "#ffe9b8",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.608,
+            -0.05,
+            2.225
+          ],
+          "size": [
+            0.06,
+            0.01,
+            0.06
+          ],
+          "color": "#9fd0ff",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3,
+            -0.045,
+            2.525
+          ],
+          "size": [
+            0.32,
+            0.01,
+            1.05
+          ],
+          "color": "#0e1430",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.39,
+            -0.05,
+            2.788
+          ],
+          "size": [
+            0.06,
+            0.01,
+            0.06
+          ],
+          "color": "#ffe9b8",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.3,
+            -0.05,
+            2.315
+          ],
+          "size": [
+            0.06,
+            0.01,
+            0.06
+          ],
+          "color": "#9fd0ff",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.21,
+            -0.05,
+            2.788
+          ],
+          "size": [
+            0.06,
+            0.01,
+            0.06
+          ],
+          "color": "#ffd98a",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2,
+            -0.045,
+            2.3
+          ],
+          "size": [
+            0.42,
+            0.01,
+            0.6
+          ],
+          "color": "#0e1430",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.082,
+            -0.05,
+            2.18
+          ],
+          "size": [
+            0.06,
+            0.01,
+            0.06
+          ],
+          "color": "#9fd0ff",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2,
+            -0.05,
+            2.45
+          ],
+          "size": [
+            0.06,
+            0.01,
+            0.06
+          ],
+          "color": "#ffd98a",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.318,
+            -0.05,
+            2.18
+          ],
+          "size": [
+            0.06,
+            0.01,
+            0.06
+          ],
+          "color": "#ffe9b8",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.66,
+            -0.045,
+            2.45
+          ],
+          "size": [
+            0.36,
+            0.01,
+            0.9
+          ],
+          "color": "#0e1430",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.559,
+            -0.05,
+            2.675
+          ],
+          "size": [
+            0.06,
+            0.01,
+            0.06
+          ],
+          "color": "#ffd98a",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.66,
+            -0.05,
+            2.27
+          ],
+          "size": [
+            0.06,
+            0.01,
+            0.06
+          ],
+          "color": "#ffe9b8",
+          "glow": true
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.761,
+            -0.05,
+            2.675
+          ],
+          "size": [
+            0.06,
+            0.01,
+            0.06
+          ],
+          "color": "#9fd0ff",
+          "glow": true
+        }
+      ],
+      "exact": true,
+      "height": 3.4,
+      "radius": 0.0,
+      "by": "base",
+      "source": "base",
+      "place": "wall"
+    },
+    "base_lamps": {
+      "kind": "base_lamps",
+      "name": "base lamps",
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -2.2,
+            1.2,
+            4.7
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.6
+          ],
+          "color": "#222222"
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -2.2,
+            1.2,
+            4.25
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "color": "#ffd9a8",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.2,
+            1.2,
+            4.7
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.6
+          ],
+          "color": "#222222"
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.2,
+            1.2,
+            4.25
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "color": "#ffd9a8",
+          "glow": true
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            2.4,
+            1.2,
+            4.7
+          ],
+          "size": [
+            0.03,
+            0.03,
+            0.6
+          ],
+          "color": "#222222"
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            2.4,
+            1.2,
+            4.25
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "color": "#ffd9a8",
+          "glow": true
+        }
+      ],
+      "exact": true,
+      "height": 5.0,
+      "radius": 0.0,
+      "by": "base",
+      "source": "base",
+      "place": "wall"
+    },
+    "st_desk__white": {
+      "kind": "desk",
+      "name": "Desk",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.798,
+      "height": 0.78,
+      "width": 1.427,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.7545
+          ],
+          "size": [
+            1.4275,
+            0.7137,
+            0.051
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.5098,
+            0.0,
+            0.3671
+          ],
+          "size": [
+            0.4078,
+            0.6729,
+            0.7341
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.5098,
+            -0.3416,
+            0.5506
+          ],
+          "size": [
+            0.3263,
+            0.0102,
+            0.0204
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.5098,
+            -0.3416,
+            0.2447
+          ],
+          "size": [
+            0.3263,
+            0.0102,
+            0.0204
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.6729,
+            0.0,
+            0.3671
+          ],
+          "size": [
+            0.0612,
+            0.6729,
+            0.7341
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "desk",
+      "variant": "white",
+      "category": "Furniture",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_office_chair__black": {
+      "kind": "office_chair",
+      "name": "Office chair",
+      "looks": "",
+      "place": "near",
+      "on": "floor",
+      "radius": 0.385,
+      "height": 1.18,
+      "width": 0.61,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.0203,
+            0.0,
+            0.4883
+          ],
+          "size": [
+            0.5086,
+            0.5086,
+            0.0814
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0203,
+            0.2441,
+            0.8647
+          ],
+          "size": [
+            0.4883,
+            0.0712,
+            0.6307
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0203,
+            0.0,
+            0.3052
+          ],
+          "size": [
+            0.061,
+            0.061,
+            0.3662
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2848,
+            0.0,
+            0.6307
+          ],
+          "size": [
+            0.0407,
+            0.3052,
+            0.0407
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2441,
+            0.0,
+            0.6307
+          ],
+          "size": [
+            0.0407,
+            0.3052,
+            0.0407
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1322,
+            0.0,
+            0.0712
+          ],
+          "size": [
+            0.3052,
+            0.0509,
+            0.0407
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0268,
+            0.1451,
+            0.0712
+          ],
+          "size": [
+            0.3052,
+            0.0509,
+            0.0407
+          ],
+          "rot": [
+            0,
+            0,
+            72
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1438,
+            0.0897,
+            0.0712
+          ],
+          "size": [
+            0.3052,
+            0.0509,
+            0.0407
+          ],
+          "rot": [
+            0,
+            0,
+            144
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.1438,
+            -0.0897,
+            0.0712
+          ],
+          "size": [
+            0.3052,
+            0.0509,
+            0.0407
+          ],
+          "rot": [
+            0,
+            0,
+            216
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0268,
+            -0.1451,
+            0.0712
+          ],
+          "size": [
+            0.3052,
+            0.0509,
+            0.0407
+          ],
+          "rot": [
+            0,
+            0,
+            288
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.2747,
+            0.0,
+            0.0305
+          ],
+          "size": [
+            0.061,
+            0.061,
+            0.061
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0708,
+            0.2806,
+            0.0305
+          ],
+          "size": [
+            0.061,
+            0.061,
+            0.061
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.259,
+            0.1734,
+            0.0305
+          ],
+          "size": [
+            0.061,
+            0.061,
+            0.061
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.259,
+            -0.1734,
+            0.0305
+          ],
+          "size": [
+            0.061,
+            0.061,
+            0.061
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.0708,
+            -0.2806,
+            0.0305
+          ],
+          "size": [
+            0.061,
+            0.061,
+            0.061
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "office_chair",
+      "variant": "black",
+      "category": "Furniture",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_keyboard": {
+      "kind": "keyboard",
+      "name": "Keyboard",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.203,
+      "height": 0.03,
+      "width": 0.386,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.0129
+          ],
+          "size": [
+            0.3857,
+            0.1286,
+            0.0257
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5d636e",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.0274
+          ],
+          "size": [
+            0.36,
+            0.1029,
+            0.0051
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#9aa0a8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "keyboard",
+      "variant": null,
+      "category": "Tech",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_mug__coral": {
+      "kind": "mug",
+      "name": "Mug",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.072,
+      "height": 0.1,
+      "width": 0.113,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0115,
+            0.0,
+            0.05
+          ],
+          "size": [
+            0.09,
+            0.09,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e87a5a",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            -0.0115,
+            0.0,
+            0.096
+          ],
+          "size": [
+            0.074,
+            0.074,
+            0.006
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#5a3424",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0505,
+            0.0,
+            0.05
+          ],
+          "size": [
+            0.012,
+            0.016,
+            0.06
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e87a5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0405,
+            0.0,
+            0.078
+          ],
+          "size": [
+            0.022,
+            0.016,
+            0.012
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e87a5a",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0405,
+            0.0,
+            0.022
+          ],
+          "size": [
+            0.022,
+            0.016,
+            0.012
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#e87a5a",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "mug",
+      "variant": "coral",
+      "category": "Kitchen",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_notebook__blue": {
+      "kind": "notebook",
+      "name": "Notebook",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.239,
+      "height": 0.03,
+      "width": 0.291,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.0032,
+            0.0,
+            0.0126
+          ],
+          "size": [
+            0.2842,
+            0.3789,
+            0.0253
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#4a86d9",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0095,
+            0.0,
+            0.0126
+          ],
+          "size": [
+            0.2716,
+            0.3663,
+            0.0221
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.0032,
+            0.0,
+            0.0284
+          ],
+          "size": [
+            0.2842,
+            0.0253,
+            0.0032
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2efe8",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "notebook",
+      "variant": "blue",
+      "category": "Office",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_desk_lamp__black": {
+      "kind": "desk_lamp",
+      "name": "Desk lamp",
+      "looks": "",
+      "place": "near",
+      "on": "table",
+      "radius": 0.155,
+      "height": 0.45,
+      "width": 0.307,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0187,
+            0.0,
+            0.0121
+          ],
+          "size": [
+            0.135,
+            0.135,
+            0.0241
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0765,
+            0.0,
+            0.1547
+          ],
+          "size": [
+            0.0241,
+            0.0241,
+            0.2892
+          ],
+          "rot": [
+            0,
+            23.6,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            0.1344,
+            0.0,
+            0.2897
+          ],
+          "size": [
+            0.0386,
+            0.0386,
+            0.0386
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0572,
+            0.0,
+            0.3476
+          ],
+          "size": [
+            0.0241,
+            0.0241,
+            0.1928
+          ],
+          "rot": [
+            0,
+            -53,
+            0
+          ],
+          "color": "#b8c0c8",
+          "glow": false
+        },
+        {
+          "shape": "cone",
+          "pos": [
+            -0.0585,
+            0.0,
+            0.3572
+          ],
+          "size": [
+            0.1446,
+            0.1446,
+            0.1253
+          ],
+          "rot": [
+            0,
+            35,
+            0
+          ],
+          "color": "#24242c",
+          "glow": false
+        },
+        {
+          "shape": "sphere",
+          "pos": [
+            -0.0874,
+            0.0,
+            0.3186
+          ],
+          "size": [
+            0.053,
+            0.053,
+            0.053
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ffe680",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "desk_lamp",
+      "variant": "black",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_monitor": {
+      "kind": "monitor",
+      "name": "Computer monitor",
+      "looks": "",
+      "place": "scatter",
+      "on": "table",
+      "radius": 0.313,
+      "height": 0.52,
+      "width": 0.624,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.0104
+          ],
+          "size": [
+            0.2496,
+            0.1872,
+            0.0208
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0312,
+            0.1248
+          ],
+          "size": [
+            0.052,
+            0.0416,
+            0.2288
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.3328
+          ],
+          "size": [
+            0.624,
+            0.0416,
+            0.3744
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#3a3a44",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0218,
+            0.3328
+          ],
+          "size": [
+            0.572,
+            0.0042,
+            0.3224
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#7ac8ff",
+          "glow": true
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "monitor",
+      "variant": null,
+      "category": "Tech",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_sticky_notes": {
+      "kind": "sticky_notes",
+      "name": "Sticky notes",
+      "looks": "",
+      "place": "wall",
+      "on": "wall",
+      "radius": 0.378,
+      "height": 0.5,
+      "width": 0.77,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            -0.2697,
+            0.0,
+            0.1151
+          ],
+          "size": [
+            0.2158,
+            0.0108,
+            0.2158
+          ],
+          "rot": [
+            0,
+            -4,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.1151
+          ],
+          "size": [
+            0.2158,
+            0.0108,
+            0.2158
+          ],
+          "rot": [
+            0,
+            4,
+            0
+          ],
+          "color": "#f7c1d2",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2697,
+            0.0,
+            0.1151
+          ],
+          "size": [
+            0.2158,
+            0.0108,
+            0.2158
+          ],
+          "rot": [
+            0,
+            -4,
+            0
+          ],
+          "color": "#8fcbea",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.2697,
+            0.0,
+            0.3849
+          ],
+          "size": [
+            0.2158,
+            0.0108,
+            0.2158
+          ],
+          "rot": [
+            0,
+            4,
+            0
+          ],
+          "color": "#c8f0a0",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0,
+            0.3849
+          ],
+          "size": [
+            0.2158,
+            0.0108,
+            0.2158
+          ],
+          "rot": [
+            0,
+            -4,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.2697,
+            0.0,
+            0.3849
+          ],
+          "size": [
+            0.2158,
+            0.0108,
+            0.2158
+          ],
+          "rot": [
+            0,
+            4,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "sticky_notes",
+      "variant": null,
+      "category": "Office",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_poster__stars": {
+      "kind": "poster",
+      "name": "Poster",
+      "looks": "",
+      "place": "wall",
+      "on": "wall",
+      "radius": 0.3,
+      "height": 0.84,
+      "width": 0.6,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0045,
+            0.42
+          ],
+          "size": [
+            0.6,
+            0.01,
+            0.84
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#2e3e6b",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0055,
+            0.57
+          ],
+          "size": [
+            0.44,
+            0.004,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.15,
+            -0.0075,
+            0.27
+          ],
+          "size": [
+            0.05,
+            0.004,
+            0.05
+          ],
+          "rot": [
+            0,
+            45,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.1,
+            -0.0075,
+            0.37
+          ],
+          "size": [
+            0.05,
+            0.004,
+            0.05
+          ],
+          "rot": [
+            0,
+            45,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.18,
+            -0.0075,
+            0.12
+          ],
+          "size": [
+            0.05,
+            0.004,
+            0.05
+          ],
+          "rot": [
+            0,
+            45,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.05,
+            -0.0075,
+            0.15
+          ],
+          "size": [
+            0.05,
+            0.004,
+            0.05
+          ],
+          "rot": [
+            0,
+            45,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "poster",
+      "variant": "stars",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    },
+    "st_poster__planet": {
+      "kind": "poster",
+      "name": "Poster",
+      "looks": "",
+      "place": "wall",
+      "on": "wall",
+      "radius": 0.3,
+      "height": 0.84,
+      "width": 0.6,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            0.0055,
+            0.42
+          ],
+          "size": [
+            0.6,
+            0.01,
+            0.84
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#8a63c9",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0045,
+            0.57
+          ],
+          "size": [
+            0.44,
+            0.004,
+            0.1
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "cylinder",
+          "pos": [
+            0.0,
+            -0.0065,
+            0.32
+          ],
+          "size": [
+            0.3,
+            0.3,
+            0.004
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "color": "#ef9440",
+          "glow": false
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0.0,
+            -0.0085,
+            0.32
+          ],
+          "size": [
+            0.5,
+            0.004,
+            0.04
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "color": "#f2c94c",
+          "glow": false
+        }
+      ],
+      "complex": false,
+      "by": "stock",
+      "source": "stock",
+      "stock": "poster",
+      "variant": "planet",
+      "category": "Home",
+      "exact": true,
+      "checked": true,
+      "size_checked": true
+    }
+  },
+  "ambience": "amb_room",
+  "textures": {},
+  "particles": [],
+  "created": 0,
+  "designed_by": "ready",
+  "lights": {
+    "fill": [
+      "#5a64c0",
+      0.3
+    ],
+    "rim": [
+      "#ffd9a8",
+      1500.0
+    ]
+  },
+  "contact_shadows": true,
+  "weak": "desk corner",
+  "materials": {
+    "floor": "wood",
+    "wall": "plaster"
+  },
+  "room": [
+    10.0,
+    8.0
+  ],
+  "marks": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "front": [
+      0.0,
+      -2.5
+    ],
+    "left": [
+      -2.6,
+      -0.5
+    ],
+    "right": [
+      2.6,
+      -0.5
+    ],
+    "back": [
+      0.0,
+      2.2
+    ],
+    "desk": [
+      0.0,
+      0.5
+    ]
+  }
+}

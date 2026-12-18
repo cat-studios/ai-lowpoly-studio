@@ -224,6 +224,8 @@ def fit_score(place, sid, s):
     desc_w = _words(s.get("description", ""))
     # a ready-made place lists the words it stands for ("bedroom bed sleep nap pajamas..."): those count like its name
     name_w |= _words(s.get("words", ""))
+    if not (q & (name_w | desc_w)) - _words(s.get("weak", "")):    # only its weak words ("desk"): another place's
+        return 0.0
     return min(1.0, (2.0 * len(q & name_w) + 1.0 * len(q & desc_w)) / (2.0 * len(q)))
 
 
