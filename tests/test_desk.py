@@ -23,6 +23,7 @@ import test_method_direct as TD  # noqa: E402
 _NO_OK = mock.patch.object(method, "OK_FILE", Path(__file__).resolve().parent / "_none" / "method_ok.json")
 setUpModule, tearDownModule = _NO_OK.start, _NO_OK.stop
 
+W = "https://en.wikipedia.org/wiki/Prize"
 SRC = {"url": "https://en.wikipedia.org/wiki/Cat", "title": "Cat",
        "text": "Cats sleep 16 hours a day. A ball is bigger than a grape. Cats are small."}
 DUO = ("[+mom enter] Mom: Your cat sleeps all day.\nShe sleeps 16 hours a day.\nMom: That is lazy.\n"
@@ -200,17 +201,34 @@ class Measure(unittest.TestCase):
 
 
 class AutoMake(unittest.TestCase):
-    def test_desk_is_asked_for_too(self):
+    def asks(self, sourced, n=40):
         rng = random.Random(3)
         with mock.patch.object(learn, "model", return_value=({}, 0, False)):
             got, recent = [], []
-            for _ in range(40):
-                st = autopick.next_staging(recent, rng)
+            for _ in range(n):
+                st = autopick.next_staging(recent, rng, sourced=sourced)
                 got.append(st)
                 recent.insert(0, st)
-        n = Counter(got)
+        return Counter(got)
+
+    def test_desk_only_for_ideas_with_a_page(self):
+        n = self.asks(True)
         self.assertEqual(set(n), {"stage", "on_location", "face_to_face", "desk"})
         self.assertLessEqual(max(n.values()), 2 * min(n.values()))
+        n = self.asks(False, 60)
+        self.assertEqual(set(n), {"stage", "on_location", "face_to_face"})
+        self.assertLessEqual(max(n.values()) - min(n.values()), 3, n)
+
+    def test_weekly_asks_desk_for_page_ideas_only(self):
+        import weekly
+        ideas = {"ideas": [{"id": f"i{k}", "topic": f"topic {k}", "source": "wikipedia", "url": f"https://en.wikipedia.org/wiki/T{k}"}
+                           for k in range(30)]}
+        old = [k for k in __import__("templates").TEMPLATES if k not in __import__("templates").INTERNAL]
+        with mock.patch.object(method, "ready", return_value=True), mock.patch.object(learn, "model", return_value=({}, 0, False)), \
+                mock.patch.object(autopick, "recent_stagings", return_value=[]):
+            got = weekly.pick(ideas, 12, [], old, rng=random.Random(1), stagings=[], made=[])
+        st = [i["staging"] for i in got if i["template"] == "method"]
+        self.assertIn("desk", st)
 
     def test_page_and_batch_send_the_source(self):
         js = (ROOT / "web" / "js" / "create.js").read_text(encoding="utf-8")
@@ -336,10 +354,48 @@ class Plan(unittest.TestCase):
         self.assertEqual(plan(GOOD, character={})[0]["label"], "")
 
     def test_person_rx(self):
+        text = "Beyonce left the tour. Taylor was there too. The planets are round."
         for line, yes in (("Taylor Smith left the band.", True), ("I met Taylor Smith today.", True),
-                          ("The Moon is far.", False), ("We have found 5,600 of them.", False)):
-            self.assertEqual(desk.names_person(line), yes, line)
+                          ("The Moon is far.", False), ("We have found 5,600 of them.", False),
+                          ("Beyonce dumped him.", True), ("So Taylor left.", True), ("And then Taylor left.", True),
+                          ("I think Kim is right.", True), ("Planets are round.", False), ("Wow. Cats nap a lot.", False)):
+            self.assertEqual(desk.names_person(line, "", text, line), yes, line)
         self.assertTrue(desk.names_person("Ada said so.", "Ada Lovelace"))
+
+    def test_more_serious_words(self):
+        for title in ("Pop star in rehab", "The overdose that shocked fans", "Actor arrested again", "The big divorce",
+                      "A market crash", "Her bankruptcy", "The lawsuit", "A funeral", "The scandal"):
+            self.assertEqual(desk.mood(title, "", {"mood": "gossip"}), "calm", title)
+
+    def test_numbers_in_words(self):
+        src = {"url": W, "title": "Prize", "text": "The prize was 5 million dollars. About 70 percent of people agreed. "
+                                                  "It weighs 4.2 kg."}
+        script = "The prize was five million dollars.\nSeventy percent of people agreed.\nIt weighs 4.2 kg.\nWow."
+        _, shots, _ = plan({"mood": "calm"}, script=script, jobs=["number", "number", "number", "her"], src=src)
+        self.assertEqual(shots[0]["fact"]["values"], ["5,000,000"])
+        self.assertEqual((shots[1]["visual"]["word"], shots[1]["visual"]["value"]), ("Seventy", 70))
+        self.assertEqual(shots[2]["fact"]["values"], ["4.2"])
+
+    def test_translated_by_remix(self):
+        ep = {"desk_news": {"mood": "gossip", "ticker": ["a b c"], "label": "MIKA NEWS"},
+              "shots": [{"line": "x", "fact": {"values": ["5"], "unit": "", "means": "five cats", "source": "Wikipedia"}}]}
+        desk.translated(ep)
+        self.assertEqual(ep["desk_news"], {"mood": "gossip", "ticker": [], "label": "MIKA NEWS"})
+        self.assertEqual(ep["shots"][0]["fact"]["means"], "")
+        self.assertIn("desk.translated(ep)", (ROOT / "web" / "make_web.py").read_text(encoding="utf-8"))
+
+    def test_directed_in_another_language(self):
+        def ai(url, model, system, user, *a, **k):
+            if system == desk.DESK_ASK:
+                return {"mood": "gossip", "ticker": ["found 5,600 of them", "nearest is 4.2 light-years", "bigger than Jupiter"],
+                        "means": {"2": "found so far"}}
+            return TD.fake_ai(jobs=("comparison", "thing"), picks={})(url, model, system, user)
+        res = run(PLANET_SCRIPT, src=PLANETS, shape="explainer", ai=ai, language="lt")
+        self.assertEqual(res["desk_news"]["ticker"], [])
+        self.assertTrue(all(s["fact"]["means"] == "" for s in res["shots"] if s.get("fact")))
+
+    def test_twist_light_at_the_desk(self):
+        self.assertEqual(method.TWIST_LIGHT["desk"], "lamp")
 
 
 class Copied(unittest.TestCase):

@@ -275,7 +275,7 @@ STAGING_CAMS = {"stage": ("side", "waist", "low", "wide"), "on_location": ("wide
 # (the selfie view is put on by apply, where nothing is held: in direct's cycle it made no_close_holds drop a [hold:])
 STRAIGHT = ("waist", "medium", "closeup", "desk_close", "desk_front")      # the straight-on views: the exception, except face to face
 FRONT_ON = ("desk",)                                 # filmed from the front by design: left out of measure's share
-TWIST_LIGHT = {"stage": "stage", "face_to_face": "stage"}         # the others: "sunset"
+TWIST_LIGHT = {"stage": "stage", "face_to_face": "stage", "desk": "lamp"}         # the others: "sunset"
 CALM_VOICE = {"rate": "-12%", "exaggeration": 0.3, "cfg_weight": 0.3}       # = Deep theory's slower, calmer voice
 
 
@@ -450,7 +450,7 @@ def stage(b, speakers, ollama, policy="reuse", log=print, source=None):
     return {"mine": {_norm(_said(k)): v for k, v in mine.items() if isinstance(k, str)},
             "lines": lines, "jobs": jobs, "asked": asked, "scores": scores, "staging": staging, "shape": shape,
             "set": set_id, "kwargs": direct_kwargs(staging, b.get("title") or ""), "fresh": fresh,
-            "source": source if text else None}
+            "source": source if text else None, "language": b.get("language") or "en"}
 
 
 def per_shot(shots, st):
@@ -492,7 +492,7 @@ def finish(res, st, title, ollama, log=print, character=None):
     walk_off(shots)
     if st["staging"] == "desk":
         import desk
-        res["desk_news"] = desk.plan(shots, jobs, title, st.get("source"), character, ollama, log)
+        res["desk_news"] = desk.plan(shots, jobs, title, st.get("source"), character, ollama, log, st.get("language") or "en")
     res.update(staging=st["staging"], staging_scores=st["scores"], shape=st["shape"], drift=True)
     neon = neon_for(st["set"], title, "\n".join(st["lines"])) if st["staging"] in ("on_location", "together") else None
     if neon:                                         # a night version with a glowing sign (ready_sets.add_neon)

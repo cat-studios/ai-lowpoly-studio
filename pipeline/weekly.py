@@ -82,7 +82,9 @@ def pick(db, n, recent=(), kinds=None, used=(), rng=random, stagings=None, made=
         elif made is not None and autopick.wants_method(made):
             kind, stagings = "method", autopick.recent_stagings() if stagings is None else list(stagings)
             it = left.pop(0)[0] if left else {"topic": randomvid.topic_for(kind, [t for k, t in used if k == kind], rng)}
-            it = {**it, "staging": autopick.next_staging(stagings, rng)}
+            import batch                      # (an idea's page of facts: the desk may fit)
+            page = it.get("source") in batch.IDEA_PAGES and bool(it.get("url"))
+            it = {**it, "staging": autopick.next_staging(stagings, rng, sourced=page)}
             stagings.insert(0, it["staging"])
         else:
             kind = autopick.pick_kind(kinds, recent, rng)
