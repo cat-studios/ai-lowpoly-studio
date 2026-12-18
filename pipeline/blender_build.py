@@ -1943,7 +1943,8 @@ def seated(p, t, T, seg, hip):
 # her arm seen from the side (measured on her model at Desk Corner, 2026-12-19): shoulder to elbow to wrist ARM_LEN each,
 # "arm" swings it forward, "elbow" bends the forearm on up. The desk's back edge is DESK_REACH in front of her shoulder and
 # its top DESK_DROP under it: a wrist further out than the edge must stay over the top
-ARM_LEN, DESK_REACH, DESK_DROP = 0.24, 0.17, 0.28
+ARM_LEN, DESK_REACH, DESK_DROP = 0.24, 0.14, 0.26
+HAND_LEN = 0.08         # wrist to fingertips: the forearm reaches this much further
 DESK_STEP = 3.0          # rad/s: the most the desk's push on an arm changes (no pops: a hand moves, never jumps)
 
 
@@ -1955,13 +1956,14 @@ def desk_hands(p, held):
     most = DESK_STEP / FPS
     for side in "LR":
         a, e = -p["arm" + side], p["elbow" + side]
-        k = ARM_LEN * max(0.0, math.cos(p.get("raise" + side, 0.0)))      # raised sideways: the hand comes up and in
+        c = max(0.0, math.cos(p.get("raise" + side, 0.0)))      # raised sideways: the hand comes up and in
+        k, k2 = ARM_LEN * c, (ARM_LEN + HAND_LEN) * c
 
         def reach(a_):
-            return k * (math.sin(a_) + math.sin(a_ + e))
+            return k * math.sin(a_) + k2 * math.sin(a_ + e)
         need = (0.0, 0.0)
-        if reach(a) > DESK_REACH and k * (math.cos(a) + math.cos(a + e)) > DESK_DROP:
-            lift = math.acos(max(-1.0, min(1.0, DESK_DROP / k - math.cos(a)))) - a - e      # the elbow bent this much more
+        if reach(a) > DESK_REACH and k * math.cos(a) + k2 * math.cos(a + e) > DESK_DROP:
+            lift = math.acos(max(-1.0, min(1.0, (DESK_DROP - k * math.cos(a)) / k2))) - a - e      # the elbow bent this much more
             lo, hi = -e, a                                    # ... or the arm this much further back (at -e: no reach)
             for _ in range(16):
                 lo, hi = ((lo + hi) / 2, hi) if reach((lo + hi) / 2) <= DESK_REACH else (lo, (lo + hi) / 2)
@@ -3806,6 +3808,7 @@ def a_shush(p, t, T, seg):
 # side-eye to check nobody listens, for the first half of the line; then back to talking. The hand on the monitor's side,
 # so the other one is free to talk
 GOSSIP_HAND = (-2.1, 0.3, -0.3, 2.3)          # (arm, raise, rot, elbow): beside her mouth, fingers under her eye (picked at 540x960)
+GOSSIP_TUCK = (-0.5, 0.3, -0.3, 2.4)          # ... at the desk on the way: the forearm up against her
 GOSSIP_EYES = 0.24                             # the eyes to the other side, held
 MONITOR_X = next((float(p_["pos"][0]) for p_ in (EP.get("set_recipe") or {}).get("props") or []
                   if str(p_.get("kind", "")).startswith("st_monitor")), None)
@@ -3821,7 +3824,10 @@ def a_gossip_lean(p, t, T, seg):
     rest(p, t, T, seg, k)
     via = arm(hand, (-1.3, 0.35, -0.6, 1.8))
     cup = {**arm(hand, GOSSIP_HAND), "lean": 0.1, "tilt": 0.1 * sg, "turn": 0.08 * sg, "nod": 0.05}
-    put(p, keyed(t, [(0.0, REST), (0.25, via), (0.45, cup)]), e)
+    if seg["a"].get("_desk"):              # seated at the desk: up close to her first, behind the desk's edge, not through it
+        put(p, keyed(t, [(0.0, REST), (0.25, arm(hand, GOSSIP_TUCK)), (0.55, cup)]), e)
+    else:
+        put(p, keyed(t, [(0.0, REST), (0.25, via), (0.45, cup)]), e)
     p["gesture_side"] = "R" if hand == "L" else "L"          # she talks with the other one
     p["eye_side"] = p.get("eye_side", 0.0) - sg * GOSSIP_EYES * smooth(min(1.0, max(0.0, (t - 0.35) / 0.1))) * e
 
