@@ -82,6 +82,9 @@ FX = {
     # front of her chest (`emit` = metres forward, to her side, up), each puff rising and growing over `life` s
     "smoke":       dict(shape="ico", colors=["#eeeef2", "#d8d9df", "#c6c7cf"], n=16, box=(1, 1, 1), vel=(0.04, 0, 0.32),
                         wob=0.07, size=(0.06,) * 3, unlit=True, rand_size=0.4, emit=(0.22, 0.12, 1.2), life=2.6),
+    # the Void (blender_void): slow drifting dots in the dark round her, from the word the place goes (not a script word)
+    "void_specks": dict(shape="ico", colors=["#ffffff", "#c8c8d8"], n=40, box=(6, 6, 3.0), vel=(0, 0, 0.05), wob=0.3,
+                        size=(0.02,) * 3, unlit=True),
 }
 ALIASES = {"water": "droplets", "drops": "droplets", "raindrops": "rain", "bubble": "bubbles", "sparkle": "sparkles",
            "magic": "sparkles", "glitter": "sparkles", "fire": "embers", "sparks": "embers", "flowers": "petals",
@@ -235,7 +238,8 @@ def build(ns):
         # nor when a line asks for it: "[rain falling]" rained inside a starship (2026-11-27); a pattern world has no
         # sky to rain from (a sad line rained in the neon tunnel, 2026-12-03)
         want = [[n for n in w if n not in WEATHER] for w in want]
-    used = sorted({n for w in want for n in w})
+    starts = {n: f for n, f in (getattr(B, "FX_FROM", None) or {}).items() if n in FX and f}   # name -> first frame (the Void)
+    used = sorted({n for w in want for n in w} | set(starts))
     if not used:
         return
     meshes = {}
@@ -251,6 +255,8 @@ def build(ns):
             if name in want[si]:
                 for fr in range(info["f0"], min(B.TOTAL, info["f0"] + info["n"] - 1) + 1):
                     active[fr] = True
+        for fr in range(starts.get(name, B.TOTAL + 1), B.TOTAL + 1):
+            active[fr] = True
         # key the active frames plus one frame either side (where the bits switch on/off)
         keyed = [fr for fr in range(1, B.TOTAL + 1)
                  if active[fr] or active[min(B.TOTAL + 1, fr + 1)] or active[max(0, fr - 1)] or fr == 1]

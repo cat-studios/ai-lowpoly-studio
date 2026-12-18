@@ -139,6 +139,48 @@ class Timed(unittest.TestCase):
         self.assertEqual(s["void_t"], 1.5)
 
 
+BV = run_episode.blender_void
+
+
+class InBlender(unittest.TestCase):
+    """blender_void's helpers (no Blender needed)."""
+    def test_the_void_frame(self):
+        info = [{"f0": 1, "n": 30}, {"f0": 31, "n": 60}]
+        self.assertEqual(BV.void_frame([{}, {"void_t": 1.0}], info, 30), 61)
+        self.assertEqual(BV.void_frame([{}, {"void_t": 9.0}], info, 30), 90)      # (never past its shot)
+        self.assertIsNone(BV.void_frame([{}, {}], info, 30))
+
+    def test_the_off_mark_is_out_of_the_wide_frame(self):
+        for her in ((0.0, 0.0), (1.2, -0.5), (-2.0, 1.0)):
+            x, y = BV.off_mark(her)
+            self.assertFalse(BV.in_wide(x - her[0]), her)
+            self.assertEqual(y, her[1])
+            self.assertGreater((x - her[0]) * (her[0] or 1), 0, her)        # on her side of the room
+
+    def test_a_10_by_8_room_keeps_it_inside_the_side_wall(self):
+        x, _ = BV.off_mark((2.0, 0.0), room_hw=5.0)
+        self.assertEqual(x, 5.0 - BV.WALL_IN)
+        self.assertFalse(BV.in_wide(x - 2.0))
+
+    def test_no_way_out_drops_the_walk_off(self):
+        self.assertIsNone(BV.off_mark((0.0, 0.0), room_hw=2.5))           # a 5 m wide room: still in the picture
+        self.assertIsNone(BV.off_mark((0.0, 0.0), wall=lambda a, b: 2.0))  # a map wall 2 m away on both sides
+
+    def test_things_along_the_wall_and_the_other_side(self):
+        cupboard = (3.0, 4.6, -1.0, 1.0)                                    # along the right wall, in her way
+        x, _ = BV.off_mark((1.0, 0.0), room_hw=5.0, blocks=[cupboard])
+        self.assertEqual(x, round(1.0 - (BV.WIDE_K * BV.WIDE_D + BV.OFF_PAST), 3))    # the left side then
+        far = (3.0, 4.6, 3.0, 5.0)                                          # further back: not in her way
+        self.assertEqual(BV.off_mark((1.0, 0.0), room_hw=5.0, blocks=[far])[0], 4.16)
+
+    def test_specks_drift(self):
+        import blender_fx
+        fx = blender_fx.FX[BV.SPECKS]
+        self.assertEqual((fx["shape"], fx["n"], fx["vel"], fx["size"], fx["unlit"]),
+                         ("ico", 40, (0, 0, 0.05), (0.02,) * 3, True))
+        self.assertNotIn(BV.SPECKS, blender_fx.ALIASES.values())
+
+
 class NoCat(unittest.TestCase):
     def test_her_cat_stays_out_of_the_void(self):
         cfg = {"pet": {"on": True}}
