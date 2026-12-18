@@ -479,28 +479,38 @@ def measure(eps):
 # "toy" / "book" / "pet" before "shop"); never a brand, never the topic's own words (sign_words)
 NEON_SIGNS = {
     "bakery": ("PURRFECT BUNS", "WHISKER ROLLS", "KNEAD MORE", "CRUMB CORNER", "LOAF CAT"),
-    "ice cream": ("SCOOP MEOW", "PAWSICLES", "COLD WHISKERS", "TWO SCOOPS"),
+    "ice cream": ("SCOOP MEOW", "SUNDAE BEST", "COLD WHISKERS", "TWO SCOOPS"),
     "pizzeria": ("SLICE OF NINE", "HOT SLICES", "MOZZ MEOW", "PAWS AND CRUST"),
     "diner": ("FRY ME A RIVER", "THE GREASY PAW", "EATS", "ALL NIGHT EATS"),
     "toy": ("TOY BOX", "PLAY MEOW", "YARN AND MORE"),
     "flower": ("PETAL PAWS", "BLOOM ROOM", "FRESH STEMS"),
-    "boutique": ("PURR COUTURE", "THREADS", "CAT WALK"),
+    "boutique": ("PURR COUTURE", "FUR AND FROCKS", "CAT WALK"),
     "book": ("PAGE TURNER", "TALL TAILS", "READ MEOW"),
-    "pet": ("PAWS INN", "WHISKER WORLD", "GOOD BOY GOODS"),
+    "pet": ("PAWS INN", "WHISKER WORLD", "SQUEAKY TREATS"),
     "salon": ("SHEAR MAGIC", "MANE EVENT", "FUR AND FRINGE"),
-    "sushi": ("MAKI MEOW", "ROLL WITH IT", "FISH FIRST"),
+    "sushi": ("MAKI MEOW", "RICE AND SHINE", "FISH FIRST"),
     "laundromat": ("SPIN CYCLE", "SUDS CITY", "CLEAN PAWS"),
-    "cafe": ("CUPPA PURR", "BEAN THERE", "MEOWCHA"),
+    "cafe": ("CUPPA PURR", "WARM CUPS", "SIP SIP PURR"),
     "bar": ("LAST CALL", "THE TIPSY TAIL", "HAPPY HOUR"),
     "arcade": ("HIGH SCORE", "INSERT COIN", "EXTRA LIVES"),
-    "shop": ("NINE LIVES", "SHOP CAT", "BITS AND BOBS"),
-    "street": ("NIGHT OWL", "ALLEY CATS", "NINE LIVES", "MOTEL"),
+    "shop": ("CORNER CAT", "SHOP CAT", "BITS AND BOBS"),
+    "street": ("TAIL END", "LATE PAWS", "MOTEL", "PURR HOUSE"),
     "_spooky": ("OPEN LATE",),
-    "_any": ("OPEN", "NINE LIVES", "MEOW", "OPEN LATE"),
+    "_any": ("OPEN", "MEOW", "OPEN LATE", "PURR"),
 }
 NEON_COLOURS = ("#ff3fa4", "#3ff0ff", "#b04dff", "#ffb13f", "#47ff8a")
 SPOOKY_RX = re.compile(r"(?i)\b(?:spooky|haunted|creepy|silence|ghosts?|horror|halloween|scary|cursed|eerie)\b")
 NIGHT_RX = re.compile(r"(?i)\b(?:nights?|tonight|midnight|nighttime|after dark)\b")
+DAY_RX = re.compile(r"(?i)\[(?:[^\]]*,\s*)?(?:day|sunset|dawn)\s*(?:,[^\]]*)?\]")   # a [day] / [sunset] / [dawn] light
+SMALL_WORDS = set("a an and the of with me in on to my your at it is for or by i you we our its as be".split())
+
+
+def _overlap(sign, title):
+    """Does the sign say one of the title's words? Small words don't count; a word counts with its endings
+    (bun / BUNS, bake / BAKERY, crumbs / CRUMB)."""
+    def words(t):
+        return [w.rstrip("s") for w in re.findall(r"[a-z]+", str(t).lower()) if w not in SMALL_WORDS and len(w) > 2]
+    return any(a.startswith(b) or b.startswith(a) for a in words(sign) for b in words(title) if min(len(a), len(b)) >= 3)
 
 
 def _hash(text):
@@ -511,12 +521,11 @@ def _hash(text):
 def sign_words(place, title):
     """The sign's words for a place (its name): spooky title = "OPEN LATE", else the place's own list (none: _any),
     one picked by the title's hash; a sign that shares a word with the title is skipped (never the topic's words)."""
-    said = set(re.findall(r"[a-z']+", str(title or "").lower()))
     low = str(place or "").lower()
     key = "_spooky" if SPOOKY_RX.search(str(title or "")) else next(
         (k for k in NEON_SIGNS if not k.startswith("_") and re.search(rf"\b{k}", low)), "_any")
     for signs in (NEON_SIGNS[key], NEON_SIGNS["_any"]):
-        ok = [w for w in signs if not set(w.lower().split()) & said]
+        ok = [w for w in signs if not _overlap(w, title)]
         if ok:
             return ok[_hash(title) % len(ok)]
     return "OPEN"
@@ -536,7 +545,8 @@ def neon_for(place_id, title, script):
     if not path or path.parent != setgen.READY_DIR:
         return None
     h = _hash(title)
-    if not (NIGHT_RX.search(str(script or "")) or SPOOKY_RX.search(str(title or "")) or h % 3 == 0):
-        return None
+    night = NIGHT_RX.search(str(script or ""))
+    if not night and (DAY_RX.search(str(script or "")) or not (SPOOKY_RX.search(str(title or "")) or h % 3 == 0)):
+        return None                                  # (a [day] / [sunset] / [dawn] the script asks for keeps its light)
     return {"text": sign_words(p["name"], title), "colour": NEON_COLOURS[h // 3 % len(NEON_COLOURS)],
-            "spot": list(p["neon_spot"])}
+            "spot": list(p["neon_spot"]), "place": place_id}

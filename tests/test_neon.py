@@ -36,6 +36,21 @@ class Words(unittest.TestCase):
             said = set(re.findall(r"[a-z]+", t))
             self.assertFalse(set(re.findall(r"[a-z]+", method.sign_words("Bakery", t).lower())) & said - {"why"}, t)
 
+    def test_stems_and_small_words(self):
+        self.assertNotIn("BUN", method.sign_words("Bakery", "Why one bun is enough"))
+        self.assertNotIn("KNEAD", method.sign_words("Bakery", "Kneading dough"))
+        bakery = method.NEON_SIGNS["bakery"]
+        self.assertEqual(method._overlap("FRY ME A RIVER", "me and a cat"), False)      # small words don't count
+        self.assertTrue(method._overlap("PURRFECT BUNS", "the perfect bun"))
+        self.assertTrue(method._overlap("CRUMB CORNER", "Crumbs everywhere"))
+        self.assertTrue(any(method.sign_words("Bakery", f"Story {k} of me and the oven") == w for w in bakery
+                            for k in range(30)))
+
+    def test_no_brand_like_signs(self):
+        every = {w for signs in method.NEON_SIGNS.values() for w in signs}
+        for w in ("NINE LIVES", "THREADS", "NIGHT OWL", "GOOD BOY GOODS", "ALLEY CATS", "PAWSICLES", "ROLL WITH IT"):
+            self.assertNotIn(w, every)
+
     def test_every_sign_is_ours(self):
         for key, signs in method.NEON_SIGNS.items():
             self.assertTrue(signs, key)
@@ -58,7 +73,8 @@ class Fits(unittest.TestCase):
         self.assertGreaterEqual(len(SPOTTED), 8)
         for pid in SPOTTED:
             self.assertTrue(WP.neon_fits(RS.PLACES[pid]["name"], night=True), pid)
-        for pid in ("r_library", "r_classroom", "r_museum", "r_bedroom", "r_restaurant_kitchen", "r_suburb_street"):
+        for pid in ("r_library", "r_classroom", "r_museum", "r_bedroom", "r_restaurant_kitchen", "r_suburb_street",
+                    "r_ice_cream_parlour", "r_arcade", "r_pub", "r_nightclub", "r_bowling_alley"):    # (their own neon)
             self.assertFalse(RS.PLACES.get(pid, {}).get("neon_spot"), pid)
 
     def test_the_spot_is_free(self):
@@ -103,11 +119,19 @@ class Choice(unittest.TestCase):
 
     def test_night_when_the_script_says_so(self):
         n = method.neon_for("r_bakery", "Bread", "[@ bakery] It was late at night.\nThe oven hummed.")
-        self.assertEqual(set(n), {"text", "colour", "spot"})
+        self.assertEqual(set(n), {"text", "colour", "spot", "place"})
+        self.assertEqual(n["place"], "r_bakery")
         self.assertIn(n["text"], method.NEON_SIGNS["bakery"])
         self.assertIn(n["colour"], method.NEON_COLOURS)
         self.assertEqual(n["spot"], list(RS.PLACES["r_bakery"]["neon_spot"]))
         self.assertEqual(method.neon_for("r_bakery", "The haunted oven", "It was cold.")["text"], "OPEN LATE")
+
+    def test_a_day_bracket_keeps_the_day(self):
+        title = next(t for t in (f"Bread fact {k}" for k in range(60)) if method.neon_for("r_bakery", t, "x"))
+        for light in ("day", "sunset", "dawn"):
+            self.assertIsNone(method.neon_for("r_bakery", title, f"[{light}] It was warm."), light)
+            self.assertIsNone(method.neon_for("r_bakery", "The haunted oven", f"[wide, {light}] Hi."), light)
+        self.assertTrue(method.neon_for("r_bakery", title, "[day] It was warm.\n[night] Then it was night."))
 
     def test_one_in_three(self):
         titles = [f"Fact number {k} about bread" for k in range(300)]
@@ -121,7 +145,7 @@ class Choice(unittest.TestCase):
 
 
 class Built(unittest.TestCase):
-    NEON = {"text": "PURRFECT BUNS", "colour": "#ff3fa4", "spot": [-2.7, 2.6]}
+    NEON = {"text": "PURRFECT BUNS", "colour": "#ff3fa4", "spot": [-2.7, 2.6], "place": "r_bakery"}
 
     def test_add_neon(self):
         rec = RS.recipe("r_bakery")
@@ -157,6 +181,20 @@ class Built(unittest.TestCase):
         run_episode.embed_set(old)
         self.assertNotIn("neon_sign", old["set_recipe"])
         self.assertFalse(old["set_recipe"]["night"])
+
+    def test_only_its_own_place(self):
+        """A two-place video: the night and the sign stay in the place they were made for."""
+        ep = {"set": "r_bakery", "title": "Bread", "neon": dict(self.NEON), "shots": [{"line": "a"}, {"line": "b", "set": "r_library"}]}
+        run_episode.embed_set(ep)
+        self.assertIn("neon_sign", ep["set_recipe"])
+        segs = run_episode.segments(ep)
+        self.assertEqual([sid for sid, _ in segs], ["r_bakery", "r_library"])
+        subs = [run_episode.segment_episode(ep, sid, idxs, k == 0) for k, (sid, idxs) in enumerate(segs)]
+        self.assertEqual(subs[0]["set_recipe"]["neon_sign"]["text"], "PURRFECT BUNS")
+        self.assertNotIn("neon_sign", subs[1]["set_recipe"])
+        self.assertFalse(subs[1]["set_recipe"]["night"])
+        self.assertIn("neon_sign", run_episode.place_recipe(ep, "r_bakery"))
+        self.assertNotIn("neon_sign", run_episode.place_recipe(ep, "r_library"))
 
     def test_outdoors(self):
         rec = RS.add_neon(RS.recipe("r_city_street"), method.neon_for("r_city_street", "x", "At night."))
