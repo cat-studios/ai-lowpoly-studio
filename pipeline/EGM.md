@@ -65,7 +65,7 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 | `llm_sets.py` | `design_set` (from text or a picture), `make_coherent`, `make_theme`, `find_cast`, `find_scenes`, `place_for_title` [llm_sets.py:design_set] |
 | `comfy.py` | `find_server`, `status`, `txt2img`, `object_sprite`, `texture_set(mode required\|auto)`, `floor_prompt`, `colour_word` [comfy.py:texture_set] |
 | `model3d.py` | CLI `model3d.py <kind> [looks] [out.glb]`. Importable: `make`, `ready`, `missing_files` (TRELLIS 2 through ComfyUI) [model3d.py:make] |
-| `learn.py` | `model`, `choose`, `rank`, `report`; `DIMS`, `PRIOR` 3 [learn.py:rank] |
+| `learn.py` | `model`, `choose`, `rank`, `report`; `DIMS` (kinds, stagings...), `PRIOR` 3 [learn.py:rank] |
 
 ### Sets, props and models
 
@@ -105,7 +105,7 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 | Module | Entry points |
 |---|---|
 | `batch.py` | CLI `batch.py <spec.json>`. At most `MAX_IDEAS` 10. Importable: `title_for`, `wait_job`, `drafts`, `page_of`, `title_ok`; `IDEA_PAGES` (`nasa`, `hackernews`, `wikipedia`: the ideas whose link is a page with facts) [batch.py:main,page_of] |
-| `randomvid.py`, `autopick.py` | `randomvid.item(rng, template_ids)`, `topic_for`, `CARDS`, `KIND_TOPICS`. `autopick.plan_items`, `fitting_kinds`, `wants_sentences`, `pick_kind`, `guest_fit`, `co_star_ids` [randomvid.py:item, autopick.py:plan_items] |
+| `randomvid.py`, `autopick.py` | `randomvid.item(rng, template_ids)`, `topic_for`, `CARDS`, `KIND_TOPICS`. `autopick.plan_items`, `fitting_kinds`, `wants_sentences`, `pick_kind`, `guest_fit`, `co_star_ids`; `wants_method` (after `method.ready()`, every second auto-made video), `next_staging`, `recent_stagings` [randomvid.py:item, autopick.py:plan_items,wants_method] |
 | `weekly.py` | `due`, `state`, `mark_ran`, `spec_for`, `pick`, `roll_brainrot`, `calendar_for` [weekly.py:due,pick] |
 | `ideas.py` | CLI `ideas.py fetch [source]`. Importable: `SOURCES`, `load`, `add`, `mark_used`, `fresh`, `fetch`, `gather`, `pick_ideas`, `name_problem` [ideas.py:fetch] |
 | `feature_tests.py` | CLI `feature_tests.py [list] [names] [--save-only] [--port N]` [feature_tests.py:main] |
