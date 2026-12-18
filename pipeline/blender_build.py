@@ -480,6 +480,7 @@ FINGERS = ("Thumb", "Index", "Middle", "Ring", "Little")
 # radians each finger bone bends towards the palm (three bones a finger, so a fist's 1.35 is ~230 degrees in all)
 HAND_SHAPES = {
     "relax": {"Thumb": 0.12, "Index": 0.2, "Middle": 0.28, "Ring": 0.33, "Little": 0.38},
+    "flat":  {"Thumb": 0.05, "Index": 0.06, "Middle": 0.08, "Ring": 0.1, "Little": 0.12},     # lying on the desk
     "fist":  {"Thumb": 0.55, "Index": 1.35, "Middle": 1.4, "Ring": 1.4, "Little": 1.4},
     "grip":  {"Thumb": 0.4, "Index": 0.85, "Middle": 0.9, "Ring": 0.9, "Little": 0.9},     # round a handle / thing
     "point": {"Thumb": 0.55, "Index": 0.03, "Middle": 1.4, "Ring": 1.4, "Little": 1.4},
@@ -757,7 +758,10 @@ class VRoidRig:
             spin = Quaternion((0, 0, 1), -sgn * p.get("rot" + side, 0.0))
             self._set("arm" + side, E(p["arm" + side], sgn * p["raise" + side], 0) @ spin @ down, fr)
             bend = -0.25 - p.get("elbow" + side, 0.0)          # relaxed elbow, forward
-            self._set("forearm" + side, down.inverted() @ E(bend, 0, 0) @ down, fr)
+            fore = E(bend, 0, 0)
+            if p.get("palm" + side):               # the forearm turned about itself (at the desk: palm down)
+                fore = fore @ Quaternion((0, 0, 1), sgn * p["palm" + side])
+            self._set("forearm" + side, down.inverted() @ fore @ down, fr)
             self._set("hand" + side, E(0, 0, sgn * p.get("wrist" + side, 0.0)), fr)     # bent in the palm's plane
             roll = math.asin(clamp(sh / max(0.2, self.thigh + self.shin), -0.5, 0.5))   # feet stay put
             # knees_in: both thighs turned in towards each other about the vertical (sitting: knees together, so a
@@ -1884,7 +1888,8 @@ def a_kneel_place(p, t, T, seg):
 # left, the +x side when I face the camera - head "turn" and chest "twist" > 0 also go that way).
 SEAT_HIP = 0.12          # the hip joint sits this far above the seat (0.09 sank her thighs 3.5 cm into a couch, 2026-12-15)
 SEAT_ARMS = (-0.62, 0.1, 0.25, 0.95)           # hands resting in the lap (arm, raise, rot, elbow)
-DESK_ARMS = (-0.6, 0.1, 0.25, 0.65)            # at the desk (shot seat "desk"): hands on it, wrists ~5 cm over the top
+DESK_ARMS = (-0.3, 0.12, -0.25, 0.95)
+DESK_PALM = 1.3                                 # forearms turned palm down, lying on the desk            # at the desk (shot seat "desk"): hands on it, wrists ~5 cm over the top
 SEAT_REST = {"idle", "turn", "nod", "shake_head", "look_around", "listen"}
 TOUCH_ARMS = {           # the near arm (towards the other one): (arm, raise, rot, elbow)
     "pat":        (-0.45, 2.25, 0.0, 0.65),    # up and over onto their head
@@ -1933,6 +1938,9 @@ def seated(p, t, T, seg, hip):
         for side in "LR":
             _arm_to(p, side, DESK_ARMS if a.get("_desk") else SEAT_ARMS, 1.0)
         p["desk_rest"] = bool(a.get("_desk"))   # at the desk her hands stay on it while she talks (gestures: a line asks)
+        if a.get("_desk"):
+            p["hand_L"] = p["hand_R"] = "flat"
+            p["palmL"] = p["palmR"] = DESK_PALM
     look = float(a.get("_look") or 0.0)
     if look:
         p["turn"] += look * smooth(min(1.0, t / 0.35))
@@ -1962,8 +1970,8 @@ def desk_hands(p, held):
 
         def reach(a_):
             return k * math.sin(a_) + k2 * math.sin(a_ + e)
-        need = (0.0, 0.0)
-        if reach(a) > DESK_REACH and k * math.cos(a) + k2 * math.cos(a + e) > DESK_DROP:
+        need = (0.0, 0.0)                         # (at rest the arms lie on the desk by design: no push, it eases off)
+        if not p.get("desk_rest") and reach(a) > DESK_REACH and k * math.cos(a) + k2 * math.cos(a + e) > DESK_DROP:
             lift = math.acos(max(-1.0, min(1.0, (DESK_DROP - k * math.cos(a)) / k2))) - a - e      # the elbow bent this much more
             lo, hi = -e, a                                    # ... or the arm this much further back (at -e: no reach)
             for _ in range(16):
