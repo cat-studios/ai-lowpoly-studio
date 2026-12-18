@@ -445,6 +445,10 @@ little story, an explainer (claim, what we know, the catch, the verdict), a list
 characters, or a fake-out (a sweet start, then she breaks it and teases you). Lists may use well-known facts without a
 page; every claim is checked against Wikipedia. A story, chat or fake-out is only written from a page you gave yourself.
 With Big sentence text on it may add a status tag (`[status: NIGHT 1 ok]`).
+Each method video then gets one **staging**: on the theatre stage (things, numbers, comparisons), on location (the story
+happens somewhere, at most two places), face to face (feelings, jokes, talking to you) or together (two characters talk).
+Each has its own cameras; the camera drifts slowly through every line, one camera a line. Falls, big events and arrivals
+keep their usual cameras. A video never repeats the staging of the method video before it.
 
 ### How the AI writer plans a story (one game, one turn)
 
