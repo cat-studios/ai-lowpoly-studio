@@ -5100,7 +5100,8 @@ def build_track(who, start_pos):
                 acts = [{"anim": "run_to" if way_len(way) / (took - ENTER_TURN) > 2.2 else "walk_to", "to": [pos.x, pos.y],
                          "duration": took, "_in": True}] + acts
                 pos = Vector((*way[0], 0.0))
-        if who == PRIMARY and speaks and (shot.get("walk_off") or shot.get("walk_in")) and not shot.get("cutaway"):
+        if who == PRIMARY and speaks and not shot.get("cutaway") and (shot.get("walk_in") or shot.get("walk_off")
+                                                                       and si + 1 < len(SHOTS) and SHOTS[si + 1].get("empty")):
             import blender_void          # a method fake-out: out of the frame and back
             acts = blender_void.walk_acts(types.SimpleNamespace(**globals()), shot, acts, pos)
         fixed = sum(a.get("duration", 0) for a in acts)
