@@ -1173,6 +1173,7 @@ class Smoother:
     def __init__(self):
         self.x, self.v = {}, {}
         self.key, self.loc, self.roll, self.aim, self.arms, self.fade = None, None, 0.0, {}, {}, None
+        self.desk = {}                 # desk_hands' pull, per hand
 
     def ease_arms(self, p, s):
         """Where the action changes (a cut, her talking hands starting or stopping) the arms' target jumps, and a
@@ -1764,6 +1765,7 @@ OFF_GROUND = {"jump", "bunny_hop", "float_up", "float", "fall", "land", "jumping
 HEADROOM = {"waist": -0.07, "closeup": -0.07, "dramatic": -0.06, "selfie": -0.07, "pov": -0.06,     # lens shift (share of the height)
             "desk_front": -0.19, "desk_close": -0.2}    # at the desk her face in the top 40 %: a fact card goes under it
 MONITOR_FILL, MONITOR_LENS = 0.85, 35   # the Desk's monitor shot: the screen this share of the frame's width, this lens
+MONITOR_ASIDE = 1.2                     # ... the next one in a row from this much further back (not the same picture again)
 
 
 def a_sit(p, t, T, seg):
@@ -1942,18 +1944,31 @@ def seated(p, t, T, seg, hip):
 # "arm" swings it forward, "elbow" bends the forearm on up. The desk's back edge is DESK_REACH in front of her shoulder and
 # its top DESK_DROP under it: a wrist further out than the edge must stay over the top
 ARM_LEN, DESK_REACH, DESK_DROP = 0.24, 0.17, 0.28
+DESK_STEP = 3.0          # rad/s: the most the desk's push on an arm changes (no pops: a hand moves, never jumps)
 
 
-def desk_hands(p):
-    """At the desk a gesture plays over it, never down through its top: a hand that would go into it is taken part of the
-    way to resting on it (DESK_ARMS)."""
-    def inside(a, e):
-        return (ARM_LEN * (math.sin(a) + math.sin(a + e)) > DESK_REACH
-                and ARM_LEN * (math.cos(a) + math.cos(a + e)) > DESK_DROP)
+def desk_hands(p, held):
+    """At the desk a gesture plays over it, never down through its top: a hand that would go into it is moved the least
+    way out - lifted over the top (the elbow bends) or kept back behind its edge (the arm swings back). That push changes
+    at most DESK_STEP, so a hand never jumps (it may touch the desk for a frame or two). An arm raised to the side (a pat,
+    a shrug out) is out of the desk's way. held: {side: last frame's (arm, elbow) push}, kept by the caller."""
+    most = DESK_STEP / FPS
     for side in "LR":
         a, e = -p["arm" + side], p["elbow" + side]
-        w = next((w for w in (0.0, 0.25, 0.5, 0.75) if not inside(lerp(a, -DESK_ARMS[0], w), lerp(e, DESK_ARMS[3], w))), 1.0)
-        p["arm" + side], p["elbow" + side] = lerp(p["arm" + side], DESK_ARMS[0], w), lerp(e, DESK_ARMS[3], w)
+        k = ARM_LEN * max(0.0, math.cos(p.get("raise" + side, 0.0)))      # raised sideways: the hand comes up and in
+
+        def reach(a_):
+            return k * (math.sin(a_) + math.sin(a_ + e))
+        need = (0.0, 0.0)
+        if reach(a) > DESK_REACH and k * (math.cos(a) + math.cos(a + e)) > DESK_DROP:
+            lift = math.acos(max(-1.0, min(1.0, DESK_DROP / k - math.cos(a)))) - a - e      # the elbow bent this much more
+            lo, hi = -e, a                                    # ... or the arm this much further back (at -e: no reach)
+            for _ in range(16):
+                lo, hi = ((lo + hi) / 2, hi) if reach((lo + hi) / 2) <= DESK_REACH else (lo, (lo + hi) / 2)
+            need = (a - lo, 0.0) if a - lo < lift else (0.0, lift)
+        push = held[side] = tuple(w + max(-most, min(most, n - w)) for n, w in zip(need, held.get(side, (0.0, 0.0))))
+        p["arm" + side] += push[0]                # (p's arm is the other way round)
+        p["elbow" + side] += push[1]
 
 
 def a_touch(p, t, T, seg):
@@ -3790,7 +3805,7 @@ def a_shush(p, t, T, seg):
 # the Desk's gossip mood (part 5): a hand beside her mouth - in front of it read as a gasp - leaning in to you, a
 # side-eye to check nobody listens, for the first half of the line; then back to talking. The hand on the monitor's side,
 # so the other one is free to talk
-GOSSIP_HAND = (-1.5, 0.5, 0.3, 2.35)          # (arm, raise, rot, elbow): beside her mouth, the elbow out (picked at 540x960)
+GOSSIP_HAND = (-2.1, 0.3, -0.3, 2.3)          # (arm, raise, rot, elbow): beside her mouth, fingers under her eye (picked at 540x960)
 GOSSIP_EYES = 0.24                             # the eyes to the other side, held
 MONITOR_X = next((float(p_["pos"][0]) for p_ in (EP.get("set_recipe") or {}).get("props") or []
                   if str(p_.get("kind", "")).startswith("st_monitor")), None)
@@ -4862,20 +4877,24 @@ def seat_place(kind, near, only=None, facing=False):
                            None if k in BUILTIN_SEAT else seat_edge(d_, sc)))
     if best:
         return best[1]
-    return None if only else (near.copy(), 0.0, 0.0, 1.0)
+    return None if only or kind == "desk" else (near.copy(), 0.0, 0.0, 1.0)     # (no chair: no desk seat)
 
 
 def seat_act(who, si, shot, speaks, acts, pos):
     """A couch shot (shot "seat"): where `who` sits and what they do there. Returns (act, spot) or None."""
-    if who not in SEAT_ORDER:
+    desk = shot["seat"] == "desk"
+    if who not in SEAT_ORDER or desk and who != PRIMARY:      # her chair at the desk is hers: the others stand
         return None
     if si not in SEATS:
         prev = SEATS.get(si - 1)
-        SEATS[si] = prev if prev and SHOTS[si - 1].get("seat") == shot.get("seat") else seat_place(shot["seat"], pos)
+        st = prev if prev and SHOTS[si - 1].get("seat") == shot.get("seat") else seat_place(shot["seat"], pos)
+        if st is None:
+            return None                      # a desk shot where there's no chair: she stands as usual
+        SEATS[si] = st
     c, yaw0, h, half = SEATS[si][:4]
     side_v = Vector((math.cos(yaw0), math.sin(yaw0), 0.0))      # her left when she faces out from the seat
     front_v = Vector((math.sin(yaw0), -math.cos(yaw0), 0.0))
-    order = [w for w in SEAT_ORDER if entrance(shot, w) != "away" and not stands_in(si, w)]
+    order = [PRIMARY] if desk else [w for w in SEAT_ORDER if entrance(shot, w) != "away" and not stands_in(si, w)]
     n, i = len(order), order.index(who)
     kiss = shot.get("kiss")
     touch = shot.get("touch") or {}
@@ -4895,7 +4914,7 @@ def seat_act(who, si, shot, speaks, acts, pos):
         look = 0.55 * (1 if order.index(talker) > i else -1)
     elif speaks and shot.get("talk_to") in order and side is not None:
         look = 0.3 * side
-    a = {"_seat": h, "_yaw": yaw0, "_side": side, "_look": look, **({"_desk": True} if shot["seat"] == "desk" else {})}
+    a = {"_seat": h, "_yaw": yaw0, "_side": side, "_look": look, **({"_desk": True} if desk else {})}
     if kiss and who in (kiss, talker):
         a.update(anim="kiss", expression="kiss", _look=0.0)
     elif touch.get("by") == who and side is not None:
@@ -5598,7 +5617,7 @@ for who, tr in TRACKS.items():
             was_down = bool(p.get("pitch"))
             SM.apply(p, s)
             if s["a"].get("_desk"):              # after the springs: a crossfade between two gestures passed through it
-                desk_hands(p)
+                desk_hands(p, SM.desk)
             if who == PRIMARY:
                 p["hat"] = shot.get("hat")
             if who == PRIMARY and shot.get("emote"):
@@ -6052,7 +6071,7 @@ for si, shot in enumerate(SHOTS):
     if board and shot.get("monitor"):          # the Desk's monitor alone, straight on and level; she talks over it
         import blender_visuals
         wide = board["w"] / MONITOR_FILL
-        d = MONITOR_LENS * wide / (36 * blender_visuals.FRAME)
+        d = MONITOR_LENS * wide / (36 * blender_visuals.FRAME) * (MONITOR_ASIDE if shot.get("aside") else 1.0)
         center, off = Vector((*blender_visuals.out_of(board, 0.0, d), 0.0)), Vector((0.0, 0.0, board["pos"][2]))
         v_, lens = {"shift": 0.0, "side": 0.0}, MONITOR_LENS
         aim_obj = empty(f"board{si}", None, (*blender_visuals.out_of(board, 0.0, 0.0), board["pos"][2]))

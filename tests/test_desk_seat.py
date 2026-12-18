@@ -79,8 +79,8 @@ def desk_corner():
     return ep["set_recipe"]
 
 
-def seating(recipe, shots):
-    return blender(SEATING, EP={"set_recipe": recipe}, BUILTIN_THINGS={}, SHOTS=shots, SEATS={}, SEAT_ORDER=["main"],
+def seating(recipe, shots, order=("main",)):
+    return blender(SEATING, EP={"set_recipe": recipe}, BUILTIN_THINGS={}, SHOTS=shots, SEATS={}, SEAT_ORDER=list(order), PRIMARY="main",
                    entrance=lambda s, w: None, stands_in=lambda si, w: False, speaker_of=lambda s: "main")
 
 
@@ -99,6 +99,20 @@ class Seat(unittest.TestCase):
         a, spot = ns["seat_act"]("main", 0, shot, True, [{"anim": "nod"}], V((0, 0, 0)))
         self.assertEqual((a["anim"], a["_desk"], a["_seat"] > 0.5), ("nod", True, True))
         self.assertAlmostEqual(spot.y, 2.55 - 0.05)                   # hips just in front of the chair's middle
+
+    def test_only_she_sits_at_the_desk(self):
+        shot = {"seat": "desk", "action": "idle", "line": "Hi"}
+        ns = seating(desk_corner(), [shot], ("main", "rosie"))
+        self.assertIsNone(ns["seat_act"]("rosie", 0, shot, False, [], V((0, 0, 0))))      # a co-star stands beside
+        a, spot = ns["seat_act"]("main", 0, shot, True, [{"anim": "idle"}], V((0, 0, 0)))
+        self.assertAlmostEqual(spot.x, 0.0)                           # on her chair's middle, not shoved over
+
+    def test_no_chair_no_desk_seat(self):
+        shot = {"seat": "desk", "action": "idle", "line": "Hi"}
+        ns = seating({"props": [{"kind": "sofa", "pos": [0.5, 2.0], "rot": 0.0}]}, [shot])
+        self.assertIsNone(ns["seat_place"]("desk", V((0, 0, 0))))
+        self.assertIsNone(ns["seat_act"]("main", 0, shot, True, [{"anim": "idle"}], V((0, 0, 0))))
+        self.assertIsNone(seating({}, [shot])["seat_act"]("main", 0, shot, True, [], V((0, 0, 0))))   # the Void
 
     def test_a_couch_shot_is_as_before(self):
         shot = {"seat": "sofa", "action": "idle", "line": "Hi"}
@@ -196,6 +210,26 @@ class Board(unittest.TestCase):
         self.assertEqual((s["camera"], s["action"], s["move"], s["monitor"]), ("screen", "idle", "static", True))   # no pointing
         self.assertNotIn("aside", s)
 
+    def test_only_from_the_cue_word_on(self):
+        shots = [{"line": "so this is", "camera": "desk_close", "beat_group": 1, "action": "idle", "seat": "desk", "lead": 0.0,
+                  "talk": 1.0, "duration": 1.2, "visual": dict(self.END)},
+                 {"line": "the end", "camera": "desk_close", "beat_group": 1, "action": "idle", "seat": "desk", "lead": 0.0,
+                  "talk": 1.0, "duration": 1.2}]
+        ep = {"title": "", "set": "r_desk_corner", "set_variant": 0, "start": "center", "shots": shots}
+        with contextlib.redirect_stdout(io.StringIO()):
+            R.embed_set(ep)
+            R.make_visuals(ep, log=lambda m: None)
+        self.assertEqual([(s["camera"], bool(s.get("monitor"))) for s in ep["shots"]], [("desk_close", False), ("screen", True)])
+
+    def test_two_in_a_row_framed_apart(self):
+        shots = [{"line": f"this is the end {k}", "camera": "desk_close", "beat_group": k, "action": "idle", "seat": "desk",
+                  "lead": 0.0, "talk": 1.2, "duration": 1.5, "visual": dict(self.END)} for k in (1, 2)]
+        ep = {"title": "", "set": "r_desk_corner", "set_variant": 0, "start": "center", "shots": shots}
+        with contextlib.redirect_stdout(io.StringIO()):
+            R.embed_set(ep)
+            R.make_visuals(ep, log=lambda m: None)
+        self.assertEqual([(s["camera"], bool(s.get("aside"))) for s in ep["shots"]], [("screen", False), ("screen", True)])
+
     def test_other_seats_still_float(self):
         s = self.made(seat="chair", camera="waist")
         self.assertEqual((s["visual_on"]["place"], s["camera"]), ("float", "waist"))
@@ -241,3 +275,46 @@ class MonitorShot(unittest.TestCase):
 
     def test_not_text_only(self):
         self.assertNotIn("monitor", R.SHOT_SKIP)                     # it changes the frames
+
+
+class DeskHands(unittest.TestCase):
+    """Hands go over the desk top, never through it, and never jump there."""
+
+    def setUp(self):
+        self.ns = blender({"desk_hands", "ARM_LEN", "DESK_REACH", "DESK_DROP", "DESK_STEP"}, FPS=30)
+
+    def pose(self, arm, elbow, raise_=0.1):
+        return {f"{c}{s}": v for s in "LR" for c, v in (("arm", arm), ("elbow", elbow), ("raise", raise_), ("rot", 0.2))}
+
+    def run_sweep(self, arms, elbow=0.3, raise_=0.0):
+        ns, state, out = self.ns, {}, []
+        for a in arms:
+            p = self.pose(a, elbow, raise_)
+            ns["desk_hands"](p, state)
+            out.append((p["armL"], p["elbowL"]))
+        return out
+
+    def inside(self, a, e):
+        ns = self.ns
+        a = -a
+        return (ns["ARM_LEN"] * (math.sin(a) + math.sin(a + e)) > ns["DESK_REACH"] + 1e-6
+                and ns["ARM_LEN"] * (math.cos(a) + math.cos(a + e)) > ns["DESK_DROP"] + 1e-6)
+
+    def test_hardly_ever_inside(self):
+        for e in (0.3, 0.9):                                           # into it from behind, from above
+            out = self.run_sweep([-0.2 - k * 0.02 for k in range(60)] + [-1.4] * 10, e)
+            self.assertLessEqual(sum(self.inside(a, e_) for a, e_ in out), 3, e)
+            self.assertFalse(self.inside(*out[-1]))
+
+    def test_no_pops(self):
+        arms = [-0.2 - k * 0.02 for k in range(60)] + [-1.4 + k * 0.02 for k in range(60)]
+        out = self.run_sweep(arms)
+        for (a0, e0), (a1, e1) in zip(out, out[1:]):
+            self.assertLess(max(abs(a1 - a0), abs(e1 - e0)), 0.02 + 3.0 / 30 + 1e-6)
+
+    def test_raised_arms_left_alone(self):
+        for r in (1.6, 2.25):                                          # out to the side, a pat on someone's head
+            p = self.pose(-0.9, 0.3, r)
+            before = dict(p)
+            self.ns["desk_hands"](p, {})
+            self.assertEqual(p, before)
