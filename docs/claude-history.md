@@ -5046,3 +5046,16 @@ overlays or sound words; set by `method.finish` (replaces auto-made Big sentence
 and drops cards, ticker and label. `build/desk.json` -> `review.desk_issues` (a card not shown = warn, ticker dropped = info).
 Editor style list offers "desk" for Desk videos. Captions of 240 production episodes byte-identical in every other style.
 Still: scratchpad deskD\still2. 2,228 tests.
+
+## Part 5 Desk, sub-part E: editor, auto-make, papers (2026-12-19)
+
+Editor (`method.js`) for a Desk video: her mood (only calm for a serious topic; a gossip video whose title or lines turn serious
+goes calm by itself, marked unsaved), the ticker (✏ Ticker popup: typed phrases kept, capitals, letters / numbers / , . ' % $ -,
+max 40 characters, 5 phrases; `desk.typed_ticker`), her label, each clip's fact card with Remove (a re-direct plans cards again).
+`POST /api/method/desk` (writes nothing; `desk.serious`, `retune`). A lean sets smug only where the director had no face or
+neutral. Leaving Desk restores the caption style the video had before (`desk_news.style_was`), else Settings. Desk picked by hand
+without a page is allowed: the toast and panel say no fact cards. Render guard: `desk.calm_if_serious` after `resolve_scenes`
+renders a gossip video with a serious topic calm (render copy only, one log line). Auto-make: Settings text names Desk;
+50 rounds on production ideas: Desk 4 times, all with a page. README Desk paragraph; EGM maps. A slip: the builder's first browser
+check let the editor's automatic fact check call the local Ollama and Wikipedia (two calls, nothing saved); later checks ran
+with the AI and fetches blocked. Part 5 done; not run: a real Desk video in production (the spec's "done when"). 2,235 tests.
