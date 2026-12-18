@@ -82,7 +82,7 @@ Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.h
 | Calendar | `pageCalendar`, `calItem`, `calDelete`, `calLocal` [calendar.js] | `/api/schedule?year&month`, `/api/schedule/<id>` (+ `/now`, `/delete`) |
 | Characters | `pageCharacters`, `drawCharacter` [characters.js] | `/api/characters` (+ `<id>/activate\|say\|model\|preview`) |
 | Settings | `pageSettings`, `drawSettingsTab`, `saveSettings`, `settingsSearch`, `refreshIdle`, `setIdle`, `drawPet`, `S_TABS`, `S_NAV` [settings.js] | `/api/settings`, `/api/idle` (+ `/run`), `/api/storage`, `/api/server/restart`, platform `check` and `connect` routes |
-| Stats | `pageStats`, `learnedPanel` [stats.js] | `/api/stats` (+ `/fetch`, `/<key>`) |
+| Stats | `pageStats`, `learnedPanel` (kinds, stagings...) [stats.js] | `/api/stats` (+ `/fetch`, `/<key>`) |
 | Logs | `pageLogs`, `openTrace`, `pollTrace` [logs.js] | `/api/trace`, `/api/trace/<job\|app>/<id>?after=N`, `/traceimg/` |
 | GIF | `pageGif` [gif.js] | `/api/gif` (+ `/upload`, `/convert`) |
 
