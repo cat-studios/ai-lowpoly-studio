@@ -461,6 +461,9 @@ with the B4 table)
 
 ## Questions only you can answer
 
+**Answered 2026-12-18:** "Do all 9 go go": every recommendation below is approved (approval = the button, 3 videos).
+
+
 1. **Script panel default (confirm).** The spec already says the Script panel shows no kind menu, only "Advanced: force a
    kind". OK to do that when sub-part E ships? *Recommendation: yes; auto-make still waits for your three approvals.*
 2. **The mix once approved.** About half of auto-made videos use the method and half the old kinds (each half spread
