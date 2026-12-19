@@ -1,5 +1,6 @@
 """Part 6 Case File: a frame over a method video. Sub-part A: the band at the top ("LAVENDER'S CASE FILE", "CASE 11", the
-chapter, "03 / 12", a progress line) drawn as ASS at render size like the captions, and the case number. Plain Python,
+chapter, "03 / 12", a progress line) drawn as ASS at render size like the captions, and the case number. B: which videos,
+chapters, mystery rules. C: a claim's two answer signs and comment box (signs, sign_lines). Plain Python,
 no Blender. Everything here is only for an episode with a "case_file" key."""
 import json
 import re
@@ -229,16 +230,10 @@ def idea_text(idea):
 def plan(kind, shots, cta=None):
     """The episode's case_file for a kind_of kind: chapters one a spoken line, counted as the band counts them (_lines),
     from fixed words (no spoilers), the ending, no number yet (given at the first full render)."""
-    import igreply
     import sentence_text
     ep = {"cta": cta} if cta else {}
-    line_of, count = _lines(ep, shots)
-    skip = set(igreply.keyword_shots({**ep, "shots": shots}))
-    texts = [""] * count
-    for k, s in enumerate(shots):
-        if k not in skip and count:
-            texts[line_of[k]] += " " + re.sub(r"\[[^\]]*\]", " ", str(s.get("line") or ""))
-    texts = [" ".join(t.split()) for t in texts]
+    texts = _texts(ep, shots)
+    count = len(texts)
     turn = sentence_text.turn_line([{"text": t} for t in texts])
     last = count - 1
     if kind == "claim":
@@ -254,7 +249,21 @@ def plan(kind, shots, cta=None):
         third = max(1, round(count / 3))
         chapters = [(still if ending == "open" else end) if i == last and i else twist if turn and i >= turn
                     else signs if i >= third else story for i in range(count)]
-    return {"kind": kind, "no": None, "chapters": chapters, "ending": ending, "signs": None}
+    q = question_of(ep, shots) if kind == "claim" else None
+    return {"kind": kind, "no": None, "chapters": chapters, "ending": ending,
+            "signs": signs_of(texts[q]) if q is not None else None}
+
+
+def _texts(ep, shots):
+    """Each spoken line's words as _lines counts them (brackets out, the keyword line left out)."""
+    import igreply
+    line_of, count = _lines(ep, shots)
+    skip = set(igreply.keyword_shots({**ep, "shots": shots}))
+    texts = [""] * count
+    for k, s in enumerate(shots):
+        if k not in skip and count:
+            texts[line_of[k]] += " " + re.sub(r"\[[^\]]*\]", " ", str(s.get("line") or ""))
+    return [" ".join(t.split()) for t in texts]
 
 
 HONOURS = ("Mr", "Mrs", "Ms", "Miss", "Dr", "Sir", "Lady", "Uncle", "Aunt", "Auntie", "Grandpa", "Grandma")
@@ -272,3 +281,158 @@ def strip_names(text):
     t = re.sub(rf"\b({'|'.join(PLACE_NAMES)})\.?\s+[A-Z][\w-]*", lambda m: PLACE_NAMES[m.group(1)], t)
     t = re.sub(r"\b([A-Z][a-z]+)(?:'s\b|'(?=\s))", lambda m: m.group(0) if m.group(1).lower() in NOT_NAMES else "the", t)
     return " ".join(re.sub(r"\s+([,.;:!?])", r"\1", t).split())
+
+
+# ---- sub-part C: the two-sign ending (claims only) ----
+
+SIGNS_AT = (0.60, 0.70)          # the two signs, their glow included (shares of the height)
+BOX_AT = (0.72, 0.77)            # the comment box under them
+SIGN_CHIN = 0.58                 # only while every chin on their lines is above this (desk.DESK_CHIN's gap)
+SIGN_W, SIGN_X = 0.4, (0.27, 0.73)                   # each sign's width and centre (shares of the width)
+SIGN_SIZE, BOX_SIZE = 0.05, 0.032
+LIT = ("#5dff9a", "#ff6a8a")                         # the left / right sign lit; dark: the card colour, grey letters
+DARK_TEXT, FRAME = "#5a5a70", "#3a3a4a"
+KEY_SIZE = 1.3                                       # (run_episode.KEY_SIZE: a key word's caption size)
+PAIRS = re.compile(r"(?i)\b(yes or no|true or false|real or fake|myth or fact|fact or myth)\b")
+ASKED = re.compile(r"\?\W*$")
+NOT_ANSWERS = {"not", "what", "else", "so", "something", "anything", "nothing", "never"}
+SIGN_WORD = re.compile(r"[A-Z]+(?: [A-Z]+)?")
+
+
+def question_of(ep, shots):
+    """The last spoken line ending with "?" as _lines counts them (the keyword line never counts: method.label only
+    looks at the very last line, which is the keyword's in a keyword video); None without one."""
+    texts = _texts(ep, shots)
+    return next((i for i in range(len(texts) - 1, -1, -1) if ASKED.search(texts[i])), None)
+
+
+def signs_of(text):
+    """The two answers a question offers, in capitals: "yes or no", "true or false", "real or fake", "myth or fact"
+    anywhere in it, or "A or B?" at its end with 1-2 words each ("cats or dogs?", "a bird or a plane?"). None (no signs)
+    for any other question ("is it real?")."""
+    t = " ".join(str(text or "").split())
+    m = PAIRS.search(t)
+    if m:
+        return [w.upper() for w in m.group(1).split(" or ")]
+    head, sep, tail = t.rpartition(" or ")
+    if not sep or not ASKED.search(tail):
+        return None
+    b = re.sub(r"(?i)^(?:an?|the|just)\s+", "", re.sub(r"[?!.\s]+$", "", tail)).split()
+    a = re.split(r"[,;:]", head)[-1].split()[-len(b):] if b else []
+    a = a[1:] if a and a[0].lower() in ("a", "an", "the") else a
+    if not (1 <= len(b) <= 2 and a and all(w.isalpha() for w in a + b)) or {w.lower() for w in a + b} & NOT_ANSWERS:
+        return None
+    return [" ".join(a).upper(), " ".join(b).upper()]
+
+
+def caption_low(size):
+    """Where the captions sit on the signs' lines (from the bottom, share of the height): under the comment box, as on
+    close shots, with room for a key word at KEY_SIZE and its outline."""
+    return min(0.15, 1 - BOX_AT[1] - 0.01 - KEY_SIZE * size - 0.006)
+
+
+def _word_at(shots, ks, word, after, timing):
+    """((shot, word index), seconds) where the first word of `word` is said in the shots ks after `after`: the voice's
+    word times, else spread by length (as desk._number_at). None when it isn't said."""
+    import sentence_text
+    first = word.split()[0].lower()
+    for n, k in enumerate(ks):
+        s = shots[k]
+        line = re.sub(r"\[[^\]]*\]", " ", str(s.get("line") or ""))
+        toks = list(re.finditer(r"\S+", line))
+        wt = sentence_text.word_times(s, len(toks))
+        for i, tok in enumerate(toks):
+            if (n, i) > after and re.sub(r"[^a-z]", "", tok.group(0).lower()) == first:
+                at = float(wt[i]) if wt else float(s.get("talk") or 0) * tok.start() / max(1, len(line))
+                return (n, i), (timing["shots"][k]["f0"] - 1) / timing["fps"] + float(s.get("lead", 0.0)) + at
+    return None
+
+
+def signs(ep, shots, timing, res, end, chins, cap_size=0.0, log=print):
+    """The two signs and the comment box of a claim's question -> (plan, why). plan = {"a", "b", "shots", "words",
+    "lit", "fs", "box"}: on from the question line's start to the end of the line after it, each sign lit from its word.
+    why = what kept planned signs off (logged; the check names it). (None, None) when none are due: not a claim, the
+    video asks for the keyword (its _nokw copy gets them: no cta there), not English, no two answers.
+    chins[k] = the lowest chin on shot k (run_episode.shot_chin); cap_size = the captions' size (0: Big sentence text)."""
+    import igreply
+    cf = ep.get("case_file") if on(ep) else None
+    words = cf.get("signs") if cf and cf.get("kind") == "claim" and cf.get("ending") in ("signs", "keyword") else None
+    if not (isinstance(words, list) and len(words) == 2 and all(isinstance(w, str) and SIGN_WORD.fullmatch(w)
+                                                                 for w in words)) \
+            or igreply.cta_of(ep) or (ep.get("_language") or ep.get("language") or "en") != "en":
+        return None, None
+    W, H = res
+    fps = timing["fps"]
+    line_of, count = _lines(ep, shots)
+    q = question_of(ep, shots)
+    ks = [k for k in range(min(len(shots), len(timing["shots"]))) if q is not None and line_of[k] in (q, q + 1)]
+    if not ks:                                       # (no question left: nothing to answer)
+        return None, None
+    start = lambda k: (timing["shots"][k]["f0"] - 1) / fps          # noqa: E731
+    fs = min(desk._fit(w, SIGN_SIZE, W * SIGN_W * 0.8, H) for w in words)
+    a, b = start(ks[0]), min(end, start(ks[-1]) + timing["shots"][ks[-1]]["n"] / fps)
+    why = ("the question is the first line" if q == 0 else
+           "too little time before the end" if b - a < 1.5 else
+           "her chin comes down into them" if max(chins[k] for k in ks) > SIGN_CHIN else
+           "a picture, screen or overlay shares those lines" if any(shots[k].get(x) for k in ks
+                                                                    for x in (*desk.BIG, "hud", "texts")) else
+           "the captions are too big to go under them" if caption_low(cap_size) < 0.06 else
+           "a sign word is too long" if not fs else None)
+    if why:
+        log(f"  [case file] the two signs left out: {why}")
+        return None, why
+    qs = [k for k in ks if line_of[k] == q]
+    lit, after = [], (-1, -1)
+    talk_end = max(start(k) + float(shots[k].get("lead", 0.0)) + float(shots[k].get("talk") or 0) for k in qs)
+    for w in words:                                  # in order: the second is looked for after the first
+        got = _word_at(shots, qs, w, after, timing)
+        after, t = got if got else (after, talk_end)
+        lit.append(min(max([t, *lit]), b))
+    text = f"{words[0]} or {words[1]}?"
+    box = desk._fit(text, BOX_SIZE, W * 0.9 - H * (BOX_AT[1] - BOX_AT[0]) * 1.4, H)
+    if not box:
+        log("  [case file] the comment box left out: its words are too long")
+    return {"a": a, "b": b, "shots": ks, "words": words, "lit": lit, "fs": fs, "box": box,
+            "box_at": max(a, min(max(lit) + 0.35, b - 1.2)), "text": text}, None
+
+
+def sign_lines(plan, res):
+    """The signs' and the comment box's ASS events (layers 35-39) for a signs() plan: dark signs (a grey frame, grey
+    letters) from the question line's start, each lit (its colour, a glow round it) from its word, then a white pill
+    under them typing "YES or NO?" over a second (as overlays' search box)."""
+    import overlays
+    if not plan:
+        return []
+    W, H = res
+    a, b = plan["a"], plan["b"]
+    g = max(1, round(H * 0.006))                     # the glow round a lit sign (inside SIGNS_AT)
+    y, h, w = round(H * SIGNS_AT[0]) + g, round(H * (SIGNS_AT[1] - SIGNS_AT[0])) - 2 * g, round(W * SIGN_W)
+    out = []
+    for word, cx, colour, t in zip(plan["words"], SIGN_X, LIT, plan["lit"]):
+        x, cx = round(W * cx) - w // 2, round(W * cx)
+        look = f"\\an5\\pos({cx},{y + h // 2})\\fs{plan['fs']}\\bord0\\shad0\\q2"
+        out += [desk._box(35, a, b, x - 1, y - 1, w + 2, h + 2, "&H00&", colour=FRAME),
+                desk._box(35, a, b, x, y, w, h, "&H00&"),
+                f"Dialogue: 36,{overlays._t(a)},{overlays._t(b)},Hud,,0,0,0,,{{{look}\\c{desk._col(DARK_TEXT)}}}"
+                f"{desk._esc(word)}"]
+        if t < b:
+            fade = "\\fad(80,0)"
+            out += [desk._box(37, t, b, x - g, y - g, w + 2 * g, h + 2 * g, "&H90&", fade, colour),
+                    desk._box(38, t, b, x, y, w, h, "&H00&", fade, colour),
+                    f"Dialogue: 39,{overlays._t(t)},{overlays._t(b)},Hud,,0,0,0,,{{{look}\\c{desk._col(desk.CARD_COLOUR)}"
+                    f"{fade}}}{desk._esc(word)}"]
+    fs, t0, text = plan["box"], plan["box_at"], plan["text"]
+    if fs and b - t0 > 0.3:
+        bh = round(H * (BOX_AT[1] - BOX_AT[0]))
+        bw = min(W * 0.9, 0.68 * fs * len(text) + bh * 1.4)
+        x0, y0 = (W - bw) / 2, round(H * BOX_AT[0])
+        out.append(f"Dialogue: 35,{overlays._t(t0)},{overlays._t(b)},Hud,,0,0,0,,{{\\an7\\pos({x0:.0f},{y0})\\p1\\bord1"
+                   f"\\3c&H00C8C8C8&\\1c&H00FFFFFF&\\shad0\\fad(120,0)}}{overlays._pill(bw, bh, bh / 2)}{{\\p0}}")
+        steps = min(len(text), 24)                   # typed in over ~1 s, a few letters at a time
+        for k in range(1, steps + 1):
+            ta = t0 + 0.15 + (k - 1) / steps
+            tb = t0 + 0.15 + k / steps if k < steps else b
+            out.append(f"Dialogue: 36,{overlays._t(ta)},{overlays._t(max(tb, ta + 0.01))},Hud,,0,0,0,,{{\\an4"
+                       f"\\pos({x0 + bh * 0.7:.0f},{y0 + bh // 2})\\fs{fs}\\bord0\\shad0\\q2\\c&H00404040&}}"
+                       f"{desk._esc(text[:round(len(text) * k / steps)])}")
+    return out

@@ -80,6 +80,15 @@ def desk_issues(ep, build, out):
         _issue(out, "info", "The ticker wasn't shown (a translated video, or its phrases had brackets or links)")
 
 
+def case_issues(ep, build, out):
+    """Part 6 Case File: a claim's planned two signs that weren't drawn (build/case.json from write_captions)."""
+    p = Path(build) / "case.json"
+    why = json.loads(p.read_text(encoding="utf-8")).get("signs") if p.exists() else None
+    if why and why != "shown":
+        _issue(out, "info", f"The two answer signs weren't shown: {why}", (),
+               "Give the question line a wider camera, or nothing else on it and the line after.")
+
+
 def cast_issues(ep, build, out):
     cast = ep.get("cast") or {}
     weak = []
@@ -473,6 +482,7 @@ def check(ep, timing, build, mp4, cfg, requested=(), ffmpeg="ffmpeg", log=print)
     res = {"time": time.time(), "issues": out}
     for fn, args in ((cutaway_issues, (ep, timing, list(requested), out)), (visual_issues, (ep, timing, out)),
                      (cast_issues, (ep, build, out)), (desk_issues, (ep, build, out)),
+                     (case_issues, (ep, build, out)),
                      (sound_issues, (ep, timing, cfg, out)), (stream_issues, (mp4, out)),
                      (dead_air_issues, (ep, timing, mp4, ffmpeg, out)),
                      (fact_issues, (ep, build, out)), (pace_issues, (ep, timing, cfg, out, res)),

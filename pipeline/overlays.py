@@ -608,6 +608,12 @@ def _wrap(words, per_line):
 SEARCH_SECONDS = 3.0
 
 
+def _pill(bw, bh, r):
+    """A rounded box's drawing (bw x bh, round ends of radius r)."""
+    return (f"m {r:.0f} 0 l {bw - r:.0f} 0 b {bw:.0f} 0 {bw:.0f} {bh:.0f} {bw - r:.0f} {bh:.0f} l {r:.0f} {bh:.0f} "
+            f"b 0 {bh:.0f} 0 0 {r:.0f} 0")
+
+
 def _search(text, W, H, a, b):
     """A search box typing a question in (an eggnog Reel, 2026-12-12: "what is eggnog actually made of"): a white
     pill near the top with a magnifier, the letters typed in over a second, then held."""
@@ -618,8 +624,7 @@ def _search(text, W, H, a, b):
     bw = min(W * 0.9, 0.56 * size * len(text) + size * 3.2)
     bh, r = size * 2.0, size
     x0, y0 = (W - bw) / 2, H * 0.06
-    box = (f"m {r:.0f} 0 l {bw - r:.0f} 0 b {bw:.0f} 0 {bw:.0f} {bh:.0f} {bw - r:.0f} {bh:.0f} l {r:.0f} {bh:.0f} "
-           f"b 0 {bh:.0f} 0 0 {r:.0f} 0")
+    box = _pill(bw, bh, r)
     c, cr = size * 1.1, size * 0.36             # the magnifier: a ring and a handle
     glass = (f"m {c - cr:.0f} {bh / 2:.0f} b {c - cr:.0f} {bh / 2 - cr * 1.3:.0f} {c + cr:.0f} {bh / 2 - cr * 1.3:.0f} "
              f"{c + cr:.0f} {bh / 2:.0f} b {c + cr:.0f} {bh / 2 + cr * 1.3:.0f} {c - cr:.0f} {bh / 2 + cr * 1.3:.0f} "
