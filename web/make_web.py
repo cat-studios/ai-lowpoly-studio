@@ -156,14 +156,14 @@ def handle(h, method, parts):
             others.append({"name": prof.get("name") or cid, "about": prof.get("about", ""),
                            "aliases": S.speaker_names(prof)})
         if arg == "fix":                  # 🪄 Make it better: the script rewritten with your note
-            import method
             import script_fix
+            from method import CASE_RULES              # (not "import method": the handler's argument is called method)
             lines = script_fix.improve(o["url"], model, b.get("title") or "", str(b.get("script") or "").splitlines(),
                                        b.get("note"), char, others, templates.get(b.get("template"))["tone"],
                                        chain=bool(templates.wants_game(b.get("template"))), temperature=o["temperature"],
                                        source=((None if method_drops(b) else given_source(b.get("source"))) or {}).get("text", ""),
                                        bare=("walk_off",) if b.get("template") == "method" and b.get("shape") == "fakeout" else (),
-                                       rules=method.CASE_RULES if b.get("case") == "mystery" else "")   # (part 6)
+                                       rules=CASE_RULES if b.get("case") == "mystery" else "")   # (part 6)
             return h.send_json({"lines": lines, "script": "\n".join(lines)})
         if arg == "source":               # a link or pasted text -> what the script is written from
             try:

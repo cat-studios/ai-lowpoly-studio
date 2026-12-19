@@ -91,7 +91,7 @@ function methodPanel(o) {
       const r = await caseAsk(more);
       if (!same(before)) return toast("The clips changed meanwhile, so nothing changed", true);
       o.undoPoint("case");
-      if (r.case_file) ep.case_file = r.case_file; else delete ep.case_file;
+      ep.case_file = r.case_file;                    // (null: taken off, stays off when directed again)
       o.redraw();
       toast(said(r.case_file));
     } catch (e) { paint(); throw e; } finally { if (el) el.disabled = false; }

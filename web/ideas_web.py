@@ -131,7 +131,7 @@ def handle(h, method, parts, *, submit, Job, root, jobs):
         theme = case_file.idea_text(mine or it)
         titles = llm.generate_titles(o["url"], b.get("model") or o["model"], char, theme, 6,
                                      starts=tpl["title_starts"], hint=tpl["title_hint"])
-        titles = [case_file.strip_names(t) for t in titles] if mine else titles
+        titles = [t for t in titles if case_file.strip_names(t) == t] if mine else titles     # (a named one: dropped)
         db = ideas.load()                                # (as above: the AI took its time)
         it = ideas.find(db, arg) or it
         it["titles"] = titles

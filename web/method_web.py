@@ -82,7 +82,7 @@ def case_edit(b):
     import case_file
     import ideas
     import igreply
-    shots, cf = b.get("shots"), b.get("case_file")
+    shots, cf = b.get("shots"), b.get("case_file")     # (null: none, or taken off; may be turned on again)
     if not isinstance(shots, list) or not all(isinstance(s, dict) for s in shots) or not (cf is None or isinstance(cf, dict)):
         raise ValueError("shots must be a list of shots and case_file an object or null")
     it = (ideas.find(ideas.load(), str(b["idea"])) if b.get("idea") else None) or {}

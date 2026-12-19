@@ -764,6 +764,12 @@ class Finish(unittest.TestCase):
         self.assertNotIn("case_file", res)
         res, _ = direct(script, "The old mill", "on_location", case_file={"kind": "mystery", "no": 4})   # directed again
         self.assertEqual(res["case_file"]["kind"], "mystery")
+        res, _ = direct(script, "The old mill", "on_location", idea="The old mill - an eerie hum at night",
+                        idea_where="r/nosleep", case_file=False)            # taken off in the editor: stays off
+        self.assertIn("case_file", res)
+        self.assertIsNone(res["case_file"])
+        self.assertFalse(case_file.on({"case_file": None}))
+        self.assertNotEqual(res.get("captions"), {"style": "phrase"})       # (and no mystery look)
 
     def test_desk_and_together_never(self):
         for st in ("desk", "together"):
@@ -803,6 +809,7 @@ class StripNames(unittest.TestCase):
             "Ella's diary was still warm": "the diary was still warm",
             "Primus' Beaver Costumes": "the Beaver Costumes",
             "Explore the unsettling mystery of Dr. Hale's clinic": "Explore the unsettling mystery of the clinic",
+            "Ella's Lake Doom": "the lake",                              # (no "the the")
             "Cave Exploration Horror": "Cave Exploration Horror",            # plain Title Case words stay
             "Mysterious forest trail": "Mysterious forest trail",
             "What's the story behind a trail that shouldn't exist?": "What's the story behind a trail that shouldn't exist?",
@@ -819,7 +826,10 @@ class StripNames(unittest.TestCase):
         plain = {"id": "b", "topic": "Camp Nocturne prices", "angle": "", "titles": ["Is Camp Nocturne worth it?"],
                  "template": "what_if"}
         db = {"ideas": [spooky, plain]}
-        self.assertEqual(case_file.unnamed(spooky)["titles"], ["Who saw?"])
+        self.assertEqual(case_file.unnamed(spooky)["titles"], [])                  # a named title is dropped
+        self.assertEqual(case_file.unnamed({"topic": "Haunted house", "angle": "",
+                                            "titles": ["Mr. Pickles?", "Mr. Pickles", "Who knocks at night?"]})["titles"],
+                         ["Who knocks at night?"])
         self.assertIsNone(case_file.unnamed(plain))
 
         class H:
@@ -838,9 +848,9 @@ class StripNames(unittest.TestCase):
             ideas_web.handle(H(), "POST", ["a", "titles"], submit=None, Job=None, root=ROOT, jobs={})
             ideas_web.handle(H(), "POST", ["b", "titles"], submit=None, Job=None, root=ROOT, jobs={})
         fresh, a, b = H.sent
-        self.assertEqual([it["titles"] for it in fresh["ideas"]], [["Who saw?"], plain["titles"]])
+        self.assertEqual([it["titles"] for it in fresh["ideas"]], [[], plain["titles"]])
         self.assertEqual(seen, ["Haunted the camp - walks at night", "Camp Nocturne prices"])
-        self.assertEqual(a["titles"], ["Haunted the camp - walks at night"])            # (its own name taken out too)
+        self.assertEqual(a["titles"], [])                                               # (a named one: dropped)
         self.assertEqual(b["titles"], ["Mr. Pickles: Camp Nocturne prices"])
         self.assertEqual(spooky["titles"], a["titles"])                                 # (kept with the idea as made)
 

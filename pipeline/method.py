@@ -453,7 +453,8 @@ def stage(b, speakers, ollama, policy="reuse", log=print, source=None):
         else:
             set_id = direct_places.auto_set(b.get("title"), policy, ollama, log)[0]
     was = (b.get("case_file") or {}).get("kind") if isinstance(b.get("case_file"), dict) else None   # (directed again)
-    case = case_file.kind_of(b.get("title"), b.get("idea"), shape, staging, b.get("idea_where"), was)
+    off = b.get("case_file") is False                # taken off in the editor: stays off (finish gives null back)
+    case = None if off else case_file.kind_of(b.get("title"), b.get("idea"), shape, staging, b.get("idea_where"), was)
     asked = ["camera" in direct_lines.parse_directions(direct_lines.tidy_line(ln), [])[0] for ln in lines]
     log(f"  [method] {shape}, staged {staging}: " + ", ".join(jobs))
     mine = b.get("mine") if isinstance(b.get("mine"), dict) else {}        # jobs you set by hand: {line: job}
@@ -461,7 +462,7 @@ def stage(b, speakers, ollama, policy="reuse", log=print, source=None):
             "lines": lines, "jobs": jobs, "asked": asked, "scores": scores, "staging": staging, "shape": shape,
             "set": set_id, "kwargs": direct_kwargs(staging, b.get("title") or "", case == "mystery"), "fresh": fresh,
             "source": source if text else None, "language": b.get("language") or "en",
-            **({"case": case, "cta": b.get("cta")} if case else {})}
+            **({"case": case, "cta": b.get("cta")} if case else {"case_off": True} if off else {})}
 
 
 def per_shot(shots, st):
@@ -517,6 +518,8 @@ def finish(res, st, title, ollama, log=print, character=None):
         import case_file
         res["case_file"] = case_file.plan(st["case"], shots, st.get("cta"))
         log(f"  [method] a Case File: {st['case']}")
+    elif st.get("case_off"):
+        res["case_file"] = None                      # (the episode keeps "case_file": null)
 
 
 def dark(shots, set_id):
