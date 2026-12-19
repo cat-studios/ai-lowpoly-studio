@@ -263,7 +263,7 @@ python -m unittest discover tests                 # before every push
 - **Pictures on cue** (`visuals.py`; 3D, so not in `SHOT_SKIP`): chosen in the editor; no switch or bracket, none in auto-made videos yet.
   The studio picks at most 8, only words and numbers she says (`clean`); by hand anything; no known names. Z-Image draws, `_check` looks
   blind, two tries, 600 s a render; unchecked = never shown. From its word to the sentence's end, min 1.2 s, never over a face or
-  cutaway, no big word or card beside it; squares and a sparkle as it pops (`picture_sparkles`). Board (`surface_of`): camera `screen`, she points; a side / low camera, walk or seat = it
+  cutaway, no big word or card beside it; at the Desk a cut from her at its word (`picture_sparkles`). Board (`surface_of`): camera `screen`, she points; a side / low camera, walk or seat = it
   floats. `blender_visuals` never imports `visuals`: `resolved.json` has it all.
 - Phone (`phone.py`, lock screens by `hyperphone.py`) and desktop (`desktop.py`) use made-up apps, no real logos.
 - The watermark moves on call screens. History: Reel styles; Phone mode; Big sentence text; Pictures on cue.

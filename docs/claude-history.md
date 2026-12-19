@@ -5059,3 +5059,16 @@ renders a gossip video with a serious topic calm (render copy only, one log line
 50 rounds on production ideas: Desk 4 times, all with a page. README Desk paragraph; EGM maps. A slip: the builder's first browser
 check let the editor's automatic fact check call the local Ollama and Wikipedia (two calls, nothing saved); later checks ran
 with the AI and fetches blocked. Part 5 done; not run: a real Desk video in production (the spec's "done when"). 2,235 tests.
+
+## First Desk test video: three fixes (2026-12-19)
+
+`desk_test_planets` in production (Wikipedia "Exoplanet", Desk picked by itself, gossip, 46.8 s, -14.3 LUFS): label, cards
+(6,477 and 1917 with SOURCE: WIKIPEDIA), ticker and chest captions worked; no text over a face or other text. Fixed:
+1. A method video has one shot a line, so a picture line showed a black monitor from the line's start. Now it stays on her
+   until the picture's first frame, then cuts to the monitor (`visuals.MONITOR_AFTER` 0.5 s, `blender_build.cam_spans`,
+   `blender_visuals.by_shot` measures from the monitor camera); the 1.2 s hold kept; review checks her part of a late cut.
+2. A year never counts up (`visuals._a_year`): after in / until / since / from / before / after / to always a year ("in 1500
+   years" too: a plain number); after of / by or bare a year unless a counted word follows ("2016 planets" counts).
+3. Cover: `desk_close` / `desk_front` in `cover.GOOD_CAMS` (it said "no clear shot of her"); monitor shots left out.
+1,894 production episodes: only desk_test_planets directs differently; no-render builds of a couch, a stage-board and the cats
+method video identical. Not fixed: the alarm picture was refused twice, so the word ALARM showed (pictures as before).
