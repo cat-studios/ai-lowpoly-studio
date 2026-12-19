@@ -15,7 +15,7 @@ from pathlib import Path
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path[:0] = [str(ROOT / "pipeline"), str(ROOT / "web")]
+sys.path[:0] = [str(ROOT / "pipeline"), str(ROOT / "web"), str(ROOT / "tests")]
 import run_episode as R  # noqa: E402
 import settings as S  # noqa: E402
 from test_desk_draw import OLD_TIMING, TIMING, ass, desk_ep, events, old_eps, plain  # noqa: E402
@@ -277,6 +277,115 @@ class Readable(unittest.TestCase):
                 self.assertLessEqual(ink[-1], bot, (res, row, ink[0], ink[-1]))
                 self.assertGreaterEqual(min(font_size(ln) for ln in lns), round(H * 0.032))
 
+
+# ---- A2: the number ----
+
+import episode_edit  # noqa: E402
+import server  # noqa: E402
+
+
+def remember(ep, d):
+    """server.remember_look on a file, settings fixed (no random look): -> the file's bytes after."""
+    cfg = json.loads(json.dumps(S.DEFAULTS))
+    cfg["looks_random"] = []
+    p = Path(d) / f"e{len(list(Path(d).glob('e*.json')))}.json"
+    p.write_text(json.dumps(ep), encoding="utf-8")
+    with mock.patch.object(S, "load_settings", return_value=cfg):
+        server.remember_look(p)
+    return p
+
+
+class Numbers(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.d = Path(self.tmp.name)
+        self.counter = self.d / "output" / "case_files.json"
+        self.eps = self.d / "episodes"
+        self.eps.mkdir()
+        self.p = [mock.patch.object(case_file, "COUNTER_FILE", self.counter),
+                  mock.patch.object(case_file, "EPISODES", self.eps)]
+        for x in self.p:
+            x.start()
+
+    def tearDown(self):
+        for x in self.p:
+            x.stop()
+        self.tmp.cleanup()
+
+    def test_first_then_next(self):
+        self.assertEqual(case_file.next_no(), 1)
+        self.assertEqual(case_file.next_no(), 2)
+        self.assertEqual(json.loads(self.counter.read_text(encoding="utf-8")), {"last": 2})
+
+    def test_typed_40_makes_the_next_41(self):
+        case_file.next_no()
+        (self.eps / "a.json").write_text(json.dumps({"case_file": {"kind": "claim", "no": 40}}), encoding="utf-8")
+        (self.eps / "b.json").write_text("{broken", encoding="utf-8")
+        self.assertEqual(case_file.next_no(), 41)
+
+    def test_two_at_once_get_two_numbers(self):
+        got, gate = [], threading.Barrier(8)
+
+        def one():
+            gate.wait()
+            got.append(case_file.next_no())
+        ts = [threading.Thread(target=one) for _ in range(8)]
+        for x in ts:
+            x.start()
+        for x in ts:
+            x.join()
+        self.assertEqual(sorted(got), list(range(1, 9)))
+
+    def test_written_atomically_under_a_lock(self):
+        with mock.patch.object(S, "write_json", wraps=S.write_json) as w:
+            case_file.next_no()
+        w.assert_called_once()
+        self.assertIsInstance(case_file._NO_LOCK, type(threading.Lock()))
+
+    def test_remember_look_gives_one_once(self):
+        p = remember({"title": "Is it true?", "shots": [{"line": "Hi."}], "case_file": {"kind": "claim", "no": None}},
+                     self.eps)
+        self.assertEqual(json.loads(p.read_text(encoding="utf-8"))["case_file"]["no"], 1)
+        server.remember_look(p)                                               # rendered again: kept
+        self.assertEqual(json.loads(p.read_text(encoding="utf-8"))["case_file"]["no"], 1)
+        q = remember({"title": "Typed", "shots": [], "case_file": {"kind": "claim", "no": 7}}, self.eps)
+        self.assertEqual(json.loads(q.read_text(encoding="utf-8"))["case_file"]["no"], 7)
+
+    def test_remix_keeps_feature_test_takes_none(self):
+        ep = {"title": "x", "shots": [], "case_file": {"kind": "claim", "no": 3}}
+        p = remember(json.loads(json.dumps(ep)), self.eps)                    # a remix is a deep copy
+        self.assertEqual(json.loads(p.read_text(encoding="utf-8"))["case_file"]["no"], 3)
+        p = remember({"title": "x", "shots": [], "feature_test": "classic", "case_file": {"kind": "claim", "no": None}},
+                     self.eps)
+        self.assertIsNone(json.loads(p.read_text(encoding="utf-8"))["case_file"]["no"])
+        self.assertFalse(self.counter.exists())
+
+    def test_preview_and_storyboard_take_none(self):
+        """Previews, storyboards and the keyword copy run run_episode directly, never queue_render: only it numbers."""
+        import inspect
+        self.assertIn("next_no", inspect.getsource(server.remember_look))
+        self.assertFalse("next_no" in (ROOT / "pipeline" / "run_episode.py").read_text(encoding="utf-8"))
+
+    def test_remember_look_without_case_file_as_before(self):
+        """Bytes written by remember_look for an episode without case_file: hashes from the code before part 6 A."""
+        got = [hashlib.sha256(remember(ep, self.eps).read_bytes()).hexdigest()[:16] for ep in (
+            {"title": "Owls", "template": "method", "shots": [{"line": "Hi."}]},
+            {"title": "Owls", "template": "method", "look": {}, "captions": {}, "branding": {}, "shots": [{"line": "Hi."}]})]
+        self.assertEqual(got, ["4684522abe9bf9f7", "d46940f599892119"])
+        self.assertFalse(self.counter.exists())
+
+    def test_editor_open_while_the_number_is_written_no_409(self):
+        ep = {"title": "Is it true?", "shots": [{"line": "Hi."}],
+              "case_file": {"kind": "claim", "no": None, "chapters": ["THE CLAIM"]}}
+        base, page = json.loads(json.dumps(ep)), json.loads(json.dumps(ep))
+        page["case_file"]["chapters"] = ["THE CATCH"]                         # directed again in the editor
+        disk = json.loads(remember(json.loads(json.dumps(ep)), self.eps).read_text(encoding="utf-8"))
+        self.assertTrue(episode_edit.catch_up(base, disk, page, {}))
+        self.assertEqual(page["case_file"], {"kind": "claim", "no": 1, "chapters": ["THE CATCH"]})
+        page.pop("case_file")                                                 # Case File switched off: stays off
+        base = json.loads(json.dumps(ep))
+        episode_edit.catch_up(base, disk, page, {})
+        self.assertNotIn("case_file", page)
 
 
 if __name__ == "__main__":

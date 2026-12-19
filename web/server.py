@@ -489,6 +489,11 @@ def remember_look(path):
                 if style:
                     ep[key]["style"] = style
             changed = True
+    cf = ep.get("case_file")
+    if isinstance(cf, dict) and cf.get("no") is None and not ep.get("feature_test"):
+        import case_file
+        cf["no"] = case_file.next_no()           # a Case File's number: given at its first real render, kept after
+        changed = True
     if changed:
         path.write_text(json.dumps(ep, indent=2), encoding="utf-8")
 
