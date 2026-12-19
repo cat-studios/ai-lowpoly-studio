@@ -79,10 +79,12 @@ class YearsDontCount(unittest.TestCase):
         return visuals.clean({"kind": "number", "word": word, "value": value, "count": True, "where": "surface"}, line)
 
     def test_a_year_is_a_plain_number(self):
-        for line, word in (("It wasn't recognized until 2016, though, nya!", "2016"), ("Noted in 1917!", "1917"),
-                           ("Since 1995 we know more.", "1995"), ("By 2030 there may be more.", "2030"),
-                           ("The class of 2016 was late.", "2016"), ("2016. What a year.", "2016"),
-                           ("In 1917 the first hint came.", "1917")):
+        for line, word in (("In 2016 scientists found it.", "2016"), ("Until 2016 nobody knew.", "2016"),
+                           ("In 1610 Galileo saw it.", "1610"), ("From 1990 to 2000 it grew.", "1990"),
+                           ("From 1990 to 2000 it grew.", "2000"), ("2016 was wild.", "2016"), ("Noted in 1917!", "1917"),
+                           ("It wasn't recognized until 2016, though, nya!", "2016"), ("Since 1995 we know more.", "1995"),
+                           ("By 2030 there may be more.", "2030"), ("The class of 2016 was late.", "2016"),
+                           ("2016. What a year.", "2016")):
             v = self.number(line, word, int(word))
             self.assertEqual(v["value"], int(word), line)
             self.assertNotIn("count", v, line)
@@ -90,9 +92,18 @@ class YearsDontCount(unittest.TestCase):
     def test_other_numbers_still_count(self):
         for line, word, value in (("We found 6,477 planets.", "6,477", 6477), ("About 2016 planets so far.", "2016", 2016),
                                   ("Some 500 of them.", "500", 500), ("Over 3000 stars.", "3000", 3000),
-                                  ("A total of 2016 planets.", "2016", 2016), ("It takes in 1500 years.", "1500", 1500),
+                                  ("A total of 2016 planets.", "2016", 2016), ("2016 planets.", "2016", 2016),
                                   ("Seen by 2000 people.", "2000", 2000)):
             self.assertTrue(self.number(line, word, value).get("count"), line)
+
+
+class ReviewHerPart(unittest.TestCase):
+    def test_a_late_monitor_cut_checks_her_part(self):
+        import review
+        tm = {"f0": 615, "n": 158}
+        self.assertEqual(review.her_frames({"monitor": True, "camera": "desk_front", "visual_on": {"t0": 4.07}}, tm, 30), 122)
+        self.assertEqual(review.her_frames({"monitor": True, "camera": "screen", "visual_on": {"t0": 0.2}}, tm, 30), 0)
+        self.assertEqual(review.her_frames({"camera": "waist"}, tm, 30), 158)
 
 
 class CoverAtTheDesk(unittest.TestCase):
