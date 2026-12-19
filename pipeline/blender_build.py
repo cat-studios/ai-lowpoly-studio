@@ -5890,7 +5890,24 @@ pov_last = None                      # the last POV shot: her height only carrie
 SHOT_CAMS = []
 DESK_CAMS = ("desk_front", "desk_close")
 CAM_POS = {}         # frame -> camera position (particles fill the space the camera sees)
-for si, shot in enumerate(SHOTS):
+
+
+def cam_spans():
+    """(shot index, the shot as filmed, first frame, frames) of each camera: one a shot, but a Desk line whose picture comes
+    late (visuals.film: monitor, her own camera) is on her until the picture's frame, then on the monitor alone."""
+    import blender_visuals
+    for si, shot in enumerate(SHOTS):
+        f0, n = shot_info[si]["f0"], shot_info[si]["n"]
+        if not (shot.get("monitor") and shot.get("camera") != "screen"):
+            yield si, shot, f0, n
+            continue
+        cut = blender_visuals.frames(shot["visual_on"], n, FPS)[0]
+        if cut:
+            yield si, {k: v for k, v in shot.items() if k != "monitor"}, f0, cut
+        yield si, {**shot, "camera": "screen", "move": "static"}, f0 + cut, n - cut
+
+
+for si, shot, f0, n in cam_spans():
     name = shot.get("camera", "medium")
     board = BOARD if name == "screen" and not _is_cutaway(shot) else None
     if name == "screen" and not board:
@@ -5917,7 +5934,6 @@ for si, shot in enumerate(SHOTS):
     off = Vector(off) * float(shot.get("zoom", 1.0)) * SP["cam_scale"]
     if aim == "head" and SP.get("head_dist", 1.0) != 1.0:      # a bigger head: same framing from further back
         off = Vector((off.x * SP["head_dist"], off.y * SP["head_dist"], off.z))
-    f0, n = shot_info[si]["f0"], shot_info[si]["n"]
     f1 = f0 + n - 1
     seat_ = SEATS.get(si)
     seat_front = [Vector((math.sin(seat_[1]), -math.cos(seat_[1]), 0.0))] if seat_ else []

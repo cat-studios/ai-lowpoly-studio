@@ -651,6 +651,12 @@ def _show(visual, shots, cams, start):
     return root.name
 
 
+def by_shot(shot_cams, timing):
+    """{shot's first frame: its camera}; a shot filmed by two (the Desk: her, then the monitor from the picture's frame on,
+    blender_build.cam_spans) gets the last: the picture is only seen in that one."""
+    return {next((i["f0"] for i in timing if i["f0"] <= f0 < i["f0"] + i["n"]), f0): cam for cam, f0, _ in shot_cams}
+
+
 def build(helpers, shot_cams, timing, depths):
     """Hangs every visual of the episode (helpers.EP) beside her or on the place's board and writes into timing (blender_build's
     shot_info) where: "visual": {"boxes": [[frame in the shot, left, top, right, bottom], ...], "shown": 1 or 0 = it didn't fit
@@ -659,7 +665,7 @@ def build(helpers, shot_cams, timing, depths):
     import bpy
     global B
     B = helpers
-    cams, sentences, step = {f0: cam for cam, f0, _ in shot_cams}, [], max(1, round(B.FPS / 12))
+    cams, sentences, step = by_shot(shot_cams, timing), [], max(1, round(B.FPS / 12))
     people = {t["rig"].root.name for t in [*B.TRACKS.values(), *B.CAST_TRACKS.values()] if hasattr(t.get("rig"), "root")}
     if B.EP.get("cast"):
         people |= {root.name for root in B.blender_cast.FACES.values()}
