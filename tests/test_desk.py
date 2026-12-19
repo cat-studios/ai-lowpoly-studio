@@ -410,7 +410,7 @@ class Copied(unittest.TestCase):
         start = js.index("const VT_SKIP_SHOT")
         self.assertIn('"fact"', js[start:js.index(";", start)])
         create = (ROOT / "web" / "js" / "create.js").read_text(encoding="utf-8")
-        self.assertIn('"neon", "desk_news"]) if (r[k] !== undefined) ep[k] = r[k]; else delete ep[k]', create)
+        self.assertIn('"neon", "desk_news", "case_file"]) if (r[k] !== undefined) ep[k] = r[k]; else delete ep[k]', create)
 
     def test_directed_at_the_desk_brings_its_news(self):
         def ai(url, model, system, user, *a, **k):

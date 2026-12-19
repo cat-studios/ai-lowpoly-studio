@@ -653,7 +653,7 @@ function openVideoEditor(id) { location.hash = "#create/" + encodeURIComponent(i
 
 // the editor drawn into `root` (the Create page); id "" = a new video, saved under a new id the first time
 async function editorPage(id, root, preset) {
-  const { topic = "", link = "", ...presetEp } = preset || {};           // the Ideas page's topic and page are for the Script panel, not the file
+  const { topic = "", link = "", where = "", ...presetEp } = preset || {};           // the Ideas page's topic and page are for the Script panel, not the file
   // the episode is needed; the lists fall back to empty so one failing request can't stop the editor opening
   const soft = (p, fallback) => p.catch(() => fallback);
   const [ep, models, music, fonts, TL] = await Promise.all([
@@ -987,7 +987,7 @@ async function editorPage(id, root, preset) {
   let VT = null;
   const VZ = visualPanel({ ep, root, same: (fn) => same(fn), redraw: () => draw(root), undoPoint: () => VT.push(), cost: () => showCost(root) });
   const MP = methodPanel({ ep, root, id: () => id, undoPoint: (w) => VT.push(w), redraw: () => draw(root), redirect: (point) => SP.redirect(point) });
-  const SP = scriptPanel({ ep, root, isNew, topic, link, save: () => save(), id: () => id, redraw: () => draw(root), undoPoint: (withScript) => VT && VT.push(withScript),
+  const SP = scriptPanel({ ep, root, isNew, topic, link, where, save: () => save(), id: () => id, redraw: () => draw(root), undoPoint: (withScript) => VT && VT.push(withScript),
     directed: () => {                     // new shots: the old render's times no longer belong to them
       for (const k of Object.keys(TL)) delete TL[k];
       VT.mount(root, $("#ve-body", root)); VT.panel("clip"); showCost(root);
