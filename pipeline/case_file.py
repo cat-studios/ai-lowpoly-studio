@@ -331,21 +331,21 @@ def caption_low(size):
     return min(0.15, 1 - BOX_AT[1] - 0.01 - KEY_SIZE * size - 0.006)
 
 
-def _word_at(shots, ks, word, after, timing):
-    """((shot, word index), seconds) where the first word of `word` is said in the shots ks after `after`: the voice's
-    word times, else spread by length (as desk._number_at). None when it isn't said."""
+def _mentions(shots, ks, word, timing):
+    """[((shot, word index), seconds)] every time the first word of `word` is said in the shots ks: the voice's word
+    times, else spread by length (as desk._number_at)."""
     import sentence_text
-    first = word.split()[0].lower()
+    first, out = word.split()[0].lower(), []
     for n, k in enumerate(ks):
         s = shots[k]
         line = re.sub(r"\[[^\]]*\]", " ", str(s.get("line") or ""))
         toks = list(re.finditer(r"\S+", line))
         wt = sentence_text.word_times(s, len(toks))
         for i, tok in enumerate(toks):
-            if (n, i) > after and re.sub(r"[^a-z]", "", tok.group(0).lower()) == first:
+            if re.sub(r"[^a-z]", "", tok.group(0).lower()) == first:
                 at = float(wt[i]) if wt else float(s.get("talk") or 0) * tok.start() / max(1, len(line))
-                return (n, i), (timing["shots"][k]["f0"] - 1) / timing["fps"] + float(s.get("lead", 0.0)) + at
-    return None
+                out.append(((n, i), (timing["shots"][k]["f0"] - 1) / timing["fps"] + float(s.get("lead", 0.0)) + at))
+    return out
 
 
 def signs(ep, shots, timing, res, end, chins, cap_size=0.0, log=print):
@@ -382,12 +382,11 @@ def signs(ep, shots, timing, res, end, chins, cap_size=0.0, log=print):
         log(f"  [case file] the two signs left out: {why}")
         return None, why
     qs = [k for k in ks if line_of[k] == q]
-    lit, after = [], (-1, -1)
     talk_end = max(start(k) + float(shots[k].get("lead", 0.0)) + float(shots[k].get("talk") or 0) for k in qs)
-    for w in words:                                  # in order: the second is looked for after the first
-        got = _word_at(shots, qs, w, after, timing)
-        after, t = got if got else (after, talk_end)
-        lit.append(min(max([t, *lit]), b))
+    # the last mention of the second, then the last of the first before it ("Yes, no one agrees. So yes or no?")
+    second = (_mentions(shots, qs, words[1], timing) or [((len(qs), 0), talk_end)])[-1]
+    first = ([x for x in _mentions(shots, qs, words[0], timing) if x[0] < second[0]] or [(None, second[1])])[-1]
+    lit = [min(first[1], b), min(max(first[1], second[1]), b)]
     text = f"{words[0]} or {words[1]}?"
     box = desk._fit(text, BOX_SIZE, W * 0.9 - H * (BOX_AT[1] - BOX_AT[0]) * 1.4, H)
     if not box:
@@ -396,7 +395,7 @@ def signs(ep, shots, timing, res, end, chins, cap_size=0.0, log=print):
             "box_at": max(a, min(max(lit) + 0.35, b - 1.2)), "text": text}, None
 
 
-def sign_lines(plan, res):
+def sign_lines(plan, res, font="Arial Black"):
     """The signs' and the comment box's ASS events (layers 35-39) for a signs() plan: dark signs (a grey frame, grey
     letters) from the question line's start, each lit (its colour, a glow round it) from its word, then a white pill
     under them typing "YES or NO?" over a second (as overlays' search box)."""
@@ -424,7 +423,8 @@ def sign_lines(plan, res):
     fs, t0, text = plan["box"], plan["box_at"], plan["text"]
     if fs and b - t0 > 0.3:
         bh = round(H * (BOX_AT[1] - BOX_AT[0]))
-        bw = min(W * 0.9, 0.68 * fs * len(text) + bh * 1.4)
+        tw = fonts.text_width(text, font, fs)       # (mixed case: measured, not 0.68 a letter)
+        bw = min(W * 0.9, tw + bh * 1.4)
         x0, y0 = (W - bw) / 2, round(H * BOX_AT[0])
         out.append(f"Dialogue: 35,{overlays._t(t0)},{overlays._t(b)},Hud,,0,0,0,,{{\\an7\\pos({x0:.0f},{y0})\\p1\\bord1"
                    f"\\3c&H00C8C8C8&\\1c&H00FFFFFF&\\shad0\\fad(120,0)}}{overlays._pill(bw, bh, bh / 2)}{{\\p0}}")
@@ -433,6 +433,6 @@ def sign_lines(plan, res):
             ta = t0 + 0.15 + (k - 1) / steps
             tb = t0 + 0.15 + k / steps if k < steps else b
             out.append(f"Dialogue: 36,{overlays._t(ta)},{overlays._t(max(tb, ta + 0.01))},Hud,,0,0,0,,{{\\an4"
-                       f"\\pos({x0 + bh * 0.7:.0f},{y0 + bh // 2})\\fs{fs}\\bord0\\shad0\\q2\\c&H00404040&}}"
+                       f"\\pos({(W - min(tw, bw - bh)) / 2:.0f},{y0 + bh // 2})\\fs{fs}\\bord0\\shad0\\q2\\c&H00404040&}}"
                        f"{desk._esc(text[:round(len(text) * k / steps)])}")
     return out

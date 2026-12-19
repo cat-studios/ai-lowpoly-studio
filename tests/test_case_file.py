@@ -1088,6 +1088,28 @@ class Signs(unittest.TestCase):
         lit = {plain(ln): secs(ln.split(",")[1]) for ln in events(t, 39)}
         self.assertTrue(6.2 < lit["YES"] < lit["NO"] <= 8.7, lit)
 
+    def test_signs_light_at_their_last_mention(self):
+        q = "Yes, no one agrees. So yes or no?"                        # (an earlier "yes" and "no" in the line)
+        ep = claim_ep(q)
+        ep["shots"][2]["word_t"] = [0.2, 0.5, 0.7, 0.9, 1.3, 1.6, 1.9, 2.2]
+        t, _ = ass_case(ep)
+        lit = {plain(ln): secs(ln.split(",")[1]) for ln in events(t, 39)}
+        self.assertAlmostEqual(lit["YES"], 6.2 + 1.6, places=2)
+        self.assertAlmostEqual(lit["NO"], 6.2 + 2.2, places=2)
+
+    def test_the_box_fits_its_words(self):
+        """The pill is as wide as its mixed-case words (measured), the words in its middle."""
+        import fonts
+        t, _ = ass_case(claim_ep())
+        pill = next(ln for ln in events(t, 35) if "\\fad(120,0)" in ln)
+        x0 = int(re.search(r"\\pos\((\d+),", pill)[1])
+        bw = 216 - 2 * x0
+        last = events(t, 36)[-1]
+        fs, x = font_size(last), int(re.search(r"\\pos\((\d+),", last)[1])
+        tw = fonts.text_width("YES or NO?", "Arial Black", fs)
+        self.assertLess(bw - tw, 384 * (case_file.BOX_AT[1] - case_file.BOX_AT[0]) * 1.6)
+        self.assertLessEqual(abs((x - x0) - (x0 + bw - (x + tw))), 2)
+
     def test_never_over_captions_band_or_face(self):
         from test_desk_draw import y_range
         for res in ((216, 384), (1080, 1920)):
