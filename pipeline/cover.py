@@ -20,7 +20,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 # cameras that show her face well (a cover with her back, a speck or a cutaway doesn't sell the video)
-GOOD_CAMS = {"closeup": 3, "medium": 3, "dramatic": 2, "low": 2, "high": 1, "side": 1, "wide": 1}
+GOOD_CAMS = {"closeup": 3, "medium": 3, "dramatic": 2, "low": 2, "high": 1, "side": 1, "wide": 1,
+             "desk_close": 3, "desk_front": 3}      # (the Desk's own, framed on her face)
 MAX_CANDIDATES = 8
 
 
@@ -28,7 +29,7 @@ def candidates(ep, timing, frames_dir, n=MAX_CANDIDATES):
     """[(shot index, frame png, heuristic score)]: the middle frame of the shots that show her, spread over the video."""
     out = []
     for i, (shot, tm) in enumerate(zip(ep["shots"], timing["shots"])):
-        if not tm or shot.get("cutaway") or shot.get("camera") not in GOOD_CAMS:
+        if not tm or shot.get("cutaway") or shot.get("monitor") or shot.get("camera") not in GOOD_CAMS:
             continue
         f = frames_dir / f"f_{tm['f0'] + max(0, tm['n'] // 2):04d}.png"
         if not f.exists():
