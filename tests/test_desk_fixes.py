@@ -81,14 +81,17 @@ class YearsDontCount(unittest.TestCase):
     def test_a_year_is_a_plain_number(self):
         for line, word in (("It wasn't recognized until 2016, though, nya!", "2016"), ("Noted in 1917!", "1917"),
                            ("Since 1995 we know more.", "1995"), ("By 2030 there may be more.", "2030"),
-                           ("The class of 2016 was late.", "2016"), ("2016. What a year.", "2016")):
+                           ("The class of 2016 was late.", "2016"), ("2016. What a year.", "2016"),
+                           ("In 1917 the first hint came.", "1917")):
             v = self.number(line, word, int(word))
             self.assertEqual(v["value"], int(word), line)
             self.assertNotIn("count", v, line)
 
     def test_other_numbers_still_count(self):
         for line, word, value in (("We found 6,477 planets.", "6,477", 6477), ("About 2016 planets so far.", "2016", 2016),
-                                  ("Some 500 of them.", "500", 500), ("Over 3000 stars.", "3000", 3000)):
+                                  ("Some 500 of them.", "500", 500), ("Over 3000 stars.", "3000", 3000),
+                                  ("A total of 2016 planets.", "2016", 2016), ("It takes in 1500 years.", "1500", 1500),
+                                  ("Seen by 2000 people.", "2000", 2000)):
             self.assertTrue(self.number(line, word, value).get("count"), line)
 
 

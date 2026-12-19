@@ -41,6 +41,9 @@ MIN_SHOWN = 1.2              # seconds a picture stays on screen at least
 FRAME = 1 / 30               # a shot that would show it shorter than this can't show it pop in
 MONITOR_AFTER = 0.5          # s: at the Desk a picture this far into its shot comes with a cut from her to the monitor
 YEAR_WORDS = {"in", "until", "till", "since", "by", "of", "from", "before", "after", "year"}
+# after a year only these words: any other ("2016 planets", "1500 years") is what the number counts
+AFTER_YEAR = {"the", "a", "an", "and", "or", "but", "so", "then", "when", "we", "i", "you", "he", "she", "it", "they",
+              "there", "this", "that", "was", "is", "were", "had", "has", "still", "though", "nya"}
 RELATIONS = {"more": [1, 0.6], "less": [0.6, 1], "equal": [1, 0.95]}     # two bars nobody gave numbers for: their heights
 BUSY = ("cutaway", "show", "texts", "hud")                               # the sentence shows something already
 
@@ -249,12 +252,16 @@ def _subject_ok(subject, line):
 
 
 def _a_year(word, value, line):
-    """A year as said ("until 2016", "in 1917", a bare "2016."): shown as it is, never counted up. "2016 planets" counts."""
+    """A year as said ("until 2016", "in 1917", a bare "2016."): shown as it is, never counted up. A counted word after it
+    ("of 2016 planets", "in 1500 years") makes it a count, whatever comes before."""
     if not (re.fullmatch(r"\d{4}", word) and 1000 <= value <= 2100):
         return False
     for m in re.finditer(rf"(?<![\d,.]){word}(?!\d|,\d)", line):
         before = re.findall(r"[a-z]+", line[:m.start()].lower())[-1:]
-        if before and before[0] in YEAR_WORDS or not re.match(r"\s+[a-z]", line[m.end():].lower()):
+        after = re.match(r"\s+([a-z]+)", line[m.end():].lower())
+        if after and after[1] not in AFTER_YEAR:
+            continue
+        if before and before[0] in YEAR_WORDS or not after:
             return True
     return False
 
