@@ -39,6 +39,7 @@ KINDS = ("icon", "picture", "words", "bars", "number")
 MAX_PICTURES = 8             # a video
 MIN_SHOWN = 1.2              # seconds a picture stays on screen at least
 FRAME = 1 / 30               # a shot that would show it shorter than this can't show it pop in
+MONITOR_AFTER = 0.5          # s: at the Desk a picture this far into its shot comes with a cut from her to the monitor
 YEAR_WORDS = {"in", "until", "till", "since", "by", "of", "from", "before", "after", "year"}
 RELATIONS = {"more": [1, 0.6], "less": [0.6, 1], "equal": [1, 0.95]}     # two bars nobody gave numbers for: their heights
 BUSY = ("cutaway", "show", "texts", "hud")                               # the sentence shows something already
@@ -492,8 +493,11 @@ def film(shots):
         surface = next((s["visual_on"]["surface"] for s in beats if (s.get("visual_on") or {}).get("surface")), None)
         for s in filter(_on_camera, beats):
             if s.get("seat") == "desk":              # seated: the line cuts to the monitor alone, she's a voice-over
-                if (s.get("visual_on") or {}).get("surface"):    # from its word on: the beats before stay on her
-                    s.update(camera="screen", move="static", monitor=True, **({"aside": True} if run % 2 else {}))   # (aside: a step further back)
+                on = s.get("visual_on") or {}
+                if on.get("surface"):                # from its word on: the beats before stay on her, and so does this one
+                    late = on["pop"] and on["t0"] >= MONITOR_AFTER       # up to it (blender_build.cam_spans cuts there)
+                    s.update(monitor=True, **({} if late else {"camera": "screen", "move": "static"}),
+                             **({"aside": True} if run % 2 else {}))     # (aside: a step further back)
                 continue
             if surface:
                 s.update(camera="screen", move="static")

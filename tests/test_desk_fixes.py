@@ -31,6 +31,49 @@ def directed(line, duration, visual, camera="desk_front", move="glide"):
     return ep["shots"][0]
 
 
+class MonitorFromItsWord(unittest.TestCase):
+    """One shot a line (a method video): on her until the picture comes, then the monitor alone."""
+
+    def test_late_word_stays_on_her_first(self):
+        s = directed("Like that potential planet around Barnard's Star? False alarm.", 5.3, ALARM)
+        self.assertEqual((s["camera"], s["move"], s["monitor"]), ("desk_front", "glide", True))
+        self.assertGreaterEqual(s["visual_on"]["t0"], visuals.MONITOR_AFTER)
+        self.assertGreaterEqual(s["duration"] - s["visual_on"]["t0"], visuals.MIN_SHOWN - 1e-6)    # the hold kept
+
+    def test_early_word_the_whole_line(self):
+        s = directed("Alarm bells everywhere today.", 2.0, ALARM)
+        self.assertEqual((s["camera"], s["move"], s["monitor"]), ("screen", "static", True))
+
+    def spans(self, shots, ns_info):
+        ns = blender({"cam_spans"}, SHOTS=shots, shot_info=ns_info, FPS=30, blender_visuals=blender_visuals)
+        return [(si, s.get("camera"), s.get("move"), bool(s.get("monitor")), f0, n) for si, s, f0, n in ns["cam_spans"]()]
+
+    def test_blender_cuts_at_the_pictures_frame(self):
+        late = {"camera": "desk_front", "move": "glide", "monitor": True, "visual_on": {"t0": 4.07, "t1": 5.27, "pop": True}}
+        whole = {"camera": "screen", "move": "static", "monitor": True, "visual_on": {"t0": 0.2, "t1": 2.0, "pop": True}}
+        info = [{"f0": 1, "n": 60}, {"f0": 61, "n": 158}, {"f0": 219, "n": 60}]
+        got = self.spans([{"camera": "waist"}, late, whole], info)
+        self.assertEqual(got, [(0, "waist", None, False, 1, 60),
+                               (1, "desk_front", "glide", False, 61, 122), (1, "screen", "static", True, 183, 36),
+                               (2, "screen", "static", True, 219, 60)])
+        a, _ = blender_visuals.frames(late["visual_on"], 158, 30)
+        self.assertEqual(a, 122)                                      # the picture pops on the cut's first frame
+
+    def test_the_picture_is_framed_by_the_monitor_camera(self):
+        info = [{"f0": 1, "n": 60}, {"f0": 61, "n": 158}]
+        self.assertEqual(blender_visuals.by_shot([("a", 1, 60), ("her", 61, 182), ("monitor", 183, 218)], info),
+                         {1: "a", 61: "monitor"})
+        self.assertEqual(blender_visuals.by_shot([("a", 1, 60), ("b", 61, 218)], info), {1: "a", 61: "b"})     # as it was
+
+    def test_old_shots_one_span_each_and_untouched(self):
+        shots = [{"camera": c} for c in ("waist", "closeup", "screen")]
+        before = copy.deepcopy(shots)
+        info = [{"f0": 1 + 10 * k, "n": 10} for k in range(3)]
+        got = self.spans(shots, info)
+        self.assertEqual([g[0] for g in got], [0, 1, 2])
+        self.assertEqual(shots, before)
+
+
 class YearsDontCount(unittest.TestCase):
     def number(self, line, word, value):
         return visuals.clean({"kind": "number", "word": word, "value": value, "count": True, "where": "surface"}, line)
