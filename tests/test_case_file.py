@@ -810,6 +810,40 @@ class StripNames(unittest.TestCase):
         for text, want in cases.items():
             self.assertEqual(case_file.strip_names(text), want, text)
 
+    def test_the_editors_dice_titles_never_carry_a_mysterys_names(self):     # (sub-part D: ideas_web)
+        import ideas
+        import ideas_web
+        import llm
+        spooky = {"id": "a", "topic": "Haunted Camp Nocturne", "angle": "Mr. Pickles walks at night", "where": "r/nosleep",
+                  "titles": ["Who saw Mr. Pickles?"], "template": "what_if"}
+        plain = {"id": "b", "topic": "Camp Nocturne prices", "angle": "", "titles": ["Is Camp Nocturne worth it?"],
+                 "template": "what_if"}
+        db = {"ideas": [spooky, plain]}
+        self.assertEqual(case_file.unnamed(spooky)["titles"], ["Who saw?"])
+        self.assertIsNone(case_file.unnamed(plain))
+
+        class H:
+            path, sent = "/api/ideas/fresh?n=6", []
+
+            def body_json(self):
+                return {}
+
+            def send_json(self, d, status=200):
+                self.sent.append(d)
+        seen = []
+        with mock.patch.object(ideas, "load", return_value=db), mock.patch.object(ideas, "save"), \
+                mock.patch.object(ideas, "fresh", return_value=[spooky, plain]), mock.patch.object(ideas, "stale", return_value=False), \
+                mock.patch.object(llm, "generate_titles", lambda u, m, c, theme, n, **k: seen.append(theme) or [f"Mr. Pickles: {theme}"]):
+            ideas_web.handle(H(), "GET", ["fresh"], submit=None, Job=None, root=ROOT, jobs={})
+            ideas_web.handle(H(), "POST", ["a", "titles"], submit=None, Job=None, root=ROOT, jobs={})
+            ideas_web.handle(H(), "POST", ["b", "titles"], submit=None, Job=None, root=ROOT, jobs={})
+        fresh, a, b = H.sent
+        self.assertEqual([it["titles"] for it in fresh["ideas"]], [["Who saw?"], plain["titles"]])
+        self.assertEqual(seen, ["Haunted the camp - walks at night", "Camp Nocturne prices"])
+        self.assertEqual(a["titles"], ["Haunted the camp - walks at night"])            # (its own name taken out too)
+        self.assertEqual(b["titles"], ["Mr. Pickles: Camp Nocturne prices"])
+        self.assertEqual(spooky["titles"], a["titles"])                                 # (kept with the idea as made)
+
 
 def write_mystery(title, idea="", where="", shape="story", tone="funny"):
     import test_method_writer as TW

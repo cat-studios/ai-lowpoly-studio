@@ -380,7 +380,7 @@ function scriptPanel(o) {
       await busy(b, "🪄 Rewriting…", async () => {
         const r = await api("POST", "/api/ai/fix", { title: ep.title, script: ep.script, note: S.fix, character: ep.character || "",
           co_stars: ep.co_stars || [], model: CS.model, template: ep.template || "", source: used,
-          shape: ep.shape || "", source_idea: !!(used && (used.idea || used.how === "found")) });
+          shape: ep.shape || "", source_idea: !!(used && (used.idea || used.how === "found")), case: ep.case_file?.kind || "" });   // (a mystery: method.CASE_RULES)
         o.undoPoint(true);
         ep.script = r.script; S.facts = S.check = null; S.fix = "";
         if (ep.shots.length) {

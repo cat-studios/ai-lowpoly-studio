@@ -208,10 +208,8 @@ def main(spec_path):
         given = page_of(idea, base)
         # a mystery (part 6, case_file.kind_of before the shape is known): told with our own names, so its title never
         # has the idea's (the writer takes them out of the angle: llm_writer.generate_script); quiet, no brain rot
-        mystery = tpl_id == "method" and case_file.kind_of(idea.get("topic"), case_file.idea_text(idea), "story",
-                                                           "on_location", idea.get("where")) == "mystery"
-        named = {**idea, **{k: case_file.strip_names(idea.get(k)) for k in ("topic", "angle")},
-                 "titles": [case_file.strip_names(t) for t in idea.get("titles") or []]} if mystery else idea
+        named = case_file.unnamed(idea) if tpl_id == "method" else None
+        mystery, named = bool(named), named or idea
         title = title_for(named, o, model, char, given)
         lo, hi = LENGTHS.get(spec.get("length"), tpl["lines"])
         rnd = idea.get("random")                     # a random video: its place, vibe and length (randomvid.py)

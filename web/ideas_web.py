@@ -47,6 +47,7 @@ def _sources_state(ideas):
 
 
 def handle(h, method, parts, *, submit, Job, root, jobs):
+    import case_file
     import ideas
     arg = parts[0] if parts else ""
     sub = parts[1] if len(parts) > 1 else ""
@@ -66,7 +67,7 @@ def handle(h, method, parts, *, submit, Job, root, jobs):
         n = max(1, min(30, int((q.get("n") or ["6"])[0])))
         if ideas.stale() and not _running(jobs):
             start_fetch(submit, Job, root, jobs)
-        return h.send_json({"ideas": ideas.fresh(n)})
+        return h.send_json({"ideas": [case_file.unnamed(it) or it for it in ideas.fresh(n)]})   # (the editor's 🎲)
     if method == "POST" and arg == "fetch":
         src = str((h.body_json() or {}).get("source") or "")
         if src and (src not in ideas.SOURCES or src in ("mine", "ai")):
@@ -126,9 +127,11 @@ def handle(h, method, parts, *, submit, Job, root, jobs):
         b = h.body_json() or {}
         tpl = templates.get(b.get("template") or it.get("template"))
         char = S.load_character(b.get("character") or cfg["active_character"])
-        theme = it["topic"] + (f" - {it['angle']}" if it.get("angle") else "")
+        mine = case_file.unnamed(it)                     # a mystery: titles with our own names (part 6)
+        theme = case_file.idea_text(mine or it)
         titles = llm.generate_titles(o["url"], b.get("model") or o["model"], char, theme, 6,
                                      starts=tpl["title_starts"], hint=tpl["title_hint"])
+        titles = [case_file.strip_names(t) for t in titles] if mine else titles
         db = ideas.load()                                # (as above: the AI took its time)
         it = ideas.find(db, arg) or it
         it["titles"] = titles

@@ -288,6 +288,56 @@ class Web(unittest.TestCase):
         self.assertEqual(self.ask("/api/method/desk", {**body, "mood": "loud"})[0], 400)
         self.assertEqual(os.listdir(self.root / "episodes"), [])
 
+    def test_case_file_on_off_number_chapters_and_signs_write_nothing(self):
+        sh = [{"line": "Is coffee bad for you?"}, {"line": "Some say it dries you out."},
+              {"line": "The catch: it barely does."}, {"line": "So yes or no?"}]
+        body = {"shots": sh, "title": "Is coffee bad for you?", "shape": "explainer", "staging": "stage", "idea": "",
+                "cta": None, "case_file": None}
+        case = lambda more: self.ask("/api/method/case", {**body, **more})        # noqa: E731
+        status, got = case({})                                               # nothing asked: may it be one?
+        self.assertEqual((status, got["can"], got["case_file"], got["lines"]), (200, "claim", None, [0, 1, 2, 3]))
+        status, got = case({"on": True})
+        cf = got["case_file"]
+        self.assertEqual((status, cf["kind"], cf["no"], cf["signs"], len(cf["chapters"])), (200, "claim", None, ["YES", "NO"], 4))
+        self.assertEqual(got["choices"], ["THE CLAIM", "WHAT WE KNOW", "THE CATCH", "THE VERDICT"])
+        self.assertEqual(case({"case_file": {**cf, "no": 7}, "on": True})[1]["case_file"]["no"], 7)    # (its number stays)
+        self.assertEqual(case({"case_file": cf, "no": 40})[1]["case_file"]["no"], 40)
+        self.assertIsNone(case({"case_file": {**cf, "no": 40}, "no": None})[1]["case_file"]["no"])    # (given at the render)
+        for bad in (0, 10000, True, 3.5, "12"):                             # a whole number 1-9999
+            self.assertEqual(case({"case_file": cf, "no": bad})[0], 400, bad)
+        got = case({"case_file": cf, "chapter": {"line": 1, "word": "THE CATCH"}})[1]["case_file"]
+        self.assertEqual(got["chapters"][1], "THE CATCH")
+        for bad in ({"line": 1, "word": "THE TWIST"}, {"line": 9, "word": "THE CATCH"}, {"line": "1", "word": "THE CATCH"}):
+            self.assertEqual(case({"case_file": cf, "chapter": bad})[0], 400, bad)
+        self.assertEqual(case({"case_file": cf, "signs": ["Coffee", " tea "]})[1]["case_file"]["signs"], ["COFFEE", "TEA"])
+        for bad in (["YES!", "NO"], ["one two three", "NO"], ["YES"], ["", "NO"], "YES NO", ["4", "NO"]):
+            self.assertEqual(case({"case_file": cf, "signs": bad})[0], 400, bad)
+        self.assertIsNone(case({"case_file": cf, "on": False})[1]["case_file"])
+        self.assertEqual(case({"case_file": cf, "no": 5, "on": "yes"})[0], 400)
+        self.assertEqual(case({"no": 5})[0], 400)                            # (no Case File to number)
+        status, got = case({"staging": "desk", "on": True})                  # the Desk never gets one
+        self.assertEqual((status, "Desk" in got.get("error", "")), (400, True))
+        self.assertIsNone(case({"staging": "desk"})[1]["can"])
+        self.assertEqual(case({"title": "Coffee facts", "on": True})[0], 400)  # not a yes-or-no question
+        kw = sh + [{"line": "Comment COFFEE and I'll send you the list!"}, {"line": ""}]
+        got = case({"shots": kw, "cta": {"word": "COFFEE"}, "on": True})[1]          # the keyword: no signs, no chapter
+        self.assertEqual((got["lines"], got["case_file"]["ending"]), ([0, 1, 2, 3, None, None], "keyword"))
+        self.assertEqual(os.listdir(self.root / "episodes"), [])
+
+    def test_a_case_file_mystery_from_its_idea_and_its_signs_stay_off(self):
+        import ideas
+        sh = [{"line": "They say the lighthouse keeper never left."}, {"line": "The light still turns at night."},
+              {"line": "But nobody lives there now..."}]
+        idea = {"id": "i1", "topic": "Something under the lighthouse stairs", "angle": "", "where": "r/nosleep"}
+        body = {"shots": sh, "title": "The lighthouse light", "shape": "story", "staging": "on_location", "idea": "i1",
+                "cta": None, "case_file": None, "on": True}
+        with mock.patch.object(ideas, "load", return_value={"ideas": [idea]}):
+            status, got = self.ask("/api/method/case", body)
+            self.assertEqual((status, got["case_file"]["kind"], got["case_file"]["signs"]), (200, "mystery", None))
+            self.assertEqual(self.ask("/api/method/case", {**body, "case_file": got["case_file"],
+                                                           "signs": ["YES", "NO"]})[0], 400)    # signs: claims only
+            self.assertEqual(self.ask("/api/method/case", {**body, "idea": "none"})[0], 400)    # (without its idea: no mystery)
+
 
 if __name__ == "__main__":
     unittest.main()

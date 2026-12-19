@@ -227,6 +227,15 @@ def idea_text(idea):
     return " - ".join(x for x in (str(idea.get("topic") or ""), str(idea.get("angle") or "")) if x)
 
 
+def unnamed(idea):
+    """A mystery idea (kind_of told as a story on location) without its own names in topic, angle and titles (the writer
+    and the editor's dice titles invent their own: strip_names); None for any other idea."""
+    if kind_of(idea.get("topic"), idea_text(idea), "story", "on_location", idea.get("where")) != "mystery":
+        return None
+    return {**idea, **{k: strip_names(idea.get(k)) for k in ("topic", "angle") if idea.get(k)},
+            "titles": [strip_names(t) for t in idea.get("titles") or []]}
+
+
 def plan(kind, shots, cta=None):
     """The episode's case_file for a kind_of kind: chapters one a spoken line, counted as the band counts them (_lines),
     from fixed words (no spoilers), the ending, no number yet (given at the first full render)."""
@@ -280,7 +289,7 @@ def strip_names(text):
     t = re.sub(rf"\b(?:{'|'.join(HONOURS)})\.?\s+[A-Z][\w-]*('s\b|')?", lambda m: "the" if m.group(1) else "", t)
     t = re.sub(rf"\b({'|'.join(PLACE_NAMES)})\.?\s+[A-Z][\w-]*", lambda m: PLACE_NAMES[m.group(1)], t)
     t = re.sub(r"\b([A-Z][a-z]+)(?:'s\b|'(?=\s))", lambda m: m.group(0) if m.group(1).lower() in NOT_NAMES else "the", t)
-    return " ".join(re.sub(r"\s+([,.;:!?])", r"\1", t).split())
+    return " ".join(re.sub(r"\s+([,.;:!?])", r"\1", t).split()).lstrip(",.;: ")      # ("Mr. Pickles: ..." -> "...")
 
 
 # ---- sub-part C: the two-sign ending (claims only) ----
