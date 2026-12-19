@@ -39,6 +39,7 @@ KINDS = ("icon", "picture", "words", "bars", "number")
 MAX_PICTURES = 8             # a video
 MIN_SHOWN = 1.2              # seconds a picture stays on screen at least
 FRAME = 1 / 30               # a shot that would show it shorter than this can't show it pop in
+YEAR_WORDS = {"in", "until", "till", "since", "by", "of", "from", "before", "after", "year"}
 RELATIONS = {"more": [1, 0.6], "less": [0.6, 1], "equal": [1, 0.95]}     # two bars nobody gave numbers for: their heights
 BUSY = ("cutaway", "show", "texts", "hud")                               # the sentence shows something already
 
@@ -246,6 +247,17 @@ def _subject_ok(subject, line):
                                 or LL.is_hate(subject) or LL.is_explicit(subject))
 
 
+def _a_year(word, value, line):
+    """A year as said ("until 2016", "in 1917", a bare "2016."): shown as it is, never counted up. "2016 planets" counts."""
+    if not (re.fullmatch(r"\d{4}", word) and 1000 <= value <= 2100):
+        return False
+    for m in re.finditer(rf"(?<![\d,.]){word}(?!\d|,\d)", line):
+        before = re.findall(r"[a-z]+", line[:m.start()].lower())[-1:]
+        if before and before[0] in YEAR_WORDS or not re.match(r"\s+[a-z]", line[m.end():].lower()):
+            return True
+    return False
+
+
 def clean(visual, line):
     """The visual with only what may be shown in this sentence, or None. Words and numbers must be ones she says: that is for what
     the studio picks, what the user types in the editor is shown as it is."""
@@ -273,7 +285,7 @@ def clean(visual, line):
         unit = str(visual.get("unit") or "").strip()
         if unit and _unit_ok(unit, out["value"], line):             # a wrong unit is a wrong fact
             out["unit"] = unit
-        if visual.get("count") is True:
+        if visual.get("count") is True and not _a_year(word, out["value"], line):
             out["count"] = True
     else:
         bars = _bars(visual, line)
