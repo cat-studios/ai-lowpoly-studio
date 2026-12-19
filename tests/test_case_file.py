@@ -990,6 +990,217 @@ class Batch(unittest.TestCase):
         self.assertTrue(weekly)
 
 
+# ---- C: the two signs and the comment box ----
+
+QUESTION = "So what do you think, yes or no?"
+Q_TIMES = [0.0, 0.2, 0.4, 0.5, 0.7, 1.2, 1.5, 1.8]                  # YES at 1.2 s, NO at 1.8 s into the line
+
+
+def claim_ep(question=QUESTION, cta=False, camera="waist", **cf):
+    """A claim on the stage: the question is line 3 (shot 2, from 6 s), a line after it, maybe the keyword line."""
+    shots = [{"line": "Does coffee stunt your growth?", "camera": "closeup", "talk": 2.0, "lead": 0.2, "beat_group": 0},
+             {"line": "Doctors looked at this for years.", "camera": "waist", "talk": 2.0, "lead": 0.2, "beat_group": 1},
+             {"line": question, "camera": camera, "talk": 2.5, "lead": 0.2, "beat_group": 2},
+             {"line": "Tell me below.", "camera": "waist", "talk": 1.5, "lead": 0.2, "beat_group": 3}]
+    if len(question.split()) == len(Q_TIMES):
+        shots[2]["word_t"] = list(Q_TIMES)
+    ep = {"title": "Does coffee stunt your growth?", "staging": "stage", "character": {"name": "Lavender"}, "shots": shots}
+    if cta:
+        shots.append({"line": "Comment COFFEE and I'll send you the study!", "camera": "waist", "talk": 2.0, "lead": 0.2,
+                      "beat_group": 4})
+        ep["cta"] = {"word": "COFFEE"}
+    ep["case_file"] = {**case_file.plan("claim", shots, ep.get("cta")), "no": 3, **cf}
+    return ep
+
+
+def timing_of(n, faces=None):
+    out = {"fps": 30, "total_frames": 90 * n, "shots": [{"f0": 1 + 90 * k, "n": 90} for k in range(n)]}
+    for k, chin in (faces or {}).items():                        # a measured face: (frame, left, ear top, top, right, chin)
+        out["shots"][k]["face"] = {"her": [[0, 0.4, 0.2, 0.22, 0.6, chin]]}
+    return out
+
+
+def ass_case(ep, style="phrase", res=(216, 384), timing=None, brand=None):
+    """write_captions -> (text, build/case.json or None)."""
+    cap = S.deep_merge(S.DEFAULTS["captions"], {"style": style})
+    with tempfile.TemporaryDirectory() as d:
+        p = Path(d) / "captions.ass"
+        R.write_captions(p, ep, ep["shots"], timing or timing_of(len(ep["shots"])), list(res), cap, brand or {})
+        rep = p.with_name("case.json")
+        return p.read_text(encoding="utf-8"), (json.loads(rep.read_text(encoding="utf-8")) if rep.exists() else None)
+
+
+def sign_lines(t):
+    return [ln for k in range(35, 40) for ln in events(t, k)]
+
+
+def secs(stamp):
+    h, m, s = stamp.split(":")
+    return int(h) * 3600 + int(m) * 60 + float(s)
+
+
+def typed(t):
+    """The comment box's typed texts, in order."""
+    return [plain(ln) for ln in events(t, 36) if pos_y(ln) > 384 * case_file.BOX_AT[0] - 1]
+
+
+class Signs(unittest.TestCase):
+    def test_question_of_before_a_keyword_line(self):
+        ep = claim_ep(cta=True)
+        ep["shots"][4]["line"] = "Want the study? Just comment COFFEE, okay?"     # (a last line with a "?")
+        self.assertEqual(case_file.question_of(ep, ep["shots"]), 2)
+        self.assertEqual(ep["case_file"]["signs"], ["YES", "NO"])          # planned at directing, also with the keyword
+        self.assertEqual(case_file.question_of({}, shots_of(["It is true.", "Nobody knows."])), None)
+
+    def test_signs_of(self):
+        for text, want in (("So what do you think, yes or no?", ["YES", "NO"]), ("Is it true or false?", ["TRUE", "FALSE"]),
+                           ("Are you team cats or dogs?", ["CATS", "DOGS"]), ("Is it a bird or a plane?", ["BIRD", "PLANE"]),
+                           ("Real or fake, you tell me?", ["REAL", "FAKE"]), ("Is it real?", None),
+                           ("Is coffee bad or not?", None), ("Is it cats or dogs that sleep more?", None),
+                           ("Ice cream or frozen yogurt?", ["ICE CREAM", "FROZEN YOGURT"])):
+            self.assertEqual(case_file.signs_of(text), want, text)
+        self.assertIsNone(case_file.plan("mystery", shots_of(MYSTERY_LINES), {})["signs"])
+        self.assertIsNone(case_file.plan("claim", shots_of(["Is it true?", "Maybe it is?"]), {})["signs"])
+
+    def test_two_signs_and_the_box(self):
+        for q, want in ((QUESTION, "YES or NO?"), ("Are you team cats or dogs?", "CATS or DOGS?")):
+            t, rep = ass_case(claim_ep(q))
+            self.assertEqual(rep, {"signs": "shown"})
+            words = {plain(ln) for ln in sign_lines(t) if "\\p1" not in ln}
+            self.assertTrue(set(want[:-1].split(" or ")) <= words, words)
+            self.assertEqual(typed(t)[-1], want)
+        t, rep = ass_case(claim_ep("Is it real?"))
+        self.assertFalse(sign_lines(t))
+        self.assertIsNone(rep)                                         # none were planned
+
+    def test_each_sign_lights_at_its_word(self):
+        t, _ = ass_case(claim_ep())
+        lit = {plain(ln): secs(ln.split(",")[1]) for ln in events(t, 39)}
+        self.assertAlmostEqual(lit["YES"], 6.0 + 0.2 + 1.2, places=2)
+        self.assertAlmostEqual(lit["NO"], 6.0 + 0.2 + 1.8, places=2)
+        dark = [ln for ln in events(t, 36) if pos_y(ln) < 384 * case_file.BOX_AT[0]]
+        self.assertTrue(dark and all(secs(ln.split(",")[1]) == 6.0 and secs(ln.split(",")[2]) == 12.0 for ln in dark))
+        self.assertGreater(secs(events(t, 36)[-1].split(",")[1]), lit["NO"])        # the box types after both are lit
+        self.assertTrue(all(secs(ln.split(",")[2]) <= 12.0 for ln in sign_lines(t)))  # the question line + the next
+        ep = claim_ep()
+        ep["shots"][2].pop("word_t")                                   # no word times: spread by length, in order
+        t, _ = ass_case(ep)
+        lit = {plain(ln): secs(ln.split(",")[1]) for ln in events(t, 39)}
+        self.assertTrue(6.2 < lit["YES"] < lit["NO"] <= 8.7, lit)
+
+    def test_never_over_captions_band_or_face(self):
+        from test_desk_draw import y_range
+        for res in ((216, 384), (1080, 1920)):
+            W, H = res
+            for style in ("pixel", "phrase", "boxed", "highlight", "gradient", "game"):
+                for cam in ("waist", "closeup"):
+                    t, rep = ass_case(claim_ep(camera=cam), style=style, res=res)
+                    self.assertEqual(rep, {"signs": "shown"}, (style, cam))
+                    signs = [y_range(ln, res) for ln in sign_lines(t)]
+                    self.assertTrue(signs)
+                    self.assertGreaterEqual(min(a for a, _ in signs), H * case_file.SIGNS_AT[0] - 1)
+                    self.assertLessEqual(max(b for _, b in signs), H * case_file.BOX_AT[1] + 1)
+                    for ln in events(t, 33):                       # the band stays at the top
+                        self.assertLess(pos_y(ln), H * case_file.SIGNS_AT[0])
+                    for ln in events(t, 0):                        # the captions while the signs are up: under the box
+                        if ",Caption," in ln and secs(ln.split(",")[2]) > 6.0:
+                            mv = int(ln.split(",")[7]) or int(next(x for x in t.splitlines()
+                                                                  if x.startswith("Style: Caption,")).split(",")[21])
+                            sizes = [int(v) for v in re.findall(r"\\fs(\d+)", ln)] or [0]
+                            style_fs = int(next(x for x in t.splitlines() if x.startswith("Style: Caption,")).split(",")[2])
+                            top = H - mv - max(style_fs, *sizes) - max(1, round(H * 0.006))
+                            self.assertGreaterEqual(top, H * case_file.BOX_AT[1], (res, style, cam, ln))
+        t, rep = ass_case(claim_ep(), timing=timing_of(4, {3: 0.64}))  # her chin comes down into them on the next line
+        self.assertFalse(sign_lines(t))
+        self.assertIn("chin", rep["signs"])
+        t, _ = ass_case(claim_ep(), style="build")                    # Big sentence text keeps off them
+        words = R.sentence_words(claim_ep(), claim_ep()["shots"], timing_of(4), [216, 384],
+                                 R.episode_caption_look({}, S.deep_merge(S.DEFAULTS["captions"], {"style": "build"})), {})
+        self.assertTrue(sign_lines(t) and words)
+        for w in words:
+            if w["t"] >= 6.0:
+                self.assertFalse(384 * case_file.SIGNS_AT[0] - 2 < w["y"] < 384 * case_file.BOX_AT[1] + 2, w)
+
+    @unittest.skipUnless(shutil.which("ffmpeg"), "no ffmpeg")
+    def test_captions_drawn_under_the_box(self):
+        """libass draws the captions of the question line (phrase and pixel styles, a close-up): no ink above the box's
+        bottom."""
+        W, H = 216, 384
+        for style in ("phrase", "pixel"):
+            t, _ = ass_case(claim_ep(camera="closeup"), style=style)
+            head = t.split("[Events]")[0] + "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, " \
+                "MarginV, Effect, Text\n"
+            lns = [ln for ln in events(t, 0) if ",Caption," in ln and secs(ln.split(",")[1]) <= 7.6 < secs(ln.split(",")[2])]
+            self.assertTrue(lns, style)
+            with tempfile.TemporaryDirectory() as d:
+                (Path(d) / "c.ass").write_text(head + "\n".join(lns) + "\n", encoding="utf-8")
+                raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-nostdin", "-f", "lavfi", "-i",
+                                      f"color=black:s={W}x{H}:d=8", "-vf", "ass=c.ass", "-ss", "7.6", "-frames:v", "1",
+                                      "-f", "rawvideo", "-pix_fmt", "gray", "-"], capture_output=True, cwd=d).stdout
+            ink = [r for r in range(H) if max(raw[r * W:(r + 1) * W]) > 12]
+            self.assertTrue(ink, style)
+            self.assertGreater(ink[0], H * case_file.BOX_AT[1], (style, ink[0]))
+
+    def test_one_request(self):
+        """Review Focus 3: with the keyword the Instagram file has no signs and the _nokw copy has them on its question
+        line; without one: signs, and no _nokw copy is made."""
+        import igreply
+        ep = claim_ep(cta=True)
+        self.assertEqual(ep["case_file"]["ending"], "keyword")
+        t, rep = ass_case(ep)
+        self.assertFalse(sign_lines(t))
+        self.assertIsNone(rep)
+        drop = set(igreply.keyword_shots(ep))                          # what run_episode --no-keyword does
+        self.assertEqual(drop, {4})
+        nokw = dict(ep, shots=[s for k, s in enumerate(ep["shots"]) if k not in drop])
+        nokw.pop("cta")
+        t, rep = ass_case(nokw)
+        self.assertEqual(rep, {"signs": "shown"})
+        self.assertTrue(all(6.0 <= secs(ln.split(",")[1]) and secs(ln.split(",")[2]) <= 12.0 for ln in sign_lines(t)))
+        plain_ep = claim_ep()
+        t, _ = ass_case(plain_ep)
+        self.assertTrue(sign_lines(t))
+        with mock.patch.object(R.subprocess, "run") as run, mock.patch.object(R, "report"):
+            self.assertIsNone(R.keyword_copy(Path("episodes/x.json"), plain_ep, "case_c_test_none"))
+            run.assert_not_called()
+
+    def test_never_for_a_mystery_another_language_or_an_old_video(self):
+        lt, lt2, old = claim_ep(), claim_ep(), claim_ep()
+        lt["language"] = "lt"
+        lt2["_language"] = "lt"                                        # (the render's own language)
+        old.pop("case_file")
+        for ep in (lt, lt2, claim_ep(kind="mystery", ending="open"), old):
+            t, rep = ass_case(ep)
+            self.assertFalse(sign_lines(t))
+            self.assertIsNone(rep)
+
+    def test_no_room_no_signs(self):
+        ep = claim_ep()
+        ep["shots"][3]["hud"] = [{"kind": "label", "text": "COFFEE"}]
+        t, rep = ass_case(ep)
+        self.assertFalse(sign_lines(t))
+        self.assertTrue(rep["signs"] != "shown")
+        t, rep = ass_case(claim_ep("Is it the old lighthouse keeper or the old fishing boat?"))
+        self.assertIsNone(rep)                                         # no two short answers: none planned
+
+    def test_review_names_a_planned_sign_left_out(self):
+        import review
+        ep = claim_ep()
+        with tempfile.TemporaryDirectory() as d:
+            out = []
+            review.case_issues(ep, Path(d), out)
+            self.assertEqual(out, [])
+            (Path(d) / "case.json").write_text(json.dumps({"signs": "her chin comes down into them"}), encoding="utf-8")
+            review.case_issues(ep, Path(d), out)
+            self.assertEqual(out[0]["level"], "info")
+            self.assertIn("signs", out[0]["what"])
+            out.clear()
+            (Path(d) / "case.json").write_text(json.dumps({"signs": "shown"}), encoding="utf-8")
+            review.case_issues(ep, Path(d), out)
+            self.assertEqual(out, [])
+        self.assertIn("case_issues", review.check.__code__.co_names)
+
+
 if __name__ == "__main__":
     if sys.argv[1:] == ["snap"]:
         print(json.dumps(all_hashes()))

@@ -1422,6 +1422,15 @@ def text_boxes(ep, shots, timing, pictures=None):
     return out
 
 
+def case_signs(ep, shots, timing, res, cap, brand, log=print):
+    """A Case File claim's two signs (case_file.signs) with this render's end card, chins and caption size."""
+    import case_file
+    total = timing["total_frames"] / timing["fps"]
+    end = total - float(brand.get("end_seconds", 2.0)) if brand.get("end_text") else total
+    return case_file.signs(ep, shots, timing, res, end, [shot_chin(s, tm) for s, tm in zip(shots, timing["shots"])],
+                           0.0 if sentence_text.is_on(cap) or cap.get("mode") == "off" else cap["size"], log)
+
+
 def sentence_words(ep, shots, timing, res, cap, brand):
     """The "build" style's placed words (sentence_text.plan), gone when the end card comes; [] for any other style."""
     if not sentence_text.is_on(cap) or cap["mode"] == "off":
@@ -1429,6 +1438,9 @@ def sentence_words(ep, shots, timing, res, cap, brand):
     import case_file
     band = [(0.0, timing["total_frames"] / timing["fps"], 0.0, 0.0, 0.0, 1.0, case_file.TOP_WITH_BAND)] \
         if case_file.on(ep) else []                         # a Case File's band: the words start under it
+    sign = case_signs(ep, shots, timing, res, cap, brand, lambda *_: None)[0] if band else None
+    if sign:                                                # and keep off a claim's two signs and comment box
+        band.append((sign["a"], sign["b"], 0.0, *[case_file.SIGNS_AT[0] - 0.01] * 2, 1.0, case_file.BOX_AT[1] + 0.01))
     words = sentence_text.plan(shots, timing, res, cap["font"].replace(",", " "), FILLER, AUDIO_LEAD,
                                text_boxes(ep, hud_shots(shots, cap), timing) + band,
                                lambda w: cap_word(w, cap.get("clean_punct", True)))
@@ -1551,6 +1563,8 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
                               for h in s["hud"]]) if s.get("hud") else s for s in shots]     # or POV card; a battery = a meter
     if build or desk_on:
         stickers = ()                                        # no comic sound words beside whole sentences
+    sign, sign_why = case_signs(ep, shots, timing, res, cap, brand) if case_on else (None, None)
+    sign_shots = set(sign["shots"]) if sign else set()      # a claim's two signs: its captions go under them, one row
     fps = timing["fps"]
     font = cap["font"].replace(",", " ")
     up = (lambda s: s.upper()) if cap.get("uppercase", True) else (lambda s: s)
@@ -1647,10 +1661,12 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
             low = round(res[1] * 0.17) if cap["position"] < 0.17 else 0
         else:
             low = round(res[1] * 0.15) if shot.get("camera") in CLOSE_CAPTION_CAMS and not desk_on else 0
+            if si in sign_shots and cap["position"] > case_file.caption_low(cap["size"]):
+                low = round(res[1] * case_file.caption_low(cap["size"]))
         if cap["mode"] == "line":
             end = min(shot_end, start + shot["talk"] + 0.4)
             text = ' '.join(w for w in cw(shot['line']) if w)
-            if desk_on:                # one row, smaller if need be: a second one would go up into the fact card
+            if desk_on or si in sign_shots:    # one row, smaller if need be: a second one would reach the card / signs
                 fs = min(round(res[1] * cap["size"]), int(res[0] * 0.92 / (0.68 * max(1, len(text)))))
                 text = f"{{\\q2\\fs{max(4, fs)}}}{text}"
             lines.append(f"Dialogue: 0,{ass_time(start)},{ass_time(end)},Caption,,0,0,{low},,{fx}{text}")
@@ -1667,7 +1683,7 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
         chunks = phrase_chunks(ass_text(up(shot["line"])).split(), grp)
         numk = number_words(ass_text(up(shot["line"]))) if cap.get("numbers") else set()
         # (box and key styles wrap onto a second row instead; the desk's band holds one row)
-        if desk_on or not cap.get("box") and not cap.get("key"):
+        if desk_on or si in sign_shots or not cap.get("box") and not cap.get("key"):
             chunks = fit_chunks(words, chunks, res[0] * 0.92 / (0.68 * max(4, round(res[1] * cap["size"])) * FIT))
         if cap.get("key"):             # highlight style: one key word per group in yellow (not a bigger pop)
             keys = {key_word(words, list(c)) for c in chunks}
@@ -1774,6 +1790,12 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
         end = total - float(brand.get("end_seconds", 2.0)) if brand.get("end_text") else total
         lines += case_file.ass_lines(ep, shots, timing, res, (0.0, end),
                                      [shot_top(s, tm) for s, tm in zip(shots, timing["shots"])], busy, font)
+        lines += case_file.sign_lines(sign, res)
+    report = path.with_name("case.json")                     # a claim's planned signs, for the check (review.case_issues)
+    if sign or sign_why:
+        report.write_text(json.dumps({"signs": "shown" if sign else sign_why}), encoding="utf-8")
+    else:
+        report.unlink(missing_ok=True)
     calls = [sp for sp in phone.spans(shots, timing["shots"], fps) if sp["screen"] == "call"]
     if brand.get("watermark"):
         for sp in calls:                       # (in a corner its End call button covered the name)
@@ -1789,6 +1811,8 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
                 if on_screen[si] == "call":
                     continue
                 low = round(res[1] * 0.15) if shot.get("camera") in CLOSE_CAPTION_CAMS and not desk_on else 0
+                if si in sign_shots and cap["position"] > case_file.caption_low(cap["size"]):
+                    low = round(res[1] * case_file.caption_low(cap["size"]))
                 y = res[1] - (low or round(res[1] * cap["position"])) + round(res[1] * 0.014)
                 a, b = (tm["f0"] - 1) / fps, (tm["f0"] - 1 + tm["n"]) / fps
                 lines.append(f"Dialogue: 2,{ass_time(a)},{ass_time(b)},Mark,,0,0,0,,"

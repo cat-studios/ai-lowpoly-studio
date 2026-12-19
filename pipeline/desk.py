@@ -369,10 +369,10 @@ def _fit(text, size, width, H, least=MIN_TEXT):
     return fs if fs >= max(4, round(H * least)) else 0
 
 
-def _box(layer, a, b, x, y, w, h, alpha, fade=""):
+def _box(layer, a, b, x, y, w, h, alpha, fade="", colour=CARD_COLOUR):
     import overlays
     return (f"Dialogue: {layer},{overlays._t(a)},{overlays._t(b)},Hud,,0,0,0,,{{\\an7\\pos({x},{y})\\p1\\bord0\\shad0"
-            f"\\c{_col(CARD_COLOUR)}\\1a{alpha}{fade}}}{overlays._rect(w, h)}")
+            f"\\c{_col(colour)}\\1a{alpha}{fade}}}{overlays._rect(w, h)}")
 
 
 def _number_at(shot):
