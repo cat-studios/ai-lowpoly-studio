@@ -209,7 +209,8 @@ def handle(h, method, parts):
                                         drafts=int((cfg.get("story") or {}).get("drafts", 4)), report=verdict,
                                         source=given_source(b.get("source")),
                                         sentences=(b.get("caption_style") or (cfg.get("captions") or {}).get("style")) == "build",
-                                        source_idea=bool(b.get("source_idea")))
+                                        source_idea=bool(b.get("source_idea")),
+                                        idea=str(b.get("idea") or ""), idea_where=str(b.get("idea_where") or ""))
             import igreply
             cta = igreply.resolve_cta(b.get("cta"), b.get("title") or "")
             if cta:                       # the keyword ending ("Comment VOLCANO and I'll send you the wallpaper!")
@@ -232,7 +233,7 @@ def handle(h, method, parts):
         picked = [have[x] for x in want if x in have]
         if not picked:
             raise ValueError("pick at least one idea")
-        spec = {"ideas": [{k: it.get(k) for k in ("id", "topic", "angle", "template", "titles", "source", "url")} for it in picked],
+        spec = {"ideas": [{k: it.get(k) for k in ("id", "topic", "angle", "template", "titles", "source", "url", "where")} for it in picked],
                 "length": str(b.get("length") or "medium"), "character": str(b.get("character") or ""),
                 "note": str(b.get("note") or "")[:300], "model": str(b.get("model") or ""),
                 "regulars": [str(r) for r in (b.get("regulars") or []) if re.fullmatch(r"[a-z0-9_]{1,48}", str(r))],

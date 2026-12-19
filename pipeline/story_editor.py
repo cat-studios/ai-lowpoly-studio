@@ -19,6 +19,7 @@ WEAK = 0.25                     # more of the lines than this don't follow = wea
                                 # broken ones alike, so that's only a note for the rewrite.
 CANDIDATES = 3                  # videos made without you: this many scripts written for each one rendered
 LAST = threading.local()        # .read: did the editor give this thread's (= this request's) last script a verdict?
+OPEN_END = "An open ending or one last scare counts as an ending."       # a mystery's (method.CASE_RULES, part 6)
 NONE = re.compile(r"(?i)^\W*(none|n/?a|unclear|not clear|no (clear )?(problem|ending)|nothing|unknown)\b|^\W*$")
 
 # No example thing or ending in here: with "a toaster, a frog" the model planned a toaster for hair, stir fry and a sofa.
@@ -65,6 +66,7 @@ def plan(url, model, title, extra="", facts="", with_object=True, log=print):
     user = f"Title: {title}\n" + (f"About the video: {extra[:900]}\n" if extra else "") + grounded.note(facts, "True facts", 700)
     try:
         rule = PLAN.replace(" (for a real question: the true answer)", "") if grounded.GUESS in extra else PLAN
+        rule += f" {OPEN_END}" if OPEN_END in extra else ""
         r = llm.chat_json(url, model, rule, user, 0.6, max_tokens=400)
     except Exception as exc:
         log(f"  [writer] no story plan ({exc.__class__.__name__})")
@@ -114,11 +116,12 @@ def stage(lines, name, title="", log=print):
     return VP.apply(out, out, seen, log=log, title=title)
 
 
-def read(url, model, title, lines, chain=True):
+def read(url, model, title, lines, chain=True, open_end=False):
     """The editor's verdict {about, problem, ending, broken: [(line no, why)], weak} or None when it can't say.
-    chain=False (list kinds: a Top 5's entries don't follow from each other): only nonsense and a lost topic count."""
+    chain=False (list kinds: a Top 5's entries don't follow from each other): only nonsense and a lost topic count.
+    open_end (a mystery): an open ending is one."""
     user = (f"Title: {title}\n" + ("" if chain else "This is a list video: entries don't follow from each other - a line is "
-                                   "ok when it fits the title and makes sense.\n")
+                                   "ok when it fits the title and makes sense.\n") + (f"{OPEN_END}\n" if open_end else "")
             + "\n".join(f"{i}. {ln}" for i, ln in enumerate(lines, 1)))
     try:
         r = llm.chat_json(url, model, EDITOR, user, 0.1, max_tokens=700)
@@ -128,7 +131,7 @@ def read(url, model, title, lines, chain=True):
     why = r.get("why") if isinstance(r.get("why"), dict) else {}
     broken = [(n, _text(why.get(str(n)), 100)) for n, ok in enumerate(marks[:len(lines)], 1) if ok in (0, False, "0")]
     v = {k: _text(r.get(k)) for k in ("about", "problem", "ending")}
-    lost = [k for k in (("problem", "ending") if chain else ()) if NONE.search(v[k])]
+    lost = [k for k in (("problem",) if open_end else ("problem", "ending")) if chain and NONE.search(v[k])]
     v.update(broken=broken, lost=lost, share=round(len(broken) / max(1, len(lines)), 2))
     v["weak"] = v["share"] > WEAK
     return v
@@ -141,9 +144,9 @@ def notes(v):
     return "\n".join(out)
 
 
-def edit(url, model, title, lines, rewrite, chain=True, log=print):
+def edit(url, model, title, lines, rewrite, chain=True, log=print, open_end=False):
     """(the best version, its verdict): rewrite(lines, notes) -> new lines, until the editor is happy or ROUNDS ran."""
-    v = read(url, model, title, lines, chain)
+    v = read(url, model, title, lines, chain, open_end)
     for _ in range(ROUNDS):
         if not v or not v["weak"]:
             break
@@ -153,7 +156,7 @@ def edit(url, model, title, lines, rewrite, chain=True, log=print):
         except Exception as exc:
             log(f"  [editor] the rewrite failed ({exc.__class__.__name__})")
             break
-        nv = read(url, model, title, new, chain) if len(new) >= max(3, len(lines) * 0.6) else None
+        nv = read(url, model, title, new, chain, open_end) if len(new) >= max(3, len(lines) * 0.6) else None
         if nv and nv["share"] < v["share"]:
             lines, v = new, nv
     LAST.read = bool(v)

@@ -13,6 +13,7 @@ from pathlib import Path
 import llm
 import sentence_text
 import settings as S
+import story_editor
 import visuals
 from llm_lines import _bsplit
 
@@ -28,6 +29,11 @@ SHAPE_RULES = {
                 "she breaks it and teases the viewer. Optional: [walk_off] at the start of the line before the last - she walks off, comes back and "
                 "something goes wrong; the last line covers it up."),
 }
+# part 6: a mystery / horror story (case_file.kind_of) is fiction, always: told as a story people tell, our own names
+CASE_RULES = ("This is a mystery told as a story people tell ('they say...', 'the story goes...'): never as something that "
+              "happened to a real person, never as a fact, no 'based on a true story', no source. Invent your own names and "
+              "places: use none of the names in the title or the angle. Quiet and eerie: she doesn't joke, no gore, nothing "
+              "explicit, everyone is an adult. The ending stays open or ends on one last scare. " + story_editor.OPEN_END)
 # a list title: "Top 25 snacks", "7 signs your cat ...", "The 3 worst naps" - a count (2 or more) and a list word or a
 # superlative; a number
 # in a name ("12 Angry Men", "3 Body Problem", "Three Little Pigs retold") is the AI's to judge
@@ -280,14 +286,14 @@ TWIST_LIGHT = {"stage": "stage", "face_to_face": "stage", "desk": "lamp"}       
 CALM_VOICE = {"rate": "-12%", "exaggeration": 0.3, "cfg_weight": 0.3}       # = Deep theory's slower, calmer voice
 
 
-def direct_kwargs(staging, title):
+def direct_kwargs(staging, title, mystery=False):
     """autodirect.direct's keyword arguments for a method video: one shot a line (no re-framing), Story mode, the
-    staging's own cameras; a serious title is calm, with rain when it's out on location."""
+    staging's own cameras; a serious title or a mystery (part 6) is calm, with rain when it's out on location."""
     import autopick
     import templates
     kw = {**templates.pacing("method", beats_on=False), "simple": True, "teaser": False, "deadpan": False, "move_every": 0,
           "cams": [c for c in STAGING_CAMS.get(staging, STAGING_CAMS["face_to_face"]) if c != "selfie"]}
-    if autopick.SERIOUS.search(str(title or "")):
+    if mystery or autopick.SERIOUS.search(str(title or "")):
         kw.update(calm=True, line_voice=dict(CALM_VOICE))
         if staging == "on_location":
             kw["weather"] = ["rain"]
@@ -414,6 +420,7 @@ def stage(b, speakers, ollama, policy="reuse", log=print, source=None):
     """Before directing a method video (b = /api/autodirect's request): every line's job, the staging (kept when the
     episode has one), its set (yours wins over "auto") and direct's keyword arguments. source = what the script was
     written from ({text, title}, None = nothing): only its numbers bring the desk."""
+    import case_file
     import catalog
     import desk
     import direct_lines
@@ -445,13 +452,16 @@ def stage(b, speakers, ollama, policy="reuse", log=print, source=None):
             set_id = direct_places.match_set(there, sets, policy)
         else:
             set_id = direct_places.auto_set(b.get("title"), policy, ollama, log)[0]
+    was = (b.get("case_file") or {}).get("kind") if isinstance(b.get("case_file"), dict) else None   # (directed again)
+    case = case_file.kind_of(b.get("title"), b.get("idea"), shape, staging, b.get("idea_where"), was)
     asked = ["camera" in direct_lines.parse_directions(direct_lines.tidy_line(ln), [])[0] for ln in lines]
     log(f"  [method] {shape}, staged {staging}: " + ", ".join(jobs))
     mine = b.get("mine") if isinstance(b.get("mine"), dict) else {}        # jobs you set by hand: {line: job}
     return {"mine": {_norm(_said(k)): v for k, v in mine.items() if isinstance(k, str)},
             "lines": lines, "jobs": jobs, "asked": asked, "scores": scores, "staging": staging, "shape": shape,
-            "set": set_id, "kwargs": direct_kwargs(staging, b.get("title") or ""), "fresh": fresh,
-            "source": source if text else None, "language": b.get("language") or "en"}
+            "set": set_id, "kwargs": direct_kwargs(staging, b.get("title") or "", case == "mystery"), "fresh": fresh,
+            "source": source if text else None, "language": b.get("language") or "en",
+            **({"case": case, "cta": b.get("cta")} if case else {})}
 
 
 def per_shot(shots, st):
@@ -480,6 +490,8 @@ def finish(res, st, title, ollama, log=print, character=None):
     staging's views; at the desk her mood, the fact cards and the ticker (desk.plan; character = her profile: the label)."""
     shots = res["shots"]
     jobs = mine_jobs(shots, per_shot(shots, st), st.get("mine"))
+    if st.get("case") == "mystery":                  # part 6: quiet and dark (before apply: the twist keeps the night)
+        dark(shots, st["set"])
     try:                                             # (directed again, a remix: the pictures you have stay as they are)
         for k, v in (visuals.choose(shots, title, ollama, log) if st["fresh"] else {}).items():
             shots[k]["visual"] = v
@@ -490,6 +502,8 @@ def finish(res, st, title, ollama, log=print, character=None):
     if void(shots, jobs, st["shape"], st["staging"]):
         res["captions"] = {"style": "phrase"}        # quiet: plain white captions (the editor can tick Big sentence text again)
         log("  [method] the Void on line " + str(next(k for k, s in enumerate(shots) if s.get("void")) + 1))
+    if st.get("case") == "mystery":
+        res["captions"] = {"style": "phrase"}        # a mystery is quiet too (Q4)
     walk_off(shots)
     if st["staging"] == "desk":
         import desk
@@ -499,6 +513,25 @@ def finish(res, st, title, ollama, log=print, character=None):
     neon = neon_for(st["set"], title, "\n".join(st["lines"])) if st["staging"] in ("on_location", "together") else None
     if neon:                                         # a night version with a glowing sign (ready_sets.add_neon)
         res["neon"] = neon
+    if st.get("case"):                               # part 6: the Case File frame (case_file.py)
+        import case_file
+        res["case_file"] = case_file.plan(st["case"], shots, st.get("cta"))
+        log(f"  [method] a Case File: {st['case']}")
+
+
+def dark(shots, set_id):
+    """A mystery (part 6): plain white captions come with finish's case; here no emotes, and night on every shot without
+    a light of its own (an indoor place: lamp light) - the twist too, so it never turns to sunset. A light the script
+    asks for carries on in its place, as at render (blender_lights)."""
+    import catalog
+    sets = catalog.all_sets()
+    cur, where = None, None
+    for s in shots:
+        s.pop("emote", None)
+        if (s.get("set") or set_id) != where:
+            cur, where = None, s.get("set") or set_id
+        cur = s.get("light") or cur
+        s["light"] = cur or ("lamp" if (sets.get(where) or {}).get("indoor") else "night")
 
 
 # ---- the slow, always-moving camera ----

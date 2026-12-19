@@ -206,11 +206,15 @@ def names_someone(title):
     (the user, 2026-12-12: the Lennon fake lore knew nothing about him and wrote "the world thinks he's dead")."""
     ws = re.findall(r"[A-Za-z][\w'-]*", str(title or ""))[1:]
     caps = [bool(w[:1].isupper() and w.lower() not in Q_STOP) for w in ws]
-    long_ws = [w for w in ws if len(w) > 3]
-    title_case = long_ws and sum(w[:1].isupper() for w in long_ws) / len(long_ws) >= 0.6
-    if not title_case:
+    if not title_case(title):
         return any(caps)
     return any(a and b for a, b in zip(caps, caps[1:]))
+
+
+def title_case(title):
+    """Title Case: 60 % or more of the words longer than 3 letters after the first one start with a capital."""
+    long_ws = [w for w in re.findall(r"[A-Za-z][\w'-]*", str(title or ""))[1:] if len(w) > 3]
+    return bool(long_ws) and sum(w[:1].isupper() for w in long_ws) / len(long_ws) >= 0.6
 
 
 def topic_share(plan, title, facts=""):
@@ -910,7 +914,8 @@ def story_script(url, model, title, character, set_info, lines, tone, extra, oth
                       temperature, lines, others, character, bare)[0]
         return [] if set(silent(new, others)) - set(silent(now, others)) else new      # it lost a co-star's lines
 
-    out, verdict = SE.edit(url, model, title, out, rewrite, chain, log)
+    out, verdict = SE.edit(url, model, title, out, rewrite, chain, log,
+                           **({"open_end": True} if SE.OPEN_END in extra else {}))      # (a mystery's: part 6)
     if report is not None and verdict and verdict["weak"]:
         report.update(weak=True, why=SE.notes(verdict))
     out = limit_nya(fix_self_names(first_person(out, character.get("name") or ""), character))
@@ -940,7 +945,7 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
                     others=None, polish=True, scenes="auto", explain=False, brainrot=None, hook_style=None,
                     steps=True, facts_first=True, visual=True, game=True, extras=None, story=False, story_tools="",
                     kind="", drafts=4, log=print, report=None, source=None, sentences=False,
-                    source_idea=False):
+                    source_idea=False, idea="", idea_where=""):
     """report: a dict that gets "weak" + "why" when Story mode's script editor still isn't happy with the script, and "source" =
     the {"url", "title", "text"} it was written from (None: nothing was found, or a made-up kind).
     source: such a one to write from, in any kind of video (source.read); without it Wikipedia is asked (facts_first).
@@ -957,7 +962,9 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
     kind "method": the script picks its shape (method.py, report["shape"]); an old kind underneath decides the rest.
     sentences: the video has Big sentence text (captions "build") - a method video may then use a status tag.
     source_idea: the source is the idea's own page (or one the writer found), not one the user gave: a method story,
-    chat or fake-out isn't written from it (as a made-up kind: batch.page_of)."""
+    chat or fake-out isn't written from it (as a made-up kind: batch.page_of).
+    idea, idea_where: the idea it came from ("topic - angle") and its subreddit: a method story they make a mystery
+    (case_file.kind_of) is written by method.CASE_RULES, the idea's names taken out of extra."""
     if hook_style not in HOOK_STYLES:
         hook_style = pick_hook_style()
     if brainrot:
@@ -985,6 +992,11 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
             off = off | {"status"}         # (after the note above: never mentioned, only dropped)
         if report is not None:
             report["shape"] = shape
+        import case_file
+        if case_file.kind_of(title, idea, shape, "on_location", idea_where) == "mystery":    # part 6: told as a story
+            for part in sorted({idea, *str(idea or "").split(" - ")} - {""}, key=len, reverse=True):
+                extra = extra.replace(part, case_file.strip_names(part))          # the idea's own names never reach it
+            extra, tone = f"{method.CASE_RULES} {extra}", "quiet and eerie"
         import factcheck
         if source_idea and shape not in factcheck.METHOD_SHAPES:
             source = None

@@ -2,6 +2,7 @@
 chapter, "03 / 12", a progress line) drawn as ASS at render size like the captions, and the case number. Plain Python,
 no Blender. Everything here is only for an episode with a "case_file" key."""
 import json
+import re
 import threading
 from pathlib import Path
 
@@ -149,3 +150,125 @@ def next_no(path=None, folder=None):
         path.parent.mkdir(parents=True, exist_ok=True)
         S.write_json(path, {"last": no})
         return no
+
+
+# ---- sub-part B: which videos, their chapters, the names they lose ----
+
+# a mystery / horror word in the title or the idea's topic, or anywhere in an idea from a horror subreddit (tuned on
+# production's ideas, 2026-12-19: tests/test_case_file.PRODUCTION). WEAK words (a real disappearance, a science
+# mystery) count only with a horror subreddit
+MYSTERY_RX = re.compile(r"(?i)\b(?:haunt(?:ed|ing|s)?|ghosts?|creepy|creeps|horror|scary|spooky|cursed?|eerie|chilling|"
+                        r"unsettling|paranormal|supernatural|unexplained|strange (?:noises?|sounds?|knocks?|knocking)|"
+                        r"who keeps|something under|under (?:the |my )?bed)\b")
+WEAK_RX = re.compile(r"(?i)\b(?:vanish(?:ed|es|ing)?|disappear(?:ed|ing|s|ance)?|myster\w*)\b")
+CLAIM_RX = re.compile(r"(?i)^\s*(?:is|are|does|do|can|did|was|will|should)\b[^?]*\?\s*$|"
+                      r"\b(?:true or false|myth or fact|fact or myth|real or fake)\b")
+HORROR_SUBS = {"r/nosleep", "r/scarystories", "r/creepy", "r/glitch_in_the_matrix", "r/paranormal", "r/thetruthishere",
+               "r/shortscarystories", "r/creepypasta"}
+REAL_CASE_SUBS = {"r/unresolvedmysteries", "r/letsnotmeet"}           # real people, real crimes: never a Case File (Q7)
+# a real case: a year and a crime or a disappearance, or a death / disappearance / murder of someone
+REAL_CASE_RX = re.compile(r"(?i)(?=.*\b(?:1[5-9]\d\d|20\d\d)\b)(?=.*\b(?:vanish\w*|disappear\w*|missing|murder\w*|kill\w*|"
+                          r"kidnap\w*|remains)\b)|\b(?:death of|disappearance of|vanishing of|murder\w*|kill(?:ed|er))\b")
+# a title about a work or a band, not a story of ours; in the idea's text only the clear ones ("a series of knocks")
+MEDIA_RX = re.compile(r"(?i)\b(?:tv show|film|movie|series|episodes?|video game|novel|album|podcast|anime|manga|music video|"
+                      r"band)\b")
+MEDIA_IDEA_RX = re.compile(r"(?i)\b(?:tv show|music video)\b")
+# a sentence-case title naming someone or somewhere real ("The haunted Lizzie Borden house"): two capitalised words
+# after the first word (a Title Case title can't tell: llm_writer.title_case); dates are no names
+_PREP = r"(?!(?:Under|Over|Behind|Beneath|Inside|Outside|Below|Above|Beyond|Through|From|Into|With|Without)\b)"      # ("Voice from Under Bed")
+NAMED_RX = re.compile(rf"^\S+.*?\b{_PREP}[A-Z][a-z]+\s+{_PREP}[A-Z][a-z]+")
+CALENDAR_RX = re.compile(r"\b(?:(?:Christmas|New Year's|Halloween|Easter|Thanksgiving|Valentine's)(?:\s+(?:Eve|Day|Night|Morning))?|"
+                         r"(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day(?:\s+(?:Night|Morning|Evening|Afternoon))?|"
+                         r"January|February|March|April|May|June|July|August|September|October|November|December)\b")
+STORY_STAGINGS = ("on_location", "face_to_face")
+CHAPTERS = {"claim": ("THE CLAIM", "WHAT WE KNOW", "THE CATCH", "THE VERDICT"),
+            "mystery": ("THE STORY", "THE SIGNS", "THE TWIST", "THE END", "CASE OPEN")}
+VERDICT_RX = re.compile(r"(?i)\b(?:my verdict|so is it|verdict)\b")
+OPEN_RX = re.compile(r"(?:\?|\.\.\.|…)\W*$")                           # a mystery's last line that leaves it open
+
+
+def _said(rx, text, angle):
+    """Does rx find a word in text that isn't a name in the angle ("the last Silver Ghost": a car, no ghost)?"""
+    names = {m.group(1).lower() for m in re.finditer(r"(?<=[\w,] )([A-Z][a-z]+)", angle)}
+    return any(m.group(0).lower() not in names for m in rx.finditer(text))
+
+
+def _named(title):
+    """A sentence-case title that names someone or somewhere (NAMED_RX), calendar words left out."""
+    import llm_writer
+    return not llm_writer.title_case(title) and bool(NAMED_RX.search(CALENDAR_RX.sub("", title)))
+
+
+def kind_of(title, idea, shape, staging, where="", was=None):
+    """"mystery", "claim" or None (no Case File) for a method video. idea = the idea's text (topic - angle, "" = none),
+    where = its subreddit ("r/nosleep"); was = the kind it had (directed again: kept while shape and staging allow it)."""
+    title, idea, where = str(title or ""), str(idea or ""), str(where or "").strip().lower()
+    topic, _, angle = idea.partition(" - ")
+    if staging in ("desk", "together"):
+        return None
+    if shape == "explainer" and staging == "stage":
+        return "claim" if was == "claim" or CLAIM_RX.search(title) else None
+    if shape != "story" or staging not in STORY_STAGINGS or where in REAL_CASE_SUBS \
+            or any(REAL_CASE_RX.search(x) for x in (title, topic)) or MEDIA_RX.search(title) \
+            or MEDIA_IDEA_RX.search(idea) or _named(title):
+        return None
+    if was == "mystery":
+        return "mystery"
+    horror = where in HORROR_SUBS
+    if _said(MYSTERY_RX, f"{title} {topic}", angle) or horror and (_said(MYSTERY_RX, idea, angle)
+                                                                   or _said(WEAK_RX, f"{title} {idea}", angle)):
+        return "mystery"
+    return None
+
+
+def idea_text(idea):
+    """An idea's text as kind_of reads it: "topic - angle"."""
+    return " - ".join(x for x in (str(idea.get("topic") or ""), str(idea.get("angle") or "")) if x)
+
+
+def plan(kind, shots, cta=None):
+    """The episode's case_file for a kind_of kind: chapters one a spoken line, counted as the band counts them (_lines),
+    from fixed words (no spoilers), the ending, no number yet (given at the first full render)."""
+    import igreply
+    import sentence_text
+    ep = {"cta": cta} if cta else {}
+    line_of, count = _lines(ep, shots)
+    skip = set(igreply.keyword_shots({**ep, "shots": shots}))
+    texts = [""] * count
+    for k, s in enumerate(shots):
+        if k not in skip and count:
+            texts[line_of[k]] += " " + re.sub(r"\[[^\]]*\]", " ", str(s.get("line") or ""))
+    texts = [" ".join(t.split()) for t in texts]
+    turn = sentence_text.turn_line([{"text": t} for t in texts])
+    last = count - 1
+    if kind == "claim":
+        claim, known, catch, verdict = CHAPTERS["claim"]
+        v = next((i for i in range(last, 0, -1) if VERDICT_RX.search(texts[i])), None)
+        v = v if v is not None else next((i for i in range(last, 0, -1) if texts[i].endswith("?")), last)
+        c = next((i for i in range(1, v) if re.search(r"(?i)\bthe catch\b", texts[i])), turn if turn and turn < v else None)
+        chapters = [claim if i == 0 else verdict if i >= v else catch if c and i >= c else known for i in range(count)]
+        ending = "keyword" if cta else "signs"
+    else:
+        story, signs, twist, end, still = CHAPTERS["mystery"]
+        ending = "open" if cta or count and OPEN_RX.search(texts[last]) else "scare"
+        third = max(1, round(count / 3))
+        chapters = [(still if ending == "open" else end) if i == last and i else twist if turn and i >= turn
+                    else signs if i >= third else story for i in range(count)]
+    return {"kind": kind, "no": None, "chapters": chapters, "ending": ending, "signs": None}
+
+
+HONOURS = ("Mr", "Mrs", "Ms", "Miss", "Dr", "Sir", "Lady", "Uncle", "Aunt", "Auntie", "Grandpa", "Grandma")
+PLACE_NAMES = {"Camp": "the camp", "Lake": "the lake", "Mount": "the mountain", "Mt": "the mountain"}
+NOT_NAMES = {"what", "it", "that", "there", "here", "let", "he", "she", "who", "where", "when", "how", "why", "today",
+             "tonight", "everyone", "someone", "nobody", "one"}
+
+
+def strip_names(text):
+    """A mystery idea's own names out of its title or angle (the writer invents its own): quoted names, honorific + name
+    ("Mr. Pickles", gone; with 's: "the"), "Camp / Lake / Mount + Name" ("the camp"), possessives ("Ella's", "Primus'" -> "the").
+    Plain Title Case words stay ("Cave Exploration Horror")."""
+    t = re.sub(r"[\"“”][^\"“”]{1,40}[\"“”]", "", str(text or ""))
+    t = re.sub(rf"\b(?:{'|'.join(HONOURS)})\.?\s+[A-Z][\w-]*('s\b|')?", lambda m: "the" if m.group(1) else "", t)
+    t = re.sub(rf"\b({'|'.join(PLACE_NAMES)})\.?\s+[A-Z][\w-]*", lambda m: PLACE_NAMES[m.group(1)], t)
+    t = re.sub(r"\b([A-Z][a-z]+)(?:'s\b|'(?=\s))", lambda m: m.group(0) if m.group(1).lower() in NOT_NAMES else "the", t)
+    return " ".join(re.sub(r"\s+([,.;:!?])", r"\1", t).split())

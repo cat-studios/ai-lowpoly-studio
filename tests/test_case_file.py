@@ -437,6 +437,559 @@ class Numbers(unittest.TestCase):
             self.counter.unlink()
 
 
+# ---- B1: which videos are a Case File, and their chapters ----
+
+import method  # noqa: E402
+
+# Production's ideas (2026-12-19) that a horror / mystery word or a horror subreddit brings near a Case File: topic,
+# angle (the idea's own one-line summary, no post text), its subreddit (only horror and real-case ones), its old kind (a stand-in for the shape the method
+# would pick: SHAPE_OF) and what kind_of must say (STORY_TOO: what a story shape must still say). Written before MYSTERY_RX. Real cases (r/UnresolvedMysteries), a real
+# TV show, science and history are no Case File; nosleep / scarystories story prompts are.
+SHAPE_OF = {"mini_story": "story", "what_if": "story", "guess_what": "story", "pov": "story", "gadget_story": "story",
+            "conversation": "conversation"}          # every other kind: an explainer
+PRODUCTION = [
+    ("Nocturne Episodes", "Exploring the appeal of dark and suspenseful narratives.", "", "quick_facts", None),
+    ("Cave Exploration Horror", "What terrifying discovery could drive a lifelong spelunker to quit?", "r/nosleep", "mini_story", "mystery"),
+    ("Missing Person Returns", "Explore the unsettling implications of someone returning drastically changed.", "r/nosleep", "mini_story", "mystery"),
+    ("Estate Cleanout Note", "The mystery behind a cryptic note found during a house cleanout.", "r/nosleep", "mini_story", "mystery"),
+    ("Sleeping Wrong", "The unsettling feeling of waking up and questioning your reality.", "r/scarystories", "mini_story", "mystery"),
+    ("John Lennon & League of Legends", "Exploring the surprising connections between a music legend and a game character.", "", "mini_story", None),
+    ("Fiber Optic Cable Installation", "Demonstrate the correct way to install fiber optic cables to avoid damage.", "", "how_it_works", None),
+    ("Rolls-Royce Silver Ghost", "How did the last Silver Ghost change automotive design?", "", "how_it_works", None),
+    ("Creepy oil painting", "What secrets does this unsettling painting hide?", "r/creepy", "quick_facts", None),
+    ("Mysterious forest trail", "What's the story behind a trail that shouldn't exist?", "r/nosleep", "mini_story", "mystery"),
+    ("Demon King's misunderstanding", "What if a powerful character was just misunderstood?", "", "mini_story", None),
+    ("Forests and global heating", "How do tree rings reveal forest responses to climate change?", "", "how_it_works", None),
+    ("Self-Moving Lip Balm", "Could everyday objects spontaneously move on their own?", "r/Glitch_in_the_Matrix", "what_if", None),
+    ("Dog Teleportation", "Could a dog genuinely teleport, or is something else at play?", "r/Glitch_in_the_Matrix", "what_if", None),
+    ("Forbidden Shed Mystery", "What secrets lie hidden within a landlord's off-limits shed?", "r/nosleep", "mini_story", "mystery"),
+    ("Bra wearing and sagging", "Debunking myths about bra wearing and long-term effects.", "", "myth_or_fact", None),
+    ("Boombox Xbox Series X Cooling", "Demonstrating how a unique design prevents overheating.", "", "how_it_works", None),
+    ("Primus' Beaver Costumes", "The bizarre and unsettling story behind a band's music video.", "r/creepy", "quick_facts", None),
+    ("Biblical Star of Bethlehem", "Could astronomy explain the legendary Star of Bethlehem?", "", "myth_or_fact", None),
+    ("Open D&D World", "Explain the process of worldbuilding for a tabletop RPG campaign.", "", "how_it_works", None),
+    ("Vanishing Ring", "Explore the physics behind a sudden, inexplicable disappearance.", "r/Glitch_in_the_Matrix", "what_if", "mystery"),
+    ("Shadow libraries: how they work", "A simplified look at how these digital archives function.", "", "how_it_works", None),
+    ("Forgotten Mr. Pickles", "Explore the unsettling mystery of a forgotten, possibly supernatural, pet.", "r/nosleep", "mini_story", "mystery"),
+    ("Cast Iron Pizza", "Demonstrate the surprisingly simple method of making pizza in a cast iron skillet.", "", "how_it_works", None),
+    ("Unexplained Creepy Experiences", "Investigate a personal, unsettling experience that defies logical explanation.", "r/creepy", "mini_story", "mystery"),
+    ("Impossible Animals", "Visually demonstrate the challenges of combining animal features.", "", "quick_facts", None),
+    ("Creepy Appalachian Mountains", "Present common folklore and unexplained phenomena of the region.", "r/creepy", "mini_story", "mystery"),
+    ("Oscar Isaac's Frankenstein", "Discuss the legacy of Frankenstein and its recurring themes in modern art.", "", "quick_facts", None),
+    ("Shared childhood memory gaps", "What if your family history feels incomplete?", "r/Glitch_in_the_Matrix", "what_if", None),
+    ("Voice from Under Bed", "Explore the psychological phenomenon of auditory hallucinations and their potential causes", "r/scarystories", "deep_theory", None),
+    ("Vanishing Attic", "What if a room simply disappeared from reality?", "", "what_if", None),
+    ("Hitchhiking Adventure", "What dangers did hitchhikers face?", "r/scarystories", "mini_story", None),
+    ("Gentoo Installation", "Humorously depict the chaotic experience of setting up a complex operating system.", "", "mini_story", None),
+    ("Reappearing sticker", "Explore a strange, unexplained glitch in reality.", "r/Glitch_in_the_Matrix", "quick_facts", None),
+    ("Camp Nocturne story", "A chilling first-person account of a summer camp experience.", "r/nosleep", "mini_story", "mystery"),
+    ("A horror TV show from the nineties", "Recalling a bizarre reality show with a spooky twist.", "", "mini_story", None),
+    ("Strange radio signal from star", "Exploring the possibility of an alien world and the mystery of the signal.", "", "quick_facts", None),
+    ("Project Blue Book UFOs", "How the US government investigated UFOs.", "", "how_it_works", None),
+    ("Creepy Screw Sculptures", "What inspires unsettling artistic creations?", "r/creepy", "quick_facts", None),
+    ("High School Friendships", "What qualities define a true friend?", "r/scarystories", "mini_story", None),
+    ("Mysterious radio station", "What happens when a soothing radio broadcast starts playing on a seemingly random frequency?", "r/nosleep", "mini_story", "mystery"),
+    ("Chicken and broccoli stir fry", "A simple cooking demonstration with a focus on the delicious sauce.", "", "quick_facts", None),
+    ("Haunting Meow", "A short, unsettling story about a persistent, inexplicable sound.", "r/scarystories", "mini_story", "mystery"),
+    ("Adirondack Mural", "Uncover the story behind a unique mural created in a U.S. government work camp.", "", "quick_facts", None),
+    ("Roof crisis", "The unexpected kindness during a moment of despair.", "r/nosleep", "mini_story", None),
+    ("Creepy path", "What's at the end of that unsettling trail?", "r/creepy", "mini_story", "mystery"),
+    ("Missing Ranger", "A mysterious encounter in the woods reveals a hidden secret.", "r/nosleep", "mini_story", "mystery"),
+    ("Crucifixion darkness", "Could the darkness at Jesus' crucifixion have been a solar eclipse?", "", "myth_or_fact", None),
+    ("Village that locks its doors", "What if your Minecraft world was real?", "r/scarystories", "what_if", None),
+    ("Unexplored Earth's depths", "Present intriguing mysteries hidden beneath our feet.", "", "quick_facts", None),
+    ("Vitamin supplements", "Debunk common myths about the effectiveness of vitamin pills.", "", "myth_or_fact", None),
+    ("Skeletal Remains Mystery", "Investigate the puzzling case of a man found with surgical history.", "r/UnresolvedMysteries", "mini_story", None),
+    ("Office Christmas Party", "A spooky mystery unfolds at a corporate holiday event.", "r/nosleep", "mini_story", "mystery"),
+    ("AI brain implants", "What if you couldn't disconnect from an AI brain implant?", "r/nosleep", "what_if", None),
+    ("The fountain game", "A darkly humorous exploration of repetitive actions and observation.", "", "mini_story", None),
+    ("Match of the Century", "Recount the historical significance of a legendary rugby game.", "", "quick_facts", None),
+    ("Spider Strength Dynamics", "Debunk the myth about spider strength in a humorous way.", "", "myth_or_fact", None),
+    ("The Red Scarf Rule", "Why wearing red makes her look angry instead of cute.", "", "myth_or_fact", None),
+    ("The D-D Fuel Mix-Up", "She demonstrates the right fuel mix.", "", "how_it_works", None),
+    ("The Coolant Leak Mystery", "A catgirl investigates why her house always smells like burnt metal.", "", "mini_story", None),
+    ("space mysteries", "how exactly does the human body survive getting hit by invisible waves from space?", "", "how_it_works", None),
+    ("Hellsing Versions", "does reading the manga actually matter more than watching the anime?", "", "conversation", None),
+    ("The Moving Chair", "A spooky mystery about an invisible guest who only rearranges furniture.", "r/scarystories", "guess_what", "mystery"),
+    ("Chased from Milwaukee", "What if a local chase became the most legendary event in town?", "", "quick_facts", None),
+    ("the stealth jet", "how a plane can fly silently and disappear from radar instantly", "", "mini_story", None),
+    ("The Electric Dolphin", "A spooky tale of a patient who felt like he was made of static electricity.", "r/scarystories", "mini_story", "mystery"),
+    ("Spooky Silence", "Exploring the unnerving physics of a room where sound disappears.", "r/scarystories", "what_if", "mystery"),
+    ("The Rental Car Radio", "A spooky dialogue between a driver and his mysterious radio static.", "r/nosleep", "conversation", None),
+    ("Construction Workers", "The strange physics and psychology of building things from scratch.", "", "how_it_works", None),
+    ("Cookie Cake", "the weird science of baking a giant cookie cake", "", "gadget_story", None),
+    ("Mystery Virus", "why your nose runs when you least expect it", "", "quick_facts", None),
+    ("Cow Dating Horse", "A weird love story between two very different species.", "", "mini_story", None),
+    ("gotham chess bot", "is the new chess bot actually terrifying?", "", "deep_theory", None),
+    ("the carina nebula", "why webb sees heavyweight stars as misty ghosts", "", "how_it_works", None),
+    ("minecraft", "a creeper sent to test your patience", "", "pov", None),
+]
+# the AI may tell anything as a story: these stay out then too (and real cases, with or without a year)
+STORY_TOO = [("Rolls-Royce Silver Ghost", "How did the last Silver Ghost change automotive design?", ""),
+             ("Mystery Virus", "why your nose runs when you least expect it", ""),
+             ("space mysteries", "how exactly does the human body survive getting hit by invisible waves from space?", ""),
+             ("Primus' Beaver Costumes", "The bizarre and unsettling story behind a band's music video.", "r/creepy"),
+             ("The Disappearance of the Sodder Children", "", ""), ("The Dyatlov Pass mystery", "", ""),
+             ("The vanishing of Flight 19", "", ""), ("The haunted Lizzie Borden house", "", ""),
+             ("Amelia Earhart's disappearance", "", ""), ("The death of the lighthouse keeper", "eerie", "r/nosleep")]
+# part 4's ten topics, as the method should stage them (spec): none is a mystery, the bra question is a claim
+TEN = [("The first moons found outside our solar system", "explainer", "desk", None),
+       ("New euro banknotes", "explainer", "desk", None),
+       ("Does skipping the bra change your chest?", "explainer", "stage", "claim"),
+       ("Why is the Roman telescope called that?", "explainer", "stage", None),
+       ("How a phone chip works like a laptop's", "explainer", "stage", None),
+       ("Someone keeps moving my chair", "story", "on_location", None),
+       ("How the first underground train worked", "explainer", "on_location", None),
+       ("A room so quiet it scares you", "story", "on_location", None),
+       ("What is a tsundere?", "explainer", "together", None),
+       ("A bird killed my controller", "fakeout", "face_to_face", None)]
+
+
+def kind_for(topic, angle, where, kind):
+    shape = SHAPE_OF.get(kind, "explainer")
+    staging = "stage" if shape == "explainer" else "on_location"
+    return case_file.kind_of(topic, f"{topic} - {angle}", shape, staging, where)
+
+
+class Choosing(unittest.TestCase):
+    def test_production_ideas(self):
+        got = [(t, kind_for(t, a, w, k)) for t, a, w, k, _ in PRODUCTION]
+        self.assertEqual(got, [(t, want) for t, *_, want in PRODUCTION])
+
+    def test_story_shape_false_mysteries_and_real_cases(self):
+        for t, angle, where in STORY_TOO:
+            for staging in ("on_location", "face_to_face"):
+                self.assertIsNone(case_file.kind_of(t, f"{t} - {angle}" if angle else t, "story", staging, where), t)
+
+    def test_disappearances_only_from_a_horror_subreddit(self):
+        self.assertIsNone(case_file.kind_of("The vanishing hiker", "", "story", "on_location"))
+        self.assertIsNone(case_file.kind_of("A mystery at sea", "", "story", "on_location"))
+        self.assertEqual(case_file.kind_of("The vanishing hiker", "", "story", "on_location", "r/nosleep"), "mystery")
+        self.assertEqual(case_file.kind_of("The vanishing hiker", "", "story", "on_location", was="mystery"), "mystery")
+
+    def test_title_case_titles_are_no_names(self):
+        for t in ("The Haunting of the Old Mill", "The Ghost in the Attic Window", "Who Keeps Knocking at the Door?",
+                  "Something Under the Bed Moves"):
+            self.assertEqual(case_file.kind_of(t, "", "story", "on_location"), "mystery", t)
+        self.assertEqual(case_file.kind_of("Voice from Under Bed", "Voice from Under Bed - Explore the psychological "
+                                           "phenomenon of auditory hallucinations", "story", "on_location",
+                                           "r/scarystories"), "mystery")
+        self.assertEqual(case_file.kind_of("The Haunted Lizzie Borden House", "", "story", "on_location"), "mystery")  # (the cost)
+        self.assertIsNone(case_file.kind_of("The haunted Lizzie Borden house", "", "story", "on_location"))
+
+    def test_dates_are_no_names(self):
+        for t in ("I heard eerie knocking on Christmas Eve", "The ghost that comes every Friday Night",
+                  "A creepy call in late October"):
+            self.assertEqual(case_file.kind_of(t, "", "story", "on_location"), "mystery", t)
+
+    def test_media_words_in_the_idea_only_when_clear(self):
+        for angle in ("An eerie series of knocks at 3am", "a creepy band of light under the door"):
+            self.assertEqual(case_file.kind_of("The knocking", f"The knocking - {angle}", "story", "on_location",
+                                               "r/nosleep"), "mystery", angle)
+        self.assertIsNone(case_file.kind_of("The knocking", "The knocking - an eerie tv show", "story", "on_location",
+                                            "r/nosleep"))
+        self.assertIsNone(case_file.kind_of("The creepy band", "", "story", "on_location"))
+
+    def test_the_idea_topic_counts_like_the_title(self):
+        """batch.py asks with the topic as title, the writer with the real title: both see the topic."""
+        idea = "Haunting Meow - A short story about a persistent sound."
+        self.assertEqual(case_file.kind_of("Haunting Meow", idea, "story", "on_location"), "mystery")
+        self.assertEqual(case_file.kind_of("What is that sound at 3 am?", idea, "story", "on_location"), "mystery")
+        self.assertIsNone(case_file.kind_of("What is that sound at 3 am?", "Cats - a sound", "story", "on_location"))
+
+    def test_the_ten_topics(self):
+        for title, shape, staging, want in TEN:
+            self.assertEqual(case_file.kind_of(title, "", shape, staging), want, title)
+
+    def test_claims(self):
+        for t in ("Is coffee bad for cats?", "Can cats see in the dark?", "True or false: cats hate water",
+                  "Myth or fact: goldfish forget", "Do onions make you cry for real?"):
+            self.assertEqual(case_file.kind_of(t, "", "explainer", "stage"), "claim", t)
+            self.assertIsNone(case_file.kind_of(t, "", "explainer", "on_location"), t)     # only on the Stage
+            self.assertIsNone(case_file.kind_of(t, "", "story", "stage"), t)               # only an explainer
+        for t in ("Why is the sky blue?", "How do cats purr", "Is it true", "Coffee is bad?"):
+            self.assertIsNone(case_file.kind_of(t, "", "explainer", "stage"), t)
+
+    def test_mysteries(self):
+        for t in ("The haunted bakery", "Who keeps knocking at 3 am?", "Something under my bed", "A strange noise in the attic"):
+            self.assertEqual(case_file.kind_of(t, "", "story", "on_location"), "mystery", t)
+            self.assertEqual(case_file.kind_of(t, "", "story", "face_to_face"), "mystery", t)
+            for shape in ("fakeout", "list", "conversation", "explainer"):
+                self.assertIsNone(case_file.kind_of(t, "", shape, "on_location"), (t, shape))
+            self.assertIsNone(case_file.kind_of(t, "", "story", "stage"), t)
+
+    def test_a_horror_subreddit_alone_is_not_enough(self):
+        self.assertIsNone(case_file.kind_of("Roof crisis", "Roof crisis - kindness in despair", "story", "on_location", "r/nosleep"))
+        self.assertEqual(case_file.kind_of("Roof crisis", "Roof crisis - an eerie stranger", "story", "on_location", "r/nosleep"),
+                         "mystery")
+        self.assertIsNone(case_file.kind_of("Roof crisis", "Roof crisis - an eerie stranger", "story", "on_location", ""))
+
+    def test_real_cases_never(self):
+        for where in ("r/UnresolvedMysteries", "r/LetsNotMeet", "r/unresolvedmysteries"):
+            self.assertIsNone(case_file.kind_of("The haunted cabin", "creepy", "story", "on_location", where), where)
+        for t in ("The hikers who vanished in 1959", "The 1987 lake murders mystery", "Who killed them in 2003? A mystery"):
+            self.assertIsNone(case_file.kind_of(t, "", "story", "on_location"), t)
+
+    def test_never_at_the_desk_or_together(self):
+        for staging in ("desk", "together"):
+            self.assertIsNone(case_file.kind_of("The haunted bakery", "", "story", staging))
+            self.assertIsNone(case_file.kind_of("Is coffee bad for cats?", "", "explainer", staging))
+
+    def test_kept_when_directed_again(self):
+        # the idea that made it a mystery is gone in a later session: the saved kind stays while shape and staging allow it
+        self.assertEqual(case_file.kind_of("The note in the drawer", "", "story", "on_location", was="mystery"), "mystery")
+        self.assertIsNone(case_file.kind_of("The note in the drawer", "", "story", "stage", was="mystery"))
+        self.assertIsNone(case_file.kind_of("The note in the drawer", "", "explainer", "stage", was="mystery"))
+        self.assertIsNone(case_file.kind_of("The note in the drawer", "", "story", "on_location", was="claim"))
+
+
+CLAIM_LINES = ["Does skipping the bra change your chest?", "People say it makes things sag.", "Some say it is healthier.",
+               "Doctors looked at this in small studies.", "But the studies were tiny and short.",
+               "Skin and age matter much more.", "Gravity wins either way.", "My verdict: it changes nothing.",
+               "So what do you think, yes or no?"]
+MYSTERY_LINES = ["They say the old mill still hums at night.", "A girl named Wren went there alone.",
+                 "The door was open and the lights were on.", "She heard knocking in the walls.",
+                 "Then the knocking followed her home.", "It came from under her floor each night.",
+                 "But the knocking was coming from inside her own room.", "She moved away the next day.",
+                 "The new owners hear it too.", "And they say it is still knocking..."]
+
+
+def shots_of(lines, cta_line=None):
+    shots = [{"line": ln, "camera": "waist"} for ln in lines]
+    if cta_line:
+        shots.append({"line": cta_line})
+    return shots
+
+
+class Chapters(unittest.TestCase):
+    def test_a_nine_line_claim(self):
+        cf = case_file.plan("claim", shots_of(CLAIM_LINES), {})
+        self.assertEqual(cf["chapters"], ["THE CLAIM"] + ["WHAT WE KNOW"] * 3 + ["THE CATCH"] * 3 + ["THE VERDICT"] * 2)
+        self.assertEqual((cf["kind"], cf["no"], cf["ending"]), ("claim", None, "signs"))
+
+    def test_a_ten_line_mystery(self):
+        cf = case_file.plan("mystery", shots_of(MYSTERY_LINES), {})
+        self.assertEqual(cf["chapters"], ["THE STORY"] * 3 + ["THE SIGNS"] * 3 + ["THE TWIST"] * 3 + ["CASE OPEN"])
+        self.assertEqual((cf["kind"], cf["ending"], cf["signs"]), ("mystery", "open", None))
+        last = MYSTERY_LINES[:-1] + ["She never went back."]
+        cf = case_file.plan("mystery", shots_of(last), {})
+        self.assertEqual((cf["chapters"][-1], cf["ending"]), ("THE END", "scare"))
+
+    def test_counted_as_the_band_counts(self):
+        """A beat group is one line, the keyword line isn't one: chapters[i] is the band's line i."""
+        shots = shots_of(CLAIM_LINES, "Comment GRAVITY and I'll send you the facts!")
+        shots[1:2] = [{"line": "People say it", "beat_group": 7}, {"line": "makes things sag.", "beat_group": 7}]
+        cta = {"word": "GRAVITY"}
+        cf = case_file.plan("claim", shots, cta)
+        line_of, count = case_file._lines({"cta": cta}, shots)
+        self.assertEqual(len(cf["chapters"]), count)
+        self.assertEqual(count, 9)
+        self.assertEqual(cf["chapters"][line_of[2]], "WHAT WE KNOW")
+        self.assertEqual(cf["chapters"][-1], "THE VERDICT")
+        self.assertEqual(cf["ending"], "keyword")
+        self.assertEqual(case_file.plan("mystery", shots_of(MYSTERY_LINES[:-1] + ["She never went back."],
+                                                            "Comment MILL for more!"), {"word": "MILL"})["ending"], "open")
+
+    def test_chapters_are_generic(self):
+        """Fixed words, so the band shows nothing of the ending from the start: no word of the last two lines that isn't
+        one of the kind's own chapter words."""
+        for kind, lines in (("claim", CLAIM_LINES), ("mystery", MYSTERY_LINES)):
+            cf = case_file.plan(kind, shots_of(lines), {})
+            self.assertTrue(set(cf["chapters"]) <= set(case_file.CHAPTERS[kind]), kind)
+            ending = set(re.findall(r"[a-z]+", " ".join(lines[-2:]).lower())) - {"the", "what", "we", "end", "verdict",
+                                                                                   "case", "open"}
+            words = set(re.findall(r"[a-z]+", " ".join(cf["chapters"]).lower()))
+            self.assertFalse(words & ending, kind)
+
+    def test_short_ones(self):
+        self.assertEqual(case_file.plan("claim", shots_of(["Is it true?"]), {})["chapters"], ["THE CLAIM"])
+        self.assertEqual(case_file.plan("mystery", shots_of(["They say it hums.", "It still does."]), {})["chapters"],
+                         ["THE STORY", "THE END"])
+        self.assertEqual(case_file.plan("mystery", [], {})["chapters"], [])
+
+
+def direct(script, title, staging, shape="story", **b):
+    """make_web.direct_script for a method video with the idea it came from (b: idea, idea_where, cta, case_file)."""
+    import make_web
+    import test_method_direct as TM
+    req = {"script": script, "set": "auto", "title": title, "template": "method", "shape": shape, "cast": {}, **b}
+    with mock.patch("llm.chat_json", TM.fake_ai(jobs=["her"] * 12, picks={})), \
+            mock.patch.object(method, "last_staging", return_value=""), \
+            mock.patch.object(make_web.S, "load_character", return_value={"name": "Mika"}), \
+            mock.patch.object(method, "pick_staging", return_value=staging), mock.patch("builtins.print"):
+        return make_web.direct_script(req, "reuse", True)[:2]
+
+
+class Finish(unittest.TestCase):
+    # make_web.direct_script of method videos that aren't a Case File, taken before part 6 B (0bd05a3)
+    SNAPSHOT = {"stage|story|My lazy cat": "7d42c7243865106b",
+                "stage|story|Why is the night so dark?": "7d42c7243865106b",
+                "stage|explainer|How my cat sleeps 16 hours": "464692f497d7294c",
+                "on_location|story|My lazy cat": "c53c6451861c9346",
+                "on_location|explainer|Does my cat sleep 16 hours?": "2d7f7f57fd4cb9bd",
+                "on_location|story|Why is the night so dark?": "538c5c3106e480bb",
+                "on_location|explainer|How my cat sleeps 16 hours": "2d7f7f57fd4cb9bd",
+                "face_to_face|story|My lazy cat": "188a76ee8291bb12",
+                "face_to_face|explainer|Does my cat sleep 16 hours?": "53b293031cc12c83",
+                "face_to_face|story|Why is the night so dark?": "188a76ee8291bb12",
+                "together|story|My lazy cat": "a279db11de485006",
+                "together|explainer|Does my cat sleep 16 hours?": "2c107a45fc0d283f",
+                "desk|story|My lazy cat": "d15fc160c1225f4c",
+                "desk|explainer|Does my cat sleep 16 hours?": "6fac1339183c2c7f"}
+
+    def test_no_case_file_unchanged(self):
+        import test_method_direct as TM
+        for key, want in self.SNAPSHOT.items():
+            st, shape, title = key.split("|")
+            res, pace = TM.run(staging=st, shape=shape, title=title)
+            self.assertNotIn("case_file", res)
+            got = hashlib.sha256(json.dumps([res, pace], sort_keys=True, default=str).encode()).hexdigest()[:16]
+            self.assertEqual(got, want, key)
+
+    def test_a_claim_on_the_stage(self):
+        res, _ = direct("\n".join(CLAIM_LINES), "Does skipping the bra change your chest?", "stage", "explainer")
+        self.assertEqual(res["case_file"]["kind"], "claim")
+        self.assertEqual(res["case_file"]["chapters"][0], "THE CLAIM")
+        self.assertNotEqual(res.get("captions"), {"style": "phrase"})       # a claim keeps its look
+
+    def test_the_idea_and_its_subreddit_reach_directing(self):
+        script = "\n".join(MYSTERY_LINES[:6])
+        res, _ = direct(script, "The old mill", "on_location", idea="The old mill - an eerie hum at night",
+                        idea_where="r/nosleep")
+        self.assertEqual(res["case_file"]["kind"], "mystery")
+        res, _ = direct(script, "The old mill", "on_location", idea="The old mill - an eerie hum at night",
+                        idea_where="r/LetsNotMeet")
+        self.assertNotIn("case_file", res)
+        res, _ = direct(script, "The old mill", "on_location")
+        self.assertNotIn("case_file", res)
+        res, _ = direct(script, "The old mill", "on_location", case_file={"kind": "mystery", "no": 4})   # directed again
+        self.assertEqual(res["case_file"]["kind"], "mystery")
+
+    def test_desk_and_together_never(self):
+        for st in ("desk", "together"):
+            res, _ = direct("\n".join(CLAIM_LINES), "Does skipping the bra change your chest?", st, "explainer")
+            self.assertNotIn("case_file", res, st)
+            res, _ = direct("\n".join(MYSTERY_LINES), "The haunted mill", st)
+            self.assertNotIn("case_file", res, st)
+
+    def test_keyword_line_not_a_chapter(self):
+        script = "\n".join(CLAIM_LINES + ["Comment GRAVITY and I'll send you the facts!"])
+        res, _ = direct(script, "Does skipping the bra change your chest?", "stage", "explainer", cta={"word": "GRAVITY"})
+        self.assertEqual(len(res["case_file"]["chapters"]), 9)
+        self.assertEqual(res["case_file"]["ending"], "keyword")
+
+
+class Copied(unittest.TestCase):
+    """case_file goes wherever desk_news goes; directing again keeps the number."""
+    def test_text_only_and_copied(self):
+        self.assertIn("case_file", R.PICTURE_SKIP)
+        js = (ROOT / "web" / "js" / "create.js").read_text(encoding="utf-8")
+        self.assertRegex(js, r'"desk_news", "case_file"\]')
+        self.assertIn("case_file.no", js.replace("case_file?.no", "case_file.no"))
+        src = (ROOT / "pipeline" / "batch.py").read_text(encoding="utf-8")
+        self.assertIn('"desk_news", "case_file")', src)
+
+
+# ---- B2: mysteries are told as stories, with our own names, quiet and dark ----
+
+class StripNames(unittest.TestCase):
+    def test_strip_names(self):
+        cases = {
+            "Forgotten Mr. Pickles": "Forgotten",
+            'The "Red Room" on the third floor': "The on the third floor",
+            "Camp Nocturne story": "the camp story",
+            "A night at Lake Wobegone": "A night at the lake",
+            "Ghosts of Mount Hollow": "Ghosts of the mountain",
+            "Ella's diary was still warm": "the diary was still warm",
+            "Primus' Beaver Costumes": "the Beaver Costumes",
+            "Explore the unsettling mystery of Dr. Hale's clinic": "Explore the unsettling mystery of the clinic",
+            "Cave Exploration Horror": "Cave Exploration Horror",            # plain Title Case words stay
+            "Mysterious forest trail": "Mysterious forest trail",
+            "What's the story behind a trail that shouldn't exist?": "What's the story behind a trail that shouldn't exist?",
+        }
+        for text, want in cases.items():
+            self.assertEqual(case_file.strip_names(text), want, text)
+
+
+def write_mystery(title, idea="", where="", shape="story", tone="funny"):
+    import test_method_writer as TW
+    return TW.write(title, shape, idea=idea, idea_where=where, tone=tone)
+
+
+class Writer(unittest.TestCase):
+    IDEA = "Forgotten Mr. Pickles - Explore the unsettling mystery of a forgotten, possibly supernatural, pet."
+
+    def test_a_mystery_gets_the_rules_and_never_the_names(self):
+        out, sent, report = write_mystery("Something under the stairs",
+                                          f"{self.IDEA}", "r/nosleep")
+        said = "\n".join(s + u for s, u in sent)
+        self.assertIn(method.CASE_RULES, said)
+        self.assertNotIn("Pickles", said)
+        self.assertNotIn("Tone: funny", said)
+        self.assertIn("Tone: quiet and eerie", said)
+
+    def test_the_angle_in_the_notes_loses_its_names(self):
+        import templates
+        import test_method_writer as TW
+        with mock.patch.dict(templates.TEMPLATES["method"], {"script": f"The video's angle: {self.IDEA}. She hates spiders."}):
+            out, sent, report = TW.write("Something under the stairs", "story", idea=self.IDEA, idea_where="r/nosleep")
+        said = "\n".join(s + u for s, u in sent)
+        self.assertNotIn("Pickles", said)
+        self.assertIn("She hates spiders.", said)              # your own note stays
+
+    def test_not_a_mystery_no_rules(self):
+        for title, shape, idea, where in (("Something under the stairs", "fakeout", self.IDEA, "r/nosleep"),
+                                          ("My lazy cat", "story", "", ""),
+                                          ("A cosy bakery", "story", "A cosy bakery - warm bread", "r/nosleep")):
+            out, sent, report = write_mystery(title, idea, where, shape)
+            self.assertNotIn(method.CASE_RULES, "\n".join(s + u for s, u in sent), title)
+
+    def test_writer_unchanged_without_a_mystery(self):
+        import test_method_writer as TW
+        # generate_script's prompts and lines, taken before part 6 B (0bd05a3)
+        want = {"My lazy cat": ("story", "b7c76a6538c41f52"),
+                "A room so quiet it scares you": ("story", "8309dfdb61f57125"),
+                "Is coffee bad for cats?": ("explainer", "a03c6c72c5b2b807"),
+                "The haunted bakery": ("fakeout", "fdab1601ce7d2a76")}
+        for title, (shape, h) in want.items():
+            out, sent, _ = TW.write(title, shape)
+            self.assertEqual(hashlib.sha256(json.dumps([out, sent], sort_keys=True).encode()).hexdigest()[:16], h, title)
+
+
+class Editor(unittest.TestCase):
+    def test_an_open_ending_counts_for_a_mystery(self):
+        import story_editor as SE
+        sent = []
+
+        def chat_json(url, model, system, user, *a, **k):
+            sent.append((system, user))
+            return {"problem": "a hum", "worse": "it follows", "turn": "it's inside", "ending": "none",
+                    "about": "a hum", "lines": [1, 1, 1], "objects": []}
+        with mock.patch.object(SE.llm, "chat_json", chat_json), mock.patch.object(SE, "in_library", return_value=""), \
+                mock.patch("builtins.print"):
+            SE.plan("u", "m", "The old mill", method.CASE_RULES + " more")
+            v = SE.read("u", "m", "The old mill", ["a", "b", "c"], open_end=True)
+            SE.plan("u", "m", "The old mill", "a plain note")
+            plain = SE.read("u", "m", "The old mill", ["a", "b", "c"])
+        self.assertIn(SE.OPEN_END, sent[0][0])
+        self.assertIn(SE.OPEN_END, sent[1][0] + sent[1][1])
+        self.assertNotIn("ending", v["lost"])
+        self.assertNotIn(SE.OPEN_END, sent[2][0] + sent[3][0] + sent[3][1])
+        self.assertIn("ending", plain["lost"])
+        self.assertIn(SE.OPEN_END, method.CASE_RULES)
+
+
+class QuietAndDark(unittest.TestCase):
+    def test_a_mystery_on_location(self):
+        script = "\n".join(MYSTERY_LINES[:5] + ["[happy, emote: heart] But the hum was inside the walls.",
+                                                "And they say it hums still..."])
+        res, pace = direct(script, "The haunted mill", "on_location")
+        self.assertEqual(res["case_file"]["kind"], "mystery")
+        self.assertEqual(res["captions"], {"style": "phrase"})
+        self.assertFalse(any(s.get("emote") for s in res["shots"]))
+        import catalog
+        sets = catalog.all_sets()
+        for s in res["shots"]:
+            dark = "lamp" if sets.get(s.get("set") or res["set"], {}).get("indoor") else "night"
+            self.assertEqual(s.get("light"), dark, s.get("line"))     # the twist too: no sunset
+        self.assertTrue(pace.get("calm"))
+        self.assertEqual(pace["line_voice"], method.CALM_VOICE)
+
+    def test_an_indoor_place_is_lamp_lit(self):
+        import catalog
+        indoor = next(sid for sid, s in catalog.all_sets().items() if s.get("indoor") and s.get("kind") == "ready")
+        script = "\n".join(f"[@ {indoor}] " + ln if i == 0 else ln for i, ln in enumerate(MYSTERY_LINES[:4]))
+        with mock.patch("direct_places.match_set", return_value=indoor):
+            res, _ = direct(script, "The haunted mill", "on_location")
+        self.assertEqual(res["set"], indoor)
+        self.assertEqual({s.get("light") for s in res["shots"]}, {"lamp"})
+
+    def test_a_light_the_script_asks_for_carries_on_in_its_place(self):
+        shots = [{"line": "a"}, {"line": "b", "light": "sunset"}, {"line": "c"}, {"line": "d", "set": "cafe"}, {"line": "e"}]
+        with mock.patch("catalog.all_sets", return_value={"park": {"indoor": False}, "cafe": {"indoor": True}}):
+            method.dark(shots, "park")
+        self.assertEqual([s["light"] for s in shots], ["night", "sunset", "sunset", "lamp", "night"])
+
+    def test_a_claim_keeps_its_light_and_extras(self):
+        res, pace = direct("\n".join(CLAIM_LINES), "Does skipping the bra change your chest?", "stage", "explainer")
+        self.assertFalse(pace.get("calm"))
+        self.assertFalse(any(s.get("light") == "night" for s in res["shots"]))
+
+    def test_no_stickers_for_the_method(self):
+        import templates
+        self.assertNotIn("method", templates.EXTRAS)
+
+    def test_calm_voice_for_every_mystery(self):
+        self.assertEqual(method.direct_kwargs("on_location", "The old mill", mystery=True)["line_voice"], method.CALM_VOICE)
+        self.assertEqual(method.direct_kwargs("on_location", "The old mill", mystery=True)["weather"], ["rain"])
+        self.assertNotIn("weather", method.direct_kwargs("face_to_face", "The old mill", mystery=True))
+
+
+class Batch(unittest.TestCase):
+    def run_batch(self, idea, d_extra=None, brainrot=False):
+        import autopick
+        import batch
+        calls = []
+
+        def fake_call(base, verb, path, body=None, timeout=0):
+            calls.append((verb, path, body))
+            if path == "/api/ai/script":
+                return {"script": "They say the mill hums.\nIt still does...", "set": "auto", "shape": "story"}
+            if path == "/api/autodirect":
+                return {"set": "r_lab", "start": "front", "shots": [{"line": "They say the mill hums."}],
+                        "shape": "story", "staging": "on_location", "staging_scores": {}, "drift": True, **(d_extra or {})}
+            return {"id": "job1"}
+        themes = []
+
+        def titles(url, model, char, theme, *a, **k):
+            themes.append(theme)
+            return ["The thing in the old mill"]
+        with tempfile.TemporaryDirectory() as tmp:
+            spec = Path(tmp) / "spec.json"
+            spec.write_text(json.dumps({"base": "http://x", "ideas": [idea], "best": 1, "brainrot": brainrot}),
+                            encoding="utf-8")
+            with mock.patch.object(batch, "call", fake_call), mock.patch.object(batch, "report", lambda *a: None), \
+                    mock.patch.object(batch, "choose", lambda written, *a, **k: written), \
+                    mock.patch.object(batch.FC, "applies", return_value=False), \
+                    mock.patch.object(batch.llm, "title_tells", return_value=False), \
+                    mock.patch.object(batch.llm, "generate_titles", titles), \
+                    mock.patch.object(batch, "title_fits", return_value=True), \
+                    mock.patch.object(autopick, "wants_sentences", return_value=False), mock.patch("builtins.print"):
+                batch.main(spec)
+        get = lambda p: next(c[2] for c in calls if c[1] == p)            # noqa: E731
+        return get("/api/ai/script"), get("/api/autodirect"), next(c[2] for c in calls if c[0] == "PUT"), themes
+
+    IDEA = {"id": "a", "topic": "Forgotten Mr. Pickles", "angle": "The unsettling mystery of Mr. Pickles' old cage.",
+            "template": "method", "source": "reddit", "where": "r/nosleep"}
+
+    def test_a_mystery_idea(self):
+        cf = {"kind": "mystery", "no": None, "chapters": ["THE STORY"], "ending": "open", "signs": None}
+        write, direct_req, ep, themes = self.run_batch(self.IDEA, {"case_file": cf, "captions": {"style": "phrase"}}, True)
+        self.assertTrue(themes and not any("Pickles" in t for t in themes))          # the title never has the names
+        self.assertNotIn("Pickles", write["title"])
+        self.assertEqual((write["idea_where"], direct_req["idea_where"]), ("r/nosleep", "r/nosleep"))
+        self.assertIn("Forgotten", direct_req["idea"])
+        self.assertEqual(ep["case_file"], cf)
+        self.assertNotIn("brainrot", ep)                                             # quiet: no brain rot
+        self.assertEqual(ep["captions"]["style"], "phrase")
+
+    def test_any_other_idea_as_before(self):
+        idea = {**self.IDEA, "topic": "Mr. Pickles bakes bread", "angle": "A cosy baking day.", "where": ""}
+        write, direct_req, ep, themes = self.run_batch(idea, brainrot=True)
+        self.assertTrue(any("Pickles" in t for t in themes))
+        self.assertNotIn("case_file", ep)
+        self.assertTrue(ep["brainrot"])
+
+    def test_the_ideas_where_reaches_the_batch(self):
+        import weekly
+        src = (ROOT / "web" / "make_web.py").read_text(encoding="utf-8")
+        self.assertIn('"template", "titles", "source", "url", "where")', src)
+        self.assertIn('"where"', (ROOT / "pipeline" / "weekly.py").read_text(encoding="utf-8").split("def ")[0]
+                      + "".join(l for l in (ROOT / "pipeline" / "weekly.py").read_text(encoding="utf-8").splitlines()
+                                if '"titles", "trend"' in l))
+        self.assertTrue(weekly)
+
+
 if __name__ == "__main__":
     if sys.argv[1:] == ["snap"]:
         print(json.dumps(all_hashes()))

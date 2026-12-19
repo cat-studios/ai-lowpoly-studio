@@ -84,7 +84,7 @@ const SP_PLACES = { auto: "Let the AI decide", stay: "One place", move: "A littl
 function scriptPanel(o) {
   const ep = o.ep;
   // autoKind = the method (the default, Q1 of the method plan): the script decides the style; Advanced forces one of the old kinds
-  const S = { autoKind: !ep.template || ep.template === "method", topic: o.topic || "", length: "medium", tone: "", places: "auto",
+  const S = { autoKind: !ep.template || ep.template === "method", topic: o.topic || "", where: o.where || "", length: "medium", tone: "", places: "auto",
     note: "", regulars: [], regs: null, facts: null, fix: "",
     check: null,                     // the fact check whose answer is still wanted
     checked: "", autoJob: null,      // the script S.facts is about; the automatic check that is waiting or running
@@ -262,7 +262,8 @@ function scriptPanel(o) {
       co_stars: ep.co_stars || [], beat_words: 4, brainrot: brainrotOn(), beat_sets: [], cast_ai: true, character: ep.character || "",
       scene_ai: true, title: ep.title, scene_policy: "reuse", template: ep.template || "", shape: ep.shape || "", staging: ep.staging || "",
       language: ep.language || "", source: source(), source_idea: !!(source() && (source().idea || source().how === "found")),   // (a method video: its numbers may bring the desk)
-      mine: Object.fromEntries(ep.shots.filter((s) => s.job_mine && s.line).map((s) => [s.line, s.job])) });   // jobs you set by hand stay (method.mine_jobs)
+      mine: Object.fromEntries(ep.shots.filter((s) => s.job_mine && s.line).map((s) => [s.line, s.job])),   // jobs you set by hand stay (method.mine_jobs)
+      idea: S.topic, idea_where: S.where, cta: ep.cta || null, case_file: ep.case_file || null });   // a Case File (case_file.kind_of)
     if (point) o.undoPoint("direct");
     // the captions before the desk: kept while it's a Desk video (desk_news.style_was), given back when it leaves the desk
     const styleWas = (ep.captions || {}).style === "desk" ? (ep.desk_news || {}).style_was : (ep.captions || {}).style;
@@ -277,8 +278,10 @@ function scriptPanel(o) {
     const cast = r.cast || {};
     for (const id of S.regulars) if (cast[id]) Object.assign(cast[id], { type: "person", actor: id });   // played by their own actor
     if (Object.keys(cast).length) ep.cast = cast; else delete ep.cast;
-    if (brainrotOn()) ep.brainrot = true; else delete ep.brainrot;
-    for (const k of ["staging", "staging_scores", "drift", "neon", "desk_news"]) if (r[k] !== undefined) ep[k] = r[k]; else delete ep[k];   // a method video's (method.py)
+    if (brainrotOn() && r.case_file?.kind !== "mystery") ep.brainrot = true; else delete ep.brainrot;   // a mystery is quiet (Decision 4)
+    const caseNo = ep.case_file?.no;                                   // a Case File's number stays (server.remember_look gave it)
+    for (const k of ["staging", "staging_scores", "drift", "neon", "desk_news", "case_file"]) if (r[k] !== undefined) ep[k] = r[k]; else delete ep[k];   // a method video's (method.py)
+    if (ep.case_file && caseNo != null) ep.case_file.no = caseNo;
     if (r.captions) ep.captions = { ...((META.settings || {}).captions || {}), ...(ep.captions || {}), ...r.captions };   // (all of them: remember_look keeps a video's own) the Void's quiet captions, the Desk's
     else if (ep.staging !== "desk" && ep.captions?.style === "desk") {     // away from the desk: its earlier captions, else Settings'
       const usual = [styleWas, ((META.settings || {}).captions || {}).style].find((x) => x && x !== "desk");
@@ -317,7 +320,7 @@ function scriptPanel(o) {
     } catch { off(); }
   };
   const act = {
-    noidea: async () => { S.topic = ""; delete ep.idea; useIdeaPage(""); o.redraw(); },
+    noidea: async () => { S.topic = S.where = ""; delete ep.idea; useIdeaPage(""); o.redraw(); },
     nosource: async (b) => {
       const keys = b.matches(":focus-visible");             // pressed by keyboard: its focus goes to the box (a tap would open the phone's keyboard)
       readSource("");
@@ -341,6 +344,7 @@ function scriptPanel(o) {
           model: CS.model, lines: lo + Math.floor(Math.random() * (hi - lo + 1)), tone: S.tone || t.tone || "funny",
           extra: [S.topic && `The video's angle: ${S.topic}.`, S.note].filter(Boolean).join(" "),   // the idea it came from
           co_stars: ep.co_stars || [], regulars: S.regulars, template: ep.template, scenes: S.places, brainrot: brainrotOn(), source: sent, source_idea: !!idea, caption_style: (ep.captions || {}).style || "",
+          idea: S.topic, idea_where: S.where,       // a mystery: told as a story, the idea's names taken out (llm_writer)
           cta: ep.cta ? { word: ep.cta.word, gift: ep.cta.gift, message: ep.cta.message } : null });
         ep.script = r.script;
         const now = source();                // what it was really written from; another one given meanwhile stays
@@ -454,6 +458,7 @@ function scriptPanel(o) {
   // an idea picked for this video (the 🎲 by the title): its topic (not its kind: the method is the default), marked used on save
   const useIdea = (it) => {
     S.topic = it.topic + (it.angle ? ` - ${it.angle}` : "");
+    S.where = it.where || "";                // its subreddit: a horror one may make it a Case File mystery (case_file.kind_of)
     ep.idea = it.id;
     useIdeaPage(ideaPage(it));
     o.redraw();

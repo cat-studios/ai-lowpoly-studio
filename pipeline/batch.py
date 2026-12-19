@@ -16,6 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import autopick  # noqa: E402
+import case_file  # noqa: E402
 import factcheck as FC  # noqa: E402
 import grounded  # noqa: E402
 import llm  # noqa: E402
@@ -205,12 +206,18 @@ def main(spec_path):
         tpl = templates.get(tpl_id)
         step(0.02, "picking the title")
         given = page_of(idea, base)
-        title = title_for(idea, o, model, char, given)
+        # a mystery (part 6, case_file.kind_of before the shape is known): told with our own names, so its title never
+        # has the idea's (the writer takes them out of the angle: llm_writer.generate_script); quiet, no brain rot
+        mystery = tpl_id == "method" and case_file.kind_of(idea.get("topic"), case_file.idea_text(idea), "story",
+                                                           "on_location", idea.get("where")) == "mystery"
+        named = {**idea, **{k: case_file.strip_names(idea.get(k)) for k in ("topic", "angle")},
+                 "titles": [case_file.strip_names(t) for t in idea.get("titles") or []]} if mystery else idea
+        title = title_for(named, o, model, char, given)
         lo, hi = LENGTHS.get(spec.get("length"), tpl["lines"])
         rnd = idea.get("random")                     # a random video: its place, vibe and length (randomvid.py)
         if rnd:
             lo, hi = rnd["lines"]
-        br_on = bool(spec.get("brainrot") or idea.get("brainrot"))       # 🧠 brain rot mode (Settings tab)
+        br_on = bool(spec.get("brainrot") or idea.get("brainrot")) and not mystery      # 🧠 brain rot mode (Settings tab)
         regs = list(idea.get("regulars") or spec.get("regulars") or [])  # a guest picked for this video (autopick)
         co = [str(c) for c in (idea.get("co_stars") or spec.get("co_stars") or []) if c]   # another main character
         if tpl_id in randomvid.NEEDS_CO_STAR and not co:     # a chat needs someone to talk to
@@ -262,6 +269,7 @@ def main(spec_path):
             "template": tpl_id, "regulars": regs, "extra": extra.strip(),
             "source": given,
             "source_idea": bool(given and (given.get("idea") or given.get("how") == "found")),     # (a method story: not from it)
+            "idea": case_file.idea_text(idea), "idea_where": idea.get("where") or "",     # (a mystery: case_file.kind_of)
             "brainrot": br_on,                       # the server picks the words from the bank
             "cta": "auto"})                          # a comment keyword when Settings -> 📸 Instagram says so
         src = r.get("source")                        # what it was really written from; another one than given = found by the writer
@@ -312,6 +320,8 @@ def main(spec_path):
             "title": title, "scene_policy": policy, "template": tpl_id, "shape": r.get("shape") or ""}
         if tpl_id == "method" and idea.get("staging"):
             direct_req["want_staging"] = idea["staging"]     # auto-make's spread (weekly.pick): taken when it fits
+        if tpl_id == "method":                               # is it a Case File (case_file.kind_of), its keyword line
+            direct_req.update(idea=case_file.idea_text(idea), idea_where=idea.get("where") or "", cta=r.get("cta"))
         if tpl_id == "method" and r.get("source"):           # its numbers may bring the desk (method.stage)
             direct_req["source"] = r["source"]
             direct_req["source_idea"] = bool(r["source"].get("idea") or r["source"].get("how") == "found")
@@ -335,7 +345,7 @@ def main(spec_path):
                         **({"auto": True} if best else {})}}      # the Videos page's 🎬 Batch pill
         if src:
             ep["source"] = src
-        ep.update({k: d[k] for k in ("shape", "staging", "staging_scores", "drift", "neon", "desk_news") if k in d})     # a method video's
+        ep.update({k: d[k] for k in ("shape", "staging", "staging_scores", "drift", "neon", "desk_news", "case_file") if k in d})     # a method video's
         co = d.get("co_stars") or co             # + your characters the script names ("Rosie: ...")
         if co:
             ep["co_stars"] = co                    # run_episode loads their profiles (resolve_co_stars)
