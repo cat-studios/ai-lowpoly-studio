@@ -473,6 +473,17 @@ the top ("LAVENDER NEWS" from her Name box; none when it's empty) and the captio
 her chest. Nothing covers her face. In the editor every clip of a Desk video shows her mood (change it: full
 re-render), the ticker (✏ Ticker: type your own, shown as you type it, in capitals) and the clip's fact card (🗑 Remove); the
 staging can be switched to or from Desk. Ticking Big sentence text yourself leaves out cards, ticker and label.
+A **Case File** frames two kinds of method video by itself: **mystery and horror stories** (filmed on location or face to
+face) and **"is it true?" questions** on the Stage whose title asks yes or no. A band at the top shows "LAVENDER'S CASE
+FILE" (her Name box), "CASE 11", a two-word chapter (THE CLAIM, THE CATCH...; THE STORY, THE TWIST...), "03 / 12" and a
+thin line that fills as the video plays; a row her face would reach is left out on that shot. The number comes at the
+first full render and stays (a remix keeps it, a part 2 gets the next one). A mystery is told as a story people tell,
+with our own names and places (the idea's names are taken out), at night, plain white captions, no jokes, and an open
+ending or a last scare; ideas about real missing people or crimes never become one. A question that offers two answers
+("yes or no?") ends with **two signs** that light up as she says each word, and a comment box that types them; a video
+with the Instagram keyword gets no signs, its copy for the other platforms does. Never at the Desk or with two
+speakers. In the editor a Case File video shows its number (empty = the next free one), the clip's chapter and the
+two sign words (✏ Signs); one that may be a Case File offers 📁 Make it a Case File. All of that is text: quick.
 
 ### How the AI writer plans a story (one game, one turn)
 

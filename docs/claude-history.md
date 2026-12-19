@@ -5072,3 +5072,36 @@ with the AI and fetches blocked. Part 5 done; not run: a real Desk video in prod
 3. Cover: `desk_close` / `desk_front` in `cover.GOOD_CAMS` (it said "no clear shot of her"); monitor shots left out.
 1,894 production episodes: only desk_test_planets directs differently; no-render builds of a couch, a stage-board and the cats
 method video identical. Not fixed: the alarm picture was refused twice, so the word ALARM showed (pictures as before).
+
+## Part 6 Case File (2026-12-19)
+
+Plan `docs/superpowers/plans/2026-12-19-case-file.md`, all 11 questions "yes". A frame over a method video, not a staging:
+episode key `case_file` `{kind mystery|claim, no, chapters (one a spoken line, as the band counts them), ending, signs}`,
+set by `method.finish`, text only (`PICTURE_SKIP`, `VT_SKIP_TOP`), drawn as ASS beside the Desk's. Why: mystery / horror
+ideas are many in production (horror subreddits) and "is it true?" explainers want the viewer to answer.
+- Band: one band at the top (rows 0.03-0.07 and 0.075-0.115 H, a 2 px progress line at 0.122-0.127): the bottom is the
+  watermark's and the apps' buttons'. Font 0.038 H (0.04 was too wide for name + case at 1080, measured with libass). Too
+  wide: "CASE FILE", then the number goes. Top overlays move under it (title card, Big sentence text, status tags at
+  0.14), header-type top overlays are off in a Case File, a top-corner watermark goes to the bottom corner. A row a measured
+  face reaches is left out for that shot; the check (`review.case_issues`) warns when band text still sits over a face
+  measured afterwards (`case.json` `band`). Never with the Desk (news, not a case) and never with two speakers.
+- Numbers: `next_no` at the first full render (`server.remember_look`), `output/case_files.json` under a lock, a typed
+  number moves the counter; previews, tests, `--no-keyword` copies take none; a remix keeps, a part 2 gets the next.
+- Choosing (`kind_of`): mystery = shape story On location / Face to face + a mystery word in title / topic (`MYSTERY_RX`), or
+  a horror subreddit + a weaker word (vanish / disappear / mystery need the horror sub). Real cases stay out: ideas from
+  r/UnresolvedMysteries / r/LetsNotMeet, "death of / disappearance of / murder / killed", a year + vanish; sentence-case
+  titles naming someone (two capitals after the first word). Title Case titles can't tell names: accepted cost ("The
+  Haunted Lizzie Borden House" passes). 24 of the production ideas come out mystery with shape story. Claim = explainer on
+  the Stage with a yes-or-no title (`CLAIM_RX`).
+- Mysteries are fiction: `method.CASE_RULES` ("they say...", our own names and places, no jokes, no gore, open end or a
+  last scare; the story editor accepts an open ending), the idea's names out (`strip_names`: quotes, Mr. + name,
+  possessives, Camp / Lake / Mount + name; plain Title Case words stay), also in auto-made titles, the editor's dice titles
+  (`unnamed`) and Make it better. Quiet and dark: phrase captions, no emotes, no brain rot, night (indoors lamp), calm voice.
+- Signs (claims): the last real question offering two answers ("yes or no", "true or false", "A or B?" 1-2 words each),
+  YES / NO lit as she says each (at its LAST mention: "Yes, no one agrees. So yes or no?"), then a comment box typing
+  "YES or NO?". Captions go under the comment box on the question lines. Skipped (logged, `case.json`, an info in the
+  check) when a chin is below 0.58 H, the question is the first line, a picture / screen / overlay shares the lines, or the
+  captions are too big. One request per video: a keyword video gets no signs, its `_nokw` copy does.
+- D: the editor's `POST /api/method/case` (on / off only when `kind_of` allows, number 1-9999, a line's chapter, sign
+  words; writes nothing); a 50-round auto-make simulation on production's ideas (read only, 5 seeds): ~23 method videos,
+  3-4 Case File mysteries, 0 claims (titles there are topics: the AI's question titles may add some).
