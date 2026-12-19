@@ -157,17 +157,18 @@ def _directions(url, model, lines, character, log):
 
 
 def improve(url, model, title, lines, note, character, others=None, tone="", log=print, chain=True, temperature=0.7,
-            source="", bare=()):
+            source="", bare=(), rules=""):
     """The whole script rewritten with the note. chain=False: a list kind, its entries don't follow from each other.
     source: the text the script was written from; the new one says only what is in it (grounded.fix).
-    bare: more bare bracket words it may keep (a method fake-out's "walk_off")."""
+    bare: more bare bracket words it may keep (a method fake-out's "walk_off"). rules: more writer rules (a Case File
+    mystery's method.CASE_RULES: still told as a story, its open ending counts)."""
     lines, others = [ln.strip() for ln in lines if ln.strip()], others or []
     keyword = [lines.pop()] if lines and KEYWORD_LINE.match(lines[-1]) else []
     if not lines:
         raise ValueError("the script is empty - write one first")
     note = str(note or "").strip()[:600]
     if not note:
-        verdict = story_editor.read(url, model, title, lines, chain)
+        verdict = story_editor.read(url, model, title, lines, chain, open_end=story_editor.OPEN_END in rules)
         note = (verdict and story_editor.notes(verdict)) or ANY
     log(f"  [writer] rewriting the script: {note[:200]}")
     shown, back = _known_words(lines, character)
@@ -185,7 +186,8 @@ def improve(url, model, title, lines, note, character, others=None, tone="", log
               f"- A line starting with \"Name:\" is said by that person: keep the label. Lines without one are {name}'s: "
               "first person (I / my), never 'she' about herself.\n"
               "- One line per line, about the same number of lines, short spoken sentences. True facts stay true.\n"
-              + LL.AUDIENCE_RULE + "\n" + LL.name_rule(character) + "\nAnswer with the script only.")
+              + LL.AUDIENCE_RULE + "\n" + LL.name_rule(character) + (f"\n{rules}" if rules else "")
+              + "\nAnswer with the script only.")
     user = (f"Video title: {title}\n" + (f"Tone: {tone}\n" if tone else "")
             + ("Other characters in it: " + "; ".join(f"{o['name']} ({o.get('about', '')[:150]})" for o in others) + "\n"
                if others else "")
