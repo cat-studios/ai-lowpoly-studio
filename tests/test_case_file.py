@@ -177,6 +177,46 @@ class Band(unittest.TestCase):
         self.assertFalse(any("0:00:04.00" <= ln.split(",")[1] < "0:00:08.00" for ln in band_lines(t)))
 
 
+class ReviewRound(unittest.TestCase):
+    """The second agent's findings on A (2026-12-19)."""
+
+    def test_top_overlays_give_way(self):
+        ep = case_ep()
+        ep["shots"][0]["hud"] = [{"kind": "header", "text": "OWL FACTS"},
+                                 {"kind": "meter", "name": "YOU", "value": 12, "look": "battery"},
+                                 {"kind": "search", "text": "can owls turn"}]
+        for res in ((216, 384), (1080, 1920)):
+            H = res[1]
+            t, _ = ass(ep, style="phrase", res=res, timing=OLD_TIMING)
+            self.assertFalse([ln for ln in events(t) if ",Header," in ln])
+            band = [(ln.split(",")[1], ln.split(",")[2]) for ln in band_lines(t)]
+            for ln in events(t):
+                if ln in band_lines(t) or ",Hud," not in ln:
+                    continue
+                m = re.search(r"\\(?:pos|move)\((-?\d+),(-?\d+)", ln)
+                s, e = ln.split(",")[1:3]
+                if m and any(s < b and a < e for a, b in band):
+                    self.assertGreaterEqual(int(m[2]), H * case_file.BAND["line"][1] - 1, ln)
+            self.assertTrue(any("YOU" in plain(ln) for ln in events(t)))        # the battery is a meter now
+        t, _ = ass(old_eps()[0] | {"shots": ep["shots"]}, style="phrase", timing=OLD_TIMING)
+        self.assertTrue([ln for ln in events(t) if ",Header," in ln])            # without a Case File: as before
+
+    def test_never_with_the_desk(self):
+        t, _ = ass(desk_ep(case_file=dict(CASE), character={"name": "Lavender"}))
+        self.assertFalse(band_lines(t))
+        title = next(ln for ln in t.splitlines() if ln.startswith("Style: Title,"))
+        self.assertEqual(title.split(",")[21], str(round(384 * 0.06)))
+
+    def test_band_stops_at_the_end_card(self):
+        ep = case_ep()
+        ep["shots"][2].pop("texts")
+        t, _ = ass(ep, style="phrase", timing=OLD_TIMING, brand={"end_text": "FOLLOW", "end_seconds": 2.0})
+        self.assertTrue(band_lines(t))
+        self.assertTrue(all(ln.split(",")[2] <= "0:00:10.00" for ln in band_lines(t)))
+        self.assertIn("\\fscx100.0)", events(t, 34)[-1])
+        self.assertEqual(events(t, 34)[-1].split(",")[2], "0:00:10.00")
+
+
 class MovesForIt(unittest.TestCase):
     def test_title_card_under_the_band_only_then(self):
         for ep, v in ((busy_ep(), 0.06), (case_ep(), case_file.TOP_WITH_BAND)):
@@ -386,6 +426,15 @@ class Numbers(unittest.TestCase):
         base = json.loads(json.dumps(ep))
         episode_edit.catch_up(base, disk, page, {})
         self.assertNotIn("case_file", page)
+
+
+    def test_counter_not_a_dict(self):
+        self.counter.parent.mkdir(parents=True)
+        for bad in ("[3, 4]", "7", '{"last": "x"}'):
+            self.counter.write_text(bad, encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(case_file.next_no(), 1)
+            self.counter.unlink()
 
 
 if __name__ == "__main__":

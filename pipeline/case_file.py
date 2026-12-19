@@ -142,7 +142,8 @@ def next_no(path=None, folder=None):
     written then (under a lock, atomically), so two renders queued at once get two numbers."""
     path = Path(path or COUNTER_FILE)
     with _NO_LOCK:
-        last = S.read_json(path, {}).get("last")         # (broken: a copy is kept, the episodes still count)
+        d = S.read_json(path, {})                        # (broken: a copy is kept, the episodes still count)
+        last = d.get("last") if isinstance(d, dict) else 0
         last = last if isinstance(last, int) and not isinstance(last, bool) else 0
         no = 1 + max([last, *_given(folder or EPISODES)])
         path.parent.mkdir(parents=True, exist_ok=True)

@@ -1544,7 +1544,11 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
     build = sentence_text.is_on(cap)
     desk_on = cap.get("style") == "desk"                     # part 5 Desk: its label, cards and ticker (desk.ass_lines)
     import case_file
-    case_on = case_file.on(ep)                               # part 6 Case File: its band at the top (case_file.ass_lines)
+    case_on = case_file.on(ep) and not desk_on               # part 6 Case File: its band at the top (case_file.ass_lines)
+    if case_on:                                              # what else sits at the top gives way: no header, search box
+        cap = {**cap, "hud_kinds": {**(cap.get("hud_kinds") or {}), "header": False, "search": False, "pov": False}}
+        shots = [dict(s, hud=[{k: v for k, v in h.items() if k != "look"} if h.get("look") == "battery" else h
+                              for h in s["hud"]]) if s.get("hud") else s for s in shots]     # or POV card; a battery = a meter
     if build or desk_on:
         stickers = ()                                        # no comic sound words beside whole sentences
     fps = timing["fps"]
@@ -1767,7 +1771,8 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
     if case_on:                                              # the band gives way to her phone and the desktop window
         busy = [(t, t + phone.BANNER_S) for t, _ in phone.text_times(shots, timing["shots"], fps)]
         busy += [(sp["a"], sp["b"]) for sp in phone.spans(shots, timing["shots"], fps) + desk_spans(ep, shots, timing)]
-        lines += case_file.ass_lines(ep, shots, timing, res, (0.0, total),
+        end = total - float(brand.get("end_seconds", 2.0)) if brand.get("end_text") else total
+        lines += case_file.ass_lines(ep, shots, timing, res, (0.0, end),
                                      [shot_top(s, tm) for s, tm in zip(shots, timing["shots"])], busy, font)
     calls = [sp for sp in phone.spans(shots, timing["shots"], fps) if sp["screen"] == "call"]
     if brand.get("watermark"):
