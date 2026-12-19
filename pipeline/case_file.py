@@ -41,6 +41,12 @@ def _lines(ep, shots):
     return out, n + 1
 
 
+def band_bottom(top):
+    """How far down the band's text reaches on a shot whose highest face is at top (ass_lines leaves out a row a face
+    reaches): both rows, the first, or none (0)."""
+    return BAND["row2"][1] if top >= BAND["row2"][1] else BAND["row1"][1] if top >= BAND["row1"][1] else 0.0
+
+
 def _text(s):
     s = " ".join(str(s or "").split()).upper()
     return s if s and desk.PLAIN.fullmatch(s) else ""
