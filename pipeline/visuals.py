@@ -40,10 +40,9 @@ MAX_PICTURES = 8             # a video
 MIN_SHOWN = 1.2              # seconds a picture stays on screen at least
 FRAME = 1 / 30               # a shot that would show it shorter than this can't show it pop in
 MONITOR_AFTER = 0.5          # s: at the Desk a picture this far into its shot comes with a cut from her to the monitor
-YEAR_WORDS = {"in", "until", "till", "since", "by", "of", "from", "before", "after", "year"}
-# after a year only these words: any other ("2016 planets", "1500 years") is what the number counts
-AFTER_YEAR = {"the", "a", "an", "and", "or", "but", "so", "then", "when", "we", "i", "you", "he", "she", "it", "they",
-              "there", "this", "that", "was", "is", "were", "had", "has", "still", "though", "nya"}
+YEAR_WORDS = {"in", "until", "till", "since", "from", "before", "after", "to", "year"}     # a number after these: a year
+PLURALS = {"people", "men", "women", "children", "kids", "mice", "feet", "teeth", "sheep", "fish", "deer", "geese"}
+NOT_PLURAL = {"was", "is", "has", "this", "his", "its", "us", "as", "yes", "thus", "always", "perhaps", "sometimes", "less"}
 RELATIONS = {"more": [1, 0.6], "less": [0.6, 1], "equal": [1, 0.95]}     # two bars nobody gave numbers for: their heights
 BUSY = ("cutaway", "show", "texts", "hud")                               # the sentence shows something already
 
@@ -252,16 +251,16 @@ def _subject_ok(subject, line):
 
 
 def _a_year(word, value, line):
-    """A year as said ("until 2016", "in 1917", a bare "2016."): shown as it is, never counted up. A counted word after it
-    ("of 2016 planets", "in 1500 years") makes it a count, whatever comes before."""
+    """A year as said: shown as it is, never counted up. A no-comma 1000-2100 number after in / until / since / from / ... is
+    one ("In 2016 scientists found it"); anywhere else it is one unless what it counts follows ("of 2016 planets", "by 2000
+    people", "2016 planets"; "2016 was wild" is a year)."""
     if not (re.fullmatch(r"\d{4}", word) and 1000 <= value <= 2100):
         return False
     for m in re.finditer(rf"(?<![\d,.]){word}(?!\d|,\d)", line):
         before = re.findall(r"[a-z]+", line[:m.start()].lower())[-1:]
         after = re.match(r"\s+([a-z]+)", line[m.end():].lower())
-        if after and after[1] not in AFTER_YEAR:
-            continue
-        if before and before[0] in YEAR_WORDS or not after:
+        counted = after and after[1] not in NOT_PLURAL and (after[1] in PLURALS or re.fullmatch(r"\w+[^su]s", after[1]))
+        if before and before[0] in YEAR_WORDS or not counted:
             return True
     return False
 

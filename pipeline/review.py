@@ -316,6 +316,14 @@ def shows_her(shot, ep):
 EMPTY = "mostly empty background"
 
 
+def her_frames(s, t, fps):
+    """How many frames of a shot (t: its timing) show her from its start: a Desk line cuts to the monitor at its picture
+    (blender_build.cam_spans), a whole monitor line never does."""
+    if not s.get("monitor"):
+        return t["n"]
+    return 0 if s.get("camera") == "screen" else min(t["n"], round(float(s["visual_on"]["t0"]) * fps))
+
+
 def picture_issues(ep, timing, build, ffmpeg, ollama, out, log=print):
     """The picture model looks at the middle frame of every shot that should show her, 8 at a time."""
     if not ollama:
@@ -325,12 +333,13 @@ def picture_issues(ep, timing, build, ffmpeg, ollama, out, log=print):
     fps = float(timing["fps"])
     todo = []
     for k, (s, t) in enumerate(zip(ep["shots"], timing["shots"])):
-        if not t or s.get("cutaway") or s.get("monitor") or any(e.get("cutaway") for e in s.get("events") or []):
-            continue                   # (a monitor shot at the Desk: only the screen, she talks over it)
+        if not t or s.get("cutaway") or any(e.get("cutaway") for e in s.get("events") or []):
+            continue
         if not shows_her(s, ep):
             continue                   # someone else's line, filmed on them (5 of 60 checks flagged those, 2026-12-05)
-        f = frames / f"f_{t['f0'] + max(0, t['n'] // 2):04d}.png"
-        if f.exists() and t["n"] / fps >= 0.4:
+        n = her_frames(s, t, fps)          # (at the Desk's monitor she isn't in it: only her part is looked at)
+        f = frames / f"f_{t['f0'] + max(0, n // 2):04d}.png"
+        if f.exists() and n / fps >= 0.4:
             todo.append((k, f))
     if not todo:
         return
