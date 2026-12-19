@@ -5105,3 +5105,6 @@ ideas are many in production (horror subreddits) and "is it true?" explainers wa
 - D: the editor's `POST /api/method/case` (on / off only when `kind_of` allows, number 1-9999, a line's chapter, sign
   words; writes nothing); a 50-round auto-make simulation on production's ideas (read only, 5 seeds): ~23 method videos,
   3-4 Case File mysteries, 0 claims (titles there are topics: the AI's question titles may add some).
+- Review of D: a mystery idea's titles that had a name are dropped, not stripped (a stripped one read "?" or ""); "Take it
+  off" stores `"case_file": null`, sent as `false` when directing again so it stays off (the editor can turn it on again);
+  turning a mystery on in the editor adds the frame only, directing again gives it the quiet, dark look.

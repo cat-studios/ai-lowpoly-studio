@@ -313,6 +313,7 @@ class Web(unittest.TestCase):
         for bad in (["YES!", "NO"], ["one two three", "NO"], ["YES"], ["", "NO"], "YES NO", ["4", "NO"]):
             self.assertEqual(case({"case_file": cf, "signs": bad})[0], 400, bad)
         self.assertIsNone(case({"case_file": cf, "on": False})[1]["case_file"])
+        self.assertEqual(case({"case_file": None, "on": True})[1]["case_file"]["kind"], "claim")   # (off: on again)
         self.assertEqual(case({"case_file": cf, "no": 5, "on": "yes"})[0], 400)
         self.assertEqual(case({"no": 5})[0], 400)                            # (no Case File to number)
         status, got = case({"staging": "desk", "on": True})                  # the Desk never gets one

@@ -234,12 +234,12 @@ def idea_text(idea):
 
 
 def unnamed(idea):
-    """A mystery idea (kind_of told as a story on location) without its own names in topic, angle and titles (the writer
-    and the editor's dice titles invent their own: strip_names); None for any other idea."""
+    """A mystery idea (kind_of told as a story on location) without its own names in topic and angle (strip_names) and
+    without the titles that had one (stripped, one read "?"); None for any other idea."""
     if kind_of(idea.get("topic"), idea_text(idea), "story", "on_location", idea.get("where")) != "mystery":
         return None
     return {**idea, **{k: strip_names(idea.get(k)) for k in ("topic", "angle") if idea.get(k)},
-            "titles": [strip_names(t) for t in idea.get("titles") or []]}
+            "titles": [t for t in idea.get("titles") or [] if strip_names(t) == t]}
 
 
 def plan(kind, shots, cta=None):
@@ -295,6 +295,7 @@ def strip_names(text):
     t = re.sub(rf"\b(?:{'|'.join(HONOURS)})\.?\s+[A-Z][\w-]*('s\b|')?", lambda m: "the" if m.group(1) else "", t)
     t = re.sub(rf"\b({'|'.join(PLACE_NAMES)})\.?\s+[A-Z][\w-]*", lambda m: PLACE_NAMES[m.group(1)], t)
     t = re.sub(r"\b([A-Z][a-z]+)(?:'s\b|'(?=\s))", lambda m: m.group(0) if m.group(1).lower() in NOT_NAMES else "the", t)
+    t = re.sub(r"(?i)\b(the)\s+the\b", r"\1", t)                                 # ("Ella's Lake Doom": "the lake")
     return " ".join(re.sub(r"\s+([,.;:!?])", r"\1", t).split()).lstrip(",.;: ")      # ("Mr. Pickles: ..." -> "...")
 
 

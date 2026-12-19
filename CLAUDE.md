@@ -70,7 +70,7 @@ developer map: what is true **today**, by topic.
 - Commands as PowerShell. Use sub agents, a second one checks.
 
 Reference videos (the style target): fast cuts, short captions, title card, eye close-ups, one street with changing daylight.
-Next big plan: `docs/superpowers/specs/2026-12-15-one-method-design.md` (the script decides the style; parts 1 to 3 are built).
+Next big plan: `docs/superpowers/specs/2026-12-15-one-method-design.md` (the script decides the style; parts 1-6 built).
 
 ## Run it
 
