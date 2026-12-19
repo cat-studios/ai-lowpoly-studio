@@ -244,12 +244,13 @@ def _timeline(shots, timing, lead_default):
 
 def events(shots, timing, res, total, stop_at, stickers=(), lead_default=0.15, seed=0, title_end=0.0,
            header_colors=("#f0f0f0", "#f0e060"), text_low=(), no_tag=(), font="Arial Black",
-           faces=(), pictures=()):
+           faces=(), pictures=(), band=0.0):
     """The ASS Dialogue lines for every overlay in the video. stop_at = when the end card starts (the HUD goes then).
     title_end: when the title card goes - a header waits for it (both sit at the top). header_colors: the title's.
     text_low: [(seconds, low)] = where each block of sentence text sits from then on (a status tag goes elsewhere).
     no_tag: the shots (indices) with no room for a status tag. faces: run_episode.text_boxes - a status tag keeps off.
-    pictures: the pictures on cue (_off): what goes on past its own line is away while one lies on it."""
+    pictures: the pictures on cue (_off): what goes on past its own line is away while one lies on it.
+    band: a Case File's band ends there (share of H): a status tag at the top goes under it."""
     W, H = res
     rng = random.Random(seed)
     lines = []
@@ -310,7 +311,7 @@ def events(shots, timing, res, total, stop_at, stickers=(), lead_default=0.15, s
                 said = tl[j][0] + tl[j][2] + float(shots[j].get("talk") or 0)
                 hide = [tl[n][:2] for n in range(i, j + 1) if n in no_tag or tl[n][4] == "macro"]
                 lines += _status(parts, a + lead, said, min(stop_at, tl[j][1] - 0.01), text_low, hide, W, H, font,
-                                 [tl[n][0] for n in range(i + 1, j + 1)], faces)
+                                 [tl[n][0] for n in range(i + 1, j + 1)], faces, band)
             elif k == "card":                    # a hard cut: from the shot's very start, not after the lead
                 lines += _card(h["text"], W, H, a, min(b, a + CARD_SECONDS), rng)
             elif k in HEAD_KINDS:
@@ -667,7 +668,7 @@ def _pov(h, W, H, a, b, hl):
             f"\\shad0{pop}}}" + "\\N".join(text_rows)], y0 + bh)
 
 
-def _status(parts, a, said, b, text_low, hide, W, H, font, shot_cuts=(), faces=()):
+def _status(parts, a, said, b, text_low, hide, W, H, font, shot_cuts=(), faces=(), band=0.0):
     """The status tag from a to b: a dark box that grows a row a part, spread over the line (said = its last word's
     end). It sits where the sentence text doesn't, so it changes place when the text does - and where no face is: the
     other side, a little higher, else no tag for that shot. hide = [(start, end)] without a tag."""
@@ -692,7 +693,8 @@ def _status(parts, a, said, b, text_low, hide, W, H, font, shot_cuts=(), faces=(
             continue
         low = next((lo for t, lo in reversed(moves) if t <= s + 0.02), False)
         near = [f for f in faces if f[0] < e - 0.01 and f[1] > s + 0.01]
-        free = [(x, y) for y in (STATUS_Y[low] * H, *([0.025 * H] if low else [])) for x in (edge, W - edge - bw)
+        ys = (band * H,) if band and low else (STATUS_Y[low] * H, *([0.025 * H] if low else []))     # (under a band)
+        free = [(x, y) for y in ys for x in (edge, W - edge - bw)
                 if not any(l * W < x + bw and x < r * W and top * H < y + bh and y < chin * H
                            for _, _, l, _, top, r, chin in near)]
         if free:
