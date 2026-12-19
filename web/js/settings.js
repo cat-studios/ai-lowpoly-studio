@@ -670,7 +670,7 @@ function drawSettingsTab(st) {
   const body = $("#s-body");
   // the method in auto-make (autopick.wants_method): after your "Good method video" approvals, about half of them
   if (S_TAB === "auto" && !S_Q) api("GET", "/api/method").then((m) => { const el = $("#method-gate", body); if (el) el.textContent = m.ready
-    ? `Uses the method for about half of them (${m.approved} method videos approved), spread over its stagings: Desk only for ideas with a page whose numbers she says.`
+    ? `Uses the method for about half of them (${m.approved} method videos approved), spread over its stagings: Desk only for ideas with a page whose numbers she says. Mystery stories and yes-or-no questions get a Case File by themselves.`
     : `Uses the method after ${m.needed} approved method videos (${m.approved} so far): the "Good method video" button on a video.`; }, () => {});
   if (S_TAB === "auto" && !S_Q) refreshIdle().then(() => { if (IDLE) { st.idle = { ...(st.idle || {}), on: IDLE.on }; const sw = $('[data-key="idle.on"]', body); if (sw) { sw.checked = IDLE.on; sw.closest(".switch").querySelector(".sw-word").textContent = IDLE.on ? "ON" : "OFF"; } } });
   const row = ([key, label, type, o = {}, help]) => {

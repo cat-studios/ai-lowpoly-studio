@@ -80,10 +80,20 @@ def desk_issues(ep, build, out):
         _issue(out, "info", "The ticker wasn't shown (a translated video, or its phrases had brackets or links)")
 
 
-def case_issues(ep, build, out):
-    """Part 6 Case File: a claim's planned two signs that weren't drawn (build/case.json from write_captions)."""
+def case_issues(ep, build, out, timing=None):
+    """Part 6 Case File (build/case.json from write_captions): band text over a face Blender measured (timing.json: the
+    band went by another measurement, or the camera), and a claim's planned two signs that weren't drawn."""
     p = Path(build) / "case.json"
-    why = json.loads(p.read_text(encoding="utf-8")).get("signs") if p.exists() else None
+    got = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+    band, shots = got.get("band") or [], ep.get("shots") or []
+    if band and timing:
+        import run_episode as R
+        over = [k + 1 for k, (s, tm, b) in enumerate(zip(shots, timing.get("shots") or [], band))
+                if "face" in tm and R.shot_top(s, tm) < b - 0.005]
+        if over:
+            _issue(out, "warn", "The Case File band's text covers her face", over,
+                   "Give those lines a wider camera, or render them again (the band leaves out a row her face reaches).")
+    why = got.get("signs")
     if why and why != "shown":
         _issue(out, "info", f"The two answer signs weren't shown: {why}", (),
                "Give the question line a wider camera, or nothing else on it and the line after.")
@@ -482,7 +492,7 @@ def check(ep, timing, build, mp4, cfg, requested=(), ffmpeg="ffmpeg", log=print)
     res = {"time": time.time(), "issues": out}
     for fn, args in ((cutaway_issues, (ep, timing, list(requested), out)), (visual_issues, (ep, timing, out)),
                      (cast_issues, (ep, build, out)), (desk_issues, (ep, build, out)),
-                     (case_issues, (ep, build, out)),
+                     (case_issues, (ep, build, out, timing)),
                      (sound_issues, (ep, timing, cfg, out)), (stream_issues, (mp4, out)),
                      (dead_air_issues, (ep, timing, mp4, ffmpeg, out)),
                      (fact_issues, (ep, build, out)), (pace_issues, (ep, timing, cfg, out, res)),

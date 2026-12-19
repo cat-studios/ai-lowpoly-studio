@@ -1061,7 +1061,8 @@ def ass_case(ep, style="phrase", res=(216, 384), timing=None, brand=None):
         p = Path(d) / "captions.ass"
         R.write_captions(p, ep, ep["shots"], timing or timing_of(len(ep["shots"])), list(res), cap, brand or {})
         rep = p.with_name("case.json")
-        return p.read_text(encoding="utf-8"), (json.loads(rep.read_text(encoding="utf-8")) if rep.exists() else None)
+        got = {k: v for k, v in json.loads(rep.read_text(encoding="utf-8")).items() if k != "band"} if rep.exists() else {}
+        return p.read_text(encoding="utf-8"), got or None                 # (the band's reach: test_review_warns_...)
 
 
 def sign_lines(t):
@@ -1255,6 +1256,23 @@ class Signs(unittest.TestCase):
             review.case_issues(ep, Path(d), out)
             self.assertEqual(out, [])
         self.assertIn("case_issues", review.check.__code__.co_names)
+
+    def test_review_warns_when_band_text_is_over_a_measured_face(self):     # (sub-part D)
+        import review
+        ep = claim_ep()
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "captions.ass"
+            cap = S.deep_merge(S.DEFAULTS["captions"], {"style": "phrase"})
+            R.write_captions(p, ep, ep["shots"], timing_of(4, {0: 0.5}), [216, 384], cap, {})
+            band = json.loads((Path(d) / "case.json").read_text(encoding="utf-8"))["band"]
+            self.assertEqual(band[1:], [case_file.BAND["row2"][1]] * 3)       # (no face measured: by the camera)
+            out = []
+            review.case_issues(ep, Path(d), out, timing_of(4, {0: 0.5}))       # the same faces: nothing to say
+            self.assertEqual(out, [])
+            later = timing_of(4, {0: 0.5})
+            later["shots"][1]["face"] = {"her": [[0, 0.4, 0.05, 0.06, 0.6, 0.4]]}   # measured after: her ears in row 1
+            review.case_issues(ep, Path(d), out, later)
+            self.assertEqual((out[0]["level"], out[0]["shots"]), ("warn", [2]))
 
 
 if __name__ == "__main__":

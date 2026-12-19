@@ -1788,12 +1788,14 @@ def write_captions(path, ep, shots, timing, res, cap, brand, stickers=()):
         busy = [(t, t + phone.BANNER_S) for t, _ in phone.text_times(shots, timing["shots"], fps)]
         busy += [(sp["a"], sp["b"]) for sp in phone.spans(shots, timing["shots"], fps) + desk_spans(ep, shots, timing)]
         end = total - float(brand.get("end_seconds", 2.0)) if brand.get("end_text") else total
-        lines += case_file.ass_lines(ep, shots, timing, res, (0.0, end),
-                                     [shot_top(s, tm) for s, tm in zip(shots, timing["shots"])], busy, font)
+        tops = [shot_top(s, tm) for s, tm in zip(shots, timing["shots"])]
+        lines += case_file.ass_lines(ep, shots, timing, res, (0.0, end), tops, busy, font)
         lines += case_file.sign_lines(sign, res, font)
-    report = path.with_name("case.json")                     # a claim's planned signs, for the check (review.case_issues)
-    if sign or sign_why:
-        report.write_text(json.dumps({"signs": "shown" if sign else sign_why}), encoding="utf-8")
+    report = path.with_name("case.json")       # the band's reach a shot, a claim's planned signs: the check (review.case_issues)
+    if case_on:
+        report.write_text(json.dumps({"band": [case_file.band_bottom(t) for t in tops],
+                                      **({"signs": "shown" if sign else sign_why} if sign or sign_why else {})}),
+                          encoding="utf-8")
     else:
         report.unlink(missing_ok=True)
     calls = [sp for sp in phone.spans(shots, timing["shots"], fps) if sp["screen"] == "call"]
