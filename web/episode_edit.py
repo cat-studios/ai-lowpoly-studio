@@ -71,6 +71,10 @@ def catch_up(base, disk, ep, sets):
         if k not in base and set(disk.get(k) or ()) >= set(S.DEFAULTS[k]):
             base[k] = disk[k]
             ep.setdefault(k, disk[k])
+    no = (disk.get("case_file") or {}).get("no") if isinstance(disk.get("case_file"), dict) else None
+    for x in (base, ep):                        # a Case File's number (server.remember_look); directing again keeps it
+        if no is not None and isinstance(x.get("case_file"), dict) and x["case_file"].get("no") is None:
+            x["case_file"]["no"] = no
     for x in (base, ep):
         x.pop("remix", None)
         if "remix" in disk:

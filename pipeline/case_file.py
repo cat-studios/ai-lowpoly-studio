@@ -1,9 +1,14 @@
 """Part 6 Case File: a frame over a method video. Sub-part A: the band at the top ("LAVENDER'S CASE FILE", "CASE 11", the
 chapter, "03 / 12", a progress line) drawn as ASS at render size like the captions, and the case number. Plain Python,
 no Blender. Everything here is only for an episode with a "case_file" key."""
+import json
+import threading
+from pathlib import Path
+
 import desk
 import fonts
 import llm_lines
+import settings as S
 
 BAND = {"row1": (0.03, 0.07), "row2": (0.075, 0.115), "line": (0.122, 0.127)}     # shares of the height
 TOP_WITH_BAND = 0.14             # what sits at the top of the frame (title card, big text, status tag) starts here
@@ -11,6 +16,9 @@ SIZE = 0.038                     # the rows' font size: libass draws the letters
                                  # (measured: tests/test_case_file.Readable; 0.04 was too wide for name + case at 1080)
 EDGE = 0.04                      # left / right margin (shares of the width)
 WHITE, NUMBER, CHAPTER, TRACK = "#ffffff", "#ffd05a", "#c8b4ff", "#101018"
+COUNTER_FILE = Path(__file__).resolve().parent.parent / "output" / "case_files.json"     # (gitignored) {"last": N}
+EPISODES = Path(__file__).resolve().parent.parent / "episodes"
+_NO_LOCK = threading.Lock()
 
 
 def on(ep):
@@ -112,3 +120,31 @@ def ass_lines(ep, shots, timing, res, span, tops, busy=(), font="Arial Black", l
                    f"\\c{desk._col(WHITE)}\\fscx{f0}\\t(0,{round((y - x) * 1000)},\\fscx{f1})}}{overlays._rect(W, h)}")
     return out
 
+
+# ---- sub-part A2: the number ----
+
+def _given(folder):
+    """Every case number already in an episode (a typed one too)."""
+    out = []
+    for p in Path(folder).glob("*.json"):
+        try:
+            cf = json.loads(p.read_text(encoding="utf-8-sig")).get("case_file")
+        except Exception:
+            continue
+        no = cf.get("no") if isinstance(cf, dict) else None
+        if isinstance(no, int) and not isinstance(no, bool):
+            out.append(no)
+    return out
+
+
+def next_no(path=None, folder=None):
+    """The next free case number: 1 + the highest of the counter file and every number in an episode; the counter is
+    written then (under a lock, atomically), so two renders queued at once get two numbers."""
+    path = Path(path or COUNTER_FILE)
+    with _NO_LOCK:
+        last = S.read_json(path, {}).get("last")         # (broken: a copy is kept, the episodes still count)
+        last = last if isinstance(last, int) and not isinstance(last, bool) else 0
+        no = 1 + max([last, *_given(folder or EPISODES)])
+        path.parent.mkdir(parents=True, exist_ok=True)
+        S.write_json(path, {"last": no})
+        return no
