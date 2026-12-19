@@ -72,7 +72,7 @@ Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.h
 
 ### The method (`method.js`)
 
-- `methodPanel(o)` is the method's block in every clip's panel of a method video (`html`, `paint`, `pick`, `click`, `load`): the clip's job, the staging (asks, then directs again), the Void's note, Good method video. A Desk video also shows her mood (calm / gossip, calm only for a serious topic: full re-render), the ticker (✏ Ticker, as typed: quick), her label and the clip's fact card (🗑 Remove: quick). Routes: `/api/method`, `/api/method/job|desk|approve`. Nothing is saved until you save; Undo brings shots and `desk_news` back. [method.js:methodPanel]
+- `methodPanel(o)` is the method's block in every clip's panel of a method video (`html`, `paint`, `pick`, `click`, `load`): the clip's job, the staging (asks, then directs again), the Void's note, Good method video. A Desk video also shows her mood (calm / gossip, calm only for a serious topic: full re-render), the ticker (✏ Ticker, as typed: quick), her label and the clip's fact card (🗑 Remove: quick). A Case File shows its number, the clip's chapter and a claim's sign words (quick); one that may be one offers Make it a Case File. Routes: `/api/method`, `/api/method/job|desk|case|approve`. Nothing is saved until you save; Undo brings shots, `desk_news` and `case_file` back. [method.js:methodPanel]
 
 ### Pages
 

@@ -86,7 +86,7 @@ Files are served with byte ranges (206/416). [server.py:Handler.send_file]
 | `status_web.py` | status | `GET /api/status` → `{level, checks[]}` [status_web.py:handle,checks] |
 | `storage_web.py` | storage | `GET /api/storage`, `POST /api/storage/clean {what: frames\|previous\|trash\|generated}` [storage_web.py:handle,clean] |
 | `trace_web.py` | trace | `GET /api/trace`, `GET /api/trace/job/<id>?after=N`, `GET /api/trace/app/<day>?after=N` (read-only) [trace_web.py:handle] |
-| `method_web.py` | method | `GET /api/method[/<id>]` (approvals, stagings, jobs), `POST /api/method/job` (a clip's job), `POST /api/method/desk {shots, title, source, desk_news, mood\|ticker}` (a Desk video's mood or ticker; nothing asked = is the topic serious), `POST /api/method/approve`; job and desk write nothing [method_web.py:handle,desk_edit] |
+| `method_web.py` | method | `GET /api/method[/<id>]` (approvals, stagings, jobs), `POST /api/method/job` (a clip's job), `POST /api/method/desk {shots, title, source, desk_news, mood\|ticker}` (a Desk video's mood or ticker; nothing asked = is the topic serious), `POST /api/method/case` (a Case File on / off, number, a line's chapter, sign words; nothing asked = may it be one), `POST /api/method/approve`; job, desk and case write nothing [method_web.py:handle,desk_edit,case_edit] |
 | `visuals_web.py` | visuals | `POST /api/visuals/choose {title, shots, captions}`, `POST /api/visuals/draw {visual, line, set, title, set_variant}` (job), `POST /api/visuals/upload` (raw body) [visuals_web.py:handle] |
 | `gif_web.py` | gif | `GET /api/gif[/file/<name>.gif]`, `POST /api/gif/upload\|convert` [gif_web.py:handle] |
 

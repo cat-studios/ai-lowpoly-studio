@@ -189,30 +189,30 @@ python -m unittest discover tests                 # before every push
 ## Writer and story
 - Settings `story.simple` (**Story mode**, default): `llm_writer.story_script`: plan (`story_editor.plan`: one problem, worse, turn,
   ending, ONE object for `ONE_OBJECT` kinds) -> `story.drafts` 4 drafts with example scripts (`examples.note`) -> `best_draft`
-  knock-out (`judge_pair`) -> cleanup -> `story_editor.read` / `edit` (cold read; over `WEAK` 25 % lines that don't follow = rewritten,
-  `ROUNDS`) -> `stage` puts the object on. Still weak = `weak` + `why` in the answer.
+  knock-out (`judge_pair`) -> cleanup -> `story_editor.read` / `edit` (cold read; over `WEAK` 25 % lines not following = rewritten,
+  `ROUNDS`) -> `stage` puts the object on. Still weak = `weak` + `why`.
 - Off: `research`, `plan_script` (game, beats, what is seen: `visual_plan.apply`), two drafts scored in code
-  (`score_script`), `cold_read`, `review_script`, and all the director's automatic extras.
+  (`score_script`), `cold_read`, `review_script`, all the director's automatic extras.
 - Kinds = `templates.TEMPLATES` (21): title starts, writer rules, tone, lines, director `pacing`, `EXTRAS` (two on-screen extras a
-  kind), `LIST_KINDS` (no plan), `CHAIN_KINDS`, `MADE_UP` (no Wikipedia). A kind is content and pacing, never the look. Co-star
+  kind), `LIST_KINDS` (no plan), `CHAIN_KINDS`, `MADE_UP` (no Wikipedia). A kind is content and pace, never the look. Co-star
   kinds: `randomvid.NEEDS_CO_STAR`. Script panel: the method, old kinds under Advanced. `method` is `INTERNAL`
-  (`method.py` shapes; an idea's page only for explainer / list). A `job` a line,
+  (`method.py` shapes; an idea's page only for explainer / list). Mystery: `CASE_RULES`, no idea names. A `job` a line,
   one `staging` a video (`pick_staging`), own cameras + `drift`; `apply` spares `_special_cam` shots.
 - The writer's rules: `llm_lines.writer_system` (`AUDIENCE_RULE`, `SPEECH_RULE`, `MOVES_NOTE`, hook styles). No real example object in a
   prompt: small models copy it (`[show: thing]` too: write `<that object's name>`).
 - Facts (History: Facts and sources): a script is written from a **source**: the user's link / pasted text (`source.read`), an idea's
   page (`batch.IDEA_PAGES`) or the Wikipedia article `research` finds (`_best_article`; `about_title` for made-up kinds). It wins over
-  idea and angle, not the title. The writer reads all of it, judge and fixer 3,500 (`grounded.pick`). Code checks it
-  (`grounded.problems` / `fix`): each number and study must be in it or the title, else the line is rewritten once or dropped. No page:
+  idea and angle, not the title. The writer reads it all, judge and fixer 3,500 (`grounded.pick`). Code checks it
+  (`grounded.problems` / `fix`): each number and study must be in it or the title, else the line is rewritten once / dropped. No page:
   a fact kind gets `GUESS`. A `MADE_UP` kind takes **only a source the user gave**.
 - `source._clean` turns `[ ]` into `( )`: **a source never brings square brackets into a script**. `source.read` opens only public
-  http(s) addresses (checked on the socket). `factcheck` (source first, then Wikipedia) rewrites or drops lines the whole page contradicts too
+  http(s) (checked on the socket). `factcheck` (source first, then Wikipedia) rewrites or drops lines the whole page contradicts too
   (`facts.check` = off). `script_key` without a source stays the old key: **never change it** (the facts DM refuses old videos).
-- `llm.NUM_CTX` 16,384 goes with EVERY call to this PC's Ollama (another value reloads the model), **never to the big server**.
-- Cleanup (`llm_lines`): `tidy_glitches`, `tidy_writer_lines`, `fix_label` (labels that aren't people), `limit_nya`,
+- `llm.NUM_CTX` 16,384 goes with EVERY call to this PC's Ollama (else it reloads the model), **never to the big server**.
+- Cleanup (`llm_lines`): `tidy_glitches`, `tidy_writer_lines`, `fix_label` (non-people labels), `limit_nya`,
   `limit_cutaways`, `fix_self_names`; `llm_writer.first_person` (only lines about herself), `drop_repeats`, `HATE` / `EXPLICIT` lines dropped. Only known bracket
   words survive (`_bracket_ok`, `KEYED`): **a new bracket word must be added there** and in `parse_directions`.
-- Bracket parts split on commas: no comma inside a header / sign (`texts:` is the exception, `_bsplit`); `sfx:` names are read whole.
+- Bracket parts split on commas: no comma inside a header / sign (`texts:` excepted, `_bsplit`); `sfx:` names are read whole.
 - Titles: an auto-made video's title stays (`batch.title_fits`) or `title_from_script` names it from the script; a typed title is
   never changed. 🪄 Make it better = `script_fix.improve`; `keep_brackets` puts back lost directions.
 - Auto-made: `CANDIDATES` 3 scripts per video wanted, weak ones never rendered, the judge picks (asked both ways round;
@@ -250,23 +250,24 @@ python -m unittest discover tests                 # before every push
 
 ## Captions and overlays
 - `run_episode.CAPTION_STYLES`: phrase (default), pixel, boxed, highlight, gradient, game, build, desk. `phrase_chunks` breaks at pauses,
-  `fit_chunks` splits instead of shrinking, `word_starts` = word times from the voice. A kind's `caption_style` applies at the first
-  render. Key words bigger (`captions.word_sizes`), hook word pops. Small caption
-  styles stay at 0.042 H or more (smaller was unreadable on a phone).
-- **`build` = Big sentence text** (per video, editor's Text panel, half of the auto-made; `sentence_text.py` + `transitions.py`): one switch for captions,
-  sparkle sounds, silent smear / falling-block transitions and status tags. Title card, sound words, most overlays and wipes give
-  way (`HUD_OK`). Other styles must stay byte for byte the same.
+  `fit_chunks` splits instead of shrinking, `word_starts` = the voice's word times. A kind's `caption_style` applies at the first
+  render. Key words bigger (`captions.word_sizes`), hook word pops. Small styles >= 0.042 H (phone).
+- **`build` = Big sentence text** (Text panel, half the auto-made; `sentence_text.py` + `transitions.py`): one switch for captions,
+  sparkle sounds, silent smear / falling-block transitions and status tags. Title card, sound words, most overlays, wipes give
+  way (`HUD_OK`). Other styles stay byte for byte the same.
   Its words never cover a face and sit as near the middle as that allows: `blender_faces.py` measures every face into
-  `timing.json`, `run_episode.text_boxes` adds whatever else has its own place (a new overlay goes there too), `_place` finds the spot.
+  `timing.json`, `run_episode.text_boxes` adds what else has its place (a new overlay too), `_place` finds the spot.
 - Overlays: `overlays.parse` -> shot `hud` -> `events` (ASS at render size). Shown when `captions.hud`, `hud_kinds` and the kind's
-  `EXTRAS` allow (`templates` `hud_always` overrides). Switched-off ones are also kept out of scripts (`off_overlays`).
-- **Pictures on cue** (`visuals.py`; 3D, so not in `SHOT_SKIP`): chosen in the editor; no switch or bracket, none in auto-made videos yet.
-  The studio picks at most 8, only words and numbers she says (`clean`); by hand anything; no known names. Z-Image draws, `_check` looks
-  blind, two tries, 600 s a render; unchecked = never shown. From its word to the sentence's end, min 1.2 s, never over a face or
-  cutaway, no big word or card beside it; at the Desk a cut from her at its word (`picture_sparkles`). Board (`surface_of`): camera `screen`, she points; a side / low camera, walk or seat = it
-  floats. `blender_visuals` never imports `visuals`: `resolved.json` has it all.
-- Phone (`phone.py`, lock screens by `hyperphone.py`) and desktop (`desktop.py`) use made-up apps, no real logos.
-- The watermark moves on call screens. History: Reel styles; Phone mode; Big sentence text; Pictures on cue.
+  `EXTRAS` allow (`hud_always` overrides). Switched-off ones are kept out of scripts (`off_overlays`).
+- **Pictures on cue** (`visuals.py`; 3D, so not in `SHOT_SKIP`): picked in the editor; no switch, no bracket, none auto-made yet.
+  At most 8, only words and numbers she says (`clean`); by hand anything; no known names. Z-Image draws, `_check` looks
+  blind, two tries, 600 s; unchecked = never shown. From its word to the sentence's end, min 1.2 s, never over a face or
+  cutaway, no big word or card beside it; Desk: a cut from her at its word (`picture_sparkles`). Board (`surface_of`): camera `screen`,
+  she points; side / low camera, walk, seat = floats. `blender_visuals` never imports `visuals`: `resolved.json` has it all.
+- Phone (`phone.py`, lock screens: `hyperphone.py`), desktop (`desktop.py`): made-up apps, no real logos.
+- **Case File** (`case_file.py`, method, no Desk): top band 0.03-0.127 H minus rows a face reaches; top overlays from 0.14. A
+  claim's signs + comment box on its question line, captions under them (keyword video: only `_nokw`).
+- The watermark moves on call screens. History: Reel styles; Phone mode; Big sentence text; Pictures on cue; Part 6 Case File.
 
 ## Cast and actors
 - Main characters = `assets/characters` (co-stars get their own track, `TRACKS`); extra people = actors (`generic` / `rigged` VRoid /
@@ -431,7 +432,7 @@ maps), `rooms`, `models`, `lights`, `detail` (materials), `fx` / `fire` / `puff`
 
 **Characters**: `prepare_character.py` (VRM -> .blend), `actors.py`.
 
-**Text on screen**: `visuals.py` (pictures on cue), `overlays.py`, `sentence_text.py`, `blender_faces.py`, `transitions.py`, `look_previews.py`.
+**Text on screen**: `visuals.py` (pictures on cue), `overlays.py`, `sentence_text.py`, `blender_faces.py`, `transitions.py`, `look_previews.py`, `case_file.py`.
 
 **Sound**: `sfx.py` (slots, synth, `generate_sound`), `openverse.py`, `music_gen.py`, `local_tts.py`, `kokoro_tts.py`.
 
@@ -492,6 +493,6 @@ videos, posting), a `<page>_web.py` for each other page, `cloud_web.py` (OpenRou
 - **No live / real run on record**: Instagram token renewal, Instagram music, the Discord webhook, YouTube Analytics numbers,
   ElevenLabs, MDL converters on real game files, a real `.bsp` map, the weekly plan firing by itself, starter sets and the regenerate
   popup from the browser, resuming after a real reboot.
-- **Next** (the one-method plan): part 6 Case File, part 7 props that act. Parts 4 (the Void: `blender_void`) and 5 Desk done (`desk.py`, `r_desk_corner`, `/api/method/desk`).
+- **Next** (one-method plan): part 7 props that act (done: 4 Void `blender_void`, 5 Desk `desk.py`, 6 Case File).
 - The local model still writes odd jokes and wrong facts (15 of 164 fact verdicts wrong); Lithuanian needs a human check. The picture check sometimes fails: the
   model repeats itself ("token repeat limit").
