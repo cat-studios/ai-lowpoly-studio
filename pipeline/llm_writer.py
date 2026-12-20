@@ -979,9 +979,12 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
                  + ", ".join(f"[{k}:]" for k in sorted(off)) + ".").strip()
     shape, own_rules, shape_examples = "", "", ""          # (a method video's examples are its shape's)
     if kind == "method":                   # the method: the script picks its shape, an old kind underneath does the rest
+        import case_file
         import method
         import templates
-        shape = shape_examples = method.pick_shape(title, others, source, url, model, log)
+        mystery = (str(idea_where or "").strip().lower() in case_file.HORROR_SUBS     # (a question on any other idea
+                   and case_file.kind_of(title, idea, "story", "on_location", idea_where) == "mystery")  # stays the AI's)
+        shape = shape_examples = method.pick_shape(title, others, source, url, model, log, mystery=mystery)
         kind, own_rules = method.SHAPE_KIND[shape], method.SHAPE_RULES[shape]
         extra = " ".join(x for x in (own_rules, extra) if x)
         facts_first, game, explain = shape in ("explainer", "list"), templates.wants_game(kind), shape == "explainer"
@@ -992,7 +995,6 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
             off = off | {"status"}         # (after the note above: never mentioned, only dropped)
         if report is not None:
             report["shape"] = shape
-        import case_file
         if case_file.kind_of(title, idea, shape, "on_location", idea_where) == "mystery":    # part 6: told as a story
             for part in sorted({idea, *str(idea or "").split(" - ")} - {""}, key=len, reverse=True):
                 extra = extra.replace(part, case_file.strip_names(part))          # the idea's own names never reach it

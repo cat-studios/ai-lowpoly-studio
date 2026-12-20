@@ -50,9 +50,10 @@ PHONE_RX = re.compile(r"(?i)\b(?:(?:smart)?phones?|text(?:s|ed|ing)?|chats?|dms?
 DESK_RX = re.compile(r"(?i)\b(?:computers?|desktops?|laptops?|pcs?)\b")
 
 
-def pick_shape(title, others, source, url, model, log=print):
+def pick_shape(title, others, source, url, model, log=print, mystery=False):
     """The shape of a method video: a counted title = list, a co-star = conversation, else one AI call (story when it
-    can't say). source: the page it is written from ({title, ...} or None), named to the AI."""
+    can't say; a mystery idea from a horror subreddit is never an explainer: a story). source: the page it is written
+    from ({title, ...} or None), named to the AI."""
     t = str(title or "").strip()
     if LIST_RX.search(t):
         return "list"
@@ -64,6 +65,8 @@ def pick_shape(title, others, source, url, model, log=print):
                             0.2, max_tokens=40)
         s = got.get("shape") if isinstance(got, dict) else None
         s = s.strip(" .").lower() if isinstance(s, str) else ""
+        if mystery and s == "explainer":              # ("What does the radio want?" lost its Case File)
+            s = "story"
         if s in SHAPES and s != "conversation":       # (a chat needs someone to talk with)
             log(f"  [method] shape: {s}")
             return s

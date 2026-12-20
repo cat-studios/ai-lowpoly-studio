@@ -61,6 +61,15 @@ class Shapes(unittest.TestCase):
                     TimeoutError(), {"shape": "conversation"}):        # (a chat needs someone to talk with)
             self.assertEqual(shape("Why is the sky blue?", answer=ans), ("story", 1), ans)
 
+    def test_a_mystery_idea_is_never_an_explainer(self):
+        def pick(ans, mystery=True):
+            with mock.patch.object(method.llm, "chat_json", return_value={"shape": ans}):
+                return method.pick_shape("What does the radio want?", [], None, "u", "m", log=lambda *a: None,
+                                         mystery=mystery)
+        self.assertEqual(pick("explainer"), "story")
+        self.assertEqual(pick("explainer", mystery=False), "explainer")
+        self.assertEqual(pick("fakeout"), "fakeout")                              # the AI's other picks stay
+
     def test_every_shape_has_a_kind_and_rules(self):
         self.assertEqual(set(method.SHAPE_KIND), set(method.SHAPES))
         self.assertEqual(set(method.SHAPE_RULES), set(method.SHAPES))
