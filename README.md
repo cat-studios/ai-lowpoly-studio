@@ -482,7 +482,7 @@ with our own names and places (the idea's names are taken out), at night, plain 
 ending or a last scare; ideas about real missing people or crimes never become one. A question that offers two answers
 ("yes or no?") ends with **two signs** that light up as she says each word, and a comment box that types them; a video
 with the Instagram keyword gets no signs, its copy for the other platforms does. Never at the Desk or with two
-speakers. In the editor a Case File video shows its number (empty = the next free one), the clip's chapter and the
+speakers. The writer keeps a mystery a solo story: what a guest would say, she says. In the editor a Case File video shows its number (empty = the next free one), the clip's chapter and the
 two sign words (✏ Signs); one that may be a Case File offers 📁 Make it a Case File. All of that is text: quick.
 
 ### How the AI writer plans a story (one game, one turn)
@@ -637,6 +637,7 @@ side so you see the arm and the thing.
   them. The PC and the studio need to be on; ▶ Run it now on the Ideas page (📅 Weekly plan).
 - **▶ Make videos now** (Settings → 🌙 Auto-make, under the status line): one auto-make round right away with
   those settings - no waiting for the studio to be quiet. It works with the switch off and leaves the switch as it is.
+  Auto-make pauses by itself while the disk is nearly full or no AI can write (Ollama is closed): start Ollama and it goes on.
 - **Videos made without you** (the weekly plan and 🌙 Auto-make) now:
   - write three scripts for every video and render only the best one. A script whose lines still don't follow from each
     other after two rewrites is skipped, and its idea moves to Ideas → Hidden (a ⭐ starred one stays);

@@ -978,6 +978,7 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
         extra = (extra + " Never write these on-screen extras (they're switched off): "
                  + ", ".join(f"[{k}:]" for k in sorted(off)) + ".").strip()
     shape, own_rules, shape_examples = "", "", ""          # (a method video's examples are its shape's)
+    alone = None                           # (a mystery's: whose story it is, told_alone)
     if kind == "method":                   # the method: the script picks its shape, an old kind underneath does the rest
         import case_file
         import method
@@ -998,7 +999,12 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
         if case_file.kind_of(title, idea, shape, "on_location", idea_where) == "mystery":    # part 6: told as a story
             for part in sorted({idea, *str(idea or "").split(" - ")} - {""}, key=len, reverse=True):
                 extra = extra.replace(part, case_file.strip_names(part))          # the idea's own names never reach it
-            extra, tone = f"{method.CASE_RULES} {extra}", "quiet and eerie"
+            rules = method.CASE_RULES
+            if "Regulars of the show" in extra:      # (actors.writer_note: a guest who was picked comes on and talks)
+                rules = rules.replace(method.SOLO, "")
+            else:
+                alone = character
+            extra, tone = f"{rules} {extra}", "quiet and eerie"
         import factcheck
         if source_idea and shape not in factcheck.METHOD_SHAPES:
             source = None
@@ -1030,7 +1036,7 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
         return _shaped(story_script(url, model, title, character, set_info, lines, tone, extra, others, scenes, facts,
                                     hook_style, off | (set(templates.HUD_EXTRAS) - set(extras or ())), temperature, log,
                                     tools=story_tools, kind=kind, drafts=drafts, report=report, check=check,
-                                    example_kind=shape_examples), shape)
+                                    example_kind=shape_examples), shape, alone)
     system = writer_system(title, tone, extra, scenes, explain, others, hook_style)
     bare = ("walk_off",) if shape == "fakeout" else ()
     plan = None
@@ -1149,16 +1155,59 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
         import visual_plan
         out = visual_plan.apply(out, plan["beats"], plan["visuals"], log=log, title=title)
     out = drop_off_overlays(limit_cutaways(drop_repeats(out)), off)
-    return _shaped(stay_put(out) if scenes == "stay" else out, shape)
+    return _shaped(stay_put(out) if scenes == "stay" else out, shape, alone)
 
 
-def _shaped(lines, shape):
+def told_alone(lines, character):
+    """A mystery is a solo story (the user, 2026-12-23: a speaking guest cost it its Case File): what a guest says is
+    said by her ("[+mom enter] Mom: It's a map, Lavender." -> "It's a map."), and that guest never comes on. Somebody who
+    was never on is quoted ("My mom said: run", a "Mom:" by now -> 'Mom said, "Run"'). A ghost or shadow stays, silent."""
+    import method
+    mine = {str(character.get(k) or "").lower() for k in ("name", "id")} - {""}
+    brought = {w.lower() for ln in direct_lines.bring_labelled(lines, dict.fromkeys(mine, ""))
+               for b in re.findall(r"\[([^\]]*)\]", ln) for w in re.findall(r"\+([A-Za-z]\w*)", b)}
+    speakers = {**{w.replace("_", " "): w for w in brought}, **dict.fromkeys(mine, "")}
+    first = ({n.lower() for n in FIRST_NAMES} | actors.MALE_NAMES) - mine
+    heads = [method.LABEL_RX.match(ln) for ln in lines]
+    labels = [m.group(1).replace("_", " ").lower() if m else "" for m in heads]
+    who = [re.sub(r"^the[ _]", "", direct_lines.label_speaker(x, speakers) or (x if x in first else "")).replace(" ", "_") for x in labels]
+    name = re.escape(str(character.get("name") or "").strip())
+    came = {}                              # who is brought on -> every word in their brackets
+    for w, rest in (m for ln in lines for b in re.findall(r"\[([^\]]*)\]", ln) for m in re.findall(r"\+([A-Za-z]\w*)([^,\]]*)", b)):
+        came.setdefault(w.lower(), []).extend(rest.lower().split())
+    gone = {w for w in who if w and not re.search("ghost|shadow", " ".join([w, *came.get(w, ())]))}
+    out = []
+    for ln, m, w in zip(lines, heads, who):
+        if w:
+            said = re.sub(r"""^["\u201c]([^"\u201c\u201d]*)["\u201d]$""", r"\1", ln[m.end(1):].lstrip(" :").strip())
+            if name:                       # her own name, called by the guest
+                said = re.sub(rf"(?i)(?:,|\b(hey|hi|hello|oh))\s+{name}(?=\s*(?:[,.!?;…–—]|$))", r"\1", said)
+                said = re.sub(rf"(?i)(^|[.!?…]\s+){name}\s*[,.!?…–—]+\s*(\w|$)", lambda c: c[1] + c[2].upper(), said).strip()
+            said = said[:1].upper() + said[1:]
+            if w in came:
+                said = said or "Someone said my name..."                   # (only her name: maybe the last scare)
+            else:
+                teller = m.group(1).replace("_", " ").strip()
+                words, family = teller.lower().split(), ("mom", "mum", "mommy", "dad", "daddy", "grandma", "grandpa", "granny", "nana")
+                if words[0] not in ("the", "my", "a", "an", "our", *family) and words[-1] not in first \
+                        and direct_lines.cast_kind(words[-1]) == "person":              # "Old Man", not "Evelyn" / "Aunt Rosie"
+                    teller = "The " + teller.lower()
+                teller = teller[:1].upper() + teller[1:]
+                quote = said.replace('"', "'")
+                said = f'{teller} said, "{quote}"' if said else f"{teller} said my name..."
+            ln = ln[:m.start(1)] + said
+        out += method._parts([ln], lambda i, p: not (p.startswith("+") and re.match(r"\w*", p[1:].lower())[0] in gone))
+    return [ln for ln in out if ln.strip()]
+
+
+def _shaped(lines, shape, alone=None):
     """The finished script in its method shape (shape "" = an old kind: as it is):
-    two place changes at most, one status tag a line, an explainer's model only when the studio has one."""
+    two place changes at most, one status tag a line, an explainer's model only when the studio has one.
+    alone: the character who tells a mystery by herself (told_alone)."""
     if not shape:
         return lines
     import method
-    lines = method.one_status(method.cap_places(lines, 2))
+    lines = method.one_status(method.cap_places(told_alone(lines, alone) if alone else lines, 2))
     if shape == "explainer":
         import story_editor
         lines = method.keep_shows(lines, story_editor.in_library)

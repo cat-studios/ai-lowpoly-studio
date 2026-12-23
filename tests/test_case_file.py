@@ -900,6 +900,100 @@ class Writer(unittest.TestCase):
             self.assertEqual(hashlib.sha256(json.dumps([out, sent], sort_keys=True).encode()).hexdigest()[:16], h, title)
 
 
+class Alone(unittest.TestCase):
+    """A mystery is told by her alone: a guest's lines are hers, the guest never comes on."""
+    TITLE = "Something under the stairs"
+    TWO = ["[scared] They say the old road hums at night.", "[+driver enter] Driver: I keep hearing voices through the radio.",
+           "The story goes that nobody ever drove back.", "[+mom enter, @ place: dusty library] Mom: It's a map, Lavender. To the west wing.",
+           "[+mom shake, closeup] The paper was still warm.", "[+ghost appear ghost] And something was behind me..."]
+    HERS = ["[scared] They say the old road hums at night.", "I keep hearing voices through the radio.",
+            "The story goes that nobody ever drove back.", "[@ place: dusty library] It's a map. To the west wing.",
+            "[closeup] The paper was still warm.", "[+ghost appear ghost] And something was behind me..."]
+
+    def alone(self, *lines):
+        import llm_writer
+        return llm_writer.told_alone(list(lines), {"name": "Lavender", "id": "lavender"})
+
+    def test_the_real_lines_and_a_silent_ghost(self):
+        self.assertEqual(self.alone(*self.TWO), self.HERS)
+
+    def test_both_writers_and_the_staging(self):
+        import test_method_writer as TW
+        for story in (True, False):
+            # (the other writer's plan and check work on the lines too: here only its last step matters)
+            with mock.patch.object(TW.W, "tidy_writer_lines", side_effect=lambda lines, *a, **k: (list(lines), 0)), \
+                    mock.patch.object(TW.W, "review_script", side_effect=lambda u, m, t, lines, *a, **k: (lines, 0)):
+                out, sent, _ = TW.write(self.TITLE, "story", draft=self.TWO, story=story, idea=Writer.IDEA,
+                                        idea_where="r/nosleep", visual=False)
+            said = "\n".join(out)
+            self.assertNotRegex(said, r"(?i)\+(?:mom|driver)|mom:|driver:|Lavender")
+            self.assertIn("It's a map. To the west wing.", said)
+            self.assertIn("+ghost appear", said)
+            b = {"script": said, "title": self.TITLE, "shape": "story", "idea": Writer.IDEA, "idea_where": "r/nosleep"}
+            with mock.patch("llm.chat_json", return_value={}), mock.patch.object(method, "last_staging", return_value=""):
+                st = method.stage(b, {}, {"url": "", "model": ""}, log=lambda *a: None)
+            self.assertIn(st["staging"], case_file.STORY_STAGINGS)
+            self.assertEqual(st["case"], "mystery")
+
+    def test_a_colon_that_is_no_speaker(self):
+        same = ["They say: run.", "Number 3: the cellar door.", "[sfx: creak] One rule: never look back.",
+                "[+ghost appear ghost] Lavender: It knew my name.", "Lavender, the plant, was gone."]
+        self.assertEqual(self.alone(*same), same)
+
+    def test_names_and_addresses(self):
+        for line, want in (("[+old_man enter] Old man: Lavender, don't go in.", "Don't go in."),
+                           ("[+old_man enter, sad] old_man: Hey Lavender, look!", "[sad] Hey, look!"),
+                           ("[+mom enter] Mom: Look, Lavender, it moved.", "Look, it moved."),
+                           ("[+mom enter] Mom: Run! Lavender! It's here.", "Run! It's here."),
+                           ('[+mom enter] Mom: "Lavender, come here."', "Come here."),
+                           ("[+mom enter] Mom: That is Lavender's room.", "That is Lavender's room.")):
+            self.assertEqual(self.alone(line), [want])
+
+    def test_somebody_who_never_came_on_is_quoted(self):
+        for line, want in (("[sad] Mom: never go down there.", '[sad] Mom said, "Never go down there."'),
+                           ("Mom: Lavender!", "Mom said my name..."),
+                           ("The old man: stop.", 'The old man said, "Stop."'),
+                           ("Mark: me too.", 'Mark said, "Me too."'),
+                           ('Mom: He said "run" and I ran.', "Mom said, \"He said 'run' and I ran.\""),
+                           ("Old Man: turn back now.", 'The old man said, "Turn back now."')):
+            got = self.alone(line)
+            self.assertEqual(got, [want])
+            self.assertEqual(self.alone(*got), got)
+            self.assertFalse(method._speaker(got[0], {"mom", "old man", "old_man"}))        # one voice: hers
+
+    def test_more_tellers(self):
+        self.assertEqual(self.alone("The radio: static.", "The radio: my name."), ['The radio said, "Static."', 'The radio said, "My name."'])
+        self.assertEqual(self.alone("Mom's voice: don't come down.", "Mom's voice: run.")[0], 'Mom\'s voice said, "Don\'t come down."')
+        self.assertEqual(self.alone("[+man enter] The man: who's there?"), ["Who's there?"])
+        for who, teller in (("Evelyn", "Evelyn"), ("Aunt Rosie", "Aunt Rosie"), ("My grandma", "My grandma"), ("A neighbor", "A neighbor"),
+                            ("Mr Finch", "Mr Finch"), ("Driver", "The driver"), ("Grandma", "Grandma")):
+            self.assertEqual(self.alone(f"{who}: go home.", f"{who}: now.")[0], f'{teller} said, "Go home."')
+        self.assertEqual(self.alone("[+shadow_man enter] Shadow Man: Lavender, come closer."), ["[+shadow_man enter] Come closer."])
+
+    def test_a_ghost_the_tidying_gave_words_stays(self):
+        import llm_lines
+        her = {"name": "Lavender", "id": "lavender"}
+        for last, want in (("[+ghost appear ghost] Something was behind me.", "Something was behind me."),
+                           ("[+ghost appear ghost] Lavender...", "Someone said my name...")):          # (tidy: "Ghost: ...")
+            lines, _ = llm_lines.tidy_writer_lines(["They say the road hums.", last], her)
+            self.assertEqual(self.alone(*lines), ["They say the road hums.", f"[+ghost appear ghost] {want}"])
+
+    def test_only_a_mystery_and_not_with_a_picked_regular(self):
+        import actors
+        import templates
+        import test_method_writer as TW
+        out, sent, _ = TW.write("My lazy cat", "story", draft=self.TWO)
+        self.assertIn("Mom: It's a map, Lavender.", "\n".join(out))
+        with mock.patch.object(actors, "get", return_value={"id": "mom", "name": "Mom"}):
+            note = actors.writer_note(["mom"])
+        with mock.patch.dict(templates.TEMPLATES["method"], {"script": note}):
+            out, sent, _ = TW.write(self.TITLE, "story", draft=self.TWO, idea=Writer.IDEA, idea_where="r/nosleep")
+        self.assertIn("Mom: It's a map, Lavender.", "\n".join(out))
+        said = "\n".join(s + u for s, u in sent)
+        self.assertNotIn(method.SOLO, said)
+        self.assertIn("This is a mystery", said)
+
+
 class Editor(unittest.TestCase):
     def test_an_open_ending_counts_for_a_mystery(self):
         import story_editor as SE

@@ -5108,3 +5108,13 @@ ideas are many in production (horror subreddits) and "is it true?" explainers wa
 - Review of D: a mystery idea's titles that had a name are dropped, not stripped (a stripped one read "?" or ""); "Take it
   off" stores `"case_file": null`, sent as `false` when directing again so it stays off (the editor can turn it on again);
   turning a mystery on in the editor adds the frame only, directing again gives it the quiet, dark look.
+
+## Mysteries told alone, auto-make waits for the AI (2026-12-23)
+- Three production tries at a mystery Case File failed: once the shape came out as an explainer (fixed in 753e448: a horror-subreddit
+  mystery is never an explainer), twice the writer brought on a guest who spoke (a driver, Mom). Two voices = staged "together" = no Case
+  File. The user chose: she tells it alone (`method.SOLO` in `CASE_RULES`), and `llm_writer.told_alone` as the backstop: a guest's line
+  is hers and the guest never comes on; somebody who was never on is quoted ('Mom said, "Run"'); a ghost or shadow stays, silent. A
+  regular picked for the video (by hand or by auto-make) still talks: no Case File then. Make it better has the rule but no backstop.
+- Ollama was closed on 2026-12-22; auto-make then failed a batch every minute. `llm.writer_up` (cloud, big server, else this PC's Ollama
+  with the writer's model) is asked before a round: "no AI" pauses it, logged once, and it goes on by itself. The weekly plan too.
+- A browser or job that hangs up before its answer is one log line (`ClientGone`), no traceback; our own failed calls still get one.

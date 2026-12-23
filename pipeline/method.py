@@ -30,7 +30,8 @@ SHAPE_RULES = {
                 "something goes wrong; the last line covers it up."),
 }
 # part 6: a mystery / horror story (case_file.kind_of) is fiction, always: told as a story people tell, our own names
-CASE_RULES = ("This is a mystery told as a story people tell ('they say...', 'the story goes...'): never as something that "
+SOLO = "She tells it alone: nobody else speaks, no 'Name:' lines. "      # (not with a regular you picked)
+CASE_RULES = (SOLO + "This is a mystery told as a story people tell ('they say...', 'the story goes...'): never as something that "
               "happened to a real person, never as a fact, no 'based on a true story', no source. Invent your own names and "
               "places: use none of the names in the title or the angle. Quiet and eerie: she doesn't joke, no gore, nothing "
               "explicit, everyone is an adult. The ending stays open or ends on one last scare. " + story_editor.OPEN_END)

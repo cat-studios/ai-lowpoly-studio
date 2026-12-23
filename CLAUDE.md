@@ -65,7 +65,7 @@ developer map: what is true **today**, by topic.
 - Post to Instagram / Facebook / YouTube / TikTok from the studio, Postiz stays for other networks. Interrupted jobs: ask first.
 - Create page = the editor. No Series, no Random / Batch buttons, no Custom Video popup: don't bring them back. Popups for choices,
   logs only in the job panel and the 🔎 Logs page. Emoji become line icons. Dark only.
-- Auto-make is a plain on / off switch, no daily limit, pauses on low disk.
+- Auto-make is a plain on / off switch, no daily limit, pauses on low disk or no AI (`llm.writer_up`).
 - Keep the manual way next to every AI helper; AI helpers degrade gracefully when Ollama / ComfyUI are off (only ComfyUI "required" mode fails loudly).
 - Commands as PowerShell. Use sub agents, a second one checks.
 
@@ -196,7 +196,7 @@ python -m unittest discover tests                 # before every push
 - Kinds = `templates.TEMPLATES` (21): title starts, writer rules, tone, lines, director `pacing`, `EXTRAS` (two on-screen extras a
   kind), `LIST_KINDS` (no plan), `CHAIN_KINDS`, `MADE_UP` (no Wikipedia). A kind is content and pace, never the look. Co-star
   kinds: `randomvid.NEEDS_CO_STAR`. Script panel: the method, old kinds under Advanced. `method` is `INTERNAL`
-  (`method.py` shapes; an idea's page only for explainer / list). Mystery: `CASE_RULES`, no idea names. A `job` a line,
+  (`method.py` shapes; an idea's page only for explainer / list). Mystery: `CASE_RULES`, she tells it alone (`told_alone`). A `job` a line,
   one `staging` a video (`pick_staging`), own cameras + `drift`; `apply` spares `_special_cam` shots.
 - The writer's rules: `llm_lines.writer_system` (`AUDIENCE_RULE`, `SPEECH_RULE`, `MOVES_NOTE`, hook styles). No real example object in a
   prompt: small models copy it (`[show: thing]` too: write `<that object's name>`).
@@ -493,6 +493,6 @@ videos, posting), a `<page>_web.py` for each other page, `cloud_web.py` (OpenRou
 - **No live / real run on record**: Instagram token renewal, Instagram music, the Discord webhook, YouTube Analytics numbers,
   ElevenLabs, MDL converters on real game files, a real `.bsp` map, the weekly plan firing by itself, starter sets and the regenerate
   popup from the browser, resuming after a real reboot.
-- **Next** (one-method plan): part 7 props that act (done: 4 Void `blender_void`, 5 Desk `desk.py`, 6 Case File).
+- **Next**: part 7 props that act (plan written).
 - The local model still writes odd jokes and wrong facts (15 of 164 fact verdicts wrong); Lithuanian needs a human check. The picture check sometimes fails: the
   model repeats itself ("token repeat limit").
