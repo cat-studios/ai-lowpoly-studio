@@ -447,6 +447,23 @@ def _chat_routed(url, payload, has_images=False):
     return _chat_once(url, payload, timeout=_LIMIT.get())
 
 
+def writer_up():
+    """Can any AI write text right now? The same way as _chat_routed goes: the cloud (not asked, only set up and not just
+    failed), the big server, this PC's Ollama - which needs the writer's model. Only looks: nothing is loaded."""
+    if _openrouter_for("text"):
+        return True
+    if not local_on():
+        return False
+    try:
+        import settings as S
+        o = S.load_settings()["ollama"]
+        want = str(o.get("model") or "").lower()             # (a name without a tag means :latest)
+        return bool(_remote_for(o["url"], False)) or any(
+            m["name"].lower() in (want, f"{want}:latest") for m in list_models(o["url"]))
+    except Exception:
+        return False
+
+
 REMOTE_TIMEOUT = 120       # seconds a big-server answer may take before this PC's Ollama does it instead
 REMOTE_SLOW_SKIP = 1800    # after a too-slow answer the big server is left alone this long
 

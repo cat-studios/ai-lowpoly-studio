@@ -1063,6 +1063,7 @@ function idleText(i) {
   if (!i.on) return "⚪ <b>Off</b> - nothing is made by itself.";
   if (i.why === "busy") return "🟢 <b>On</b> - waiting for the job that's running or queued, then it starts the next round.";
   if (i.why === "low disk") return `🟡 <b>On but paused</b> - only ${i.free_gb} GB free on the disk (needs 15 GB). Free up disk space on Settings → 🛠 Maintenance.`;
+  if (i.why === "no AI") return "🟡 <b>On but paused</b> - no AI can write scripts right now. Start Ollama on this PC, or check the writing model on Settings → 🧠 AI models: it goes on by itself.";
   return "🟢 <b>On</b> - starting a video within a minute.";
 }
 function drawIdle() {
@@ -1070,9 +1071,10 @@ function drawIdle() {
   if (pill) {
     pill.hidden = !(IDLE && IDLE.on);
     if (IDLE && IDLE.on) {
-      pill.className = "idle-pill " + (IDLE.making || IDLE.why === "" ? "making" : IDLE.why === "low disk" ? "paused" : "waiting");
+      const paused = IDLE.why === "low disk" || IDLE.why === "no AI";
+      pill.className = "idle-pill " + (IDLE.making || IDLE.why === "" ? "making" : paused ? "paused" : "waiting");
       pill.title = "Auto-make is ON - " + idleText(IDLE).replace(/<[^>]+>/g, "").replace(/^\S+\s+On( but paused)? - /, "") + " (click for the switch)";
-      pill.querySelector("span").textContent = IDLE.making ? "making" : IDLE.why === "low disk" ? "paused" : "auto";
+      pill.querySelector("span").textContent = IDLE.making ? "making" : paused ? "paused" : "auto";
     }
   }
   const live = document.getElementById("idle-live");

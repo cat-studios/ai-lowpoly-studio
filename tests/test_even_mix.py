@@ -141,13 +141,14 @@ class Spread(unittest.TestCase):
         self.assertEqual([i.get("regulars") for i in got], [["dude"]] * 3)
         self.assertEqual({i["random"]["guest"] for i in got}, {"nobody - just her"})
 
-    def test_the_weekly_plan_waits_for_disk_space(self):
+    def test_the_weekly_plan_waits_for_disk_space_and_an_ai(self):
         class Stop(BaseException):
             pass
-        for free, runs in ((5e9, 0), (500e9, 1)):
+        for free, ai, runs in ((5e9, True, 0), (500e9, False, 0), (500e9, True, 1)):
             with mock.patch.object(server.time, "sleep", side_effect=[None, None, Stop]), mock.patch("weekly.due", return_value=True), \
                     mock.patch.object(server.shutil, "disk_usage", return_value=mock.Mock(free=free)), mock.patch.object(server.logs, "event") as log, \
-                    mock.patch("ideas.load", return_value={"fetched": 9e12}), mock.patch.object(server, "run_weekly_plan") as run:
+                    mock.patch("ideas.load", return_value={"fetched": 9e12}), mock.patch("llm.writer_up", return_value=ai), \
+                    mock.patch.object(server, "run_weekly_plan") as run:
                 self.assertRaises(Stop, server.plan_loop)
             self.assertEqual(run.call_count, 2 * runs)
             self.assertEqual(log.call_count, 1 - runs)                    # said once, not every 5 minutes

@@ -351,14 +351,14 @@ def run_idle_batch(cfg):
 IDLE_MIN_FREE_GB = 15                           # idle auto-make pauses below this much free disk space
 
 
-def idle_ready(cfg, jobs, free_gb):
-    """"" when auto-make should make a batch now, else why not: off / busy / low disk. No daily limit."""
-    return idle_state(cfg, jobs, free_gb)["why"]
+def idle_ready(cfg, jobs, free_gb, ai=True):
+    """"" when auto-make should make a batch now, else why not: off / busy / low disk / no AI. No daily limit."""
+    return idle_state(cfg, jobs, free_gb, ai)["why"]
 
 
-def idle_state(cfg, jobs, free_gb):
+def idle_state(cfg, jobs, free_gb, ai=True):
     """What auto-make is doing, for the loop, the Settings switch and the top bar's 🌙:
-    {on, why ("" = make one now / off / busy / low disk), free_gb}."""
+    {on, why ("" = make one now / off / busy / low disk / no AI), free_gb}. ai: does an AI that writes answer?"""
     out = {"on": bool(cfg.get("on")), "why": "", "free_gb": round(free_gb, 1)}
     if not cfg.get("on"):
         out["why"] = "off"
@@ -366,6 +366,8 @@ def idle_state(cfg, jobs, free_gb):
         out["why"] = "busy"
     elif free_gb < IDLE_MIN_FREE_GB:              # with no daily limit: never fill the disk
         out["why"] = "low disk"
+    elif not ai:                                  # every script would fail, a new batch each minute (2026-12-23)
+        out["why"] = "no AI"
     # no quiet wait any more (the user, 2026-12-10: "an off or on switch, when on it will just start making videos
     # constantly"): the next round starts as soon as nothing is queued or running
     return out
@@ -374,62 +376,82 @@ def idle_state(cfg, jobs, free_gb):
 def idle_info():
     """GET /api/idle: idle_state now + the idle batch that is making videos (if any) and when the last one started."""
     jobs = list(JOBS.values())
-    st = idle_state(S.load_settings().get("idle") or {}, jobs, shutil.disk_usage(ROOT).free / 1e9)
+    st = idle_state(S.load_settings().get("idle") or {}, jobs, shutil.disk_usage(ROOT).free / 1e9, IDLE["ai"])
     mine = [j for j in jobs if j.kind == "batch" and (j.title or "").startswith("Idle auto-make")]
     st["making"] = any(j.status in ("queued", "running") for j in mine)
     st["last"] = max([j.started or 0 for j in mine] + [0]) or None
     return st
 
 
+# what idle_round found: does an AI answer (looked up only when a round would start, so GET /api/idle never waits for
+# it; True = as far as we know), and the pause already in the log
+IDLE = {"ai": True, "said": ""}
+
+
+def say_paused(label, why, said, free_gb):
+    """Log a pause (low disk / no AI) once, not at every look."""
+    if why != said:
+        logs.event(f"{label} paused: " + (
+            f"only {free_gb:.1f} GB free (needs {IDLE_MIN_FREE_GB} GB) - Settings -> Free up disk space" if why == "low disk"
+            else "no AI can write scripts - start Ollama, or check the writing model in Settings -> AI models; it goes on by itself"))
+    return why
+
+
+def idle_round():
+    """One look of idle_loop: make a batch, or note why not."""
+    import llm
+    import weekly
+    cfg = S.load_settings().get("idle") or {}
+    free_gb = shutil.disk_usage(ROOT).free / 1e9
+    why = idle_ready(cfg, list(JOBS.values()), free_gb)   # a copy of the jobs
+    IDLE["ai"] = bool(why) or llm.writer_up()             # off / busy / low disk: an old answer is forgotten
+    why = why or ("" if IDLE["ai"] else "no AI")
+    if why in ("low disk", "no AI"):
+        IDLE["said"] = say_paused("IDLE AUTO-MAKE", why, IDLE["said"], free_gb)
+    if why:
+        return
+    IDLE["said"] = ""
+    cfg = S.load_settings().get("idle") or {}
+    if idle_ready(cfg, list(JOBS.values()), free_gb):     # switched off or a job queued while the AI was asked
+        return
+    st = weekly.state()
+    today = time.strftime("%Y-%m-%d")
+    made = int(st.get("idle_count") or 0) if st.get("idle_day") == today else 0
+    st.update(idle_day=today, idle_count=made + 1)      # kept for information only - no limit
+    weekly.save_state(st)
+    run_idle_batch(cfg)
+
+
 def idle_loop():
     """Every minute: with auto-make on and nothing queued or running, make a batch (`idle.count` videos, Settings ->
     Auto-make) - no daily limit (the user, 2026-11-27: a cap of 3 a day stopped it at 3 overnight); it pauses while
-    the disk has less than IDLE_MIN_FREE_GB free. Doesn't count as the week's plan."""
-    import weekly
-    low_disk = False
+    the disk has less than IDLE_MIN_FREE_GB free or no AI answers. Doesn't count as the week's plan."""
     while True:
         time.sleep(60)
         try:
-            cfg = S.load_settings().get("idle") or {}
-            free_gb = shutil.disk_usage(ROOT).free / 1e9
-            why = idle_ready(cfg, list(JOBS.values()), free_gb)   # a copy of the jobs
-            if why == "low disk":
-                if not low_disk:
-                    logs.event(f"IDLE AUTO-MAKE paused: only {free_gb:.1f} GB free (needs {IDLE_MIN_FREE_GB} GB) - "
-                               "Settings -> Free up disk space")
-                low_disk = True
-            if why:
-                continue
-            low_disk = False
-            st = weekly.state()
-            today = time.strftime("%Y-%m-%d")
-            made = int(st.get("idle_count") or 0) if st.get("idle_day") == today else 0
-            st.update(idle_day=today, idle_count=made + 1)      # kept for information only - no limit
-            weekly.save_state(st)
-            run_idle_batch(cfg)
+            idle_round()
         except Exception as exc:
             logs.event(f"IDLE AUTO-MAKE error: {exc.__class__.__name__}: {str(exc)[:200]}")
 
 
 def plan_loop():
     """Every 5 minutes: is it time for the weekly plan? (the ideas are refreshed first when they're old). Like auto-make it
-    waits while the disk has less than IDLE_MIN_FREE_GB free."""
+    waits while the disk has less than IDLE_MIN_FREE_GB free or no AI answers (the week isn't used up)."""
     import ideas as IDB
+    import llm
     import weekly
-    low_disk = False
+    said = ""
     while True:
         time.sleep(300)
         try:
             if not weekly.due(S.load_settings().get("plan") or {}, weekly.state()):
                 continue
             free_gb = shutil.disk_usage(ROOT).free / 1e9
-            if free_gb < IDLE_MIN_FREE_GB:
-                if not low_disk:
-                    logs.event(f"WEEKLY PLAN paused: only {free_gb:.1f} GB free (needs {IDLE_MIN_FREE_GB} GB) - "
-                               "Settings -> Free up disk space")
-                low_disk = True
+            why = "low disk" if free_gb < IDLE_MIN_FREE_GB else "" if llm.writer_up() else "no AI"
+            if why:
+                said = say_paused("WEEKLY PLAN", why, said, free_gb)
                 continue
-            low_disk = False
+            said = ""
             db = IDB.load()
             if time.time() - float(db.get("fetched") or 0) > 12 * 3600:      # old ideas: get today's first
                 fetch = submit(Job("ideas", "Trending ideas (weekly plan)",
@@ -675,8 +697,32 @@ AREAS = {
 ROUTES = {head: mod for mod, heads in AREAS.items() for head in heads}
 
 
+class ClientGone(ConnectionAbortedError):
+    """Our own client hung up before the answer was written. (A plain connection error in a route is a call WE made,
+    to Ollama, ComfyUI, Instagram...: a real error.)"""
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "LowPolyStudio/1.0"
+
+    def setup(self):
+        super().setup()
+        send = self.wfile.write
+
+        def write(data):
+            try:
+                return send(data)
+            except (ConnectionResetError, BrokenPipeError, ConnectionAbortedError) as exc:
+                raise ClientGone(*exc.args) from exc
+        self.wfile.write = write                  # every answer goes through here, headers too
+
+    def handle_one_request(self):
+        try:
+            super().handle_one_request()
+        except ClientGone:
+            self.close_connection = True
+            logs.event(f"{self.command} {self.path.split('?')[0]}: the browser hung up before the answer was sent",
+                       self.client_address[0])
 
     def authorised(self, path):
         pin, ip = current_pin(), self.client_address[0]
@@ -939,6 +985,8 @@ class Handler(BaseHTTPRequestHandler):
                 with studiotrace.source(f"{method} {path}"):         # AI calls made right here are tagged with this
                     return self.api(method, path[5:].strip("/").split("/"))
             return self.fail("not found", 404)
+        except ClientGone:
+            raise                                     # nobody to answer: handle_one_request notes it
         except ValueError as exc:
             return self.fail(str(exc))
         except Exception as exc:
