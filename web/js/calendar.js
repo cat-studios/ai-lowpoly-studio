@@ -4,6 +4,7 @@ const CAL = { year: null, month: null };
 const CAL_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const CAL_STATUS = { waiting: "📅 waiting", posting: "⏳ posting", posted: "✓ posted", failed: "⚠ failed",
   cancelled: "✕ cancelled", missed: "⚠ missed" };
+const calStatus = (it) => (/^maybe posted/.test(it.error || "") ? "⚠ maybe posted" : CAL_STATUS[it.status] || it.status);      // (schedule.maybe)
 
 async function pageCalendar() {
   const now = new Date();
@@ -27,7 +28,7 @@ async function pageCalendar() {
   for (let i = 0; i < lead; i++) cells.push('<div class="cal-day cal-blank"></div>');
   for (let n = 1; n <= days; n++) {
     cells.push(`<div class="cal-day ${isToday(n) ? "today" : ""}"><div class="cal-n">${n}</div>${(byDay[n] || []).map((it) =>
-      `<button class="cal-item st-${esc(it.status)}" data-cal="${esc(it.id)}" title="${esc(name(it))} - ${esc(CAL_STATUS[it.status] || it.status)}">${hm(it.at)} ${icon(it)} ${esc(name(it))}</button>`).join("")}</div>`);
+      `<button class="cal-item st-${esc(it.status)}" data-cal="${esc(it.id)}" title="${esc(name(it))} - ${esc(calStatus(it))}">${hm(it.at)} ${icon(it)} ${esc(name(it))}</button>`).join("")}</div>`);
   }
   const monthName = first.toLocaleDateString([], { month: "long", year: "numeric" });
   const up = d.upcoming || [];
@@ -89,7 +90,7 @@ async function calItem(it, title, plat) {
   const open = ["waiting", "missed", "failed", "cancelled"].includes(it.status) && !it.direct;
   const songs = it.platform === "instagram" && it.spec ? (await api("GET", "/api/instagram/songs").catch(() => ({}))).songs : [];
   const body = `<p><b>${esc(title)}</b></p>
-    <p class="small">${p.icon} ${esc(p.label)}${it.spec?.trial ? " · 🧪 trial reel" : ""} · ${esc(CAL_STATUS[it.status] || it.status)}${it.direct ? " (posted straight away)" : ""}</p>
+    <p class="small">${p.icon} ${esc(p.label)}${it.spec?.trial ? " · 🧪 trial reel" : ""} · ${esc(calStatus(it))}${it.direct ? " (posted straight away)" : ""}</p>
     ${it.error ? `<p class="small err">${esc(it.error)}</p>` : ""}
     ${it.permalink ? `<p class="small"><a href="${esc(it.permalink)}" target="_blank" rel="noopener">Open the post</a></p>` : ""}
     ${it.spec ? `<label class="muted small">Caption</label><textarea rows="4" data-calcap ${open ? "" : "disabled"} maxlength="${it.platform === "facebook" ? 5000 : 2200}">${esc(it.spec.caption || "")}</textarea>` : ""}

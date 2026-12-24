@@ -133,16 +133,24 @@ function openCover(key, episode, img, title, imgB = "") {
   });
 }
 
+// a post whose answer got lost (igpost.publish): it may be there, so nothing here calls it posted
+const maybeChip = (icon, name, rec) => `<span class="check-chip warn" title="${name} gave no clear answer ${esc(new Date(rec.at * 1000).toLocaleString())}, so it may already be there - look before you post it again">${icon} maybe posted</span>`;
+const isOn = (rec) => !!rec && !rec.maybe;
+// the Post boxes' line about the last post of this video; `sure` = what they say when it's known to be there
+const postedBefore = (prev, name, sure) => !prev ? "" : `<p class="small" style="margin:0 0 6px">${prev.maybe
+  ? `Maybe posted ${esc(new Date(prev.at * 1000).toLocaleString())}: ${name} gave no clear answer, so it may already be there. Look before you post it again.` : sure}</p>`;
+
 // Videos page filters: where a video has gone (Postiz, Zipline) and what the check after the render said
 const VID_FILTERS = [
   ["all", "All", () => true],
   ["postiz", "📤 Sent to Postiz", (v) => !!v.postiz],
   ["posted", "✅ Posted", (v) => !!v.postiz && Object.values(v.postiz).includes("PUBLISHED")],
   ["unsent", "📭 Not sent yet", (v) => !v.postiz],
-  ["instagram", "📸 On Instagram", (v) => !!v.instagram],
-  ["facebook", "📘 On Facebook", (v) => !!v.facebook],
-  ["youtube", "▶ On YouTube", (v) => !!v.youtube],
-  ["tiktok", "🎵 Sent to TikTok", (v) => !!v.tiktok],
+  ["instagram", "📸 On Instagram", (v) => isOn(v.instagram)],
+  ["facebook", "📘 On Facebook", (v) => isOn(v.facebook)],
+  ["youtube", "▶ On YouTube", (v) => isOn(v.youtube)],
+  ["tiktok", "🎵 Sent to TikTok", (v) => isOn(v.tiktok)],
+  ["maybe", "⚠️ Maybe posted", (v) => [v.instagram, v.facebook, v.youtube, v.tiktok].some((r) => r?.maybe)],
   ["zipline", "🔗 On Zipline", (v) => !!v.zipline],
   ["clean", "✓ Checked, all fine", (v) => Array.isArray(v.check) && !v.check.length],
   ["issues", "⚠️ Has issues", (v) => Array.isArray(v.check) && v.check.length > 0],
@@ -180,10 +188,10 @@ function drawVideos() {
           : '<span class="check-chip ok" title="The check after the render found nothing">✓ checked</span>') : ""}
         ${v.nokw ? `<a class="check-chip" href="${esc(v.nokw)}" target="_blank" rel="noopener" title="A copy without the comment keyword line - Facebook, YouTube, TikTok and Postiz get this one, Instagram the full video">💬 + copy without keyword</a>` : ""}
         ${v.postiz ? `<span class="check-chip ${pzState(v) === "posted" ? "ok" : ""}" title="Sent to Postiz: ${esc(Object.entries(v.postiz).map(([p, s]) => `${p} ${s.toLowerCase()}`).join(", "))}">📤 ${pzState(v)}</span>` : ""}
-        ${v.instagram ? `<a class="check-chip ok" href="${esc(v.instagram.permalink || "#")}" target="_blank" rel="noopener" title="Posted to Instagram ${esc(new Date(v.instagram.at * 1000).toLocaleString())}">📸 ${v.instagram.trial ? "trial reel" : "posted"}</a>` : ""}
-        ${v.facebook ? `<a class="check-chip ok" href="${esc(v.facebook.permalink || "#")}" target="_blank" rel="noopener" title="Posted to ${esc(v.facebook.page || "your Page")} ${esc(new Date(v.facebook.at * 1000).toLocaleString())}">📘 ${v.facebook.as === "reel" ? "reel" : "posted"}</a>` : ""}
-        ${v.youtube ? `<a class="check-chip ok" href="${esc(v.youtube.url || "#")}" target="_blank" rel="noopener" title="Uploaded to YouTube ${esc(new Date(v.youtube.at * 1000).toLocaleString())} (${esc(v.youtube.privacy || "")})">▶ ${v.youtube.privacy === "public" ? (v.youtube.short ? "short" : "posted") : esc(v.youtube.privacy || "posted")}</a>` : ""}
-        ${v.tiktok ? `<span class="check-chip ok" title="Sent to your TikTok inbox ${esc(new Date(v.tiktok.at * 1000).toLocaleString())} - post it from the TikTok app">🎵 in inbox</span>` : ""}
+        ${v.instagram?.maybe ? maybeChip("📸", "Instagram", v.instagram) : v.instagram ? `<a class="check-chip ok" href="${esc(v.instagram.permalink || "#")}" target="_blank" rel="noopener" title="Posted to Instagram ${esc(new Date(v.instagram.at * 1000).toLocaleString())}">📸 ${v.instagram.trial ? "trial reel" : "posted"}</a>` : ""}
+        ${v.facebook?.maybe ? maybeChip("📘", "Facebook", v.facebook) : v.facebook ? `<a class="check-chip ok" href="${esc(v.facebook.permalink || "#")}" target="_blank" rel="noopener" title="Posted to ${esc(v.facebook.page || "your Page")} ${esc(new Date(v.facebook.at * 1000).toLocaleString())}">📘 ${v.facebook.as === "reel" ? "reel" : "posted"}</a>` : ""}
+        ${v.youtube?.maybe ? maybeChip("▶", "YouTube", v.youtube) : v.youtube ? `<a class="check-chip ok" href="${esc(v.youtube.url || "#")}" target="_blank" rel="noopener" title="Uploaded to YouTube ${esc(new Date(v.youtube.at * 1000).toLocaleString())} (${esc(v.youtube.privacy || "")})">▶ ${v.youtube.privacy === "public" ? (v.youtube.short ? "short" : "posted") : esc(v.youtube.privacy || "posted")}</a>` : ""}
+        ${v.tiktok?.maybe ? maybeChip("🎵", "TikTok", v.tiktok) : v.tiktok ? `<span class="check-chip ok" title="Sent to your TikTok inbox ${esc(new Date(v.tiktok.at * 1000).toLocaleString())} - post it from the TikTok app">🎵 in inbox</span>` : ""}
         ${(v.scheduled || []).map((it) => `<a class="check-chip" href="#calendar" title="On the post calendar: ${esc(it.platform)} ${esc(new Date(it.at * 1000).toLocaleString())}">${{ facebook: "📘", youtube: "▶", tiktok: "🎵" }[it.platform] || "📅"} ${esc(new Date(it.at * 1000).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }))}</a>`).join("")}
         ${v.zipline ? `<a class="check-chip" href="${esc(v.zipline)}" target="_blank" rel="noopener" title="On your Zipline">🔗 Zipline</a>` : ""}</div>
       <div class="btns">${v.episode ? `<button data-redit="${esc(v.episode)}" class="primary">✏️ Edit</button>` : ""}
@@ -349,7 +357,7 @@ function bindVideoActs(root) {
     const prev = r.posted;
     box.innerHTML = `<div class="panel" style="margin-top:8px"><h4 style="margin:0 0 6px">📸 Post to Instagram <span class="muted small">— ${r.seconds ? r.seconds + " s · " : ""}edit anything, then post</span></h4>
       ${warn.map((w) => `<p class="small err" style="margin:0 0 6px">⚠ ${w}</p>`).join("")}
-      ${prev ? `<p class="small" style="margin:0 0 6px">Already posted ${esc(new Date(prev.at * 1000).toLocaleString())}${prev.permalink ? ` - <a href="${esc(prev.permalink)}" target="_blank" rel="noopener">open it</a>` : ""}. Posting again makes a second post.</p>` : ""}
+      ${postedBefore(prev, "Instagram", prev && `Already posted ${esc(new Date(prev.at * 1000).toLocaleString())}${prev.permalink ? ` - <a href="${esc(prev.permalink)}" target="_blank" rel="noopener">open it</a>` : ""}. Posting again makes a second post.`)}
       ${r.caption_error ? `<p class="muted small">The AI caption didn't work (${esc(r.caption_error)}) - write your own.</p>` : ""}
       <div class="pz-cap"><b>Caption</b><textarea rows="5" data-igcap maxlength="2200">${esc(r.caption || "")}</textarea>
         <label class="muted small">💬 First comment (empty = none)</label><input type="text" data-igcom value="${esc(d.first_comment ? (r.comment || "") : "")}" maxlength="300"></div>
@@ -400,7 +408,7 @@ function bindVideoActs(root) {
     const prev = r.posted;
     box.innerHTML = `<div class="panel" style="margin-top:8px"><h4 style="margin:0 0 6px">📘 Post to Facebook${r.page ? ` <span class="muted small">— ${esc(r.page)}</span>` : ""} <span class="muted small">— ${r.seconds ? r.seconds + " s · " : ""}edit anything, then post</span></h4>
       <div data-fbwarn></div>
-      ${prev ? `<p class="small" style="margin:0 0 6px">Already posted ${esc(new Date(prev.at * 1000).toLocaleString())}${prev.permalink ? ` - <a href="${esc(prev.permalink)}" target="_blank" rel="noopener">open it</a>` : ""}. Posting again makes a second post.</p>` : ""}
+      ${postedBefore(prev, "Facebook", prev && `Already posted ${esc(new Date(prev.at * 1000).toLocaleString())}${prev.permalink ? ` - <a href="${esc(prev.permalink)}" target="_blank" rel="noopener">open it</a>` : ""}. Posting again makes a second post.`)}
       ${r.caption_error ? `<p class="muted small">The AI text didn't work (${esc(r.caption_error)}) - write your own.</p>` : ""}
       <div class="pz-cap"><label class="small">Post it as <select data-fbas><option value="video" ${d.as !== "reel" ? "selected" : ""}>A video post (what Postiz did)</option><option value="reel" ${d.as === "reel" ? "selected" : ""}>A Reel</option></select></label>
         <b>Title</b><input type="text" data-fbtitle value="${esc(r.title || "")}" maxlength="255">
@@ -461,7 +469,7 @@ function bindVideoActs(root) {
       ${warn.map((w) => `<p class="small err" style="margin:0 0 6px">⚠ ${w}</p>`).join("")}
       ${(r.notes || []).map((n) => `<p class="small muted" style="margin:0 0 6px">ℹ ${esc(n)}.</p>`).join("")}
       ${r.ready && q.left_uploads <= 1 ? `<p class="small err" style="margin:0 0 6px">⚠ ${q.left_uploads ? "This is today's last upload" : "Today's uploads are used up"} (YouTube allows about 6 a day from apps; it starts again at midnight Pacific time). Scheduled ones wait for a day with room.</p>` : ""}
-      ${prev ? `<p class="small" style="margin:0 0 6px">Already uploaded ${esc(new Date(prev.at * 1000).toLocaleString())}${prev.url ? ` - <a href="${esc(prev.url)}" target="_blank" rel="noopener">open it</a>` : ""}. Uploading again makes a second video.</p>` : ""}
+      ${postedBefore(prev, "YouTube", prev && `Already uploaded ${esc(new Date(prev.at * 1000).toLocaleString())}${prev.url ? ` - <a href="${esc(prev.url)}" target="_blank" rel="noopener">open it</a>` : ""}. Uploading again makes a second video.`)}
       ${r.caption_error ? `<p class="muted small">The AI text didn't work (${esc(r.caption_error)}) - write your own.</p>` : ""}
       <div class="pz-cap"><b>Title</b><input type="text" data-yttitle value="${esc(r.title || "")}" maxlength="100">
         <b>Description</b><textarea rows="5" data-ytcap maxlength="5000">${esc(r.caption || "")}</textarea>
@@ -518,7 +526,7 @@ function bindVideoActs(root) {
     box.innerHTML = `<div class="panel" style="margin-top:8px"><h4 style="margin:0 0 6px">🎵 Send to TikTok as a draft${r.account ? ` <span class="muted small">— ${esc(r.account)}</span>` : ""}${r.seconds ? ` <span class="muted small">— ${r.seconds} s</span>` : ""}</h4>
       ${warn.map((w) => `<p class="small err" style="margin:0 0 6px">⚠ ${w}</p>`).join("")}
       ${r.ready && r.today >= r.pending_max ? `<p class="small err" style="margin:0 0 6px">⚠ ${r.today} drafts sent in the last 24 hours. TikTok lets ${r.pending_max} wait in your inbox - post or delete some in the app first.</p>` : ""}
-      ${prev ? `<p class="small" style="margin:0 0 6px">Already sent ${esc(new Date(prev.at * 1000).toLocaleString())}. Sending again makes a second draft.</p>` : ""}
+      ${postedBefore(prev, "TikTok", prev && `Already sent ${esc(new Date(prev.at * 1000).toLocaleString())}. Sending again makes a second draft.`)}
       <p class="small muted" style="margin:0 0 6px">The video lands in your TikTok inbox (a notification in the app). There you add the caption, pick a sound and post it - TikTok doesn't let apps fill in a draft's caption, so copy it from here.</p>
       ${r.caption_error ? `<p class="muted small">The AI text didn't work (${esc(r.caption_error)}) - write your own.</p>` : ""}
       <div class="pz-cap"><b>Caption to paste in TikTok</b><textarea rows="4" data-ttcap maxlength="2200">${esc(r.caption || "")}</textarea>
