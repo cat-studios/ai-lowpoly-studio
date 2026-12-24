@@ -46,9 +46,8 @@ class Kept(unittest.TestCase):
 
     def test_a_script_that_is_too_long(self):
         text = ["[meter: panic 90] The lights went out again."] + [f"Then door {w} opened slowly." for w in "one two three four five".split()]
-        self.assertEqual(draft(*text, "[meter: panic 10] It was only the cat.", "Bye now.", lines=3)[-1],
-                         "[meter: panic 10] It was only the cat.")
-        self.assertEqual(draft(*text, "It was only the cat.", lines=3)[-1], "Then door four opened slowly.")      # as before
+        self.assertEqual(draft(*text, "[meter: panic 10] It was only the cat.", "Bye now.", lines=3)[-2:],
+                         ["[meter: panic 10] It was only the cat.", "Bye now."])
 
     def test_out_of_ten(self):
         self.assertEqual(LL.out_of_ten(["[meter: big_dread 8, sad] A.", "[meter: joy 40] B.", "[meter: big dread 2] C."]),

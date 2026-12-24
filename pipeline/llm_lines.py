@@ -920,6 +920,53 @@ def tidy_writer_lines(lines, character=None, people=(), bare=()):
     return out, bad
 
 
+# "Number 3: ...", "Clue two: ...": dropping one breaks the count
+NUMBERED = re.compile(rf"(?i)(?!.*\bno one\b)(?:\[[^\]]*\]\s*)*(?:{LABEL_WORDS}|sign|rule|thing|place)\W{{0,2}}(?:\d+|one|two|three|four|five)\b")
+SPEAKER = re.compile(r"(?:\[[^\]]*\]\s*)*([A-Za-z][\w' ]{0,30}):\s")
+
+
+def shorten(lines, most, others=()):
+    """A script over its length, with its ending: it was cut at the end, and 1 finished script in 6 lost its punchline or
+    answer that way (2026-12-24). One gap in the middle, where it hurts least; a numbered list loses its asides, never a
+    number. others: the co-stars' names, who each keep a line when that's possible."""
+    over = len(lines) - most
+    if over <= 0:
+        return lines
+    if len(lines) > 4 * most:                             # a model that never stopped: there is no ending
+        return lines[:most]
+    who = ["" if NUMBERED.match(ln) or not (m := SPEAKER.match(ln)) else m[1].lower() for ln in lines]
+    parts = [[p.strip() for b in re.findall(r"\[([^\]]*)\]", ln) for p in _bsplit(b)] for ln in lines]
+    said = [re.sub(r"\[[^\]]*\]", "", ln).strip() for ln in lines]
+    if sum(bool(NUMBERED.match(ln)) for ln in lines) >= 3:
+        gone = set([i for i in range(len(lines) - 2, 0, -1) if not NUMBERED.match(lines[i])][:over])
+    else:
+        def cost(i):                                      # the gap: lines[i:j]
+            j = i + over
+            left = who[:i] + who[j:]
+            return (abs(most - i - max(2, round(most * 0.35)))                         # about a third is the ending
+                    + 4 * (said[i - 1].endswith("?") + said[j - 1].endswith("?"))      # a question goes with its answer
+                    + 4 * sum(o.lower() in who and o.lower() not in left for o in others)
+                    + 2 * sum(any(map(IS_BAR.match, p)) for p in parts[i:j])
+                    + (who[i - 1] == who[j]) + bool(re.match(r"(?i)(?:[\w' ]+: )?(?:it|that|this|they|he|she)\b", said[j])))
+        at = min(range(1, most), key=cost)
+        gone = set(range(at, at + over))
+    out, place, came, on = [], "", {}, set()              # the place and the guests of the lines that went
+    for i, ln in enumerate(lines):
+        here = {p.split()[0].lower(): p for p in parts[i] if p.startswith("+")}
+        at = next((p for p in parts[i] if p.startswith("@")), "")
+        if i in gone:
+            place = at or place
+            came = {**here, **came}
+            continue
+        add = [place] if place and not at else []
+        for w in [w for w in came if w not in on and re.search(rf"(?i)\b{re.escape(w[1:].replace('_', ' '))}\b", said[i])]:
+            add += [came.pop(w)] if w not in here else []
+        on |= set(here)
+        place = ""
+        out.append(f"[{', '.join(add)}] {ln}".replace("] [", ", ", 1) if add else ln)
+    return out
+
+
 NYA = re.compile(r"(?:[,\s]*[-—–]?\s*|^)\bnya+\b~*", re.I)
 
 

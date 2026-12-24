@@ -16,7 +16,7 @@ import source
 from llm_lines import (  # noqa: F401
     HOOK_STYLES, _LINE_HEAD, _clean_lines, brainrot_rule, fix_self_names, limit_nya, limit_cutaways,
     name_rule, pick_hook_style, tidy_writer_lines, writer_system, off_overlays, drop_off_overlays, drop_flat_bars, out_of_ten,
-    IS_BAR, _bsplit, hook_rule,
+    shorten, hook_rule,
     AUDIENCE_RULE, MOVES_NOTE, STATUS_NOTE, is_explicit)
 
 
@@ -769,13 +769,9 @@ def _draft(url, model, system, user, temperature, lines, others, character, bare
         if m and m.group(2).strip().lower() in alias:
             line = (m.group(1) or "") + alias[m.group(2).strip().lower()] + ": " + line[m.end():]
         out.append(line)
-    cut = out[(most := int(lines) + 2 + len(others) * 2):]
-    out = out[:most]
-    # too long: a bar's last value went with the end, so the line that has it is the last one (2026-12-24)
-    out[-1:] = next(([ln] for ln in reversed(cut) if any(IS_BAR.match(p) for b in re.findall(r"\[([^\]]*)\]", ln)
-                                                         for p in _bsplit(b))), out[-1:])
     out = their_sounds(out, others)
-    return tidy_writer_lines(out, character, people=[*alias, *(o["name"] for o in others)], bare=bare)
+    out, bad = tidy_writer_lines(out, character, people=[*alias, *(o["name"] for o in others)], bare=bare)
+    return shorten(out, int(lines) + 2 + len(others) * 2, [o["name"] for o in others]), bad
 
 
 def their_sounds(lines, others):
