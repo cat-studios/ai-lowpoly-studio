@@ -31,6 +31,61 @@ def off_overlays(cfg=None):
         return set()
 
 
+def overlay_kinds(lines):
+    """The on-screen extras a script asks for in its brackets ({"hp", "meter"})."""
+    import overlays
+    return {h["kind"] for ln in lines for b in re.findall(r"\[([^\]]*)\]", ln) for h in overlays.parse(b)[0]}
+
+
+# the brackets of a bar that shows a value: "[meter: stress 90]", "[hp: 60]", "[risk: high]"
+BAR_KEYS = "meter|battery|hp|health|healthbar|risk|gauge|dial"
+BAR_SEEN = 15          # a change this big (of 100) is seen on the bar
+
+
+IS_BAR = re.compile(rf"(?i)\s*(?:{BAR_KEYS})\s*:")
+
+
+def _bars(lines):
+    """{(kind, whose, name): [its values, in order]} of the meters, HP bars and dials a script writes. Not a battery: a
+    phone battery is a picture of its own."""
+    import overlays
+    got = {}
+    for h in (h for ln in lines for b in re.findall(r"\[([^\]]*)\]", ln) for h in overlays.parse(b)[0]):
+        if h["kind"] in ("meter", "hp", "gauge") and h.get("look") != "battery" and h["value"] is not None:
+            got.setdefault((h["kind"], h.get("who"), h["name"]), []).append(h["value"])
+    return got
+
+
+def out_of_ten(lines):
+    """The AI's "[meter: panic 9]" ... "[meter: panic 2]" = out of 10: a third of the "Talk to you" drafts, and on the bar (of
+    100) 9 % and 2 % look the same. Two values or more and none over 10."""
+    small = {k[2] for k, v in _bars(lines).items() if k[0] == "meter" and max(v) - min(v) >= 2 and max(v) <= 10}
+    if not small:
+        return lines
+
+    def fix(m):
+        name = re.sub(r"[_\s]+", " ", m[2]).strip().upper()[:16]                 # (as overlays.parse names it)
+        return f"{m[1]}{m[2]}{float(m[3]) * 10:g}" if name in small else m[0]
+    return [re.sub(r"(\bmeter\s*:\s*)([^,\]]*?[\s_])(\d+(?:\.\d+)?)(?=\s*[,\]])", fix, ln, flags=re.I) for ln in lines]
+
+
+def drop_flat_bars(lines, was=()):
+    """The AI's script without the bars that never change: half the meters showed one number the whole video (the user,
+    2026-12-24). was: the script it was made from - a bar in there is the user's own and stays."""
+    import overlays
+    flat = {k for k, v in _bars(lines).items() if max(v) - min(v) < BAR_SEEN}
+    flat -= set(_bars(was))
+    if not flat:
+        return lines
+
+    def fix(m):
+        keep = [p for p in _bsplit(m.group(1))
+                if not any((h["kind"], h.get("who"), h.get("name")) in flat and h.get("look") != "battery" for h in overlays.parse(p)[0])]
+        inner = ",".join(keep).strip(" ,")
+        return f"[{inner}]" if inner else ""
+    return [re.sub(r"\s{2,}", " ", re.sub(r"\[([^\]]*)\]", fix, ln)).strip() for ln in lines]
+
+
 def drop_off_overlays(lines, off):
     """Lines without the bracket parts of switched-off overlay kinds ("[meter: stress 90, happy]" -> "[happy]")."""
     if not off:
@@ -66,6 +121,9 @@ def _clean_lines(text, keep=(), main=(), people=True):
     text = re.sub(r"^(\W*(?:\[[^\]]*\]\s*)*)(Dr|Mrs?|Ms|Prof)\.(?=\s+\w+\W{0,3}:)", r"\1\2", text, flags=re.M | re.I)
     for t, n in re.findall(r"(?im)^\W*(?:\[[^\]]*\]\s*)*(Dr|Mrs?|Ms|Prof)\s+(\w+)\W{0,3}:", text)[:1]:
         text = re.sub(rf"(?i)\+{t}\b(?!_)", f"+{t}_{n}", text)          # "[+dr enter] Dr. Anya: ..." is one person
+    # "[happy] +beach_dude enter Beach Dude: Hey!": the entrance without its brackets was read out ("+Carl Linnaeus: " is a name)
+    text = re.sub(r"^((?:\[[^\]\n]*\][ \t]*)*)\+(\w+)( [a-z_]+)?[ \t]+(?=([A-Z][\w' ]{0,30}):\s)", lambda m: f"{m[1]}[+{m[2]}{m[3] or ''}] "
+                  if m[3] or SPOKEN_LABEL.match(m[4]) or m[2].lower().startswith(m[4].lower().replace(" ", "_")) else m[0], text, flags=re.M)
     keep |= {w.replace("_", " ") for w in re.findall(r"\+([a-z0-9_]+)", text.lower())} | \
         set(re.findall(r"\+([a-z0-9_]+)", text.lower()))
     text = re.sub(r"^(\W*(?:\[[^\]]*\]\s*)*)\+(\w+)(?=:\s)",                # "[+id enter] +mom: See?"
@@ -74,7 +132,11 @@ def _clean_lines(text, keep=(), main=(), people=True):
     brought = set()                     # +names seen so far
     lines = []
     # some models put the whole script on one line: a new "[directions]" after a sentence starts a new line
-    text = re.sub(r"(?<=[.!?\"'])\s+(?=\[)", "\n", text)
+    # - but "Oh no! [hp: 60]" at a line's end is that line's (alone it was lost: 2026-12-24, half the bars never changed)
+    text = re.sub(rf"(?<=[.!?\"'])\s+(?=\[)(?!(?:\[\s*(?:{BAR_KEYS})\s*:[^\]\n]*\][ \t]*)+$)", "\n", text, flags=re.M | re.I)
+    # "[meter: <calm> 85]": the prompt's marks copied round a real word (the whole line was dropped for them)
+    text = re.sub(rf"\[[^\]\n]*\b(?:{BAR_KEYS})\s*:[^\]\n]*\]", lambda m: re.sub(r"<(?!feeling|lower|number|name)([^<>]+)>", r"\1", m[0]),
+                  text, flags=re.I)
     pending = ""                        # a bare direction line ("+mom enter, angry") waiting for the next line
     for raw in text.splitlines():
         s = raw.strip().strip('"').strip()
@@ -770,7 +832,7 @@ def tidy_writer_lines(lines, character=None, people=(), bare=()):
 
         def _out(mm):
             s = mm.group(0).strip()
-            if s.startswith("[") and re.match(r"^\[\s*(?:label|count|meter|bubble|sticker|cutaway|cut|show|fire)\s*:",
+            if s.startswith("[") and re.match(rf"^\[\s*(?:label|count|{BAR_KEYS}|bubble|sticker|cutaway|cut|show|fire)\s*:",
                                               s, re.I):
                 moved.append(s[1:-1].strip())             # "[label: Cloud-O-Matic]" mid-line: to the front, not lost
                 if re.match(r"^\[\s*label\s*:", s, re.I) and mm.string[:mm.start()].strip():
@@ -828,6 +890,7 @@ def tidy_writer_lines(lines, character=None, people=(), bare=()):
             if re.match(r"^(?:I|I'm|I'd|I'll|I've|We|You|Wait|Oh|So|But|And|Now)\b", rest):
                 text2 = rest
             else:
+                carry += [k for k in kept if IS_BAR.match(k)]
                 bad += 1
                 continue
         if name and not label:     # "...'You're the best girl I know.' Lavender turns red, tears in her eyes." - narration mid-line
@@ -840,7 +903,7 @@ def tidy_writer_lines(lines, character=None, people=(), bare=()):
             text2 = ""                                    # "Beach Dude: Beach Dude" - only the name was left
         if not re.search(r"[A-Za-z]{2}", text2):          # nothing left to say: its +cast goes to the next line
             carry += [k for k in kept if k.startswith(("+", "@")) or
-                      re.match(r"^(?:label|count|meter|bubble|sticker|cutaway|show|fire)\s*:", k, re.I)]
+                      re.match(rf"^(?:label|count|{BAR_KEYS}|bubble|sticker|cutaway|show|fire)\s*:", k, re.I)]
             bad += 1
             continue
         kept = carry + kept
@@ -853,7 +916,58 @@ def tidy_writer_lines(lines, character=None, people=(), bare=()):
         head = f"[{', '.join(uniq)}] " if uniq else ""
         out.append(head + (f"{label}: " if label else "") + text2)
         bad += 1 if changed else 0
+    left = [k for k in carry if IS_BAR.match(k)]
+    if left and out:                                      # a "[hp: 100]" alone under the last line
+        head, said = _BRACKETS.match(out[-1]).groups()
+        out[-1] = f"{head} [{', '.join(left)}] {said}".strip()
     return out, bad
+
+
+# "Number 3: ...", "Clue two: ...": dropping one breaks the count
+NUMBERED = re.compile(rf"(?i)(?!.*\bno one\b)(?:\[[^\]]*\]\s*)*(?:{LABEL_WORDS}|sign|rule|thing|place)\W{{0,2}}(?:\d+|one|two|three|four|five)\b")
+SPEAKER = re.compile(r"(?:\[[^\]]*\]\s*)*([A-Za-z][\w' ]{0,30}):\s")
+
+
+def shorten(lines, most, others=()):
+    """A script over its length, with its ending: it was cut at the end, and 1 finished script in 6 lost its punchline or
+    answer that way (2026-12-24). One gap in the middle, where it hurts least; a numbered list loses its asides, never a
+    number. others: the co-stars' names, who each keep a line when that's possible."""
+    over = len(lines) - most
+    if over <= 0:
+        return lines
+    if len(lines) > 4 * most:                             # a model that never stopped: there is no ending
+        return lines[:most]
+    who = ["" if NUMBERED.match(ln) or not (m := SPEAKER.match(ln)) else m[1].lower() for ln in lines]
+    parts = [[p.strip() for b in re.findall(r"\[([^\]]*)\]", ln) for p in _bsplit(b)] for ln in lines]
+    said = [re.sub(r"\[[^\]]*\]", "", ln).strip() for ln in lines]
+    if sum(bool(NUMBERED.match(ln)) for ln in lines) >= 3:
+        gone = set([i for i in range(len(lines) - 2, 0, -1) if not NUMBERED.match(lines[i])][:over])
+    else:
+        def cost(i):                                      # the gap: lines[i:j]
+            j = i + over
+            left = who[:i] + who[j:]
+            return (abs(most - i - max(2, round(most * 0.35)))                         # about a third is the ending
+                    + 4 * (said[i - 1].endswith("?") + said[j - 1].endswith("?"))      # a question goes with its answer
+                    + 4 * sum(o.lower() in who and o.lower() not in left for o in others)
+                    + 2 * sum(any(map(IS_BAR.match, p)) for p in parts[i:j])
+                    + (who[i - 1] == who[j]) + bool(re.match(r"(?i)(?:[\w' ]+: )?(?:it|that|this|they|he|she)\b", said[j])))
+        at = min(range(1, most), key=cost)
+        gone = set(range(at, at + over))
+    out, place, came, on = [], "", {}, set()              # the place and the guests of the lines that went
+    for i, ln in enumerate(lines):
+        here = {p.split()[0].lower(): p for p in parts[i] if p.startswith("+")}
+        at = next((p for p in parts[i] if p.startswith("@")), "")
+        if i in gone:
+            place = at or place
+            came = {**here, **came}
+            continue
+        add = [place] if place and not at else []
+        for w in [w for w in came if w not in on and re.search(rf"(?i)\b{re.escape(w[1:].replace('_', ' '))}\b", said[i])]:
+            add += [came.pop(w)] if w not in here else []
+        on |= set(here)
+        place = ""
+        out.append(f"[{', '.join(add)}] {ln}".replace("] [", ", ", 1) if add else ln)
+    return out
 
 
 NYA = re.compile(r"(?:[,\s]*[-—–]?\s*|^)\bnya+\b~*", re.I)

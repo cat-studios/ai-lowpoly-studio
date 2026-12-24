@@ -187,7 +187,9 @@ def handle(h, method, parts):
             tpl = templates.get(b.get("template"))     # the kind of video: its own rules for the writer
             import actors as AC                            # regulars picked on the Create page: the writer knows them
             regs = [str(r) for r in (b.get("regulars") or []) if re.fullmatch(r"[a-z0-9_]{1,48}", str(r))]
-            extra = " ".join(x for x in (tpl["script"], AC.writer_note(regs), b.get("extra", "")) if x)
+            src = given_source(b.get("source"))
+            rules, extras, tools = templates.for_writer(b.get("template"), b.get("title"), b.get("idea"), (src or {}).get("title"))
+            extra = " ".join(x for x in (rules, AC.writer_note(regs), b.get("extra", "")) if x)
             br = S.load_settings().get("brainrot") or {}           # 🧠 brain rot mode: the words from its bank
             hook_style = llm.pick_hook_style()                      # recorded on the episode (Stats: which hooks work)
             verdict = {}              # the script editor's: weak + why (batch.py skips those); source = what it was written from; a method video's shape
@@ -205,12 +207,12 @@ def handle(h, method, parts):
                                         hook_style=hook_style,
                                         facts_first=templates.wants_facts(b.get("template")),
                                         game=templates.wants_game(b.get("template")),
-                                        extras=templates.extras(b.get("template")),
+                                        extras=extras,
                                         story=bool((cfg.get("story") or {}).get("simple", True)),
-                                        story_tools=tpl.get("story_tools") or "",
+                                        story_tools=tools,
                                         kind=b.get("template") or "",
                                         drafts=int((cfg.get("story") or {}).get("drafts", 4)), report=verdict,
-                                        source=given_source(b.get("source")),
+                                        source=src,
                                         sentences=(b.get("caption_style") or (cfg.get("captions") or {}).get("style")) == "build",
                                         source_idea=bool(b.get("source_idea")),
                                         idea=str(b.get("idea") or ""), idea_where=str(b.get("idea_where") or ""))

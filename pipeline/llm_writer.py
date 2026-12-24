@@ -15,7 +15,8 @@ import llm
 import source
 from llm_lines import (  # noqa: F401
     HOOK_STYLES, _LINE_HEAD, _clean_lines, brainrot_rule, fix_self_names, limit_nya, limit_cutaways,
-    name_rule, pick_hook_style, tidy_writer_lines, writer_system, off_overlays, drop_off_overlays, hook_rule,
+    name_rule, pick_hook_style, tidy_writer_lines, writer_system, off_overlays, drop_off_overlays, drop_flat_bars, out_of_ten,
+    shorten, hook_rule,
     AUDIENCE_RULE, MOVES_NOTE, STATUS_NOTE, is_explicit)
 
 
@@ -768,9 +769,9 @@ def _draft(url, model, system, user, temperature, lines, others, character, bare
         if m and m.group(2).strip().lower() in alias:
             line = (m.group(1) or "") + alias[m.group(2).strip().lower()] + ": " + line[m.end():]
         out.append(line)
-    out = out[: int(lines) + 2 + len(others) * 2]
     out = their_sounds(out, others)
-    return tidy_writer_lines(out, character, people=[*alias, *(o["name"] for o in others)], bare=bare)
+    out, bad = tidy_writer_lines(out, character, people=[*alias, *(o["name"] for o in others)], bare=bare)
+    return shorten(out, int(lines) + 2 + len(others) * 2, [o["name"] for o in others]), bad
 
 
 def their_sounds(lines, others):
@@ -1201,9 +1202,10 @@ def told_alone(lines, character):
 
 
 def _shaped(lines, shape, alone=None):
-    """The finished script in its method shape (shape "" = an old kind: as it is):
+    """The finished script without bars that never change, in its method shape (shape "" = an old kind: as it is):
     two place changes at most, one status tag a line, an explainer's model only when the studio has one.
     alone: the character who tells a mystery by herself (told_alone)."""
+    lines = drop_flat_bars(out_of_ten(lines))
     if not shape:
         return lines
     import method
