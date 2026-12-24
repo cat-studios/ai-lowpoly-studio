@@ -6088,6 +6088,8 @@ for si, shot, f0, n in cam_spans():
         center = Vector((*SP["loc"][f1][:2], center.z))       # (their own close-up: not from halfway along the walk)
     elif focus is not None and not both and name in ("wide", "medium", "high", "low") and shot.get("move") != "follow":
         # frame her and whoever just arrived
+        if shot.get("act") and focus.x < center.x:     # a prop that acts on her other side: from that side, as on her right
+            off.x = -off.x                             # (from the wrong one the row's first block hid the rest)
         center, off = frame_all(off, lens, [flat(center), flat(focus)])
         aim_obj = empty(f"focus{si}", None, (center.x, center.y, 0.95))
     cut = blender_cast.CUT.get(si) if EP.get("cast") else None

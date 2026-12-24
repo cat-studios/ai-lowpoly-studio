@@ -64,6 +64,14 @@ def visual_issues(ep, timing, out):
                "Give the picture another place, or that clip another camera.")
 
 
+def act_issues(timing, out):
+    """Part 7: a prop that acts whose word never came, so it stood still (timing "act", blender_cast.explain_moves)."""
+    still = [k + 1 for k, t in enumerate(timing["shots"]) if (t or {}).get("act") is False]
+    if still:
+        _issue(out, "info", f"The prop beside her didn't move in {len(still)} clip(s): its word wasn't said", still,
+               "Direct the script again: its words changed since.")
+
+
 def desk_issues(ep, build, out):
     """Part 5 Desk: a planned fact card that wasn't drawn (build/desk.json from write_captions: its number no longer said
     or backed, no room above her chin, a picture on its line), and a ticker that was planned but not shown."""
@@ -490,7 +498,7 @@ def check(ep, timing, build, mp4, cfg, requested=(), ffmpeg="ffmpeg", log=print)
     """All the checks -> the issues list (also saved next to the video as <name>_check.json)."""
     out = []
     res = {"time": time.time(), "issues": out}
-    for fn, args in ((cutaway_issues, (ep, timing, list(requested), out)), (visual_issues, (ep, timing, out)),
+    for fn, args in ((cutaway_issues, (ep, timing, list(requested), out)), (visual_issues, (ep, timing, out)), (act_issues, (timing, out)),
                      (cast_issues, (ep, build, out)), (desk_issues, (ep, build, out)),
                      (case_issues, (ep, build, out, timing)),
                      (sound_issues, (ep, timing, cfg, out)), (stream_issues, (mp4, out)),

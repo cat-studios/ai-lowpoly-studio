@@ -387,6 +387,27 @@ PICKS = {"2": {"kind": "bars", "word": "more", "relation": "more", "bars": [{"la
 TOP5 = "Five fast animals.\n" + "\n".join(f"Number {n}: a fast one." for n in (5, 4, 3, 2, 1)) + "\nWho wins?"
 
 
+def views():
+    """blender_build's cameras and frame_all (it only imports inside Blender), with a small stand-in for its Vector."""
+    class V(tuple):
+        def __new__(cls, v=(0, 0, 0)):
+            return super().__new__(cls, v)
+        x, y, z = (property(lambda s, k=k: s[k]) for k in range(3))
+        length = property(lambda s: math.hypot(*s))
+        __add__ = lambda s, o: V(a + b for a, b in zip(s, o))
+        __sub__ = lambda s, o: V(a - b for a, b in zip(s, o))
+        __neg__ = lambda s: V(-a for a in s)
+        dot = lambda s, o: sum(a * b for a, b in zip(s, o))
+        lerp = lambda s, o, u: V(a + (b - a) * u for a, b in zip(s, o))
+        normalized = lambda s: V(a / s.length for a in s)
+    tree = ast.parse((ROOT / "pipeline" / "blender_build.py").read_text(encoding="utf-8"))
+    ns = {"math": math, "Vector": V}
+    for n in tree.body:
+        if getattr(n, "name", "") == "frame_all" or isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") == "CAMS":
+            exec(compile(ast.Module([n], []), "blender_build", "exec"), ns)
+    return ns["CAMS"], ns["frame_all"], V
+
+
 class Staged(unittest.TestCase):
     def test_on_stage(self):
         res = staged(FACTS, "stage", picks=PICKS)
@@ -437,6 +458,46 @@ class Staged(unittest.TestCase):
         res = staged(FACTS, "stage", picks=PICKS)
         direct_story.limit_things(res["shots"], res["cast"], "My cat", cap=0)
         self.assertIn("act_balance_scale", res["cast"])
+
+    def test_beside_her_towards_the_middle(self):
+        import catalog
+        import method
+        sets = dict.fromkeys("xy", {"marks": {"center": [0, 0], "right": [3, -0.5]}})
+        for shots, start, want in (([{}, {}], "center", [1.4, .4]), ([{}, {}], "right", [1.6, -.1]),
+                                   ([{"action": "walk_to", "to": "right"}, {}], "center", [1.6, -.1]),
+                                   ([{}, {"set": "y", "start": "right"}], "center", [1.6, -.1])):
+            shots, cast = [dict(s, line="a", camera="side") for s in shots], {}
+            with mock.patch.object(catalog, "all_sets", return_value=sets):
+                act.put_on(shots, cast, {"prop": "needle_gauge", "states": [(1, "0.8", "a")]}, "stage", "x", start)
+            self.assertEqual(shots[1]["events"], [{"who": "act_needle_gauge", "do": "appear", "to": want}])
+        self.assertLessEqual({c for v in act.CAMS.values() for c in v}, set(catalog.CAMERAS))
+        self.assertFalse({c for v in act.CAMS.values() for c in v} & {*method.CLOSE_CAMS, *act.SIDEWAYS})
+
+    def test_never_between_the_lens_and_her(self):       # Review Focus 2: every part, both sides of her, a drift or an orbit
+        cams, frame_all, V = views()
+        for name in {c for v in act.CAMS.values() for c in v}:
+            for side in (1, -1):
+                for (sid, v, d), turn in itertools.product(each(), (-.3, 0, .3)):
+                        at = V((side * act.aside(sid, v), act.BESIDE[1], 0))
+                        off, _, lens = cams[name]
+                        mid, o = frame_all(V(x * (act.NEAR if name == "wide" else 1) for x in (side * off[0], *off[1:])), lens, [V(), at])
+                        c, s = math.cos(turn), math.sin(turn)
+                        lens_at = mid + V((o.x * c - o.y * s, o.x * s + o.y * c, 0))
+                        for p in d["parts"]:
+                            q = at + V((side * p["pos"][0] if sid == "number_row" else p["pos"][0], p["pos"][1], 0))
+                            u = max(0, min(1, (q - lens_at).dot(V() - lens_at) / lens_at.length ** 2))
+                            away = (lens_at + V(-x * u for x in lens_at) - q).length - max(p["size"][0], p["size"][1]) / 2
+                            self.assertGreater(away, .3, (name, side, turn, sid, v))
+
+
+class Checked(unittest.TestCase):
+    def test_a_word_that_never_came(self):
+        import review
+        for fired, n in (([None, {"act": True}, {}], 0), ([{"act": True}, {"act": False}], 1)):
+            out = []
+            review.act_issues({"shots": fired}, out)
+            self.assertEqual([(i["level"], i["shots"]) for i in out], [("info", [2])] * n)
+
 
 if __name__ == "__main__":
     unittest.main()

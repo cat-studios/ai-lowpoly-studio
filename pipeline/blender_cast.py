@@ -122,6 +122,7 @@ DEMO_GROW = 2.0  # a small thing is shown this much bigger than it is, between t
 ANIMAL_MIN, ANIMAL_GROW = 0.3, 1.1    # a real animal is shown about life-size (a 0.3 m pigeon came up over her knee,
                  # 2026-12-16), a tiny one as big as still reads on a phone
 STOOD = {}      # who -> (position, yaw and scale per frame, size): where a thing's flying copy takes off from
+ACT_R = 0.6     # a prop that acts takes no more room than this: a row of numbers slants away from her, its circle is mostly empty
 FOCUS = {}      # shot index -> where something arrives in that shot (cameras frame her and it together)
 DEMO_ON = {}    # shot index -> the frame the demo thing framed in it arrived (demo_focus: the newest one wins)
 LIVE = []       # demo things beside her: (position, radius, first frame, last frame) while they're on stage
@@ -293,17 +294,24 @@ def _clash(c, r, f0, f1, people, mine):
     return ""
 
 
-def demo_spot(who, e, f0, f1, r):
+def demo_spot(who, e, f0, f1, r, act=False):
     """Where a demo thing stands (show_topic / place_objects chose a spot beside her, `to`): that spot when it's
     free for as long as the thing is on stage, else the nearest free one beside her, in the shot. Production
     2026-12-05 ("Guess how many ideas are in one essay"): a talk show desk landed on her - she stood inside it for
-    five shots - and beach balls / a scarecrow / a scoreboard stood on top of each other at the same two spots."""
+    five shots - and beach balls / a scarecrow / a scoreboard stood on top of each other at the same two spots.
+    act: a prop that acts (act.py) also keeps off the front of a board or screen with a picture on it."""
     to = e["to"]
     asked = Vector((float(to[0]), float(to[1]), 0.0))
+    if act:
+        r = min(r, ACT_R)
     h = her(f0)
     people = _people(f0, f1)
     mine = [(p, r2) for p, r2, a, b in LIVE]
-    why = _clash(asked, r, f0, f1, people, mine)
+
+    def clash(c):
+        return _clash(c, r, f0, f1, people, mine) or (
+            "in front of the screen" if act and blender_visuals.in_front(B.BOARD, c.x, c.y, r, (h.x, h.y)) else "")
+    why = clash(asked)
     best = asked
     if why:
         s = 1.0 if asked.x >= h.x else -1.0
@@ -316,7 +324,7 @@ def demo_spot(who, e, f0, f1, r):
             if abs(dx) - r * 0.8 > 0.34 * (dy + 4):          # most of it in a medium shot
                 continue
             c = h + Vector((dx, dy, 0.0))
-            if not _clash(c, r, f0, f1, people, mine):
+            if not clash(c):
                 best = c
                 break
             gap = min([(c - p).length - r - room_for(r) for p in people] +
@@ -1091,7 +1099,7 @@ def animate_thing(who, info, side):
             # a spot the director chose is checked for everything, not only demo things: an actor's dragon (not a
             # demo) took its spot 1.15 m beside her unchecked, with a 2.2 m radius
             f_end = next((f2 for f2, e2 in evs if f2 > f and e2.get("do") in ("vanish", "exit", "hold", "fly_by")), B.TOTAL)
-            tgt = demo_spot(who, e, f, f_end, r)
+            tgt = demo_spot(who, e, f, f_end, r, bool(info.get("act")))
         else:
             tgt = spot(e, f, side, r) if (verb in ("enter", "crash_in", "fall", "appear") or e.get("to"))                 else pos.copy()
         at, yaw0, scales, _s = STOOD.get(e.get("takes_off")) or ({}, {}, {}, 0)
@@ -1286,7 +1294,7 @@ def animate_thing(who, info, side):
         explain_moves(who, root, d, size, plan)
     if info.get("demo") or info.get("place_sign"):      # a demo model / a place sign: framed with her
         demo_focus(plan)
-    if info.get("demo") and B.EP.get("pickup_rings") and not info.get("place_sign") and not holds:
+    if info.get("demo") and B.EP.get("pickup_rings") and not info.get("place_sign") and not info.get("act") and not holds:
         # (never on something she holds: the ring and its name tag sat round her head in a close-up)
         try:
             pickup_ring(who, info, root, radius, size)
@@ -1375,6 +1383,11 @@ def explain_moves(who, root, d, size, plan):
         else t_on + 2
     moves = [mv for mv in d.get("moves") or [] if mv.get("part") in info["groups"]]
     sched = move_frames(moves, said, t_on, spare)
+    for k in {mv["shot"] for mv in moves if mv.get("strict") and mv["shot"] >= 0}:      # (review.act_issues)
+        B.shot_info[k]["act"] = any(mv.get("shot") == k for _, mv in sched)
+    if d.get("stock") == "number_row" and where.x < her(t_on).x:       # it runs away from her on her left too
+        for e, _ in info["groups"].values():
+            e.location.x = -e.location.x
     dur = max(2, round(0.7 * B.FPS))
     # the cut-open view: the cover comes away at the first shot that asks for it open
     opens = [B.shot_info[si]["f0"] for si in shown if (B.SHOTS[si].get("show") or {}).get("open")]
