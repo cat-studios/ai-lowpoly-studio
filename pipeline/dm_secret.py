@@ -7,6 +7,7 @@ import time
 import unicodedata
 from urllib.error import HTTPError
 
+import actors
 import catalog
 import ideas
 import llm
@@ -90,6 +91,9 @@ CHILD = re.compile(r"(?i)\b(?:mom(?:my)?|mum(?:my)?|mother|dad(?:dy)?|father|par
 GRIM = re.compile(r"(?i)\b(?:dead|dies?|died|dying|death|funerals?|graves?|urns?|ashes|corpses?|kill\w*|suicid\w*|self-harm|cancer|tumou?rs?|"
                   r"medicines?|medications?|pills?|dos(?:e|es|age)|overdos\w*|drugs?|vaccin\w*|bleach|cures?|cured|diet\w*|lose weight|starv\w*|"
                   r"anxiety|depress\w*|panic attacks?|therap\w*|diagnos\w*|drunk driv\w*|poison\w*)\b")
+SPEAKER = re.compile(r"(?m)^(?:\s*\[[^\]]*\])*\s*([\w' .-]{1,30}):\s")          # "[happy] Rosie: ..."
+PAIR = re.compile(r"(?<![\w-])([^\W\d_]+[a-z]\w*)(?=[ ]([^\W\d_][\w'\u2019]*[^\W\d_A-Z])(?![\w-]))")          # two words in a row, any alphabet
+HONOUR = re.compile(r"\b(?:Mrs?|Ms|Miss|Dr|Prof(?:essor)?|Sir|Lady|President|King|Queen)\.? [A-Z][a-z]|\b[A-Z]\. ?[A-Z][a-z]")
 STARTS = set("it that this he she there here what who where how when let everyone everybody someone somebody nobody everything nothing".split())
 FILLER = re.compile(r"(?i)\b(?:hair|glitter|sprinkles)\b")          # what the small model reaches for when it has no joke
 
@@ -140,6 +144,28 @@ def names(text):
     return out
 
 
+def whose(ep):
+    """(does the video name a real person, maybe one, its own people's names as a pattern). Real = a known name, two names in a
+    row, "Dr. Somebody" or a first name that nobody in the video, your characters or your actors has; maybe = any other name.
+    A false hit only costs the video its own secret."""
+    import desk
+    import llm_writer as W
+    import propwords
+    raw = str(ep.get("script") or "").splitlines()
+    own = (W._known_names(raw) - W.FIRST_NAMES) | set(ep.get("cast") or {}) | set(ep.get("co_stars") or []) | set(SPEAKER.findall("\n".join(raw)))
+    own = sorted({n.replace("_", " ").strip() for n in own} - {""}, key=len, reverse=True)
+    own = re.compile(r"(?i)\b(?:" + "|".join([*map(re.escape, own), "(?!)"]) + r")\b")
+    title, script = (own.sub("she", re.sub(r"(?m)^[\w' .-]{1,30}:\s", "", t)) for t in (str(ep.get("title") or ""), told(ep)))
+    first = {n.title() for n in actors.FEMALE_NAMES | actors.MALE_NAMES} - {"Will", "Mark"}
+    cased = W.title_case(title)
+    real = bool(propwords.KNOWN.search(f"{title}\n{script}".lower()) or HONOUR.search(f"{title}\n{script}")
+                or first & set(re.findall(r"\w+", f"{title}\n{script}")))
+    for line in script.splitlines() + ([] if cased else [title]):
+        real = real or any(m[1][0].isupper() and m[2][0].isupper() and m[1].lower() not in desk.STARTERS for m in PAIR.finditer(line))
+    maybe = real or (W.names_someone(title) if cased else bool(names(title))) or any(names(ln) for ln in script.splitlines())
+    return real, maybe, own
+
+
 def real_thing(text, ep):
     """Why this video can't have this secret: it names somebody the video doesn't have (a real one, maybe); in one with real
     facts also anybody but its own people, or it takes a fact back."""
@@ -147,9 +173,12 @@ def real_thing(text, ep):
     facts = templates.wants_facts(ep.get("template")) or bool(src.get("text") if isinstance(src, dict) else src)
     if facts and DENIES.search(text):
         return "takes back what the video said"
-    known = " ".join([*([] if facts else re.findall(r"\w+", f"{ep.get('title')} {told(ep)}")), *re.findall(r"(?m)^(?:\s*\[[^\]]*\])*\s*([\w' .-]{1,30}):\s", str(ep.get("script") or "")),
+    known = " ".join([*([] if facts else re.findall(r"\w+", f"{ep.get('title')} {told(ep)}")), *SPEAKER.findall(str(ep.get("script") or "")),
                       *(ep.get("cast") or {}), *(ep.get("co_stars") or []), "I Monday Tuesday Wednesday Thursday Friday Saturday Sunday"]).lower().split()
     said = {n for ln in told(ep).splitlines() for n in names(ln)}              # (a sentence can start with one: "Mozart kept...")
+    _, maybe, own = whose(ep)
+    if maybe and re.search(r"(?i)\b(?:he|him|his|she|hers?)\b", text) and not own.search(text):
+        return "about somebody the video only mentions"
     odd = next((n for n in [*names(text), *(w for w in re.findall(r"\w+", text) if w in said)] if n.lower() not in known), "")
     return "a name that isn't the video's own" if odd else ""
 
@@ -182,6 +211,9 @@ def write(ep, key, log=print):
 def ask(ep, cfg, lang="", log=print):
     script, o = told(ep), cfg["ollama"]
     if not script:
+        return ""
+    if whose(ep)[0]:
+        log("[secret] the video names somebody real: a built-in secret")
         return ""
     char = S.load_character(ep.get("character") or cfg["active_character"])
     about = " ".join(s for s in re.split(r"(?<=[.!?])\s+", str(char.get("about") or "").strip()) if not re.search(r"(?i)\bnya", s))

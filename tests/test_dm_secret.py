@@ -232,6 +232,33 @@ class Words(unittest.TestCase):
         for good in ("I hid the lantern on Tuesday and forgot where. Now the owl has to walk me home.",):
             self.assertEqual(self.ask({"secrets": [good]})[0], D.LEAD + good)
 
+    def test_a_real_persons_video_gets_a_built_in_one(self):
+        for title, script in (("What's Inside the Mind of Toby Fox?", "The answer isn't me, but a ghost named Toby Fox himself."),
+                              ("How Can Paul Twist So Far?", "He turns his whole back."),
+                              ("Who drew the big eyes?", "It started with Osamu Tezuka, long ago."),
+                              ("Who drew the big eyes?", "Osamu Tezuka did it first."),
+                              ("Who scores the most?", "I watched Kylian Mbapp\u00e9 all night."),
+                              ("Who scores the most?", "I asked Emma Watson about it."),
+                              ("Who scores the most?", "I asked Dr. Panksepp about it."),
+                              ("Who sings it?", "Everybody knows it is beyonc\u00e9 again."),
+                              ("Would you ask Taylor Swift out?", "Rosie: I would.")):
+            with self.subTest(title + " " + script):
+                text, m = self.ask({"secrets": [GOOD]}, title=title, script=script)
+                self.assertEqual((text, m.call_count), (D.LEAD + D.fallback("k"), 0))
+
+    def test_the_videos_own_people_still_get_one(self):
+        for title, script, more in (("Who took the lantern?", "Emma Frost: Not me!\nI asked Emma Frost twice.", {}),
+                                    ("Who took the lantern?", "I asked Beach Dude about it.", {"cast": {"beach_dude": {"type": "person"}}}),
+                                    ("What Happens If You Lose A Lantern?", "Will it come back? Mark my words.", {}),
+                                    ("Who took the lantern?", "I built the Lantern-Finder and it beeped on Tuesday.", {})):
+            with self.subTest(script):
+                self.assertEqual(self.ask({"secrets": [GOOD]}, title=title, script=script, **more)[0], D.LEAD + GOOD)
+
+    def test_nobody_unknown_is_meant_by_he(self):
+        his = "I wanted to know what he was thinking, so I hid his lantern. Now I can't look at it."
+        self.assertEqual(self.ask({"secrets": [his]}, {}, script="There's a theory from Panksepp about lanterns.")[0], D.LEAD + D.fallback("k"))
+        self.assertEqual(self.ask({"secrets": [his]}, script="The owl has a lantern.")[0], D.LEAD + his)
+
     def test_a_slow_ai_isnt_asked_twice(self):
         clock = iter([0, 1, D.LIMIT + 5])
         with mock.patch.object(D.time, "monotonic", side_effect=lambda: next(clock)):
