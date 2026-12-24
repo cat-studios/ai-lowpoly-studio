@@ -318,7 +318,7 @@ words** (Settings → 🔊 Sound & timing, off by default) puts a beep over them
 - **The director** adds only what the script asks for in brackets.
 
 **Story mode off** brings the automatic extras back (some only in kinds of video that use them): she holds up or stands next to what she talks about and points at it, words become
-gestures ("huge" = arms wide), emotes, name and place signs, a framed picture when a line says a year, drinks and cigarettes in her hand, a magnifying glass for germs (also `[magnify: germs]`),
+gestures ("huge" = arms wide), emotes, name and place signs, a framed picture when a line says a year, drinks and cigarettes in her hand, a magnifying glass for germs (your own `[magnify: germs]` always works),
 step headers, a wink or blush close-up, her reaction sounds (gasp, giggle, "hmm"), the story sound cues, a cold open, and her cat's own shots.
 
 These work in both:
