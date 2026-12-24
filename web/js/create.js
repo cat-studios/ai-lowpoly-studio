@@ -263,6 +263,7 @@ function scriptPanel(o) {
       scene_ai: true, title: ep.title, scene_policy: "reuse", template: ep.template || "", shape: ep.shape || "", staging: ep.staging || "",
       language: ep.language || "", source: source(), source_idea: !!(source() && (source().idea || source().how === "found")),   // (a method video: its numbers may bring the desk)
       mine: Object.fromEntries(ep.shots.filter((s) => s.job_mine && s.line).map((s) => [s.line, s.job])),   // jobs you set by hand stay (method.mine_jobs)
+      act_pics: Object.fromEntries(ep.shots.filter((s) => s.act?.visual).map((s) => [s.line, s.act.visual])),   // under a prop that acts (act.put_on)
       idea: S.topic, idea_where: S.where, cta: ep.cta || null, case_file: ep.case_file === null ? false : ep.case_file || null });   // (false: taken off, stays off)   // a Case File (case_file.kind_of)
     if (point) o.undoPoint("direct");
     // the captions before the desk: kept while it's a Desk video (desk_news.style_was), given back when it leaves the desk
@@ -272,6 +273,7 @@ function scriptPanel(o) {
     const lost = had - vzCarry(old, ep.shots);                         // pictures stay with the lines that stayed the same
     if (ep.template === "method") for (const s of ep.shots) {         // ...when the line's job still shows one
       if (s.visual && s.job && !["number", "comparison", "thing"].includes(s.job)) delete s.visual;
+      if (s.visual && s.act) { s.act.visual = s.visual; delete s.visual; }     // its prop shows it now (act.py): one big thing a line
     }
     if (r.set) ep.set = r.set;
     if (r.co_stars && r.co_stars.length) ep.co_stars = r.co_stars;      // your characters the script names
