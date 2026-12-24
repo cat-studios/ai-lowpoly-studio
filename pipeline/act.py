@@ -130,6 +130,25 @@ DROP_RX, RISE_RX = (re.compile(rf"(?i)\b(?:{QUANTITY}|(it|they)){_ADV}({v})\b(?!
                     for v in (DROP, RISE))
 QUANTITY_RX = re.compile(rf"(?i)\b{QUANTITY}\b")
 
+DEGREES_RX = re.compile(r"(?i)^\s*(?:°\s*([cf])?\b|°|degrees?(?:\s+(c|f)(?:elsius|ahrenheit)?\b)?|(c|f)(?:elsius|ahrenheit)\b)")
+ANGLE_RX = re.compile(r"(?i)\b(?:turn\w*|rotat\w*|angles?|tilt\w*|spin\w*|spun|separation|latitude|longitude|north|south|view|corner|"
+                      r"triangle|camera|lean\w*|bend\w*|bent|circle|head|neck|burns?|university|college)\b")
+WARMER_RX = re.compile(r"(?i)^\W*(?:warmer|colder|hotter|cooler|higher|lower|more|less|apart|difference)\b")
+HOT = r"(?:hot|heat|warm|boil\w*|oven|summer|fever|desert|sun|lava|burn\w*|sauna|bak\w*|melt\w*)"
+COLD = r"(?:cold|freez\w*|froze|frozen|winter|ice|icy|snow\w*|fridge|freezer|chilly|frost\w*|below zero)"
+STUFF = (r"(?:water|milk|soup|tea|coffee|oven|pan|lake|river|sea|ocean|pipes?|weather|air|room|planet|desert|lava|metal|engine|"
+         r"kettle|sand|sauna|car|house|temperatures?)")
+HEATS_RX, COOLS_RX = (re.compile(rf"(?i)\b{STUFF}{_ADV}({v})\b(?!\s+(?:down to|over with|in fear|in time))") for v in (
+    r"heats? up|heated up|warms? up|warmed up|boils?(?! down)|boiled(?! down)|(?:gets?|got|is|was) (?:boiling|burning|scorching) ?(?:hot)?",
+    r"freezes?|froze|cools? down|cooled down|(?:gets?|got|is|was) (?:freezing|ice cold)"))
+TEMPERATURE_RX = tuple(re.compile(rf"(?i)\btemperatures?{_ADV}({v})\b") for v in (RISE, DROP))
+
+GLOBE_RX = re.compile(r"(?i)\b(?:around|across|all over) the (?:whole |entire )?(world|globe|planet|earth)\b(?! of)"
+                      r"|\b(?:the )?(?:earth|planet|globe)(?: \w+ly| still| always)? (spins|rotates|is spinning|is rotating|"
+                      r"(?:is turning|turns)(?=\W*$|[,.]| (?:slowly|a?round|once|on|at|every|and|while|all)\b))"
+                      r"|\bevery (?:single )?country (?:in the (world)|on (earth))\b")
+
+
 def _verb(text):
     """The word a found verb plays on: "heats" of "heats up", "freezing" of "is freezing"."""
     first, *rest = text.split()
@@ -181,6 +200,45 @@ def _gauge(line, before=""):
         if m and (not m.group(1) or QUANTITY_RX.search(before)):
             return share, _verb(m.group(2))
     return None
+
+
+def _thermometer(line):
+    """(share of -20 to 50 °C, word) or None. Without C or F only what is hot or cold either way."""
+    if UNTRUE_RX.search(line):
+        return None
+    low = line.lower()
+    nums = visuals._numbers(low)
+    hits = [(k, n, a, b, m) for k, (n, a, b) in enumerate(nums) for m in [DEGREES_RX.match(low[b:])] if m]
+    if hits:
+        k, n, a, b, m = hits[0]
+        unit, rest = next((u for u in m.groups() if u), ""), low[b + m.end():]
+        if len(hits) > 1 or ANGLE_RX.search(low) or WARMER_RX.match(rest) or NOT_RX.search(low[:a]) or NOT_SHARE_BEFORE.search(
+                re.sub(r"-\s*$", "", low[:a])) or k and re.fullmatch(r"\s*(?:to|and|or|-|–)\s*", low[nums[k - 1][2]:a]):
+            return None
+        if re.match(r"\s*below\b", rest):
+            n = -abs(n)
+        hot, cold = (bool(re.search(rf"\b{w}\b", low)) for w in (HOT, COLD))
+        c, f = (max(0.0, min(1.0, (t + 20) / 70)) for t in (n, (n - 32) / 1.8))
+        if unit:
+            share = c if unit == "c" else f
+        elif not re.search(rf"\b(?:{HOT}|{COLD}|temperatures?|weather|outside|body|room|water|air|thermostat)\b", low) and "°" not in low:
+            return None
+        else:
+            share = 0.9 if not cold and (max if hot else min)(c, f) >= 0.7 else 0.1 if not hot and (min if cold else max)(c, f) <= 0.3 else 0.5
+        return (round(share, 2), _token(line, a)) if abs(share - 0.5) >= 0.12 else None      # (it rests half full)
+    for rx, share in ((HEATS_RX, 0.9), (COOLS_RX, 0.1), (TEMPERATURE_RX[0], 0.9), (TEMPERATURE_RX[1], 0.1)):
+        m = _moves(line, rx)
+        if m:
+            return share, _verb(m.group(1))
+    return None
+
+
+def _globe(line):
+    """Its word when the line is about the whole Earth: travelled round, or turning. Not "you mean the world to me"."""
+    m = GLOBE_RX.search(line)
+    if not m or NOT_RX.search(line[:m.end()]) or UNTRUE_RX.search(line):
+        return None
+    return _verb(next(g for g in m.groups() if g))
 
 
 def _scale(line, visual):
@@ -295,7 +353,7 @@ def _her_spot(shots, k, set_id, start):
 
 def plan(shots, shape, staging, title, set_id, cast=None, asked=(), pics=None):
     """The one prop of a method video: {"prop", "states": [(shot, state, word)], "names"?, "count"?}, or None. A row for a
-    list, else a scale, a gauge: the first that fits. asked = the shots whose camera the script chose; pics = {shot: its picture}, before a twist lost it."""
+    list, else a scale, a gauge, a thermometer, a globe: the first that fits. asked = the shots whose camera the script chose; pics = {shot: its picture}, before a twist lost it."""
     if staging not in CAMS or shape == "fakeout":
         return None
     lines = [str(s.get("line") or "") for s in shots]
@@ -338,7 +396,12 @@ def plan(shots, shape, staging, title, set_id, cast=None, asked=(), pics=None):
     got = [(k, _gauge(lines[k], lines[k - 1])) for k in range(1, len(lines)) if ok[k]]
     if any(got_ for _, got_ in got):
         return run("needle_gauge", [(k, str(g[0]), g[1]) for k, g in got if g])
-    return None
+    got = [(k, _thermometer(lines[k])) for k in range(len(lines)) if ok[k]]
+    if any(g for _, g in got):
+        return run("thermometer", [(k, str(g[0]), g[1]) for k, g in got if g])
+    got = [(k, _globe(lines[k])) for k in range(len(lines)) if ok[k]]
+    return run("act_globe", [(k, "spin", w) for k, w in got if w][:1])
+
 
 def put_on(shots, cast, found, staging, set_id, start=None, pics=None, asked=()):
     """What plan found, onto the shots: the cast member act_<prop>, its coming (beside her, towards the middle) and going,

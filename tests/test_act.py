@@ -341,6 +341,28 @@ class Chosen(unittest.TestCase):
         self.assertIsNone(told("I held the vase.", "Then it drops."))   # (it: nothing that has a level)
         self.assertEqual(told("5% of cats swim.", "Interest drops."), ("needle_gauge", [(1, "0.05", "5")]))     # (it can't go lower)
 
+    def test_a_thermometer(self):
+        for line, want in (("It was 38 °C in my kitchen.", ("0.83", "38")), ("Water freezes at 32 degrees Fahrenheit.", ("0.29", "32")),
+                           ("It was minus 15 degrees outside.", ("0.1", "15")), ("It hit 100 degrees outside.", ("0.9", "100")),
+                           ("The water in the pipe freezes.", ("0.1", "freezes")), ("The room heats up.", ("0.9", "heats")),
+                           ("The sand gets boiling hot.", ("0.9", "boiling")), ("At night the temperature drops.", ("0.1", "drops")),
+                           *((no, None) for no in (
+                               "This is a hot topic.", "I turned it 180 degrees.", "A 90 degree angle.", "Three degrees of separation.",
+                               "Two degrees warmer and the ice is gone.", "It was 72 degrees outside.", "He has two degrees from college.",
+                               "My computer froze.", "The argument heats up.", "My blood boils.", "It's never 40 degrees Celsius here.",
+                               "From 5 to 35 degrees Celsius.", "It is 18 degrees Celsius."))):
+            got = told(line)
+            self.assertEqual(got and (got[0], got[1][0][1:]), want and ("thermometer", want), line)
+
+    def test_a_globe(self):
+        for line, word in (("The Earth spins once a day.", "spins"), ("Bananas travel around the world.", "world"),
+                           ("The Earth is spinning.", "spinning"), ("Every country in the world has one.", "world"),
+                           *((no, None) for no in ("You mean the world to me.", "Best cat in the world.", "I felt on top of the world.",
+                                                   "My whole world stopped.", "The world turns against me.", "What on Earth is that?",
+                                                   "I didn't travel around the world.", "The Earth is a magnet."))):
+            got = told(line)
+            self.assertEqual(got, word and ("act_globe", [(1, "spin", word)]), line)
+
     def test_where_there_is_none(self):
         line = "80 % of people snore."
         for staging in ("desk", "face_to_face", "together", None):
@@ -357,7 +379,8 @@ class Chosen(unittest.TestCase):
 
     def test_every_state_is_one_the_prop_has(self):
         known = {"number_row": {*"12345"}, "balance_scale": set(act.TILT), "act_globe": {"spin"}}
-        for prop, states in filter(None, (told(x) for x in ("1 in 100 cats.", "100% of cats."))):
+        for prop, states in filter(None, (told(x) for x in ("1 in 100 cats.", "100% of cats.", "Space is minus 270 degrees Celsius.",
+                                                             "Lava is 1,100 degrees Celsius.", "The Earth spins."))):
             for _, state, word in states:
                 self.assertTrue(state in known.get(prop, ()) or 0 <= float(state) <= 1, state)
                 self.assertEqual(len(word.split()), 1)
