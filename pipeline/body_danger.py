@@ -12,8 +12,10 @@ def _rx(*parts):
 FIGURATIVE = _rx(
     r"feelings", r"pride", r"love", r"crush", r"ghosted", r"goodbye", r"break ?up", r"broken heart", r"heart ?broken", r"heartbreak",
     r"memor(?:y|ies)", r"nostalgia", r"obsess\w*", r"toxic (?!mou?ld|fumes|gas|waste|chemicals?|food|air|plants?|berr(?:y|ies)|mushrooms?)\w+",
-    r"sleep(?:ing)? on (?:it|a (?:decision|deal|problem|idea))", r"(?:eat|drink|swallow)\w* (?:your|my) words", r"eat(?:ing)? the rich",
-    r"eat(?:ing)? (?:out|alone|together|in bed|the last)", r"drink and",
+    r"sleep(?:ing)? on (?:it|an? (?:\w+ )?(?:decision|deal|problem|idea))", r"(?:eat|drink|swallow)\w* (?:your|my) words", r"eat(?:ing)? the rich",
+    r"eat(?:ing)? (?:out|alone|together|in bed|the last|at (?:an?|the) \w+|with your elbows)", r"drink and",
+    r"(?:sleep|nap|asleep)(?:ing|ping)? (?:(?:at|during) (?!night)\w+|train(?:ing)?)", r"how many people",       # work, school, a movie
+    r"smok(?:e|ing) (?:an? |the |your |my |some )?(?:\w+ )?(?:brisket|meat|ribs|salmon|fish|cheese|bees|out)", r"tan(?:ning)? (?:leather|hides?)",
     r"sleep(?:ing)? (?:through|in class|in a tent)", r"licen[cs]e", r"germs? of an? \w+", r"cold feet", r"brain ?rot", r"sick (?:beats?|burns?)", r"viral",
     r"hold(?:ing)? your breath for", r"in (?:a |your |my )?(?:\w+ )?(?:games?|dreams?|films?|movies?|anime|minecraft|roblox|fortnite|deltarune|"
     r"undertale|pok[eé]mon|zelda|the sims)")
@@ -34,7 +36,9 @@ NOT_HERS = _rx(
     r"space", r"mars", r"moon", r"venus", r"freezer")
 # "Can sharks get sunburn?", "How long do bees sleep?": somebody else does it
 OTHERS = re.compile(r"(?i)\b(?:do|does|did|can|could|will|would) (?:the )?(?!(?:humans|adults|women|girls|catgirls|this|vitamins|painkillers)\b)[a-z]+s\b|"
-                    r"\b(?:do|does|did|can|could|will|would) (?:fish|sheep|geese|mice|people in)\b")
+                    r"\b(?:do|does|did|can|could|will|would) (?:fish|sheep|geese|mice|people in)\b|"
+                    r"\b(?:do|does|did|can|could|will|would) (?-i:[A-Z])[a-z]+ (?-i:[a-z])|"                       # does Finland drink
+                    r"\b(?:if|when) (?:an?|the|your) (?!person|human|woman|girl|catgirl|body)\w+ ")
 FOOD = r"(?:coffees?|caffeine|espressos?|energy drinks?|alcohol|sugar|salt|vitamins?|supplements?|painkillers?|melatonin|vodka|wine|beers?)"
 PHONE = _rx(r"(?:smart ?)?phones?", r"screens?", r"tablets?", r"keyboards?", r"headphones?", r"earbuds?")
 GERMS = _rx(r"germs?", r"bacteria", r"virus(?:es)?", r"mou?ld", r"mou?ldy", r"dust mites?", r"bed ?bugs?", r"parasites?")
@@ -54,6 +58,8 @@ ASKS = re.compile(
     r"gross|risky|unsafe)|what (?:happens|would happen)|what if|should (?:you|i)|can (?:you|i)|could (?:you|i)|how (?:long|much|many|bad|dangerous|"
     r"safe)|too (?:much|many|little)|stop(?:ped)?|never|without|every (?:day|night)|all (?:day|night)|dangers?|risks?|overdo\w*|don['’]t|"
     r"didn['’]t)\b")
+# (these ask about anything: "Can you eat snow?", but "Can you sleep on a train in Japan?")
+WEAK = re.compile(r"(?i)\b(?:what if|should (?:you|i)|can (?:you|i)|could (?:you|i)|how (?:much|many))\b")
 # ... and what she does to her own body
 DOES = _rx(
     r"(?:eat|drink|lick|chew|swallow|inhal|breath|smok|vap|snort)(?:e|es|s|ing|ed)?(?! up\b)", r"ate", r"drank",
@@ -83,7 +89,10 @@ def _verdict(text):
         return True
     if PHONE.search(text) and not re.search(r"(?i)\bstar(?:e|ing) at\b", text):
         return False
-    return True if ASKS.search(text) and DOES.search(text) else None
+    does = DOES.search(text)
+    if does and (ASKS.search(WEAK.sub(" ", text)) or ASKS.search(text) and len(text[does.end():].split()) <= 3):
+        return True
+    return None
 
 
 def to_her(title, idea="", source=""):

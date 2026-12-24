@@ -71,10 +71,10 @@ def out_of_ten(lines):
 
 def drop_flat_bars(lines, was=()):
     """The AI's script without the bars that never change: half the meters showed one number the whole video (the user,
-    2026-12-24). was: the script it was made from - a bar standing still in there is the user's own and stays."""
+    2026-12-24). was: the script it was made from - a bar in there is the user's own and stays."""
     import overlays
     flat = {k for k, v in _bars(lines).items() if max(v) - min(v) < BAR_SEEN}
-    flat -= {k for k, v in _bars(was).items() if max(v) - min(v) < BAR_SEEN}
+    flat -= set(_bars(was))
     if not flat:
         return lines
 

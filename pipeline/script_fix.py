@@ -58,7 +58,7 @@ SAME = 0.6                      # this alike, word for word in order = the same 
 
 
 # a note that is about the bars itself ("give her a health bar")
-BARS = re.compile(r"(?i)\b(?:hp|health|risk|gauges?|dials?|bars?)\b")
+BARS = re.compile(r"(?i)\b(?:hp|health|risk|gauges?|dials?|bars?|meters?|battery)\b")
 
 
 def _word(w):

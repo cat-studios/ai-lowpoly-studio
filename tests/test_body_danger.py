@@ -63,7 +63,10 @@ Is it safe to swallow toothpaste?
 What happens if you eat too much sugar?
 Is it bad to sleep on your stomach?
 Do dust mites live in your bed?
-Is it bad to nap too long?""".split("\n")
+Is it bad to nap too long?
+How many energy drinks are too many?
+Can you eat expired yoghurt?
+How long can you stay awake?""".split("\n")
 
 NO = """Is it bad to overwater houseplants?
 Why do cats sleep so much?
@@ -122,7 +125,19 @@ Why does bread rise?
 What happens if you lie about your age?
 Is it bad to skip the tutorial?
 Is it bad to buy a used mattress?
-How do bees make honey?""".split("\n")
+How do bees make honey?
+Should you sleep on a big decision?
+Is it bad to nap at work?
+What if I fall asleep during a movie?
+Should you smoke a brisket overnight?
+How long should you sleep train a baby?
+What if a vampire drank coffee?
+How much coffee does Finland drink?
+Should I eat at the restaurant alone?
+How many people can sleep in a van?
+Can you sleep on a train in Japan?
+Should you drink from the good glasses?
+What if your toaster never slept?""".split("\n")
 
 
 class ToHer(unittest.TestCase):

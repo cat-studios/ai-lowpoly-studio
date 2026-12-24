@@ -71,6 +71,13 @@ class Improve(unittest.TestCase):
         plain = [mine[0].replace("hp: 100, ", ""), *mine[1:]]
         self.assertEqual(run("\n".join(mine), lines=plain)[0], plain)
         self.assertEqual(run("\n".join(mine), "give her a health bar", lines=plain)[0], mine)
+        for bar in ("meter: panic 80", "battery: you 20"):
+            asked = [f"[{bar}, happy] My fern drinks a lot.", *mine[1:]]
+            self.assertEqual(run("\n".join(asked), f"add a {bar.split(':')[0]}", lines=plain)[0], asked)
+
+    def test_a_typed_bar_stays_when_the_model_loses_its_other_values(self):
+        mine = ["[hp: 100] My fern drinks a lot.", "[hp: 30] It looks a little yellow today.", "Now it swims in its own pot."]
+        self.assertEqual(run("\n".join(mine).replace("[hp: 30] ", ""), lines=mine)[0][0], mine[0])
 
     def test_too_short_an_answer_is_refused(self):
         with self.assertRaisesRegex(ValueError, "unchanged"):
