@@ -1391,6 +1391,9 @@ def text_boxes(ep, shots, timing, pictures=None):
                    for t in texts if a <= t < b and screen != "lock")              # her text messages drop in at the top
         if screen == "home":                            # its wallpaper covers everybody
             continue
+        if tm.get("act_box"):                           # a prop that acts (blender_cast.act_boxes)
+            l, top, r, end = tm["act_box"]
+            out.append((a, b, l, top, top, r, end))
         cut = bool(s.get("cutaway") or any(e.get("cutaway") for e in s.get("events") or []))
         if "face" in tm:
             faces = [(fr / fps, *box) for pts in tm["face"].values() for fr, *box in pts]
@@ -3253,7 +3256,7 @@ def place_void(shots):
 
 def measured(tm):
     """What Blender measured in a shot (relative frames: no offset), for the timing.json of several scenes."""
-    return {h: tm[h] for h in ("head", "face", "land", "visual") if h in tm}
+    return {h: tm[h] for h in ("head", "face", "land", "visual", "act", "act_box") if h in tm}
 
 
 def make_visuals(ep, ep_path=None, log=print, title=(0, 0)):

@@ -375,7 +375,8 @@ def handle(h, method, parts):
                 for a, _, text in visuals.lines(res["shots"]):
                     kept = had.get(" ".join(text.split()))
                     if kept and (visual := kept.pop(0)):
-                        res["shots"][a]["visual"] = dict(visual)
+                        shown = res["shots"][a]
+                        shown.get("act", shown)["visual"] = dict(visual)      # (under a prop that acts: kept, not shown)
                 lost += sum(map(bool, sum(had.values(), [])))        # the script says these lines differently
                 ep.update(set=v["set"], start=res["start"], shots=res["shots"], co_stars=res["co_stars"])
                 ep["cast"] = {**(ep.get("cast") or {}), **(res.get("cast") or {})}

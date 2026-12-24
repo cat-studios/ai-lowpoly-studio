@@ -1,6 +1,7 @@
 """Props that act (part 7 of "one method"): the five stock props with named parts (stock_act.py), their moves (act.py) and
 when each plays (blender_cast.move_frames)."""
 import ast
+import itertools
 import math
 import random
 import re
@@ -118,7 +119,7 @@ class Names(unittest.TestCase):
 def lifted(*names):
     """These functions of blender_cast (it only imports inside Blender), at 24 frames a second."""
     tree = ast.parse((ROOT / "pipeline" / "blender_cast.py").read_text(encoding="utf-8"))
-    ns = {"re": re, "B": SimpleNamespace(FPS=24)}
+    ns = {"re": re, "math": math, "B": SimpleNamespace(FPS=24)}
     exec(compile(ast.Module([n for n in tree.body if getattr(n, "name", "") in names], []), "blender_cast", "exec"), ns)
     return [ns[n] for n in names]
 
@@ -141,7 +142,9 @@ def said(*lines):
 
 class Moves(unittest.TestCase):
     def test_scale(self):
-        ms = moves("balance_scale", shot("level", "same"), shot(), shot("left", "more"), shot("right", "less"))
+        shake, *ms = moves("balance_scale", shot("level", "same"), shot(), shot("left", "more"), shot("right", "less"))
+        self.assertEqual((shake["part"], shake["do"], shake["shot"], shake["word"]), ("beam", "shake", 0, "same"))
+        self.assertEqual([m["amount"] for m in moves("balance_scale", shot("left", "more"), shot("level", "same"))], [-16, 16])
         self.assertEqual([(m["part"], m["do"], m["axis"], m["amount"], m["shot"], m["word"], m["strict"], m["pivot"])
                           for m in ms], [("beam", "turn", "y", -16, 2, "more", True, [0, 0, .88]),
                                          ("beam", "turn", "y", 32, 3, "less", True, [0, 0, .88])])
@@ -151,17 +154,19 @@ class Moves(unittest.TestCase):
         self.assertEqual((m["part"], m["do"], m["axis"], m["amount"], m["pivot"]), ("needle", "turn", "y", 128, [0, -.075, .74]))
         self.assertEqual([m["amount"] for m in moves("needle_gauge", shot("0.8"), shot("0.1"), shot("7"))], [128, -112, 144])
 
+    def test_a_low_first_share_starts_from_the_middle(self):       # from nought the needle went up on "drops"
+        d = act.def_for("needle_gauge", [shot("0.1", "drops"), shot("0.9", "rises")], {})
+        self.assertEqual([m["amount"] for m in d["moves"]], [-64, 128])
+        hand = next(p for p in group(d, "needle") if p["shape"] == "box")
+        self.assertEqual((hand["pos"][0], hand["rot"]), (0, [0, 0, 0]))
+        self.assertAlmostEqual(hand["pos"][2], .85, delta=1e-3)
+
     def test_row(self):
         ms = moves("number_row", shot("2", "two"), shot("2", "two"))
         self.assertEqual([(m["part"], m["do"], m["dir"]) for m in ms],
                          [("item2", "slide", [0, 0, .12]), ("glow2", "slide", [0, -.03, .12])])
         for shots, count, want in (([], 4, "4"), ([shot("5")], None, "5"), ([shot("1")], None, "3")):
             self.assertEqual(act.def_for("number_row", shots, {"count": count})["variant"], want)
-
-    def test_row_on_her_left(self):
-        a, b = (act.def_for("number_row", [], {"count": 4, "left": left})["parts"] for left in (False, True))
-        self.assertEqual([[-p["pos"][0], *p["pos"][1:]] for p in a], [p["pos"] for p in b])
-        self.assertEqual([p.get("text") for p in a], [p.get("text") for p in b])
 
     def test_thermometer_and_globe(self):
         hot, cold = moves("thermometer", shot("0.9", "boils"), shot("0.1", "freezes"))
@@ -196,6 +201,9 @@ class WordRules(unittest.TestCase):
     def test_on_its_word_in_its_shot(self):
         ms = moves("balance_scale", shot(), shot("left", "more"), shot("right", "less"))
         self.assertEqual(self.at(ms, "more or less", "cats sleep more", "dogs less more"), [(121, -16), (211, 32)])
+
+    def test_the_word_itself_first(self):                   # "thirsty" is close enough to "thirty" for the old explainers
+        self.assertEqual(self.at(moves("needle_gauge", shot("0.3", "thirty")), "thirsty thirty percent"), [(11, 48.0)])
 
     def test_never_said_no_move(self):
         self.assertEqual(self.at(moves("needle_gauge", shot("0.8", "eighty"), shot()), "most people", "eighty percent"), [])
@@ -257,6 +265,297 @@ class Resolved(unittest.TestCase):
         key = run_episode.picture_key(ep)
         self.assertNotEqual(key, run_episode.picture_key(dict(ep, shots=[shot("0.7", "80", line="x")])))
         self.assertEqual(key, run_episode.picture_key(dict(ep, captions={"style": "boxed"})))
+
+
+def bars(a, b, relation=None, values=(None, None)):
+    return {"kind": "bars", "word": "x", **({"relation": relation} if relation else {}),
+            "bars": [{"label": a, "value": values[0]}, {"label": b, "value": values[1]}]}
+
+
+def told(*lines, title="My cat", shape="explainer", staging="stage", **kw):
+    """act.plan on these lines after an opening one: (prop, [(line, state, word)]) or None. A line may be a shot."""
+    shots = [s if isinstance(s, dict) else {"line": s} for s in ("Listen to me.", *lines)]
+    got = act.plan(shots, shape, staging, title, "r_theatre_stage", **kw)
+    return got and (got["prop"], got["states"])
+
+
+class Chosen(unittest.TestCase):
+    def test_a_row(self):
+        five = [f"Number {n}: a fast one." for n in (5, 4, 3, 2, 1)]
+        self.assertEqual(told(*five, shape="list"), ("number_row", [(6 - n, str(n), str(n)) for n in (5, 4, 3, 2, 1)]))
+        words = ("First, you scroll.", "It's bad.", "Second, you eat.", "Finally, you cry.")
+        self.assertEqual(told(*words, shape="list", title="3 habits that ruin you"),
+                         ("number_row", [(1, "1", "First"), (3, "2", "Second"), (4, "3", "Finally")]))
+        for title in ("4 habits that ruin you", "My habits"):
+            self.assertIsNone(told(*words, shape="list", title=title))
+        for ns in ((7, 6, 5, 4, 3, 2, 1), (2, 1), (3, 1, 2), (4, 3, 2), (1, 2, 2)):
+            self.assertIsNone(told(*(f"Number {n}: x." for n in ns), shape="list"), ns)
+        self.assertIsNone(told(*five))                                  # (only in a list)
+        self.assertIsNone(told("Number 3: x.", {"line": "Number 2: x.", "cutaway": "cat"}, "Number 1: x.", shape="list"))
+        self.assertIsNone(told("Number 3: x.", {"line": "Number 2: x.", "set": "park"}, {"line": "Number 1: x.", "set": "park"}, shape="list"))
+        self.assertIsNone(told("Number 3: x.", {"line": "Come.", "action": "walk_to"}, "Number 2: x.", "Number 1: x.", shape="list"))
+
+    def test_a_scale(self):
+        def one(line, *b):
+            got = told({"line": line, "visual": bars(*b)})
+            return got and got[1][0][1:]
+        for line, b, want in (
+                ("Cats sleep more than dogs.", ("cats", "dogs", "more"), ("left", "more")),
+                ("Cats sleep more than dogs.", ("dogs", "cats", "more"), ("left", "more")),       # (the AI had them turned round)
+                ("Tap water is cheaper than soda.", ("water", "soda", "less"), ("right", "cheaper")),
+                ("Cats sleep twice as much as people.", ("cats", "people", "more"), ("left", "twice")),
+                ("A mouse sleeps half as long as a bat.", ("mouse", "bat", "less"), ("right", "half")),
+                ("My cat is as lazy as my boss.", ("cat", "boss", "equal"), ("level", "lazy")),
+                ("A kilo of feathers weighs the same as bricks.", ("feathers", "bricks", "equal"), ("level", "same")),
+                ("Lions sleep 20 hours, giraffes 2.", ("lions", "giraffes", None, (20, 2)), ("left", "2")),
+                ("Coffee is $3 and tea is $5.", ("coffee", "tea", None, (3, 5)), ("right", "5")),
+                ("A lion is not twice as big as a tiger.", ("lion", "tiger", "more"), None),
+                ("Dogs don't sleep more than cats.", ("dogs", "cats", "more"), None),
+                ("Cats are no bigger than dogs.", ("cats", "dogs", "equal"), None),
+                ("If dogs were bigger than horses.", ("dogs", "horses", "more"), None),
+                ("I thought ducks were smarter than crows.", ("ducks", "crows", "more"), None),
+                ("Are cats bigger than dogs?", ("cats", "dogs", "more"), None),
+                ("Coffee costs more than ever, tea too.", ("coffee", "tea", "more"), None),
+                ("Kids eat less than cats think.", ("kids", "cats", "less"), None),
+                ("Unlike dogs, cats sleep all day.", ("dogs", "cats", "less"), None),
+                ("Cats weigh 5 kilos, 3 more than rats.", ("cats", "rats", None, (5, 3)), None),
+                ("Cats like dogs more than people.", ("cats", "people", "more"), None),            # (it is dogs against people)
+                ("My cat likes boxes more than toys.", ("boxes", "toys", "more"), ("left", "more")),
+                ("My cat likes boxes more than toys.", ("cat", "toys", "more"), None),
+                ("Sharks are 50 million years older than trees.", ("sharks", "trees", "more"), ("left", "older")),
+                ("A gold brick is twice as heavy as a lead brick.", ("gold", "lead", "more"), ("left", "twice")),
+                ("Cats have more bones than humans have brain cells.", ("cats", "humans", "more"), None),
+                ("Cats have twice as few bones as dogs.", ("cats", "dogs", "less"), None),
+                ("A mouse is a tenth as heavy as a rat.", ("mouse", "rat", "less"), ("right", "tenth")),
+                ("Better late than pregnant.", ("late", "pregnant", "more"), None),
+                ("Yeah right, men are smarter than ferns.", ("men", "ferns", "more"), None),
+                ("He said cars are better than birthdays.", ("cars", "birthdays", "more"), None),
+                ("A cat has 30 teeth and 9 lives.", ("teeth", "lives", None, (30, 9)), None),       # (no two amounts of one thing)
+                ("In 1990 a burger cost 2 dollars.", ("1990", "burger", None, (1990, 2)), None)):
+            self.assertEqual(one(line, *b), want, line)
+        self.assertIsNone(told("Cats sleep more than dogs."))           # no bars, no scale
+        got = act.plan([{"line": "Hm."}, {"line": "Cats sleep more than dogs.", "visual": bars("cats", "dogs", "more")},
+                        {"line": "Dogs run more than cats.", "visual": bars("dogs", "cats", "more")},
+                        {"line": "Tea is older than soda.", "visual": bars("tea", "soda", "more")}], "story", "stage", "x", "cafe")
+        self.assertEqual((got["names"], [s[:2] for s in got["states"]]), (["cats", "dogs"], [(1, "left"), (2, "right")]))
+
+    def test_a_gauge(self):
+        for line, want in (("80 % of people snore.", ("0.8", "80")), ("About 3 in 10 cats bite.", ("0.3", "3")),
+                           ("Twenty-five percent of cars are red.", ("0.25", "Twenty-five")), ("Nine out of ten cats agree.", ("0.9", "Nine")),
+                           ("Sales fell to 20 percent.", ("0.2", "20")), ("Prices drop at night.", ("0.1", "drop")),
+                           ("Your heart rate spikes.", ("0.9", "spikes")), ("My energy goes up.", ("0.9", "goes")),
+                           *((no, None) for no in (
+                               "It's about 4,000 years old.", "It costs $5.", "It's not 80 % of people.", "I give 110 percent.", "It is 70% off.",
+                               "Sales fell by 20 percent.", "Power is up 15 percent.", "20 percent more cheese.", "I'm 90% sure.",
+                               "Rent went from 20% to 60%.", "2 in 1 shampoo.", "3 in 10 minutes.", "You are one in a million.",
+                               "Version 2 out of 5 crashed.", "On day 3 out of 30 I quit.", "A drop of 20 percent.", "A 20 percent pay rise.",
+                               "It is 80 percent stronger.", "You could save 30 percent.", "Trust falls are how HR flirts.",
+                               "People say you use 10% of your brain.", "80% of us eat spiders. That's fake.", "Prices never drop.", "If demand rises, we run.", "Do prices drop?",
+                               "Rent doubled in 10 years.", "He dropped the ball.", "My jaw dropped.", "Then she falls asleep.",
+                               "My phone drops on the floor.", "The battery fell behind the sofa.", "On a scale from 1 to 10, a soup."))):
+            got = told(line)
+            self.assertEqual(got and (got[0], got[1][0][1:]), want and ("needle_gauge", want), line)
+        self.assertEqual(told("The price is fine.", "Then it drops."), ("needle_gauge", [(2, "0.1", "drops")]))
+        self.assertIsNone(told("I held the vase.", "Then it drops."))   # (it: nothing that has a level)
+        for before, after in (("Hm.", "Nope. All of it."), ("Hm.", "That's a myth."), ("Here's a myth.", "Hm.")):       # taken back
+            self.assertIsNone(told(before, "You use 10% of your brain.", after))
+        self.assertIsNone(told("You use 10% of your brain.", title="Brain myths"))
+        self.assertEqual(told("80% of people cheat.", "The rest lie about it."), ("needle_gauge", [(1, "0.8", "80")]))
+        self.assertEqual(told("One night one in ten cats bites."), ("needle_gauge", [(1, "0.1", "in")]))        # (its first "one" is too early)
+        self.assertEqual(told("5% of cats swim.", "Interest drops."), ("needle_gauge", [(1, "0.05", "5")]))     # (it can't go lower)
+
+    def test_a_thermometer(self):
+        for line, want in (("It was 38 °C in my kitchen.", ("0.83", "38")), ("Water freezes at 32 degrees Fahrenheit.", ("0.29", "32")),
+                           ("It was minus 15 degrees outside.", ("0.1", "15")), ("It hit 100 degrees outside.", ("0.9", "100")),
+                           ("The water in the pipe freezes.", ("0.1", "freezes")), ("The room heats up.", ("0.9", "heats")),
+                           ("The sand gets boiling hot.", ("0.9", "boiling")), ("At night the temperature drops.", ("0.1", "drops")),
+                           *((no, None) for no in (
+                               "This is a hot topic.", "I turned it 180 degrees.", "A 90 degree angle.", "Three degrees of separation.",
+                               "Two degrees warmer and the ice is gone.", "It was 72 degrees outside.", "He has two degrees from college.",
+                               "My computer froze.", "The argument heats up.", "My blood boils.", "It's never 40 degrees Celsius here.",
+                               "From 5 to 35 degrees Celsius.", "It is 18 degrees Celsius."))):
+            got = told(line)
+            self.assertEqual(got and (got[0], got[1][0][1:]), want and ("thermometer", want), line)
+
+    def test_a_globe(self):
+        for line, word in (("The Earth spins once a day.", "spins"), ("Bananas travel around the world.", "world"),
+                           ("The Earth is spinning.", "spinning"), ("Every country in the world has one.", "world"),
+                           *((no, None) for no in ("You mean the world to me.", "Best cat in the world.", "I felt on top of the world.",
+                                                   "My whole world stopped.", "The world turns against me.", "What on Earth is that?",
+                                                   "I didn't travel around the world.", "It is sent around the world cup.",
+                                                   "Some say the Earth spins on a turtle.", "The Earth is a magnet."))):
+            got = told(line)
+            self.assertEqual(got, word and ("act_globe", [(1, "spin", word)]), line)
+
+    def test_where_there_is_none(self):
+        line = "80 % of people snore."
+        for staging in ("desk", "face_to_face", "together", None):
+            self.assertIsNone(told(line, staging=staging))
+        self.assertIsNone(told(line, shape="fakeout"))
+        for busy in ({"cutaway": "bed"}, {"texts": ["a", "b"]}, {"hud": [{"kind": "status"}]}, {"show": {"who": "bed"}}, {"speaker": "mom"},
+                     {"events": [{"who": "cup", "do": "hold"}]}, {"events": [{"who": "mom", "do": "enter"}]}, {"action": "walk_to"},
+                     {"action": "sit"}, {"seat": "sofa"}, {"job": "feeling"}, {"job_mine": True}):
+            self.assertIsNone(told({"line": line, **busy}), busy)
+        self.assertIsNone(told({"line": "Look.", "events": [{"who": "cup", "do": "hold"}]}, line))      # (still in her hand)
+        self.assertIsNone(told({"line": line, "camera": "closeup"}, asked={1}))
+        self.assertIsNotNone(told({"line": line, "camera": "wide"}, asked={1}))
+        self.assertIsNone(act.plan([{"line": line}], "story", "stage", "x", "cafe"))      # the first line is her face
+
+    def test_every_state_is_one_the_prop_has(self):
+        known = {"number_row": {*"12345"}, "balance_scale": set(act.TILT), "act_globe": {"spin"}}
+        for prop, states in filter(None, (told(x) for x in ("1 in 100 cats.", "100% of cats.", "Space is minus 270 degrees Celsius.",
+                                                             "Lava is 1,100 degrees Celsius.", "The Earth spins."))):
+            for _, state, word in states:
+                self.assertTrue(state in known.get(prop, ()) or 0 <= float(state) <= 1, state)
+                self.assertEqual(len(word.split()), 1)
+
+
+def staged(script, staging, title="My cat", shape="explainer", picks=None, again=None):
+    """Directed as /api/autodirect does; the AI says "comparison" for a "than", else "her". again: what a second time sends."""
+    import make_web
+    import method
+    import visuals
+
+    def ai(url, model, system, user, *a, **k):
+        if system == method.JOBS_ASK:
+            return {"jobs": ["comparison" if " than " in x else "her" for x in user.splitlines()]}
+        if system == visuals.SYSTEM:
+            return picks or {}
+        raise OSError("no AI in tests")
+    b = {"script": script, "set": "auto", "title": title, "template": "method", "shape": shape, "cast": {}, **(again or {})}
+    with mock.patch("llm.chat_json", ai), mock.patch.object(method, "last_staging", return_value=""), \
+            mock.patch.object(make_web.S, "load_character", return_value={}), mock.patch.object(method, "pick_staging", return_value=staging):
+        return make_web.direct_script(b, "reuse", True)[0]
+
+
+FACTS = "Settle this with me.\nCats sleep more than dogs.\nA cat naps 16 hours a day.\nSomeone has to.\nGood night."
+PICKS = {"2": {"kind": "bars", "word": "more", "relation": "more", "bars": [{"label": "cats"}, {"label": "dogs"}]},
+         "3": {"kind": "number", "word": "16", "value": 16, "unit": "hours"}}
+TOP5 = "Five fast animals.\n" + "\n".join(f"Number {n}: a fast one." for n in (5, 4, 3, 2, 1)) + "\nWho wins?"
+
+
+def views():
+    """blender_build's cameras and frame_all (it only imports inside Blender), with a small stand-in for its Vector."""
+    class V(tuple):
+        def __new__(cls, v=(0, 0, 0)):
+            return super().__new__(cls, v)
+        x, y, z = (property(lambda s, k=k: s[k]) for k in range(3))
+        length = property(lambda s: math.hypot(*s))
+        __add__ = lambda s, o: V(a + b for a, b in zip(s, o))
+        __sub__ = lambda s, o: V(a - b for a, b in zip(s, o))
+        __neg__ = lambda s: V(-a for a in s)
+        dot = lambda s, o: sum(a * b for a, b in zip(s, o))
+        lerp = lambda s, o, u: V(a + (b - a) * u for a, b in zip(s, o))
+        normalized = lambda s: V(a / s.length for a in s)
+    tree = ast.parse((ROOT / "pipeline" / "blender_build.py").read_text(encoding="utf-8"))
+    ns = {"math": math, "Vector": V}
+    for n in tree.body:
+        if getattr(n, "name", "") == "frame_all" or isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") == "CAMS":
+            exec(compile(ast.Module([n], []), "blender_build", "exec"), ns)
+    return ns["CAMS"], ns["frame_all"], V
+
+
+class Staged(unittest.TestCase):
+    def test_on_stage(self):
+        res = staged(FACTS, "stage", picks=PICKS)
+        s = res["shots"]
+        self.assertEqual(res["cast"]["act_balance_scale"],
+                         {"type": "thing", "explainer": True, "demo": True, "act": "balance_scale", "names": ["cats", "dogs"]})
+        self.assertEqual((s[1]["act"]["state"], s[1]["act"]["word"], s[1]["show"]), ("left", "more", {"who": "act_balance_scale"}))
+        self.assertNotIn("visual", s[1])                      # one big thing a line; its picture waits for the editor's Remove
+        self.assertEqual((s[1]["act"]["visual"]["kind"], s[2]["visual"]["kind"]), ("bars", "number"))
+        self.assertEqual([k for k, x in enumerate(s) if x.get("act")], [1])
+        self.assertEqual([(k, e["do"]) for k, x in enumerate(s) for e in x.get("events") or []], [(1, "appear"), (2, "vanish")])
+
+    def test_directed_again(self):
+        first = staged(FACTS, "stage", picks=PICKS)
+        acts = [s.get("act") for s in first["shots"]]
+        same = {"staging": "stage", "set": first["set"]}
+        for sent in ({"act_pics": {FACTS.split("\n")[1]: acts[1]["visual"]}}, {"shots": first["shots"]}):     # the page, a remix
+            got = staged(FACTS, "", again={**same, **sent})
+            self.assertEqual([s.get("act") for s in got["shots"]], acts)
+        self.assertFalse(any(s.get("act") for s in staged(FACTS, "", again=same)["shots"]))
+
+    def test_a_list_on_location(self):
+        res = staged(TOP5, "on_location", "Top 5 fastest animals", "list")
+        s = res["shots"]
+        self.assertEqual(res["cast"]["act_number_row"]["count"], 5)
+        self.assertEqual([x["act"]["state"] for x in s if x.get("act")], [*"54321"])
+        self.assertTrue(all(x["camera"] in act.CAMS["on_location"] and x["move"] != "follow" for x in s if x.get("act")))
+        # calm: one wide view, never from the floor, no orbit (it slid the blocks over each other)
+        self.assertEqual({(x["camera"], x["zoom"], x["move"]) for x in s[1:6]}, {("wide", act.NEAR, "glide")})
+        self.assertFalse(any(e["do"] == "vanish" for x in s for e in x.get("events") or []))       # (nothing left to say after it)
+
+    def test_it_goes_two_lines_later(self):
+        res = staged("Hm.\n80% of people snore.\nI know.\nI heard.\nBye now.", "stage")
+        self.assertEqual([(k, e["do"]) for k, x in enumerate(res["shots"]) for e in x.get("events") or []], [(1, "appear"), (3, "vanish")])
+
+    def test_nowhere_else(self):
+        for staging, shape, again in (("desk", "explainer", {}), ("face_to_face", "story", {}), ("stage", "fakeout", {}),
+                                      ("on_location", "story", {"case_file": {"kind": "mystery"}})):
+            res = staged("Hm.\n80% of people hear it.\nThey say it knocks.\nThen it was quiet...", staging, "The knock", shape, again=again)
+            self.assertFalse(any(s.get("act") for s in res["shots"]) or "act_needle_gauge" in res["cast"], (staging, shape))
+        self.assertEqual(res["case_file"]["kind"], "mystery")
+
+    def test_your_own_camera(self):
+        res = staged("Hm.\n[closeup] 80% of people snore.\nI know.", "stage")
+        self.assertEqual((res["shots"][1]["camera"], res["shots"][1].get("act")), ("closeup", None))
+
+    def test_the_things_limit_keeps_it(self):
+        import direct_story
+        res = staged(FACTS, "stage", picks=PICKS)
+        direct_story.limit_things(res["shots"], res["cast"], "My cat", cap=0)
+        self.assertIn("act_balance_scale", res["cast"])
+
+    def test_beside_her_towards_the_middle(self):
+        import catalog
+        import method
+        sets = dict.fromkeys("xy", {"marks": {"center": [0, 0], "right": [3, -0.5]}})
+        for shots, start, want in (([{}, {}], "center", [1.4, .4]), ([{}, {}], "right", [1.6, -.1]),
+                                   ([{"action": "walk_to", "to": "right"}, {}], "center", [1.6, -.1]),
+                                   ([{}, {"set": "y", "start": "right"}], "center", [1.6, -.1])):
+            shots, cast = [dict(s, line="a", camera="side") for s in shots], {}
+            with mock.patch.object(catalog, "all_sets", return_value=sets):
+                act.put_on(shots, cast, {"prop": "needle_gauge", "states": [(1, "0.8", "a")]}, "stage", "x", start)
+            self.assertEqual(shots[1]["events"], [{"who": "act_needle_gauge", "do": "appear", "to": want}])
+        self.assertLessEqual({c for v in act.CAMS.values() for c in v}, set(catalog.CAMERAS))
+        self.assertFalse({c for v in act.CAMS.values() for c in v} & {*method.CLOSE_CAMS, *act.SIDEWAYS})
+
+    def test_never_between_the_lens_and_her(self):       # Review Focus 2: every part, both sides of her, a drift or an orbit
+        cams, frame_all, V = views()
+        for name in {c for v in act.CAMS.values() for c in v}:
+            for side in (1, -1):
+                for (sid, v, d), turn in itertools.product(each(), (-.3, 0, .3)):
+                        at = V((side * act.aside(sid, v), act.BESIDE[1], 0))
+                        off, _, lens = cams[name]
+                        mid, o = frame_all(V(x * (act.NEAR if name == "wide" else 1) for x in (side * off[0], *off[1:])), lens, [V(), at])
+                        c, s = math.cos(turn), math.sin(turn)
+                        lens_at = mid + V((o.x * c - o.y * s, o.x * s + o.y * c, 0))
+                        for p in d["parts"]:
+                            q = at + V((side * p["pos"][0] if sid == "number_row" else p["pos"][0], p["pos"][1], 0))
+                            u = max(0, min(1, (q - lens_at).dot(V() - lens_at) / lens_at.length ** 2))
+                            away = (lens_at + V(-x * u for x in lens_at) - q).length - max(p["size"][0], p["size"][1]) / 2
+                            self.assertGreater(away, .3, (name, side, turn, sid, v))
+
+
+class Checked(unittest.TestCase):
+    def test_the_big_words_keep_off_it(self):
+        import run_episode
+        import sentence_text
+        shot = {"line": "Cats sleep more than dogs.", "talk": 2, "lead": 0, "camera": "wide"}
+        tm = {"fps": 30, "total_frames": 90, "shots": [{"f0": 1, "n": 90, "face": {}, "act_box": [.5, .4, .9, .7]}]}
+        self.assertEqual(run_episode.text_boxes({}, [shot], tm), [(0, 3, .5, .4, .4, .9, .7)])
+        self.assertIn("act_box", run_episode.measured(tm["shots"][0]))
+        big = lambda s: any(w["role"] in ("big", "stamp") for w in sentence_text.plan([s], tm, (216, 384), "Arial Black", set(), 0))   # noqa: E731
+        self.assertEqual((big(shot), big({**shot, "act": {}})), (True, True))      # (an empty act is none)
+        self.assertFalse(big({**shot, "act": {"state": "left", "word": "more"}}))
+
+    def test_a_word_that_never_came(self):
+        import review
+        for fired, n in (([None, {"act": True}, {}], 0), ([{"act": True}, {"act": False}], 1)):
+            out = []
+            review.act_issues({"shots": fired}, out)
+            self.assertEqual([(i["level"], i["shots"]) for i in out], [("info", [2])] * n)
 
 
 if __name__ == "__main__":

@@ -6088,6 +6088,8 @@ for si, shot, f0, n in cam_spans():
         center = Vector((*SP["loc"][f1][:2], center.z))       # (their own close-up: not from halfway along the walk)
     elif focus is not None and not both and name in ("wide", "medium", "high", "low") and shot.get("move") != "follow":
         # frame her and whoever just arrived
+        if shot.get("act") and focus.x < center.x:     # a prop that acts on her other side: from that side, as on her right
+            off.x = -off.x                             # (from the wrong one the row's first block hid the rest)
         center, off = frame_all(off, lens, [flat(center), flat(focus)])
         aim_obj = empty(f"focus{si}", None, (center.x, center.y, 0.95))
     cut = blender_cast.CUT.get(si) if EP.get("cast") else None
@@ -6561,6 +6563,12 @@ if _measured and not EP.get("_still"):
     if _pics:
         import blender_visuals
         blender_visuals.build(types.SimpleNamespace(**globals()), SHOT_CAMS, shot_info, _depths)
+
+if EP.get("cast") and blender_cast.ACTS and not EP.get("_still"):
+    try:
+        blender_cast.act_boxes(SHOT_CAMS)
+    except Exception as e:                # the big words may lie over it then
+        print(f"[build] no place of the prop: {e!r}")
 
 with open(os.path.join(os.path.dirname(argv[0]), "timing.json"), "w", encoding="utf-8") as fh:
     json.dump({"fps": FPS, "total_frames": TOTAL, "shots": shot_info}, fh, indent=2)

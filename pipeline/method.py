@@ -462,11 +462,15 @@ def stage(b, speakers, ollama, policy="reuse", log=print, source=None):
     asked = ["camera" in direct_lines.parse_directions(direct_lines.tidy_line(ln), [])[0] for ln in lines]
     ends = next((ln for ln in reversed(lines) if _norm(_said(ln))), "")
     end_face = "expression" in direct_lines.parse_directions(direct_lines.tidy_line(ends), [])[0]      # (for scare_end)
+    pics = b.get("act_pics")                         # directed again: {line: the picture its prop took the place of}
+    if not isinstance(pics, dict):                   # (a remix sends the episode)
+        pics = {s.get("line"): s["act"].get("visual") for s in b.get("shots") or () if isinstance(s, dict) and isinstance(s.get("act"), dict)}
     log(f"  [method] {shape}, staged {staging}: " + ", ".join(jobs))
     mine = b.get("mine") if isinstance(b.get("mine"), dict) else {}        # jobs you set by hand: {line: job}
     return {"mine": {_norm(_said(k)): v for k, v in mine.items() if isinstance(k, str)},
             "lines": lines, "jobs": jobs, "asked": asked, "scores": scores, "staging": staging, "shape": shape,
             "set": set_id, "kwargs": direct_kwargs(staging, b.get("title") or "", case == "mystery"), "fresh": fresh,
+            "act_pics": {_norm(k): v for k, v in pics.items() if isinstance(v, dict)},
             "source": source if text else None, "language": b.get("language") or "en",
             **({"case": case, "cta": b.get("cta"), "end_face": end_face} if case else {"case_off": True} if off else {})}
 
@@ -508,6 +512,11 @@ def finish(res, st, title, ollama, log=print, character=None):
             shots[k]["visual"] = v
     except Exception as exc:                         # better nothing than a crash: no pictures
         log(f"  [method] no pictures ({exc.__class__.__name__})")
+    for s in shots:                                  # (a scale is chosen from the bars it took the place of: act.put_on)
+        if not st["fresh"] and _norm(s.get("line")) in st["act_pics"]:
+            s.setdefault("visual", dict(st["act_pics"][_norm(s.get("line"))]))
+    asked = {k for k, s in enumerate(shots) if s.get("_set_cam")}
+    pics = {k: s["visual"] for k, s in enumerate(shots) if s.get("visual")}
     apply(shots, jobs, st["staging"], title, res.get("cast"), log)
     drift(shots, st["staging"], bool(st["kwargs"].get("calm")))
     if void(shots, jobs, st["shape"], st["staging"]):
@@ -520,6 +529,11 @@ def finish(res, st, title, ollama, log=print, character=None):
         import desk
         res["captions"] = dict(DESK_CAPTIONS)        # (Q5) over Big sentence text; your own tick in the editor wins
         res["desk_news"] = desk.plan(shots, jobs, title, st.get("source"), character, ollama, log, st.get("language") or "en")
+    import act                                       # part 7: one prop beside her that moves on her words
+    prop = act.plan(shots, st["shape"], st["staging"], title, st["set"], res.get("cast"), asked, pics) if st.get("case") != "mystery" else None
+    if prop:
+        act.put_on(shots, res.setdefault("cast", {}), prop, st["staging"], st["set"], res.get("start"), pics, asked)
+        log(f"  [method] {prop['prop'].replace('_', ' ')}: " + ", ".join(f"line {k + 1} {state} on \"{word}\"" for k, state, word in prop["states"]))
     res.update(staging=st["staging"], staging_scores=st["scores"], shape=st["shape"], drift=True)
     neon = neon_for(st["set"], title, "\n".join(st["lines"])) if st["staging"] in ("on_location", "together") else None
     if neon:                                         # a night version with a glowing sign (ready_sets.add_neon)
