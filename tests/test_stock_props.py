@@ -44,6 +44,27 @@ class Stock(unittest.TestCase):
         for k in ("pizza_oven", "orion", "rain", "dog"):
             self.assertIsNone(SP.match(k), k)
 
+    def test_a_note_is_a_sheet_of_paper(self):        # a mystery's "[hold: note]" was a bundle of cash (2026-12-24)
+        for k in ("note", "notes", "a small hand-held note", "old_note", "ransom_note", "love_note"):
+            self.assertEqual(SP.match(k), "note", k)
+        for k in ("bank_note", "bank_notes", "banknote", "ten_euro_note", "currency_note", "yen_notes", "cash", "money", "dollar"):
+            self.assertEqual(SP.match(k), "cash", k)
+        self.assertEqual(SP.match("sticky_note"), "sticky_notes")
+        for k in ("music_note", "musical_note", "post_it_note"):
+            self.assertIsNone(SP.match(k), k)
+        d = SP.stock_def("note", "note", "a small hand-held note")        # as she holds it: upright, its front to the camera
+        self.assertGreater(d["height"], 0.18)
+        self.assertGreater(d["width"], 0.12)
+        paper, *writing = d["parts"]
+        for p in writing:
+            self.assertLess(p["pos"][1] - p["size"][1] / 2, paper["pos"][1] - paper["size"][1] / 2)
+
+    def test_a_newspaper_is_no_vending_box(self):
+        for k in ("newspaper", "newspapers", "old_newspaper"):
+            self.assertEqual(SP.match(k), "newspaper", k)
+        for k in ("newspaper_box", "newspaper_stand"):
+            self.assertEqual(SP.match(k), "newspaper_box", k)
+
     def test_variants_and_colours(self):
         self.assertEqual(SP.stock_def("painting", "sunset_painting")["variant"], "sunset_sea")
         a = SP.stock_def("painting", "painting_in_the_hall")["variant"]

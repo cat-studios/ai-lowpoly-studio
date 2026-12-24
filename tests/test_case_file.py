@@ -1047,6 +1047,141 @@ class QuietAndDark(unittest.TestCase):
         with mock.patch("catalog.all_sets", return_value={"park": {"indoor": False}, "cafe": {"indoor": True}}):
             method.dark(shots, "park")
         self.assertEqual([s["light"] for s in shots], ["night", "sunset", "sunset", "lamp", "night"])
+        self.assertEqual([bool(s.get("dark_windows")) for s in shots], [False, False, False, True, False])
+        import run_episode
+        self.assertNotIn("dark_windows", run_episode.SHOT_SKIP)             # (it changes the picture)
+
+    NOTE = ["[surprised] Wait, what does this note say, nya?", "[hold: note] [medium, think] This note was inside a clock.",
+            "[medium, angry] I spent hours on these symbols.", "It is no code, it is a map.",
+            "[hold: note] [wide, scared] Another note sits on the table."]
+
+    def evs(self, shots):
+        return [[(e["who"], e["do"]) for e in s.get("events") or []] for s in shots]
+
+    def test_the_object_fills_the_screen_once(self):
+        res, _ = direct("\n".join(self.NOTE), "The haunted clock", "on_location")
+        shots = res["shots"]
+        self.assertEqual([s.get("cutaway") for s in shots], [None, "note", None, None, None])
+        self.assertTrue(shots[1]["cut_close"])
+        self.assertNotIn("visual", shots[1])
+        # not in her hand on its close-up, back in it on the next line
+        self.assertEqual(self.evs(shots), [[], [], [("note", "hold")], [], [("note", "hold")]])
+        self.assertEqual(shots[2]["camera"], "medium")
+        self.assertEqual(len(res["case_file"]["chapters"]), 5)                 # its line still counts
+        again = json.dumps(shots, sort_keys=True)
+        method.show_object(shots, res["cast"], lambda *a: None)
+        method.clear_face(shots)
+        self.assertEqual(json.dumps(shots, sort_keys=True), again)
+        import run_episode
+        ep = {"title": "The haunted clock", "shots": shots, "cast": res["cast"]}
+        run_episode.resolve_cutaways(ep, lambda *a: None)
+        self.assertEqual(shots[1]["events"], [{"who": "note", "do": "appear", "cutaway": True}])
+        self.assertEqual(list(ep["cast"]), ["note"])
+
+    def show(self, shots, **cast):
+        method.show_object(shots, cast or {"box": {"type": "thing"}}, lambda *a: None)
+        return [s.get("cutaway") for s in shots]
+
+    def test_no_close_up_where_it_does_not_fit(self):
+        hold = {"events": [{"who": "box", "do": "hold"}]}
+        self.assertEqual(self.show([{"line": "This box hums."}, {"line": "It is old.", **hold}]), [None, None])
+        for busy in ({"speaker": "mom"}, {"phone": "lock"}, {"show": {"who": "x"}}, {"action": "walk_to"}, {"kiss": "mom"},
+                     {"events": [{"who": "box", "do": "hold"}, {"who": "mom", "do": "enter"}]}):
+            self.assertEqual(self.show([{"line": "Hi."}, {"line": "This box hums.", **hold, **busy}]),
+                             [None, None], busy)
+        mine = [{"line": "Hi."}, {"line": "This box hums.", **hold}, {"line": "The box again.", "cutaway": "an old box"}]
+        self.assertEqual(self.show(mine), [None, None, "an old box"])       # the script's (or your) own stays the only one
+        for info in ({"type": "person"}, {"type": "thing", "style": "ghost"}):
+            self.assertEqual(self.show([{"line": "Hi."}, {"line": "This box hums.", **hold}], box=info), [None, None])
+
+    def test_nothing_is_put_away_that_is_gone(self):
+        ev = lambda do: {"events": [{"who": "box", "do": do}]}                  # noqa: E731
+        shots = [{"line": "Look.", **ev("hold")}, {"line": "This box hums."}, {"line": "Mom came.", "speaker": "mom"},
+                 {"line": "Bye.", **ev("vanish")}]
+        self.show(shots)
+        self.assertEqual(self.evs(shots), [[("box", "hold")], [], [], []])
+        shots = [{"line": "Look.", **ev("appear")}, {"line": "This box hums."}, {"line": "Odd."}, {"line": "Bye.", **ev("vanish")}]
+        self.show(shots)                                                  # it stood beside her: back there
+        self.assertEqual(self.evs(shots), [[("box", "appear")], [], [("box", "appear")], [("box", "vanish")]])
+        shots = [{"line": "Look."}, {"line": "This box hums.", **ev("hold")}]
+        self.assertEqual(self.show(shots), [None, "box"])                   # the last line
+        self.assertEqual(self.evs(shots), [[], []])
+
+    def told(self, *lines, title="The haunted clock", **b):
+        res, _ = direct("\n".join(("Wait, look at this.", *lines)), title, "on_location", **b)
+        import run_episode
+        ep = {"title": title, "shots": res["shots"], "cast": res["cast"]}
+        run_episode.resolve_cutaways(ep, lambda *a: None)
+        return ep["shots"]
+
+    def test_the_close_up_is_never_lost_at_the_render(self):
+        for lines in (("[hold: box] The boxes were empty.",), ("[hold: watch] Both watches stopped.",),
+                      ('[hold: paper "RUN NOW"] This paper hums.',)):
+            shots = self.told(*lines, "It was so quiet.", "The end came.")
+            self.assertTrue(shots[1].get("cutaway") and shots[1]["events"][0].get("cutaway"), lines)
+        for lines in (("[hold: doll] It cost one dollar.",), ("[hold: note] I noted the time.",)):      # not its name: she holds it
+            shots = self.told(*lines, "It was so quiet.", "The end came.")
+            self.assertFalse(any(s.get("cutaway") for s in shots), lines)
+            self.assertEqual([e["do"] for e in shots[1]["events"]], ["hold"], lines)
+
+    def test_what_comes_after_the_close_up(self):
+        shots = self.told("[hold: note] This note was inside a clock.", "[hold: key] Then I found a rusty key.", "It fits nothing.")
+        self.assertEqual([w for w, do in self.evs(shots)[2] if do == "hold"], ["key"])                # one thing in her hand
+        shots = self.told("[hold: note] This note hums.", "[+note vanish] The note was gone.", "The end came.")
+        self.assertNotIn(("note", "hold"), sum(self.evs(shots)[2:], []))                              # gone when she says so
+        ev = lambda do: {"events": [{"who": "box", "do": do}]}                  # noqa: E731
+        for do in ("fly_by", "fall", "enter"):                                  # seen as the script says, no still picture
+            self.assertEqual(self.show([{"line": "Hi."}, {"line": "A box came.", **ev(do)}, {"line": "Odd."}]), [None] * 3)
+        shots = [{"line": "Hi.", **ev("fly_by")}, {"line": "That box."}, {"line": "Odd."}]
+        self.assertEqual(self.show(shots), [None, "box", None])
+        self.assertEqual(self.evs(shots)[2], [])                                # flew past: it doesn't come back
+
+        shots = [{"line": "Hi.", **ev("hold")}, {"line": "Away with it.", **ev("fling")}, {"line": "That box."}, {"line": "Odd."}]
+        self.show(shots)
+        self.assertEqual(self.evs(shots)[3], [])                                # thrown away: not back in her hand
+
+    def test_a_cutaway_typed_over_the_close_up_still_finds_its_line(self):
+        import run_episode
+        ep = {"title": "x", "cast": {"note": {"type": "thing"}},
+              "shots": [{"line": "This note hums.", "cutaway": "an old clock", "cut_close": True}, {"line": "The old clock stopped."}]}
+        run_episode.relocate_cutaways(ep, lambda *a: None)
+        self.assertEqual([s.get("cutaway") for s in ep["shots"]], [None, "an old clock"])
+        ep["shots"] = [{"line": "It hums.", "cutaway": "note", "cut_close": True}, {"line": "This note is old."}]
+        run_episode.relocate_cutaways(ep, lambda *a: None)
+        self.assertEqual([s.get("cutaway") for s in ep["shots"]], ["note", None])
+
+    def test_the_keyword_line(self):
+        cta = {"word": "CLOCK"}
+        shots = self.told("[hold: note] It hums.", "[think] It was so quiet.", "[think] Comment CLOCK and I send you the note.", cta=cta)
+        self.assertFalse(any(s.get("cutaway") for s in shots))
+        self.assertNotIn("think", [s.get("action") for s in shots[2:]])         # the last shot of both copies
+
+    def test_her_hands_with_another_cutaway_and_made_animations(self):
+        shots = [{"line": "a", "events": [{"who": "lantern", "do": "hold"}]}, {"line": "b", "cutaway": "an old clock"},
+                 {"line": "c", "action": "think"}, {"line": "d", "action": "cover_eyes_made", "want": "cover_eyes"}]
+        method.clear_face(shots)
+        self.assertEqual([s.get("action") for s in shots[2:]], ["idle", "idle"])
+        self.assertNotIn("want", shots[3])
+
+    def test_no_hand_before_her_face(self):
+        import catalog
+        self.assertLessEqual({"think", "scared"}, catalog.FACE_HANDS)
+        self.assertFalse({"idle", "shiver"} & catalog.FACE_HANDS)
+        self.assertLessEqual(catalog.FACE_HANDS, set(catalog.ANIMS))
+        shots = [{"line": "a", "action": "think"}, {"line": "b", "action": "think", "expression": "smug", "events": [{"who": "x", "do": "hold"}]},
+                 {"line": "c", "action": "idle", "actions": [{"anim": "nod"}, {"anim": "scared"}]},
+                 {"line": "d", "action": "scared", "speaker": "mom"}, {"line": "e", "action": "think", "events": [{"who": "x", "do": "vanish"}]},
+                 {"line": "f", "action": "think"}, {"line": "g", "action": "scared", "expression": "scared"}, {"line": ""}]
+        method.clear_face(shots)
+        self.assertEqual([s.get("action") for s in shots], ["think", "idle", "idle", "scared", "idle", "think", "shiver", None])
+        self.assertEqual(shots[2]["actions"], [{"anim": "nod"}, {"anim": "shiver"}])
+        self.assertEqual((shots[1]["expression"], shots[6]["expression"]), ("smug", "scared"))
+
+    def test_only_a_mystery(self):
+        res, _ = direct("\n".join(self.NOTE), "My lazy cat", "on_location")
+        self.assertNotIn("case_file", res)
+        self.assertFalse(any(s.get("cutaway") or s.get("dark_windows") for s in res["shots"]))
+        self.assertEqual(res["shots"][1]["action"], "think")
 
     def test_a_claim_keeps_its_light_and_extras(self):
         res, pace = direct("\n".join(CLAIM_LINES), "Does skipping the bra change your chest?", "stage", "explainer")

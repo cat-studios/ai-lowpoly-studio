@@ -326,11 +326,18 @@ def _prop_of(name):
     return base.rsplit("_", 1)[0] if base.rsplit("_", 1)[-1].isdigit() else base
 
 
+def dark_windows(shots, keys, base):
+    """The shots whose windows show night: at night, and a mystery's lamp-lit ones ("dark_windows": method.dark), only
+    while the lamp is still the light in force (it may be changed by hand)."""
+    return [lv >= 1.0 or bool(s.get("dark_windows")) and cur == "lamp" for s, lv, cur in
+            zip(shots, lamp_levels(shots, keys, base), current_lights(shots, keys))]
+
+
 def night_windows(B):
     rec = B.EP.get("set_recipe") or {}
     if rec.get("night"):
         return                                   # already drawn dark
-    night = [lv >= 1.0 for lv in lamp_levels(B.SHOTS, B.LIGHT_KEYS, rec.get("light"))]
+    night = dark_windows(B.SHOTS, B.LIGHT_KEYS, rec.get("light"))
     if not any(night):
         return
     groups = {}

@@ -6102,6 +6102,9 @@ for si, shot, f0, n in cam_spans():
         center = cut["center"].copy()
         center.z = float(cut.get("z", 0.0))         # a part of an explainer object can be up off the ground
         off = Vector((0.3 * dist, -dist, max(0.22, 0.55 * h)))      # small things: a low, macro-ish angle
+        if shot.get("cut_close") and dist <= 1.4:   # a mystery's object (method.show_object): near enough to fill the picture
+            dist = max(0.3, w / 0.63, h * 1.5 / 1.12)
+            off = Vector((0.15 * dist, -0.5 * dist, dist)) if h < 0.4 * w else Vector((0.25 * dist, -dist, 0.6 * h))    # (a map lies flat: from above)
         aim_obj = cut["target"]
         lens = 32 if name in ("wide", "medium", "side", "high", "low", "back", "lead") else lens
     if name == "side" and ROOM_HW and not cut and not both and shot.get("action") != "point":

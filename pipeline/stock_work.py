@@ -30,6 +30,19 @@ def b_paper_stack(v):
             box(-.02, 0, .25, .6, .45, .02, P["white"], rot=(0, 0, -5))]
 
 
+def b_note(v):
+    rows = (.42, .5, .3, .46, .38, .2)                       # lines of writing, seen from the front
+    return [box(0, 0, .4, .6, .02, .8, P["paper"], main=True)] + [box((w - .5) / 2, -.014, .68 - k * .1, w, .006, .03, P["dark"])
+                                                                  for k, w in enumerate(rows)]
+
+
+def b_newspaper(v):
+    out = [box(0, 0, .4, .62, .03, .8, P["white"], main=True), box(0, -.018, .72, .5, .006, .08, P["black"]),
+           box(-.13, -.018, .5, .24, .006, .22, P["grey"])]
+    out += [box(.13, -.018, .59 - k * .06, .22, .006, .02, P["grey_d"]) for k in range(4)]
+    return out + [box(x, -.018, .3 - k * .06, .22, .006, .02, P["grey_d"]) for x in (-.13, .13) for k in range(4)]
+
+
 def b_clipboard(v):
     return [box(0, 0, .3, .45, .03, .6, P["wood"], main=True), box(0, -.02, .26, .38, .01, .48, P["white"]),
             box(0, -.025, .58, .2, .03, .08, P["metal"])] + [box(0, -.026, .45 - k * .08, .3, .005, .02, P["grey"])
@@ -662,6 +675,11 @@ MORE = {
     "paper_stack": _e("Stack of paper", ["stack of paper", "paperwork", "papers", "pile of papers", "documents",
                                          "homework", "reports"], .12, b_paper_stack, "Office", "scatter",
                       "table", (), ("filing", "toilet", "wall", "boat", "plane", "towel")),
+    # (a held thing's looks say "small", x0.55: about a real sheet in her hand)
+    "note": _e("Note", ["note"], .38, b_note, "Office", "scatter", "table", (),
+               ("music", "musical", "voice", "side", "mental", "sticky", "post", "it")),
+    "newspaper": _e("Newspaper", ["newspaper"], .5, b_newspaper, "Office", "scatter", "table", (),
+                    ("box", "stand", "machine", "hat", "boat", "office")),
     "clipboard": _e("Clipboard", ["clipboard", "checklist", "to do list", "form"], .35, b_clipboard, "Office",
                     "scatter", "table", (), ("crystal", "rock", "cloud")),
     "notebook": _e("Notebook", ["notebook", "notepad", "journal", "diary", "exercise book"], .03, b_notebook, "Office",

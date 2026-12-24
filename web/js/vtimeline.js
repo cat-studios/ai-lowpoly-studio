@@ -328,7 +328,7 @@ function veTimeline(c) {
       if (n.speaker && !s.speaker) s.speaker = n.speaker;
       for (const k of ["events", "arrive", "hud"]) if (n[k]?.length) s[k] = (s[k] || []).concat(n[k]);
       if (!("sfx" in s) && "sfx" in n) { s.sfx = n.sfx; s.sfx_auto = n.sfx_auto; }
-      if (!s.cutaway && n.cutaway) s.cutaway = n.cutaway;
+      if (!s.cutaway && n.cutaway) { s.cutaway = n.cutaway; if (n.cut_close) s.cut_close = true; }
       if (s.duration || n.duration) s.duration = Math.round((lenOf(s, i) + lenOf(n, i + 1)) * 10) / 10;
       edited(s);
       ep.shots.splice(i + 1, 1);

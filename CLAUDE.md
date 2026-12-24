@@ -196,7 +196,7 @@ python -m unittest discover tests                 # before every push
 - Kinds = `templates.TEMPLATES` (21): title starts, writer rules, tone, lines, director `pacing`, `EXTRAS` (two on-screen extras a
   kind), `LIST_KINDS` (no plan), `CHAIN_KINDS`, `MADE_UP` (no Wikipedia). A kind is content and pace, never the look. Co-star
   kinds: `randomvid.NEEDS_CO_STAR`. Script panel: the method, old kinds under Advanced. `method` is `INTERNAL`
-  (`method.py` shapes; an idea's page only for explainer / list). Mystery: `CASE_RULES`, she tells it alone (`told_alone`). A `job` a line,
+  (`method.py` shapes; an idea's page only for explainer / list). Mystery: `CASE_RULES`, told alone (`told_alone`); `finish`: `dark`, `show_object`, `clear_face`. A `job` a line,
   one `staging` a video (`pick_staging`), own cameras + `drift`; `apply` spares `_special_cam` shots.
 - The writer's rules: `llm_lines.writer_system` (`AUDIENCE_RULE`, `SPEECH_RULE`, `MOVES_NOTE`, hook styles). No real example object in a
   prompt: small models copy it (`[show: thing]` too: write `<that object's name>`).
@@ -288,7 +288,7 @@ python -m unittest discover tests                 # before every push
 - Her cat: `pet.py`. Her room: `home.py` (souvenirs, seasons, labels, optional bookend shot).
 
 ## Props and models
-- **Stock props**: 1,010 built in code (`stock_props.STOCK` + thirteen `stock_*.py` files, each registered in `_merge_more`), one
+- **Stock props**: 1,012 built in code (`stock_props.STOCK` + thirteen `stock_*.py` files, each registered in `_merge_more`), one
   palette `PAL`, variants, words; rebuilt from today's code at render (`fix_def`). Never AI-checked or redesigned.
 - **Imported** (`imported.py`, index `assets/imported/index.json`): categories = the fixed `CATEGORIES`; new models
   are **Unknown** and, like Building parts, never picked (`NOT_PICKED`) until sorted. `match`: the main noun decides
@@ -309,7 +309,7 @@ python -m unittest discover tests                 # before every push
   A made prop's cutaway is dropped only under `SPRITE_BELOW` 3 (the user's choice).
 - **Explainers** (`[show:]`, `design_explainer`): hollow sections + moving parts; quality limit of small models, so a failed one becomes
   a whole Made 3D model or nothing. A model beside her must really be it (`propgen._really`); exact stock names skip the junk check, a lone unknown word (cog) is asked of the AI (`is_real`).
-- History: 1,000 stock props; Model categories by hand; A toaster; Explainer objects.
+- History: 1,000 stock props; Model categories by hand; Explainer objects.
 
 ## Sets and lights
 - **Ready places**: 116 (`ready_sets.PLACES`, checked in at `assets/ready_sets/`), hand-placed with stock props, mirrored / recoloured per
@@ -494,5 +494,5 @@ videos, posting), a `<page>_web.py` for each other page, `cloud_web.py` (OpenRou
   ElevenLabs, MDL converters on real game files, a real `.bsp` map, the weekly plan firing by itself, starter sets and the regenerate
   popup from the browser, resuming after a real reboot.
 - **Next**: part 7 props that act (plan written).
-- The local model still writes odd jokes and wrong facts (15 of 164 fact verdicts wrong); Lithuanian needs a human check. The picture check sometimes fails: the
-  model repeats itself ("token repeat limit").
+- The local model still writes odd jokes and wrong facts (15 of 164 fact verdicts wrong); Lithuanian needs a human check. The picture check sometimes fails
+  ("token repeat limit").

@@ -244,7 +244,7 @@ pictures) and fails if ComfyUI is off · **Only when needed** only draws picture
 never.
 
 ### Assets
-- **🧱 Stock props** - 1,010 low-poly things (alarm clock, mug, trophy, rocket, treasure chest, paintings, sofas, shop shelves...)
+- **🧱 Stock props** - 1,012 low-poly things (alarm clock, mug, trophy, rocket, treasure chest, paintings, sofas, shop shelves...)
   built by hand in code for this studio, in one palette and style. They come with the studio, and the AI and
   ComfyUI never change them. Many have variants: paintings have eight designs, and a mug or a flag comes in several
   colours. The video's words choose a variant ("a sunset painting"); otherwise the same name always gets the same one. A colour
@@ -482,7 +482,7 @@ with our own names and places (the idea's names are taken out), at night, plain 
 ending or a last scare; ideas about real missing people or crimes never become one. A question that offers two answers
 ("yes or no?") ends with **two signs** that light up as she says each word, and a comment box that types them; a video
 with the Instagram keyword gets no signs, its copy for the other platforms does. Never at the Desk or with two
-speakers. The writer keeps a mystery a solo story: what a guest would say, she says. In the editor a Case File video shows its number (empty = the next free one), the clip's chapter and the
+speakers. The writer keeps a mystery a solo story: what a guest would say, she says. The thing it is about fills the screen once, no hand covers her face while she holds it or in the last shot, and windows are dark by lamp light. In the editor a Case File video shows its number (empty = the next free one), the clip's chapter and the
 two sign words (✏ Signs); one that may be a Case File offers 📁 Make it a Case File. All of that is text: quick.
 
 ### How the AI writer plans a story (one game, one turn)

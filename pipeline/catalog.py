@@ -171,6 +171,12 @@ ANIMS = {
     "gossip_lean": ("Gossip: lean in, a hand beside her mouth, a side-eye", False),
 }
 MOVE_ANIMS = {k for k, (_, moves) in ANIMS.items() if moves}
+
+# These bring a hand in front of her face. Measured on her own rig as she talks, with something in her hand and without:
+# two hand joints before her face, from the front, in 8 % of the frames or more (2026-12-24)
+FACE_HANDS = set("""air_drums air_violin beg blow_kiss boxing brush_teeth climb cup_ear dab dj duck_down facepalm fan_self giddy
+giggle gossip_lean itchy jog kiss kneel_place look_far loser_l neck_rub nom peekaboo phew salute scared
+scratch_head shush sneeze sob stinky swim swoon think wipe yawn yoga_tree""".split())
 BUILTIN_ANIMS = set(ANIMS)       # hand-built in blender_build (+ animlib's built-in data ones, added below)
 
 # other words for the built-in gestures: a script's "[cheering]" or "[do:plead]" gets the built-in one - an animation is

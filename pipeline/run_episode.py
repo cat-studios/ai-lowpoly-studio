@@ -2247,8 +2247,8 @@ def relocate_cutaways(ep, log=print):
         text = str(shot.get("cutaway") or "").strip()
         if not text or shot.get("teaser"):         # the cold open shows a later line's cutaway on purpose
             continue
-        _, subject = _cut_words(text)
-        if not subject:
+        words, subject = _cut_words(text)
+        if not subject or shot.get("cut_close") and "_".join(words)[:24] in (ep.get("cast") or {}):      # (a mystery's object stays)
             continue
         line = [k for k in range(len(shots)) if groups[k] == groups[i]]
         if any(_says(shots[k], subject) for k in line):
@@ -2290,7 +2290,8 @@ def resolve_cutaways(ep, log=print):
         # (a whale as a comparison, in a video about sleep) - no shared word with the line = no cutaway
         whole0 = re.sub(r"[^a-z0-9_]+", "", "_".join(words))[:24]
         own = cast.get(whole0) if isinstance(cast.get(whole0), dict) else {}
-        if own.get("frame") or own.get("pet"):      # a framed picture / her cat: the director chose it on purpose
+        # a framed picture / her cat / a mystery's object (method.show_object): the director chose it on purpose
+        if own.get("frame") or own.get("pet") or own and shot.get("cut_close"):
             ev = {"who": whole0, "do": "appear", "cutaway": True}
             shot["events"] = [e for e in shot.get("events", []) or [] if e.get("who") != whole0] + [ev]
             log(f"  cutaway (shot {i + 1}): {text} -> {whole0}")

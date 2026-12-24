@@ -497,6 +497,10 @@ def finish(res, st, title, ollama, log=print, character=None):
     jobs = mine_jobs(shots, per_shot(shots, st), st.get("mine"))
     if st.get("case") == "mystery":                  # part 6: quiet and dark (before apply: the twist keeps the night)
         dark(shots, st["set"])
+        import igreply
+        ask = set(igreply.keyword_shots({"cta": st.get("cta"), "shots": shots}))      # (left out of the _nokw copy)
+        show_object(shots, res.get("cast") or {}, log, st["lines"], ask)      # (before the pictures: none on its close-up)
+        clear_face(shots, ask)
     try:                                             # (directed again, a remix: the pictures you have stay as they are)
         for k, v in (visuals.choose(shots, title, ollama, log) if st["fresh"] else {}).items():
             shots[k]["visual"] = v
@@ -539,6 +543,87 @@ def dark(shots, set_id):
             cur, where = None, s.get("set") or set_id
         cur = s.get("light") or cur
         s["light"] = cur or ("lamp" if (sets.get(where) or {}).get("indoor") else "night")
+        if s["light"] == "lamp":                     # its windows show night too (blender_lights.dark_windows)
+            s["dark_windows"] = True
+
+
+NOT_ALONE = ("speaker", "cutaway", "show", "phone", "desk", "texts", "both", "arrive", "hug", "kiss", "touch", "seat",
+             "stroll", "big", "empty", "walk_off", "walk_in")       # she or the shot is busy: no close-up instead
+
+
+def show_object(shots, cast, log=print, lines=(), ask=()):
+    """A mystery's object is seen: the first thing the script holds or brings on fills the screen on the first line after
+    the opening one that names it (a "cutaway": she tells that line as a voice-over). Once a video, never when a cutaway
+    shows it already. The render drops its other events on that shot, so what she had in her hand (what stood there) is
+    back on the next one. lines = the script's, ask = the keyword line's shots (never the close-up)."""
+    import direct_story as DS
+    import propwords
+    who = next((e.get("who") for s in shots for e in s.get("events") or [] if e.get("do") in DS.ON_VERBS
+                and (cast.get(e.get("who")) or {}).get("type") == "thing" and not cast[e["who"]].get("style")), None)
+    name = str(who or "").replace("_", " ")
+    if not who or any(s.get("cutaway") and DS.named_in(name, s["cutaway"]) for s in shots):
+        return
+    spoken = [k for k, s in enumerate(shots) if _norm(_said(s.get("line")))]
+    head = propwords.head(name)                      # (its whole word: a doll isn't "one dollar")
+    named = lambda s: head in map(propwords.singular, re.findall(r"[a-z]+", _said(s.get("line")).lower()))      # noqa: E731
+    # the script's own "[+box vanish]" (the director's put-away of a held thing isn't in it)
+    asked_off = {_norm(_said(ln)) for ln in lines if re.search(rf"(?i)\+\s*{re.escape(name).replace(chr(92) + ' ', '[ _]')}\s+(?:{'|'.join(DS.OFF_VERBS)})\b", ln)}
+    k = next((k for k in spoken[1:] if k not in ask and named(shots[k])
+              and shots[k].get("beat_group", k) != shots[spoken[0]].get("beat_group", spoken[0])
+              and not any(shots[k].get(x) for x in NOT_ALONE) and not _walks(shots[k]) and not _falls(shots[k])
+              and _norm(shots[k].get("line")) not in asked_off      # (coming, falling, leaving is seen as the script says)
+              and all(e.get("who") == who and e.get("do") in ("hold", "appear", *DS.OFF_VERBS) for e in shots[k].get("events") or [])), None)
+    if k is None:
+        return
+    on = None                                        # how it's there by the end of that shot
+    for s in shots[:k + 1]:
+        for e in s.get("events") or []:
+            if e.get("who") == who:
+                on = None if e.get("do") in (*DS.OFF_VERBS, "fly_by", "fling") else e if e.get("do") in DS.ON_VERBS else on
+    shots[k].pop("events", None)
+    # (cut_close: the camera goes as near as a small thing needs; a "follow" would stay with her instead)
+    shots[k].update(cutaway=name, cut_close=True, move="push_in")
+    mine = lambda s: [e for e in s.get("events") or [] if e.get("who") == who]      # noqa: E731
+    nxt = shots[k + 1] if k + 1 < len(shots) else {}
+    if on and nxt and all(e.get("do") in DS.OFF_VERBS for e in mine(nxt)) and _norm(nxt.get("line")) not in asked_off \
+            and not (on["do"] == "hold" and any(e.get("do") == "hold" for e in nxt.get("events") or [])):     # (one thing in her hand)
+        held, leaves = on["do"] == "hold", mine(nxt)
+        if (held or not leaves and not nxt.get("set")) and not any(nxt.get(x) for x in NOT_ALONE) and not _walks(nxt) and not _falls(nxt):
+            nxt["events"] = [e for e in nxt.get("events") or [] if e not in leaves] + [
+                {"who": who, "do": "hold"} if held else {**{x: v for x, v in on.items() if x != "at"}, "do": "appear"}]
+            if leaves and k + 2 < len(shots) and not mine(shots[k + 2]):       # put away one line later
+                shots[k + 2].setdefault("events", []).extend(leaves)
+    there = False
+    for s in shots[k + 1:]:                          # gone with its close-up: nothing left to put away
+        for e in mine(s):
+            if e.get("do") in DS.OFF_VERBS and not there:
+                s["events"].remove(e)
+            there = e.get("do") not in DS.OFF_VERBS
+        if "events" in s and not s["events"]:
+            s.pop("events")
+    log(f"  [method] {name}: full screen on line {spoken.index(k) + 1}")
+
+
+def clear_face(shots, ask=()):
+    """A mystery: while she holds something, and on the last spoken shot, no animation of hers brings a hand in front of
+    her face (catalog.FACE_HANDS, or one made on demand: nobody measured it). A fright still trembles (shiver), the rest
+    just stands; her expression stays. ask = the keyword line's shots: the _nokw copy ends on the line before."""
+    import catalog
+    spoken = [k for k, s in enumerate(shots) if _norm(_said(s.get("line")))]
+    last = {*spoken[-1:], *[k for k in spoken if k not in ask][-1:]}
+    holding = set()                                  # (as direct_story.frame_holds counts it)
+    for k, s in enumerate(shots):
+        held = set(holding)                          # (a put-away happens during the shot)
+        for e in s.get("events") or []:
+            (holding.add if e.get("do") == "hold" else holding.discard)(e.get("who"))
+        if s.get("cutaway"):                         # (its own close-up takes a thing out of her hand)
+            holding = {w for w in holding if str(w).replace("_", " ") != s["cutaway"]}
+        if s.get("speaker") or not (held or holding or k in last):
+            continue
+        s.pop("want", None)
+        for a, key in [(s, "action"), *((a, "anim") for a in s.get("actions") or [] if isinstance(a, dict))]:
+            if a.get(key) and (a[key] in catalog.FACE_HANDS or a[key] not in catalog.BUILTIN_ANIMS):
+                a[key] = "shiver" if a[key] == "scared" or s.get("expression") == "scared" else "idle"
 
 
 # ---- the slow, always-moving camera ----

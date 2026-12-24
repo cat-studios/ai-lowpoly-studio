@@ -33,6 +33,13 @@ class NightLamps(unittest.TestCase):
         self.assertEqual(BL.lamp_levels([{"light": "stage"}], KEYS, "night"), [0.0])             # only where the place says
         self.assertEqual(BL.lamp_levels([{"light": "stage"}, {"light": "day"}], KEYS, "night", 1.0), [1.0, 0.0])
 
+    def test_a_mysterys_windows_are_dark_by_lamp_light(self):
+        keys, lamp = {**KEYS, "lamp": 0}, {"light": "lamp", "dark_windows": True}
+        self.assertEqual(BL.dark_windows([lamp, {"dark_windows": True}], keys, "day"), [True, True])
+        self.assertEqual(BL.dark_windows([{"light": "lamp"}, {"light": "night"}, {"light": "day"}], keys, "day"),
+                         [False, True, False])                    # any other video's lamp (the Desk's twist): as before
+        self.assertEqual(BL.dark_windows([{**lamp, "light": "day"}, {"dark_windows": True}], keys, "day"), [False, False])
+
     def test_a_places_own_stage_light(self):
         import ready_sets as RS
         own = BL.practicals(RS.recipe("r_theatre_stage"))

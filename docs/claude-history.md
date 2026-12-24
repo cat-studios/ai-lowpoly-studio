@@ -5118,3 +5118,16 @@ ideas are many in production (horror subreddits) and "is it true?" explainers wa
 - Ollama was closed on 2026-12-22; auto-make then failed a batch every minute. `llm.writer_up` (cloud, big server, else this PC's Ollama
   with the writer's model) is asked before a round: "no AI" pauses it, logged once, and it goes on by itself. The weekly plan too.
 - A browser or job that hangs up before its answer is one log line (`ClientGone`), no traceback; our own failed calls still get one.
+
+## The first mystery Case File looked at (2026-12-24)
+- "How can this note be deciphered?" (case 2, the first real one) came out right as a Case File, but: the note couldn't be seen, her hand
+  covered her face in the last shot, the attic's window showed a bright day. The user approved three fixes, mysteries only.
+- The note was a 4 cm bundle of **cash**: "notes" was one of its words. Now stock props `note` (a written sheet) and `newspaper`
+  ("newspapers" had given the street box); banknotes stay cash. This part changes every video.
+- `method.show_object`: the first thing the script holds or brings on fills the screen (`cutaway`, `cut_close`: the camera may go nearer
+  than 1.4 m, a flat thing is filmed from above) on the first line after the opening that names it, once a video (never the keyword line, a fall or an arrival); a held one is back in
+  her hand on the next line. `move` is push_in: "follow" kept the camera away.
+- `method.clear_face`: while she holds something and on the last spoken shot, an animation in `catalog.FACE_HANDS` (39, measured on her rig)
+  becomes shiver (a scare) or idle. Not measured: animations made on demand.
+- `dark` marks lamp-lit shots `dark_windows`; `blender_lights.dark_windows` counts it only while the lamp is the light in force. Not every
+  lamp-lit video: the Desk's twist is lamp light in a day scene. The attic's standing mirror still shines pale blue.

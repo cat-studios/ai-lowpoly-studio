@@ -753,7 +753,7 @@ MORE = {
                       "Street", "near"),
     "bus_stop": _e("Bus stop", ["bus stop", "bus shelter", "tram stop"], 2.5, b_bus_stop, "Street", "near", "floor",
                    ("blue", "red", "green")),
-    "newspaper_box": _e("Newspaper box", ["newspaper box", "newspaper stand", "news box", "newspapers"], .96,
+    "newspaper_box": _e("Newspaper box", ["newspaper box", "newspaper stand", "news box"], .96,
                         b_newspaper_box, "Street", "near", "floor", ("blue", "red", "yellow")),
     "parking_meter": _e("Parking meter", ["parking meter", "meter"], 1.5, b_parking_meter, "Street", "near", "floor",
                         (), ("water", "electric", "gas", "speed", "power", "smart", "metre", "square")),
