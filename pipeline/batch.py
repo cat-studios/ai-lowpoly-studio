@@ -361,7 +361,7 @@ def main(spec_path):
         if r.get("hook_style"):
             ep["hook_style"] = r["hook_style"]      # the writer's opening (Stats: which hooks work)
         if r.get("cta"):
-            ep["cta"] = r["cta"]                    # the comment keyword (igreply answers it)
+            ep["cta"] = dict(r["cta"])              # the comment keyword (igreply answers it)
         if spec.get("variation_of"):              # 🔁 a part 2 / another kind of video of an earlier one
             ep.pop("batch")
             ep["variation_of"] = spec["variation_of"]
@@ -375,6 +375,9 @@ def main(spec_path):
                 cast[rid].update(type="person", actor=rid)
         if cast:
             ep["cast"] = cast
+        if ep.get("cta") and ep["cta"]["gift"] == "text" and not ep["cta"]["message"]:
+            import dm_secret
+            ep["cta"].update(message=dm_secret.write(ep, eid), ai=True)     # what the DM tells, written from the final script
         call(base, "PUT", f"/api/episodes/{eid}", ep)
         if spec.get("render", True):
             job = call(base, "POST", "/api/render", {"id": eid, "fresh_voice": False, "reuse_frames": False})

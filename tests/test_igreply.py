@@ -96,7 +96,7 @@ class RunOnce(unittest.TestCase):
         # production 2026-12-07: the MONEY post had comments_count 2 but /comments gave only her own first comment
         now = time.time()
         stamp = time.strftime("%Y-%m-%dT%H:%M:%S+0000", time.gmtime(now - 3600))
-        ep = {"title": "Money", "cta": {"word": "MONEY", "gift": "text", "message": ""}}
+        ep = {"title": "Money", "cta": {"word": "MONEY", "gift": "text", "message": "hi"}}
         db, dms = {"replied": {}, "runs": []}, []
 
         def fake_call(method, path, token, **p):

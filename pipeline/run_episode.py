@@ -820,6 +820,8 @@ def picture_data(ep):
     """The episode without what Blender never sees (sound, text on screen)."""
     data = {k: v for k, v in ep.items() if k not in PICTURE_SKIP}
     data["shots"] = [{k: v for k, v in s.items() if k not in SHOT_SKIP} for s in ep.get("shots") or []]
+    if isinstance(data.get("cta"), dict):              # the DM's message: empty, as in the videos made before the secrets
+        data["cta"] = {**{k: v for k, v in data["cta"].items() if k != "ai"}, "message": ""}
     return data
 
 
