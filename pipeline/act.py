@@ -90,8 +90,8 @@ def in_place(cast, idxs):
 
 # ---- which prop, on which lines, on which word (method.finish) ----
 
-CAMS = {"stage": ("low", "wide"), "on_location": ("wide", "low")}       # the stagings with a prop, and the views that show it with her
-NEAR = 0.65                                          # the wide view comes this much nearer: its writing is read on a phone
+CAMS = {"stage": ("wide", "low"), "on_location": ("wide", "low")}       # the stagings with a prop, and the views that show it with her
+NEAR, BACK = 0.65, 0.9       # the wide view comes this much nearer: its writing is read on a phone; every second one in a row a step back
 SIDEWAYS = ("side", "back", "lead", "face_off")      # from there it could stand between the lens and her
 MAX_GAP = 3                                          # lines between two states: longer and it only stands about
 GONE_AFTER = 2                                       # lines after its last state it leaves
@@ -105,18 +105,34 @@ ITEMS = "first second third fourth fifth".split()
 NOT_RX = re.compile(r"(?i)\b(?:not|no|never|nobody|none|nothing|neither|nor|hardly|barely|without|cannot)\b|n['’]t\b")
 UNTRUE_RX = re.compile(r"(?i)\b(?:myths?|false|wrong|fake|lies?|lying|untrue|made up|pretend\w*)\b")
 MAYBE_RX = re.compile(r"(?i)\b(?:if|whether|unless|thought|thinks?|believed?s?|imagined?|supposed|wish\w*|would|could|should|might|used to)\b")
+# sarcasm, or what somebody else says; the line before or after that takes it back ("The rest lie about it" doesn't)
+DOUBT_RX = re.compile(r"(?i)\b(?:yeah,? right|oh,? sure|as if|allegedly|supposedly|apparently|claim(?:s|ed)?|swears?|swore|insist(?:s|ed)?|"
+                      r"(?:he|she|they|some|people|someone|somebody|everyone|everybody) (?:says?|said))\b|^\W*sure,")
+TAKEN_BACK_RX = re.compile(r"(?i)^\W*(?:nope|nah|wrong|false|lies|actually|(?:just )?kidding|not (?:true|really|quite)|no(?=[,.!])|"
+                           r"(?:that|this|it|they)(?:['’]s|['’]re| is| was| are) (?:all )?(?:not (?:true|how)|(?:a |just a )?(?:myth|lie)|false|wrong|"
+                           r"fake|made up|nonsense|bullshit)\b)|\bi made (?:that|it) up\b")
+MYTH_RX = re.compile(r"(?i)\b(?:myths?|false|untrue|a lie|believed?)\b")
 
 MORE = set("""more bigger larger heavier longer taller higher older faster quicker stronger smarter better louder harder hotter
 warmer richer deeper wider brighter busier scarier crazier lazier fluffier dirtier weirder funnier cuter sweeter spicier
 meaner""".split())
 LESS = set("less fewer smaller lighter shorter lower younger slower weaker cheaper quieter colder cooler thinner poorer softer".split())
+SMALL_AS = set("few little light small short low young slow weak cheap quiet cold cool thin poor soft narrow rare".split())    # "twice as few"
+PARTS = set("half third quarter fifth tenth hundredth thousandth fraction".split())                    # "a tenth as heavy"
+BE = {"is", "are", "was", "were"}
+FILLER = set("way much far even so a lot bit slightly still just really actually literally usually always can will do does".split())
+# what may follow the second name: "than dogs do", never "than cats think" or "than humans have brain cells"
+GOES_ON = BE | set("do does did can ever in on at by when while if because and but or for after before during almost these every".split())
 SAME_RX = re.compile(r"(?i)\b(same|equal|equally|identical|tied)\b")
 
 NOT_SHARE_BEFORE = re.compile(r"(?i)(?:\b(?:by|up|down|another|extra|additional|gain\w*|lost|loses?|gr[eo]ws?|r[io]ses?|drop\w*|falls?|fell|"
-                              r"increas\w*|decreas\w*|jump\w*|sav\w*|cut)|[+-])\s*(?:about|around|almost|nearly|over|only|just)?\s*$")
+                              r"increas\w*|decreas\w*|jump\w*|sav\w*|cut|raise|discount)|[+-])\s*(?:of\s+)?(?:about|around|almost|nearly|over|only|just)?\s*$")
 NOT_SHARE_AFTER = re.compile(r"(?i)^\s*(?:more|less|fewer|higher|lower|faster|slower|bigger|smaller|better|worse|cheaper|off|discount|"
-                             r"increase|decrease|drop|rise|raise|growth|interest|sure|certain|ready|done|serious|points?)\b")
+                             r"increase|decrease|drop|rise|raise|hike|cut|growth|interest|"
+                             r"(?:pay|price|tax|rent|salary)\s+(?:cut|rise|raise|hike|increase|drop)|sure|certain|ready|done|serious|points?)\b")
 RATIO_RX = re.compile(r"(?i)\s(?:in|out of)\s(?:every\s|about\s)?\s*$")
+NTH_RX = re.compile(r"(?i)\b(?:version|level|season|episode|part|chapter|day|week|step|page|round|room|question|slide|lesson|stage|phase|"
+                    r"attempt|number)\s*$")               # "day 3 out of 30" is no share
 TIME_UNIT = re.compile(r"(?i)^\s*(?:seconds?|minutes?|hours?|days?|weeks?|months?|years?|inch(?:es)?|degrees?|°)")
 
 QUANTITY = (r"(?:prices?|sales|rents?|costs?|numbers?|rates?|scores?|energy|power|battery|speed|heart ?rates?|pulse|interest|trust|"
@@ -126,7 +142,8 @@ DROP = r"(?:drops?|dropped|falls?|fell|crash(?:es|ed)?|plummets?|plummeted|plung
 RISE = (r"(?:rises?|rose|spikes?|spiked|soars?|soared|skyrockets?|skyrocketed|climbs?|climbed|doubles?|doubled|triples?|tripled|"
         r"explodes?|exploded|goes up|went up|shoots? up|shot up|max(?:es|ed) out)")
 _ADV = r"(?:\s+(?:just|then|suddenly|slowly|always|quickly|usually|really|even|simply))?\s+"
-DROP_RX, RISE_RX = (re.compile(rf"(?i)\b(?:{QUANTITY}|(it|they)){_ADV}({v})\b(?!\s+(?:as|a|an|the|my|her|his|its|asleep|in love|apart|over|for|behind|under|into|onto|off|out)\b)")
+DROP_RX, RISE_RX = (re.compile(rf"(?i)\b(?:{QUANTITY}|(it|they)){_ADV}({v})\b(?!\s+(?:as|a|an|the|my|her|his|its|asleep|in love|apart|over|for|behind|under|into|onto|off|out|"
+                                  r"are|is|were|was|(?:on|from) (?:the|my|your|his|her)|in smoke)\b)")
                     for v in (DROP, RISE))
 QUANTITY_RX = re.compile(rf"(?i)\b{QUANTITY}\b")
 
@@ -143,7 +160,7 @@ HEATS_RX, COOLS_RX = (re.compile(rf"(?i)\b{STUFF}{_ADV}({v})\b(?!\s+(?:down to|o
     r"freezes?|froze|cools? down|cooled down|(?:gets?|got|is|was) (?:freezing|ice cold)"))
 TEMPERATURE_RX = tuple(re.compile(rf"(?i)\btemperatures?{_ADV}({v})\b") for v in (RISE, DROP))
 
-GLOBE_RX = re.compile(r"(?i)\b(?:around|across|all over) the (?:whole |entire )?(world|globe|planet|earth)\b(?! of)"
+GLOBE_RX = re.compile(r"(?i)\b(?:around|across|all over) the (?:whole |entire )?(world|globe|planet|earth)\b(?! of| cup| series| war| record|['’]s)"
                       r"|\b(?:the )?(?:earth|planet|globe)(?: \w+ly| still| always)? (spins|rotates|is spinning|is rotating|"
                       r"(?:is turning|turns)(?=\W*$|[,.]| (?:slowly|a?round|once|on|at|every|and|while|all)\b))"
                       r"|\bevery (?:single )?country (?:in the (world)|on (earth))\b")
@@ -156,9 +173,13 @@ def _verb(text):
 
 
 def _token(line, a):
-    """The one spoken word at letter a of the line, as she says it."""
-    start = len(line[:a]) - len(re.search(r"\S*$", line[:a]).group())
-    return re.sub(r"^\W+|\W+$", "", re.match(r"\s*(\S+)", line[start:]).group(1))
+    """The one spoken word at letter a of the line, as she says it: one she said before ("One day one in ten") would play too
+    early, then the next new one after it."""
+    bare = lambda w: re.sub(r"^\W+|\W+$", "", w)     # noqa: E731
+    k = len(re.findall(r"\s\S", " " + line[:a + 1])) - 1
+    words = [bare(w) for w in line.split()]
+    low = [w.lower() for w in words]
+    return next((words[i] for i in range(k, len(words)) if low[i] and low[i] not in low[:i]), words[k])
 
 
 def share_of(line):
@@ -169,13 +190,14 @@ def share_of(line):
     for n, a, b in nums:
         if re.match(r"\s*(?:%|per\s?cent\b)", low[b:]):
             rest = re.sub(r"^\s*(?:%|per\s?cent\b)", "", low[b:])
-            bad = NOT_SHARE_BEFORE.search(low[:a]) or NOT_SHARE_AFTER.match(rest) or not 0 < n <= 100 \
+            then = re.match(r"\s*([a-z]*)", rest).group(1)
+            bad = NOT_SHARE_BEFORE.search(low[:a]) or NOT_SHARE_AFTER.match(rest) or then in MORE | LESS or not 0 < n <= 100 \
                 or n == 100 and not re.match(r"\s*of\b", rest)
             found.append(None if bad else (n / 100, a))
     for (n, a, b), (m, c, d) in zip(nums, nums[1:]):
-        if RATIO_RX.fullmatch(low[b:c]) and 0 < n < m and not TIME_UNIT.match(low[d:]) and not re.match(r"\s*%", low[d:]):
+        if RATIO_RX.fullmatch(low[b:c]) and 0 < n < m and not NTH_RX.search(low[:a]) and not TIME_UNIT.match(low[d:]) and not re.match(r"\s*%", low[d:]):
             found.append((n / m, a))
-    if len(found) != 1 or not found[0] or NOT_RX.search(low[:found[0][1]]) or UNTRUE_RX.search(low):
+    if len(found) != 1 or not found[0] or NOT_RX.search(low[:found[0][1]]) or MAYBE_RX.search(low[:found[0][1]]) or UNTRUE_RX.search(low):
         return None
     share, a = found[0]
     return (round(share, 2), _token(line, a)) if share >= 0.01 else None
@@ -260,7 +282,9 @@ def _scale(line, visual):
     compares = [i for i, w in enumerate(low) if w in MORE | LESS]
     if not visual.get("relation"):                   # figures: exactly the two she says, on the second one's word
         nums = visuals._numbers(line.lower())
-        if compares or "than" in low or len(nums) != 2 or sorted(n for n, _, _ in nums) != sorted(b["value"] for b in bars):
+        counts = any(visuals._beside(visuals._parts(n), line.lower(), x, y)[1] for n in names for _, x, y in nums)
+        # "30 teeth and 9 lives", "in 1990 a burger cost 2": no two amounts of one thing
+        if compares or "than" in low or counts or re.search(r"\d", "".join(names)) or len(nums) != 2 or sorted(n for n, _, _ in nums) != sorted(b["value"] for b in bars):
             return None
         a, b = (x["value"] for x in bars)
         return "left" if a > b else "right" if a < b else "level", _token(line, nums[1][1]), names
@@ -272,6 +296,10 @@ def _scale(line, visual):
         mid, word, first = ases[1], ases[0] + 1, None
         if ases[0] and low[ases[0] - 1] in ("twice", "times", "half"):
             word, first = ases[0] - 1, low[ases[0] - 1] != "half"
+        elif ases[0] and low[ases[0] - 1] in PARTS:
+            word, first = ases[0] - 1, False
+        if first is not None and SMALL_AS & {*low[ases[0]:ases[1]]}:
+            return None
     elif visual["relation"] == "equal" and SAME_RX.search(line) and not compares and "than" not in low:
         return "level", _token(line, SAME_RX.search(line).start()), names
     else:
@@ -280,7 +308,15 @@ def _scale(line, visual):
     right = [all(i > mid for i in where) for where in at]
     if not (left[0] and right[1] or left[1] and right[0]):
         return None
-    names = names if left[0] else names[::-1]
+    names, (mine, other) = (names, at) if left[0] else (names[::-1], at[::-1])
+    between = [w for w in low[mine[-1] + 1:word] if w not in FILLER]
+    if mid == word + 1 and len(between) > 1 and between[0] not in BE or low[word] == "better" and mine[0] > word:
+        return None                                  # "cats like dogs more than people": which two? "better late than ..."
+    end, has = other[-1], ("has", "have", "had")
+    after = [w for w in low[mine[-1] + 1:mine[-1] + 2] if w not in has]          # "a gold BRICK ... than a lead BRICK"
+    ends = end + 1 == len(low) or re.search(r"\W$", words[end]) or re.search(r"['’]s$", words[end]) or low[end + 1] in GOES_ON
+    if not ends and low[end + 1:end + 2] != after and not (low[end + 1] in has and re.search(r"\W$", words[end + 1])):
+        return None
     return "level" if first is None else "left" if first else "right", clean(word), names
 
 
@@ -367,7 +403,9 @@ def plan(shots, shape, staging, title, set_id, cast=None, asked=(), pics=None):
     row = _row(lines, title) if shape == "list" else None
     if row and all(free[k] for k, _, _ in row) and together(row[0][0], row[-1][0]):
         return {"prop": "number_row", "states": row, "count": len(row)}
-    ok = [free[k] and shots[k].get("job") not in ("feeling", "question") and not ln.rstrip().endswith("?") for k, ln in enumerate(lines)]
+    ok = [free[k] and shots[k].get("job") not in ("feeling", "question") and not ln.rstrip().endswith("?") and not DOUBT_RX.search(ln)
+          and not (k and MYTH_RX.search(lines[k - 1])) and not (k + 1 < len(lines) and TAKEN_BACK_RX.search(lines[k + 1]))
+          and not MYTH_RX.search(title) for k, ln in enumerate(lines)]
 
     def run(prop, found, **more):
         """The first state and those that follow it closely, in the same place."""
@@ -431,14 +469,15 @@ def put_on(shots, cast, found, staging, set_id, start=None, pics=None, asked=())
             s["action"] = "idle"
     on = {k for k, _, _ in states}
     for k in range(first, min(off + 1, len(shots))):
-        s, near = shots[k], {shots[i].get("camera") for i in (k - 1, k + 1) if 0 <= i < len(shots)}
+        s = shots[k]
         if s.get("cutaway") or s.get("speaker") or place(s) != place(shots[first]):
             continue
-        before = shots[k - 1].get("camera") if k else None
-        if k in on and k not in asked and (s.get("camera") not in CAMS[staging] or s["camera"] == before) or s.get("camera") in SIDEWAYS:
-            views = [c for c in CAMS[staging] if c != before]
-            s["camera"] = next((c for c in views if c not in near), views[0])
+        before = shots[k - 1] if k else {}
+        # calm: wide; "low" only where the staging's own turn (the stage's) or the script gave it, never twice running
+        if k in on and k not in asked and (s.get("camera") not in CAMS[staging] or s["camera"] == "low" == before.get("camera")) \
+                or s.get("camera") in SIDEWAYS:
+            s["camera"] = "wide"
             s.pop("zoom", None)
         if k in on and k not in asked and s["camera"] == "wide":
-            s["zoom"] = NEAR
+            s["zoom"] = BACK if before.get("camera") == "wide" and before.get("zoom") == NEAR else NEAR
     return who

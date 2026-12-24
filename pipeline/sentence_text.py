@@ -313,7 +313,7 @@ def plan(shots, timing, res, font, small, lead_default, boxes=(), clean=lambda w
         if not items:
             continue
         is_turn = n == turn
-        pictured = any(s.get("visual_on") for k, s in enumerate(shots) if ln["shots"][0] <= k <= ln["shots"][1]
+        pictured = any(s.get("visual_on") or s.get("act") for k, s in enumerate(shots) if ln["shots"][0] <= k <= ln["shots"][1]
                        or ln["group"] is not None and s.get("beat_group") == ln["group"])       # a picture is its big thing
         rs = roles([w["text"] for w in items], small, turn=is_turn,
                    allow_big=not pictured and (is_turn or not (last_big and len(items) < 6)))

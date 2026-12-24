@@ -202,6 +202,9 @@ class WordRules(unittest.TestCase):
         ms = moves("balance_scale", shot(), shot("left", "more"), shot("right", "less"))
         self.assertEqual(self.at(ms, "more or less", "cats sleep more", "dogs less more"), [(121, -16), (211, 32)])
 
+    def test_the_word_itself_first(self):                   # "thirsty" is close enough to "thirty" for the old explainers
+        self.assertEqual(self.at(moves("needle_gauge", shot("0.3", "thirty")), "thirsty thirty percent"), [(11, 48.0)])
+
     def test_never_said_no_move(self):
         self.assertEqual(self.at(moves("needle_gauge", shot("0.8", "eighty"), shot()), "most people", "eighty percent"), [])
 
@@ -315,7 +318,20 @@ class Chosen(unittest.TestCase):
                 ("Coffee costs more than ever, tea too.", ("coffee", "tea", "more"), None),
                 ("Kids eat less than cats think.", ("kids", "cats", "less"), None),
                 ("Unlike dogs, cats sleep all day.", ("dogs", "cats", "less"), None),
-                ("Cats weigh 5 kilos, 3 more than rats.", ("cats", "rats", None, (5, 3)), None)):
+                ("Cats weigh 5 kilos, 3 more than rats.", ("cats", "rats", None, (5, 3)), None),
+                ("Cats like dogs more than people.", ("cats", "people", "more"), None),            # (it is dogs against people)
+                ("My cat likes boxes more than toys.", ("boxes", "toys", "more"), ("left", "more")),
+                ("My cat likes boxes more than toys.", ("cat", "toys", "more"), None),
+                ("Sharks are 50 million years older than trees.", ("sharks", "trees", "more"), ("left", "older")),
+                ("A gold brick is twice as heavy as a lead brick.", ("gold", "lead", "more"), ("left", "twice")),
+                ("Cats have more bones than humans have brain cells.", ("cats", "humans", "more"), None),
+                ("Cats have twice as few bones as dogs.", ("cats", "dogs", "less"), None),
+                ("A mouse is a tenth as heavy as a rat.", ("mouse", "rat", "less"), ("right", "tenth")),
+                ("Better late than pregnant.", ("late", "pregnant", "more"), None),
+                ("Yeah right, men are smarter than ferns.", ("men", "ferns", "more"), None),
+                ("He said cars are better than birthdays.", ("cars", "birthdays", "more"), None),
+                ("A cat has 30 teeth and 9 lives.", ("teeth", "lives", None, (30, 9)), None),       # (no two amounts of one thing)
+                ("In 1990 a burger cost 2 dollars.", ("1990", "burger", None, (1990, 2)), None)):
             self.assertEqual(one(line, *b), want, line)
         self.assertIsNone(told("Cats sleep more than dogs."))           # no bars, no scale
         got = act.plan([{"line": "Hm."}, {"line": "Cats sleep more than dogs.", "visual": bars("cats", "dogs", "more")},
@@ -332,13 +348,20 @@ class Chosen(unittest.TestCase):
                                "It's about 4,000 years old.", "It costs $5.", "It's not 80 % of people.", "I give 110 percent.", "It is 70% off.",
                                "Sales fell by 20 percent.", "Power is up 15 percent.", "20 percent more cheese.", "I'm 90% sure.",
                                "Rent went from 20% to 60%.", "2 in 1 shampoo.", "3 in 10 minutes.", "You are one in a million.",
-                               "80% of us eat spiders. That's fake.", "Prices never drop.", "If demand rises, we run.", "Do prices drop?",
+                               "Version 2 out of 5 crashed.", "On day 3 out of 30 I quit.", "A drop of 20 percent.", "A 20 percent pay rise.",
+                               "It is 80 percent stronger.", "You could save 30 percent.", "Trust falls are how HR flirts.",
+                               "People say you use 10% of your brain.", "80% of us eat spiders. That's fake.", "Prices never drop.", "If demand rises, we run.", "Do prices drop?",
                                "Rent doubled in 10 years.", "He dropped the ball.", "My jaw dropped.", "Then she falls asleep.",
                                "My phone drops on the floor.", "The battery fell behind the sofa.", "On a scale from 1 to 10, a soup."))):
             got = told(line)
             self.assertEqual(got and (got[0], got[1][0][1:]), want and ("needle_gauge", want), line)
         self.assertEqual(told("The price is fine.", "Then it drops."), ("needle_gauge", [(2, "0.1", "drops")]))
         self.assertIsNone(told("I held the vase.", "Then it drops."))   # (it: nothing that has a level)
+        for before, after in (("Hm.", "Nope. All of it."), ("Hm.", "That's a myth."), ("Here's a myth.", "Hm.")):       # taken back
+            self.assertIsNone(told(before, "You use 10% of your brain.", after))
+        self.assertIsNone(told("You use 10% of your brain.", title="Brain myths"))
+        self.assertEqual(told("80% of people cheat.", "The rest lie about it."), ("needle_gauge", [(1, "0.8", "80")]))
+        self.assertEqual(told("One night one in ten cats bites."), ("needle_gauge", [(1, "0.1", "in")]))        # (its first "one" is too early)
         self.assertEqual(told("5% of cats swim.", "Interest drops."), ("needle_gauge", [(1, "0.05", "5")]))     # (it can't go lower)
 
     def test_a_thermometer(self):
@@ -359,7 +382,8 @@ class Chosen(unittest.TestCase):
                            ("The Earth is spinning.", "spinning"), ("Every country in the world has one.", "world"),
                            *((no, None) for no in ("You mean the world to me.", "Best cat in the world.", "I felt on top of the world.",
                                                    "My whole world stopped.", "The world turns against me.", "What on Earth is that?",
-                                                   "I didn't travel around the world.", "The Earth is a magnet."))):
+                                                   "I didn't travel around the world.", "It is sent around the world cup.",
+                                                   "Some say the Earth spins on a turtle.", "The Earth is a magnet."))):
             got = told(line)
             self.assertEqual(got, word and ("act_globe", [(1, "spin", word)]), line)
 
@@ -458,7 +482,8 @@ class Staged(unittest.TestCase):
         self.assertEqual(res["cast"]["act_number_row"]["count"], 5)
         self.assertEqual([x["act"]["state"] for x in s if x.get("act")], [*"54321"])
         self.assertTrue(all(x["camera"] in act.CAMS["on_location"] and x["move"] != "follow" for x in s if x.get("act")))
-        self.assertTrue(all(a["camera"] != b["camera"] for a, b in zip(s[1:6], s[2:6])))
+        # calm: always the wide view, every second one a step back, never from the floor
+        self.assertEqual([(x["camera"], x["zoom"]) for x in s[1:6]], [("wide", z) for z in (.65, .9, .65, .9, .65)])
         self.assertFalse(any(e["do"] == "vanish" for x in s for e in x.get("events") or []))       # (nothing left to say after it)
 
     def test_it_goes_two_lines_later(self):
@@ -514,6 +539,17 @@ class Staged(unittest.TestCase):
 
 
 class Checked(unittest.TestCase):
+    def test_the_big_words_keep_off_it(self):
+        import run_episode
+        import sentence_text
+        shot = {"line": "Cats sleep more than dogs.", "talk": 2, "lead": 0, "camera": "wide"}
+        tm = {"fps": 30, "total_frames": 90, "shots": [{"f0": 1, "n": 90, "face": {}, "act_box": [.5, .4, .9, .7]}]}
+        self.assertEqual(run_episode.text_boxes({}, [shot], tm), [(0, 3, .5, .4, .4, .9, .7)])
+        self.assertIn("act_box", run_episode.measured(tm["shots"][0]))
+        big = lambda s: any(w["role"] in ("big", "stamp") for w in sentence_text.plan([s], tm, (216, 384), "Arial Black", set(), 0))   # noqa: E731
+        self.assertEqual((big(shot), big({**shot, "act": {}})), (True, True))      # (an empty act is none)
+        self.assertFalse(big({**shot, "act": {"state": "left", "word": "more"}}))
+
     def test_a_word_that_never_came(self):
         import review
         for fired, n in (([None, {"act": True}, {}], 0), ([{"act": True}, {"act": False}], 1)):

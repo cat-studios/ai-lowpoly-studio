@@ -6564,6 +6564,12 @@ if _measured and not EP.get("_still"):
         import blender_visuals
         blender_visuals.build(types.SimpleNamespace(**globals()), SHOT_CAMS, shot_info, _depths)
 
+if EP.get("cast") and blender_cast.ACTS and not EP.get("_still"):
+    try:
+        blender_cast.act_boxes(SHOT_CAMS)
+    except Exception as e:                # the big words may lie over it then
+        print(f"[build] no place of the prop: {e!r}")
+
 with open(os.path.join(os.path.dirname(argv[0]), "timing.json"), "w", encoding="utf-8") as fh:
     json.dump({"fps": FPS, "total_frames": TOTAL, "shots": shot_info}, fh, indent=2)
 
