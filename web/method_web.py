@@ -14,6 +14,7 @@ Mounted by web/server.py under /api/method:
                               chapter, a claim's sign words. Writes nothing, like job
   POST /api/method/approve    {id, ok} -> {approved, ok, ...}: only your click; output/method_ok.json (gitignored)
 """
+import functools
 import json
 
 import desk
@@ -75,17 +76,32 @@ def desk_edit(b):
     return {"shots": shots, "desk_news": news, "serious": serious}
 
 
+@functools.lru_cache(1)
+def _idea(iid, stamp):
+    """An idea by its id; read again only when the ideas file changed (`stamp`): the editor asks on every line edit."""
+    import ideas
+    return ideas.find(ideas.load(), iid)
+
+
+def _ideas_stamp():
+    import ideas
+    try:
+        st = ideas.DB.stat()
+        return str(ideas.DB), st.st_mtime_ns, st.st_size
+    except OSError:
+        return None
+
+
 def case_edit(b):
     """A Case File changed in the editor (part 6, Decision 10): on / off, its number, a line's chapter, a claim's two sign
     words. Checks and returns, writes nothing. can = the kind it may be (case_file.kind_of), lines = each shot's spoken line
     as the band counts them (None: no words, the keyword line), choices = the kind's chapter words."""
     import case_file
-    import ideas
     import igreply
     shots, cf = b.get("shots"), b.get("case_file")     # (null: none, or taken off; may be turned on again)
     if not isinstance(shots, list) or not all(isinstance(s, dict) for s in shots) or not (cf is None or isinstance(cf, dict)):
         raise ValueError("shots must be a list of shots and case_file an object or null")
-    it = (ideas.find(ideas.load(), str(b["idea"])) if b.get("idea") else None) or {}
+    it = (_idea(str(b["idea"]), _ideas_stamp()) if b.get("idea") else None) or {}
     cta = igreply.cta_of({"cta": b.get("cta")})
     can = case_file.kind_of(str(b.get("title") or "")[:200], case_file.idea_text(it), b.get("shape"), b.get("staging"),
                             it.get("where"), (cf or {}).get("kind"))
