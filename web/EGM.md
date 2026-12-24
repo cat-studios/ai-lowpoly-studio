@@ -61,6 +61,7 @@ Files are served with byte ranges (206/416). [server.py:Handler.send_file]
 | `GET /api/plan`, `POST /api/plan/run` | The weekly plan. |
 | `GET\|PUT /api/idle` | Auto-make. `PUT` changes only `idle.on`. |
 | `POST /api/server/restart {force}` | Restart the server. |
+| `GET\|POST /api/server/update` | What an update would bring; pull it and restart. |
 | `POST /api/client-error` | Log a browser error. |
 | `GET /api/jobs`, `GET /api/jobs/<id>?from=N` | The job list and one job's log. |
 | `GET /api/jobs/interrupted`, `POST /api/jobs/interrupted/resume\|dismiss` | Jobs left open by a restart. |
@@ -70,12 +71,12 @@ Files are served with byte ranges (206/416). [server.py:Handler.send_file]
 
 | Module | `/api/<head>` | Main routes |
 |---|---|---|
-| `make_web.py` | ai, series, batch, scenes, autodirect, variation, remix, factcheck, castcards, preview, translate | `POST /api/ai/titles\|script\|source`, `POST /api/series`, `POST /api/batch`, `POST /api/autodirect`, `POST /api/variation`, `POST /api/remix[/pick]`, `POST /api/factcheck {id\|episode, fix?}`, `POST /api/castcards`, `POST /api/preview`, `POST /api/translate` [make_web.py:handle] |
+| `make_web.py` | ai, batch, scenes, autodirect, variation, remix, factcheck, castcards, preview, translate | `POST /api/ai/titles\|script\|source`, `POST /api/batch`, `POST /api/autodirect`, `POST /api/variation`, `POST /api/remix[/pick]`, `POST /api/factcheck {id\|episode, fix?}`, `POST /api/castcards`, `POST /api/preview`, `POST /api/translate` [make_web.py:handle] |
 | `videos_web.py` | episodes, render, videos, stats, zipline, instagram, facebook, youtube, tiktok, postiz | `GET/PUT/DELETE /api/episodes/<id>`, `POST /api/episodes/<id>/apply`, `POST /api/render`, `GET /api/videos`, `PUT/DELETE /api/videos/<key>`, `POST /api/videos/delete`, `POST /api/videos/<key>/cover`, `GET/PUT /api/stats`, `POST /api/stats/fetch`, `/api/<platform>/check\|connect\|callback\|prepare\|post`, `/api/postiz/channels\|slot\|captions\|draft`, `/api/zipline/check\|link` [videos_web.py:handle] |
 | `sets_web.py` | sets, themes, comfy, home | `GET /api/sets`, `POST /api/sets/generate\|starter\|from-image\|from-map\|from-map-make\|pattern\|trash_made\|unhide`, `GET /api/sets/mapview`, `/api/sets/missed[/hide]`, `PUT/DELETE /api/sets/<id>`, `GET/PUT /api/sets/<id>/layout`, `POST /api/sets/<id>/regenerate\|preview\|3d`, `GET /api/sets/<id>/model.glb\|map\|mapview`, `GET /api/themes`, `GET /api/comfy/status`, `/api/home[/pet\|ready\|make\|souvenir/<x>]` [sets_web.py:handle] |
 | `assets_web.py` | assets, props, music, sfx, voices | `/api/assets/props[/<kind>[/make3d\|redraw]]`, `/api/assets/props/make3d_all`, `/api/assets/fx[/<name>\|/preview]`, `GET /api/assets/stock`, `GET/DELETE /api/props[/<kind>]`, `/api/music[/generate\|/<name>]`, `/api/sfx[/regenerate\|/slots\|/<slot>[/generate\|/custom]]`, `GET /api/voices/edge` [assets_web.py:handle,assets_api] |
 | `characters_web.py` | characters | `GET /api/characters`, `GET/PUT/DELETE /api/characters/<id>`, `POST /api/characters/<id>/preview\|activate\|model\|voice-ref\|say` [characters_web.py:handle] |
-| `settings_web.py` | settings, ollama, fonts | `GET/PUT /api/settings`, `GET /api/ollama/models[/big][?url=]`, `GET /api/fonts` [settings_web.py:handle] |
+| `settings_web.py` | settings, ollama, fonts, examples | `GET/PUT /api/settings`, `GET /api/ollama/models[/big][?url=]`, `GET /api/fonts`, `/api/examples` (the writer's example scripts) [settings_web.py:handle] |
 | `actors_web.py` | actors | `GET/POST /api/actors`, `PUT/DELETE /api/actors/<id>`, `POST /api/actors/guests\|keep`, `POST /api/actors/<id>/model` [actors_web.py:handle] |
 | `anims_web.py` | anims | `GET /api/anims`, `POST /api/anims/make\|gifs\|tidy`, `PUT/DELETE /api/anims/<name>` [anims_web.py:handle] |
 | `ideas_web.py` | ideas | `GET /api/ideas[/fresh?n=]`, `POST /api/ideas[/fetch\|/<id>/titles]`, `PUT /api/ideas/<id>`; `start_fetch` [ideas_web.py:handle,start_fetch] |
@@ -96,6 +97,7 @@ Files are served with byte ranges (206/416). [server.py:Handler.send_file]
 - `jobsave.py`: `save`, `recover`, `interrupted`, `take`, `alive`, `kill_old`. [jobsave.py]
 - `proctree.py`: `tree`, `suspend`, `resume`, `kill`. [proctree.py]
 - `logs.py`: `setup`, `request`, `event`, `job_*`, `summary`. [logs.py]
+- `update_web.py`: `check`, `update`: only `git fetch` and `pull --ff-only`. [update_web.py:check,update]
 - `watchdog.py`: `start(port)`, `dump`, `no_quick_edit`. [watchdog.py]
 - `make_icons.py`: a CLI that needs Pillow. [make_icons.py:main]
 - `viewer.html`: the three.js page that loads `/api/sets/<id>/model.glb`. [viewer.html]
@@ -119,8 +121,10 @@ Files are served with byte ranges (206/416). [server.py:Handler.send_file]
   - Video keys match `[\w.-]+` (an optional `previous/` prefix is allowed). [videos_web.py:video_file]
 - **Uploads:** uploads must be 1 byte to 300 MB. Sets take `.png/.jpg/.jpeg/.webp` or `.bsp`, characters `.vrm`, and imported packs `.zip`. A picture on cue is a PNG or JPG of at most 20 MB, made into a PNG by ffmpeg; one that can't be checked is refused. [server.py:MAX_UPLOAD; sets_web.py; characters_web.py; imported_web.py; visuals_web.py]
 - **PIN:**
-  - The `lp_auth` cookie is `sha256('lowpoly:'+pin)[:32]`.
+  - The `lp_auth` cookie is an HMAC of the PIN with the secret in `config/cookie.key`; another PIN = log in again.
+  - 10 wrong tries (`MAX_GUESSES`) from one device lock it out for 10 minutes.
   - The PIN is skipped when none is set or the client is localhost.
+  - Requests with a foreign Origin or Host are refused.
   - Without the cookie, `/api` answers 401 and other paths redirect with 303 to `/login`. [server.py:Handler.authorised,pin_token]
 - **Deletes are never permanent:**
   - Episodes go to `episodes/.trash`, videos to `output/.trash`, and sets, props, actors, characters and animations to their own `.trash`.
@@ -135,7 +139,7 @@ Files are served with byte ranges (206/416). [server.py:Handler.send_file]
   - it is switched on;
   - nothing is queued or running;
   - at least 15 GB of disk is free. [server.py:idle_state]
-- **Post everywhere** covers Instagram, Facebook and YouTube, never TikTok. [schedule_web.py:POST_ALL]
+- **Post everywhere** covers Instagram, Facebook and YouTube (`POST_ALL`); TikTok only when it is ticked in the 📤 Post popup (`POST_TO`). [schedule_web.py:POST_ALL,POST_TO]
 - **Saved jobs:** `jobsave` saves nothing before `recover()` has run. [jobsave.py:save,recover]
 
 ## Side Effects
@@ -151,7 +155,7 @@ Files are served with byte ranges (206/416). [server.py:Handler.send_file]
 - **Before a re-render:** the old mp4, shot sheet and cover are copied to `output/previous/`. [server.py:queue_render]
 - **First render:** the look is saved into the episode. [server.py:remember_look]
 - **Logs:**
-  - `logs/server-YYYY-MM-DD.log`, with secret fields masked;
+  - `logs/server-YYYY-MM-DD.log`, with secret fields masked, kept 90 days (`KEEP_DAYS`);
   - `logs/jobs/<id>.log`;
   - `logs/hang-*.txt` from the watchdog. [logs.py; watchdog.py:dump]
 - **Background threads:**

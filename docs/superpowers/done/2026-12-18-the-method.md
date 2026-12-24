@@ -1,5 +1,7 @@
 # The Method Implementation Plan (part 4 of "one method")
 
+**Status:** Built (history: "The method, sub-part A" to "F"). Not done: task B4 step 2, the ten spec topics written by the real writer. Kept as a record: the code wins, old paths and boxes below aren't updated.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 ## In plain words (for you, before anything is built)

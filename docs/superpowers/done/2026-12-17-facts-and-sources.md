@@ -1,5 +1,7 @@
 # Facts and Sources Implementation Plan (part 3 of "one method")
 
+**Status:** Built, and tried in production. Kept as a record: the code wins, old paths and boxes below aren't updated.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** A factual script starts from a link or text you paste, the idea's own page, or Wikipedia, and says only numbers found there.

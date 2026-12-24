@@ -2800,7 +2800,7 @@ camera.
   `/api/render` - so it gets everything the Create page does, and the renders wait in the render queue. Episodes
   carry `"series": {id, idea, part, of}`; the Videos page shows a 📺 idea part/of pill (`list_videos`). UI: Create →
   📺 Make a series (`openSeriesDialog`).
-- **Design server** (the user's brother's Ollama, `big-server:11435`, online since 2026-11-25 with ONE model,
+- **Design server** (the user's brother's Ollama, the address in Settings, online since 2026-11-25 with ONE model,
   `qwen3-coder-next:latest` (80B, 52 GB) - use only that; dev's `config/settings.json` points 3D design at it): `ollama.design_url` +
   `ollama.design_model` (Settings → AI tools, free text: the model must already be on that server - never pull
   there). 3D object design always uses it (`propgen.design_call` for `GUIDE` redesigns, explainer anatomy + plan;
@@ -5075,7 +5075,7 @@ method video identical. Not fixed: the alarm picture was refused twice, so the w
 
 ## Part 6 Case File (2026-12-19)
 
-Plan `docs/superpowers/plans/2026-12-19-case-file.md`, all 11 questions "yes". A frame over a method video, not a staging:
+Plan `docs/superpowers/done/2026-12-19-case-file.md`, all 11 questions "yes". A frame over a method video, not a staging:
 episode key `case_file` `{kind mystery|claim, no, chapters (one a spoken line, as the band counts them), ending, signs}`,
 set by `method.finish`, text only (`PICTURE_SKIP`, `VT_SKIP_TOP`), drawn as ASS beside the Desk's. Why: mystery / horror
 ideas are many in production (horror subreddits) and "is it true?" explainers want the viewer to answer.
