@@ -88,6 +88,14 @@ def catch_up(base, disk, ep, sets):
     return base == disk
 
 
+def mend(ep):
+    """Takes out what the render would stop at (part 7: the prop, the room's things), so a save is never refused for it.
+    -> {"act" / "dress": what to tell}"""
+    import act
+    import dress
+    return {k: said for k, m in (("act", act), ("dress", dress)) if (said := m.mend(ep))}
+
+
 def apply(path, body):
     import catalog
     import imported
@@ -96,6 +104,7 @@ def apply(path, body):
     ep = body.get("episode")
     if not isinstance(ep, dict) or not isinstance(ep.get("shots"), list):
         raise ValueError("the edited video needs a shots list")
+    mended = mend(ep)
     cast = ep.get("cast") or {}
 
     for name, choice in (body.get("cast_models") or {}).items():
@@ -146,4 +155,4 @@ def apply(path, body):
         S.write_json(path, ep)
         if kept:
             os.utime(path, ns=(kept.st_atime_ns, kept.st_mtime_ns))
-    return {"ok": True, "moved_marks": sorted(set(moved)), "base": known}
+    return {"ok": True, "moved_marks": sorted(set(moved)), "base": known, "mended": mended}

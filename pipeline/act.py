@@ -14,6 +14,7 @@ import visuals
 
 ACT_H = 1.1                    # metres: how tall one is shown at most (she is about 1.66 m)
 TILT = {"level": 0, "left": -16, "right": 16}
+ROW_LOOK = {"r_laundromat": "shirt_row"}       # the row in the place's own look (same part names and moves); by hand only
 NAME_MAX = 6                   # letters: a longer name, or one on two lines, can't be read on a plate at 216x384
 
 
@@ -64,12 +65,12 @@ def plates(names):
 
 def def_for(prop, shots, info):
     """The definition of the cast member `info` (cast "act" = prop) for these shots. Its own fields: "names" [left, right]
-    (scale), "count" 3-5 (row: built for her right, blender_cast.explain_moves turns it round on her left)."""
+    (scale), "count" 3-5 and "row" (ROW_LOOK's stock prop) (row: built for her right, blender_cast.explain_moves turns it round on her left)."""
     states = [(k, str(s["act"]["state"]), s["act"].get("word") or "") for k, s in enumerate(shots) if s.get("act")]
     n = None
     if prop == "number_row":
         n = str(max(3, min(5, max([int(info.get("count") or 0)] + [int(st) for _, st, _ in states]))))
-    d = stock_props.stock_def(prop, variant=n)
+    d = stock_props.stock_def(info.get("row") or prop, variant=n)
     if prop == "balance_scale":
         d["parts"] += plates(info.get("names"))
     if prop == "needle_gauge" and _rest(states):
@@ -86,6 +87,89 @@ def in_place(cast, idxs):
         return dict(mv, shot=idxs.index(mv["shot"]) if mv["shot"] in idxs else -1)
     return {w: dict(i, **{"def": dict(i["def"], moves=[move(mv) for mv in i["def"]["moves"]])}) if i.get("act") else i
             for w, i in cast.items()}
+
+
+# ---- what a save takes out (web/js/method.js keeps it sound while you edit) ----
+
+NAMES = {"balance_scale": "balance scale", "needle_gauge": "gauge", "thermometer": "thermometer", "number_row": "numbered row", "act_globe": "globe"}
+
+
+def _state_ok(prop, state, count):
+    if not isinstance(state, str):
+        return False
+    if prop == "balance_scale":
+        return state in TILT
+    if prop == "act_globe":
+        return state == "spin"
+    if prop == "number_row":
+        return state in [str(n) for n in range(1, count + 1)]
+    return bool(re.fullmatch(r"\d+(?:\.\d+)?", state)) and float(state) <= 1
+
+
+def check(ep):
+    """Raises ValueError (why, for the page) for a prop the render would stop at or show wrongly. A word she doesn't say any
+    more is none: it stands still there, and the page says so (method.js actStill)."""
+    shots = [s if isinstance(s, dict) else {} for s in ep.get("shots") or []]
+    cast = ep.get("cast") if isinstance(ep.get("cast"), dict) else {}
+    props = {w: i for w, i in cast.items() if isinstance(i, dict) and i.get("act")}
+    on = [k for k, s in enumerate(shots) if s.get("act")]
+    if not props and not on:
+        return
+    if len(props) != 1:
+        raise ValueError("a video has one, not several" if props else "it isn't in the cast any more")
+    (who, info), = props.items()
+    prop, count = info["act"], info.get("count", 5)
+    if not isinstance(prop, str) or prop not in NAMES or info.get("row") not in (None, *ROW_LOOK.values()):
+        raise ValueError("there's no such prop")
+    if not isinstance(count, int) or not 3 <= count <= 5 or not (info.get("names") is None or isinstance(info["names"], list)):
+        raise ValueError(f"the {NAMES[prop]} can't be read")
+    if not on:
+        raise ValueError(f"the {NAMES[prop]} has no clip left where it moves")
+    for k in on:
+        a = shots[k]["act"]
+        if not isinstance(a, dict) or not _state_ok(prop, a.get("state"), count):
+            raise ValueError(f"the {NAMES[prop]} can't show what clip {k + 1} asks")
+        if not isinstance(a.get("word"), str):
+            raise ValueError(f"the {NAMES[prop]} has no word to move on in clip {k + 1}")
+        if (shots[k].get("show") or {}).get("who") != who:
+            raise ValueError(f"the camera misses the {NAMES[prop]} in clip {k + 1}")
+    place = lambda k: shots[k].get("set") or ep.get("set")      # noqa: E731
+    came, left = ([k for k, s in enumerate(shots) for e in s.get("events") or [] if isinstance(e, dict) and e.get("who") == who and e.get("do") == do]
+                  for do in ("appear", "vanish"))
+    if len(came) != 1 or came[0] > on[0] or len(left) > 1 or left and left[0] <= on[-1] or len({place(k) for k in (*came, *on, *left)}) > 1:
+        raise ValueError(f"the {NAMES[prop]} comes or goes at the wrong moment")
+
+
+def mend(ep):
+    """Before a save: a prop that can't be shown goes, the rest of the video is saved. -> what to tell, or ""."""
+    try:
+        check(ep)
+        return ""
+    except (ValueError, TypeError, AttributeError) as exc:       # (the last two: a field of the wrong type)
+        why = str(exc) if type(exc) is ValueError else "it can't be read"
+    shots, cast = ep["shots"], ep.get("cast") if isinstance(ep.get("cast"), dict) else {}
+    who = [w for w, i in cast.items() if isinstance(i, dict) and i.get("act")]
+    for k, s in enumerate(shots):
+        if not isinstance(s, dict):
+            continue
+        a, show, events = s.pop("act", None), s.get("show"), s.get("events")
+        if a or isinstance(show, dict) and show.get("who") in who:
+            s.pop("show", None)
+        if isinstance(a, dict) and isinstance(a.get("visual"), dict):       # the picture it took the place of, on its sentence
+            while k and s.get("beat_group") is not None and shots[k - 1].get("beat_group") == s["beat_group"]:
+                k -= 1
+            shots[k].setdefault("visual", a["visual"])
+        if isinstance(events, list):
+            left = [e for e in events if not (isinstance(e, dict) and e.get("who") in who)]
+            if left != events:
+                s["events"] = left
+                if not left:
+                    del s["events"]
+    for w in who:
+        del cast[w]
+    if who and not cast:
+        del ep["cast"]
+    return f"The prop was taken out of the video: {why}. Direct the video again to get one."
 
 
 # ---- which prop, on which lines, on which word (method.finish) ----
@@ -387,6 +471,27 @@ def _her_spot(shots, k, set_id, start):
     return autodirect._xy(sets, sid(shots[k]), at) or autodirect._xy(sets, sid(shots[k]), "center") or (0.0, 0.0)
 
 
+def beside(shots, k, set_id, start, prop, count=None):
+    """[x, y] where the prop that comes on in shot k stands: beside her, towards the middle, behind her shoulders."""
+    x, y = _her_spot(shots, k, set_id, start)
+    return [round(x + (-1 if x > 0.3 else 1) * aside(prop, count), 2), round(y + BESIDE[1], 2)]
+
+
+def stand(ep, who):
+    """At render, for a prop whose lines moved in the editor: a place beside her (its coming has no "to" then) and the row's
+    look of the place it is in now."""
+    info = ep["cast"][who]
+    if info["act"] == "number_row":
+        look = ROW_LOOK.get(next((s.get("set") for s in ep["shots"] if s.get("act")), None) or ep.get("set"))
+        info.pop("row", None)
+        if look:
+            info["row"] = look
+    for k, s in enumerate(ep["shots"]):
+        for e in s.get("events") or []:
+            if e.get("who") == who and e.get("do") == "appear" and not e.get("to"):
+                e["to"] = beside(ep["shots"], k, ep.get("set") or "cafe", ep.get("start"), info["act"], info.get("count"))
+
+
 def plan(shots, shape, staging, title, set_id, cast=None, asked=(), pics=None):
     """The one prop of a method video: {"prop", "states": [(shot, state, word)], "names"?, "count"?}, or None. A row for a
     list, else a scale, a gauge, a thermometer, a globe: the first that fits. asked = the shots whose camera the script chose; pics = {shot: its picture}, before a twist lost it."""
@@ -402,7 +507,8 @@ def plan(shots, shape, staging, title, set_id, cast=None, asked=(), pics=None):
         return place[a] == place[b] and not any(busy[i][1] for i in range(a, b + 1)) and len(set(place[a:b + 1])) == 1
     row = _row(lines, title) if shape == "list" else None
     if row and all(free[k] for k, _, _ in row) and together(row[0][0], row[-1][0]):
-        return {"prop": "number_row", "states": row, "count": len(row)}
+        look = ROW_LOOK.get(place[row[0][0]])
+        return {"prop": "number_row", "states": row, "count": len(row), **({"row": look} if look else {})}
     ok = [free[k] and shots[k].get("job") not in ("feeling", "question") and not ln.rstrip().endswith("?") and not DOUBT_RX.search(ln)
           and not (k and MYTH_RX.search(lines[k - 1])) and not (k + 1 < len(lines) and TAKEN_BACK_RX.search(lines[k + 1]))
           and not MYTH_RX.search(title) for k, ln in enumerate(lines)]
@@ -447,10 +553,9 @@ def put_on(shots, cast, found, staging, set_id, start=None, pics=None, asked=())
     import catalog
     prop, states = found["prop"], found["states"]
     who = prop if prop.startswith("act_") else f"act_{prop}"
-    cast[who] = {"type": "thing", "explainer": True, "demo": True, "act": prop, **{k: found[k] for k in ("names", "count") if k in found}}
+    cast[who] = {"type": "thing", "explainer": True, "demo": True, "act": prop, **{k: found[k] for k in ("names", "count", "row") if k in found}}
     first, last = states[0][0], states[-1][0]
-    x, y = _her_spot(shots, first, set_id, start)
-    to = [round(x + (-1 if x > 0.3 else 1) * aside(prop, found.get("count")), 2), round(y + BESIDE[1], 2)]
+    to = beside(shots, first, set_id, start, prop, found.get("count"))
     shots[first].setdefault("events", []).append({"who": who, "do": "appear", "to": to})
     place = lambda s: s.get("set") or set_id         # noqa: E731
     off = next((k for k in range(last + 1, len(shots)) if k > last + GONE_AFTER - 1 or place(shots[k]) != place(shots[last])

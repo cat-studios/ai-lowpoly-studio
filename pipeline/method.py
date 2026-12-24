@@ -502,6 +502,7 @@ def stage(b, speakers, ollama, policy="reuse", log=print, source=None):
     return {"mine": {_norm(_said(k)): v for k, v in mine.items() if isinstance(k, str)},
             "lines": lines, "jobs": jobs, "asked": asked, "scores": scores, "staging": staging, "shape": shape,
             "set": set_id, "kwargs": direct_kwargs(staging, b.get("title") or "", case == "mystery"), "fresh": fresh,
+            "taken_off": b["taken_off"] if isinstance(b.get("taken_off"), list) else [],      # removed in the editor: a remix leaves them out
             "act_pics": {_norm(k): v for k, v in pics.items() if isinstance(v, dict)},
             "source": source if text else None, "language": b.get("language") or "en",
             **({"case": case, "cta": b.get("cta"), "end_face": end_face} if case else {"case_off": True} if off else {})}
@@ -562,7 +563,7 @@ def finish(res, st, title, ollama, log=print, character=None):
         res["captions"] = dict(DESK_CAPTIONS)        # (Q5) over Big sentence text; your own tick in the editor wins
         res["desk_news"] = desk.plan(shots, jobs, title, st.get("source"), character, ollama, log, st.get("language") or "en")
     import act                                       # part 7: one prop beside her that moves on her words
-    prop = act.plan(shots, st["shape"], st["staging"], title, st["set"], res.get("cast"), asked, pics) if st.get("case") != "mystery" else None
+    prop = act.plan(shots, st["shape"], st["staging"], title, st["set"], res.get("cast"), asked, pics) if st.get("case") != "mystery" and "act" not in st["taken_off"] else None
     if prop:
         act.put_on(shots, res.setdefault("cast", {}), prop, st["staging"], st["set"], res.get("start"), pics, asked)
         log(f"  [method] {prop['prop'].replace('_', ' ')}: " + ", ".join(f"line {k + 1} {state} on \"{word}\"" for k, state, word in prop["states"]))
@@ -575,6 +576,8 @@ def finish(res, st, title, ollama, log=print, character=None):
         here = [s.get("line") for s in shots if (s.get("set") or st["set"]) == st["set"]]
         dressing = dress.plan(here, st["set"], title, res.get("cast"), log)
         if dressing:
+            dressing["things"] = [t for t in dressing["things"] if t["kind"] not in st["taken_off"]]
+        if dressing and dressing["things"]:
             res["dress"] = dressing
     if st.get("case"):                               # part 6: the Case File frame (case_file.py)
         import case_file

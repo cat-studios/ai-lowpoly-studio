@@ -742,7 +742,7 @@ def size_of(word, is_key):
 # worst case is a full render, never a stale picture.
 PICTURE_SKIP = {"captions", "branding", "look", "look_preset", "music", "ambience", "translations", "hook_style",
                 "brainrot", "idea", "series", "batch", "remix", "variation_of", "script", "source", "shape",
-                "staging", "staging_scores", "desk_news", "case_file"}      # top-level, never in Blender
+                "staging", "staging_scores", "desk_news", "case_file", "taken_off"}      # top-level, never in Blender
 SHOT_SKIP = {"sfx", "sfx_auto", "sfx_at", "sfx_volume", "hud", "phone", "texts", "job", "job_mine", "job_cam", "fact"}               # per shot, sound / overlays only
 # every blender_*.py is hashed too (a new Blender module - blender_puff, blender_detail - was left out by hand)
 PICTURE_CODE = ["animlib.py", "catalog.py", "setgen.py", "wall_pictures.py"]
@@ -2711,6 +2711,8 @@ def resolve_cast(ep, cfg, log=print):
                 log(f"  cast: {who} - the imported model you picked ({info['model_id']}) is gone; choosing again")
         if info.get("act"):                              # a prop that acts: built and moved by code, never by show_def
             import act as ACT
+            ACT.stand(ep, who)
+            info = dict(ep["cast"][who])
             info["type"], info["def"] = "thing", ACT.def_for(info["act"], ep["shots"], info)
             info["scale"] = min(1.0, ACT.ACT_H / info["def"]["height"])
             log(f"  cast: {who} (a prop that acts: {info['act']}, {len(info['def']['moves'])} moves)")

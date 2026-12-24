@@ -19,7 +19,7 @@ import run_episode  # noqa: E402
 import stock_act as A  # noqa: E402
 import stock_props as SP  # noqa: E402
 
-HEIGHTS = {"balance_scale": .95, "needle_gauge": 1.1, "number_row": .45, "thermometer": 1.08, "act_globe": 1.06}
+HEIGHTS = {"balance_scale": .95, "needle_gauge": 1.1, "number_row": .45, "shirt_row": 1.1, "thermometer": 1.08, "act_globe": 1.06}
 MOVING = {"balance_scale": {"beam"}, "needle_gauge": {"needle"}, "thermometer": {"column"}, "act_globe": {"ball"}}
 
 
@@ -71,6 +71,20 @@ class Models(unittest.TestCase):
     def test_the_column_stands_on_its_pivot(self):
         p, = group(SP.stock_def("thermometer"), "column")
         self.assertAlmostEqual(p["pos"][2] - p["size"][2] / 2, A.PIVOTS["thermometer"]["column"][2])
+
+    def test_the_shirts_are_the_same_row(self):           # same names, places and moves as the blocks, on a rail
+        for n in "345":
+            blocks, shirts = (SP.stock_def(sid, variant=n) for sid in ("number_row", "shirt_row"))
+            self.assertEqual({p["name"] for p in shirts["parts"]}, {p["name"] for p in blocks["parts"]} | {"body"})
+            plate = lambda d: [(p["text"], *p["pos"][:1]) for p in d["parts"] if p.get("text")]      # noqa: E731
+            self.assertEqual(plate(shirts), plate(blocks))
+            for k in range(1, int(n) + 1):                 # the light waits inside the shirt and comes out in front of the print
+                glow, = group(shirts, f"glow{k}")
+                pr = next(p for p in group(shirts, f"item{k}") if p.get("text"))
+                front = lambda p: p["pos"][1] - p["size"][1] / 2      # noqa: E731
+                self.assertGreater(front(glow), front(pr) + .01)
+                self.assertLess(front(glow) - .03, front(pr))
+                self.assertGreater(front(glow) - .03, front(pr) - .02)      # (the number is 2 cm out: still readable)
 
     def test_the_row(self):
         for n in "345":
@@ -486,6 +500,15 @@ class Staged(unittest.TestCase):
         self.assertEqual({(x["camera"], x["zoom"], x["move"]) for x in s[1:6]}, {("wide", act.NEAR, "glide")})
         self.assertFalse(any(e["do"] == "vanish" for x in s for e in x.get("events") or []))       # (nothing left to say after it)
 
+    def test_the_laundromat_hangs_shirts(self):
+        for set_id, look, stock in (("r_laundromat", {"row": "shirt_row"}, "shirt_row"), ("r_kitchen", {}, "number_row")):
+            res = staged(TOP5, "on_location", "Top 5 fastest animals", "list", again={"set": set_id})
+            info = res["cast"]["act_number_row"]
+            self.assertEqual({k: v for k, v in info.items() if k == "row"}, look)
+            d = act.def_for("number_row", res["shots"], info)
+            self.assertEqual((d["stock"], d["variant"]), (stock, "5"))
+            self.assertEqual([m["part"] for m in d["moves"]], [f"{w}{n}" for n in "54321" for w in ("item", "glow")])
+
     def test_it_goes_two_lines_later(self):
         res = staged("Hm.\n80% of people snore.\nI know.\nI heard.\nBye now.", "stage")
         self.assertEqual([(k, e["do"]) for k, x in enumerate(res["shots"]) for e in x.get("events") or []], [(1, "appear"), (3, "vanish")])
@@ -526,16 +549,18 @@ class Staged(unittest.TestCase):
         for name in {c for v in act.CAMS.values() for c in v}:
             for side in (1, -1):
                 for (sid, v, d), turn in itertools.product(each(), (-.3, 0, .3)):
-                        at = V((side * act.aside(sid, v), act.BESIDE[1], 0))
+                        at = V((side * act.aside("number_row" if sid == "shirt_row" else sid, v), act.BESIDE[1], 0))
                         off, _, lens = cams[name]
                         mid, o = frame_all(V(x * (act.NEAR if name == "wide" else 1) for x in (side * off[0], *off[1:])), lens, [V(), at])
                         c, s = math.cos(turn), math.sin(turn)
                         lens_at = mid + V((o.x * c - o.y * s, o.x * s + o.y * c, 0))
                         for p in d["parts"]:
-                            q = at + V((side * p["pos"][0] if sid == "number_row" else p["pos"][0], p["pos"][1], 0))
+                            if sid == "shirt_row" and p["rot"][1] == 90:
+                                continue                      # (the rail lies slantwise: its posts are the ends of it)
+                            q = at + V((side * p["pos"][0] if sid in ("number_row", "shirt_row") else p["pos"][0], p["pos"][1], 0))
                             u = max(0, min(1, (q - lens_at).dot(V() - lens_at) / lens_at.length ** 2))
                             away = (lens_at + V(-x * u for x in lens_at) - q).length - max(p["size"][0], p["size"][1]) / 2
-                            self.assertGreater(away, .3, (name, side, turn, sid, v))
+                            self.assertGreater(away, .3, (name, side, turn, sid, v, p["shape"], p["pos"], p["size"]))
 
 
 class Checked(unittest.TestCase):

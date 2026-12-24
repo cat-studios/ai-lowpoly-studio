@@ -176,6 +176,26 @@ def things(lines, rec, title="", cast=None, log=print):
     return out[:MAX_DRESS]
 
 
+def check(ep):
+    """Raises ValueError for dressed things the render couldn't put in the room."""
+    d = ep.get("dress")
+    num = lambda v: isinstance(v, (int, float)) and abs(v) <= 360      # noqa: E731
+    if d is not None and not (isinstance(d, dict) and isinstance(d.get("place"), str) and isinstance(d.get("things"), list) and len(d["things"]) <= MAX_DRESS and all(
+            isinstance(t, dict) and isinstance(t.get("kind"), str) and t["kind"] in SP.STOCK and num(t.get("rot") or 0) and isinstance(t.get("v"), (str, type(None)))
+            and isinstance(t.get("pos"), list) and len(t["pos"]) == 2 and all(map(num, t["pos"])) for t in d["things"])):
+        raise ValueError("they can't be read")
+
+
+def mend(ep):
+    """Before a save: things that can't be put in the room go, the rest of the video is saved. -> what to tell, or ""."""
+    try:
+        check(ep)
+        return ""
+    except ValueError as exc:
+        del ep["dress"]
+        return f"The things in the room were taken out: {exc}. Direct the video again to get some."
+
+
 def _path(x, y, m):
     """How far (x, y) is from the straight walk from the middle of the room to mark m."""
     t = max(0.0, min(1.0, (x * m[0] + y * m[1]) / (m[0] ** 2 + m[1] ** 2 or 1.0)))

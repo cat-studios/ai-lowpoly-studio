@@ -1392,9 +1392,11 @@ def explain_moves(who, root, d, size, plan):
         B.shot_info[k]["act"] = any(mv.get("shot") == k for _, mv in sched)
     if ((B.EP.get("cast") or {}).get(who) or {}).get("act"):
         ACTS.append((root, t_on, t_off))
-    if d.get("stock") == "number_row" and where.x < her(t_on).x:       # it runs away from her on her left too
+    if d.get("stock") in ("number_row", "shirt_row") and where.x < her(t_on).x:       # it runs away from her on her left too
         for e, _ in info["groups"].values():
             e.location.x = -e.location.x
+        if "body" in info["groups"]:                                   # (the rail slants the other way)
+            info["groups"]["body"][0].scale.x = -1
     dur = max(2, round(0.7 * B.FPS))
     # the cut-open view: the cover comes away at the first shot that asks for it open
     opens = [B.shot_info[si]["f0"] for si in shown if (B.SHOTS[si].get("show") or {}).get("open")]

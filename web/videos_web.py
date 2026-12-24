@@ -354,12 +354,14 @@ def handle(h, method, parts):
             ep = h.body_json()
             if not isinstance(ep.get("shots"), list):
                 raise ValueError("episode needs a shots list")
+            import episode_edit
+            mended = episode_edit.mend(ep)
             SV.EPISODES.mkdir(exist_ok=True)
             p.write_text(json.dumps(ep, indent=2), encoding="utf-8")
             if ep.get("idea"):            # made from an idea (Ideas page): it's used now
                 import ideas
                 ideas.mark_used(str(ep["idea"]), arg)
-            return h.send_json({"ok": True, "id": arg})
+            return h.send_json({"ok": True, "id": arg, "mended": mended, **({"base": ep} if mended else {})})
         if method == "DELETE":   # never destroys: moves to episodes/.trash
             if p.exists():
                 trash = SV.EPISODES / ".trash"

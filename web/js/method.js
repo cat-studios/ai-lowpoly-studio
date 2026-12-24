@@ -5,6 +5,9 @@
    A Desk video also shows her mood (calm / gossip: the acting planned again), the ticker (as you type it), her label and
    the clip's fact card (Remove takes it off). A Case File (part 6: a mystery story or a yes-or-no question on the Stage)
    shows its number, the clip's chapter and a claim's two sign words; one that may be a Case File offers to make it one.
+   Part 7: a prop that acts (pipeline/act.py: its cast member with "act", shot.act = what it shows on which word) and the things
+   the room was dressed with (ep.dress): change what the prop shows, or remove either. First their plain functions
+   (tests/test_act_edit.py runs them in Node); a save takes out what the render can't show (act.mend, dress.mend).
    Changes stay on the page until you save, like any other edit. */
 
 const MP_STAGING = { stage: "Stage", on_location: "On location", face_to_face: "Face to face", together: "Together", desk: "Desk" };
@@ -13,7 +16,119 @@ const MP_SHAPE = { story: "a little story", explainer: "an explainer", list: "a 
 const mpOwnSet = (ep, stagings) => !!ep.set && ep.staging !== "on_location" && !(stagings[ep.staging] || []).includes(ep.set);
 const MP_CASE = { mystery: "a mystery story", claim: "a yes-or-no question" };
 const MP_MOOD = { calm: "Calm, deadpan", gossip: "Gossipy: leans in, side-eye" };
-const mpShots = (ep) => ep.shots.map(({ _tl, _k, ...x }) => (x.visual ? { ...x, visual: vzSaved(x.visual) } : x));
+const mpShots = (ep) => ep.shots.map(({ _tl, _k, ...x }) => vzShot(x));
+
+// its states: a list to pick from, a share in percent, or the row's numbers
+const ACT_PROPS = {
+  balance_scale: { name: "Balance scale", states: { left: "Left side down", level: "Level", right: "Right side down" } },
+  needle_gauge: { name: "Gauge", percent: "Needle at (%)" },
+  thermometer: { name: "Thermometer", percent: "Filled up to (%)" },
+  number_row: { name: "Numbered row" },
+  act_globe: { name: "Globe", states: { spin: "Spins once" } },
+};
+const actWho = (ep) => Object.keys(ep.cast || {}).find((w) => ep.cast[w]?.act);
+const castName = (ep, w) => ACT_PROPS[ep.cast?.[w]?.act]?.name || titleCase(w || "");
+const actStem = (w) => String(w ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+// does she say exactly it in this clip
+const actSays = (s, word) => !!actStem(word) && (s.line_src || s.line || "").split(/\s+/).some((w) => actStem(w) === actStem(word));
+// the word of the clip the render moves it on (blender_cast.move_frames, _word_match): that one, else a form of it ("dropped" for "drops")
+const actCue = (s) => {
+  const words = vzWords((s.line_src || s.line || "").split(/\s+/).join(" ")), w = actStem(s.act.word), k = Math.max(4, w.length - 2);
+  return words.find((x) => w && actStem(x) === w) || words.map((x) => [x, actStem(x)]).find(([, x]) => x.length >= 4 && w.length >= 3
+    && (x.startsWith(w.slice(0, k)) || w.startsWith(x.slice(0, k))))?.[0];
+};
+const actStill = (ep) => ep.shots.flatMap((s, i) => (s.act && !actCue(s) ? [i + 1] : []));      // the clips where it won't move
+const actStates = (c) => ACT_PROPS[c.act]?.states || (c.act === "number_row"
+  ? Object.fromEntries(Array.from({ length: c.count || 5 }, (_, k) => [String(k + 1), `Number ${k + 1}`])) : null);
+const actText = (c, state) => actStates(c)?.[state] || `${Math.round(state * 1000) / 10} %`;
+
+// off this clip: the picture it took the place of is back on its sentence
+function actDrop(ep, s) {
+  const v = s.act.visual, first = ep.shots[vzAt(ep.shots, ep.shots.indexOf(s))[0]];
+  delete s.act;
+  delete s.show;
+  if (v && !first.visual) first.visual = v;
+}
+function actEvents(ep, who, verb) {        // taken out of the clips: how many there were
+  let n = 0;
+  for (const s of ep.shots) {
+    if (!s.events) continue;
+    const left = s.events.filter((e) => e.who !== who || (verb && e.do !== verb));
+    n += s.events.length - left.length;
+    if (left.length) s.events = left; else delete s.events;
+  }
+  return n;
+}
+function actOut(ep) {
+  for (const s of ep.shots) if (s.act) actDrop(ep, s);
+  for (let who; (who = actWho(ep));) {
+    actEvents(ep, who);
+    delete ep.cast[who];
+    if (!Object.keys(ep.cast).length) delete ep.cast;
+  }
+}
+const takenOff = (ep, what) => { ep.taken_off = [...new Set([...(ep.taken_off || []), what])]; };      // a remix leaves it out too (method.finish)
+const actRemove = (ep) => { actOut(ep); takenOff(ep, "act"); };
+function dressOff(ep, kind) {
+  ep.dress = { ...ep.dress, things: ep.dress.things.filter((t) => t.kind !== kind) };
+  if (!ep.dress.things.length) delete ep.dress;
+  takenOff(ep, kind);
+}
+// what it shows in clip i: a state, or a percentage as typed. Throws what to fix
+function actSet(ep, i, v) {
+  const c = ep.cast[actWho(ep)], a = ep.shots[i].act, states = actStates(c);
+  if (states) {
+    if (!(v in states)) throw new Error("Pick one from the list");
+    const other = c.act === "number_row" && ep.shots.find((s) => s.act && s.act.state === v);      // each number once: they swap
+    if (other) other.act.state = a.state;
+    a.state = v;
+    return;
+  }
+  const n = String(v).trim() === "" ? NaN : Number(v);
+  if (!(n >= 0 && n <= 100)) throw new Error("Type a number from 0 to 100");
+  a.state = String(Math.round(n * 10) / 1000);
+}
+// a clip cut in two: the prop goes with its word
+function actSplit(s, b) {
+  delete b.act;
+  if (s.act && !actSays(s, s.act.word) && actSays(b, s.act.word)) { b.act = s.act; b.show = s.show; delete s.act; delete s.show; }
+}
+// n joined to s: true when both moved it (the first stays)
+function actMerge(s, n) {
+  if (s.act || !n.act) return !!(s.act && n.act);
+  s.act = n.act;
+  s.show = n.show;
+  return false;
+}
+// after every change (vtimeline.js refresh): it comes on by its first clip and goes after its last, all in one place; no clip
+// left = it's gone. A sound video isn't touched. -> what to tell, or ""
+function actTidy(ep) {
+  const who = actWho(ep), place = (s) => s.set || ep.set;
+  if (!who) return "";
+  let said = "";
+  const on = () => ep.shots.filter((s) => s.act), count = {};
+  for (const s of on()) count[place(s)] = (count[place(s)] || 0) + 1;
+  const home = Object.keys(count).reduce((a, b) => (count[b] > count[a] ? b : a), Object.keys(count)[0]);
+  for (const s of on()) {
+    if (place(s) !== home) { actDrop(ep, s); said = "The prop stands in another place, so it's off that clip. Undo brings it back"; }
+    else if (s.visual) { s.act.visual ||= s.visual; delete s.visual; }           // one big thing a line
+  }
+  if (!on().length) { actOut(ep); return "The prop is gone: no clip is left where it moves. Undo brings it back"; }
+  const at = (s) => ep.shots.indexOf(s), first = at(on()[0]), last = at(on().pop());
+  const find = (verb) => ep.shots.flatMap((s, i) => (s.events || []).filter((e) => e.who === who && e.do === verb).map((e) => ({ s, i, e })));
+  const came = find("appear"), went = find("vanish");
+  if (came.length !== 1 || came[0].i > first || place(came[0].s) !== home) {
+    const to = came.find((x) => place(x.s) === home)?.e.to;
+    actEvents(ep, who, "appear");
+    (ep.shots[first].events ||= []).push({ who, do: "appear", ...(to ? { to } : {}) });        // (without a place: act.stand)
+  }
+  if (went.length !== 1 || went[0].i <= last || place(went[0].s) !== home) {
+    actEvents(ep, who, "vanish");
+    const next = ep.shots.slice(last + 1, last + 3);
+    if (next.length === 2 && next.every((s) => place(s) === home)) (next[1].events ||= []).unshift({ who, do: "vanish" });
+  }
+  return said;
+}
 
 /* o = {ep, root, id(), undoPoint(what), redraw(), redirect(point): the script directed again (point: it takes the undo point)} */
 function methodPanel(o) {
@@ -110,6 +225,29 @@ function methodPanel(o) {
     o.redraw();
     toast(`Signs: ${got.signs.join(" / ")}: quick`);
   };
+  const actHtml = (i) => {
+    const who = actWho(ep), c = who && ep.cast[who];
+    if (!c) return "";
+    const s = ep.shots[i], a = s.act, states = actStates(c), names = c.act === "balance_scale" && c.names ? ` ${c.names.join(" / ")}` : "";
+    const clips = ep.shots.map((x, k) => (x.act ? `Clip ${k + 1}: ${actText(c, x.act.state)}` : "")).filter(Boolean).join(" · ");
+    const words = vzWords(s.line_src || s.line || "").filter((w) => actSays(s, w)), cur = a && actCue(s);
+    return `<div class="mp-desk"><span>⚖ Prop: <b>${esc(ACT_PROPS[c.act]?.name || c.act)}</b>${esc(names)}</span>
+        <button class="danger" data-mp="act-off" title="Take the prop out of this video">🗑 Remove</button></div>
+      ${a ? `<div class="row"><label>${states ? "What it shows here" : esc(ACT_PROPS[c.act].percent)}${states
+        ? `<select data-mp="act-state">${options(Object.keys(states), a.state, states)}</select>`
+        : `<input type="number" data-mp="act-state" min="0" max="100" step="1" value="${Math.round(a.state * 1000) / 10}">`}</label>
+        <label>Moves on the word<select data-mp="act-word">${cur ? "" : '<option value="" selected>pick a word</option>'}${options(words, cur)}</select></label></div>
+        ${cur ? "" : `<p class="warn-text small">She doesn't say “${esc(a.word)}” here any more, so it would stand still. Pick another word.</p>`}` : ""}
+      <p class="muted small mp-note">${esc(clips)}. A change here is a full re-render.${a ? " A new job for this line takes the prop off it." : ""} Directing again may choose a prop again.</p>`;
+  };
+  const dressHtml = (i) => {
+    const d = ep.dress, s = ep.shots[i];
+    if (!d?.things?.length || (s.set || ep.set) !== d.place) return "";
+    return `<div><b>🛋 In the room</b> <span class="muted small">things her lines name, behind her from the first clip</span></div>
+      ${d.things.map((t) => `<div class="mp-desk"><span>${esc(titleCase(t.kind))}</span>
+        <button class="danger" data-mp="dress-off" data-kind="${esc(t.kind)}" title="Take it out of the room">🗑 Remove</button></div>`).join("")}
+      <p class="muted small mp-note">Removing one is a full re-render. Directing again may bring it back.</p>`;
+  };
   const load = () => api("GET", o.id() ? `/api/method/${encodeURIComponent(o.id())}` : "/api/method").then((r) => { info = r; paint(); }, () => {});
   const inner = (i) => {
     const s = ep.shots[i];
@@ -130,6 +268,8 @@ function methodPanel(o) {
       <p class="muted small mp-note">${ep.shape ? `Told as ${esc(MP_SHAPE[ep.shape] || ep.shape)}. ` : ""}A new staging makes the shots again: full re-render.${free ? " A new job changes this clip only." : ""}</p>
       ${deskHtml(i)}
       ${caseHtml(i)}
+      ${actHtml(i)}
+      ${dressHtml(i)}
       ${quiet ? '<p class="muted small">The Void: this video is quiet, with plain white captions and no pictures or extras. You can tick Big sentence text again in Text.</p>' : ""}
       <div class="btns mp-good">${good}${rendered ? `<span class="muted small">${info.approved} of ${info.needed} approved${info.ready ? ": auto-make may use the method" : ""}</span>` : ""}</div>
       ${info.why && rendered && !info.ok ? `<p class="muted small">${esc(info.why[0].toUpperCase() + info.why.slice(1))}.</p>` : ""}`;
@@ -137,13 +277,15 @@ function methodPanel(o) {
   const paint = () => $$("[data-mp-i]").forEach((el) => { el.innerHTML = inner(+el.dataset.mpI); });
 
   const setJob = async (i, el) => {
-    const s = ep.shots[i], job = el.value;
+    const s = ep.shots[i], job = el.value, sent = mpShots(ep), { act, show, ...bare } = sent[i];
+    if (act) sent[i] = { ...bare, ...(act.visual ? { visual: act.visual } : {}) };       // a job of its own: without the prop
     el.disabled = true;
     try {
-      const r = await api("POST", "/api/method/job", { shots: mpShots(ep), line: i, job, title: ep.title, captions: { ...META.settings.captions, ...ep.captions } });
+      const r = await api("POST", "/api/method/job", { shots: sent, line: i, job, title: ep.title, captions: { ...META.settings.captions, ...ep.captions } });
       if (!ep.shots.includes(s)) return toast("That clip is gone, so nothing changed", true);
       const got = r.shots[0];
       o.undoPoint();
+      if (s.act) { delete s.act; delete s.show; }
       for (const k of ["job", "job_mine", "job_cam", "camera"]) if (k in got) s[k] = got[k]; else if (k !== "camera") delete s[k];
       if (!got.visual) delete s.visual;
       else if (!s.visual) s.visual = got.visual;     // (one you have stays as it is, a drawing on its way too)
@@ -206,10 +348,31 @@ function methodPanel(o) {
     const no = el.value.trim() === "" ? null : Number(el.value);
     return setCase({ no }, el, (cf) => (cf.no ? `Case ${cf.no}: quick` : "The number is given at the first full render"));
   };
-  const pick = guard(async (i, el) => (el.dataset.mp === "job" ? setJob(i, el) : el.dataset.mp === "mood" ? setMood(el)
+  const setAct = (i, el) => {
+    const s = ep.shots[i];
+    if (el.dataset.mp === "act-word" && !el.value) return;
+    const was = JSON.stringify(s.act);
+    o.undoPoint();                                   // (the shots only: the timeline took the same point as the field changed)
+    try { if (el.dataset.mp === "act-word") s.act = { ...s.act, word: el.value }; else actSet(ep, i, el.value); } catch (e) { paint(); throw e; }
+    o.redraw();
+    if (JSON.stringify(s.act) !== was) toast(`Clip ${i + 1}: ${actText(ep.cast[actWho(ep)], s.act.state)} on “${s.act.word}”: full re-render`);
+  };
+  const pick = guard(async (i, el) => (el.dataset.mp.startsWith("act-") ? setAct(i, el) : el.dataset.mp === "job" ? setJob(i, el) : el.dataset.mp === "mood" ? setMood(el)
     : el.dataset.mp.startsWith("case-") ? pickCase(i, el) : setStaging(el)));
   const click = guard(async (i, b) => {
     if (b.dataset.mp === "good") await good(b);
+    else if (b.dataset.mp === "act-off") {
+      o.undoPoint("act");
+      actRemove(ep);
+      o.redraw();
+      $$("[data-act-ev]").forEach((x) => { x.closest(".tl-ev").hidden = true; });      // (the phone's popup isn't redrawn)
+      toast("The prop is gone: full re-render (↩ Undo brings it back)");
+    } else if (b.dataset.mp === "dress-off") {
+      o.undoPoint("act");
+      dressOff(ep, b.dataset.kind);
+      o.redraw();
+      toast(`${titleCase(b.dataset.kind)}: out of the room, full re-render (↩ Undo brings it back)`);
+    }
     else if (b.dataset.mp === "ticker") await editTicker();
     else if (b.dataset.mp === "case-on") await setCase({ on: true }, b, (cf) => `A Case File${cf.no ? ` (case ${cf.no})` : ""}: quick`);
     else if (b.dataset.mp === "case-off") await setCase({ on: false }, b, () => "No Case File: quick (↩ Undo brings it back)");

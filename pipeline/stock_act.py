@@ -1,5 +1,5 @@
 """Stock props, part 15: props that act (2026-12-24, part 7 of "one method"): a balance scale, a needle gauge, a row of
-numbered blocks, a thermometer and a globe. Every part has a `name`: parts with one name move together
+numbered blocks (or T-shirts on a rail), a thermometer and a globe. Every part has a `name`: parts with one name move together
 (blender_sets.p_explainer), a turn or fill goes round its PIVOTS point. So each prop is built centred at its real height
 on z = 0: stock_def then moves nothing and PIVOTS are plain metres. Rules: stock_props.py's docstring.
 """
@@ -62,6 +62,24 @@ def b_number_row(v):
     return out
 
 
+def b_shirt_row(v):
+    """The row in the Laundromat's look (act.ROW_LOOK): the same names and places as b_number_row, on one rail. Its posts
+    go up through the first and the last shirt: no nearer to her than the blocks."""
+    n = int(v or 3)
+    along, slant = math.hypot(.3, .35) * (n - 1) / 2, math.degrees(math.atan2(.35, .3))
+    ends = [(s * along * .3 / math.hypot(.3, .35), s * along * .35 / math.hypot(.3, .35)) for s in (-1, 1)]
+    out = _named("body", cyl(0, 0, 1.0825, .035, .035, 2 * along + .08, P["metal"], rot=(0, 90, slant)),
+                 *(p for x, y in ends for p in (cyl(x, y, .54, .04, .04, 1.08, P["metal"]), box(x, y, .02, .2, .2, .04, P["grey_d"]))))
+    for k in range(n):
+        i, x, y = k + 1, (k - (n - 1) / 2) * .3, (k - (n - 1) / 2) * .35
+        c = (P["red"], P["blue"], P["green"], P["purple"], P["teal"])[k]
+        out += _named(f"item{i}", box(x, y, 1.03, .02, .02, .12, P["metal"]), box(x, y, .8, .24, .1, .38, c),
+                      *(box(x + s * .14, y, .9, .13, .09, .11, c, rot=(0, s * 35, 0)) for s in (-1, 1)),
+                      box(x, y - .054, .8, .2, .008, .27, P["cream"], text=str(i)))
+        out += _named(f"glow{i}", box(x, y - .034, .8, .2, .004, .27, P["flame"], glow=True))
+    return out
+
+
 def b_thermometer(v):
     x, y, z = PIVOTS["thermometer"]["column"]
     out = [box(0, 0, .03, .42, .3, .06, P["wood_d"]), box(0, 0, .57, .34, .06, 1.02, P["wood"]),
@@ -92,6 +110,7 @@ MORE = {
     "balance_scale": _e("Tipping scale", ["tipping scale"], .95, b_balance_scale, "Science"),
     "needle_gauge": _e("Needle gauge", ["needle gauge"], 1.1, b_needle_gauge, "Science"),
     "number_row": _e("Number row", ["number row"], .45, b_number_row, "Science", "near", "floor", ("3", "4", "5")),
+    "shirt_row": _e("Numbered T-shirts", [], 1.1, b_shirt_row, "Science", "near", "floor", ("3", "4", "5")),      # (no words: only act.py puts it on)
     "thermometer": _e("Thermometer", ["thermometer"], 1.08, b_thermometer, "Science"),
     "act_globe": _e("Spinning globe", [], 1.06, b_act_globe, "Science"),      # no words: "globe" is the desk globe
 }

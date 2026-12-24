@@ -25,6 +25,7 @@ const localStorage = { getItem: () => null };
 const META = { characters: ["a"], settings: { active_character: "a", facts: { check: true } },
   catalog: { templates: [], cameras: {}, moves: {}, anims: {}, expressions: [] } };
 const asked = [], say = {};
+const vzShot = (s) => s;                            // visuals.js
 const api = async (m, url, body) => { asked.push([url, body]); const a = say[url]; return typeof a === "function" ? a(body) : a; };
 let WATCH = (job, box, done) => done(job);
 const watchJob = (...a) => WATCH(...a);
@@ -414,7 +415,7 @@ class Box(unittest.TestCase):
         save = self.editor()
         for here in (True, False):
             put, went, kept = js(f"""
-                let id = ""; const ep = {{ title: "T", shots: [] }}, root = {{}}, SP = {{ settled: async () => {{}}, typed: () => [] }}, VZ = {{ settle() {{}} }}, went = [], kept = [];
+                say["/api/episodes/new_id"] = {{ ok: true, mended: {{}} }}; let id = ""; const ep = {{ title: "T", shots: [] }}, root = {{}}, SP = {{ settled: async () => {{}}, typed: () => [] }}, VZ = {{ settle() {{}} }}, went = [], kept = [];
                 const episodeId = () => "new_id", history = {{ replaceState: (a, b, url) => went.push(url) }};
                 const document = {{ body: {{ contains: () => {json.dumps(here)} }} }}, localStorage = {{ setItem: (k, v) => kept.push(v) }};
                 {save}

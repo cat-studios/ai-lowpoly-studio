@@ -850,6 +850,7 @@ button.vt-name { cursor: pointer; } button.vt-name:hover { color: var(--text); b
 .vt-head { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--accent); z-index: 2; pointer-events: none; }
 .vt-tip { margin: 6px 0 0; }
 .tl-ev { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 0; border-top: 1px solid var(--line); }
+.tl-ev[hidden] { display: none; }
 .warn-text { color: var(--accent2); }
 /* the clip panel's picture on cue (web/js/visuals.js) */
 .vz { padding-bottom: 12px; } .vz p { margin: 6px 0; } .vz .btns { margin-top: 8px; } .vz:empty { display: none; } .vz .job-line { margin: 0 0 8px; }
