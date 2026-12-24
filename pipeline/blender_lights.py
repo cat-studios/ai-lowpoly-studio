@@ -319,6 +319,13 @@ def night_lamps(B):
 # daylight (2026-12-08). In night shots each window's glowing parts are hidden and a dark pane (a copy of its biggest
 # glowing part with NIGHT_GLASS) shows instead.
 NIGHT_GLASS = "#1b2550"
+MIRROR_GLASS, MIRROR_STREAK = "#141a30", "#2c3654"      # a mystery's standing mirror (stock_home.b_mirror): its glass, its shine
+
+
+def dark_kinds(ep):
+    """What goes dark, by name: windows, in a mystery (only method.dark sets "dark_windows"; case_file isn't in the picture
+    key) the standing mirror too: it glowed pale blue in a dark attic."""
+    return ("window", "standing_mirror") if any(s.get("dark_windows") for s in ep.get("shots") or []) else ("window",)
 
 
 def _prop_of(name):
@@ -335,30 +342,40 @@ def dark_windows(shots, keys, base):
 
 def night_windows(B):
     rec = B.EP.get("set_recipe") or {}
-    if rec.get("night"):
+    mirrors = "standing_mirror" in dark_kinds(B.EP)
+    if rec.get("night") and not mirrors:
         return                                   # already drawn dark
-    night = dark_windows(B.SHOTS, B.LIGHT_KEYS, rec.get("light"))
+    night = dark_windows(B.SHOTS, B.LIGHT_KEYS, "night" if rec.get("night") else rec.get("light"))
     if not any(night):
         return
+    is_mirror = lambda d: mirrors and (d or {}).get("stock") == "standing_mirror"      # noqa: E731
+    in_cast = {f"cast_{w}" for w, i in (B.EP.get("cast") or {}).items() if is_mirror((i or {}).get("def"))}      # (parts named after `who`)
+    in_set = {k for k, d in (rec.get("custom_props") or {}).items() if is_mirror(d)}      # (a made set's "old_mirror")
     groups = {}
     for o in list(B.bpy.data.objects):
-        if o.type == "MESH" and "window" in o.name.lower() and _glowing(o):
-            groups.setdefault(_prop_of(o.name), []).append(o)
-    made = 0
-    for parts in groups.values():
-        glass = max(parts, key=lambda o: o.dimensions.x * o.dimensions.z)
-        pane = glass.copy()                       # same mesh, its own dark material
-        B.scene.collection.objects.link(pane)
-        pane.name = glass.name + "_night"
-        for slot in pane.material_slots:
-            slot.link = "OBJECT"
-            slot.material = B.mat(NIGHT_GLASS, unlit=True)
+        if o.type != "MESH" or not _glowing(o):
+            continue
+        root = o.parent.name if o.parent else ""
+        if mirrors and ("standing_mirror" in o.name or root in in_cast or _prop_of(o.name) in in_set):
+            groups.setdefault(("mirror", root), []).append(o)      # (by its root: a second one's parts are only "....001")
+        elif "window" in o.name.lower() and not rec.get("night"):
+            groups.setdefault(("window", _prop_of(o.name)), []).append(o)
+    for (kind, _), parts in groups.items():
+        biggest = sorted(parts, key=lambda o: o.dimensions.x * o.dimensions.z, reverse=True)
+        panes = []
+        for glass, colour in zip(biggest, (MIRROR_GLASS, MIRROR_STREAK) if kind == "mirror" else (NIGHT_GLASS,)):
+            pane = glass.copy()                   # same mesh, its own dark material
+            B.scene.collection.objects.link(pane)
+            pane.name = glass.name + "_night"
+            for slot in pane.material_slots:
+                slot.link = "OBJECT"
+                slot.material = B.mat(colour, unlit=True)
+            panes.append(pane)
         for si, inf in enumerate(B.shot_info):
-            for o in parts:
-                o.hide_render = night[si]
+            for o, hide in [(o, night[si]) for o in parts] + [(p, not night[si]) for p in panes]:
+                o.hide_render = hide
                 o.keyframe_insert("hide_render", frame=inf["f0"])
-            pane.hide_render = not night[si]
-            pane.keyframe_insert("hide_render", frame=inf["f0"])
-        made += 1
-    if made:
-        print(f"[build] windows dark at night: {made}")
+    for kind in ("window", "mirror"):
+        made = sum(k == kind for k, _ in groups)
+        if made:
+            print(f"[build] {kind}s dark at night: {made}")

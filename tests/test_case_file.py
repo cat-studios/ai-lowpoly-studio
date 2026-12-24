@@ -1047,9 +1047,15 @@ class QuietAndDark(unittest.TestCase):
         with mock.patch("catalog.all_sets", return_value={"park": {"indoor": False}, "cafe": {"indoor": True}}):
             method.dark(shots, "park")
         self.assertEqual([s["light"] for s in shots], ["night", "sunset", "sunset", "lamp", "night"])
-        self.assertEqual([bool(s.get("dark_windows")) for s in shots], [False, False, False, True, False])
+        self.assertEqual([bool(s.get("dark_windows")) for s in shots], [True, False, False, True, True])
         import run_episode
         self.assertNotIn("dark_windows", run_episode.SHOT_SKIP)             # (it changes the picture)
+
+    def test_after_a_blackout_it_is_dark_again(self):
+        shots = [{"line": "a"}, {"line": "b", "light": "blackout"}, {"line": "c", "light": "lights_on"}, {"line": "d"}]
+        with mock.patch("catalog.all_sets", return_value={"attic": {"indoor": True}}):
+            method.dark(shots, "attic")
+        self.assertEqual([s["light"] for s in shots], ["lamp", "blackout", "lamp", "lamp"])      # (never the place's daylight)
 
     NOTE = ["[surprised] Wait, what does this note say, nya?", "[hold: note] [medium, think] This note was inside a clock.",
             "[medium, angry] I spent hours on these symbols.", "It is no code, it is a map.",
@@ -1187,6 +1193,87 @@ class QuietAndDark(unittest.TestCase):
         res, pace = direct("\n".join(CLAIM_LINES), "Does skipping the bra change your chest?", "stage", "explainer")
         self.assertFalse(pace.get("calm"))
         self.assertFalse(any(s.get("light") == "night" for s in res["shots"]))
+
+    def end(self, *shots, **cast):
+        """The last shot after method.scare_end."""
+        shots = [{"line": "Hi.", "camera": "medium"}, *shots]
+        method.scare_end(shots, cast)
+        return shots[-1]
+
+    def test_a_scare_ends_close_on_her_scared_face(self):
+        res, _ = direct("\n".join(self.NOTE), "The haunted clock", "on_location")
+        last = res["shots"][-1]
+        self.assertEqual(res["case_file"]["ending"], "scare")
+        self.assertEqual((last["camera"], last["move"], last["expression"]), ("closeup", "push_in", "scared"))   # (asked: wide)
+        self.assertEqual(last["events"], [{"who": "note", "do": "hold"}])
+        calm = "\n".join(self.NOTE[:-1] + ["[hold: note] [wide] Another note sits on the table."])
+        self.assertEqual(direct(calm, "The haunted clock", "on_location")[0]["shots"][-1]["expression"], "scared")
+
+    def test_only_a_scare_changes_its_end(self):
+        with mock.patch("method.scare_end") as scare:
+            res, _ = direct("\n".join(self.NOTE[:-1] + ["[wide] Another note sits on the table..."]), "The haunted clock", "on_location")
+            self.assertEqual((res["case_file"]["ending"], res["shots"][-1]["camera"]), ("open", "wide"))
+            direct("\n".join(self.NOTE), "My lazy cat", "on_location")
+            direct("\n".join(CLAIM_LINES[:-1] + ["So that is the end."]), "Does skipping the bra change your chest?", "stage", "explainer")
+            direct("\n".join(self.NOTE), "The haunted clock", "on_location", cta={"word": "CLOCK"})
+        scare.assert_not_called()
+
+    def test_the_scares_face_and_gesture(self):
+        self.assertEqual(self.end({"line": "It moved.", "expression": "neutral"})["expression"], "scared")
+        self.assertEqual(self.end({"line": "It moved.", "expression": "sad", "zoom": 2}),
+                         {"line": "It moved.", "expression": "sad", "camera": "closeup", "move": "push_in"})
+        self.assertEqual(self.end({"line": "It moved.", "action": "point"})["action"], "shiver")
+        self.assertEqual(self.end({"line": "It moved.", "action": "idle", "actions": [{"anim": "wave"}, {"anim": "nod"}]})["actions"],
+                         [{"anim": "shiver"}, {"anim": "nod"}])
+        self.assertNotIn("visual", self.end({"line": "Two notes.", "visual": {"kind": "number"}}))
+
+    def test_a_guessed_face_is_scared_an_asked_one_stays(self):
+        import catalog
+        self.assertLessEqual(set(method.CHEERFUL), set(catalog.ANIMS))
+        for face in ("happy", "smug", "wink", "blush", "eyeroll", None):
+            self.assertEqual(self.end({"line": "It moved!", "expression": face, "action": "laugh"})["expression"], "scared", face)
+        self.assertEqual(self.end({"line": "It moved!", "expression": "happy", "action": "laugh"})["action"], "shiver")
+        self.assertEqual(self.end({"line": "It moved.", "action": "doze"})["action"], "shiver")
+        for face in ("sad", "angry", "surprised"):
+            self.assertEqual(self.end({"line": "It moved.", "expression": face})["expression"], face)
+        last = lambda ln: direct("\n".join(self.NOTE[:-1] + [ln]), "The haunted clock", "on_location")[0]["shots"][-1]      # noqa: E731
+        for ln, face in (("It was still in my house!", "scared"), ("It knew my name, nya.", "scared"),
+                         ("[happy] It was behind me!", "happy"), ("[wide, smug, laugh] It was me.", "smug")):
+            s = last(ln)
+            self.assertEqual((s["camera"], s["expression"]), ("closeup", face), ln)
+        self.assertEqual(s["action"], "laugh")                                   # (asked with its face)
+
+    def test_a_new_place_or_a_fire_is_seen(self):
+        s = {"line": "It burned.", "camera": "wide", "expression": "happy", "fire": ["window"]}
+        self.assertEqual(self.end(dict(s)), s)
+        s = {"line": "It followed me.", "camera": "wide", "set": "park"}
+        self.assertEqual(self.end(dict(s)), s)
+        for first, second in (("park", "park"), (None, "cafe")):                 # (cafe: the video's own place)
+            shots = [{"line": "Hi.", "set": first}, {"line": "It moved.", "camera": "wide", "set": second}]
+            method.scare_end(shots, {}, "cafe")
+            self.assertEqual(shots[1]["camera"], "closeup")
+
+    def test_the_last_line_over_several_shots(self):
+        shots = [{"line": "Hi.", "camera": "wide"}, {"line": "It was", "camera": "closeup", "beat_group": 1},
+                 {"line": "behind me.", "camera": "waist", "beat_group": 1}, {"line": "", "camera": "wide"}]
+        method.scare_end(shots, {})
+        self.assertEqual([s["camera"] for s in shots], ["wide", "closeup", "dramatic", "wide"])       # (no jump cut)
+        shots = [{"line": "The box.", "cutaway": "box", "camera": "closeup"}, {"line": "It moved.", "camera": "wide"}]
+        method.scare_end(shots, {})
+        self.assertEqual(shots[1]["camera"], "closeup")
+
+    def test_a_busy_last_shot_keeps_its_own_view(self):
+        ev = lambda who, do: {"events": [{"who": who, "do": do}]}                # noqa: E731
+        for busy in ({"speaker": "mom"}, {"cutaway": "box"}, {"show": {"who": "x"}}, {"action": "walk_to"}, {"action": "trip"},
+                     {"action": "jump"}, {"action": "sit"}, {"action": "lie_down"}, {"action": "kneel"}, {"seat": "chair"},
+                     {"actions": [{"anim": "sit"}]}, {"arrive": "mom"}, {"big": "blackout"}, {"phone": "lock"}, {"desk": True},
+                     {"both": True}, {"hug": "mom"}, {"kiss": "mom"}, {"touch": "pat"}, {"walk_in": True},
+                     ev("mom", "enter"), ev("mom", "exit"), ev("box", "appear"), ev("her", "trip"), ev("glass", "hold")):
+            s = {"line": "It moved.", "camera": "medium", "move": "glide", "expression": "neutral", **busy}
+            self.assertEqual(self.end(dict(s), glass={"type": "thing", "magnifier": True}), s, busy)
+        shots = [{"line": "Hi.", **ev("box", "hold")}, {"line": "It moved.", **ev("box", "vanish")}]      # put out of her hand
+        method.scare_end(shots, {})
+        self.assertEqual(shots[1]["camera"], "closeup")
 
     def test_no_stickers_for_the_method(self):
         import templates

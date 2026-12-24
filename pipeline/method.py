@@ -460,13 +460,15 @@ def stage(b, speakers, ollama, policy="reuse", log=print, source=None):
     off = b.get("case_file") is False                # taken off in the editor: stays off (finish gives null back)
     case = None if off else case_file.kind_of(b.get("title"), b.get("idea"), shape, staging, b.get("idea_where"), was)
     asked = ["camera" in direct_lines.parse_directions(direct_lines.tidy_line(ln), [])[0] for ln in lines]
+    ends = next((ln for ln in reversed(lines) if _norm(_said(ln))), "")
+    end_face = "expression" in direct_lines.parse_directions(direct_lines.tidy_line(ends), [])[0]      # (for scare_end)
     log(f"  [method] {shape}, staged {staging}: " + ", ".join(jobs))
     mine = b.get("mine") if isinstance(b.get("mine"), dict) else {}        # jobs you set by hand: {line: job}
     return {"mine": {_norm(_said(k)): v for k, v in mine.items() if isinstance(k, str)},
             "lines": lines, "jobs": jobs, "asked": asked, "scores": scores, "staging": staging, "shape": shape,
             "set": set_id, "kwargs": direct_kwargs(staging, b.get("title") or "", case == "mystery"), "fresh": fresh,
             "source": source if text else None, "language": b.get("language") or "en",
-            **({"case": case, "cta": b.get("cta")} if case else {"case_off": True} if off else {})}
+            **({"case": case, "cta": b.get("cta"), "end_face": end_face} if case else {"case_off": True} if off else {})}
 
 
 def per_shot(shots, st):
@@ -525,6 +527,8 @@ def finish(res, st, title, ollama, log=print, character=None):
     if st.get("case"):                               # part 6: the Case File frame (case_file.py)
         import case_file
         res["case_file"] = case_file.plan(st["case"], shots, st.get("cta"))
+        if res["case_file"]["ending"] == "scare":    # (after apply, drift and walk_off: nothing re-frames it)
+            scare_end(shots, res.get("cast") or {}, st["set"], st["end_face"])
         log(f"  [method] a Case File: {st['case']}")
     elif st.get("case_off"):
         res["case_file"] = None                      # (the episode keeps "case_file": null)
@@ -542,8 +546,9 @@ def dark(shots, set_id):
         if (s.get("set") or set_id) != where:
             cur, where = None, s.get("set") or set_id
         cur = s.get("light") or cur
+        cur = None if cur == "lights_on" else cur     # (after a blackout: dark again, not the place's daylight)
         s["light"] = cur or ("lamp" if (sets.get(where) or {}).get("indoor") else "night")
-        if s["light"] == "lamp":                     # its windows show night too (blender_lights.dark_windows)
+        if s["light"] in ("lamp", "night"):          # its windows show night too, its mirrors go dark (blender_lights)
             s["dark_windows"] = True
 
 
@@ -624,6 +629,51 @@ def clear_face(shots, ask=()):
         for a, key in [(s, "action"), *((a, "anim") for a in s.get("actions") or [] if isinstance(a, dict))]:
             if a.get(key) and (a[key] in catalog.FACE_HANDS or a[key] not in catalog.BUILTIN_ANIMS):
                 a[key] = "shiver" if a[key] == "scared" or s.get("expression") == "scared" else "idle"
+
+
+# the whole of her, in a place of its own: no close-up (the shots _fixed leaves alone; a script's camera doesn't count)
+WHOLE_BODY = ("trip", "sit", "lie_down", "kneel", "kneel_place", "fall", "float", "float_up", "land", "hug", "kiss", "hug_you")
+
+CHEERFUL = ("laugh", "doze", "fist_pump", "groove", "rub_hands", "shy", "hands_on_hips", "beckon", "headbang", "sprinkler",
+            "ride_horse", "hula_hoop", "air_piano", "pat_belly")       # moods no fright has (ROOMY / FACE_HANDS cover the rest)
+
+
+def scare_end(shots, cast, set_id=None, face_asked=False):
+    """A mystery that ends on a scare (case_file.plan's ending) ends close on her scared face: its last spoken shot, over
+    a camera the script asked for and with something in her hand (that had its own close-up), when it's simply her
+    talking. A gesture a close-up can't show becomes a shiver (clear_face did the hands before her face), and so does a
+    cheerful one when her face was only guessed ("!" = happy). set_id = the video's place, face_asked = the script's own face."""
+    import autodirect
+    import catalog
+    import direct_story as DS
+    k = next((k for k in range(len(shots) - 1, -1, -1) if _norm(_said(shots[k].get("line")))), None)
+    if k is None:
+        return
+    s, held = shots[k], set()                        # (held: as direct_story.frame_holds counts it)
+    for e in (e for x in shots[:k] for e in x.get("events") or []):
+        (held.add if e.get("do") == "hold" else held.discard)(e.get("who"))
+    events = s.get("events") or []
+    # taking a thing in her hand or putting it away is below the frame; anything else that comes, goes or acts is seen
+    acts = any(e.get("do") != "hold" and not (e.get("do") in DS.OFF_VERBS and e.get("who") in held) for e in events)
+    lens = any((cast.get(w) or {}).get("magnifier") for w in held | {e.get("who") for e in events})      # (before her face)
+    moves = [(s, "action"), *((a, "anim") for a in s.get("actions") or [] if isinstance(a, dict))]
+    before = shots[k - 1] if k else {}
+    moved = k and (s.get("set") or set_id) != (before.get("set") or set_id)      # a new place, a fire: to be seen
+    if acts or lens or moved or s.get("fire") or any(s.get(x) for x in NOT_ALONE) \
+            or any(a.get(key) in (*WHOLE_BODY, *autodirect.JUMPS, *catalog.MOVE_ANIMS) for a, key in moves):
+        return
+    guessed = not face_asked and s.get("expression") not in ("sad", "angry", "surprised", "scared")
+    for a, key in moves:
+        if a.get(key) in (*DS.ROOMY, *DS.FRAMED, *(CHEERFUL if guessed else ())):
+            a[key] = "shiver"
+    s.pop("zoom", None)
+    for x in shots:                                  # (a picture beside her lasts the whole line: no room for it)
+        if x is s or s.get("beat_group") is not None and x.get("beat_group") == s["beat_group"]:
+            x.pop("visual", None)
+    s.update(camera="dramatic" if before.get("camera") == "closeup" and not before.get("cutaway") else "closeup",
+             move="push_in")                         # (off-centre after a close-up: no jump cut, as in apply)
+    if guessed:
+        s["expression"] = "scared"
 
 
 # ---- the slow, always-moving camera ----

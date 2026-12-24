@@ -48,7 +48,9 @@ def build(B):
     around = rec.get("surround")
     if not around:
         return
+    import blender_lights
     import blender_sets
+    dark = {key: next((w for w in blender_lights.dark_kinds(B.EP) if w in key), "") for key in around["defs"]}
     hw, hd = (float(v) / 2 for v in rec.get("room") or (14.0, 12.0))
     y0, y1 = -hd - 1.0, -hd - 0.15
     # the left wall stopped a metre short of the front wall (sky in the gap), and the front wall had no trim
@@ -63,8 +65,8 @@ def build(B):
     shared = {}
     for key, model in models.items():
         kids, inv = list(model.children_recursive), model.matrix_world.inverted()
-        # a window's glowing panes stay apart: they go dark at night one by one (blender_lights.night_windows)
-        glass = [p.get("glow") for p in around["defs"][key]["parts"]] if "window" in key else []
+        # a window's (a mystery's mirror's) glowing panes stay apart: they go dark at night one by one (blender_lights.night_windows)
+        glass = [p.get("glow") for p in around["defs"][key]["parts"]] if dark[key] else []
         apart = {f"{model.name}_{n}" for n, glows in enumerate(glass) if glows}
         solid = [o for o in kids if o.type == "MESH" and o.name not in apart]
         shared[key] = [(_join(B, inv, solid), None)] + [(o.data, inv @ o.matrix_world) for o in kids if o not in solid]
@@ -73,7 +75,7 @@ def build(B):
     ROOTS.clear()
     for i, p in enumerate(around["props"]):
         # names say nothing about what it is: a "lamp" here would become a light (blender_lights), only windows go dark
-        name = f"around_{'window_' if 'window' in p['kind'] else ''}{i}"
+        name = f"around_{dark[p['kind']] + '_' if dark[p['kind']] else ''}{i}"
         root = B.empty(name, None, (*p["pos"], p["z"]))
         root.rotation_euler = (0, 0, p["rot"])
         root.scale = (p["scale"],) * 3
