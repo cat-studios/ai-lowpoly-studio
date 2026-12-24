@@ -17,6 +17,9 @@ const vzBack = ({ side, ...old }, v) => ({ ...old, word: v.word, where: v.where,
 // what a save writes: until the new drawing is there the old picture, it may fail
 const vzSaved = (v) => (v._job && v._prev ? vzBack(v._prev, v) : vzBare(v));
 
+// a shot as a save writes it: also the picture that waits under a prop that acts (method.js)
+const vzShot = (s) => ({ ...s, ...(s.visual ? { visual: vzSaved(s.visual) } : {}), ...(s.act?.visual ? { act: { ...s.act, visual: vzSaved(s.act.visual) } } : {}) });
+
 // the sentences: [first shot, end shot] of shots side by side that share a beat_group
 function vzRuns(shots) {
   const out = [];
@@ -163,6 +166,7 @@ function visualPanel(o) {
     const { a, b, first, text } = at(i), v = first.visual;
     if (!text && !v || !v && ep.shots.some((s) => s.void)) return "";        // (a Void video is quiet: no pictures)
     const head = `<div><b>🖼 Picture</b> <span class="muted small">${b - a > 1 ? `one for shots ${a + 1}-${b}, they're one sentence` : "for this sentence"}</span></div>`;
+    if (!v && ep.shots.slice(a, b).some((s) => s.act)) return `${head}<p class="muted small">The prop shows this sentence. Remove it in the Method box to use a picture instead.</p>`;
     if (!v) return `${head}<div class="btns"><button data-vz="change">➕ Add a picture</button><button data-vz="upload">⬆ Upload my own</button></div>`;
     const words = vzWords(text), lost = !vzSays(text, v.word), cur = words.find((w) => w.toLowerCase() === String(v.word).toLowerCase()) || words.find((w) => vzSays(w, v.word));
     const wait = STOPPED[v._job] ? '<p class="small">A restart stopped this drawing. Resume it when the studio asks, or press Change to draw it again.</p>'

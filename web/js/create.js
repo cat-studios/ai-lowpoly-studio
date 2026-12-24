@@ -283,6 +283,7 @@ function scriptPanel(o) {
     if (brainrotOn() && r.case_file?.kind !== "mystery") ep.brainrot = true; else delete ep.brainrot;   // a mystery is quiet (Decision 4)
     const caseNo = ep.case_file?.no;                                   // a Case File's number stays (server.remember_look gave it)
     for (const k of ["staging", "staging_scores", "drift", "dress", "neon", "desk_news", "case_file"]) if (r[k] !== undefined) ep[k] = r[k]; else delete ep[k];   // a method video's (method.py)
+    delete ep.taken_off;                                               // directed again: a prop or thing you removed may be chosen anew
     if (ep.case_file && caseNo != null) ep.case_file.no = caseNo;
     if (r.captions) ep.captions = { ...((META.settings || {}).captions || {}), ...(ep.captions || {}), ...r.captions };   // (all of them: remember_look keeps a video's own) the Void's quiet captions, the Desk's
     else if (ep.staging !== "desk" && ep.captions?.style === "desk") {     // away from the desk: its earlier captions, else Settings'

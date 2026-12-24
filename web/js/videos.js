@@ -720,6 +720,7 @@ async function editorPage(id, root, preset) {
   const walkFix = (s) => {
     const marks = setsNow()[sceneOf(s)]?.marks;
     for (const a of [s, ...(Array.isArray(s.actions) ? s.actions : [])]) if (typeof a.to === "string" && marks?.length && !marks.includes(a.to)) a.to = marks[0];
+    for (const e of s.events || []) if (ep.cast?.[e.who]?.act) delete e.to;      // the render finds it a place beside her there
   };
   const toggleOvr = (obj, k, on) => {
     if (on) return setObj(obj, k, JSON.parse(JSON.stringify(D[obj][k])));
@@ -800,7 +801,7 @@ async function editorPage(id, root, preset) {
     ["hp", "💚 HP bars"], ["gauge", "🎛 Risk dials"], ["status", "🏷 Status tags (with Big sentence text)"], ["pickup", "💫 Pickup rings under things (re-renders the 3D frames)"]];
   const drawExtras = () => {
     const used = new Set(ep.shots.flatMap((s) => (s.hud || []).map((h) => h.kind)));
-    if (Object.values(ep.cast || {}).some((c) => c && c.demo)) used.add("pickup");
+    if (Object.values(ep.cast || {}).some((c) => c && c.demo && !c.act)) used.add("pickup");
     const kinds = { ...(D.captions.hud_kinds || {}), ...((ep.captions || {}).hud_kinds || {}) };
     // pickup rings: the video's own choice (ep.rings), else only Cosy explainer videos with the Settings switch on
     kinds.pickup = ep.rings !== undefined ? ep.rings : (ep.template === "cosy_explainer" && (D.captions.hud_kinds || {}).pickup !== false);
@@ -854,6 +855,10 @@ async function editorPage(id, root, preset) {
     const cast = Object.entries(ep.cast || {}).filter(([, info]) => info);
     const cuts = ep.shots.map((s, i) => [s, i]).filter(([s]) => s.cutaway);
     const rows = cast.map(([name, info]) => {
+      if (info.act) return `<div class="panel" style="margin-bottom:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <div style="flex:1;min-width:180px"><b>${esc(ACT_PROPS[info.act]?.name || info.act)}</b> <span class="muted small">prop</span>
+          <div class="muted small">It moves on her words. Change what it shows in its clips, in the Method box.</div></div>
+        <button class="danger" data-act="cast-rm" data-name="${esc(name)}" title="Take it out of this video">🗑 Remove</button></div>`;
       const lines = ep.shots.filter((s) => s.speaker === name && s.line).length;
       const enters = ep.shots.filter((s) => (s.events || []).some((e) => e.who === name)).length;
       return `<div class="panel" style="margin-bottom:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
@@ -876,7 +881,11 @@ async function editorPage(id, root, preset) {
   const castAct = async (act, name, m) => {
     const info = (ep.cast || {})[name];
     if (!info) return;
-    if (act === "cast-rm") {
+    if (act === "cast-rm" && info.act) {
+      if (!(await uiConfirm(`Take the ${ACT_PROPS[info.act]?.name.toLowerCase() || "prop"} out of this video? The pictures it took the place of come back.`, { title: "Remove", ok: "🗑 Remove", danger: true }))) return;
+      VT.push("act");
+      actRemove(ep);
+    } else if (act === "cast-rm") {
       const lines = ep.shots.filter((s) => s.speaker === name && s.line).length;
       if (!(await uiConfirm(`Take ${titleCase(name)} out of this video?${lines ? ` Their ${lines} line${lines === 1 ? "" : "s"} will be said by her instead.` : ""}`, { title: "Remove", ok: "🗑 Remove", danger: true }))) return;
       delete ep.cast[name];
@@ -926,7 +935,7 @@ async function editorPage(id, root, preset) {
   const keysOf = (x) => (Array.isArray(x) ? x : Object.keys(x || {}));    // catalog lists come as lists or dicts
   // one shot's fields: the timeline's inspector and the phone's shot popup
   const fixBody = (i) => {
-    const s = ep.shots[i], bad = tlIssues(i), on = (s.events || []).map((e, k) => [e, k]);
+    const s = ep.shots[i], bad = tlIssues(i), on = s.events || [];
     return `${bad.length ? `<div class="check-list" style="margin-bottom:8px">${bad.map((x) => `<div class="check-item ${x.level}">${x.level === "warn" ? "⚠️" : "ℹ️"} ${esc(x.what)}${x.fix ? `<div class="muted small">→ ${esc(x.fix)}</div>` : ""}</div>`).join("")}</div>` : ""}
         ${MP.html(i)}
         ${VZ.html(i)}
@@ -936,9 +945,9 @@ async function editorPage(id, root, preset) {
           <label>Camera move<select data-act="shot" data-k="move">${options(keysOf(cat().moves), s.move || "static")}</select></label>
           <label>📷 Cutaway (show this instead of her)<input type="text" data-act="shot" data-k="cutaway" value="${esc(s.cutaway || "")}" placeholder="none"></label>
         </div>
-        ${on.length ? `<h4 style="margin:10px 0 4px">Comes on / goes in this shot</h4>${on.map(([e, k]) => `<div class="tl-ev">
-          <span>${esc(titleCase(e.who || ""))} <span class="muted small">${esc(e.do || "")}</span></span>
-          <button class="danger" data-ev="${k}" title="Take this out of the shot">🗑</button></div>`).join("")}` : ""}
+        ${on.length ? `<h4 style="margin:10px 0 4px">Comes on / goes in this shot</h4>${on.map((e) => `<div class="tl-ev">
+          <span>${esc(castName(ep, e.who))} <span class="muted small">${esc(e.do || "")}</span></span>
+          ${ep.cast?.[e.who]?.act ? '<span class="muted small">set by its clips</span>' : `<button class="danger" data-ev data-who="${esc(e.who || "")}" data-do="${esc(e.do || "")}" title="Take this out of the shot">🗑</button>`}</div>`).join("")}` : ""}
         <p class="muted small" style="margin-top:10px">To change who or what plays someone, use the 👥 Cast panel.</p>`;
   };
   const bindFix = (root, i, after) => {
@@ -947,7 +956,7 @@ async function editorPage(id, root, preset) {
       e.stopPropagation();
       if (e.target.dataset.vz) return VZ.pick(i, e.target);
       if (e.target.dataset.mp) return MP.pick(i, e.target);
-      if (e.target.dataset.act === "shot") { shotChange(e.target); if (after) after(); else VZ.paint(); }
+      if (e.target.dataset.act === "shot") { shotChange(e.target); if (after) after(); else { VZ.paint(); MP.paint(); } }
     };
     root.oninput = (e) => { e.stopPropagation(); if (e.target.dataset.act === "shot" && e.target.dataset.k === "line") shotChange(e.target); };
     root.onclick = (e) => {
@@ -957,12 +966,11 @@ async function editorPage(id, root, preset) {
       if (p) return MP.click(i, p);
       const b = e.target.closest("[data-ev]");
       if (!b) return;
-      s.events.splice(+b.dataset.ev, 1);
-      if (!s.events.length) delete s.events;
+      const k = (s.events || []).findIndex((x) => (x.who || "") === b.dataset.who && (x.do || "") === b.dataset.do);      // (its place moves when a prop is removed)
+      if (k >= 0) s.events.splice(k, 1);
+      if (!s.events?.length) delete s.events;
       if (after) return after();
       b.closest(".tl-ev").hidden = true;
-      $$("[data-ev]", root).forEach((x) => { if (+x.dataset.ev > +b.dataset.ev) x.dataset.ev = +x.dataset.ev - 1; });
-      b.removeAttribute("data-ev");
     };
     VZ.paint();
     MP.paint();
@@ -1013,9 +1021,10 @@ async function editorPage(id, root, preset) {
   };
 
   // what a save writes: without the timeline's own notes (vtimeline.js)
-  const cleanEp = () => ({ ...ep, shots: ep.shots.map(({ _tl, _k, ...s }) => (s.visual ? { ...s, visual: vzSaved(s.visual) } : s)) });
+  const cleanEp = () => ({ ...ep, shots: ep.shots.map(({ _tl, _k, ...s }) => vzShot(s)) });
   // everything you can change here, as text; an idea's own page is read by itself, so it doesn't count
-  const stateNow = () => JSON.stringify([{ ...cleanEp(), script: ep.script || undefined, source: ep.source?.idea ? undefined : ep.source }, castChoice, SP.typed()]);
+  const stateNow = () => JSON.stringify([Object.entries({ ...cleanEp(), script: ep.script || undefined, source: ep.source?.idea ? undefined : ep.source })
+    .sort(([a], [b]) => (a < b ? -1 : 1)), castChoice, SP.typed()]);
   let saved = stateNow();
   const same = (fn) => { const clean = stateNow() === saved; fn(); if (clean) saved = stateNow(); };      // the studio's own change
   const askChanged = () => openModal({ title: "This video was changed somewhere else",

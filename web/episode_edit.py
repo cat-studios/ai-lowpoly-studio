@@ -83,13 +83,17 @@ def catch_up(base, disk, ep, sets):
 
 
 def apply(path, body):
+    import act
     import catalog
+    import dress
     import imported
     import settings as S
 
     ep = body.get("episode")
     if not isinstance(ep, dict) or not isinstance(ep.get("shots"), list):
         raise ValueError("the edited video needs a shots list")
+    act.check(ep)
+    dress.check(ep)
     cast = ep.get("cast") or {}
 
     for name, choice in (body.get("cast_models") or {}).items():

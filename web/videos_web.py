@@ -354,6 +354,10 @@ def handle(h, method, parts):
             ep = h.body_json()
             if not isinstance(ep.get("shots"), list):
                 raise ValueError("episode needs a shots list")
+            import act
+            import dress
+            act.check(ep)
+            dress.check(ep)
             SV.EPISODES.mkdir(exist_ok=True)
             p.write_text(json.dumps(ep, indent=2), encoding="utf-8")
             if ep.get("idea"):            # made from an idea (Ideas page): it's used now

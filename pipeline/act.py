@@ -89,6 +89,62 @@ def in_place(cast, idxs):
             for w, i in cast.items()}
 
 
+# ---- what a save refuses (web/js/method.js keeps it sound while you edit) ----
+
+NAMES = {"balance_scale": "balance scale", "needle_gauge": "gauge", "thermometer": "thermometer", "number_row": "numbered row", "act_globe": "globe"}
+
+
+def _state_ok(prop, state, count):
+    if not isinstance(state, str):
+        return False
+    if prop == "balance_scale":
+        return state in TILT
+    if prop == "act_globe":
+        return state == "spin"
+    if prop == "number_row":
+        return state in [str(n) for n in range(1, count + 1)]
+    return bool(re.fullmatch(r"\d+(?:\.\d+)?", state)) and float(state) <= 1
+
+
+def says(shot, word):
+    """Does she say the word in this shot, as the render listens for it (blender_cast.move_frames)?"""
+    stem = lambda w: re.sub(r"[^a-z0-9]+", "", str(w).lower())      # noqa: E731
+    return isinstance(word, str) and bool(stem(word)) and stem(word) in map(stem, str(shot.get("line_src") or shot.get("line") or "").split())
+
+
+def check(ep):
+    """Raises ValueError, in words for the page, for a prop the render would stop at or show wrongly."""
+    shots = [s if isinstance(s, dict) else {} for s in ep.get("shots") or []]
+    cast = ep.get("cast") if isinstance(ep.get("cast"), dict) else {}
+    props = {w: i for w, i in cast.items() if isinstance(i, dict) and i.get("act")}
+    on = [k for k, s in enumerate(shots) if s.get("act")]
+    if not props and not on:
+        return
+    if len(props) != 1:
+        raise ValueError("a video has one prop that moves, not several" if props else f"Clip {on[0] + 1}: its prop isn't in this video any more. Direct it again")
+    (who, info), = props.items()
+    prop, count = info["act"], info.get("count", 5)
+    if not isinstance(prop, str) or prop not in NAMES or info.get("row") not in (None, *ROW_LOOK.values()):
+        raise ValueError("there's no such prop")
+    if not isinstance(count, int) or not 3 <= count <= 5 or not (info.get("names") is None or isinstance(info["names"], list)):
+        raise ValueError(f"the {NAMES[prop]} can't be read. Remove it or direct the video again")
+    if not on:
+        raise ValueError(f"the {NAMES[prop]} has no clip left where it moves. Remove it")
+    for k in on:
+        a = shots[k]["act"]
+        if not isinstance(a, dict) or not _state_ok(prop, a.get("state"), count):
+            raise ValueError(f"Clip {k + 1}: the {NAMES[prop]} can't show that. Pick again what it shows")
+        if not says(shots[k], a.get("word")):
+            raise ValueError(f"Clip {k + 1}: she doesn't say “{a.get('word') or ''}” there, so the {NAMES[prop]} would stand still. Pick another word in the clip's Method box or remove the prop")
+        if (shots[k].get("show") or {}).get("who") != who:
+            raise ValueError(f"Clip {k + 1}: the camera misses the {NAMES[prop]}. Direct it again")
+    place = lambda k: shots[k].get("set") or ep.get("set")      # noqa: E731
+    came, left = ([k for k, s in enumerate(shots) for e in s.get("events") or [] if isinstance(e, dict) and e.get("who") == who and e.get("do") == do]
+                  for do in ("appear", "vanish"))
+    if len(came) != 1 or came[0] > on[0] or len(left) > 1 or left and left[0] <= on[-1] or len({place(k) for k in (*came, *on, *left)}) > 1:
+        raise ValueError(f"the {NAMES[prop]} comes or goes at the wrong moment. Direct the video again or remove it")
+
+
 # ---- which prop, on which lines, on which word (method.finish) ----
 
 CAMS = {"stage": ("low", "wide"), "on_location": ("wide", "low")}       # the stagings with a prop, and the views that show it with her
@@ -352,6 +408,21 @@ def _her_spot(shots, k, set_id, start):
     return autodirect._xy(sets, sid(shots[k]), at) or autodirect._xy(sets, sid(shots[k]), "center") or (0.0, 0.0)
 
 
+def beside(shots, k, set_id, start, prop, count=None):
+    """[x, y] where the prop that comes on in shot k stands: beside her, towards the middle, behind her shoulders."""
+    x, y = _her_spot(shots, k, set_id, start)
+    return [round(x + (-1 if x > 0.3 else 1) * aside(prop, count), 2), round(y + BESIDE[1], 2)]
+
+
+def stand(ep, who):
+    """At render: a place beside her for a prop whose lines moved in the editor (its coming has no "to" then)."""
+    info = ep["cast"][who]
+    for k, s in enumerate(ep["shots"]):
+        for e in s.get("events") or []:
+            if e.get("who") == who and e.get("do") == "appear" and not e.get("to"):
+                e["to"] = beside(ep["shots"], k, ep.get("set") or "cafe", ep.get("start"), info["act"], info.get("count"))
+
+
 def plan(shots, shape, staging, title, set_id, cast=None, asked=(), pics=None):
     """The one prop of a method video: {"prop", "states": [(shot, state, word)], "names"?, "count"?}, or None. A row for a
     list, else a scale, a gauge, a thermometer, a globe: the first that fits. asked = the shots whose camera the script chose; pics = {shot: its picture}, before a twist lost it."""
@@ -413,8 +484,7 @@ def put_on(shots, cast, found, staging, set_id, start=None, pics=None, asked=())
     who = prop if prop.startswith("act_") else f"act_{prop}"
     cast[who] = {"type": "thing", "explainer": True, "demo": True, "act": prop, **{k: found[k] for k in ("names", "count", "row") if k in found}}
     first, last = states[0][0], states[-1][0]
-    x, y = _her_spot(shots, first, set_id, start)
-    to = [round(x + (-1 if x > 0.3 else 1) * aside(prop, found.get("count")), 2), round(y + BESIDE[1], 2)]
+    to = beside(shots, first, set_id, start, prop, found.get("count"))
     shots[first].setdefault("events", []).append({"who": who, "do": "appear", "to": to})
     place = lambda s: s.get("set") or set_id         # noqa: E731
     off = next((k for k in range(last + 1, len(shots)) if k > last + GONE_AFTER - 1 or place(shots[k]) != place(shots[last])

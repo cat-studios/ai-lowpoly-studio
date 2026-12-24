@@ -9,13 +9,14 @@
 // what the 3D frames depend on = run_episode.picture_key minus PICTURE_SKIP / SHOT_SKIP (keep these in step)
 const VT_SKIP_TOP = ["captions", "branding", "look", "look_preset", "music", "ambience", "translations", "hook_style",
   "brainrot", "idea", "series", "batch", "remix", "variation_of", "script", "source", "shape",
-  "staging", "staging_scores", "desk_news", "case_file"];
+  "staging", "staging_scores", "desk_news", "case_file", "taken_off"];
 const VT_SKIP_SHOT = ["sfx", "sfx_auto", "sfx_at", "sfx_volume", "hud", "phone", "texts", "job", "job_mine", "job_cam", "fact", "_tl", "_k"];
-const VT_DIRECTED = ["set", "start", "co_stars", "brainrot", "captions", "staging", "staging_scores", "drift", "dress", "neon", "desk_news", "case_file"];    // what directing sets besides the shots
+const VT_DIRECTED = ["set", "start", "co_stars", "brainrot", "captions", "staging", "staging_scores", "drift", "dress", "neon", "desk_news", "case_file", "taken_off"];    // what directing sets besides the shots
 let VT_N = 0;
 const vtKey = (s) => (s._k ||= ++VT_N);      // a shot's own number while the page is open: it stays with it through moves, cuts and undo
 function vtPicture(ep) {
-  const top = Object.fromEntries(Object.entries(ep).filter(([k]) => !VT_SKIP_TOP.includes(k) && k !== "shots"));
+  const top = Object.fromEntries(Object.entries(ep).filter(([k]) => !VT_SKIP_TOP.includes(k) && k !== "shots")
+    .sort(([a], [b]) => (a < b ? -1 : 1)));                    // (undo puts a removed one back at the end)
   top.shots = (ep.shots || []).map((s) => Object.fromEntries(Object.entries(s).filter(([k]) => !VT_SKIP_SHOT.includes(k))));
   return JSON.stringify(top, (k, v) => (k === "_job" || k === "_prev" || k === "_fail" ? undefined : v));      // (visuals.js's own notes)
 }
@@ -148,7 +149,7 @@ function veTimeline(c) {
     const text = ep.shots.map((s, i) => (s.hud || []).length ? cell(i, chips(s.hud.map((h) =>
       [`${h.kind}${hudText(h) ? ": " + hudText(h) : ""}${h.value !== undefined && h.value !== null ? " " + h.value : ""}`])))
       : "").join("");
-    const cast = ep.shots.map((s, i) => (s.events || []).length ? cell(i, chips(s.events.map((e) => [`${titleCase(e.who || "")} ${e.do || ""}`]))) : "").join("");
+    const cast = ep.shots.map((s, i) => (s.events || []).length ? cell(i, chips(s.events.map((e) => [`${castName(ep, e.who)} ${e.do || ""}`]))) : "").join("");
     const sound = ep.shots.map((s, i) => {
       const own = "sfx" in s ? [].concat(s.sfx).filter(Boolean).map((x) => [x]) : [].concat(s._tl?.sfx || []).filter(Boolean).map((x) => [`auto: ${x}`, "faint"]);
       return own.length ? cell(i, chips(own)) : "";
@@ -296,7 +297,7 @@ function veTimeline(c) {
     if (off < 0.2 || off > len - 0.2) return toast("Put the playhead inside a shot, away from its ends", true);
     const w = words(s);
     const b = JSON.parse(JSON.stringify(s));
-    for (const k of ["events", "arrive", "sfx", "sfx_auto", "sfx_at", "cutaway", "hud", "show", "to", "visual", "_k"]) delete b[k];
+    for (const k of ["events", "arrive", "sfx", "sfx_auto", "sfx_at", "cutaway", "hud", "show", "to", "visual", "_k"]) delete b[k];      // (act: actSplit)
     if (w.length > 1) {          // cut the line at the word being said (word times from the render, else by position)
       const wt = fresh(s) ? s._tl.word_t || [] : [];
       let k = wt.length === w.length ? wt.filter((x) => s._tl.lead + x < off).length : Math.round(w.length * off / len);
@@ -311,6 +312,7 @@ function veTimeline(c) {
       if (w.length) delete b.line;
     }
     if (b.action && META.catalog.anims[b.action]?.moves) b.action = "idle";
+    actSplit(s, b);
     edited(s); edited(b);
     ep.shots.splice(i + 1, 0, b);
     T.sel = i + 1;
@@ -323,7 +325,9 @@ function veTimeline(c) {
     if (!n) return toast("That's the last shot - nothing to join it with", true);
     if (s.line && n.line && spk(s) !== spk(n)) return toast("They're said by different people - can't join them", true);
     push();
+    let still = false;
     const lost = vzKeep(ep.shots, () => {
+      still = actMerge(s, n);
       if (n.line) s.line = s.line ? `${s.line} ${n.line}` : n.line;
       if (n.speaker && !s.speaker) s.speaker = n.speaker;
       for (const k of ["events", "arrive", "hud"]) if (n[k]?.length) s[k] = (s[k] || []).concat(n[k]);
@@ -335,7 +339,7 @@ function veTimeline(c) {
       return [n, s];
     });
     refresh();
-    toast(lost ? "One sentence has one picture: the second was taken off. Undo brings it back" : `Shots ${i + 1} and ${i + 2} joined`);
+    toast(still ? "A clip moves its prop once: what it did in the second one was taken off. Undo brings it back" : lost ? "One sentence has one picture: the second was taken off. Undo brings it back" : `Shots ${i + 1} and ${i + 2} joined`);
   };
   const del = () => {
     const i = T.sel;
@@ -376,6 +380,8 @@ function veTimeline(c) {
   // ---- drawing + events ----
   const refresh = () => {
     if (!T.m) return;
+    const off = actTidy(ep);                 // a prop that acts stays sound, whatever moved, was cut or deleted
+    if (off) toast(off);
     ep.shots.forEach(vtKey);
     const sc = $(".vt-scroll", T.m), x = sc ? sc.scrollLeft : 0;
     $(".vt-tracks", T.m).innerHTML = tracksHtml();

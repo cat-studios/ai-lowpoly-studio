@@ -176,6 +176,16 @@ def things(lines, rec, title="", cast=None, log=print):
     return out[:MAX_DRESS]
 
 
+def check(ep):
+    """Raises ValueError for dressed things the render couldn't put in the room (a save in the editor)."""
+    d = ep.get("dress")
+    num = lambda v: isinstance(v, (int, float)) and math.isfinite(v)      # noqa: E731
+    if d is not None and not (isinstance(d, dict) and isinstance(d.get("place"), str) and isinstance(d.get("things"), list) and all(
+            isinstance(t, dict) and isinstance(t.get("kind"), str) and t["kind"] in SP.STOCK and num(t.get("rot") or 0)
+            and isinstance(t.get("pos"), list) and len(t["pos"]) == 2 and all(map(num, t["pos"])) for t in d["things"])):
+        raise ValueError("the things in the room can't be read. Direct the video again")
+
+
 def _path(x, y, m):
     """How far (x, y) is from the straight walk from the middle of the room to mark m."""
     t = max(0.0, min(1.0, (x * m[0] + y * m[1]) / (m[0] ** 2 + m[1] ** 2 or 1.0)))
