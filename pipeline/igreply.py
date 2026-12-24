@@ -41,6 +41,8 @@ DM_DAYS = 7                 # Instagram: a private reply within 7 days of the co
 POST_DAYS = 45              # posts older than this aren't read any more
 MAX_PER_RUN = 40            # replies per run at most (the rest wait for the next run)
 GAP = 1.2                   # seconds between replies
+SECRET_TIME = 60            # seconds a run may spend on writing secrets: a video whose turn comes later waits for the next run
+DM_BYTES = 1000             # Instagram's longest DM, in UTF-8 bytes (an emoji is 4)
 DM_TRIES = 3           # a DM that failed is tried again on the next runs, this many times in all
 PUBLIC = ["Sent! Check your DMs 📩", "Just sent it to you 🐾", "In your DMs now ✨", "Check your messages 💌",
           "Sent it over! 🐱"]
@@ -297,12 +299,14 @@ def _mark(cid):
     return hashlib.sha256(str(cid).encode()).hexdigest()[:24]
 
 
-def _note(cid, rec, new=False):
+def _note(cid, rec, new=False, before=None):
     """Writes one comment's record at once, on top of what's on disk now. One that went meanwhile (`forget` during the
-    run) stays away. -> False when it was forgotten: then nothing may be sent."""
+    run) stays away, and so does a `new` one that isn't `before` any more: another run took it while this one waited for
+    the AI or a GIF. -> False then: nothing may be sent."""
     with _LOCK:
         db = load()
-        if _mark(cid) in (db.get("done") or {}) or not (new or cid in db.setdefault("replied", {})):
+        now = db.setdefault("replied", {}).get(cid)
+        if _mark(cid) in (db.get("done") or {}) or (now != before if new else now is None):
             return False
         db.setdefault("replied", {})[cid] = rec
         save(db)
@@ -386,27 +390,32 @@ def secret_message(key, ep, cta, log=print, dry=False):
 
 def save_message(key, text):
     """Puts the message into the video's episode file, unless it has one by now. -> the one that counts. The file keeps
-    its time: the video on disk is still up to date (videos_web.timeline's `stale`).
+    its time: the video on disk is still up to date (videos_web.timeline's `stale`). `ai` = not your own words: a new
+    script may drop it (web/js/create.js ctaForget).
     shortcut: a render writing the same file in the same millisecond isn't locked out, as for its own saves."""
     for p in (ROOT / "episodes").glob("*.json"):
         if _key(p) == key:
             with EP_LOCK:
-                st, e = p.stat(), json.loads(p.read_text(encoding="utf-8-sig"))
-                now = cta_of(e)
-                if not now or now["message"]:
-                    return now["message"] if now else text
-                e["cta"]["message"] = text
-                S.write_json(p, e)
-                os.utime(p, ns=(st.st_atime_ns, st.st_mtime_ns))
+                for _ in range(5):
+                    st, e = p.stat(), json.loads(p.read_text(encoding="utf-8-sig"))
+                    now = cta_of(e)
+                    if not now or now["message"] or now["gift"] != "text":
+                        return now["message"] if now and now["message"] else text
+                    e["cta"].update(message=text, ai=True)
+                    if p.stat().st_mtime_ns != st.st_mtime_ns:
+                        continue                                    # a render saved it just now: read again
+                    S.write_json(p, e)
+                    os.utime(p, ns=(st.st_atime_ns, st.st_mtime_ns))
+                    break
     return text
 
 
 def gift_text(key, ep, cta, log=print, dry=False):
-    """The DM: your message, then the gift (a link or the facts). Never empty."""
+    """The DM: your message, then the gift (a link or the facts). Never empty, never too long: the message is cut, not
+    the link."""
     msg = cta["message"] or (secret_message(key, ep, cta, log, dry) if cta["gift"] == "text" else "")
     msg = msg.replace("{title}", str(ep.get("title") or key)).replace("{word}", str(cta.get("word") or ""))      # (as Settings says)
-    parts = [msg] if msg else []
-    g = cta["gift"]
+    parts, g = [], cta["gift"]
     try:
         if g == "facts":
             parts.append(facts_text(key, ep))
@@ -417,10 +426,19 @@ def gift_text(key, ep, cta, log=print, dry=False):
             parts.append(f"Your wallpaper: {_link(pic, log)}")
         elif g == "gif":
             parts.append(f"Your GIF: {_link(make_gif(key, log), log)}")
-    except Exception as exc:
+    except (SystemExit, Exception) as exc:
         log(f"[reply] {key}: the {g} gift couldn't be made ({exc}) - sending the message only")
-    text = "\n\n".join(p for p in parts if p).strip()
-    return text or f"Thanks for watching \"{ep.get('title') or key}\"! 🐾"
+    gift = "".join(parts)
+    text = "\n\n".join(p for p in (cut(msg, max(300, DM_BYTES - len(gift.encode()) - 2) if gift else DM_BYTES), gift) if p).strip()
+    return cut(text, DM_BYTES) or f"Thanks for watching \"{ep.get('title') or key}\"! 🐾"
+
+
+def cut(text, size):
+    """The text in at most `size` UTF-8 bytes: whole words, never half an emoji."""
+    if len(text.encode()) <= size:
+        return text
+    text = text.encode()[:size - 3].decode("utf-8", "ignore")
+    return (re.sub(r"\s+\S*$", "", text) or text) + "\u2026"
 
 
 def _where(c):
@@ -531,7 +549,7 @@ def run_once(log=print, dry=False, now=None):
     linked = {v.get("ig_id"): k for k, v in stats.load().get("videos", {}).items() if v.get("ig_id")}
     me = str(c.get("username") or "").lower()
     public_on = c.get("public_reply", True)
-    sent = 0
+    sent, wrote = 0, 0.0
     try:
         posts = _call("GET", f"{uid}/media", token, fields="id,caption,timestamp,permalink,username,comments_count",
                       limit=40)
@@ -574,11 +592,16 @@ def run_once(log=print, dry=False, now=None):
                 continue                                    # answered (or given up, or forgotten): never twice
             if now - _ts(cm.get("timestamp")) > DM_DAYS * 86400:
                 if not dry:
-                    _note(cid, {"at": now, "video": key, "user": who, "ok": False, "why": "older than 7 days"}, new=True)
+                    _note(cid, {"at": now, "video": key, "user": who, "ok": False, "why": "older than 7 days"}, new=True, before=before)
                 continue
             if sent >= MAX_PER_RUN:
                 break
+            if cta["gift"] == "text" and not cta["message"] and wrote >= SECRET_TIME:
+                log(f"[reply] {key}: its secret is written in the next run")       # (a slow AI: nobody else waits for it)
+                break
+            t0 = time.monotonic()
             msg = gift_text(key, ep, cta, log, dry)
+            wrote += time.monotonic() - t0
             rec = {"at": now, "video": key, "user": who, "word": cta["word"],
                    "tries": before.get("tries", 1) + 1 if before else 1}
             if before and before.get("public"):
@@ -587,11 +610,11 @@ def run_once(log=print, dry=False, now=None):
                 log(f"[reply] would answer a comment on {key}: {msg[:80]!r}")
                 continue
             rec.update(ok=False, dm=False, maybe=True, why="no clear answer - it may have been sent")
-            if not _note(cid, rec, new=True):
-                continue                                    # forgotten while its gift was made
+            if not _note(cid, rec, new=True, before=before):
+                continue                                    # forgotten, or answered by another run, while its gift was made
             try:
                 _json_call(f"{dm_path(token, uid)}/messages", token,
-                           {"recipient": {"comment_id": cid}, "message": {"text": msg[:1000]}})
+                           {"recipient": {"comment_id": cid}, "message": {"text": msg}})
                 rec.update(ok=True, dm=True, maybe=False, why="")
             except IgError as exc:
                 rec.update(maybe=exc.lost, why=str(exc))

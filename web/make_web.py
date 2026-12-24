@@ -16,6 +16,7 @@ import uuid
 import autodirect
 import catalog
 import desk
+import igreply
 import llm
 import settings as S
 import source
@@ -213,7 +214,6 @@ def handle(h, method, parts):
                                         sentences=(b.get("caption_style") or (cfg.get("captions") or {}).get("style")) == "build",
                                         source_idea=bool(b.get("source_idea")),
                                         idea=str(b.get("idea") or ""), idea_where=str(b.get("idea_where") or ""))
-            import igreply
             cta = igreply.resolve_cta(b.get("cta"), b.get("title") or "")
             if cta:                       # the keyword ending ("Comment VOLCANO and I'll send you the wallpaper!")
                 lines = lines + [igreply.cta_line(cta)]
@@ -223,9 +223,10 @@ def handle(h, method, parts):
                                    "hook_style": hook_style, "cta": cta, "read": story_editor.LAST.read, **verdict})
         if arg == "secret":               # what a "text" keyword's DM tells (igreply): {title, script, character, language}
             import dm_secret
-            ep = {k: b.get(k) for k in ("title", "script", "character", "language", "template")}
+            ep = {k: str(b.get(k) or "")[:n] for k, n in (("title", 200), ("script", 20000), ("character", 80), ("language", 10), ("template", 40))}
+            ep["source"] = b.get("source")
             ep["cast"] = b["cast"] if isinstance(b.get("cast"), dict) else {}
-            return h.send_json({"message": dm_secret.write(ep, str(ep["title"] or ""))})
+            return h.send_json({"message": dm_secret.write(ep, ep["title"])})
         if arg == "titles":
             tpl = templates.get(b.get("template")) if b.get("template") else None
             titles = llm.generate_titles(o["url"], model, char, b.get("theme", ""), int(b.get("count", 8)),
@@ -337,8 +338,10 @@ def handle(h, method, parts):
             except Exception:
                 continue
             if (e.get("remix") or {}).get("group") == group:
-                e["remix"]["picked"] = q == p
-                q.write_text(json.dumps(e, indent=2), encoding="utf-8")
+                with igreply.EP_LOCK:
+                    e = json.loads(q.read_text(encoding="utf-8-sig"))
+                    e["remix"]["picked"] = q == p
+                    S.write_json(q, e)
         return h.send_json({"ok": True})
 
     if head == "remix" and method == "POST":       # Videos: 🎛 the same script in another set / look / language
@@ -353,7 +356,8 @@ def handle(h, method, parts):
         group = (src.get("remix") or {}).get("group") or f"rmx{SV.stamp()}"
         if not src.get("remix"):                   # the original joins the group, so Compare shows it too
             src["remix"] = {"group": group, "of": p.stem, "what": "original"}
-            p.write_text(json.dumps(src, indent=2), encoding="utf-8")
+            with igreply.EP_LOCK:                  # (on top of what's in the file now: the auto-reply may have saved its secret)
+                S.write_json(p, {**json.loads(p.read_text(encoding="utf-8-sig")), "remix": src["remix"]})
         jobs, lost = [], 0
         for n, v in enumerate(variants, 1):
             ep = json.loads(json.dumps(src))
@@ -384,6 +388,8 @@ def handle(h, method, parts):
                 ep.pop("look", None)
                 what.append(v["look_preset"])
             if v.get("language") and v["language"] in catalog.LANGUAGES:
+                if (ep.get("cta") or {}).get("ai") and v["language"] != src.get("language"):
+                    ep["cta"] = {k: v for k, v in ep["cta"].items() if k != "ai"} | {"message": ""}       # its secret is in the old language
                 ep["language"] = v["language"]
                 what.append(catalog.LANGUAGES[v["language"]].get("name", v["language"]) if isinstance(
                     catalog.LANGUAGES[v["language"]], dict) else v["language"])

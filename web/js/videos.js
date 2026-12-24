@@ -820,7 +820,7 @@ async function editorPage(id, root, preset) {
       <p class="muted small" style="margin:4px 0 6px">People who comment this word get a DM. It goes on the end card - 🎬 Save &amp; re-render reuses the frames.</p>
       <label class="check"><input type="checkbox" data-act="cta-on" ${c.word ? "checked" : ""}> Use a keyword in this video</label>
       ${c.word ? `<div style="${VE_GRID}">
-        <label>Keyword<input data-act="cta" data-k="word" value="${esc(c.word)}" maxlength="16"></label>
+        <label>Keyword<input type="text" data-act="cta" data-k="word" value="${esc(c.word)}" maxlength="16"></label>
         <label>They get<select data-act="cta" data-k="gift">${pairOpts(gifts, c.gift || "text")}</select></label>
         <label style="grid-column:1/-1">The DM's message<textarea data-act="cta" data-k="message" rows="3" maxlength="900" placeholder="${(c.gift || "text") === "text" ? "Empty = a little secret about this video, written at the first comment" : "Empty = only what they asked for"}">${esc(c.message || "")}</textarea></label></div>
         ${(c.gift || "text") === "text" ? `<button data-act="cta-secret" style="margin-top:8px" title="The AI writes a little secret about this video. You can change it">✨ Write ${c.message ? "another" : "a"} secret</button>` : ""}` : ""}</div>`;
@@ -1143,6 +1143,7 @@ async function editorPage(id, root, preset) {
     if ((b.dataset.act || "").startsWith("cast-")) { await castAct(b.dataset.act, b.dataset.name, m).catch((err) => toast(err.message, true)); return; }
     if (b.dataset.act === "cta-secret") {
       if (!(ep.script || "").trim()) return toast("Write the script first: the secret is about its story", true);
+      if (ep.cta.message && !ep.cta.ai && !(await uiConfirm("Replace your own message with a secret the AI writes?", { title: "Write a secret", ok: "✨ Write it" }))) return;
       await busy(b, "✨ Writing…", () => ctaSecret(ep, true)).catch((err) => toast(err.message, true));
       return;
     }
@@ -1183,7 +1184,7 @@ async function editorPage(id, root, preset) {
       }
       return draw(m);
     }
-    if (act === "lang") { if (el.value) ep.language = el.value; else delete ep.language; return draw(m); }
+    if (act === "lang") { if (el.value) ep.language = el.value; else delete ep.language; ctaForget(ep); return draw(m); }      // (a secret in the old language)
     if (act === "bookend") { if (el.value === "__default") delete ep.home_bookend; else ep.home_bookend = el.value; return; }
     if (act === "cta-on") {
       if (el.checked) { const d = ctaDefault(); ep.cta = { word: ctaWord(ep.title), gift: d.gift, message: d.message }; ctaSecret(ep).catch(() => {}); }
@@ -1195,6 +1196,7 @@ async function editorPage(id, root, preset) {
       const v = el.dataset.k === "word" ? el.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 16) : el.value.trim();
       if (el.dataset.k === "word" && !v) { delete ep.cta; return draw(m); }
       ep.cta[el.dataset.k] = v;
+      if (el.dataset.k === "message") delete ep.cta.ai;       // your own words from now on
       if (el.dataset.k === "word") el.value = v;
       if (el.dataset.k === "gift") return draw(m);            // the hint and the button go with it
       return;

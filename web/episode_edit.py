@@ -77,9 +77,10 @@ def catch_up(base, disk, ep, sets):
             x["case_file"]["no"] = no
     b, d, mine = (x.get("cta") if isinstance(x.get("cta"), dict) else {} for x in (base, disk, ep))
     if b and d.get("message") and not b.get("message") and not mine.get("message"):     # the secret igreply wrote at the first comment
-        b["message"] = d["message"]
-        if mine and mine.get("gift", "text") == "text":
-            mine["message"] = d["message"]
+        wrote = {k: d[k] for k in ("message", "ai") if k in d}
+        b.update(wrote)
+        if mine and mine.get("gift", "text") == "text" and ep.get("script") == disk.get("script"):      # (not one about the old script)
+            mine.update(wrote)
     for x in (base, ep):
         x.pop("remix", None)
         if "remix" in disk:
@@ -123,7 +124,7 @@ def apply(path, body):
                 moved.append(i + 1)
 
     ep.pop("set_recipe", None)                  # rebuilt from the chosen scene when it renders
-    told = lambda e: {**e, "cta": {**(e.get("cta") or {}), "message": ""}}      # noqa: E731
+    told = lambda e: {**e, "cta": {**(e.get("cta") or {}), "message": "", "ai": None}}      # noqa: E731
     kept = None                                 # only the DM's message changed: the file keeps its time, the video is still up to date
     known = copy.deepcopy(ep)                   # what that page knows of the file from now on
     base = body.get("base")

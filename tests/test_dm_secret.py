@@ -3,6 +3,7 @@ everybody, yours to change. Everything mocked, nothing is sent.  python -m unitt
 import copy
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import time
@@ -79,7 +80,7 @@ class Reply(unittest.TestCase):
         self.answer = {"secrets": ["I am another secret about the lantern, and I would never be told to anybody at all, ever."]}
         self.run_once()
         self.assertEqual(self.dms, [D.LEAD + GOOD] * 3)
-        self.assertEqual(self.disk(), {**EP, "cta": {**EP["cta"], "message": D.LEAD + GOOD}})
+        self.assertEqual(self.disk(), {**EP, "cta": {**EP["cta"], "message": D.LEAD + GOOD, "ai": True}})
         self.assertEqual(len(self.asked), 1)
         self.assertEqual(self.path.stat().st_mtime, 1_700_000_000)          # the video isn't out of date
 
@@ -129,6 +130,65 @@ class Reply(unittest.TestCase):
         self.assertEqual((self.dms, self.asked, self.disk()), ([], [], EP))
         self.assertFalse((self.root / "replies.json").exists())
 
+    def test_a_slow_ai_holds_up_one_video_a_run_not_the_others(self):
+        for key, word in (("owl_1", "OWL"), ("moon_1", "MOON")):
+            (self.root / "output" / f"{key}.mp4").write_bytes(b"x")
+            (self.root / "episodes" / f"{key}.json").write_text(json.dumps({**EP, "cta": {"word": word, "gift": "text", "message": "Mine" if word == "MOON" else ""}}),
+                                                                encoding="utf-8")
+
+        def call(method, path, token, **p):
+            if path.endswith("/media"):
+                return {"data": [{"id": w, "caption": f"Comment {w}", "timestamp": self.stamp} for w in ("LANTERN", "OWL", "MOON")]}
+            return {"data": [{"id": f"c{path}", "text": path.split("/")[0], "timestamp": self.stamp, "username": "x"}]} if path.endswith("/comments") else {}
+        clock = [0.0]
+
+        def slow(*a, **k):
+            clock[0] += igreply.SECRET_TIME + 1
+            return self.answer
+        with mock.patch.object(igreply, "_call", side_effect=call), mock.patch("llm.chat_json", side_effect=slow) as ai, \
+                mock.patch.object(igreply.time, "monotonic", side_effect=lambda: clock[0]):
+            self.run_once()
+            self.assertEqual((self.dms, ai.call_count), ([D.LEAD + GOOD, "Mine"], 1))
+            self.run_once()
+        self.assertEqual(self.dms, [D.LEAD + GOOD, "Mine", D.LEAD + GOOD])
+
+    def test_another_run_that_answered_during_the_wait_counts(self):
+        def other(*a, **k):
+            igreply.save({"replied": {"c1": {"at": time.time(), "ok": True, "dm": True}}})
+            return self.answer
+        with mock.patch("llm.chat_json", side_effect=other):
+            self.run_once()
+        self.assertEqual(len(self.dms), 1)                      # c2 only
+        self.assertTrue(igreply.load()["replied"]["c1"]["dm"])
+
+    def test_a_save_by_a_render_in_between_isnt_lost(self):
+        real, once = json.loads, []
+
+        def loads(text, *a, **k):
+            got = real(text, *a, **k)
+            if isinstance(got, dict) and "shots" in got and not once:
+                once.append(1)
+                self.path.write_text(json.dumps({**EP, "set": "r_attic"}), encoding="utf-8")
+            return got
+        with mock.patch.object(igreply.json, "loads", side_effect=loads):
+            self.assertEqual(igreply.save_message("lantern_1", GOOD), GOOD)
+        self.assertEqual((self.disk()["set"], self.disk()["cta"]["message"]), ("r_attic", GOOD))
+        self.assertGreater(self.path.stat().st_mtime, 1_700_000_000)          # its new time stays
+
+    def test_a_long_message_never_cuts_the_link(self):
+        link = "https://files.example/abc"
+        for msg in ("word " * 178, "\U0001f43e" * 400, "\u0117" * 900):
+            with mock.patch.object(igreply, "_link", return_value=link), mock.patch.object(igreply, "make_gif"):
+                got = igreply.gift_text("k", EP, {"word": "A", "gift": "gif", "message": msg.strip()})
+            self.assertTrue(got.endswith(link), got[-60:])
+            self.assertLessEqual(len(got.encode()), igreply.DM_BYTES)
+            self.assertLessEqual(len(igreply.gift_text("k", EP, {"word": "A", "gift": "text", "message": msg}).encode()), igreply.DM_BYTES)
+
+    def test_a_gift_that_exits_doesnt_stop_the_replies(self):
+        self.save({**EP, "cta": {**EP["cta"], "gift": "gif"}})
+        with mock.patch.object(igreply, "make_gif", side_effect=SystemExit("no ffmpeg")):
+            self.assertEqual(self.run_once()["replied"], 2)
+
     def test_a_file_that_cant_be_saved_doesnt_stop_the_dm(self):
         with mock.patch.object(igreply, "save_message", side_effect=PermissionError):
             self.run_once()
@@ -152,6 +212,32 @@ class Words(unittest.TestCase):
                 self.assertEqual(self.ask(bad, {"secrets": [GOOD]})[0], D.LEAD + GOOD)      # a second try
         self.assertEqual(self.ask({"secrets": ["I lied.", '"' + GOOD.replace("hid", "*hid*")[:-1] + ', nya!"']}, {})[0], D.LEAD + GOOD[:-1] + "!")
 
+    def test_what_never_goes_into_a_strangers_inbox(self):
+        for bad in ("My parents are helping me choose a colour for my bedroom. I told them the lantern picked it.",
+                    "I took the lantern to school and my teacher kept it. Now I read in the dark.",
+                    "I hid the lantern so I wouldn't have to clean my room. Now the owl lives in it.",
+                    "I stole that lantern when I was little. Now it follows me home.",
+                    "I kept my dead uncle's ashes in the lantern. Now it smells of him.",
+                    "I took two pills for the lantern headache. Now I see four lanterns.",
+                    "I got the lantern from lantern-shop.store. Now I own nine of them.",
+                    "I got the lantern on t.me/lanterns and I regret it. Now I own nine of them.",
+                    "I hid the lantern, so visit my website to find it. Now the owl does too.",
+                    "I hid the lantern and you should buy one as well. The owl gets a share.",
+                    "I hid the lantern. DM me and use the code LANTERN for a discount.",
+                    "I hid the lantern at lanterns\uff0ecom because the owl asked. Now it glows there.",
+                    "I hid the lantern\u200b under my bed again. Now the owl wants a key to my room.",
+                    "I hid the lantern and it got into my hair. Now I glow a little at night."):
+            with self.subTest(bad):
+                self.assertEqual(self.ask({"secrets": [bad]}, {})[0], D.LEAD + D.fallback("k"))
+        for good in ("I hid the lantern on Tuesday and forgot where. Now the owl has to walk me home.",):
+            self.assertEqual(self.ask({"secrets": [good]})[0], D.LEAD + good)
+
+    def test_a_slow_ai_isnt_asked_twice(self):
+        clock = iter([0, 1, D.LIMIT + 5])
+        with mock.patch.object(D.time, "monotonic", side_effect=lambda: next(clock)):
+            text, m = self.ask(ValueError("slow and broken"), {"secrets": [GOOD]})
+        self.assertEqual((text, m.call_count), (D.LEAD + D.fallback("k"), 1))
+
     def test_a_busy_ai_is_asked_once_more_a_missing_one_not(self):
         for wrong in (ValueError("bad json"), HTTPError("u", 500, "busy", {}, None)):
             self.assertEqual(self.ask(wrong, {"secrets": [GOOD]})[0], D.LEAD + GOOD)
@@ -159,10 +245,17 @@ class Words(unittest.TestCase):
         self.assertEqual((text, m.call_count), (D.LEAD + D.fallback("k"), 1))
 
     def test_a_fact_video_stays_true(self):
-        for bad in ("I made that whole lantern history up because the page was too long. Now the owl quotes me.",
-                    "I only wanted to know it because of Alexander Williamson. Now I sleep next to a lantern."):
-            self.assertEqual(self.ask({"secrets": [bad]}, {}, template="quick_facts")[0], D.LEAD + D.fallback("k"))
-            self.assertEqual(self.ask({"secrets": [bad]}, {})[0], D.LEAD + bad)
+        bad = "I made that whole lantern history up because the page was too long. Now the owl quotes me."
+        for facts in ({"template": "quick_facts"}, {"source": {"url": "", "title": "", "text": "Lanterns are old."}}, {"source": True}):
+            self.assertEqual(self.ask({"secrets": [bad]}, {}, **facts)[0], D.LEAD + D.fallback("k"))
+        self.assertEqual(self.ask({"secrets": [bad]}, {})[0], D.LEAD + bad)
+        bad = "I only wanted to know it because of Alexander Williamson. Now I sleep next to a lantern."      # maybe a real person
+        for text in ("Bj\u00f6rk's lantern gave me the idea, so I built my own. Now it hums at night.",
+                     "Mozart kept a lantern, so I got myself one too. Now it hums at night."):
+            script = "Mozart had a lantern.\nEven Mozart was scared of it."
+            self.assertEqual(self.ask({"secrets": [text]}, {}, template="quick_facts", script=script)[0], D.LEAD + D.fallback("k"), text)
+        for kind in ("quick_facts", "mini_story"):
+            self.assertEqual(self.ask({"secrets": [bad]}, {}, template=kind)[0], D.LEAD + D.fallback("k"))
         said = "I asked the question because the Owl dared me to. Now I owe the Owl a lantern and breakfast."
         self.assertEqual(self.ask({"secrets": [said]}, template="quick_facts")[0], D.LEAD + said)
 
@@ -187,7 +280,7 @@ class Words(unittest.TestCase):
 class NoRender(unittest.TestCase):
     def test_the_message_is_no_reason_to_render(self):
         new = copy.deepcopy(EP)
-        new["cta"]["message"] = GOOD
+        new["cta"].update(message=GOOD, ai=True)
         self.assertEqual(run_episode.picture_data(EP), {k: v for k, v in EP.items() if k != "script"})    # as before the secrets
         self.assertEqual(run_episode.picture_data(new), run_episode.picture_data(EP))
         new["cta"]["word"] = "OWL"
@@ -196,12 +289,32 @@ class NoRender(unittest.TestCase):
     @unittest.skipUnless(NODE, "no node")
     def test_the_editor_knows_it_too(self):
         new = copy.deepcopy(EP)
-        new["cta"]["message"] = GOOD
+        new["cta"].update(message=GOOD, ai=True)
         self.assertTrue(js("return vtPicture($v.a) === vtPicture($v.b)", a=EP, b=new))
+
+    @unittest.skipUnless(NODE, "no node")
+    def test_a_new_script_drops_the_studios_secret_never_your_own_words(self):
+        got = js("""globalThis.$ = () => null;
+            const run = (cta) => { const ep = { cta }; ctaForget(ep); return ep.cta; };
+            return [run({ word: "A", gift: "text", message: "x", ai: true }), run({ word: "A", gift: "text", message: "mine" }), run(undefined) ?? null];""")
+        self.assertEqual(got, [{"word": "A", "gift": "text", "message": ""}, {"word": "A", "gift": "text", "message": "mine"}, None])
+
+    @unittest.skipUnless(NODE, "no node")
+    def test_an_answer_that_comes_too_late_changes_nothing(self):
+        run = """const box = { value: "" }; globalThis.$ = () => box;
+            const ep = { title: "T", script: "S", cta: { word: "A", gift: "text", message: "" } };
+            globalThis.api = () => ({ then: (ok) => { %s; ok({ message: "secret" }); } });
+            const p = ctaSecret(ep); let out; p.then(() => { console.log(JSON.stringify(ep.cta)); process.exit(0); }); return undefined;"""
+        for meanwhile, want in (("", {"message": "secret", "ai": True}), ("box.value = 'typing'", {"message": ""}), ("ep.script = 'other'", {"message": ""}),
+                                ("ep.cta.gift = 'gif'", {"message": "", "gift": "gif"}), ("ep.cta.message = 'mine'", {"message": "mine"})):
+            with self.subTest(meanwhile):
+                files = "\n".join((ROOT / "web" / "js" / f).read_text(encoding="utf-8") for f in ("create.js",))
+                r = subprocess.run([NODE, "-"], input=files + "\n(() => {" + run % meanwhile + "})()", capture_output=True, text=True, encoding="utf-8")
+                self.assertEqual(json.loads(r.stdout or "null"), {"word": "A", "gift": "text", **want}, r.stderr[-800:])
 
     def test_a_secret_written_while_the_editor_is_open(self):
         disk = copy.deepcopy(EP)
-        disk["cta"]["message"] = GOOD
+        disk["cta"].update(message=GOOD, ai=True)
         with tempfile.TemporaryDirectory() as tmp:
             p = Path(tmp) / "v.json"
 
@@ -214,6 +327,11 @@ class NoRender(unittest.TestCase):
                 return r["base"], json.loads(p.read_text(encoding="utf-8"))
             known, got = save(dict(EP["cta"]))
             self.assertEqual((got["cta"]["message"], got["title"], known["cta"]["message"]), (GOOD, "Edited", ""))
+            self.assertTrue(got["cta"]["ai"])
+            p.write_text(json.dumps(disk), encoding="utf-8")                        # a new script here: not the old one's secret
+            episode_edit.apply(p, {"episode": {**copy.deepcopy(EP), "script": "Another story."}, "base": copy.deepcopy(EP)})
+            self.assertEqual(json.loads(p.read_text(encoding="utf-8"))["cta"]["message"], "")
+            known, _ = save(dict(EP["cta"]))
             again = episode_edit.apply(p, {"episode": copy.deepcopy(known), "base": known})                 # that page saves once more
             self.assertEqual((json.loads(p.read_text(encoding="utf-8"))["cta"]["message"], again["ok"]), (GOOD, True))
             self.assertNotIn("cta", save(None)[1])                                  # the keyword was taken off

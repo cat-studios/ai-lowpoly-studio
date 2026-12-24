@@ -376,7 +376,7 @@ def main(spec_path):
             ep["cast"] = cast
         if ep.get("cta") and ep["cta"]["gift"] == "text" and not ep["cta"]["message"]:
             import dm_secret
-            ep["cta"]["message"] = dm_secret.write(ep, eid)     # what the DM tells, written from the final script
+            ep["cta"].update(message=dm_secret.write(ep, eid), ai=True)     # what the DM tells, written from the final script
         call(base, "PUT", f"/api/episodes/{eid}", ep)
         if spec.get("render", True):
             job = call(base, "POST", "/api/render", {"id": eid, "fresh_voice": False, "reuse_frames": False})
