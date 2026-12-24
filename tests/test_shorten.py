@@ -1,4 +1,5 @@
-"""A script the writer made too long keeps its ending (2026-12-24: 1 finished script in 6 had lost it)."""
+"""A script the writer made too long keeps its ending (2026-12-24: 1 finished script in 6 had lost it), and a
+guest's entrance written without its brackets."""
 import sys
 import unittest
 from pathlib import Path
@@ -55,6 +56,15 @@ class Shorten(unittest.TestCase):
 
     def test_a_model_that_never_stopped(self):
         self.assertEqual(LL.shorten(STORY * 5, 8), STORY[:8])
+
+
+class Entrance(unittest.TestCase):
+    def test_without_its_brackets_it_is_not_read_out(self):
+        self.assertEqual(draft(["Who is there?", "[happy] +beach_dude enter Beach Dude: Hey!", "+mom enter Mom: Dinner is ready.",
+                                "+business_man Business Man: Prove it.",
+                                "+old_owl enter Number 1: the moon.", "+Carl Linnaeus: It's a moth."], 6),
+                         ["Who is there?", "[happy, +beach_dude enter] Beach Dude: Hey!", "[+mom enter] Mom: Dinner is ready.",
+                          "[+business_man] Business Man: Prove it.", "[+old_owl enter] Number 1: the moon.", "[+carl] Carl: It's a moth."])
 
 
 if __name__ == "__main__":

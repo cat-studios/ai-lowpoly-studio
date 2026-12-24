@@ -121,6 +121,9 @@ def _clean_lines(text, keep=(), main=(), people=True):
     text = re.sub(r"^(\W*(?:\[[^\]]*\]\s*)*)(Dr|Mrs?|Ms|Prof)\.(?=\s+\w+\W{0,3}:)", r"\1\2", text, flags=re.M | re.I)
     for t, n in re.findall(r"(?im)^\W*(?:\[[^\]]*\]\s*)*(Dr|Mrs?|Ms|Prof)\s+(\w+)\W{0,3}:", text)[:1]:
         text = re.sub(rf"(?i)\+{t}\b(?!_)", f"+{t}_{n}", text)          # "[+dr enter] Dr. Anya: ..." is one person
+    # "[happy] +beach_dude enter Beach Dude: Hey!": the entrance without its brackets was read out ("+Carl Linnaeus: " is a name)
+    text = re.sub(r"^((?:\[[^\]\n]*\][ \t]*)*)\+(\w+)( [a-z_]+)?[ \t]+(?=([A-Z][\w' ]{0,30}):\s)", lambda m: f"{m[1]}[+{m[2]}{m[3] or ''}] "
+                  if m[3] or SPOKEN_LABEL.match(m[4]) or m[2].lower().startswith(m[4].lower().replace(" ", "_")) else m[0], text, flags=re.M)
     keep |= {w.replace("_", " ") for w in re.findall(r"\+([a-z0-9_]+)", text.lower())} | \
         set(re.findall(r"\+([a-z0-9_]+)", text.lower()))
     text = re.sub(r"^(\W*(?:\[[^\]]*\]\s*)*)\+(\w+)(?=:\s)",                # "[+id enter] +mom: See?"
