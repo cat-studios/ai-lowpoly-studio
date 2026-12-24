@@ -964,7 +964,8 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
     source_idea: the source is the idea's own page (or one the writer found), not one the user gave: a method story,
     chat or fake-out isn't written from it (as a made-up kind: batch.page_of).
     idea, idea_where: the idea it came from ("topic - angle") and its subreddit: a method story they make a mystery
-    (case_file.kind_of) is written by method.CASE_RULES, the idea's names taken out of extra."""
+    (case_file.kind_of) is written by method.CASE_RULES, the idea's names taken out of extra; a claim ends on
+    method.CLAIM_RULE's question."""
     if hook_style not in HOOK_STYLES:
         hook_style = pick_hook_style()
     if brainrot:
@@ -1005,6 +1006,8 @@ def generate_script(url, model, title, character, set_info, lines=6, tone="funny
             else:
                 alone = character
             extra, tone = f"{rules} {extra}", "quiet and eerie"
+        elif case_file.kind_of(title, idea, shape, "stage", idea_where) == "claim":     # (its staging is picked later)
+            extra = f"{extra} {method.CLAIM_RULE}"           # at the end: the story plan reads only the first 900 characters
         import factcheck
         if source_idea and shape not in factcheck.METHOD_SHAPES:
             source = None

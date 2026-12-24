@@ -893,11 +893,33 @@ class Writer(unittest.TestCase):
         # generate_script's prompts and lines, taken before part 6 B (0bd05a3)
         want = {"My lazy cat": ("story", "b7c76a6538c41f52"),
                 "A room so quiet it scares you": ("story", "8309dfdb61f57125"),
-                "Is coffee bad for cats?": ("explainer", "a03c6c72c5b2b807"),
+                "Why is the sky blue?": ("explainer", "b6a3290087967727"),      # (a claim has its rule: ClaimWriter)
                 "The haunted bakery": ("fakeout", "fdab1601ce7d2a76")}
         for title, (shape, h) in want.items():
             out, sent, _ = TW.write(title, shape)
             self.assertEqual(hashlib.sha256(json.dumps([out, sent], sort_keys=True).encode()).hexdigest()[:16], h, title)
+
+
+class ClaimWriter(unittest.TestCase):
+    """A claim's writer is told to end on a question the signs can read."""
+    def test_only_a_claim_gets_the_rule(self):
+        import test_method_writer as TW
+        src = {"url": "", "title": "Cats", "text": "Cats sleep a lot."}
+        for title, shape, want in (("Is coffee bad for cats?", "explainer", True), ("Myth or fact: cats hate water", "explainer", True),
+                                   ("Why is the sky blue?", "explainer", False), ("Is coffee bad for cats?", "story", False),
+                                   ("Is coffee bad for cats?", "fakeout", False), ("The haunted bakery", "story", False)):
+            for kw in ({}, {"src": src}, {"story": False}):  # (nothing found: a guess; a page; Story mode off)
+                _, sent, _ = TW.write(title, shape, **kw)
+                self.assertEqual(any(method.CLAIM_RULE in u for _, u in sent), want, (title, shape, kw))
+
+    def test_the_words_it_asks_for_are_read_as_signs(self):
+        asked = re.search(r'"([^"]+\?)"', method.CLAIM_RULE)[1]
+        self.assertEqual(case_file.signs_of(asked), ["YES", "NO"])
+        lines = CLAIM_LINES[:-1] + ["Did you believe that, " + asked]
+        for cta_line, cta in ((None, {}), ("Comment GRAVITY and I'll send you the facts!", {"word": "GRAVITY"})):
+            cf = case_file.plan("claim", shots_of(lines, cta_line), cta)
+            self.assertEqual((cf["signs"], cf["ending"]), (["YES", "NO"], "keyword" if cta else "signs"))
+        self.assertNotRegex(method.CLAIM_RULE, r"(?i)comment")       # (igreply.keyword_shots: "comment" + the word = the keyword line)
 
 
 class Alone(unittest.TestCase):

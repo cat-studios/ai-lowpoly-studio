@@ -35,6 +35,10 @@ CASE_RULES = (SOLO + "This is a mystery told as a story people tell ('they say..
               "happened to a real person, never as a fact, no 'based on a true story', no source. Invent your own names and "
               "places: use none of the names in the title or the angle. Quiet and eerie: she doesn't joke, no gore, nothing "
               "explicit, everyone is an adult. The ending stays open or ends on one last scare. " + story_editor.OPEN_END)
+# a claim (case_file.kind_of) ends on a question case_file.signs_of can read, for its two answer signs
+CLAIM_RULE = ("The very last line, after everything is told, is one short question to the viewer: what do they think about the "
+              "title's question? It ends with the exact words \"yes or no?\". It adds no new fact and doesn't hint which "
+              "answer is right.")
 # a list title: "Top 25 snacks", "7 signs your cat ...", "The 3 worst naps" - a count (2 or more) and a list word or a
 # superlative; a number
 # in a name ("12 Angry Men", "3 Body Problem", "Three Little Pigs retold") is the AI's to judge
