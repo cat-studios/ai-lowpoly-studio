@@ -77,6 +77,11 @@ class Magnifier(unittest.TestCase):
         self.assertEqual(r["cast"]["atoms_magnifier"]["magnifier"], "atoms")
         self.assertFalse(any("magnify" in s for s in r["shots"]))
 
+    def test_story_mode_only_when_asked(self):
+        r = autodirect.direct("Hi friends.\nYour bed is full of germs.\n[magnify: atoms] Look.", set_name="cafe", title="t", simple=True)
+        held = [e["who"] for s in r["shots"] for e in s.get("events") or [] if e["do"] == "hold"]
+        self.assertEqual(held, ["atoms_magnifier"])
+
     def test_not_the_hook_or_others(self):
         r = autodirect.direct("Germs are everywhere.\nMom: Germs on the table.", set_name="cafe", title="t",
                               speakers={"mom": "mom"})

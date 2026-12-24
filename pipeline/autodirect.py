@@ -574,7 +574,7 @@ def direct(script, set_name="cafe", start=None, cast=None, scene_policy="reuse",
     if auto_fx:
         story_weather(shots, f"{title} {script}", set_name)
         vices(shots, cast)
-        magnifiers(shots, cast)
+    magnifiers(shots, cast, auto=auto_fx)       # "[magnify: germs]" always; by itself only with auto_fx
     held_things(shots, cast, auto=auto_fx)      # "[hold: toaster]" always; from the line's words only with auto_fx
     hats(shots)                                 # "[hat: propeller]" stays on until "[hat: off]"
     place_signs(shots, cast, auto=auto_fx and ok("signs"))     # "[sign: PRAGUE / 1601]" and a sign where the story moves on
