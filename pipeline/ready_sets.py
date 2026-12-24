@@ -1970,10 +1970,11 @@ def vary(rec, n):
         rec["marks"] = marks
         if rec.get("neon_sign"):
             rec["neon_sign"]["spot"][0] = -rec["neon_sign"]["spot"][0]
+        named = {p["kind"] for p in rec.get("props") or [] if p.get("dressed")}     # (dress: "a salad" stays one)
         for k, d in list((rec.get("custom_props") or {}).items() if not rec.get("fixed_colours") else ()):
             sid = (d or {}).get("stock")
             vs = (SPm.STOCK.get(sid) or {}).get("variants") or []
-            if sid and len(vs) > 1 and not k.startswith(("souv", "base_")) \
+            if sid and len(vs) > 1 and k not in named and not k.startswith(("souv", "base_")) \
                     and d.get("variant") not in SPm.PLACE_ONLY.get(sid, ()):
                 cur = d.get("variant") if d.get("variant") in vs else vs[0]
                 rec["custom_props"][k] = SPm.stock_def(sid, d.get("kind") or sid, d.get("looks", ""),

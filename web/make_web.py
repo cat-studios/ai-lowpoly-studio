@@ -370,6 +370,9 @@ def handle(h, method, parts):
                 lost += sum(map(bool, sum(had.values(), [])))        # the script says these lines differently
                 ep.update(set=v["set"], start=res["start"], shots=res["shots"], co_stars=res["co_stars"])
                 ep["cast"] = {**(ep.get("cast") or {}), **(res.get("cast") or {})}
+                ep.pop("dress", None)                 # the old room's things (dress.plan): this room gets its own
+                if res.get("dress"):
+                    ep["dress"] = res["dress"]
                 what.append(catalog.all_sets()[v["set"]].get("name", v["set"]))
             if v.get("look_preset"):
                 ep["look_preset"] = v["look_preset"]

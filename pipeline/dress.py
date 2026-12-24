@@ -32,7 +32,19 @@ paperwork peak penny photo photos photograph picture pin pipes pod police portal
 prize puzzle quarter range reactor reception recycling register reports riches rift rock rocks ruins rushes sack safe salon
 samples scale scales screen server servers shades shake shed shell shells shop shot showcase sketch skip slice slide
 spotlight stable staff stall star stars steps stone stones store sub sunshine swing swings tape teller tips toast token
-tools tracks train trash treasure vault vet virus web weeds weights well wheel world wrap wreck""".split())
+tools tracks train trash treasure vault vet virus web weeds weights well wheel world wrap wreck
+anchor arrow ball bath bomb bot bureau bush cart chest chip chips closet die gate grass grave honey jam log medusa nest package pearl
+plank pot radar roast rocker scroll seat shower speaker tablet toro vanity wagon""".split())
+# the thing's word in a saying: "he kicked the bucket", "a smart cookie", "around the clock"
+SAYING = re.compile(r"""\b(?:kick\w* the bucket|on (?:my|your|his|her|their|our) plate|eggs in (?:one|the same) basket|cake and eat|(?:icing|cherry) on the cake
+|piece of cake|(?:walk|step)\w* on eggs|nail in the coffin|thr[eo]w\w* in the towel|hit\w* the (?:bottle|hay)|br(?:ing\w*|ought) home the bacon|(?:by|in|thr[eo]w\w*) the book
+|(?:against|around|fight|beat) the clock|outside (?:of )?the box|(?:smart|tough) cookie|hot potato|in a vacuum|but the kitchen sink
+|(?:spill\w*|spilt|have|has|had|got|here's) the tea|g[eo]ts? the axe|(?:wears?|wore) the crown|spil\w+ milk|on a pedestal|(?:corporate|career|social|property|housing) ladder
+|(?:bad|rotten) apple|apple of|say cheese|big cheese|r[iau]ngs? a bell|saved by the bell|(?:red|white|raise the) flags?|mightier than the sword|pen is mightier
+|sour grapes|gives? you lemons|carrot and (?:the )?stick|nest egg)\b""".replace("\n", ""))
+# just before it: there is none ("I don't have a phone", "without a pillow", "I wish I had a piano")
+NONE = re.compile(r"\b(?:(?:never|not|nobody|no one|none|cannot|\w+n't)(?: \w+)? (?:have|has|had|own|owns|owned|got|get|need|needs|find|found|see|saw|"
+                  r"want|buy|bought|bring|brought|a single|one|any)|nobody has|without|instead of|wish|if only|if i had)(?: [\w'-]+){0,3} $|\bno(?: [\w'-]+)? $")
 DETERMINERS = set("""a an the my your his her its our their this that these those some every each another one two three four
 five six seven eight nine ten both""".split())
 # (the word before a bare plural: with one of these it's a verb, or there are none)
@@ -41,15 +53,22 @@ SMALL_WORDS = NOT_BARE | set("""and or but so then than as at by for from in int
 are was were be been am do does did has have had if when while because about after before like just""".split())
 # the word after it: then the name is only half of the thing's ("the coffee shop", "my phone call")
 HALF = set("""shop store place room party time day night club guy man woman lady owner company call number game star light
-side top line maker making test court case fight break juice sauce oil code word name season show""".split())
+side top line maker making test court case fight break juice sauce oil code word name season show emoji logo joke hunt match trick scene cut brand app
+drama effect trap days girl boy wife husband war""".split())
+# after a plural: then it's a verb ("my neighbour drums at midnight", "my boss phones me")
+OBJECT = set("a an the me him her us them it at my your his their our".split())
+ONE = set("a an this that each every another one".split())           # (never before a plural: "that bombs")
 # before the name: what something is called or compared with, not a thing standing there
 IS = {"is", "was", "are", "were", "be", "been", "it's", "that's", "he's", "she's", "become", "becomes", "became",
       "than", "as"}                    # ("smaller than an apple")
 
 
 def _tokens(line):
-    text = str(line or "").lower().replace("\u2019", "'")
-    return text, list(re.finditer(r"[a-z0-9']+", text))
+    """(the line in small letters, its words, which of them are names: a capital inside the sentence, "the Apple logo")"""
+    text = str(line or "").replace("\u2019", "'")
+    toks = list(re.finditer(r"[a-z0-9']+", text.lower()))
+    return text.lower(), toks, {k for k, t in enumerate(toks) if k and re.match(r"[A-Z][a-z]", text[t.start():])
+                                and not re.search(r"[.!?:\"]\s*$", text[:t.start()])}
 
 
 def _phrases():
@@ -59,11 +78,12 @@ def _phrases():
 
 def _meant(text, toks, i, n):
     """Do the n words from i on mean the thing itself: "the lamp", "my old lamp", "socks" - not "to lamp", "no socks", "the
-    lamp shop", "the moon is a lamp" (but "there is a lamp"), "a lamp-shaped"?"""
+    lamp shop", "the moon is a lamp" (but "there is a lamp"), "a lamp-shaped", "I don't have a lamp"?"""
     import direct_story as DS
     import visual_plan as VP
     last = toks[i + n - 1]
-    if DS._figure(text[:toks[i].start()], text[last.end():]):
+    if DS._figure(text[:toks[i].start()], text[last.end():]) or NONE.search(text[:toks[i].start()]) or \
+            any(m.start() < last.end() and toks[i].start() < m.end() for m in SAYING.finditer(text)):
         return False
     after = toks[i + n].group() if i + n < len(toks) and not text[last.end():toks[i + n].start()].strip() else ""
     if after and after not in SMALL_WORDS and (after in HALF or PW.singular(after) in VP.vocab() | VP.NOT_SHOWN):
@@ -78,7 +98,10 @@ def _meant(text, toks, i, n):
     rest = before[k + 1:] if said else before
     if rest and rest[0] in IS and rest[1:2] != ["there"]:
         return False
-    return said or last.group() != PW.singular(last.group()) and not (before and before[0] in NOT_BARE)
+    many = last.group() != PW.singular(last.group())
+    if many and before and (before[0] in ONE or before[0] not in DETERMINERS and after in OBJECT):
+        return False
+    return said or many and not (before and before[0] in NOT_BARE)
 
 
 def named(lines, title=""):
@@ -87,7 +110,7 @@ def named(lines, title=""):
     import visual_plan as VP
     out, phrases = [], _phrases()
     for line in lines or ():
-        text, toks = _tokens(line)
+        text, toks, names = _tokens(line)
         said = [t.group() for t in toks]
         used, hits = set(), []
         for ph, sid in phrases:
@@ -99,13 +122,15 @@ def named(lines, title=""):
                     continue
                 name = " ".join(said[i:i + len(ph)])
                 used |= set(span)
-                if SP.STOCK[sid]["category"] in NOT_IN or name in OTHER_SENSE or PW.singular(name) in OTHER_SENSE \
+                if names & set(span) or SP.STOCK[sid]["category"] in NOT_IN or name in OTHER_SENSE or PW.singular(name) in OTHER_SENSE \
                         or VP.is_junk(name, title) or VP.is_furniture(name) \
                         or PW.not_a_thing(name) or VP.is_metaphor(text, name) or propgen.real_animal({"kind": name, "name": name}) \
                         or not _meant(text, toks, i, len(ph)):
                     continue
                 hits.append((i, sid, name))
-        out += [(sid, name) for _, sid, name in sorted(hits) if sid not in {s for s, _ in out}]
+        for _, sid, name in sorted(hits):
+            if sid not in {s for s, _ in out}:
+                out.append((sid, name))
     return out
 
 
@@ -163,6 +188,10 @@ def _cut(cam, x, y, r):
     return abs(x) - r < a * (y + b) <= abs(x) + r
 
 
+# (x from, x to, y up to) kept free: the only clear view of the camera ahead of her (lead) there
+KEEP_FREE = {"r_museum": (-9.0, 0.0, 2.0)}
+
+
 def _hides(x, y, r, q):
     """Would one of the two hide most of the other from the front?"""
     near, far = sorted(((x, y, r), q), key=lambda t: t[1])
@@ -194,7 +223,10 @@ def spots(rec, half=0.26, height=1.0, taken=()):
               * p.get("scale", 1.0)) for p in rec["props"]]
     props = [p for p in props if p[2]] + list(taken)
     sign, out = _sign(rec), []
+    x0, x1, y1 = KEEP_FREE.get(rec.get("id"), (0.0, 0.0, 0.0))
     for x, y in GRID:
+        if x0 < x < x1 and y < y1:
+            continue
         if not 1.6 <= y <= 3.5 or y + half > ready_sets.HD - 0.35 or abs(x) + half >= CAM["wide"][0] * (y + CAM["wide"][1]):
             continue                                 # (0.35: a shelf or window sill on the back wall)
         if abs(x) < half + 0.6:                      # hidden behind her, or growing out of her side

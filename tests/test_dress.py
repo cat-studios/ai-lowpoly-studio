@@ -131,7 +131,25 @@ class Things(unittest.TestCase):
                           ("Then the candles went out.", "candle"), ("I grabbed a frying pan and ran.", "frying_pan")):
             self.assertEqual([s for s, _ in dress.named([line])], [sid], line)
 
+    def test_other_meanings(self):
+        """(review) figures of speech, no such thing there, verbs, names, one word for two things: nothing."""
+        for line in ("I don't have a phone.", "Nobody has a towel.", "We slept without a pillow.", "I wish I had a piano.",
+                     "He never owned a guitar.", "He used a shoe instead of a hammer.", "No more candles.", "There wasn't a single candle left.",
+                     "The dog dies at the end.", "My neighbour drums at midnight.", "My boss phones me at night.", "That bombs every time.",
+                     "I hate the Apple logo.", "I watched the Crown all night.", "My chest hurts.", "I got stuck in a jam.",
+                     "The tablet still worked.", "My balls itch.", "He showed me his package.", "The last speaker fell asleep.",
+                     "The guests took their seats.", "I took a shower.", "We ran to the gate.", "I always get the bad cart.",
+                     "The pot smelled illegal.", "Everyone has a skeleton in the closet.", "He kicked the bucket.", "I have a lot on my plate.",
+                     "I threw in the towel.", "He threw the book at me.", "Around the clock.", "A smart cookie asked me out.",
+                     "She spilled the tea about him.", "He put me on a pedestal.", "In a vacuum nothing falls faster.", "The skull emoji.",
+                     "I climbed the corporate ladder."):
+            self.assertEqual(dress.named([line]), [], line)
+        for line, sid in (("I never washed my pillow.", "pillow"), ("Never leave a candle alone.", "candle"), ("I have no money, but a guitar.", "guitar"),
+                          ("My phone died.", "phone"), ("THE GUITAR IS MINE.", "guitar"), ("Guitars lie.", "guitar")):
+            self.assertEqual([s for s, _ in dress.named([line])], [sid], line)
+
     def test_one_prop_a_phrase_and_each_once(self):
+        self.assertEqual([s for s, _ in dress.named(["My candle fell on your candle."])], ["candle"])
         self.assertEqual([s for s, _ in dress.named(["A pile of socks.", "The socks are gone."])], ["sock_pile"])
 
     def test_at_most_four_in_script_order(self):
@@ -210,6 +228,10 @@ class Spots(unittest.TestCase):
                 self.assertFalse([q for q in dress.spots(rec, 0.3, 2.1) if abs(q[0] - sign[0]) < 1.0], pid)
         self.assertGreater(hung, 50)
 
+    def test_the_museum_keeps_its_lead_view(self):
+        """(review) a thing there left the lead camera at the middle no clear angle at all."""
+        self.assertFalse([q for q in dress.spots(RS.recipe("r_museum"), 0.3) if q[0] < 0 and q[1] < 2])
+
     def test_a_small_thing_on_its_own_side_table(self):
         got = dress.plan(["I found a globe."], "r_attic", **quiet)
         self.assertEqual([(t["kind"], t["on_table"]) for t in got["things"]], [("globe", True)])
@@ -232,6 +254,22 @@ class Built(unittest.TestCase):
         x, y = ep["dress"]["things"][0]["pos"]
         for n, want in ((0, x), (1, -x), (2, x), (3, -x)):
             self.assertEqual([(p["kind"], p["pos"]) for p in self.dressed({**ep, "set_variant": n})], [("st_sock_pile", [want, y])], n)
+
+    def test_it_stays_what_she_names(self):
+        """(review) a mirrored place's next colour made a bowl of salad an empty bowl."""
+        ep = self.ep("r_attic", dress={"place": "r_attic", "things": [
+            {"kind": "bowl", "v": "salad", "pos": [1.25, 1.6], "rot": 0, "on_table": True}]})
+        for n in range(4):
+            e = {**ep, "set_variant": n}
+            self.assertIn("st_bowl__salad", [p["kind"] for p in self.dressed(e)])
+            self.assertEqual(e["set_recipe"]["custom_props"]["st_bowl__salad"]["variant"], "salad", n)
+
+    def test_a_dressed_board_is_no_picture_surface(self):
+        import visuals
+        rec = RS.recipe("r_attic")
+        self.assertIsNone(visuals.surface_of(rec))
+        RS.dress(rec, {"things": [{"kind": "whiteboard_stand", "v": None, "pos": [1.5, 2.5], "rot": 0, "on_table": False}]})
+        self.assertIsNone(visuals.surface_of(rec))
 
     def test_marks_and_the_rest_stay(self):
         bare = {**self.ep(), "set_variant": 1}
@@ -284,6 +322,20 @@ class Directed(unittest.TestCase):
         res = method_direct("on_location", SOCKS.replace("I lost my socks", "[@ r_library] I lost my socks"))
         self.assertTrue(any(s.get("set") == "r_library" for s in res["shots"]))
         self.assertNotIn("dress", res)
+
+    def test_a_remix_in_another_room_gets_its_own(self):
+        """(review) the old room's things stayed in the file and the new room got none."""
+        import test_code_check_d as TC
+        ep = {**TC.Remix.EP, "script": SOCKS, "title": "Where socks go", "co_stars": [], "brainrot": False, "template": "method", "shape": "story",
+              "staging": "on_location", "set": "r_bathroom", "dress": {"place": "r_bathroom", "things": []}}
+        remix = TC.Remix()
+        with mock.patch.object(remix, "EP", ep), \
+                mock.patch.object(remix, "CFG", {**TC.Remix.CFG, "ollama": {"url": "", "model": ""}}), \
+                mock.patch("llm.chat_json", side_effect=OSError("no AI in tests")):
+            made = {sid: remix.run_route(["remix"], {"episode": "ep1", "variants": [{"set": sid}]}) for sid in ("r_laundromat", "cafe")}
+        self.assertEqual((made["r_laundromat"]["dress"]["place"], [t["kind"] for t in made["r_laundromat"]["dress"]["things"]]),
+                         ("r_laundromat", ["sock_pile"]))
+        self.assertNotIn("dress", made["cafe"])
 
     def test_the_page_and_auto_make_keep_it(self):
         for f in ("pipeline/batch.py", "web/js/create.js", "web/js/vtimeline.js"):
