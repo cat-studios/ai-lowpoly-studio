@@ -5131,3 +5131,54 @@ ideas are many in production (horror subreddits) and "is it true?" explainers wa
   becomes shiver (a scare) or idle. Not measured: animations made on demand.
 - `dark` marks lamp-lit shots `dark_windows`; `blender_lights.dark_windows` counts it only while the lamp is the light in force. Not every
   lamp-lit video: the Desk's twist is lamp light in a day scene. The attic's standing mirror still shines pale blue.
+
+## Mysteries: the scare and the dark (2026-12-24, after the first mystery; `test_case_file.py`, `test_night_lights.py`)
+- `method.scare_end`: a mystery whose Case File ends in a scare closes on her scared face (closeup, push_in; dramatic when the shot before was a closeup
+  already), also over a camera the script asked for. Not when somebody comes on, something acts, or she moves with her whole body.
+- `dark`: a blackout line had been lit again two lines later; now it stays dark. `dark_windows` counts for lamp and night light; standing mirrors go dark
+  with the windows (the attic's pale blue mirror above is fixed).
+
+## Part 7: props that act, dressed places (2026-12-24, plan `docs/superpowers/done/2026-12-19-props-that-act.md`; `test_act.py`,
+`test_dress.py`, `test_act_edit.py`; dev only: NOT yet in a production video)
+- Why: numbers and comparisons were flat pictures beside her. `act.py` picks at most one prop, by rules in code (a scale's two sides come from the picture picker, `visuals.choose`): row > scale > gauge >
+  thermometer > globe. Six new stock props (`stock_act.py`, 1,018 in all); the sixth is `shirt_row`, the Laundromat's numbered row (`ROW_LOOK`).
+- Better none than a wrong one. Denials, myths, sarcasm, questions, feelings, changes ("20 % more") and sentences the next line takes back
+  don't count. At most `MAX_GAP` 3 lines between two moves; it leaves `GONE_AFTER` 2 lines after the last.
+- It moves on its spoken word through the explainers' path (`strict`, per shot). Word not found = it stands still: timing.json says `act: false`
+  and `review.act_issues` notes it. `act_box` keeps the big words off it. Its lines are filmed `wide`, nearer (`NEAR` 0.65).
+- The line's 2D picture waits in `act.visual` and comes back when the prop goes; `act_pics` in the direct request keeps it when directing again.
+- Dressed places (`dress.py`): up to 4 stock props named by the lines, only in an indoor ready place where they belong, on spots found in code behind her.
+- Trial on 350 old scripts: 18 got a prop, 2 a dressed place. Those scripts were not written for it.
+- Editor: change or remove both in the Method box. The plan wanted a 400 for a bad state; instead `episode_edit.mend` takes it out and says so:
+  a save must never be lost because of a prop. So no `/api/method/act` or `/dress` routes either.
+- Dropped: the ballot box, an `[act:]` bracket, lights on the globe, new AI-made rooms.
+
+## Claims end on the verdict and a question (2026-12-24, `method.CLAIM_RULE`, `own_question`; `test_method_writer.py`)
+- The two signs only light up when the last line asks a yes-or-no question, and the writer was never told to ask one. Now: verdict line, then the
+  question. In trials gemma3:12b let the question replace the verdict or glued both into one line, so code splits them and a draft without
+  the question loses. A title that offers its own answers ("A or B?") gets no rule. The signs have not been seen in a real claim video.
+
+## A secret per video in the keyword DM (2026-12-24, `pipeline/dm_secret.py`; `test_dm_secret.py`; nothing was sent)
+- The videos promise "a little secret", but no message was ever filled in: all 431 keyword videos in production sent only "Thanks for watching".
+- Order: the video's own message > the one in Settings > the video's secret. The AI writes four, code picks the first good one, two tries, then one of 24
+  built-in ones (always the same for one video). A real person as the topic = built-in, so nothing is made up about them.
+- Old videos get theirs at the first comment, at most 60 s of writing a run. Saved as `cta.message` with `cta.ai`: not in the picture key, and
+  dropped with a new script; the user's own text stays.
+
+## Meters that change, HP only when it fits, endings kept (2026-12-24, `body_danger.py`; `test_body_danger.py`, `test_moving_bars.py`, `test_shorten.py`)
+- The user: the health bar made no sense in "Is it bad to overwater houseplants?", and "the meter and health bar most of the time don't change".
+- A Cosy explainer always got HP and a risk dial. Now only when the topic is a danger to her own body: word rules in code, unsure = no.
+- About half of the meters showed one value all video: the cleanup lost the later ones. The writer is asked for start, middle and end, brackets at a line's
+  end stay, "9" out of ten becomes 90, and an AI bar that changes less than 15 points goes.
+- Found on the way: `shorten` cut too long scripts at the end; 300 of 1,616 finished scripts had lost theirs. It now takes the middle.
+
+## Faster pages (2026-12-24, `settings.glance`, `videos_web.warm_up`; `test_page_speed.py`)
+- Videos page after a start: up to 19 s, because the virus scanner costs about 15 ms per opened file. Files are now read once and kept until they change.
+- Covers were about 260 KB each in the lists: 480 px copies in `build/thumbs`. ETag + gzip, never on video or sound. Stats shows 30 videos a page (1,700
+  rows had 86,800 menu options). Disk sizes come per group. Traces are cleaned daily, not only at a start.
+- "Copies made for posting" (`build/igpost`, older than an hour) can be cleaned. "Maybe posted" says so on every page. A job from before a restart ends its line.
+
+## Smaller things (2026-12-24)
+- `review.caption_issues`: ordinary captions over a face for 0.5 s or more = a warning, never redone by itself.
+- `LICENSE`: MIT for the code; the characters, pictures and videos stay the user's. Default writer `gemma3:12b`. `[magnify: x]` works in Story mode.
+- The repo is public: no private addresses, names or paths in tracked files.

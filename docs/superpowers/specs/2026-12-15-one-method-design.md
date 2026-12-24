@@ -1,7 +1,7 @@
 # One method: the script decides the style
 
-Status: **parts 1-6 built** (their plans: `docs/superpowers/done/`), part 7 is being built (`docs/superpowers/plans/`). Still open: a general check for
-text over her face in `review.py`, and a claim Case File checked in production. Approved to start (2026-12-15: "Yes, rewrite it" + "start working on this plan"). Replaces the earlier draft
+Status: **all 7 parts built** (their plans: `docs/superpowers/done/`). Still open: part 7 and a claim Case File checked in
+production. Approved to start (2026-12-15: "Yes, rewrite it" + "start working on this plan"). Replaces the earlier draft
 with two new kinds of video. Based on three Reels you sent (two "Side Quest" lab notes, one "Project Kiri" desk video).
 
 ## In one minute

@@ -20,7 +20,8 @@ developer map: what is true **today**, by topic.
   sets, videos, settings. **Never edit, pull, restart or `git clean` there.** Route: push to `main` -> ask the user to update
   (Settings -> Maintenance -> Update the app, or `git pull` + restart) -> test there on :8765.
 - Only the user presses Update / Restart. Never start anything on :8765 from dev.
-- All personal data is gitignored so a pull never touches it: a new data folder goes into `.gitignore`.
+- All personal data is gitignored so a pull never touches it: a new data folder goes into `.gitignore`. The repo and its wiki are
+  public (code MIT, `LICENSE`; the characters, pictures and videos are not): no private addresses, names or paths in tracked files.
 - Test scenes and videos run in production after their pull (dev has no voice-venv and not their assets). Dev: code, unit tests,
   build checks (`_no_render`), storyboards, browser checks.
 
@@ -70,8 +71,8 @@ developer map: what is true **today**, by topic.
 - Commands as PowerShell. Use sub agents, a second one checks.
 
 Reference videos (the style target): fast cuts, short captions, title card, eye close-ups, one street with changing daylight.
-Next big plan: `docs/superpowers/specs/2026-12-15-one-method-design.md` (the script decides the style;
-parts 1-6 built, their plans in `docs/superpowers/done/`; part 7 in `docs/superpowers/plans/`).
+The last big plan, `docs/superpowers/specs/2026-12-15-one-method-design.md` (the script decides the style), is built: all 7 parts,
+their plans in `docs/superpowers/done/`.
 
 ## Run it
 
@@ -98,8 +99,8 @@ python -m unittest discover tests                 # before every push
 - **Blender 5.3** headless, `--factory-startup`, engine id `BLENDER_EEVEE`. VRM add-on `bl_ext.blender_org.vrm` must be enabled
   with `addon_utils.enable(..., default_set=True)` or the importer crashes.
 - **ffmpeg** 9 gyan full (libass). GPU RTX 4070 12 GB, shared by Blender, Chatterbox and ComfyUI (they can fight for memory).
-- **Ollama** :11434 (send `"think": false`). Writer = `ollama.model` (the user: `gemma3:12b`, the best in the
-  comparison; the code default is older), vision `qwen3.5:4b`.
+- **Ollama** :11434 (send `"think": false`). Writer = `ollama.model` (`gemma3:12b`, the best in the
+  comparison: the user's and the default), vision `qwen3.5:4b`.
 - **Big server** = another Ollama on their network, the address in Settings (`ollama.design_url`, switch `ollama.big_server`). Its
   owner swaps models: `llm.big_server_model` takes what's there. Often down: then this PC.
 - **ComfyUI Desktop** :**8666** (`comfy.find_server` also probes 8188 / 8189 / 8000). Pictures = Z-Image Turbo
@@ -121,7 +122,7 @@ python -m unittest discover tests                 # before every push
    check (`review.check`), and once a redo of shots it flagged (`review.fix_plan` -> `--redo-shots`).
 - **Frames are reused** when the picture didn't change: `picture_key` = the episode minus `PICTURE_SKIP` / `SHOT_SKIP`, plus every
   `blender_*.py`, every place's recipe (not her room's souvenirs / season), the animations it can use, named files. A text-only shot field must go in `SHOT_SKIP`
-  **and** its copy `VT_SKIP_SHOT` in `web/js/vtimeline.js` (a top-level one: `PICTURE_SKIP` and `VT_SKIP_TOP`). An interrupted
+  **and** its copy `VT_SKIP_SHOT` in `web/js/vtimeline.js` (a top-level one: `PICTURE_SKIP` and `VT_SKIP_TOP`). Of `cta` the DM's `message` and `ai` don't count (both copies). An interrupted
   render resumes (`partial.key`, `done.key`); a redo keeps other frames (`redo_keep`, `redo.json`).
 - A look / caption option that changes the frames must be copied into the episode in `run_episode` (like `dof`, `glide`,
   `soft_light`, `pickup_rings`): `look` and `captions` themselves aren't in the key.
@@ -143,16 +144,17 @@ Every word with examples: the wiki's Script Brackets page (README has the main o
 ## Data formats
 - **Episode** `episodes/<id>.json`: `title`, `template` (kind), `script` (the text it was directed from), `set`, `start` (mark),
   `character`, `co_stars`, `cast`, `look_preset`, `look`, `captions`, `branding`, `music` (`""` = none), `ambience`, `voice`,
-  `language`, `simple`, `cta`, `brainrot`, `idea`, `source` (`{url, title, text}`, `null` = none; the page adds `how`, `idea`), `translations`, `hook_style`, `bleep`, `staging`, `to_calendar`,
-  `home_bookend`, `set_variant`, `pet`, `shots[]`.
+  `language`, `simple`, `cta` `{word, gift, message, ai}` (`ai` = the message is the studio's), `brainrot`, `idea`, `source` (`{url, title, text}`, `null` = none; the page adds `how`, `idea`), `translations`, `hook_style`, `bleep`, `staging`, `to_calendar`,
+  `home_bookend`, `set_variant`, `pet`, `shots[]`; a method video's `shape`, `staging`, `drift`, `neon`, `desk_news`, `case_file`, `dress`
+  `{place, things[]}`, `taken_off[]` (prop / things removed by hand: a remix leaves them out).
 - **Shot**: `line`, `speaker`, `camera` (+`zoom`), `move`, `action` (+`to` mark or `[x, y]`, `at`, `on`, `face`, `times`) or
   `actions[]`, `expression`, `duration`, `beat_group`, `job`, `sfx` (missing = auto, `""` = none), `particles`, `set`, `light`, `events`
   `[{who, do, from?, to?, at?, duration?, sfx?}]`, `cutaway`, `show`, `both` (two-shot), `listen`, `talk_to`, `wipe`, `hud`, `texts`,
-  `phone`, `desk`, `seat`, `big`, `want` (an animation to make), `voice`, `visual`, and one field per bracket (`hug`, `hat`, `fire`...).
+  `phone`, `desk`, `seat`, `big`, `act` `{state, word, visual?}` (the prop that acts; `visual` = the 2D picture waiting under it), `want` (an animation to make), `voice`, `visual`, and one field per bracket (`hug`, `hat`, `fire`...).
   The render writes `lead`, `talk`, `word_t`, `mouth`, `line_src`, `visual_on`.
 - **Visual** (on its sentence's first beat): `kind` icon / picture / words / number / bars, `word` (its cue), `where` auto / float /
   surface, `side`, `subject`, `text`, `value` `unit` `count`, `bars[]` (`relation` = no figures), `cross`, `file`.
-- **Cast** `{name: {type: person|thing, looks, actor?, model_id?, def?, form?, generated?, style?, demo?, held?, label?}}`.
+- **Cast** `{name: {type: person|thing, looks, actor?, model_id?, def?, form?, generated?, style?, demo?, held?, label?, act?}}` (`act` = the prop, with `names` / `count` / `row`).
 - **Set recipe** `sets/<id>.json`: `props[]` (`kind pos rot z scale`), `custom_props`, `marks`, `indoor`, `light`, `palette`, `floor`, `room`,
   `ambience`, `textures`... (`setgen.py`). Metres and radians; camera on the -y side, props face -y.
 - **Video** `output/<id>.mp4` + `_shots.png`, `_cover.jpg`, `_cover_b.jpg`, `_check.json`, `_nokw.mp4`; `output/labels.json` = display names.
@@ -180,11 +182,15 @@ Every word with examples: the wiki's Script Brackets page (README has the main o
   ending, ONE object for `ONE_OBJECT` kinds) -> 4 drafts with example scripts -> knock-out (`best_draft`, `judge_pair`) -> cleanup
   -> cold read and edit (`story_editor.read` / `edit`: over `WEAK` 25 % lines not following = rewritten, `ROUNDS`) -> `stage` puts the
   object on. Still weak = `weak` + `why`. Off: `plan_script`, two drafts scored in code, `cold_read`, `review_script`, the director's automatic extras.
+- Too many lines: `llm_lines.shorten` takes them out of the middle, **never the ending** (cutting the end had cost 300 of 1,616
+  scripts their punchline).
 - Kinds = `templates.TEMPLATES` (21): writer rules, director `pacing`, `EXTRAS` (two on-screen extras a kind), `LIST_KINDS` (no plan), `MADE_UP` (no Wikipedia). A kind is content and pace, never the look. Co-star
   kinds: `randomvid.NEEDS_CO_STAR`. The Script panel writes with the method, the old kinds are under Advanced.
 - **The method** (`method.py`, template `method`, `templates.INTERNAL`): shapes; a `job` a line, one `staging` a video
   (`pick_staging`; Desk = `desk.py`), own cameras + `drift`; `apply` spares `_special_cam` shots. An idea's page only for explainer /
-  list. Mystery: `CASE_RULES`, told alone (`told_alone`); `finish`: `dark`, `show_object`, `clear_face`.
+  list. Mystery: `CASE_RULES`, told alone (`told_alone`); `finish`: `dark` (also after a blackout), `show_object`, `clear_face`,
+  `scare_end` (a scare ends close on her scared face). Claim: `CLAIM_RULE` = her verdict, then a yes-or-no question alone on the last
+  line (`own_question`; not for "A or B?" titles).
 - The writer's rules: `llm_lines.writer_system` (`AUDIENCE_RULE`, `SPEECH_RULE`, `MOVES_NOTE`, hook styles). No real example object in a
   prompt: small models copy it (`[show: thing]` too: write `<that object's name>`).
 - **Facts**: a script is written from a **source**: the user's link / pasted text (`source.read`), an idea's
@@ -206,6 +212,9 @@ Every word with examples: the wiki's Script Brackets page (README has the main o
   $2) > big server (3D design; writing only with `ollama.design_scope` "text"; **never pictures, ComfyUI or voices**: the user) >
   this PC (unless `ai.local` is off). Answers are capped (`MAX_TOKENS` 4096: one never stopped). A slow or dead server is skipped
   for a while (`build/remote_down.json`). Tests patch `llm.chat_json`: keep the routing in `llm.py`.
+- **Bars** (meter, HP, dial; not a battery): a bar the AI wrote that changes less than `BAR_SEEN` 15 points goes (`drop_flat_bars`), out of
+  10 becomes out of 100 (`out_of_ten`). A Cosy explainer gets HP and dial only when the topic is a danger to **her own body**
+  (`body_danger.to_her`, code, unsure = no; `templates.for_writer`). What the user typed stays.
 - History: Facts and sources; Story mode; One story, read before it's rendered; Example scripts; Overnight review; Visual-first planner.
 
 ## Director (`autodirect.direct`, re-exports `direct_lines`, `direct_places`, `direct_story`: import `autodirect`)
@@ -266,10 +275,15 @@ Every word with examples: the wiki's Script Brackets page (README has the main o
 - Seats are measured per prop (`seat_top`, `seat_edge`, `seat_place`); one facing away swivels. Her cat: `pet.py`. Her room: `home.py`.
 
 ## Props and models
-- **Stock props**: 1,012 built in code (`stock_props.STOCK` + the `stock_*.py` files, each registered in `_merge_more`), one
+- **Stock props**: 1,018 built in code (`stock_props.STOCK` + the `stock_*.py` files, each registered in `_merge_more`), one
   palette `PAL`, variants, words; rebuilt from today's code at render (`fix_def`). Never AI-checked or redesigned. Words: the longest
   phrase wins, a phrase belongs to one prop, hyphenated phrases never match; check a place's variant names.
   Round open things (hoops, wheels) are made of boxes: a cylinder is always a filled disc.
+- **Props that act** (`act.py` = which, when, where; `stock_act.py` = the models): a method video on Stage / On location gets at most one, chosen
+  by code from the lines: numbered row (list of 3-5; T-shirts in the Laundromat, `ROW_LOOK`) > scale > gauge > thermometer > globe. Never in a
+  mystery, fake-out, at the Desk, Face to face or Together. Better none: denials, myths, sarcasm, questions, changes ("20 % more") don't count.
+  It rides the explainer path (`move_frames`: only on its word, in its own clip), beside her, never in front; its lines are filmed
+  `wide`, nearer. The big words keep off it (timing.json `act_box`); `act` false there = its word never came (`review.act_issues`).
 - **Imported** (`imported.py`, index `assets/imported/index.json`): categories = the fixed `CATEGORIES`; new models
   are **Unknown** and, like Building parts, never picked (`NOT_PICKED`) until sorted. `match`: the main noun decides
   (`_main_noun`: a toaster isn't a toaster oven), then what the thing is (`KIND_WORDS`), then where. Real heights: `TYPICAL_HEIGHT` or asked once.
@@ -289,13 +303,15 @@ Every word with examples: the wiki's Script Brackets page (README has the main o
   video (`vary`, not when `fixed_colours`). An edit saves your copy in `sets/`; delete only hides. `missed_places` counts what videos
   asked for. Theatre Stage (`r_theatre_stage`) has a big screen for pictures;
   cameras look over its seats (`AUDIENCE`). `cafe` / `park` are code; ids stay. 12 have a `NEON_SPOTS` sign spot (method, at night).
+- **Dressed places** (`dress.py`, `ready_sets.dress`): On location in an indoor ready place, up to 4 stock props the lines name there stand behind
+  her from the first shot: only what belongs in that place and has a free spot. Never her room, the user's edited copy or a mystery.
 - **Made sets** (`make_set.create_set`): style `base` (hand-built `set_bases`, default), palette, judged, classic. AI layout ->
   coherent -> new props (max 4) -> view filled -> judged blind (`judge_picture`, `SET_PASS`) -> textures -> preview. A new set never overwrites another id; `--replace` backs up to `sets/.trash`.
 - **Wall pictures** (`wall_pictures.py`): cropped, never stretched; checked before use; neon only where it belongs (`neon_fits`).
 - **Game maps**: `.bsp` -> `bsp_convert` / `bsp_set`, spot picker `bsp_view` + `mappick.js`. Only maps the user made or may reuse; map
   colours, never their textures. **Pattern worlds**: `opart_set` / `blender_opart`. **Air sets**: `air` + `motion` fall / float, only picked with `AIR_WORDS`.
 - **Light**: `LIGHT_KEYS` per shot (sun, ambient, gradient sky + fog together); `blender_lights` = mood lights, place rig (only lights
-  the characters), lamps and dark windows at night; `soft_light` off = the flat Classic look.
+  the characters), lamps and dark windows (in a mystery also mirrors) at night; `soft_light` off = the flat Classic look.
 - **The other three walls** (`full_rooms` lists per kind of place -> `blender_rooms`): recipe `surround`, never `props` - so no obstacle,
   seat or mark - and no shadow; hidden per shot when in the way. A new indoor ready place needs a `KIND` entry. Code that looks for set
   things by object name must skip `around_*` (only dark windows and physics want them).
@@ -325,7 +341,7 @@ Every word with examples: the wiki's Script Brackets page (README has the main o
 - Openverse: only `license=cc0`, the title shares words with what was asked, stored with its source.
 
 ## Checks after a render (`review.py`)
-- Warn: she's missing / covered, empty picture, lost or < 1 s cutaways, huge held things, silence, contradicted facts,
+- Warn: she's missing / covered, empty picture, captions over a face for 0.5 s (`caption_issues`), lost or < 1 s cutaways, huge held things, silence, contradicted facts,
   stream lengths. Info: weak props, arrivals with no room, clashing sounds, pace, same camera too
   long. Every picture finding is asked twice (grid, then alone). Shots with another speaker's camera aren't "she's missing". The redo
   runs once and only for single-place videos.
@@ -337,7 +353,10 @@ Every word with examples: the wiki's Script Brackets page (README has the main o
 - The user's Instagram token is an "EAA..." Facebook-login one: Graph via graph.facebook.com, private replies on
   `<IG id>/messages` (never `me`), needs `instagram_manage_insights` for stats. Instagram fetches the video from a **Zipline** link
   (direct uploads failed); "IG..." tokens can't use music. `renew_token` should renew tokens by itself.
-- "Maybe posted" is recorded before publishing and never re-posted by itself. A trial reel is never silently posted as a normal one; a hand-picked song that's refused stops the post.
+- "Maybe posted" is recorded before publishing, shown as that everywhere (never "posted" or "failed") and never re-posted by itself. A trial reel is never silently posted as a normal one; a hand-picked song that's refused stops the post.
+- **The "text" DM tells a little secret** (`dm_secret.py`) when it has no message of the user's (episode, else Settings): written from title and script when the
+  video is made or directed, else at the first comment (`SECRET_TIME` 60 s a run), saved in the episode, one for everybody. No AI, or a real person in
+  the video = one of 24 built-in `SECRETS`. Nothing about the commenter goes to the AI. A new script drops the AI's, never the user's own.
 - Auto-reply (`igreply.run_once`, loop in `autoreply_web`): one reply per comment ever (saved before each send), records pruned after `KEEP_DAYS` 90,
   `forget` on request. The public privacy page (outside this repo) promises that: keep it true. `docs/meta-app-review.md`.
 - `igreply.file_for` gives `<name>_nokw` (`keyword_copy`) to every platform but Instagram. The "facts" DM links Wikipedia, any other page only by name (`_where`).
@@ -367,23 +386,28 @@ Every word with examples: the wiki's Script Brackets page (README has the main o
   `uiPrompt`; never `prompt()` / `confirm()`. Long lists through `pageSlice`. No page scrolls sideways at 375 px. `UNSAVED`, `redrawOpen`, stale episode save = 409. Copy with `copyText` (no clipboard on plain http).
 - Editor = `videos.js editorPage` + `vtimeline.js veTimeline` + `create.js scriptPanel` + `visuals.js visualPanel` (`#create/<id>`,
   `#create/new`). What cuts, moves or joins shots goes through `vzKeep` (pictures stay with their word).
+- The clip's Method box (`method.js`) also changes or removes the prop (`act*`) and the room's things. **A save is never refused because of
+  them**: `episode_edit.mend` takes out what can't be shown and says so.
+- **Speed** (production: 1,700 videos): lists read files through `settings.glance` (kept until the file changes; **never change what it returns**),
+  `videos_web.warm_up` at the start, small covers in `build/thumbs`, gzip + ETag for everything but video and sound. Disk sizes come per group.
+- Episode files written by the server: under `igreply.EP_LOCK` (the auto-reply saves secrets there).
 - Look of the app: `style.css` `:root` colours, Inter / JetBrains Mono / VT323 from `web/fonts`. One lavender accent, amber
   (`--accent2`) only for warnings and running jobs, no hue gradients / glows, weights 400 / 500, no uppercase labels; fonts stay
   local (works offline on the LAN). A new emoji = an entry in `EMOJI_ICON`
   and `ICON_SVG`. Look pictures: rerun `look_previews.py` after changing a preset, and
   keep its chain in step with run_episode's final encode (a hand-made copy).
-- 🔎 Logs: `studiotrace.event` -> `logs/trace/` (older than 30 days: cleaned when the server starts), daily `logs/server-*.log`, `logs/jobs/`.
+- 🔎 Logs: `studiotrace.event` -> `logs/trace/` (older than 30 days: cleaned at the start and once a day), daily `logs/server-*.log`, `logs/jobs/`.
 - Update button (`update_web.py`): only `git fetch` + `pull --ff-only`; never add a reset, stash, clean or checkout there.
 
 ## File map
 What every file promises: `pipeline/EGM.md`, `web/EGM.md`, `web/js/EGM.md`. Where to start:
 - **Render** `run_episode.py`, `catalog.py` (shared vocabulary), `settings.py`, `cover.py`, `review.py`. **Writing** `llm.py` (AI routing;
   re-exports `llm_lines` rules + cleanup, `llm_sets` plans, `llm_writer` scripts, titles), `story_editor.py`, `method.py`, `desk.py`,
-  `source.py`, `grounded.py`, `factcheck.py`, `templates.py`, `examples.py` (`assets/examples/starters.json`; the user's own list wins).
+  `source.py`, `grounded.py`, `factcheck.py`, `templates.py`, `body_danger.py`, `examples.py` (`assets/examples/starters.json`; the user's own list wins).
 - **Directing** `autodirect.py`, `direct_lines.py` (one line), `direct_places.py` (sets, cast plan), `direct_story.py` (passes over the shots).
 - **Inside Blender** `blender_*.py`: `build` (rigs, animations, cameras), `cast` (other people and things), `people` (guests), `sets`,
   `void` (the fake-out's black stage)... **Sets** `setgen.py`, `make_set.py`, `ready_sets.py`, `full_rooms.py`, `home.py`, `bsp_*.py`.
-- **Things** `propgen.py`, `propwords.py`, `stock_*.py`, `imported*.py`, `model3d.py`, `comfy.py`. **People** `prepare_character.py`
+- **Things** `propgen.py`, `propwords.py`, `act.py`, `dress.py`, `stock_*.py`, `imported*.py`, `model3d.py`, `comfy.py`. **People** `prepare_character.py`
   (VRM -> .blend), `actors.py`. **Text** `overlays.py`, `sentence_text.py`, `visuals.py`, `case_file.py`. **Sound** `sfx.py`, `local_tts.py`.
 - **web/** `server.py`, `make_web.py` (write, direct, preview, remix), `videos_web.py` (episodes, render, videos, posting), a `<page>_web.py`
   for each other page, `watchdog.py` (no Quick Edit freeze; a hung server writes `logs/hang-*.txt`), `viewer.html` (3D view, three.js from
@@ -437,10 +461,11 @@ What every file promises: `pipeline/EGM.md`, `web/EGM.md`, `web/js/EGM.md`. Wher
 
 ## Status and open items
 - Posting to Instagram, Facebook, YouTube and TikTok has run live in production; learning (`learn.on`) is switched off there.
-- **No live / real run on record**: Instagram token renewal, Instagram music, the Discord webhook, YouTube Analytics numbers,
+- **No live / real run on record**: a prop that acts with a real voice, a dressed place, a claim's signs, a secret sent as a DM (all built and
+  tested in dev only), Instagram token renewal, Instagram music, the Discord webhook, YouTube Analytics numbers,
   ElevenLabs, MDL converters on real game files, a real `.bsp` map, the weekly plan firing by itself, starter sets and the regenerate
   popup from the browser, resuming after a real reboot.
-- **Next**: part 7 props that act (plan written). From parts 4-6: the ten spec topics with the real writer (and the desk's straight-on
-  share, 0.553 in its trial, goal under 0.5), a claim Case File from a pasted source in production, a general `review.py` check for text over her face.
+- **Next**: those in production, when the user asks. Open from parts 4-6: the ten spec topics with the real writer (and the desk's
+  straight-on share, 0.553 in its trial, goal under 0.5), a claim Case File from a pasted source.
 - The local model still writes odd jokes and wrong facts (15 of 164 fact verdicts wrong); Lithuanian needs a human check. The picture check sometimes fails
   ("token repeat limit").

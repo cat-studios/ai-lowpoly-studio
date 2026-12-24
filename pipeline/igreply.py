@@ -14,7 +14,7 @@ Gifts (what the DM gives): "text" (your message; with none a little secret about
 video, dm_secret.py), "facts" (the video's checked facts and where
 they were checked), "wallpaper" (the cover picture, as a Zipline link), "gif" (the video as a GIF, a Zipline link).
 CLI: python pipeline/igreply.py [run | check | words | forget <username>]
-Records are forgotten after KEEP_DAYS (90) - docs/privacy.html promises that.
+Records are forgotten after KEEP_DAYS (90) - the public privacy page (outside this repo) promises that.
 """
 import hashlib
 import http.client

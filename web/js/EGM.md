@@ -23,7 +23,7 @@ Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.h
 | `toast`, `guard(fn)`, `busy(btn, label, fn)` | Error and busy handling. `reportError` sends `POST /api/client-error`. [core.js:guard,reportError] |
 | `openModal({title, body, buttons, wide, onOpen})`, `uiConfirm`, `uiPrompt` | Dialogs. Use these, never `prompt()` or `confirm()`. [core.js:openModal,uiConfirm,uiPrompt] |
 | `pageSlice`, `pagerHtml`, `bindPager`, `PAGER` | Lists shown a page at a time. [core.js:pageSlice,pagerHtml,bindPager] |
-| `watchJob(job, box, onDone, onGone)` | Polls `GET /api/jobs/<id>?from=N`. `onGone`: the server answers 404, the job is from before a restart. [core.js:watchJob] |
+| `watchJob(job, box, onDone, onGone)` | Polls `GET /api/jobs/<id>?from=N`. `onGone`: the server answers 404, the job is from before a restart; without it `onDone` gets `{status: "failed", stopped, gone}`. [core.js:watchJob] |
 | `updateQueue`, `drawQueue`, `toggleJobPanel`, `drawJobPanel` | The top-bar queue and the job panel (`GET /api/jobs`). Job buttons send `POST /api/jobs/<id>/stop\|pause\|resume\|retry` and `POST /api/jobs/<id>/move {to}`. [core.js:drawJobPanel] |
 | `voiceEditor(box, voice, onChange, {charId})` | The voice picker. Uses `GET /api/voices/edge` and `POST /api/characters/<id>/voice-ref`. [core.js:voiceEditor] |
 | `UNSAVED`, `redrawOpen(page)`, `copyText`, `calLocal` | The unsaved-work guard, a redraw only when that page is open, copying that works without https, local calendar times. [core.js] |
@@ -44,7 +44,7 @@ Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.h
 ### Create page: the editor (`create.js`, `videos.js`, `vtimeline.js`)
 
 - `pageCreate()` opens the editor on a new or saved video: `editorPage(id, root, preset)` [videos.js] with the timeline `veTimeline` [vtimeline.js] and the ✍ Script panel `scriptPanel` [create.js]. `openEpisodePicker` is 📂 Open.
-- `CS` holds the asked AI model and the preset for the next new video (from the Ideas and Sets pages). `blankEpisode()`, `episodeId(title)`, `brainrotOn()`, `ctaWord`, `ctaDefault`. [create.js]
+- `CS` holds the asked AI model and the preset for the next new video (from the Ideas and Sets pages). `blankEpisode()`, `episodeId(title)`, `brainrotOn()`, `ctaWord`, `ctaDefault`; `ctaSecret` (`POST /api/ai/secret`) and `ctaForget` (drops the AI's secret when the script changes, never the user's text). [create.js]
 - The timeline's `VT_SKIP_TOP` / `VT_SKIP_SHOT` copy run_episode's `PICTURE_SKIP` / `SHOT_SKIP`: they decide "Quick" or "Full re-render". [vtimeline.js:vtPicture]
 - **The source:** `ep.source` = `{url, title, text, how}`, the box "What is this based on?". `how`: `new` (not written from yet), `old` (the script is from an earlier one; empty `text` = that one was removed), `found` (the writer's own Wikipedia article, looked up again on the next write), none = yours and used; `idea: true` = the idea's own page (`ideaPage`: NASA, Hacker News or English Wikipedia ideas only, the same list as `batch.IDEA_PAGES`). `null` = written without one ("No source: told as a story"). The studio reads `how` and `idea` too, for part 2s and remixes (`batch.page_of`, make_web's variation). 🪄 sends the source the script was written from (`S.wrote`), not a newer one in the box. [create.js:scriptPanel,ideaPage]
 - The box reads on change (`readSource`) and ✨ Write waits for it. Pasted text longer than 20,000 characters says it is cut (`S.cut`, never saved). A made-up kind sets the idea's page aside (`S.kept`) and puts it back when the kind changes. [create.js:readSource]
@@ -64,7 +64,7 @@ Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.h
 
 ### The method (`method.js`)
 
-- `methodPanel(o)` is the method's block in every clip's panel of a method video (`html`, `paint`, `pick`, `click`, `load`): the clip's job, the staging (asks, then directs again), the Void's note, Good method video. A Desk video also shows her mood (calm / gossip, calm only for a serious topic: full re-render), the ticker (✏ Ticker, as typed: quick), her label and the clip's fact card (🗑 Remove: quick). A Case File shows its number, the clip's chapter and a claim's sign words (quick); one that may be one offers Make it a Case File. Routes: `/api/method`, `/api/method/job|desk|case|approve`. Nothing is saved until you save; Undo brings shots, `desk_news` and `case_file` back. [method.js:methodPanel]
+- `methodPanel(o)` is the method's block in every clip's panel of a method video (`html`, `paint`, `pick`, `click`, `load`): the clip's job, the staging (asks, then directs again), the Void's note, Good method video. A Desk video also shows her mood (calm / gossip, calm only for a serious topic: full re-render), the ticker (✏ Ticker, as typed: quick), her label and the clip's fact card (🗑 Remove: quick). A Case File shows its number, the clip's chapter and a claim's sign words (quick); one that may be one offers Make it a Case File. Routes: `/api/method`, `/api/method/job|desk|case|approve`. Nothing is saved until you save; Undo brings shots, `desk_news` and `case_file` back. [method.js:methodPanel] The prop that acts (`actHtml`, `actStates`, `actSet`, `actRemove`...) and the things in the room (`dressHtml`, `dressOff`) are changed on the page only, no route; the server mends them at the save.
 
 ### Pages
 
@@ -77,7 +77,7 @@ Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.h
 | Videos | `pageVideos`, `drawVideos`, `openVideoEditor`, `openCover`, `openGuests`, `openVariation`, `openRemix`, `openCompare` [videos.js] | `/api/videos`, `/api/episodes/<id>/apply`, `/api/instagram\|facebook\|youtube\|tiktok/prepare\|post`, `/api/schedule` (+ `/postall`, `/slot`), `/api/postiz/*`, `/api/zipline/link`, `/api/remix`, `/api/variation` |
 | Calendar | `pageCalendar`, `calItem`, `calDelete` [calendar.js] | `/api/schedule?year&month`, `/api/schedule/<id>` (+ `/now`, `/delete`) |
 | Characters | `pageCharacters`, `drawCharacter` [characters.js] | `/api/characters` (+ `<id>/activate\|say\|model\|preview`) |
-| Settings | `pageSettings`, `drawSettingsTab`, `saveSettings`, `settingsSearch`, `refreshIdle`, `setIdle`, `drawPet`, `S_TABS`, `S_NAV` [settings.js] | `/api/settings` (+ `/reset`), `/api/idle`, `/api/storage`, `/api/server/restart\|update`, platform `check` and `connect` routes |
+| Settings | `pageSettings`, `drawSettingsTab`, `saveSettings`, `settingsSearch`, `refreshIdle`, `setIdle`, `drawPet`, `S_TABS`, `S_NAV` [settings.js] | `/api/settings` (+ `/reset`), `/api/idle`, `/api/storage` (+ `/<group>`), `/api/server/restart\|update`, platform `check` and `connect` routes |
 | Stats | `pageStats`, `learnedPanel` (kinds, stagings...) [stats.js] | `/api/stats` (+ `/fetch`, `/<key>`) |
 | Logs | `pageLogs`, `openTrace`, `pollTrace` [logs.js] | `/api/trace`, `/api/trace/<job\|app>/<id>?after=N`, `/traceimg/` |
 | GIF | `pageGif` [gif.js] | `/api/gif` (+ `/upload`, `/convert`) |
@@ -125,4 +125,4 @@ Each page file adds a draw function to `PAGES`, and `boot.js` routes `location.h
 python -m unittest discover tests
 ```
 
-There is no JS test runner; `tests/test_visuals_js.py` runs the plain functions of `visuals.js` in Node when it is there. Check pages in the dev preview servers (`studio-dev` on :8766 in `.claude/launch.json`).
+There is no JS test runner; `tests/test_visuals_js.py` (`visuals.js`) and `tests/test_act_edit.py` (`method.js`) run plain functions in Node when it is there. Check pages in the dev preview servers (`studio-dev` on :8766 in `.claude/launch.json`).

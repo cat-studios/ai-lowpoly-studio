@@ -11,6 +11,7 @@ Checks (all cheap; one vision call per 8 shots):
 - cutaways the script asked for that didn't make it into the video (all 7 animals of a Top 5 were dropped)
 - made props shown although they failed their look check
 - captions over a face for half a second or more (the words as drawn, the faces as Blender measured them)
+- the prop that acts never moved (its word wasn't said)
 - cast members squeezed into a spot away from her (Blender's "no free spot" warning)
 - two sound effects at the same moment
 - video and audio of different lengths (a broken encode)

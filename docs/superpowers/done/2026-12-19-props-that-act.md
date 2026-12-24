@@ -1,5 +1,7 @@
 # Props That Act Implementation Plan (part 7 of "one method")
 
+**Status:** Built 2026-12-24. Not done: a real video with a prop or a dressed place, checked in production. Different from E1: a save is never refused with a 400, `episode_edit.mend` takes out what can't be shown and says so; there are no `/api/method/act` or `/dress` routes. Kept as a record: the code wins, old paths and boxes below aren't updated.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 ## In plain words (for you, before anything is built)

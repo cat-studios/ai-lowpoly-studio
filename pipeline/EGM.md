@@ -36,7 +36,7 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 | `clipcheck.py` | CLI `clipcheck.py <animation>...`: do her hands go through her body [clipcheck.py:check] |
 | `overlays.py`, `desktop.py`, `phone.py` | Screen overlays (HUD, desktop, phone). `parse`/`events` make the HUD's ASS subtitle lines. `filters`/`ass_lines` make the desktop and phone modes [overlays.py:parse,events, desktop.py:filters, phone.py:filters] |
 | `cover.py` | CLI `cover.py <episode> [--shot N]`. Importable: `make`, `candidates`, `pick` [cover.py:make] |
-| `review.py` | CLI `review.py <episode.json>`. Importable: `check(...)` returns the list of issues; also `pace`, `real_cuts` [review.py:check] |
+| `review.py` | CLI `review.py <episode.json>`. Importable: `check(...)` returns the list of issues; also `pace`, `real_cuts` [review.py:check] Also `caption_issues` (captions over a face, a warning) and `act_issues` (the prop never moved, a note). |
 | `factcheck.py` | CLI `factcheck.py <episode.json> [--fix]`. Importable: `check_episode`, `fix_lines`, `applies`, `given`, `script_key`, `relevant`; `TEMPLATES`, `MAX_CLAIMS` 12. A video with `source` is checked too: each claim against the source first (`from` `yours`), then Wikipedia (`from` `wikipedia`) [factcheck.py:main] |
 | `source.py` | What a script is written from. `read(given)` takes a link or pasted text and returns `{url, title, text}` (`url` `""` for text; `cut` when pasted text was longer than `MAX_TEXT` 20,000). `name(src)`, `Unreadable` (its message is shown as it is). CLI none [source.py:read] |
 | `grounded.py` | Checks a script against its source, in code. `problems(lines, text, title)`, `fix(...)`, `pick(text, claim)` (`LIMIT` 3,500), `note`, `Picked`, `GUESS`, `NO_FACTS` [grounded.py:problems,fix] |
@@ -55,7 +55,7 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 | `direct_lines.py` | One line at a time: `parse_directions(line, marks)`, `mood_of`, `action_of`, `cast_kind`, `cast_style`, `tidy_line`, `label_speaker`, `bring_labelled`, `expand_beats_grouped` [direct_lines.py:parse_directions] |
 | `direct_places.py` | `match_set(place, sets, policy)` returns a set id or `new:<place>`. Also `auto_set`, `add_scene_plan`, `add_cast_plan`, `tidy_events`, `is_abstract` [direct_places.py:match_set] |
 | `direct_story.py` | Passes over the finished shots. Among them:<br>• `story_weather`, `held_things`, `show_topic`, `place_signs`, `framed_pictures`<br>• `limit_things`, `settle_things`, `no_close_holds`<br>• `gestures`, `eye_contact`, `face_closeups`, `hugs`, `couch_date`<br>• `walk_and_talk`, `vibe`, `emotes`, `reactions`, `conversations`<br>• `auto_header`, `place_objects`, `steady_cameras`<br>[direct_story.py:show_topic,steady_cameras] |
-| `templates.py` | `TEMPLATES`: 21 kinds of video plus the internal `method` (`INTERNAL`: auto-make, the weekly plan and `autopick.fitting_kinds` never pick it). Also `DEFAULT` `what_if`, `get`, `as_list`, `pacing(tid, beats_on)`, `wants_game`, `wants_facts`, `MOOD_KEYS` [templates.py:TEMPLATES,pacing] |
+| `templates.py` | `TEMPLATES`: 21 kinds of video plus the internal `method` (`INTERNAL`: auto-make, the weekly plan and `autopick.fitting_kinds` never pick it). Also `DEFAULT` `what_if`, `get`, `as_list`, `pacing(tid, beats_on)`, `wants_game`, `wants_facts`, `MOOD_KEYS` [templates.py:TEMPLATES,pacing] `for_writer(tid, title, idea, source)` gives the writer a kind's rules and extras for this topic. |
 | `visual_plan.py` | `apply(lines, beats, visuals, log, title)`. Also `thing_name`, `key_of`, `is_junk`, `is_vague`, `is_metaphor`, `is_furniture` [visual_plan.py:apply] |
 | `catalog.py` | The shared vocabulary:<br>• `ANIMS`, `EXPRESSIONS`, `CAMERAS`, `MOVES`, `LIGHTS`, `CAST_VERBS`, `PARTICLES`<br>• built-in `SETS`, `SET_STYLES`<br>• `all_sets()`, `set_kind(r)` (ready, map, pattern or made), `as_dict()`<br>[catalog.py:all_sets] |
 | `animlib.py` / `animgen.py` | Animations stored as data: `library`, `validate`, `aliases`. `animgen.ensure(word, line)` and `make`. CLI `animgen.py make <name> [desc] \| gifs [--redo]` [animlib.py:library, animgen.py:ensure] |
@@ -66,13 +66,17 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 |---|---|
 | `llm.py` | `chat`, `chat_json`, `job(kind)`, `LocalOff`, `openrouter_chat`, `big_server_model`, `spend_today`, `over_limit`; `MAX_TOKENS` 4096; `NUM_CTX` 16,384, sent with every call to this PC's Ollama and to no other server. It re-exports `llm_lines`, `llm_sets` and `llm_writer` [llm.py:chat,chat_json] |
 | `llm_writer.py` | `story_script` = Story mode (the default): a plan, drafts judged in pairs, a cold read (`story_editor`). Else `generate_script(..., source=None)` runs in this order: the source (given, or `research`: a Wikipedia article picked from a list) → plan → 2 scored drafts → cold read → review → `grounded.fix`; it reports the source it really used. Also `plan_script`, `score_script`, `review_script`, `polish_script`, `translate_lines`, `generate_titles`, `rank_titles`, `social_copy` [llm_writer.py:generate_script] |
-| `method.py` | The method (part 4): `SHAPES`, `SHAPE_KIND` (the old kind underneath), `SHAPE_RULES`, `pick_shape` (a counted title = list, a co-star = conversation, else one AI call; anything wrong = story), `tools_for`, `cap_places`, `one_status`, `keep_shows`. `generate_script(kind="method")` uses it and reports `shape`. Directing: `stage` (jobs, `score`, `pick_staging` over `READY`: stage, on location, face to face, together, desk), `finish`, `drift`, `void`, `at_desk`; the editor's `apply_job`, approvals `approve` / `ready` [method.py:pick_shape,stage,finish, llm_writer.py:_shaped] |
+| `method.py` | The method (part 4): `SHAPES`, `SHAPE_KIND` (the old kind underneath), `SHAPE_RULES`, `pick_shape` (a counted title = list, a co-star = conversation, else one AI call; anything wrong = story), `tools_for`, `cap_places`, `one_status`, `keep_shows`. `generate_script(kind="method")` uses it and reports `shape`. Directing: `stage` (jobs, `score`, `pick_staging` over `READY`: stage, on location, face to face, together, desk), `finish`, `drift`, `void`, `at_desk`; the editor's `apply_job`, approvals `approve` / `ready` [method.py:pick_shape,stage,finish, llm_writer.py:_shaped] Endings: `scare_end` (a mystery's scare), `CLAIM_RULE` / `claim_rule` / `own_question` (a claim's verdict and question). `finish` also adds the prop that acts. |
+| `act.py`, `stock_act.py` | Props that act (part 7). `plan(shots, shape, staging, title, set_id, cast, asked, pics)` picks at most one prop and its moves, in code; `def_for`, `moves_of`, `in_place`, `stand` make it for the render; `check` / `mend` for a save; `CAMS` = the stagings that may have one, `ROW_LOOK`. The six models are stock props in `stock_act.py` [act.py:plan,def_for,moves_of,mend] |
+| `dress.py` | Dressed places (part 7): `plan` finds up to `MAX_DRESS` 4 stock props the lines name and a free spot for each; `check` / `mend` for a save. `ready_sets.dress` puts them in the recipe [dress.py:plan,mend] |
+| `dm_secret.py` | The little secret of a comment keyword's DM: the AI's, checked in code, else one of the built-in `SECRETS` (always the same one for a video) [dm_secret.py:SECRETS,problem] |
+| `body_danger.py` | `to_her(...)`: is the topic a danger to her own body (then a Cosy explainer gets an HP bar and a risk dial). Rules in code, unsure = no [body_danger.py:to_her] |
 | `story_editor.py` | `plan`, `stage`, `read`, `edit`, `best_of`; `CANDIDATES` 3, `WEAK`, `ROUNDS` [story_editor.py:plan,read,edit] |
 | `script_fix.py` | 🪄 Make it better: `improve`, `keep_brackets` [script_fix.py:improve] |
 | `examples.py` | The example scripts the writer imitates: `load`, `save`, `pick`, `note` [examples.py:note] |
 | `case_file.py` | Part 6 Case File: `kind_of` (mystery / claim / None, real cases out), `plan` (chapters, ending, signs), `strip_names` / `unnamed` (a mystery idea's names out), `next_no` (the number, `output/case_files.json`), `ass_lines` (the top band), `signs` / `sign_lines` (two signs, comment box), `band_bottom` (for the check) [case_file.py:kind_of,plan,ass_lines,signs] |
 | `desk.py` | Part 5 Desk: `backed` / `cards` (numbers said that the source has: the Desk's score), `plan` (mood, fact cards on shot `fact`, ticker and label in `desk_news`; one AI call, calm when it fails), `card_of` (checked again at render), `bands` / `ass_lines` (label, cards, ticker as ASS at render size), `translated`; the editor's `serious`, `retune` (the mood's acting again), `typed_ticker` [desk.py:plan,card_of,ass_lines,retune] |
-| `llm_lines.py` | `writer_system`, `HOOK_STYLES`, `pick_hook_style`, `fix_label`, `tidy_writer_lines`, `limit_nya`, `fix_self_names`, `off_overlays`, `drop_off_overlays` [llm_lines.py:writer_system] |
+| `llm_lines.py` | `writer_system`, `HOOK_STYLES`, `pick_hook_style`, `fix_label`, `tidy_writer_lines`, `limit_nya`, `fix_self_names`, `off_overlays`, `drop_off_overlays` [llm_lines.py:writer_system] Bars: `drop_flat_bars`, `out_of_ten`, `overlay_kinds`; too long: `shorten`. |
 | `llm_sets.py` | `design_set` (from text or a picture), `make_coherent`, `make_theme`, `find_cast`, `find_scenes`, `place_for_title` [llm_sets.py:design_set] |
 | `comfy.py` | `find_server`, `status`, `txt2img`, `object_sprite`, `texture_set(mode required\|auto)`, `floor_prompt`, `colour_word` [comfy.py:texture_set] |
 | `model3d.py` | CLI `model3d.py <kind> [looks] [out.glb]`. Importable: `make`, `ready`, `missing_files` (TRELLIS 2 through ComfyUI) [model3d.py:make]. `blocky_model.py` runs in Blender: the painted mesh becomes a few hundred flat faces in 8 colours |
@@ -85,7 +89,7 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 | `make_set.py` | CLI `make_set.py --idea --where --light --seed --name --ai --comfy --image --replace --room --floor --theme --style` prints `SET_ID=`. Importable: `create_set(...)` [make_set.py:create_set] |
 | `setgen.py` | `generate_random`, `generate_from_plan`, `generate_air`, `save`, `load_all`, `recipe_path`, `preview_path`, `hide`/`unhide`; `THEMES`, `PROPS`, `READY_DIR` [setgen.py:load_all] |
 | `set_bases.py` | Hand-built set bases: `create(...)`, `pick_base`, `dress`, `palette_pass`; `BASES` (12) [set_bases.py:create] |
-| `ready_sets.py` | CLI `ready_sets.py list \| build [ids] \| recipes [ids]`. Importable: `PLACES`, `recipe`, `place_things`, `vary`, `variant_of`, `dress_made` [ready_sets.py:recipe] |
+| `ready_sets.py` | CLI `ready_sets.py list \| build [ids] \| recipes [ids]`. Importable: `PLACES`, `recipe`, `place_things`, `vary`, `variant_of`, `dress_made` [ready_sets.py:recipe] `dress(...)`: the dressed place's things. |
 | `full_rooms.py` | `furnish(recipe)`: what stands along a room's other three walls [full_rooms.py:furnish] |
 | `wall_pictures.py` | Pictures on walls: `crop`, `panel_uv`, `neon_fits`, `check` [wall_pictures.py:crop,check] |
 | `opart_set.py` | Pattern worlds. CLI `opart_set.py --name --kind --palette --shape --change-every --speed --no-preview` prints `SET_ID=`. Importable: `make_for`, `wants_pattern` [opart_set.py:make_for] |
@@ -109,7 +113,7 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 | `actors.py` | `all_actors`, `get`, `pick`, `regulars`, `side_character`, `role_voice`, `save`, `remove`, `from_cast`, `remember`, `writer_note`; `GENERIC_ID` `generic_human` [actors.py:pick] |
 | `castcards.py` | `cards(ep)` and `card_for`: what plays each cast member. Makes no AI calls [castcards.py:cards] |
 | `pet.py` | `cat_def`, `add_to_episode(ep, cfg)` [pet.py:add_to_episode] |
-| `settings.py` | Settings and character profiles:<br>• `load_settings`, `save_settings`, `public_settings`, `write_json` (atomic)<br>• `load_character`, `save_character`, `speaker_names`, `valid_id`<br>• `LOOK_PRESETS`, `SECRETS`, `SERVER_OWNED`<br>[settings.py:load_settings,public_settings] |
+| `settings.py` | Settings and character profiles:<br>• `load_settings`, `save_settings`, `public_settings`, `write_json` (atomic)<br>• `load_character`, `save_character`, `speaker_names`, `valid_id`<br>• `LOOK_PRESETS`, `SECRETS`, `SERVER_OWNED`<br>[settings.py:load_settings,public_settings] `glance(path, pick, st)`: a file's JSON, kept until the file changes. Never change what it returns; missing or broken = `None`. |
 | `prepare_character.py` / `character_preview.py` | Blender `-- <vrm> [--tex 128] [--decimate 0.5] [--out x.blend]`. Character pictures: `character_preview.py <id>… \| --actor <id>` [prepare_character.py, character_preview.py:preview] |
 | `fonts.py` | `list_fonts` [fonts.py:list_fonts] |
 
@@ -130,7 +134,7 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 |---|---|
 | `igpost.py` | CLI `igpost.py <video> [--spec json] [--check]`. Importable: `post`, `reels_copy`, `spec_problems`; `PostError` [igpost.py:post] |
 | `igaudio.py` | Songs from Instagram's own library for a posted Reel: `search`, `songs`, `add`, `remove`, `choose`, `configuration` [igaudio.py:choose] |
-| `igreply.py` | Comment keywords and DM replies. CLI `igreply.py [run [--dry] \| check \| words \| forget <user>]`. Importable:<br>• `run_once`, `retry_failed`, `forget`<br>• `pick_word`, `cta_of`, `keyword_shots`, `file_for`<br>• `renew_token`, `token_state`<br>[igreply.py:run_once] |
+| `igreply.py` | Comment keywords and DM replies. CLI `igreply.py [run [--dry] \| check \| words \| forget <user>]`. Importable:<br>• `run_once`, `retry_failed`, `forget`<br>• `pick_word`, `cta_of`, `keyword_shots`, `file_for`<br>• `renew_token`, `token_state`<br>[igreply.py:run_once] The secret: `secret_message`, `save_message`, `EP_LOCK` (one writer of an episode file at a time). |
 | `fbpost.py` | CLI `fbpost.py <video> [--spec json] [--check]`. Importable: `post`, `pages`, `problems`; `KINDS` `video\|reel` [fbpost.py:post] |
 | `ytpost.py` | CLI `ytpost.py <video> [--spec json] [--check] [--discord-test]`. Importable:<br>• `post`, `auth_url`, `finish_connect`, `access_token`<br>• `quota`, `spend`<br>• `tell_discord`<br>[ytpost.py:post,quota] |
 | `ttpost.py` | CLI `ttpost.py [video] [--spec JSON-file] [--check]`. Importable: `post` (inbox drafts), `auth_url`, `finish_connect`, `disconnect`, `chunks`, `redirect_for` [ttpost.py:post] |
@@ -161,6 +165,13 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 - In a translated video its words are translated or left out, never English [visuals.py:translated].
 - A file made by the render is written back into the episode; nothing in `assets/visuals` is overwritten or deleted [run_episode.py:make_visuals].
 
+**Props that act and dressed places**
+
+- At most one acting prop a video, only On location or on the Stage, never in a mystery; a dressed place only On location, never her room, a place outdoors or the user's edited copy [act.py:plan, dress.py:plan].
+- The prop moves only in its own shot, on its spoken word. The word isn't said = it stands still, and the check says so [blender_cast.py:move_frames, review.py:act_issues].
+- What the user removed (`taken_off`) stays off in a remix [method.py:finish].
+- `act` and `dress` are in the picture key, `taken_off` isn't [run_episode.py:PICTURE_SKIP].
+
 **Source and facts**
 
 - A script with a source says only what the source says: every number and every mention of a study, research or scientists is in the source or the title, else the line is written again from the source or left out. Code checks this, not the AI, also after 🪄 Make it better [grounded.py:problems,fix, script_fix.py:improve].
@@ -186,6 +197,10 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
   - `chat_json` returns a dict or raises `ValueError` [llm.py:chat_json].
 - Review and polish fixes are rejected if they drop a `+name`, contain `[`, or run long [llm_writer.py:review_script].
 
+- A script that is too long loses lines from its middle, never its ending [llm_lines.py:shorten].
+- A bar the AI wrote that changes less than 15 of 100 points is left out; one the user typed stays [llm_lines.py:drop_flat_bars].
+- A claim's script ends on her verdict, then a yes-or-no question on a line of its own [method.py:CLAIM_RULE,own_question].
+
 **Sets and props**
 
 - A new set never overwrites another set: `_2`, `_3`… are added to the id [make_set.py:create_set, opart_set.py:save].
@@ -200,6 +215,7 @@ The web server is documented in [`../web/EGM.md`](../web/EGM.md). It imports the
 - TikTok only gets inbox drafts [ttpost.py:post].
 - A private YouTube video is never announced on Discord, and Discord mentions are off [ytpost.py:tell_discord].
 - YouTube uploads stop when the quota (Pacific day) runs out [ytpost.py:post].
+- The secret in a DM: the user's own message always wins; only the title and script go to the AI, never anything about the commenter; it is saved in the episode under `EP_LOCK` [igreply.py:secret_message,save_message].
 - Instagram comments get one answer each. Answer records older than 90 days are dropped on save [igreply.py:run_once].
 - Instagram Reels must be 3 s–15 min, at most 300 MB, 23–60 fps [igpost.py:spec_problems].
 - Facebook Reels must be 3–90 s at 9:16 [fbpost.py:problems].

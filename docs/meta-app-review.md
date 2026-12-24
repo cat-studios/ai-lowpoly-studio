@@ -30,7 +30,7 @@ Before you record:
 - Caption: "The tool reads comments on the owner's own posts to find people who asked for the keyword gift."
 
 **4. `instagram_business_manage_messages` - the private reply**
-- Show the tester account's Instagram inbox: the DM from your account with the gift (message / facts / link).
+- Show the tester account's Instagram inbox: the DM from your account with the gift (your message or the video's little secret / facts / link).
 - Caption: "One private reply per comment, only to people who commented the keyword, within 7 days."
 
 **5. `instagram_business_manage_insights` - Stats (if you ask for it)**

@@ -208,7 +208,7 @@ A pink bed, her desk, a cat tree and a souvenir shelf. A script that says "my ro
 
 ### Assets
 
-- **🧱 Stock props**: 1,012 low-poly things built in code. Many have variants ("a sunset painting"). A colour word recolours one ("a blue
+- **🧱 Stock props**: 1,018 low-poly things built in code. Many have variants ("a sunset painting"). A colour word recolours one ("a blue
   mug") and tiny / small / giant change its size.
 - **🧊 Props (3D)**: things made for a video. Click one to fix its description, size or place, mark it as good, remake it as a
   real 3D model (🧊) or delete it. A change counts for every set and video that uses it, from the next render.
@@ -291,7 +291,7 @@ One tab at a time, with *Find a setting* on top. Press **💾 Save settings**; o
 
 *Try it on a video* re-applies your look, captions and branding to a finished video without a 3D render.
 
-**Free up disk space** (🛠 Maintenance) deletes render frames for good, moves earlier versions to the trash, and empties the trash. **Everything the
+**Free up disk space** (🛠 Maintenance) deletes render frames and the copies made for posting for good, moves earlier versions to the trash, and empties the trash. **Everything the
 AI made** moves generated sets and props to the trash. Finished videos and the voice cache are never touched. **↩ Reset** puts every
 setting back, except your active character, logins, keys, AI addresses and PIN; a copy of the old settings is kept.
 
@@ -364,13 +364,18 @@ Each video gets one **staging**, not the same as the method video before it:
   with the source's name, a ticker runs along the bottom, and her label is at the top (all three are left out when you tick Big sentence text). Her mood is calm or gossipy; serious topics are always calm.
 
 And some special touches:
-- **Case File**: a band at the top with a case number, chapter and progress line, for made-up **mystery stories** (told by her alone, at night) and for
-  **yes-or-no questions** on the Stage. A question that offers two answers ends with two signs and a comment box (with a comment
-  keyword only the copy for the other platforms gets them).
+- **Case File**: a band at the top with a case number, chapter and progress line, for made-up **mystery stories** (told by her alone, in the dark;
+  a scary ending closes in on her frightened face) and for **yes-or-no questions** on the Stage. Those end with her verdict and then a question to
+  the viewers, with two signs and a comment box (with a comment keyword only the copy for the other platforms gets them).
+- **A prop that acts** (Stage and On location): when her lines fit, one big prop stands beside her and moves on the word she says. A scale tips, a
+  gauge's needle turns, a thermometer rises, a globe spins, or a numbered row lights up (T-shirts in the Laundromat). At most one a video, and
+  most videos have none: it only comes when it is right.
+- **Dressed places** (On location): up to four things she talks about stand in the room from the start, when they belong there.
 - **Neon nights**: 12 shops, cafés and streets can be at night with a neon sign with a made-up cat pun.
 - **The Void**: on the twist of a fake-out everything goes black, with one spotlight on her. `[walk_off]` makes her leave the picture and come back.
 
-In the editor each clip says its job, and you can change that, the staging, the Desk's mood, ticker (✏ Ticker) and cards, and the Case File's number, chapter and signs.
+In the editor each clip says its job, and you can change that, the staging, the Desk's mood, ticker (✏ Ticker) and cards, the Case File's number, chapter and signs,
+the prop that acts (what it shows, its word, 🗑 Remove) and the things in the room. If your change leaves a prop nothing to do, saving takes it out and tells you.
 **Good method video** (editor, or More on the Videos page) says you like it: after 3, auto-make uses the method for about half of its videos.
 
 ### The 21 kinds
@@ -388,7 +393,7 @@ In the editor each clip says its job, and you can change that, the staging, the 
 - 💬 **Conversation**: she and a co-star or regular talk with each other.
 - 🤳 **Talk to you**: through her phone camera: comfort, a pep talk, a little challenge.
 - 🎴 **POV**: "POV: you're a scared puppy". The camera is your eyes and she looks after you.
-- 🎮 **Cosy explainer**: an everyday question as a cosy life-sim game: HP bar, risk dial, silly hats, pickup rings, one-word captions. Good with the Cosy Game look.
+- 🎮 **Cosy explainer**: an everyday question as a cosy life-sim game: silly hats, an HP bar and risk dial when the topic is dangerous for her own body, pickup rings, one-word captions. Good with the Cosy Game look.
 - 🎙️ **Talk show**: a tiny late-night show with you as the guest.
 - 🚶 **Walk and talk**: a stroll towards the camera, best with a co-star.
 - 🛠️ **Gadget story**: sillier and bigger inventions, a counter that climbs, a twist.
@@ -436,7 +441,7 @@ the app: **📖 Words you can use in [brackets]** in the Script panel. The main 
 
 **Game overlays**: `[meter: stress 99]`, `[battery: you 12]`, `[count: cookies 500]`, `[label: SNACK-O-MATIC 3000]`, `[bubble: in...]`, `[sticker: NOM NOM]`,
 `[header: Step 2 / The big question]`, `[arrow: Mika's house]`, `[pov: you are a puppy / in a storm]`, `[hp: ratboy 40]`, `[risk: high]`. Written again later, a meter or
-counter slides to its new number. Each has a switch in Settings → 🎮 On-screen extras and per video in 🔤 Text, and most kinds only use the one or two that suit them.
+counter slides to its new number. A bar the AI wrote that hardly changes is left out; yours always stay. Each has a switch in Settings → 🎮 On-screen extras and per video in 🔤 Text, and most kinds only use the one or two that suit them.
 
 **Phone mode**: `[phone: lock]`, `[phone: home]`, `[phone: call]` turn the picture into the viewer's phone until `[phone: off]`. `[texts: hello?? / are u mad at me?]`
 drops in her messages while she speaks (write it last in the brackets).
@@ -512,6 +517,7 @@ Everything is on the Videos page behind **📤 Post**. Tick where it goes, then 
 
 - The AI writes the captions, hashtags and first comment. They don't tell the ending. You can change everything first.
 - A video can't be posted twice by accident. When a platform doesn't answer clearly, the post is marked **maybe posted** and never sent again by itself: look on the platform first.
+  The Videos page has a filter for them.
 - The time slots and days are in Settings → 📸 Instagram → Post calendar.
 
 ### Instagram
@@ -532,9 +538,11 @@ A token keeps the permissions it was made with: add one = make a new token. It l
 
 **💬 Comment keyword** ("Comment WORD and I'll send you…"):
 1. Give a video a word in 🔤 Text, or let 30 % of the new auto-made videos get one (Settings).
-2. Switch on **Answer keyword comments**. While the studio runs it reads the comments every few minutes and sends one private message per comment: your text, the facts with their
+2. Switch on **Answer keyword comments**. While the studio runs it reads the comments every few minutes and sends one private message per comment: your text or a little secret, the facts with their
    sources (Wikipedia as a link, any other page only by name), the cover as a wallpaper, or the video as a GIF (the last two need Zipline). It can also reply under the comment.
-3. The other platforms get a **copy without the keyword**, made by itself.
+3. **The little secret**: leave the message empty and the AI writes one that fits the video ("🤫 The secret: ..."). Everybody gets the same one. Read it, change it or ask
+   for another with **✨ Write a secret** in 🔤 Text. When the AI is off, or the video is about a real person, a ready-made one is used.
+4. The other platforms get a **copy without the keyword**, made by itself.
 
 Nobody gets two messages for one comment. Instagram hides some comments from apps; the status line says so in red. Records are deleted after 90 days. **🗑 Delete someone's data** (Settings → 📸 Instagram)
 removes one person at once. For Meta's app review see `docs/meta-app-review.md`.
@@ -640,6 +648,7 @@ her cat out and `"desktop": true` makes a desktop video. Settings are in `config
 
 ## Not tested yet
 
+- In a real finished video: a prop that acts, a dressed place and the two signs of a yes-or-no question. And a little secret really sent on Instagram.
 - Instagram music and token renewal, the Discord message, YouTube Analytics numbers, the ElevenLabs voice, and MDL models and `.bsp` maps from real games.
 - The weekly plan starting by itself, the starter sets and 🔄 Regenerate buttons, and going on after a real reboot.
 
