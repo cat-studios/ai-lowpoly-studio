@@ -5,6 +5,7 @@ Postiz drafts.
 Mounted by web/server.py under /api/episodes, /api/render, /api/videos, /api/stats, /api/zipline, /api/instagram, /api/facebook, /api/youtube, /api/tiktok, /api/postiz. `h`
 is the request handler (server.Handler); server names are read as SV.<name> when a request comes in.
 """
+import contextlib
 import json
 import os
 import re
@@ -66,11 +67,11 @@ def thumb(name):
     """A small copy of a cover for the Videos page (the cover itself is 1080 x 1920, about 260 KB), made the first time it's
     asked for in build/thumbs/ and again when the cover changed: it carries the cover's own time. No ffmpeg = the cover."""
     src, out = SV.OUTPUT / name, SV.ROOT / "build" / "thumbs" / name
+    tmp = out.with_name(f"{out.stem}.{threading.get_ident()}.tmp.jpg")
     try:
         at = src.stat().st_mtime_ns
         if out.exists() and out.stat().st_mtime_ns == at:
             return out
-        tmp = out.with_name(f"{out.stem}.{threading.get_ident()}.tmp.jpg")
         with THUMBS:
             out.parent.mkdir(parents=True, exist_ok=True)
             subprocess.run([SV.FFMPEG, "-y", "-nostdin", "-v", "error", "-i", str(src), "-vf",
@@ -80,6 +81,8 @@ def thumb(name):
         tmp.replace(out)
         return out
     except (OSError, subprocess.SubprocessError):
+        with contextlib.suppress(OSError):
+            tmp.unlink()                     # (half made)
         return src
 
 

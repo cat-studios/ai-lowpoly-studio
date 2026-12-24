@@ -71,6 +71,14 @@ class Cards(unittest.TestCase):
                     self.assertTrue(chip.split("<")[0].endswith(" maybe posted" if maybe else f" {sure}"), chip)
                     self.assertEqual(got[1], ["maybe" if maybe else where])
 
+    def test_a_post_with_a_lost_answer_is_never_called_failed(self):
+        for gone, maybe, said in ((True, False, "may already be there"), (False, True, "may already be there"), (False, False, "failed")):
+            got = js(f"""globalThis.fetch = async () => ({{ ok: true, json: async () => [{{ key: "a", facebook: {{ at: NOW, maybe: {str(maybe).lower()} }} }}] }});
+              location.hash = "#stats";
+              await postEnded({{ status: "failed", gone: {str(gone).lower()} }}, "a", "facebook", "Facebook", "Posted"); return $("#toast").textContent;""", "videos.js")
+            with self.subTest(gone=gone, maybe=maybe):
+                self.assertIn(said, got)
+
     def test_the_calendar(self):
         got = js("""return [calStatus({ status: "failed", error: "maybe posted: Instagram gave no clear answer" }),
           calStatus({ status: "failed", error: "no" }), calStatus({ status: "posted" })];""", "calendar.js")

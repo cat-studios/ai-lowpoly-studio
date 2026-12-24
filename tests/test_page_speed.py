@@ -91,6 +91,13 @@ class Pages(unittest.TestCase):
             src.write_bytes(b"3")
             self.assertEqual(W.thumb(src.name), src)
 
+            def cut(cmd, **kw):                                 # stopped halfway
+                Path(cmd[-1]).write_bytes(b"half")
+                raise W.subprocess.TimeoutExpired(cmd, 20)
+            run.side_effect = cut
+            self.assertEqual(W.thumb(src.name), src)
+            self.assertEqual([p.name for p in (self.root / "build/thumbs").iterdir()], [src.name])
+
     # ---- over the real server
     def ask(self, path, **headers):
         srv = SV.ThreadingHTTPServer(("127.0.0.1", 0), SV.Handler)

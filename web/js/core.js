@@ -119,7 +119,7 @@ function changesOf(old, now) {
 }
 
 /* ------------------------------------------------------------------ jobs */
-// onGone: the server doesn't know it any more (a restart); without it onDone gets the job as failed, with `gone`
+// onGone: the server doesn't know it any more (a restart, or 50 newer jobs); without it onDone gets the job as failed, with `gone`
 function watchJob(job, box, onDone, onGone) {
   // one status line where the job was started; its log lives in the job panel (the user, 2026-12-08: no little
   // terminal under every button - the panel already shows it)
@@ -134,10 +134,10 @@ function watchJob(job, box, onDone, onGone) {
     try { j = await api("GET", `/api/jobs/${job.id}?from=${from}`); } catch (e) {
       if (e.status !== 404) return setTimeout(tick, 2000);
       st.textContent = "stopped"; st.className = "status failed";
-      line.textContent = "· Stopped by a restart of the studio";
+      line.textContent = "· The studio restarted, or finished this long ago";
       if (onGone) return onGone();
       if (onDone) await onDone({ ...job, status: "failed", stopped: true, gone: true });
-      return toast(`Stopped by a restart of the studio: ${job.title}`, true);
+      return toast(`The studio doesn't know this job any more (it restarted, or finished it long ago): ${job.title}`, true);
     }
     from = j.log_len;
     st.textContent = j.status; st.className = `status ${j.status}`;

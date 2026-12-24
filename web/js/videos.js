@@ -140,6 +140,16 @@ const isOn = (rec) => !!rec && !rec.maybe;
 const postedBefore = (prev, name, sure) => !prev ? "" : `<p class="small" style="margin:0 0 6px">${prev.maybe
   ? `Maybe posted ${esc(new Date(prev.at * 1000).toLocaleString())}: ${name} gave no clear answer, so it may already be there. Look before you post it again.` : sure}</p>`;
 
+// how a post from a Post box ended. No clear answer, or a job the studio lost sight of (a restart), is never called failed:
+// it may be there, and posting it again would make a second one
+async function postEnded(j, video, where, name, ok) {
+  if (j.status === "done") { toast(ok); return videosChanged(); }
+  await videosChanged().catch(() => {});
+  toast(j.gone || VID_ALL.find((v) => v.key === video)?.[where]?.maybe
+    ? `No clear answer from ${name}: the video may already be there. Look before you post it again.` : `Posting to ${name} failed - see the log`, true);
+}
+const postWatch = (video, ...how) => [(j) => postEnded(j, video, ...how), () => postEnded({ gone: true }, video, ...how)];      // watchJob's onDone, onGone
+
 // Videos page filters: where a video has gone (Postiz, Zipline) and what the check after the render said
 const VID_FILTERS = [
   ["all", "All", () => true],
@@ -395,10 +405,7 @@ function bindVideoActs(root) {
       if (!await uiConfirm(`Post this to Instagram now as a ${trial ? "trial reel" : "Reel"}? It goes live straight away.`, { title: "Post to Instagram", ok: "📸 Post now" })) return;
       const job = await api("POST", "/api/instagram/post", { video, ...igSpec() });
       $("[data-iggo]", box).disabled = true;
-      watchJob(job, $("[data-igjob]", box), (j) => {
-        if (j.status === "done") { toast("Posted to Instagram ✓"); videosChanged(); }
-        else toast("Posting to Instagram failed - see the log", true);
-      });
+      watchJob(job, $("[data-igjob]", box), ...postWatch(video, "instagram", "Instagram", "Posted to Instagram ✓"));
     });
   })));
   $$("[data-fbpost]", root).forEach((b) => b.onclick = guard(async (e) => busy(e.currentTarget, "✍ Getting ready…", async () => {
@@ -451,10 +458,7 @@ function bindVideoActs(root) {
       if (!await uiConfirm(`Post this to your Facebook Page now as ${reel ? "a Reel" : "a video"}? It goes live straight away.`, { title: "Post to Facebook", ok: "📘 Post now" })) return;
       const job = await api("POST", "/api/facebook/post", { video, ...fbSpec() });
       $("[data-fbgo]", box).disabled = true;
-      watchJob(job, $("[data-fbjob]", box), (j) => {
-        if (j.status === "done") { toast("Posted to Facebook ✓"); videosChanged(); }
-        else toast("Posting to Facebook failed - see the log", true);
-      });
+      watchJob(job, $("[data-fbjob]", box), ...postWatch(video, "facebook", "Facebook", "Posted to Facebook ✓"));
     });
   })));
   $$("[data-ytpost]", root).forEach((b) => b.onclick = guard(async (e) => busy(e.currentTarget, "✍ Getting ready…", async () => {
@@ -510,10 +514,7 @@ function bindVideoActs(root) {
       if (!await uiConfirm(`Upload this to YouTube now (${priv})?${priv === "public" ? " It goes live straight away." : ""}`, { title: "Upload to YouTube", ok: "▶ Upload now" })) return;
       const job = await api("POST", "/api/youtube/post", { video, ...ytSpec() });
       $("[data-ytgo]", box).disabled = true;
-      watchJob(job, $("[data-ytjob]", box), (j) => {
-        if (j.status === "done") { toast("Uploaded to YouTube ✓"); videosChanged(); }
-        else toast("Uploading to YouTube failed - see the log", true);
-      });
+      watchJob(job, $("[data-ytjob]", box), ...postWatch(video, "youtube", "YouTube", "Uploaded to YouTube ✓"));
     });
   })));
   $$("[data-ttpost]", root).forEach((b) => b.onclick = guard(async (e) => busy(e.currentTarget, "✍ Getting ready…", async () => {
@@ -553,10 +554,7 @@ function bindVideoActs(root) {
     $("[data-ttgo]", box).onclick = guard(async () => {
       const job = await api("POST", "/api/tiktok/post", { video, caption: $("[data-ttcap]", box).value });
       $("[data-ttgo]", box).disabled = true;
-      watchJob(job, $("[data-ttjob]", box), (j) => {
-        if (j.status === "done") { toast("In your TikTok inbox ✓ - open TikTok to post it"); videosChanged(); }
-        else toast("Sending to TikTok failed - see the log", true);
-      });
+      watchJob(job, $("[data-ttjob]", box), ...postWatch(video, "tiktok", "TikTok", "In your TikTok inbox ✓ - open TikTok to post it"));
     });
   })));
   $$("[data-pz]", root).forEach((b) => b.onclick = guard(async (e) => busy(e.currentTarget, "✍ Writing captions…", async () => {
