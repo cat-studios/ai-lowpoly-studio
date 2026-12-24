@@ -10,7 +10,8 @@ twice. The token is the same one Stats uses (Settings -> 📸 Instagram): a Meta
 enough for your own account. An Instagram-login token (starts with "IG") talks to graph.instagram.com, a Facebook
 page token to graph.facebook.com.
 
-Gifts (what the DM gives): "text" (your message only), "facts" (the video's checked facts and where
+Gifts (what the DM gives): "text" (your message; with none a little secret about the
+video, dm_secret.py), "facts" (the video's checked facts and where
 they were checked), "wallpaper" (the cover picture, as a Zipline link), "gif" (the video as a GIF, a Zipline link).
 CLI: python pipeline/igreply.py [run | check | words | forget <username>]
 Records are forgotten after KEEP_DAYS (90) - docs/privacy.html promises that.
@@ -18,6 +19,7 @@ Records are forgotten after KEEP_DAYS (90) - docs/privacy.html promises that.
 import hashlib
 import http.client
 import json
+import os
 import random
 import re
 import sys
@@ -42,7 +44,7 @@ GAP = 1.2                   # seconds between replies
 DM_TRIES = 3           # a DM that failed is tried again on the next runs, this many times in all
 PUBLIC = ["Sent! Check your DMs 📩", "Just sent it to you 🐾", "In your DMs now ✨", "Check your messages 💌",
           "Sent it over! 🐱"]
-GIFTS = {"text": "only your message", "facts": "the facts from the video, with sources",
+GIFTS = {"text": "your message, or a little secret", "facts": "the facts from the video, with sources",
          "wallpaper": "a phone wallpaper (the cover picture)", "gif": "the video as a GIF"}
 GIFT_WORDS = {"facts": "the facts with sources", "wallpaper": "the wallpaper", "gif": "the GIF",
               "text": "a little secret"}         # ("I'll send you it!" - production 2026-12-06)
@@ -330,6 +332,10 @@ def forget(username):
 
 
 # ----------------------------------------------------------------------------- videos with keywords
+def _key(p):
+    return re.sub(r"[^a-z0-9]+", "_", p.stem.lower()).strip("_")
+
+
 def videos_with_cta():
     """{video key: (episode, cta)} for rendered videos that ask for a keyword."""
     out = {}
@@ -339,7 +345,7 @@ def videos_with_cta():
         except Exception:
             continue
         c = cta_of(e)
-        key = re.sub(r"[^a-z0-9]+", "_", p.stem.lower()).strip("_")
+        key = _key(p)
         if c and (ROOT / "output" / f"{key}.mp4").exists():
             out[key] = (e, c)
     return out
@@ -359,9 +365,47 @@ def video_for(post, vids, linked):
 
 
 # ----------------------------------------------------------------------------- gifts
-def gift_text(key, ep, cta, log=print):
+EP_LOCK = threading.RLock()  # one writer of an episode file at a time in this process (web/episode_edit.py takes it too)
+
+
+def secret_message(key, ep, cta, log=print, dry=False):
+    """The message of a "text" gift that has none: your Settings message, else the video's secret, written at its first
+    comment and saved in the episode (and in `cta`, for the rest of the run), so everybody gets the same one."""
+    if mine := str(cfg().get("cta_message") or "").strip():
+        return mine
+    if dry:
+        return "(the video's secret: written at its first real comment)"
+    import dm_secret
+    cta["message"] = dm_secret.write(ep, key, log)
+    try:
+        cta["message"] = save_message(key, cta["message"])
+    except (SystemExit, Exception) as exc:
+        log(f"[reply] {key}: the secret couldn't be saved ({exc.__class__.__name__})")
+    return cta["message"]
+
+
+def save_message(key, text):
+    """Puts the message into the video's episode file, unless it has one by now. -> the one that counts. The file keeps
+    its time: the video on disk is still up to date (videos_web.timeline's `stale`).
+    shortcut: a render writing the same file in the same millisecond isn't locked out, as for its own saves."""
+    for p in (ROOT / "episodes").glob("*.json"):
+        if _key(p) == key:
+            with EP_LOCK:
+                st, e = p.stat(), json.loads(p.read_text(encoding="utf-8-sig"))
+                now = cta_of(e)
+                if not now or now["message"]:
+                    return now["message"] if now else text
+                e["cta"]["message"] = text
+                S.write_json(p, e)
+                os.utime(p, ns=(st.st_atime_ns, st.st_mtime_ns))
+    return text
+
+
+def gift_text(key, ep, cta, log=print, dry=False):
     """The DM: your message, then the gift (a link or the facts). Never empty."""
-    parts = [cta["message"]] if cta["message"] else []
+    msg = cta["message"] or (secret_message(key, ep, cta, log, dry) if cta["gift"] == "text" else "")
+    msg = msg.replace("{title}", str(ep.get("title") or key)).replace("{word}", str(cta.get("word") or ""))      # (as Settings says)
+    parts = [msg] if msg else []
     g = cta["gift"]
     try:
         if g == "facts":
@@ -534,7 +578,7 @@ def run_once(log=print, dry=False, now=None):
                 continue
             if sent >= MAX_PER_RUN:
                 break
-            msg = gift_text(key, ep, cta, log)
+            msg = gift_text(key, ep, cta, log, dry)
             rec = {"at": now, "video": key, "user": who, "word": cta["word"],
                    "tries": before.get("tries", 1) + 1 if before else 1}
             if before and before.get("public"):

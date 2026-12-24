@@ -21,7 +21,7 @@ const OTHER_WIKI = /^https?:\/\/(?!en\.wikipedia\.org\b)([\w.-]+\.)?wikipedia\.o
 const ideaPage = (it) => (["nasa", "hackernews", "wikipedia"].includes(it.source) && !OTHER_WIKI.test(it.url) && it.url) || "";
 
 // 💬 the comment keyword (pipeline/igreply.py answers it on Instagram): the title's longest real word, in capitals
-const CTA_GIFTS = { text: "only my message", facts: "the facts with sources", wallpaper: "a phone wallpaper (the cover)", gif: "the video as a GIF" };
+const CTA_GIFTS = { text: "my message, or a little secret", facts: "the facts with sources", wallpaper: "a phone wallpaper (the cover)", gif: "the video as a GIF" };
 const CTA_STOP = new Set("the a an and or of to in on at for with is are was were be you your my me i we it this that what why how when where who which do does did can could would should will if than then so just not no yes".split(" "));
 function ctaWord(title) {
   const ws = (String(title || "").match(/[A-Za-z]+/g) || []).filter((w) => w.length >= 3 && !CTA_STOP.has(w.toLowerCase()));
@@ -31,6 +31,20 @@ function ctaWord(title) {
 function ctaDefault() {
   const ig = (META.settings || {}).instagram || {};
   return { on: !!ig.cta_auto && Number(ig.cta_chance ?? 30) >= 100, word: "", gift: ig.cta_gift || "text", message: ig.cta_message || "" };
+}
+
+// what the "text" keyword's DM tells: a little secret about this video (pipeline/dm_secret.py), yours to change
+let CTA_WROTE = "";                       // the last one written here: a new script may replace it, your own text never
+async function ctaSecret(ep, again) {
+  const c = ep.cta;
+  if (!c?.word || (c.gift || "text") !== "text" || !(ep.script || "").trim() || (c.message && !again)) return;
+  const had = c.message || "", script = ep.script;
+  const r = await api("POST", "/api/ai/secret", { title: ep.title, script, character: ep.character || "", language: ep.language || "",
+    template: ep.template || "", cast: ep.cast || {} });
+  if (ep.cta !== c || (c.message || "") !== had || ep.script !== script) return;       // changed by hand meanwhile
+  c.message = CTA_WROTE = r.message;
+  const box = $('textarea[data-act="cta"]');
+  if (box) box.value = c.message;
 }
 
 /* ------------------------------------------------------------------ CREATE
@@ -289,6 +303,7 @@ function scriptPanel(o) {
     }
     if (ep.staging === "desk" && ep.desk_news && styleWas && styleWas !== "desk") ep.desk_news.style_was = styleWas;
     o.directed();
+    ctaSecret(ep).catch(() => {});                          // (without it: written at the first comment)
     autoCheck();
     const style = (r.captions || {}).style;
     toast(`${style === "phrase" ? "The Void: plain white captions, no pictures or extras. " : style === "desk" ? `The Desk: she tells it from her desk${source()?.text ? ", with fact cards" : ". No page = no fact cards, only her label"} and her own captions. ` : ""}${ep.shots.length} shots - 👀 Storyboard for a quick look, 🎬 Render when it's right${lost ? `. ${lost} picture${lost === 1 ? "" : "s"} left out: the line changed` : ""}`);
@@ -358,6 +373,7 @@ function scriptPanel(o) {
         if (r.shape) ep.shape = r.shape; else delete ep.shape;       // a method video's shape (method.py)
         delete ep.staging;                                            // a new script: its staging is picked again
         if (r.cta && ep.cta) ep.cta.word = r.cta.word;
+        if (ep.cta?.message && ep.cta.message === CTA_WROTE) ep.cta.message = "";       // the old script's secret
         S.facts = S.check = null; S.readNote = "";
         if ((unused || (idea && sent && !r.source)) && S.turn === turn) {      // (a method story isn't written from the idea's page)
           S.given = S.read = S.ideaUrl = "";

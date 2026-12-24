@@ -221,6 +221,11 @@ def handle(h, method, parts):
                 chosen = "auto"            # (a method video's place comes with its staging, when it's directed)
             return h.send_json({"lines": lines, "script": "\n".join(lines), "model": model, "set": chosen,
                                    "hook_style": hook_style, "cta": cta, "read": story_editor.LAST.read, **verdict})
+        if arg == "secret":               # what a "text" keyword's DM tells (igreply): {title, script, character, language}
+            import dm_secret
+            ep = {k: b.get(k) for k in ("title", "script", "character", "language", "template")}
+            ep["cast"] = b["cast"] if isinstance(b.get("cast"), dict) else {}
+            return h.send_json({"message": dm_secret.write(ep, str(ep["title"] or ""))})
         if arg == "titles":
             tpl = templates.get(b.get("template")) if b.get("template") else None
             titles = llm.generate_titles(o["url"], model, char, b.get("theme", ""), int(b.get("count", 8)),

@@ -13,9 +13,9 @@ Walks to a mark that the new scene doesn't have go to the scene's first mark.
 """
 import copy
 import json
+import os
 import re
 import sys
-import threading
 import time
 from pathlib import Path
 
@@ -24,7 +24,7 @@ PIPE = ROOT / "pipeline"
 if str(PIPE) not in sys.path:
     sys.path.insert(0, str(PIPE))
 
-LOCK = threading.Lock()
+from igreply import EP_LOCK as LOCK  # noqa: E402  (the auto-reply saves a video's secret in the same file)
 
 
 class Changed(Exception):
@@ -37,7 +37,7 @@ def _kind(name):
 
 def catch_up(base, disk, ep, sets):
     """Puts what a render wrote into the file (`disk`) since the page read it (`base`) into both `base` and the page's `ep`:
-    the places it made, the look it was first rendered with (server.remember_look), the pictures it drew; and a remix's group.
+    the places it made, the look it was first rendered with (server.remember_look), the pictures it drew; the keyword's secret (igreply.save_message); and a remix's group.
     True = nothing else in the file changed."""
     import settings as S
 
@@ -75,6 +75,11 @@ def catch_up(base, disk, ep, sets):
     for x in (base, ep):                        # a Case File's number (server.remember_look); directing again keeps it
         if no is not None and isinstance(x.get("case_file"), dict) and x["case_file"].get("no") is None:
             x["case_file"]["no"] = no
+    b, d, mine = (x.get("cta") if isinstance(x.get("cta"), dict) else {} for x in (base, disk, ep))
+    if b and d.get("message") and not b.get("message") and not mine.get("message"):     # the secret igreply wrote at the first comment
+        b["message"] = d["message"]
+        if mine and mine.get("gift", "text") == "text":
+            mine["message"] = d["message"]
     for x in (base, ep):
         x.pop("remix", None)
         if "remix" in disk:
@@ -118,13 +123,17 @@ def apply(path, body):
                 moved.append(i + 1)
 
     ep.pop("set_recipe", None)                  # rebuilt from the chosen scene when it renders
+    told = lambda e: {**e, "cta": {**(e.get("cta") or {}), "message": ""}}      # noqa: E731
+    kept = None                                 # only the DM's message changed: the file keeps its time, the video is still up to date
     known = copy.deepcopy(ep)                   # what that page knows of the file from now on
     base = body.get("base")
     with LOCK:
         if isinstance(base, dict) and isinstance(base.get("shots"), list) and path.exists():
             raw = path.read_bytes()
             try:
-                same = catch_up(base, json.loads(raw.decode("utf-8-sig")), ep, sets)
+                disk = json.loads(raw.decode("utf-8-sig"))
+                same = catch_up(base, disk, ep, sets)
+                kept = path.stat() if told(ep) == told(disk) else None
             except (ValueError, KeyError, TypeError, AttributeError):       # a broken file: ask too
                 same = False
             if not same:
@@ -134,4 +143,6 @@ def apply(path, body):
                 trash.mkdir(exist_ok=True)
                 (trash / f"{path.stem}-{time.strftime('%Y%m%d-%H%M%S')}.json").write_bytes(raw)
         S.write_json(path, ep)
+        if kept:
+            os.utime(path, ns=(kept.st_atime_ns, kept.st_mtime_ns))
     return {"ok": True, "moved_marks": sorted(set(moved)), "base": known}

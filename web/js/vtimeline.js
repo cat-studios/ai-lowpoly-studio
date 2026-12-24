@@ -17,6 +17,7 @@ const vtKey = (s) => (s._k ||= ++VT_N);      // a shot's own number while the pa
 function vtPicture(ep) {
   const top = Object.fromEntries(Object.entries(ep).filter(([k]) => !VT_SKIP_TOP.includes(k) && k !== "shots"));
   top.shots = (ep.shots || []).map((s) => Object.fromEntries(Object.entries(s).filter(([k]) => !VT_SKIP_SHOT.includes(k))));
+  if (top.cta) top.cta = { ...top.cta, message: "" };          // (the DM's message is never in the picture)
   return JSON.stringify(top, (k, v) => (k === "_job" || k === "_prev" || k === "_fail" ? undefined : v));      // (visuals.js's own notes)
 }
 const vtClock = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`;
