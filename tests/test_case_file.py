@@ -607,7 +607,9 @@ class Choosing(unittest.TestCase):
             self.assertEqual(case_file.kind_of(t, "", "explainer", "stage"), "claim", t)
             self.assertIsNone(case_file.kind_of(t, "", "explainer", "on_location"), t)     # only on the Stage
             self.assertIsNone(case_file.kind_of(t, "", "story", "stage"), t)               # only an explainer
-        for t in ("Why is the sky blue?", "How do cats purr", "Is it true", "Coffee is bad?"):
+        for t in ("Why is the sky blue?", "How do cats purr", "Is it true", "Coffee is bad?",
+                  "Did you know octopuses have three hearts?", "Do you know how magnets work?", "Can we talk about socks?",
+                  "Can someone explain taxes?"):
             self.assertIsNone(case_file.kind_of(t, "", "explainer", "stage"), t)
 
     def test_mysteries(self):
@@ -920,6 +922,80 @@ class ClaimWriter(unittest.TestCase):
             cf = case_file.plan("claim", shots_of(lines, cta_line), cta)
             self.assertEqual((cf["signs"], cf["ending"]), (["YES", "NO"], "keyword" if cta else "signs"))
         self.assertNotRegex(method.CLAIM_RULE, r"(?i)comment")       # (igreply.keyword_shots: "comment" + the word = the keyword line)
+
+
+    def test_the_question_keeps_its_own_line(self):
+        ask = "Did you believe it, yes or no?"
+        for last, want in ((f"[medium] It isn't so. {ask}", ["[medium] It isn't so.", ask]), (f"[happy] {ask}", [f"[happy] {ask}"]),
+                           ("[sad] It's a fruit. Were you wrong? Yes or no?", ["[sad] It's a fruit.", "Were you wrong? Yes or no?"]),
+                           ("Coffee is bad for cats.", ["Coffee is bad for cats."])):
+            self.assertEqual(method.own_question(["One.", last]), ["One."] + want)
+            self.assertEqual(method.own_question(method.own_question(["One.", last])), ["One."] + want)
+        self.assertEqual(method.own_question(["One.", ask, "So, yes or no?"]), ["One.", "So, yes or no?"])      # never two
+        self.assertFalse(method.asks(["Why are bananas that yellow, yes or no?"]))
+
+    def test_a_title_with_its_own_answers_has_no_yes_or_no(self):
+        for t in ("Is a tomato a fruit or a vegetable?", "Are cats or dogs smarter?"):
+            self.assertEqual(method.claim_rule(t), "", t)
+        for t in ("Is coffee bad for cats?", "Myth or fact: cats hate water", "Is Pluto a planet or not?"):
+            self.assertEqual(method.claim_rule(t), method.CLAIM_RULE, t)
+
+    def test_a_draft_that_forgot_the_question_loses(self):
+        import test_method_writer as TW
+        verdict, ask = "So coffee is bad for cats.", "Did you think coffee is bad for cats, yes or no?"      # (its words again: no repeat)
+        forgot, good = TW.DRAFT, ["[closeup] Is coffee bad for cats?", *TW.DRAFT[1:4], f"[sad] {verdict} {ask}"]
+        for story in (True, False):
+            for title, want in (("Is coffee bad for cats?", [f"[sad] {verdict}", ask]), ("Why is coffee brown?", None)):
+                drafts = iter([forgot, good, forgot, forgot] if story and want else [good] * 9)
+                src = {"url": "", "title": "Coffee", "text": "Coffee is bad for cats."}
+
+                def chat(*a, **k):
+                    return "\n".join(next(drafts, forgot))
+                real = TW.mock.patch.object
+                with real(TW.examples, "note", return_value=""):
+                    out = self._write(TW, title, src, story, chat)
+                if want:
+                    self.assertEqual(out[-2:], want, story)
+                else:
+                    self.assertNotEqual(out[-1], ask)              # (not a claim: the line stays as it was written)
+
+    def _write(self, TW, title, src, story, chat):
+        import llm_writer as W
+        cj = lambda url, model, system, user, *a, **k: {"shape": "explainer"} if system == method.PICK else dict(TW.PLAN)  # noqa: E731
+        with TW.mock.patch.object(W.llm, "chat", chat), TW.mock.patch.object(W.llm, "chat_json", cj), \
+                TW.mock.patch.object(W, "off_overlays", return_value=set()):
+            return W.generate_script("u", "m", title, {"name": "Lavender", "about": ""}, {"name": "Cafe"}, extra="", kind="method",
+                                     hook_style="question", story=story, source=src, log=lambda *a: None)
+
+    def test_the_checker_never_takes_the_question_out(self):
+        import llm_writer as W
+        lines = ["Is coffee bad for cats?", "It is bad.", "Did you know that, yes or no?"]
+        fixes = {"fixes": [{"n": 3, "line": "Coffee is for me, not my cat."}]}
+        with mock.patch.object(W.llm, "chat_json", return_value=fixes):
+            self.assertEqual(W.review_script("u", "m", "t", lines, claim=True), (lines, 0))
+            self.assertEqual(W.review_script("u", "m", "t", lines)[1], 1)
+
+    def test_the_old_way_plans_the_question_too(self):
+        import test_method_writer as TW
+        for src in (None, {"url": "", "title": "Cats", "text": "Cats sleep."}):          # (no page: the guess rules fill the 900 characters)
+            for title, want in (("Is coffee bad for cats?", True), ("Why is the sky blue?", False)):
+                _, sent, _ = TW.write(title, "explainer", story=False, src=src)
+                plans = [u for s, u in sent if s.startswith("You plan the story")]
+                self.assertTrue(plans)
+                self.assertEqual({u.count(method.CLAIM_RULE) for u in plans}, {int(want)}, (title, src))
+
+    def test_make_it_better_twice_keeps_one_question(self):
+        import script_fix
+        ask = "Did you believe it, yes or no?"
+        lines = ["Is coffee bad for cats?", "My cat licked my mug.", "He ran all night.", "Coffee is bad for cats.", ask,
+                 "Comment COFFEE and I'll send you the facts!"]
+        for _ in range(2):
+            now = lines[:-1] + [f"It's bad. {ask}"]
+            with mock.patch.object(script_fix.LW, "_draft", return_value=(now, 0)):
+                lines = script_fix.improve("u", "m", "Is coffee bad for cats?", lines, "funnier", {"name": "Lavender"},
+                                           rules=method.CLAIM_RULE, log=lambda *a: None)
+            self.assertEqual(lines[-3:], ["It's bad.", ask, "Comment COFFEE and I'll send you the facts!"])
+            self.assertEqual(sum("yes or no" in ln for ln in lines), 1, lines)
 
 
 class Alone(unittest.TestCase):
