@@ -25,6 +25,7 @@ const localStorage = { getItem: () => null };
 const META = { characters: ["a"], settings: { active_character: "a", facts: { check: true } },
   catalog: { templates: [], cameras: {}, moves: {}, anims: {}, expressions: [] } };
 const asked = [], say = {};
+const vzShot = (s) => s;                            // visuals.js
 const api = async (m, url, body) => { asked.push([url, body]); const a = say[url]; return typeof a === "function" ? a(body) : a; };
 let WATCH = (job, box, done) => done(job);
 const watchJob = (...a) => WATCH(...a);

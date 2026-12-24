@@ -77,7 +77,7 @@ class ThousandAndHundred(unittest.TestCase):
     """The 1,000-prop / 100-place round: the counts, every stock prop builds, every place has its picture, and a
     few new things are found by their everyday names."""
     def test_counts(self):
-        self.assertEqual(len(stock_props.STOCK), 1017)
+        self.assertEqual(len(stock_props.STOCK), 1018)
         self.assertEqual(len(ready_sets.PLACES), 116)
 
     def test_every_stock_prop_builds(self):
