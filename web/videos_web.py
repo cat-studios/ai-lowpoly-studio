@@ -6,31 +6,87 @@ Mounted by web/server.py under /api/episodes, /api/render, /api/videos, /api/sta
 is the request handler (server.Handler); server names are read as SV.<name> when a request comes in.
 """
 import json
+import os
 import re
+import subprocess
 import sys
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import settings as S
 
 import server as SV
 
 
+def _files(folder, ending=""):
+    """{file name: its size and times}: one look at the folder, instead of several at every video's files."""
+    try:
+        with os.scandir(folder) as it:
+            return {e.name: e.stat() for e in it if e.name.endswith(ending) and e.is_file()}
+    except OSError:
+        return {}
+
+
+def _ep_card(ep):
+    """What the lists show of an episode file (settings.glance)."""
+    return {"shots": len(ep.get("shots", [])), "title": ep.get("title", ""),
+            **{k: ep.get(k) for k in ("series", "batch", "variation_of", "remix", "template")}}
+
+
+def _issues(check):
+    return check.get("issues") if isinstance(check, dict) else None
+
+
+def warm_up():
+    """Reads the files both lists show, in the background as the server starts. The first read of a file is slow (15 ms:
+    the virus scanner), so one after the other the first look at the Videos page took up to 19 s."""
+    todo = [(SV.EPISODES / n, _ep_card, st) for n, st in _files(SV.EPISODES, ".json").items()]
+    todo += [(SV.OUTPUT / n, _issues, st) for n, st in _files(SV.OUTPUT, "_check.json").items()]
+    with ThreadPoolExecutor(8) as ex:
+        list(ex.map(lambda t: S.glance(*t), todo))
+
+
 def list_episodes():
-    out = []
-    for p in sorted(SV.EPISODES.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True):
-        try:
-            ep = json.loads(p.read_text(encoding="utf-8-sig"))
-        except Exception:
+    out, made = [], _files(SV.OUTPUT, ".mp4")
+    for name, st in sorted(_files(SV.EPISODES, ".json").items(), key=lambda f: f[1].st_mtime, reverse=True):
+        ep = S.glance(SV.EPISODES / name, _ep_card, st)
+        if ep is None:
             continue
-        vid = SV.OUTPUT / f"{SV.slug(p.stem)}.mp4"
-        out.append({"id": p.stem, "title": ep.get("title", ""), "shots": len(ep.get("shots", [])),
-                    "updated": p.stat().st_mtime, "video": f"/media/{vid.name}" if vid.exists() else None})
+        vid = f"{SV.slug(name[:-5])}.mp4"
+        out.append({"id": name[:-5], "title": ep["title"], "shots": ep["shots"],
+                    "updated": st.st_mtime, "video": f"/media/{vid}" if vid in made else None})
     return out
+
+
+THUMBS = threading.Semaphore(4)
+
+
+def thumb(name):
+    """A small copy of a cover for the Videos page (the cover itself is 1080 x 1920, about 260 KB), made the first time it's
+    asked for in build/thumbs/ and again when the cover changed: it carries the cover's own time. No ffmpeg = the cover."""
+    src, out = SV.OUTPUT / name, SV.ROOT / "build" / "thumbs" / name
+    try:
+        at = src.stat().st_mtime_ns
+        if out.exists() and out.stat().st_mtime_ns == at:
+            return out
+        tmp = out.with_name(f"{out.stem}.{threading.get_ident()}.tmp.jpg")
+        with THUMBS:
+            out.parent.mkdir(parents=True, exist_ok=True)
+            subprocess.run([SV.FFMPEG, "-y", "-nostdin", "-v", "error", "-i", str(src), "-vf",
+                            "scale=480:-2", "-q:v", "5", str(tmp)], check=True, timeout=20, stdin=subprocess.DEVNULL,
+                           capture_output=True, creationflags=SV.NO_WINDOW)
+        os.utime(tmp, ns=(at, at))
+        tmp.replace(out)
+        return out
+    except (OSError, subprocess.SubprocessError):
+        return src
 
 
 def list_videos():
     out = []
-    by_slug = {SV.slug(p.stem): p.stem for p in SV.EPISODES.glob("*.json")}     # one folder scan, not one per video
+    eps, files = _files(SV.EPISODES, ".json"), _files(SV.OUTPUT)
+    by_slug = {SV.slug(n[:-5]): n for n in eps}
     try:                                         # 📤 what went to Postiz (stats.remember_postiz) and its state there
         import stats as ST
         sent = {k: v.get("pz") or {} for k, v in ST.load().get("videos", {}).items()}
@@ -69,49 +125,40 @@ def list_videos():
         good = set(method.approved(SV.OUTPUT / "method_ok.json"))
     except Exception:
         good = set()
-    for v in sorted(SV.OUTPUT.glob("*.mp4"), key=lambda p: p.stat().st_mtime, reverse=True):
-        if v.stem.endswith("_nokw") and v.with_name(v.stem[:-5] + ".mp4").exists():
+    videos = [n for n in files if n.endswith(".mp4")]
+    for name in sorted(videos, key=lambda n: files[n].st_mtime, reverse=True):
+        stem, st = name[:-4], files[name]
+        if stem.endswith("_nokw") and stem[:-5] + ".mp4" in files:
             continue                          # the copy without the comment keyword belongs to its video (a chip)
-        sheet = v.with_name(v.stem + "_shots.png")
-        ep = by_slug.get(v.stem)
-        title, series, batch = "", None, None
-        variation = remix = made_how = None
-        if ep:
-            try:
-                e = json.loads((SV.EPISODES / f"{ep}.json").read_text(encoding="utf-8-sig"))
-                title, series, batch = e.get("title", ""), e.get("series"), e.get("batch")
-                variation, remix = e.get("variation_of"), e.get("remix")
-                made_how = e.get("template")
-            except Exception:
-                pass
-        cover = v.with_name(v.stem + "_cover.jpg")
-        chk = v.with_name(v.stem + "_check.json")          # pipeline/review.py: what the check after the render found
-        try:
-            check = json.loads(chk.read_text(encoding="utf-8")) if chk.exists() else None
-        except Exception:
-            check = None
-        out.append({"key": v.stem, "name": v.stem, "title": title, "episode": ep, "url": f"/media/{v.name}",
+        ep, e = None, {}
+        if stem in by_slug:
+            file = by_slug[stem]
+            ep, e = file[:-5], S.glance(SV.EPISODES / file, _ep_card, eps[file]) or {}
+        series, batch, variation, remix = (e.get(k) for k in ("series", "batch", "variation_of", "remix"))
+        cover, cover_b, chk = (files.get(stem + x) for x in ("_cover.jpg", "_cover_b.jpg", "_check.json"))
+        out.append({"key": stem, "name": stem, "title": e.get("title", ""), "episode": ep, "url": f"/media/{name}",
                     "series": series if isinstance(series, dict) else None,
                     "batch": batch if isinstance(batch, dict) else None,
                     "variation": variation if isinstance(variation, dict) else None,
                     "remix": remix if isinstance(remix, dict) else None,
-                    "method": (ep in good) if made_how == "method" else None,      # a method video: approved?
-                    "cover": f"/media/{cover.name}?v={int(cover.stat().st_mtime)}" if cover.exists() else None,
-                    "cover_b": (f"/media/{v.stem}_cover_b.jpg?v={int(v.with_name(v.stem + '_cover_b.jpg').stat().st_mtime)}"
-                                if v.with_name(v.stem + "_cover_b.jpg").exists() else None),
-                    "check": check.get("issues") if isinstance(check, dict) else None,
-                    "postiz": {p: (e.get("state") or "DRAFT") for p, e in sent.get(v.stem, {}).items()
+                    "method": (ep in good) if e.get("template") == "method" else None,      # a method video: approved?
+                    "cover": f"/media/{stem}_cover.jpg?v={int(cover.st_mtime)}" if cover else None,
+                    "thumb": f"/media/thumb/{stem}_cover.jpg?v={cover.st_mtime_ns}" if cover else None,
+                    "cover_b": f"/media/{stem}_cover_b.jpg?v={int(cover_b.st_mtime)}" if cover_b else None,
+                    # pipeline/review.py: what the check after the render found
+                    "check": S.glance(SV.OUTPUT / f"{stem}_check.json", _issues, chk) if chk else None,
+                    "postiz": {p: (e.get("state") or "DRAFT") for p, e in sent.get(stem, {}).items()
                                if isinstance(e, dict)} or None,
-                    "instagram": (ig_posts.get(v.stem) or [None])[-1],
-                    "facebook": (fb_posts.get(v.stem) or [None])[-1],
-                    "youtube": (yt_posts.get(v.stem) or [None])[-1],
-                    "tiktok": (tt_posts.get(v.stem) or [None])[-1],
-                    "scheduled": waiting.get(v.stem),
-                    "zipline": (zip_links.get(v.name) or {}).get("url")
-                    if (zip_links.get(v.name) or {}).get("size") == v.stat().st_size else None,
-                    "sheet": f"/media/{sheet.name}" if sheet.exists() else None,
-                    "nokw": f"/media/{v.stem}_nokw.mp4" if v.with_name(v.stem + "_nokw.mp4").exists() else None,
-                    "size": v.stat().st_size, "updated": v.stat().st_mtime})
+                    "instagram": (ig_posts.get(stem) or [None])[-1],
+                    "facebook": (fb_posts.get(stem) or [None])[-1],
+                    "youtube": (yt_posts.get(stem) or [None])[-1],
+                    "tiktok": (tt_posts.get(stem) or [None])[-1],
+                    "scheduled": waiting.get(stem),
+                    "zipline": (zip_links.get(name) or {}).get("url")
+                    if (zip_links.get(name) or {}).get("size") == st.st_size else None,
+                    "sheet": f"/media/{stem}_shots.png" if stem + "_shots.png" in files else None,
+                    "nokw": f"/media/{stem}_nokw.mp4" if stem + "_nokw.mp4" in files else None,
+                    "size": st.st_size, "updated": st.st_mtime})
     return out
 
 

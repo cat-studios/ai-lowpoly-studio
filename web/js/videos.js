@@ -45,7 +45,7 @@ function openCompare(group, vids) {
   const list = vids.filter((v) => v.remix && v.remix.group === group && !v.previous);
   openModal({
     title: "⚖️ Compare the remixes", wide: true,
-    body: `<div class="cmp-grid">${list.map((v) => `<div class="cmp-item"><video src="${esc(v.url)}" ${v.cover ? `poster="${esc(v.cover)}"` : ""} controls playsinline preload="none"></video>
+    body: `<div class="cmp-grid">${list.map((v) => `<div class="cmp-item"><video src="${esc(v.url)}" ${v.thumb ? `poster="${esc(v.thumb)}"` : ""} controls playsinline preload="none"></video>
       <div class="small"><b>${esc(v.remix.what || "")}</b>${v.remix.picked ? " ⭐" : ""}</div>
       <button class="small-btn" data-keep="${esc(v.episode)}">⭐ Keep this one</button></div>`).join("")}</div>
       <p class="muted small">Still rendering ones appear here when they're done. ⭐ marks the one you'll post (the others stay - delete them on the Videos page if you like).</p>`,
@@ -180,7 +180,7 @@ function drawVideos() {
   const filterRow = all.length ? `<div class="chips vid-filters">${VID_FILTERS.map(([id, label, f]) => { const n = all.filter(f).length;
     return `<button class="chip-btn ${id === VID_FILTER ? "on" : ""}" data-vf="${id}" ${n || id === VID_FILTER ? "" : "disabled"}>${label} <span class="muted">${n}</span></button>`; }).join("")}</div>` : "";
   app.innerHTML = `<h2>Videos</h2>${filterRow}${tools}${!vids.length && all.length ? '<p class="muted">No videos match this filter.</p>' : ""}${vids.length ? `${pagerHtml("videos", pg, vids.length)}<div class="cards">${pg.items.map((v) => `
-    <div class="card ${sel ? "pickable" : ""} ${picked.has(v.key) ? "picked" : ""}" data-vkey="${esc(v.key)}">${sel ? `<input type="checkbox" class="vid-pick" tabindex="-1" ${picked.has(v.key) ? "checked" : ""}>` : ""}<video src="${esc(v.url)}" ${v.cover ? `poster="${esc(v.cover)}"` : ""} controls preload="none" playsinline></video>
+    <div class="card ${sel ? "pickable" : ""} ${picked.has(v.key) ? "picked" : ""}" data-vkey="${esc(v.key)}">${sel ? `<input type="checkbox" class="vid-pick" tabindex="-1" ${picked.has(v.key) ? "checked" : ""}>` : ""}<video src="${esc(v.url)}" ${v.thumb ? `poster="${esc(v.thumb)}"` : ""} controls preload="none" playsinline></video>
       <div class="title">${v.previous ? '<span class="pill">Earlier version</span> ' : ""}${v.series ? `<span class="pill" title="Series: ${esc(v.series.idea || "")}">📺 ${esc(String(v.series.idea || "").slice(0, 24))} ${v.series.part}/${v.series.of}</span> ` : ""}${v.batch ? `<span class="pill" title="Made in a batch from the Ideas page">🎬 Batch ${v.batch.part}/${v.batch.of}</span> ` : ""}${v.variation ? `<span class="pill" title="Made from “${esc(v.variation.title || "")}”">🔁 ${v.variation.mode === "part2" ? "Part 2" : "Variation"}</span> ` : ""}${v.remix ? `<span class="pill" title="Remix group - 🎛 Compare">🎛 ${esc(v.remix.what || "")}${v.remix.picked ? " ⭐" : ""}</span> ` : ""}${esc(v.title || v.name)}</div>
       <div class="muted small">${ago(v.updated)} · ${(v.size / 1048576).toFixed(1)} MB
         ${v.check ? (v.check.some((i) => i.kind !== "pace") ? `<button class="check-chip ${v.check.some((i) => i.level === "warn") ? "warn" : ""}" data-check="${esc(v.key)}" title="What the check after the render found">⚠️ ${v.check.filter((i) => i.kind !== "pace").length} to look at</button>`

@@ -282,6 +282,24 @@ class BrokenFile(ValueError):
     """One of the studio's own lists can't be read; a copy is kept and the file is left as it is."""
 
 
+_GLANCED = {}
+
+
+def glance(path, pick, st=None):
+    """pick(the JSON in `path`), remembered until the file changes (`st`: its stat, when the folder's listing gave it): the
+    pages that show every video read thousands of files. Missing or broken = None. `pick` is a named function that
+    takes only the few fields it needs; what comes back is shared, so never change it."""
+    key = str(path), pick
+    try:
+        st = st or os.stat(path)
+        mark = st.st_mtime_ns, st.st_size                # (before the read: written in between = read again next time)
+        if key not in _GLANCED or _GLANCED[key][0] != mark:
+            _GLANCED[key] = mark, pick(json.loads(Path(path).read_text(encoding="utf-8-sig")))
+        return _GLANCED[key][1]
+    except Exception:
+        return None
+
+
 def read_json(path, default, must=False):
     """The one way to read a list the studio keeps itself. Missing = `default`; in use by another process = tried again
     (an error after a second, never "empty"); broken = a copy is kept beside it (once, named by the file's own time),

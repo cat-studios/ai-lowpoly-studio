@@ -25,7 +25,7 @@ class Stats(unittest.TestCase):
                            "language": "en"},
                      "b": {"title": "B", "template": "top_five", "seconds": 55, "set": "cafe", "hook": "", "shots": 9,
                            "language": "en"}}
-            with mock.patch.object(stats, "STORE", store), mock.patch.object(stats, "facts", lambda k: facts[k]):
+            with mock.patch.object(stats, "STORE", store), mock.patch.object(stats, "facts", lambda k, scripts=None: facts[k]):
                 stats.update("a", {"views": "1000", "posted_cover": "b"})
                 stats.update("b", {"views": 200})
                 s = stats.summary()
@@ -95,7 +95,7 @@ class YouTube(unittest.TestCase):
                                          "youtube": {"channel": "UC1", "subscribers": 10, "history": [[1, 10]]}}))
             facts = {"title": "G", "template": "top_five", "seconds": 30, "set": "park", "hook": "", "shots": 9,
                      "language": "en"}
-            with mock.patch.object(stats, "STORE", store), mock.patch.object(stats, "facts", lambda k: facts):
+            with mock.patch.object(stats, "STORE", store), mock.patch.object(stats, "facts", lambda k, scripts=None: facts):
                 s = stats.summary()
         self.assertEqual(s["rows"][0]["key"], "g")
         self.assertEqual(s["yt_by"][0], {"value": "top_five", "videos": 1, "avg_views": 900, "avg_view_pct": 40.0,
@@ -113,7 +113,7 @@ class HookStyles(unittest.TestCase):
             store = Path(tmp) / "stats.json"
             store.write_text(json.dumps({"videos": {"a": {"views": 900, "yt": {"id": "x", "views": 50, "avg_view_pct": 70.0}},
                                                     "b": {"views": 100}}}))
-            with mock.patch.object(stats, "STORE", store), mock.patch.object(stats, "facts", lambda k: facts[k]):
+            with mock.patch.object(stats, "STORE", store), mock.patch.object(stats, "facts", lambda k, scripts=None: facts[k]):
                 s = stats.summary()
         self.assertEqual(s["by"]["hook"][0], {"value": "question", "videos": 1, "avg": 900})
         self.assertEqual(s["by"]["brainrot"][0]["value"], "on")
