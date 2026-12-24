@@ -17,6 +17,7 @@ const vtKey = (s) => (s._k ||= ++VT_N);      // a shot's own number while the pa
 function vtPicture(ep) {
   const top = Object.fromEntries(Object.entries(ep).filter(([k]) => !VT_SKIP_TOP.includes(k) && k !== "shots"));
   top.shots = (ep.shots || []).map((s) => Object.fromEntries(Object.entries(s).filter(([k]) => !VT_SKIP_SHOT.includes(k))));
+  if (top.cta) top.cta = { ...top.cta, message: "", ai: undefined };          // (the DM's message is never in the picture)
   return JSON.stringify(top, (k, v) => (k === "_job" || k === "_prev" || k === "_fail" ? undefined : v));      // (visuals.js's own notes)
 }
 const vtClock = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`;
@@ -76,6 +77,7 @@ function veTimeline(c) {
     if (v.cast) ep.cast = v.cast; else delete ep.cast;
     if (v.top) for (const k of VT_DIRECTED) { if (k in v.top) ep[k] = v.top[k]; else delete ep[k]; }
     if ("script" in v) {
+      if (ep.script !== v.script) ctaForget(ep);       // (its secret was about the script that goes)
       ep.script = v.script;
       if (JSON.stringify(ep.source) !== JSON.stringify(v.source)) { if ("source" in v) ep.source = v.source; else delete ep.source; }
     }

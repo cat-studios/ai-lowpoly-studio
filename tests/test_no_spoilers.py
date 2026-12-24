@@ -152,7 +152,7 @@ class AutoTitles(unittest.TestCase):
             p = Path(tmp) / "spec.json"
             p.write_text(json.dumps({"base": "http://x", "ideas": [{"id": "a", "topic": "waiter", "template": "mini_story",
                                                                     "titles": [title]}], **spec}), encoding="utf-8")
-            with mock.patch.object(batch, "call", call), mock.patch.object(batch, "report", lambda *a: None), \
+            with mock.patch("dm_secret.write", side_effect=lambda ep, key: f"about {ep['title']}"), mock.patch.object(batch, "call", call), mock.patch.object(batch, "report", lambda *a: None), \
                     mock.patch.object(llm, "chat", return_value=ai), mock.patch.object(W, "rank_titles", side_effect=lambda u, m, t: t):
                 batch.main(p)
         return eps[0]
@@ -162,6 +162,7 @@ class AutoTitles(unittest.TestCase):
         self.assertEqual(ep["title"], "Why does the new waiter run?")
         self.assertEqual(ep["cta"]["word"], "NEW")                        # the keyword came from the old title
         self.assertIn("Comment NEW and", self.directed)
+        self.assertEqual(ep["cta"]["message"], "about Why does the new waiter run?")      # the DM's secret, from the final title
 
     def test_nothing_better_is_a_plain_line_of_the_opening(self):
         self.assertEqual(self.make("Was Nacho the waiter's name?", "Who is Nacho?")["title"], "He never says his name?")

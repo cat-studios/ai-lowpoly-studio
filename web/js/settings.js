@@ -339,8 +339,8 @@ const S_TABS = {
     ["Keywords on new videos", [
       ["instagram.cta_auto", "Give new videos a keyword", "bool", {}, "Auto-made videos and the ones picked on the Ideas page take one word from the title; on the Create page you choose. The last line and the end card say \"Comment WORD...\"."],
       ["instagram.cta_chance", "  ↳ How many of them, in %", "range", { min: 0, max: 100, step: 10 }, "Only Instagram answers the keyword - on TikTok and YouTube \"Comment WORD\" gets no reply - so only this share of auto-made videos get one. 100 = every video (and the Create page's keyword starts ticked)."],
-      ["instagram.cta_gift", "  ↳ What they get", "select", { options: ["text", "facts", "wallpaper", "gif"], labels: { text: "Only my message", facts: "The video's facts with sources (fact videos)", wallpaper: "A phone wallpaper (the cover, via Zipline)", gif: "The video as a GIF (via Zipline)" } }],
-      ["instagram.cta_message", "  ↳ The DM's message", "text", { placeholder: "Empty = \"Here you go! 🐾\" + what they asked for" }, "{title} = the video's title, {word} = the keyword."],
+      ["instagram.cta_gift", "  ↳ What they get", "select", { options: ["text", "facts", "wallpaper", "gif"], labels: { text: "My message, or a little secret about the video", facts: "The video's facts with sources (fact videos)", wallpaper: "A phone wallpaper (the cover, via Zipline)", gif: "The video as a GIF (via Zipline)" } }],
+      ["instagram.cta_message", "  ↳ The DM's message", "text", { placeholder: "Empty = every video tells its own little secret" }, "The same message for every new video, and for older ones that have none. Empty: the AI writes a short secret for each video; you can change it in the editor. {title} = the video's title, {word} = the keyword."],
     ]],
     ["📅 Post calendar", [
       ["schedule.times", "Time slots", "list", { placeholder: "12:00\n18:00" }, "One time a line (24-hour, this PC's time). 📅 Schedule offers the next free one; you can still pick any time. Scheduled posts are on the 📅 Calendar page - the studio has to be running when one is due."],
