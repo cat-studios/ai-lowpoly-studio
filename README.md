@@ -575,7 +575,8 @@ itself leaves this box.
 
 ## Optional AI tools
 
-- **Ollama** (http://127.0.0.1:11434) writes titles, scripts, sets, props, translations and captions, and a vision model checks pictures. Pick the models in Settings → 🧠 AI models.
+- **Ollama** (http://127.0.0.1:11434) writes titles, scripts, sets, props, translations and captions, and a vision model checks pictures. A new install
+  expects `ollama pull gemma3:12b` (writes; about 8 GB) and `ollama pull qwen3.5:4b` (looks at pictures). Pick others in Settings → 🧠 AI models.
   A **big model server** (another PC with Ollama) can do the 3D design, and the writing too if you want. When it's off, this PC takes over.
 - **☁️ Cloud AI** (OpenRouter, off by default, paid): one key for Gemini, Claude, GPT and many more. Tick what it does: writing, picture checks, 3D design. It stops at a daily limit ($2
   unless you change it, 0 = no limit), and local AI takes over when it fails. What it works on is sent to OpenRouter and the model's company. Drawings and voices always stay on this PC.
