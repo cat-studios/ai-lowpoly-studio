@@ -1,5 +1,7 @@
 # Pictures on cue (part 2) Implementation Plan
 
+**Status:** Built, and tested in production 2026-12-17 (pictures, board, stage). Not built: a script bracket for pictures (left for later on purpose). Screens came with part 5. Kept as a record: the code wins, old paths and boxes below aren't updated.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** a sentence can show one checked picture, number, bars or words exactly on its word: floating by her, on a board, or on the screen behind her.

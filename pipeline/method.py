@@ -1,4 +1,4 @@
-"""The method (part 4 of "one method", docs/superpowers/plans/2026-12-18-the-method.md): the script decides the style.
+"""The method (part 4 of "one method", docs/superpowers/done/2026-12-18-the-method.md): the script decides the style.
 
 Sub-part A, the writer: a video of the internal kind "method" picks its SHAPE from the title (a list, a chat, else the AI:
 a story, an explainer or a fake-out), and the writer writes in that shape. Each shape reuses an old kind underneath

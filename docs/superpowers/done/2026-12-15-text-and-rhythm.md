@@ -1,5 +1,7 @@
 # Text and Rhythm Implementation Plan
 
+**Status:** Built. Changed later: the text is placed by measured faces and the sparkle plays once a line (history: "Big text keeps off faces"). Kept as a record: the code wins, old paths and boxes below aren't updated.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** One switch per video that turns on sentence captions, the big last word with sparkle, the twist stamp, status tags and a transition after every sentence.

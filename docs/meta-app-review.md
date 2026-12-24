@@ -19,7 +19,7 @@ Before you record:
 - Caption: "The account owner connects their own Instagram professional account to their own tool."
 
 **2. `instagram_business_content_publish` - posting a Reel**
-- Videos page → a video → 📸 Post → show the caption, the 🧪 Trial reel tick, the cover → 📸 Post now → confirm.
+- Videos page → a video → 📤 Post → Instagram: ✏️ Caption & options → show the caption, the 🧪 Trial reel tick, the cover → 📸 Post now → confirm.
 - The job log ending "posted as a trial reel" → open the Reel in Instagram (the 📸 chip on the card).
 - Caption: "The owner publishes a Reel they made, from their own tool. Nothing is posted without them pressing Post."
 
@@ -34,7 +34,7 @@ Before you record:
 - Caption: "One private reply per comment, only to people who commented the keyword, within 7 days."
 
 **5. `instagram_business_manage_insights` - Stats (if you ask for it)**
-- 📊 Stats → 🔄 Get the numbers → the Reel's views / reach next to the video.
+- Stats → 🔄 Get the numbers → the Reel's views / reach next to the video.
 - Caption: "The owner sees how their own posts did."
 
 ## Text for the review form (one per permission)
