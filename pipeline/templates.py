@@ -6,6 +6,7 @@ A template steers three steps:
 - shots   (autodirect.direct: how often it cuts, walks, moves the camera, wipes)
 Used by the video editor's Script panel (the kind), batches and auto-make (pipeline/batch.py).
 """
+import body_danger
 
 TEMPLATES = {
     "what_if": {
@@ -150,15 +151,17 @@ TEMPLATES = {
         "title_starts": ["Are you", "Is your", "Do you", "How tired", "How stressed", "Feeling"],
         "title_hint": "something the viewer feels right now (stressed, tired, bored, nervous, sad) that she helps with",
         "script": ("She talks TO THE VIEWER (\"you\") the whole time, like a video call on her phone: warm, calm, "
-                   "kind and a little playful. Pick ONE feeling to track and show it with a meter on the first line, "
-                   "e.g. [meter: <feeling> <number>]; then change it only twice more - once in the middle when something really "
-                   "helps, and on the last line ([meter: <feeling> <lower number>], down to almost nothing at the end, "
-                   "or up for a good feeling). Never on every line. Don't make her hold things (her hand holds the phone). "
+                   "kind and a little playful. Pick ONE feeling to track and show it with a meter that really MOVES, from 0 to "
+                   "100, always with the same word, at the START of three lines: [meter: <feeling> 85] on the first line, "
+                   "about half of that on the line in the middle where something really helps (say what helps), and "
+                   "[meter: <feeling> 10] on the last line, almost gone (the other way round for a good feeling). "
+                   "Never on every line. Don't make her hold things (her hand holds the phone). "
                    "For a breathing or counting moment use a small bubble: [bubble: in...] then [bubble: ...out]. "
                    "No walking, no cutaways, no other people, no scene changes, no camera words (her phone films "
                    "it all), and she never gives herself a new name. The last line is a kind, warm goodbye to the "
                    "viewer."),
         "tone": "warm",
+        "story_tools": "[meter:] and [bubble:]",
         "lines": (8, 11),
         "direct": {"beat_words": 4, "walk_every": 0, "move_every": 0, "wipe_every": 0, "camera": "selfie"},
     },
@@ -177,12 +180,14 @@ TEMPLATES = {
                    "thunderstorm] - the part after the slash is highlighted. She talks TO the viewer (\"you\") the "
                    "whole time, caring and a little playful: she comforts them, tries 2-3 small fixes that get "
                    "bigger and sillier (name a gadget with [label: <NAME>-O-MATIC] if she builds one), and it ends "
-                   "happy. Track how the viewer feels on screen: [battery: you <low number>] at the start, higher "
-                   "numbers as she helps, 100 at the end - or [meter: fear <number>] that may go OVER 100 when things "
-                   "get scary, then falls. When she comforts them write [do:pat] (she pats their head). Use "
+                   "happy. Track how the viewer feels with ONE of these on screen, the same one the whole video, at the "
+                   "START of its lines: [battery: you <low number>] on the first line, a higher number on a line in the "
+                   "middle where something helps, 100 on the last line - or [meter: fear <number>] that may go OVER 100 on "
+                   "the line where things get scary, then falls to almost 0 on the last line. When she comforts them write [do:pat] (she pats their head). Use "
                    "[emote: sweat] once when something goes wrong and [emote: heart] once when it's sweet. No "
                    "walking, no other people, no scene changes, no camera words. The last line is warm and short."),
         "tone": "warm and cute",
+        "story_tools": "[pov:], [battery:], [meter:], [emote:] and [do:pat]",
         "lines": (8, 11),
         "caption_style": "highlight",
         "direct": {"beat_words": 5, "walk_every": 0, "move_every": 0, "wipe_every": 0, "camera": "pov"},
@@ -194,17 +199,16 @@ TEMPLATES = {
         "name": "Cosy explainer",
         "icon": "🎮",
         "about": "An everyday question (is it OK to sleep with your cat? how dirty is your phone?) answered like a "
-                 "cosy life-sim game: a new little place for each point, an HP bar and a risk dial over her head, a "
-                 "magnifying glass full of germs, a silly hat, fast cuts and one-word game captions.",
+                 "cosy life-sim game: a new little place for each point, a magnifying glass full of germs, a silly hat, "
+                 "fast cuts and one-word game captions. When the topic is a danger to her own body (germs, no sleep, "
+                 "too much coffee), an HP bar and a risk dial over her head too.",
         "title_starts": ["Is it safe to", "Is it bad to", "How dirty is your", "What happens if you", "Should you"],
         "title_hint": "an everyday habit or worry about home, pets, food, sleep or cleaning that everyone has wondered "
                       "about",
         "script": ("A cosy life-sim style EXPLAINER of 3-4 points, each with a real fact. Line 1 is the hook and "
-                   "starts with [hat: propeller] [hp: 100] (a silly hat and her HP bar, full). Every point starts in "
+                   "starts with [hat: propeller] (a silly hat). Every point starts in "
                    "its OWN little place: [@ <a cosy place that fits the point: a bedroom, a kitchen, a bathroom, a "
-                   "garden...>]. Show the risk with a dial over her head: [risk: low], [risk: medium] or [risk: high] "
-                   "on the line that says how risky it is, and let the HP bar drop when something bad comes up "
-                   "([hp: 60]) and fill back at the end ([hp: 100]). For tiny things (germs, bacteria, dust mites, "
+                   "garden...>]. For tiny things (germs, bacteria, dust mites, "
                    "cells) put [magnify: germs] (or cells, bugs, atoms, crystals) at the start of that line - she "
                    "holds up a magnifying glass showing them. Short punchy lines (5-12 words). Camera words are "
                    "welcome here: [dutch] (tilted, when something goes wrong), [worms_eye] (from the floor), "
@@ -534,6 +538,27 @@ def extras(tid):
 
 MOOD_KEYS = ("camera", "weather", "light", "line_voice", "loop_end", "calm", "stroll", "vibe", "montage_end",
              "places", "fisheye", "couch", "cams", "topic", "extras", "teaser", "deadpan", "party")   # kept with beats off too
+
+
+# Cosy explainer, only when the topic is a danger to her own body (body_danger.to_her; the user, 2026-12-24: her health bar
+# made no sense in "Is it bad to overwater houseplants?")
+HER_BARS = ("The topic is a danger to her own body, so she has an HP bar and a risk dial over her head: line 1 also has "
+            "[hp: 100] (full). Both really CHANGE during the video, at the START of the line that says why: [hp: 60] or lower "
+            "on the line where it does something bad to her body, [hp: 100] again on the last line; [risk: low], "
+            "[risk: medium] or [risk: high] on the lines that say how risky it is, at least two different ones.")
+HER_TOOLS = "[hat:], [magnify:], [hp:] and [risk:]"         # (Story mode's own rules say no meters)
+
+
+def for_writer(tid, title="", idea="", source=""):
+    """(the kind's rules, its on-screen extras, its story_tools) as the writer gets them for this topic. What the script asks for by hand
+    is not decided here: pacing() lets every extra of the kind through."""
+    rules, own, tools = get(tid)["script"], extras(tid), get(tid).get("story_tools") or ""
+    if tid == "cosy_explainer":
+        if body_danger.to_her(title, idea, source):
+            rules, tools = f"{rules} {HER_BARS}", HER_TOOLS
+        else:
+            own -= {"hp", "gauge"}
+    return rules, own, tools
 
 
 def pacing(tid, beats_on=True):

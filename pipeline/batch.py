@@ -20,6 +20,7 @@ import case_file  # noqa: E402
 import factcheck as FC  # noqa: E402
 import grounded  # noqa: E402
 import llm  # noqa: E402
+import llm_lines  # noqa: E402
 import randomvid  # noqa: E402
 import settings as S  # noqa: E402
 import story_editor  # noqa: E402
@@ -334,7 +335,7 @@ def main(spec_path):
             res = FC.check_episode({"title": title, "shots": d["shots"], "source": src}, FC.build_dir(ROOT / "episodes" / f"{eid}.json"))
             script2, n_fixed = FC.fix_lines(script, res, o, model, ep={"title": title, "source": src})
             if n_fixed:
-                script = script2
+                script = "\n".join(llm_lines.drop_flat_bars(script2.split("\n")))      # (a line with a value may be gone)
                 d = call(base, "POST", "/api/autodirect", {**direct_req, "script": script})
         ep = {"title": title, "set": d["set"], "start": d["start"], "shots": d["shots"], "script": script,
               "template": tpl_id, "idea": idea.get("id"),
